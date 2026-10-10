@@ -473,10 +473,10 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="정비사"/>
-        <text name="ads_own_staff_diagnostician" text="진단-전기 기술자"/>
-        <text name="ads_own_staff_receptionist" text="서비스 어드바이저"/>
+        <text name="ads_own_staff_diagnostician" text="전기 기술자"/>
+        <text name="ads_own_staff_receptionist" text="접수 담당자"/>
         <text name="ads_own_staff_storekeeper" text="창고 관리인"/>
-        <text name="ads_own_staff_bodyworker" text="판금 도장공"/>
+        <text name="ads_own_staff_bodyworker" text="차체 기술자"/>
         <text name="ads_own_equipment_lift" text="리프트"/>
         <text name="ads_own_equipment_crane" text="천장 크레인"/>
         <text name="ads_own_equipment_diagnosticBench" text="진단 벤치"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="시험대"/>
         <text name="ads_ws_tool_machining" text="공작기계와 프레스"/>
         <text name="ads_ws_tool_welding" text="용접"/>
-        <text name="ads_own_equipment_machiningShop" text="가공 작업장"/>
+        <text name="ads_own_equipment_machiningShop" text="공작 기계"/>
         <text name="ads_own_equipment_weldingStation" text="용접 작업대"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ 마모된 부품을 복원할 수 있게 합니다&#10;→ 이곳에서 부싱과 베어링을 교체하고 밸브 시트를 가공하며 부품을 보링합니다"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ 손상된 금속 부품을 다시 사용할 수 있게 합니다&#10;→ 이곳에서 프레임과 히치를 용접하고 라디에이터를 경납땜합니다"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="모든 유체 / 모든 필터 / 윤활"/>
         <text name="ads_uey_quality_age_related" text="연식 기반 (ADS)"/>
         <text name="ads_uey_year" text="연식"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="차체 보호 처리"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="차체 보호"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="도장과 금속을 위한 왁스 및 폴리머 보호. 도장 마모를 크게 늦춥니다."/>
-        <text name="ads_ws_additional_full_repaint_name" text="전체 도색"/>
+        <text name="ads_ws_additional_full_repaint_name" text="도장"/>
         <text name="ads_ws_additional_full_repaint_description" text="표면 준비를 포함한 전체 차체 도색"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="엔진: 출력 소프트웨어"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="출력 펌웨어"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="연료와 마모를 대가로 한 최대 엔진 출력. 토크 +10%, 연료 소비 +10%, 엔진 마모 +15%, 더 뜨거워짐."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="엔진: 연비 소프트웨어"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="절약 펌웨어"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="운영 비용 절감을 위한 부드러운 캘리브레이션. 토크 -5%, 연료 소비 -15%, 엔진 마모 -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="엔진: 공장 소프트웨어"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="기본 펌웨어"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="제조사 공장 캘리브레이션. 원래 토크, 연료 소비, 엔진 마모."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="변속기: 필드 설정"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="농작업 모드"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="저속에서의 필드 작업과 무거운 견인을 위한 설정. 저속 견인력 +12%, 최고 속도 -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="변속기: 수송 설정"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="운송 모드"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="도로 수송과 견인을 위한 설정. 20 km/h 초과 시 실효 기어비 -8%, 최고 속도 +8% (최대 +5 km/h)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="변속기: 공장 설정"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="기본 설정"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="제조사 공장 변속 전략. 원래 저속 견인력과 최고 속도."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

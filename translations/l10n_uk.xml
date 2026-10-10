@@ -473,15 +473,15 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="механік"/>
-        <text name="ads_own_staff_diagnostician" text="електрик-діагност"/>
+        <text name="ads_own_staff_diagnostician" text="електрик"/>
         <text name="ads_own_staff_receptionist" text="приймальник"/>
         <text name="ads_own_staff_storekeeper" text="комірник"/>
-        <text name="ads_own_staff_bodyworker" text="кузовник-фарбувальник"/>
+        <text name="ads_own_staff_bodyworker" text="кузовник"/>
         <text name="ads_own_equipment_lift" text="підйомник"/>
         <text name="ads_own_equipment_crane" text="кран-балка"/>
-        <text name="ads_own_equipment_diagnosticBench" text="діагностичний стенд"/>
-        <text name="ads_own_equipment_partsStorage" text="склад запчастин"/>
-        <text name="ads_own_equipment_paintBooth" text="фарбувальна камера"/>
+        <text name="ads_own_equipment_diagnosticBench" text="діагност. стенд"/>
+        <text name="ads_own_equipment_partsStorage" text="склад деталей"/>
+        <text name="ads_own_equipment_paintBooth" text="фарбувальна"/>
         <text name="ads_own_info_hours" text="Години"/>
         <text name="ads_own_info_bays" text="Пости"/>
         <text name="ads_own_info_staff" text="Персонал"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="випробувальний стенд"/>
         <text name="ads_ws_tool_machining" text="верстати й прес"/>
         <text name="ads_ws_tool_welding" text="зварювання"/>
-        <text name="ads_own_equipment_machiningShop" text="верстатна дільниця"/>
+        <text name="ads_own_equipment_machiningShop" text="верстати"/>
         <text name="ads_own_equipment_weldingStation" text="зварювальний пост"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ Дає змогу відновлювати зношені деталі&#10;→ Тут замінюють втулки й підшипники, обробляють сідла клапанів і розточують вузли"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ Дає змогу повернути до роботи пошкоджені металеві деталі&#10;→ Тут зварюють раму й навіску, паяють радіатори"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="Усі рідини / Усі фільтри / Змащування"/>
         <text name="ads_uey_quality_age_related" text="За віком (ADS)"/>
         <text name="ads_uey_year" text="Рік випуску"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="Захисна обробка кузова"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Захист кузова"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="Віскополімерний захист фарби та металу. Значно сповільнює знос ЛКП."/>
-        <text name="ads_ws_additional_full_repaint_name" text="Повне перефарбування"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Фарбування"/>
         <text name="ads_ws_additional_full_repaint_description" text="Повне перефарбування кузова з підготовкою"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Двигун: прошивка потужності"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Прошивка «Потужність»"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="Максимальна віддача двигуна ціною палива та зносу. Крутний момент +10%, витрата палива +10%, знос двигуна +15%, нагрівається сильніше."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Двигун: економна прошивка"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Прошивка «Економія»"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="М'яке калібрування для менших витрат на експлуатацію. Крутний момент -5%, витрата палива -15%, знос двигуна -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Двигун: заводська прошивка"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Штатна прошивка"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="Заводське калібрування виробника. Початкові крутний момент, витрата палива та знос двигуна."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Трансмісія: польове налаштування"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Режим «Поле»"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Налаштування для польових робіт і важкої тяги на низькій швидкості. Тяга на низькій швидкості +12%, максимальна швидкість -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Трансмісія: транспортне налаштування"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Режим «Транспорт»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Налаштування для дорожніх перевезень і буксирування. Ефективне передаточне відношення -8% понад 20 км/ч, максимальна швидкість +8% (не більше +5 км/ч)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="Трансмісія: заводське налаштування"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Штатні налаштування"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводська стратегія перемикань виробника. Початкова тяга на низькій швидкості та максимальна швидкість."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

@@ -473,10 +473,10 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="monteur"/>
-        <text name="ads_own_staff_diagnostician" text="diagnosticus-elektricien"/>
-        <text name="ads_own_staff_receptionist" text="servicebalie"/>
+        <text name="ads_own_staff_diagnostician" text="elektricien"/>
+        <text name="ads_own_staff_receptionist" text="adviseur"/>
         <text name="ads_own_staff_storekeeper" text="magazijnbeheerder"/>
-        <text name="ads_own_staff_bodyworker" text="carrosserie- en spuitwerker"/>
+        <text name="ads_own_staff_bodyworker" text="carrosseriewerker"/>
         <text name="ads_own_equipment_lift" text="hefbrug"/>
         <text name="ads_own_equipment_crane" text="bovenloopkraan"/>
         <text name="ads_own_equipment_diagnosticBench" text="diagnosebank"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="testbank"/>
         <text name="ads_ws_tool_machining" text="werktuigmachines en pers"/>
         <text name="ads_ws_tool_welding" text="lassen"/>
-        <text name="ads_own_equipment_machiningShop" text="bewerkingsafdeling"/>
+        <text name="ads_own_equipment_machiningShop" text="werktuigmachines"/>
         <text name="ads_own_equipment_weldingStation" text="laspost"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ Maakt het mogelijk versleten onderdelen te herstellen&#10;→ Hier worden bussen en lagers vervangen, klepzittingen bewerkt en onderdelen uitgeboord"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ Maakt beschadigde metalen onderdelen weer bruikbaar&#10;→ Hier worden frames en hefinrichtingen gelast en radiatoren hardgesoldeerd"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="Alle vloeistoffen / Alle filters / Smering"/>
         <text name="ads_uey_quality_age_related" text="Leeftijdsgebonden (ADS)"/>
         <text name="ads_uey_year" text="Bouwjaar"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="Beschermende carrosseriebehandeling"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Carrosseriebescherming"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="Was- en polymeerbescherming voor lak en metaal. Vertraagt de slijtage van de lak aanzienlijk."/>
-        <text name="ads_ws_additional_full_repaint_name" text="Volledig overspuiten"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Spuitwerk"/>
         <text name="ads_ws_additional_full_repaint_description" text="Volledig overspuiten van de carrosserie inclusief voorbehandeling"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor: Vermogensfirmware"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Vermogenssoftware"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximaal motorvermogen ten koste van brandstof en slijtage. Koppel +10%, brandstofverbruik +10%, motorslijtage +15%, loopt warmer."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motor: Zuinige firmware"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Zuinige software"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="Soepele afstelling voor lagere gebruikskosten. Koppel -5%, brandstofverbruik -15%, motorslijtage -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Motor: Fabrieksfirmware"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Standaardsoftware"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="Originele afstelling van de fabrikant. Oorspronkelijk koppel, brandstofverbruik en motorslijtage."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Transmissie: Veldinstellingen"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Veldmodus"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Afstelling voor veldwerk en zwaar trekwerk bij lage snelheid. Trekkracht bij lage snelheid +12%, topsnelheid -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transmissie: Transportinstellingen"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transportmodus"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afstelling voor wegtransport en vervoer. Effectieve overbrenging -8% boven 20 km/u, topsnelheid +8% (maximaal +5 km/u)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="Transmissie: Fabrieksinstellingen"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Standaardinstellingen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Originele schakelstrategie van de fabrikant. Oorspronkelijke tractie bij lage snelheid en topsnelheid."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

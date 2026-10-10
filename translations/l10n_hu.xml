@@ -473,15 +473,15 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="szerelő"/>
-        <text name="ads_own_staff_diagnostician" text="diagnosztikus-villanyszerelő"/>
-        <text name="ads_own_staff_receptionist" text="szerviztanácsadó"/>
+        <text name="ads_own_staff_diagnostician" text="villanyszerelő"/>
+        <text name="ads_own_staff_receptionist" text="átvevő"/>
         <text name="ads_own_staff_storekeeper" text="raktáros"/>
-        <text name="ads_own_staff_bodyworker" text="karosszérialakatos-festő"/>
+        <text name="ads_own_staff_bodyworker" text="karosszérialakatos"/>
         <text name="ads_own_equipment_lift" text="emelőgép"/>
         <text name="ads_own_equipment_crane" text="híddaru"/>
         <text name="ads_own_equipment_diagnosticBench" text="diagnosztikai pad"/>
-        <text name="ads_own_equipment_partsStorage" text="alkatrész-raktár"/>
-        <text name="ads_own_equipment_paintBooth" text="festőfülke"/>
+        <text name="ads_own_equipment_partsStorage" text="alkatrészraktár"/>
+        <text name="ads_own_equipment_paintBooth" text="fényezőkamra"/>
         <text name="ads_own_info_hours" text="Nyitvatartás"/>
         <text name="ads_own_info_bays" text="Helyek"/>
         <text name="ads_own_info_staff" text="Személyzet"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="próbapad"/>
         <text name="ads_ws_tool_machining" text="szerszámgépek és prés"/>
         <text name="ads_ws_tool_welding" text="hegesztés"/>
-        <text name="ads_own_equipment_machiningShop" text="forgácsoló műhely"/>
+        <text name="ads_own_equipment_machiningShop" text="szerszámgépek"/>
         <text name="ads_own_equipment_weldingStation" text="hegesztőállás"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ Lehetővé teszi az elhasználódott alkatrészek felújítását&#10;→ Itt cserélik a perselyeket és csapágyakat, megmunkálják a szelepülékeket és felfúrják az alkatrészeket"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ Lehetővé teszi a sérült fémalkatrészek újbóli használatát&#10;→ Itt hegesztik a vázakat és a függesztőszerkezeteket, és keményforrasztják a hűtőket"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="Minden folyadék / Minden szűrő / Kenés"/>
         <text name="ads_uey_quality_age_related" text="Életkor alapján (ADS)"/>
         <text name="ads_uey_year" text="Gyártási év"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="Karosszéria védőkezelés"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Karosszériavédelem"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="Viasz és polimer védelem fényezéshez és fémhez. Jelentősen lassítja a fényezés kopását."/>
-        <text name="ads_ws_additional_full_repaint_name" text="Teljes újrafényezés"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Fényezés"/>
         <text name="ads_ws_additional_full_repaint_description" text="Teljes karosszéria-fényezés felület-előkészítéssel"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor: teljesítményszoftver"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Program: Teljesítmény"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximális motorteljesítmény üzemanyag és kopás árán. Nyomaték +10%, üzemanyag-fogyasztás +10%, motor kopása +15%, jobban melegszik."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motor: takarékos szoftver"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Program: Takarékos"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="Sima kalibrálás alacsonyabb üzemeltetési költségekért. Nyomaték -5%, üzemanyag-fogyasztás -15%, motor kopása -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Motor: gyári szoftver"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Gyári program"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="Gyári kalibráció. Eredeti nyomaték, üzemanyag-fogyasztás és motor kopása."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Váltó: táblai beállítás"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Szántóföldi mód"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Beállítás táblai munkához és nehéz vontatáshoz alacsony sebességen. Vonóerő alacsony sebességen +12%, végsebesség -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Váltó: szállítási beállítás"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Szállítási mód"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Beállítás közúti szállításhoz és vontatáshoz. Effektív áttétel -8% 20 km/h felett, végsebesség +8% (legfeljebb +5 km/h)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="Váltó: gyári beállítás"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Gyári beállítások"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Gyári váltási stratégia. Eredeti vonóerő alacsony sebességen és végsebesség."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

@@ -473,15 +473,15 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="mekaanikko"/>
-        <text name="ads_own_staff_diagnostician" text="sähköasentaja-diagnostikko"/>
-        <text name="ads_own_staff_receptionist" text="huoltoneuvoonantaja"/>
+        <text name="ads_own_staff_diagnostician" text="sähköasentaja"/>
+        <text name="ads_own_staff_receptionist" text="vastaanottaja"/>
         <text name="ads_own_staff_storekeeper" text="varastonhoitaja"/>
-        <text name="ads_own_staff_bodyworker" text="korityöntekijä-maaleri"/>
+        <text name="ads_own_staff_bodyworker" text="peltiseppä"/>
         <text name="ads_own_equipment_lift" text="nostoteline"/>
         <text name="ads_own_equipment_crane" text="siltanosturi"/>
-        <text name="ads_own_equipment_diagnosticBench" text="diagnostiikkapöytä"/>
-        <text name="ads_own_equipment_partsStorage" text="osavarasto"/>
-        <text name="ads_own_equipment_paintBooth" text="maalaamo"/>
+        <text name="ads_own_equipment_diagnosticBench" text="diagnostiikkapenkki"/>
+        <text name="ads_own_equipment_partsStorage" text="varaosavarasto"/>
+        <text name="ads_own_equipment_paintBooth" text="maalauskammio"/>
         <text name="ads_own_info_hours" text="Aukiolo"/>
         <text name="ads_own_info_bays" text="Paikat"/>
         <text name="ads_own_info_staff" text="Henkilökunta"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="testipenkki"/>
         <text name="ads_ws_tool_machining" text="työstökoneet ja puristin"/>
         <text name="ads_ws_tool_welding" text="hitsaus"/>
-        <text name="ads_own_equipment_machiningShop" text="koneistamo"/>
+        <text name="ads_own_equipment_machiningShop" text="työstökoneet"/>
         <text name="ads_own_equipment_weldingStation" text="hitsauspiste"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ Mahdollistaa kuluneiden osien kunnostamisen&#10;→ Täällä vaihdetaan holkkeja ja laakereita, työstetään venttiilinistukoita ja avarretaan osia"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ Mahdollistaa vaurioituneiden metalliosien palauttamisen käyttöön&#10;→ Täällä hitsataan runkoja ja nostolaitteita sekä kovajuotetaan jäähdyttimiä"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="Kaikki nesteet / Kaikki suodattimet / Voitelu"/>
         <text name="ads_uey_quality_age_related" text="Ikään perustuva (ADS)"/>
         <text name="ads_uey_year" text="Vuosimalli"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="Korinosan suojakäsittely"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Korisuojaus"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="Vaha- ja polymeerisuoja maalille ja metallille. Hidastaa merkittävästi maalin kulumista."/>
-        <text name="ads_ws_additional_full_repaint_name" text="Täysmaalaus"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Maalaus"/>
         <text name="ads_ws_additional_full_repaint_description" text="Korinosan täysmaalaus pintavalmistelulla"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Moottori: teho-ohjelmisto"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Teho-ohjelma"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="Moottorin maksimiteho polttoaineen ja kulumisen kustannuksella. Vääntö +10%, polttoaineenkulutus +10%, moottorin kuluminen +15%, kuumenee enemmän."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Moottori: talousohjelmisto"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Säästöohjelma"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="Pehmeä kalibrointi pienempiä käyttökustannuksia varten. Vääntö -5%, polttoaineenkulutus -15%, moottorin kuluminen -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Moottori: tehdasohjelmisto"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Vakio-ohjelma"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="Valmistajan tehdaskalibrointi. Alkuperäinen vääntö, polttoaineenkulutus ja moottorin kuluminen."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Vaihteisto: peltosäädöt"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Peltotila"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Säätö peltotöihin ja raskaaseen vetoon matalalla nopeudella. Vetovoima matalalla nopeudella +12%, huippunopeus -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Vaihteisto: tiesäädöt"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Kuljetustila"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Säätö tiekuljetuksiin ja vetoon. Tehollinen välitys -8% yli 20 km/h, huippunopeus +8% (enintään +5 km/h)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="Vaihteisto: tehdasasetukset"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Vakioasetukset"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Valmistajan tehdasvaihtostrategia. Alkuperäinen vetokyky matalalla nopeudella ja huippunopeus."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

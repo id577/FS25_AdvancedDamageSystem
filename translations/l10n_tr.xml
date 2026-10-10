@@ -473,13 +473,13 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="teknisyen"/>
-        <text name="ads_own_staff_diagnostician" text="teşhis uzmanı-elektrikçi"/>
-        <text name="ads_own_staff_receptionist" text="servis danışmanı"/>
+        <text name="ads_own_staff_diagnostician" text="elektrikçi"/>
+        <text name="ads_own_staff_receptionist" text="kabul görevlisi"/>
         <text name="ads_own_staff_storekeeper" text="depo sorumlusu"/>
-        <text name="ads_own_staff_bodyworker" text="kaporta-boya ustası"/>
+        <text name="ads_own_staff_bodyworker" text="kaportacı"/>
         <text name="ads_own_equipment_lift" text="lift"/>
         <text name="ads_own_equipment_crane" text="köprülü vinç"/>
-        <text name="ads_own_equipment_diagnosticBench" text="teşhis tezgahı"/>
+        <text name="ads_own_equipment_diagnosticBench" text="teşhis tezgâhı"/>
         <text name="ads_own_equipment_partsStorage" text="parça deposu"/>
         <text name="ads_own_equipment_paintBooth" text="boya kabini"/>
         <text name="ads_own_info_hours" text="Çalışma saatleri"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="test tezgâhı"/>
         <text name="ads_ws_tool_machining" text="tezgâhlar ve pres"/>
         <text name="ads_ws_tool_welding" text="kaynak"/>
-        <text name="ads_own_equipment_machiningShop" text="talaşlı imalat bölümü"/>
+        <text name="ads_own_equipment_machiningShop" text="takım tezgâhları"/>
         <text name="ads_own_equipment_weldingStation" text="kaynak istasyonu"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ Aşınmış parçaların yenilenmesini sağlar&#10;→ Burada burçlar ve rulmanlar değiştirilir, supap yuvaları işlenir ve parçalar boralanır"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ Hasarlı metal parçaların yeniden kullanılmasını sağlar&#10;→ Burada şasi ve askı düzenekleri kaynaklanır, radyatörlere sert lehim yapılır"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="Tüm sıvılar / Tüm filtreler / Yağlama"/>
         <text name="ads_uey_quality_age_related" text="Yaşa göre (ADS)"/>
         <text name="ads_uey_year" text="Üretim yılı"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="Kaporta koruyucu işlem"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Kaporta koruması"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="Boya ve metal için mum ve polimer koruması. Boya aşınmasını önemli ölçüde yavaşlatır."/>
-        <text name="ads_ws_additional_full_repaint_name" text="Komple boyama"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Boyama"/>
         <text name="ads_ws_additional_full_repaint_description" text="Yüzey hazırlıklı komple kaporta boyama"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor: güç yazılımı"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Güç yazılımı"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="Yakıt ve aşınma pahasına maksimum motor gücü. Tork +10%, yakıt tüketimi +10%, motor aşınması +15%, daha fazla ısınır."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motor: ekonomi yazılımı"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Tasarruf yazılımı"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="Daha düşük işletme maliyetleri için yumuşak kalibrasyon. Tork -5%, yakıt tüketimi -15%, motor aşınması -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Motor: fabrika yazılımı"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Standart yazılım"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="Üreticinin fabrika kalibrasyonu. Orijinal tork, yakıt tüketimi ve motor aşınması."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Şanzıman: tarla ayarları"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Tarla modu"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Düşük hızda tarla işleri ve ağır çekim için ayar. Düşük hız çekiş gücü +12%, maksimum hız -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Şanzıman: nakliye ayarları"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Taşıma modu"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Karayolu taşımacılığı ve çekme için ayar. 20 km/sa üzerinde etkin dişli oranı -8%, maksimum hız +8% (en fazla +5 km/sa)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="Şanzıman: fabrika ayarları"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Standart ayarlar"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Üreticinin fabrika vites stratejisi. Orijinal düşük hız çekişi ve maksimum hız."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

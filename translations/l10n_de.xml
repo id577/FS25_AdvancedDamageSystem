@@ -473,13 +473,13 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="Mechaniker"/>
-        <text name="ads_own_staff_diagnostician" text="Diagnostiker-Elektriker"/>
-        <text name="ads_own_staff_receptionist" text="Serviceberater"/>
+        <text name="ads_own_staff_diagnostician" text="Elektriker"/>
+        <text name="ads_own_staff_receptionist" text="Annahme"/>
         <text name="ads_own_staff_storekeeper" text="Lagerist"/>
-        <text name="ads_own_staff_bodyworker" text="Karosserie- und Lackierer"/>
+        <text name="ads_own_staff_bodyworker" text="Karosseriebauer"/>
         <text name="ads_own_equipment_lift" text="Hebebühne"/>
         <text name="ads_own_equipment_crane" text="Hallenkran"/>
-        <text name="ads_own_equipment_diagnosticBench" text="Diagnoseprüfstand"/>
+        <text name="ads_own_equipment_diagnosticBench" text="Diagnosestand"/>
         <text name="ads_own_equipment_partsStorage" text="Teilelager"/>
         <text name="ads_own_equipment_paintBooth" text="Lackierkabine"/>
         <text name="ads_own_info_hours" text="Zeiten"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="Prüfstand"/>
         <text name="ads_ws_tool_machining" text="Werkzeugmaschinen und Presse"/>
         <text name="ads_ws_tool_welding" text="Schweißen"/>
-        <text name="ads_own_equipment_machiningShop" text="Maschinenwerkstatt"/>
+        <text name="ads_own_equipment_machiningShop" text="Werkzeugmaschinen"/>
         <text name="ads_own_equipment_weldingStation" text="Schweißplatz"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ Ermöglicht die Aufarbeitung verschlissener Teile&#10;→ Hier werden Buchsen und Lager gewechselt, Ventilsitze bearbeitet und Bauteile aufgebohrt"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ Bringt beschädigte Metallteile wieder in einen einsatzfähigen Zustand&#10;→ Hier werden Rahmen und Anbauvorrichtungen geschweißt und Kühler gelötet"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="Alle Flüssigkeiten / Alle Filter / Schmierung"/>
         <text name="ads_uey_quality_age_related" text="Altersabhängig (ADS)"/>
         <text name="ads_uey_year" text="Baujahr"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="Schutzbehandlung der Karosserie"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Karosserieschutz"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="Wachs- und Polymerschutz für Lack und Metall. Verlangsamt den Lackverschleiß deutlich."/>
-        <text name="ads_ws_additional_full_repaint_name" text="Komplettlackierung"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Lackierung"/>
         <text name="ads_ws_additional_full_repaint_description" text="Komplette Neulackierung mit Untergrundvorbereitung"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor: Leistungssoftware"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Leistungssoftware"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximale Motorleistung auf Kosten von Kraftstoff und Verschleiß. Drehmoment +10%, Kraftstoffverbrauch +10%, Motorverschleiß +15%, läuft heißer."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motor: Sparsoftware"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Sparsoftware"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="Sanfte Kalibrierung für geringere Betriebskosten. Drehmoment -5%, Kraftstoffverbrauch -15%, Motorverschleiß -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Motor: Werkssoftware"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Seriensoftware"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="Werkskalibrierung des Herstellers. Originales Drehmoment, Kraftstoffverbrauch und Motorverschleiß."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Getriebe: Feld-Einstellungen"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Feldmodus"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Einstellung für Feldarbeit und schwere Zugarbeit bei niedriger Geschwindigkeit. Zugkraft bei niedriger Geschwindigkeit +12%, Höchstgeschwindigkeit -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Getriebe: Transport-Einstellungen"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transportmodus"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Einstellung für Straßentransport und Zugarbeit. Effektive Übersetzung -8% über 20 km/h, Höchstgeschwindigkeit +8% (begrenzt auf +5 km/h)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="Getriebe: Werkseinstellungen"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Serieneinstellungen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Werks-Schaltstrategie des Herstellers. Originale Traktion bei niedriger Geschwindigkeit und Höchstgeschwindigkeit."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

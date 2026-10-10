@@ -4397,8 +4397,11 @@ end
 
 -- The additional works tab is shown only by workshop types that offer them.
 local function isAdditionalWorksAvailable(self)
+    -- An own workshop that can do none of the works (no diagnostician with
+    -- the bench, no bodyworker) has no sections left: the tab goes too.
     return ADS_Workshop.hasFeature(getWorkshopContext(self),
         ADS_Maintenance.ADDITIONAL_WORKS_FEATURE)
+        and (self.additionalWorkSections == nil or #self.additionalWorkSections > 0)
 end
 
 function ADS_WorkshopDialog:isManageAvailable()
@@ -4432,13 +4435,35 @@ function ADS_WorkshopDialog:updateNavigationAvailability()
             end
         end
     end
-    if self.additionalWorksNavButton == nil then
+    if self.additionalWorksNavButton ~= nil then
+        local available = isAdditionalWorksAvailable(self)
+        self.additionalWorksNavButton:setVisible(available)
+        if not available and self.activePage == "additionalWorks" then
+            self:setActivePage("overview")
+        end
+    end
+    self:layoutNavigation()
+end
+
+-- The navigation buttons stack from the top without gaps: a hidden tab
+-- (tuning and body works, management) moves the ones below it up.
+local NAV_TOP_PX = 502
+local NAV_STEP_PX = 83
+local NAV_LEFT_PX = 10
+
+function ADS_WorkshopDialog:layoutNavigation()
+    if GuiUtils == nil or GuiUtils.getNormalizedScreenValues == nil then
         return
     end
-    local available = isAdditionalWorksAvailable(self)
-    self.additionalWorksNavButton:setVisible(available)
-    if not available and self.activePage == "additionalWorks" then
-        self:setActivePage("overview")
+    local y = NAV_TOP_PX
+    for _, button in ipairs({self.overviewNavButton, self.maintenanceNavButton, self.repairNavButton,
+        self.additionalWorksNavButton, self.manageNavButton}) do
+        -- The own flag: getIsVisible also reads the parents (closed dialog).
+        if button ~= nil and button.visible ~= false then
+            button:setPosition(unpack(GuiUtils.getNormalizedScreenValues(
+                string.format("%dpx %dpx", NAV_LEFT_PX, y), button.position)))
+            y = y - NAV_STEP_PX
+        end
     end
 end
 

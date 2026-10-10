@@ -473,14 +473,14 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="mechanic"/>
-        <text name="ads_own_staff_diagnostician" text="diagnostician-electrician"/>
-        <text name="ads_own_staff_receptionist" text="service advisor"/>
+        <text name="ads_own_staff_diagnostician" text="electrician"/>
+        <text name="ads_own_staff_receptionist" text="advisor"/>
         <text name="ads_own_staff_storekeeper" text="storekeeper"/>
-        <text name="ads_own_staff_bodyworker" text="body and paint worker"/>
+        <text name="ads_own_staff_bodyworker" text="bodyworker"/>
         <text name="ads_own_equipment_lift" text="vehicle lift"/>
         <text name="ads_own_equipment_crane" text="overhead crane"/>
-        <text name="ads_own_equipment_diagnosticBench" text="diagnostic bench"/>
-        <text name="ads_own_equipment_partsStorage" text="parts storage"/>
+        <text name="ads_own_equipment_diagnosticBench" text="diag. bench"/>
+        <text name="ads_own_equipment_partsStorage" text="parts store"/>
         <text name="ads_own_equipment_paintBooth" text="paint booth"/>
         <text name="ads_own_info_hours" text="Hours"/>
         <text name="ads_own_info_bays" text="Bays"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="test bench"/>
         <text name="ads_ws_tool_machining" text="machining and press"/>
         <text name="ads_ws_tool_welding" text="welding"/>
-        <text name="ads_own_equipment_machiningShop" text="machining shop"/>
+        <text name="ads_own_equipment_machiningShop" text="machine tools"/>
         <text name="ads_own_equipment_weldingStation" text="welding station"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ Allows worn parts to be restored&#10;→ Here, bushings and bearings are replaced, valve seats machined and components bored"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ Allows damaged metal parts to be brought back into service&#10;→ Here, frames and hitches are welded and radiators brazed"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="All fluids / All filters / Lubrication"/>
         <text name="ads_uey_quality_age_related" text="Age-related (ADS)"/>
         <text name="ads_uey_year" text="Model year"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="Protective body treatment"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Body protection"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="Wax and polymer protection for paint and metal. Significantly slows paint wear."/>
-        <text name="ads_ws_additional_full_repaint_name" text="Full repaint"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Repaint"/>
         <text name="ads_ws_additional_full_repaint_description" text="Complete body repaint with surface preparation"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Engine: Power firmware"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Power firmware"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximum engine output at the cost of fuel and wear. Torque +10%, fuel consumption +10%, engine wear +15%, runs hotter."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Engine: Economy firmware"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Economy firmware"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="Smooth calibration for lower running costs. Torque -5%, fuel consumption -15%, engine wear -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Engine: Factory firmware"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Stock firmware"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="Stock manufacturer calibration. Original torque, fuel consumption and engine wear."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Transmission: Field settings"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Field mode"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Setup for fieldwork and heavy pulling at low speed. Low-speed pulling power +12%, top speed -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transmission: Transport settings"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transport mode"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Setup for road transport and hauling. Effective gearing -8% above 20 km/h, top speed +8% (capped at +5 km/h)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="Transmission: Factory settings"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Stock settings"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Stock manufacturer shift strategy. Original low-speed traction and top speed."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

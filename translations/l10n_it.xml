@@ -473,15 +473,15 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="meccanico"/>
-        <text name="ads_own_staff_diagnostician" text="diagnostico-elettrauto"/>
-        <text name="ads_own_staff_receptionist" text="consulente di servizio"/>
+        <text name="ads_own_staff_diagnostician" text="elettrauto"/>
+        <text name="ads_own_staff_receptionist" text="accettatore"/>
         <text name="ads_own_staff_storekeeper" text="magazziniere"/>
-        <text name="ads_own_staff_bodyworker" text="carrozziere e verniciatore"/>
+        <text name="ads_own_staff_bodyworker" text="carrozziere"/>
         <text name="ads_own_equipment_lift" text="ponte sollevatore"/>
         <text name="ads_own_equipment_crane" text="ponte gru"/>
-        <text name="ads_own_equipment_diagnosticBench" text="banco diagnostico"/>
+        <text name="ads_own_equipment_diagnosticBench" text="banco diagnosi"/>
         <text name="ads_own_equipment_partsStorage" text="magazzino ricambi"/>
-        <text name="ads_own_equipment_paintBooth" text="cabina di verniciatura"/>
+        <text name="ads_own_equipment_paintBooth" text="cabina verniciatura"/>
         <text name="ads_own_info_hours" text="Orari"/>
         <text name="ads_own_info_bays" text="Postazioni"/>
         <text name="ads_own_info_staff" text="Personale"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="banco prova"/>
         <text name="ads_ws_tool_machining" text="macchine utensili e pressa"/>
         <text name="ads_ws_tool_welding" text="saldatura"/>
-        <text name="ads_own_equipment_machiningShop" text="reparto lavorazioni"/>
+        <text name="ads_own_equipment_machiningShop" text="macchine utensili"/>
         <text name="ads_own_equipment_weldingStation" text="postazione di saldatura"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ Permette di ripristinare i pezzi usurati&#10;→ Qui si sostituiscono boccole e cuscinetti, si lavorano le sedi delle valvole e si alesano i componenti"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ Permette di rimettere in servizio i pezzi metallici danneggiati&#10;→ Qui si saldano telai e attacchi e si brasano i radiatori"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="Tutti i fluidi / Tutti i filtri / Lubrificazione"/>
         <text name="ads_uey_quality_age_related" text="Legata all'età (ADS)"/>
         <text name="ads_uey_year" text="Anno modello"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="Trattamento protettivo carrozzeria"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Protezione carrozzeria"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="Protezione a base di cera e polimeri per vernice e metallo. Rallenta significativamente l'usura della vernice."/>
-        <text name="ads_ws_additional_full_repaint_name" text="Riverniciatura completa"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Verniciatura"/>
         <text name="ads_ws_additional_full_repaint_description" text="Riverniciatura completa della carrozzeria con preparazione delle superfici"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motore: firmware potenza"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Mappa «Potenza»"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="Massima potenza del motore a costo di consumi e usura. Coppia +10%, consumo carburante +10%, usura motore +15%, maggiore temperatura di esercizio."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motore: firmware economia"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Mappa «Risparmio»"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="Calibrazione più dolce per ridurre i costi di esercizio. Coppia -5%, consumo carburante -15%, usura motore -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Motore: firmware di fabbrica"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Mappa di serie"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="Calibrazione originale del costruttore. Coppia, consumo carburante e usura motore originali."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Trasmissione: impostazioni campo"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Modalità «Campo»"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Configurazione per lavori nei campi e traino pesante a bassa velocità. Forza di trazione a bassa velocità +12%, velocità massima -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Trasmissione: impostazioni trasporto"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Modalità «Trasporto»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Configurazione per trasporto stradale e traino. Rapporto effettivo -8% oltre 20 km/h, velocità massima +8% (limitata a +5 km/h)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="Trasmissione: impostazioni di fabbrica"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Impostazioni di serie"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Strategia di cambiata originale del costruttore. Trazione a bassa velocità e velocità massima originali."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

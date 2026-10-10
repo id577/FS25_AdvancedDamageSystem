@@ -473,10 +473,10 @@
 
         <!-- ===== OWN WORKSHOP MANAGE PAGE (gui/dialogs/workshop/ADS_WorkshopManagePage.lua) ===== -->
         <text name="ads_own_staff_mechanic" text="mechanik"/>
-        <text name="ads_own_staff_diagnostician" text="diagnostik-elektrikář"/>
-        <text name="ads_own_staff_receptionist" text="servisní poradce"/>
+        <text name="ads_own_staff_diagnostician" text="elektrikář"/>
+        <text name="ads_own_staff_receptionist" text="přijímací technik"/>
         <text name="ads_own_staff_storekeeper" text="skladník"/>
-        <text name="ads_own_staff_bodyworker" text="karosář-lakýrník"/>
+        <text name="ads_own_staff_bodyworker" text="karosář"/>
         <text name="ads_own_equipment_lift" text="zvedák"/>
         <text name="ads_own_equipment_crane" text="mostový jeřáb"/>
         <text name="ads_own_equipment_diagnosticBench" text="diagnostický stůl"/>
@@ -533,7 +533,7 @@
         <text name="ads_ws_tool_bench" text="zkušební stolice"/>
         <text name="ads_ws_tool_machining" text="obráběcí stroje a lis"/>
         <text name="ads_ws_tool_welding" text="svařování"/>
-        <text name="ads_own_equipment_machiningShop" text="obrobna"/>
+        <text name="ads_own_equipment_machiningShop" text="obráběcí stroje"/>
         <text name="ads_own_equipment_weldingStation" text="svařovací pracoviště"/>
         <text name="ads_own_equipment_machiningShop_description" text="→ Umožňuje renovovat opotřebované díly&#10;→ Zde se mění pouzdra a ložiska, obrábějí sedla ventilů a vyvrtávají součásti"/>
         <text name="ads_own_equipment_weldingStation_description" text="→ Umožňuje vrátit poškozené kovové díly do provozu&#10;→ Zde se svařují rámy a závěsy a pájejí chladiče"/>
@@ -1471,21 +1471,21 @@
         <text name="ads_ws_package_full_description" text="Všechny kapaliny / Všechny filtry / Mazání"/>
         <text name="ads_uey_quality_age_related" text="Podle stáří (ADS)"/>
         <text name="ads_uey_year" text="Rok výroby"/>
-        <text name="ads_ws_additional_body_protective_treatment_name" text="Ochranná úprava karoserie"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Ochrana karoserie"/>
         <text name="ads_ws_additional_body_protective_treatment_description" text="Vosková a polymerová ochrana laku a kovu. Výrazně zpomaluje opotřebení laku."/>
-        <text name="ads_ws_additional_full_repaint_name" text="Kompletní přelakování"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Lakování"/>
         <text name="ads_ws_additional_full_repaint_description" text="Kompletní přelakování karoserie s přípravou povrchu"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor: výkonový software"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Software «Výkon»"/>
         <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximální výkon motoru na úkor paliva a opotřebení. Točivý moment +10%, spotřeba paliva +10%, opotřebení motoru +15%, více hřeje."/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motor: úsporný software"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Software «Úspora»"/>
         <text name="ads_ws_additional_engine_economy_firmware_description" text="Plynulá kalibrace pro nižší provozní náklady. Točivý moment -5%, spotřeba paliva -15%, opotřebení motoru -10%."/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Motor: tovární software"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Sériový software"/>
         <text name="ads_ws_additional_engine_factory_firmware_description" text="Tovární kalibrace výrobce. Původní točivý moment, spotřeba paliva a opotřebení motoru."/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Převodovka: polní nastavení"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Režim «Pole»"/>
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Nastavení pro práci na poli a těžkou trakci v nízké rychlosti. Tažná síla v nízké rychlosti +12%, maximální rychlost -4%."/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Převodovka: silniční nastavení"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Režim «Přeprava»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Nastavení pro silniční dopravu a tahání. Efektivní převod -8% nad 20 km/h, maximální rychlost +8% (max. +5 km/h)."/>
-        <text name="ads_ws_additional_transmission_factory_reset_name" text="Převodovka: tovární nastavení"/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Sériové nastavení"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Tovární řadicí strategie výrobce. Původní trakce v nízké rychlosti a maximální rychlost."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>

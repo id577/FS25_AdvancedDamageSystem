@@ -16,7 +16,7 @@ local W = ADS_WorkshopDialog
 local CARDS_PER_ROW = 3
 local LEVEL_COUNT = 3
 local CARD_HEIGHT = 386
-local EQUIPMENT_CARD_HEIGHT = 168
+local EQUIPMENT_CARD_HEIGHT = 192
 local LEVEL_HEIGHT = 88
 
 -- Equipment named by the level descriptions; these hints describe unlocks,
@@ -876,6 +876,10 @@ local function layoutCard(cell, slot, card)
     bounds(cell:getAttribute(prefix .. "Title"), 54, height - 54, 184, 24)
     bounds(cell:getAttribute(prefix .. "Note"), 54, height - 72, 184, 18)
     bounds(cell:getAttribute(prefix .. "HeaderDivider"), 10, height - 80, 228, 1)
+    -- Reserve the smaller action slot only while the remove button is visible.
+    bounds(cell:getAttribute(prefix .. "Action"), 10, 9, card.remove ~= nil and 190 or 228, 27)
+    bounds(cell:getAttribute(prefix .. "Remove"), 206, 9, 28, 27)
+    bounds(cell:getAttribute(prefix .. "RemoveIcon"), 5, 4.5, 18, 18)
     if card.levels ~= nil then
         local top = height - 80
         for index, level in ipairs(card.levels) do
@@ -891,20 +895,8 @@ local function layoutCard(cell, slot, card)
             setVisible(cell:getAttribute(levelPrefix .. "Divider"), index < LEVEL_COUNT)
         end
     else
-        bounds(cell:getAttribute(prefix .. "Banner"), 2, height - 22, 244, 20)
-        bounds(cell:getAttribute(prefix .. "StatusIcon"), 10, height - 19, 14, 14)
-        bounds(cell:getAttribute(prefix .. "StatusLockedIcon"), 10, height - 19, 14, 14)
-        bounds(cell:getAttribute(prefix .. "Status"), 28, height - 20, 210, 16)
-        bounds(cell:getAttribute(prefix .. "Value"), 176, height - 20, 62, 16)
-        bounds(cell:getAttribute(prefix .. "Icon"), 10, height - 62, 40, 40)
-        bounds(cell:getAttribute(prefix .. "Title"), 54, height - 44, 184, 22)
-        bounds(cell:getAttribute(prefix .. "Note"), 54, height - 60, 184, 16)
-        bounds(cell:getAttribute(prefix .. "HeaderDivider"), 10, height - 64, 228, 1)
-        bounds(cell:getAttribute(prefix .. "Description"), 10, 40, 228, height - 108)
-        bounds(cell:getAttribute(prefix .. "FooterDivider"), 10, 34, 228, 1)
-        bounds(cell:getAttribute(prefix .. "Action"), 10, 6, 190, 22)
-        bounds(cell:getAttribute(prefix .. "Remove"), 206, 6, 28, 22)
-        bounds(cell:getAttribute(prefix .. "RemoveIcon"), 5, 2, 18, 18)
+        bounds(cell:getAttribute(prefix .. "Description"), 10, 48, 228, height - 134)
+        bounds(cell:getAttribute(prefix .. "FooterDivider"), 10, 42, 228, 1)
     end
 end
 
