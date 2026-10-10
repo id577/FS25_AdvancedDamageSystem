@@ -697,11 +697,15 @@ function W:onClickManageSetting(state, element)
         return
     end
     local value = state == 2 and O.PARTS_SOURCES.BUY or O.PARTS_SOURCES.STORAGE
+    if value == O.getPartsSource(O.getRecord(getFarmId(self))) then
+        return
+    end
+    -- The page picks the new state up on its next refresh (once per second);
+    -- reloading the list from inside the click of its own cell is unsafe.
     O.requestSetting(self.vehicle, key, value, function(ok, reason)
         if not ok and reason ~= nil then
             InfoDialog.show(ADS_Workshop.formatReason(reason))
         end
-        self:refreshManagePage(true)
     end)
 end
 
@@ -712,7 +716,8 @@ local function populateStorageRow(self, cell, row)
         if option ~= nil then
             option.adsSettingKey = row.settingKey
             option:setTexts(row.texts or {"-"})
-            option:setState(row.state or 1, true)
+            -- No second argument: true would fire onClick while the list builds.
+            option:setState(row.state or 1)
             option:setDisabled(row.disabled == true)
         end
         return
