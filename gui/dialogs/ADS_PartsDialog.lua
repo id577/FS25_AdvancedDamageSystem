@@ -483,14 +483,8 @@ function ADS_PartsDialog:isOverDeliveryLimit(units)
         and (units or self:getOrderUnits()) > ADS_PartsShop.DELIVERY_MAX_UNITS
 end
 
--- Where the parts go, under the delivery switch; red when the order is too
--- large for a delivery.
-local DELIVERY_HINT_KEYS = {
-    [1] = {"ads_parts_delivery_hint_store", "The parts wait at the shop delivery point."},
-    [2] = {"ads_parts_delivery_hint_vehicle", "Beside the vehicle, free of charge, at most %d items."},
-    [3] = {"ads_parts_delivery_hint_workshop", "Into the workshop area, free of charge, at most %d items."}
-}
-
+-- Under the delivery switch only a warning: red when the order is too large
+-- for a delivery; otherwise the line stays empty.
 function ADS_PartsDialog:updateDeliveryHint(overLimit)
     if self.deliveryHintText == nil then
         return
@@ -502,9 +496,7 @@ function ADS_PartsDialog:updateDeliveryHint(overLimit)
         self.deliveryHintText:setTextColor(unpack(NEGATIVE_COLOR))
         return
     end
-    local entry = DELIVERY_HINT_KEYS[self:getDelivery().kind] or DELIVERY_HINT_KEYS[1]
-    self.deliveryHintText:setText(string.format(getText(entry[1], entry[2]), limit))
-    self.deliveryHintText:setTextColor(0.55, 0.55, 0.55, 1)
+    self.deliveryHintText:setText("")
 end
 
 function ADS_PartsDialog:onClickDelivery(state)

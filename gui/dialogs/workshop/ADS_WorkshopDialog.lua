@@ -3090,8 +3090,16 @@ end
 function ADS_WorkshopDialog:populateSectionHeader(list, section, cell)
     if self:isManageList(list) then
         local title = cell ~= nil and cell:getAttribute("sectionTitle") or nil
+        -- A block with its own title (workshop settings) keeps the header empty.
+        local hidden = self.isManageSectionHeaderHidden ~= nil
+            and self:isManageSectionHeaderHidden(list, section)
         if title ~= nil then
             title:setText(self:getManageSectionTitle(list, section) or "")
+            title:setVisible(not hidden)
+        end
+        local divider = cell ~= nil and cell:getAttribute("sectionDivider") or nil
+        if divider ~= nil then
+            divider:setVisible(not hidden)
         end
         return
     end

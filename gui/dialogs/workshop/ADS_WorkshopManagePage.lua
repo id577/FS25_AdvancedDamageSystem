@@ -674,19 +674,26 @@ function W:buildSettingsSection(record)
     local O = ADS_OwnWorkshop
     local hasStorekeeper = O.getStaffLevel(record, O.ROLES.STOREKEEPER) > 0
     local fromStorage = O.getPartsSource(record) == O.PARTS_SOURCES.STORAGE
+    local settings = {
+        {key = "overtime", label = text("ads_own_setting_overtime", "Overtime work"),
+            texts = {text("ads_own_setting_off", "Off"), text("ads_own_setting_on", "On")},
+            state = 1, disabled = true},
+        {key = O.SETTINGS.PARTS_SOURCE, label = text("ads_own_setting_parts_source", "Parts and materials"),
+            texts = {text("ads_own_setting_parts_storage", "From the storage"),
+                text("ads_own_setting_parts_buy", "Buy new")},
+            state = fromStorage and 1 or 2, disabled = not hasStorekeeper}
+    }
+    local stateText = {}
+    for _, setting in ipairs(settings) do
+        stateText[#stateText + 1] = tostring(setting.state) .. tostring(setting.disabled)
+    end
+    -- The block draws its own title (like the automatic follow-up block),
+    -- so the list header of this section stays empty.
     return {
-        title = text("ads_own_section_settings", "Workshop settings"),
-        rows = {
-            {template = "settingRowTemplate", settingKey = "overtime",
-                name = text("ads_own_setting_overtime", "Overtime work"),
-                texts = {text("ads_own_setting_off", "Off"), text("ads_own_setting_on", "On")},
-                state = 1, disabled = true},
-            {template = "settingRowTemplate", settingKey = O.SETTINGS.PARTS_SOURCE,
-                name = text("ads_own_setting_parts_source", "Parts and materials"),
-                texts = {text("ads_own_setting_parts_storage", "From the storage"),
-                    text("ads_own_setting_parts_buy", "Buy new")},
-                state = fromStorage and 1 or 2, disabled = not hasStorekeeper}
-        }
+        hideHeader = true,
+        rows = {{template = "settingsBlockTemplate",
+            name = text("ads_own_section_settings", "Workshop settings"),
+            amount = table.concat(stateText, ","), settings = settings}}
     }
 end
 
@@ -709,16 +716,29 @@ function W:onClickManageSetting(state, element)
     end)
 end
 
+function W:isManageSectionHeaderHidden(list, section)
+    local data = list == self.manageList and self.manageSections ~= nil
+        and self.manageSections[section] or nil
+    return data ~= nil and data.hideHeader == true
+end
+
 local function populateStorageRow(self, cell, row)
-    if row.template == "settingRowTemplate" then
-        cell:getAttribute("settingName"):setText(row.name or "")
-        local option = cell:getAttribute("settingOption")
-        if option ~= nil then
-            option.adsSettingKey = row.settingKey
-            option:setTexts(row.texts or {"-"})
-            -- No second argument: true would fire onClick while the list builds.
-            option:setState(row.state or 1)
-            option:setDisabled(row.disabled == true)
+    if row.template == "settingsBlockTemplate" then
+        cell:getAttribute("settingsTitle"):setText(row.name or "")
+        for index, setting in ipairs(row.settings or {}) do
+            local label = cell:getAttribute("settingLabel" .. index)
+            if label ~= nil then
+                label:setText(setting.label or "")
+                label:setDisabled(setting.disabled == true)
+            end
+            local option = cell:getAttribute("settingOption" .. index)
+            if option ~= nil then
+                option.adsSettingKey = setting.key
+                option:setTexts(setting.texts or {"-"})
+                -- No second argument: true would fire onClick while the list builds.
+                option:setState(setting.state or 1)
+                option:setDisabled(setting.disabled == true)
+            end
         end
         return
     end

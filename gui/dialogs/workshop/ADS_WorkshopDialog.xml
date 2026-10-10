@@ -595,7 +595,7 @@
                 <SmoothList profile="adsOwnManageList" id="manageList" listSectionHeader="manageSectionHeader" onClick="onClickManageRow">
                     <ListItem profile="adsWsServiceSectionHeader" name="manageSectionHeader">
                         <Text profile="adsWsServiceSectionTitle" name="sectionTitle"/>
-                        <Bitmap profile="adsWsServiceSectionDivider"/>
+                        <Bitmap profile="adsWsServiceSectionDivider" name="sectionDivider"/>
                     </ListItem>
                     <ListItem profile="adsOwnCardRow" name="manageRowTemplate">
                         <GuiElement profile="adsOwnCard" name="card1" position="0px 2px">
@@ -787,11 +787,16 @@
                             <Button profile="adsOwnEquipmentRemove" name="card3Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnEquipmentRemoveIcon" name="card3RemoveIcon"/></Button>
                         </GuiElement>
                     </ListItem>
-                    <ListItem profile="adsWsServiceListItem" name="settingRowTemplate">
-                        <RoundCorner profile="adsWsRowSurface"/>
-                        <Text profile="adsOwnSettingName" name="settingName" textLayoutMode="scrolling"/>
-                        <MultiTextOption profile="adsOwnSettingOption" name="settingOption" onClick="onClickManageSetting" texts="-"/>
-                        <Bitmap profile="adsWsServiceRowDivider"/>
+                    <!-- Workshop settings: laid out like the automatic follow-up
+                         block of the inspection setup (title, divider, label and
+                         a 350x30 switch per line). -->
+                    <ListItem profile="adsOwnSettingsItem" name="settingsBlockTemplate">
+                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 84px"/>
+                        <Bitmap profile="adsOwnSettingsDivider" position="4px 78px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 41px"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="416px 40px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 4px"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
                     <ListItem profile="adsWsServiceListItem" name="storageRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
@@ -1212,9 +1217,12 @@
         <Profile name="adsOwnInfoLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 16px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsOwnInfoValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 22px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
         <Profile name="adsOwnManageList" extends="adsWsServiceList"><position value="20px 20px"/><size value="770px 424px"/></Profile>
-        <Profile name="adsOwnSettingName" extends="adsWsCell"><position value="16px 0px"/><size value="440px 37px"/></Profile>
-        <Profile name="adsOwnSettingOption" extends="adsWsExecutorOption"><position value="470px 7px"/><size value="280px 22px"/><defaultProfileText value="adsOwnSettingOptionText"/></Profile>
-        <Profile name="adsOwnSettingOptionText" extends="adsWsExecutorOptionText"><size value="244px 22px"/></Profile>
+        <Profile name="adsOwnSettingsItem" extends="adsWsServiceListItem"><height value="110px"/></Profile>
+        <Profile name="adsOwnSettingsTitle" extends="adsWsServiceSectionTitle"/>
+        <Profile name="adsOwnSettingsDivider" extends="adsWsServiceSectionDivider"/>
+        <Profile name="adsOwnSettingsLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsOwnSettingsOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="350px 30px"/><defaultProfileText value="adsOwnSettingsOptionText"/></Profile>
+        <Profile name="adsOwnSettingsOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsOwnStorageAmount" extends="adsWsCell"><position value="470px 0px"/><size value="170px 37px"/><textAlignment value="right"/><textBold value="true"/></Profile>
         <Profile name="adsOwnStorageDetailItem" extends="adsWsServiceListItem"><height value="28px"/></Profile>
         <Profile name="adsOwnStorageDetailSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="40px 1px"/><size value="726px 26px"/><color value="0.012 0.012 0.011 1"/><cornerSize value="0.2"/></Profile>
