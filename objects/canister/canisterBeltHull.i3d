@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="canisterBeltHull" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_beltHull" materialId="1" diffuseColor="1 1 1 1">
+    </Material>
+  </Materials>
+
+
+  <!-- Circumscribed CPU outline of the canister visual (144 vertices / 92 triangles).
+       Imported under the visual to inherit its orientation; no physical collision. -->
+  <Shapes externalShapesFile="canisterBeltHull.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="canisterBeltHull" shapeId="1" collision="false" nodeId="4" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+  </Scene>
+
+</i3D>

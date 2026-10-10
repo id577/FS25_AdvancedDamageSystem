@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Grafitowy"/>
+        <text name="ads_tool_color_navy" text="Ciemnoniebieski"/>
+        <text name="ads_tool_color_olive" text="Ciemnooliwkowy"/>
         <text name="ads_hud_fuel_instant_short" text="CHW."/>
         <text name="ads_hud_fuel_average_short" text="ŚR."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Razem"/>
         <text name="ads_parts_confirm" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do sklepu."/>
         <text name="ads_parts_delivered" text="Części (%d szt.) dostarczono do punktu dostaw sklepu."/>
+        <text name="ads_parts_delivery" text="Dostawa"/>
+        <text name="ads_parts_delivery_store" text="Odbiór w sklepie"/>
+        <text name="ads_parts_delivery_vehicle" text="Do pojazdu: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Warsztat: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Warsztat"/>
+        <text name="ads_parts_delivery_limit" text="Dostawa obejmuje maks. %d części: usuń część lub wybierz odbiór."/>
+        <text name="ads_parts_delivery_fee" text="Dostawa"/>
+        <text name="ads_parts_section_options" text="Opcje"/>
+        <text name="ads_parts_delivery_hint_store" text="Części czekają w punkcie dostaw sklepu."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Kurier przywiezie części do pojazdu, maks. %d."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Kurier przywiezie części do warsztatu, maks. %d."/>
+        <text name="ads_parts_delivered_vehicle" text="Dostarczono %d części do pojazdu."/>
+        <text name="ads_parts_delivered_workshop" text="Dostarczono %d części do warsztatu „%s”."/>
+        <text name="ads_parts_error_deliveryInvalid" text="To miejsce dostawy jest niedostępne."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Dostawa obejmuje najwyżej %d części."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="W miejscu dostawy nie ma wolnego miejsca. Zrób miejsce lub wybierz odbiór w sklepie."/>
         <text name="ads_parts_error_emptyOrder" text="Zamówienie jest puste."/>
         <text name="ads_parts_error_orderTooLarge" text="Maksymalnie %d części w jednym zamówieniu."/>
         <text name="ads_parts_error_invalidOrder" text="Zamówienie zawiera części niedostępne dla tego pojazdu."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="za %d dni"/>
         <text name="ads_own_section_staff" text="Personel"/>
         <text name="ads_own_section_equipment" text="Wyposażenie"/>
+        <text name="ads_own_section_storage" text="Magazyn"/>
+        <text name="ads_own_section_storage_fluids" text="Magazyn: płyny i smar"/>
+        <text name="ads_own_section_storage_consumables" text="Magazyn: materiały eksploatacyjne"/>
+        <text name="ads_own_section_storage_parts" text="Magazyn: części"/>
+        <text name="ads_own_storage_grease" text="Smar"/>
+        <text name="ads_own_storage_pieces" text="%d szt."/>
+        <text name="ads_own_storage_reserved" text="zarezerwowane: %d"/>
+        <text name="ads_own_storage_empty" text="W promieniu %d m od warsztatu nic nie ma"/>
+        <text name="ads_own_storage_no_site" text="Pojazd nie stoi w strefie warsztatu"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Poziom %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="praca ×1,5, naprawy terenowe każdego pojazdu, usterki ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="praca ×1,2, wymiana w terenie (podnośnik), naprawy w warsztacie"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="prace blacharskie ×1,5, zabezpieczenie ochronne"/>
         <text name="ads_own_staff_bodyworker_level2" text="prace blacharskie ×1,2, przemalowanie (lakiernia)"/>
         <text name="ads_own_staff_bodyworker_level3" text="prace blacharskie ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Wymiana komponentów w terenie, wymiana ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Wymiana komponentów w warsztacie: silnik, skrzynia, mosty"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Peilna inspekcja i tuning"/>
+        <text name="ads_own_equipment_lift_description" text="Prace od spodu: pompa oleju silnika, sterowanie skrzyni"/>
+        <text name="ads_own_equipment_crane_description" text="Lekkie i ciężkie zespoły: głowica, zwolnice, silnik, skrzynia, mosty"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Skaner i stanowisko: pełny przegląd, tuning, wtrysk i elektronika"/>
         <text name="ads_own_equipment_partsStorage_description" text="Rabaty magazyniera na części i materiały eksploatacyjne"/>
         <text name="ads_own_equipment_paintBooth_description" text="Przemalowanie pojazdu"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Wymaga: %s."/>
+        <text name="ads_ws_tool_hand" text="narzędzia ręczne"/>
+        <text name="ads_ws_tool_jack" text="podnośnik i kobyłki"/>
+        <text name="ads_ws_tool_lift" text="podnośnik lub kanał"/>
+        <text name="ads_ws_tool_lightCrane" text="lekki dźwig"/>
+        <text name="ads_ws_tool_heavyCrane" text="suwnica"/>
+        <text name="ads_ws_tool_scanner" text="skaner diagnostyczny"/>
+        <text name="ads_ws_tool_bench" text="stanowisko probiercze"/>
+        <text name="ads_ws_tool_machining" text="obrabiarki i prasa"/>
+        <text name="ads_ws_tool_welding" text="spawanie"/>
+        <text name="ads_own_equipment_machiningShop" text="dział obróbki"/>
+        <text name="ads_own_equipment_weldingStation" text="stanowisko spawalnicze"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Łożyska, tuleje, gniazda zaworów, roztaczanie: naprawa silnika, skrzyni i mostów"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Spawanie i lutowanie: chłodnica, TUZ i rama"/>
         <text name="ads_own_status_not_hired" text="niezatrudniony"/>
         <text name="ads_own_status_owned" text="zamontowane"/>
         <text name="ads_own_status_not_owned" text="nie posiadane"/>

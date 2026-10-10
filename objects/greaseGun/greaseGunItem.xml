@@ -76,7 +76,7 @@
 
     <tensionBeltObject>
         <meshNodes>
-            <meshNode node="body"/>
+            <meshNode node="greaseGunBeltHull"/>
         </meshNodes>
     </tensionBeltObject>
 
@@ -86,5 +86,6 @@
         <i3dMapping id="dynamicMountTrigger" node="0&gt;0|0"/>
         <i3dMapping id="visual" node="0&gt;1"/>
         <i3dMapping id="body" node="0&gt;1|0"/>
+        <i3dMapping id="greaseGunBeltHull" node="0&gt;1|1"/>
     </i3dMappings>
 </vehicle>

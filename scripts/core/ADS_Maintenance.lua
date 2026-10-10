@@ -6,6 +6,8 @@
 -- Manual receipts contain works and timestamps only, never inspection data.
 -- Service fields share an XML/network description; full log packets replace
 -- the client history only after every record has been read.
+-- Physical component replacements read condition from the reserved box at
+-- completion; workshop-supplied parts generate their condition normally.
 
 ADS_Maintenance = ADS_Maintenance or {}
 
@@ -3535,7 +3537,79 @@ local function getComponentRequiredEquipmentLevel(definition, operation)
     return level
 end
 
+-- ==========================================================
+--                  TOOLS OF COMPONENT WORK (F1)
+-- ==========================================================
+
+local function getToolsConfig()
+    local workshopConfig = ADS_Config.MAINTENANCE.WORKSHOP or {}
+    return workshopConfig.TOOLS or {}
+end
+
+local function getVehicleMaintainability(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return tonumber(spec ~= nil and spec.maintainability) or 1
+end
+
+--- Tools a component repair or replacement needs on this vehicle
+--- (ADS_Workshop.TOOLS ids, hand tools left out). The registry lists them
+--- per operation in workshop.requires; "scanner?" is needed except on a
+--- simple vehicle, workshop.complexRequires adds tools on a complex one.
+--- nil vehicle: the tools of an average vehicle. A definition without
+--- requires (an external edit) maps its equipment level: field work needs
+--- hand tools, workshop work a lift.
+function M.getComponentRequiredTools(definition, operation, vehicle)
+    local workshopDefinition = definition ~= nil and definition.workshop or nil
+    if workshopDefinition == nil then
+        return nil
+    end
+    local requires = workshopDefinition.requires
+    if type(requires) ~= "table" then
+        local level = getComponentRequiredEquipmentLevel(definition, operation)
+        return (tonumber(level) or 1) > 1 and {ADS_Workshop.TOOLS.LIFT} or {}
+    end
+    local config = getToolsConfig()
+    local maintainability = getVehicleMaintainability(vehicle)
+    local simple = maintainability >= (tonumber(config.SIMPLE_MAINTAINABILITY) or math.huge)
+    local complex = vehicle ~= nil
+        and maintainability < (tonumber(config.COMPLEX_MAINTAINABILITY) or -math.huge)
+    local tools, seen = {}, {}
+    local function add(tool)
+        if tool ~= nil and tool ~= ADS_Workshop.TOOLS.HAND and not seen[tool] then
+            seen[tool] = true
+            tools[#tools + 1] = tool
+        end
+    end
+    for _, entry in ipairs(requires[operation] or {}) do
+        local tool, optional = string.match(tostring(entry), "^([%w_]+)(%??)$")
+        if tool ~= nil and not (optional == "?" and simple) then
+            add(tool)
+        end
+    end
+    local complexRequires = workshopDefinition.complexRequires
+    if complex and type(complexRequires) == "table" then
+        for _, tool in ipairs(complexRequires[operation] or {}) do
+            add(tool)
+        end
+    end
+    return tools
+end
+
+-- The tools of the mobile workshop van decide whether a work is field work.
+local function isFieldToolSet(tools)
+    for _, tool in ipairs(tools) do
+        if not ADS_Workshop.typeKitHasTool("MOBILE", tool) then
+            return false
+        end
+    end
+    return true
+end
+
 local function getComponentServiceClass(definition, operation)
+    local tools = M.getComponentRequiredTools(definition, operation, nil)
+    if tools ~= nil then
+        return isFieldToolSet(tools) and "field" or "shop"
+    end
     local workshopDefinition = definition ~= nil and definition.workshop or nil
     local serviceClass = workshopDefinition ~= nil and workshopDefinition.serviceClass or nil
     if type(serviceClass) == "table" then
@@ -3718,7 +3792,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         local definition = ADS_Components.getComponentDefinition(procedure.targetId)
         return {
             category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR,
-            equipmentLevel = getComponentRequiredEquipmentLevel(definition, "repair"),
+            -- The tools decide the access (F1).
+            tools = M.getComponentRequiredTools(definition, "repair", vehicle),
             serviceClass = getComponentServiceClass(definition, "repair"),
             operation = "repair",
             trade = getComponentTrade(definition),
@@ -3813,7 +3888,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
         local definition = ADS_Components.getComponentDefinition(procedure.targetId)
         return {
             category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT,
-            equipmentLevel = getComponentRequiredEquipmentLevel(definition, "replacement"),
+            tools = M.getComponentRequiredTools(definition, "replacement", vehicle),
             serviceClass = getComponentServiceClass(definition, "replacement"),
             operation = "replacement",
             parts = M.getProcedurePartRequirement(procedure),
@@ -3855,8 +3930,16 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
         }
     end,
     apply = function(vehicle, workOrder, procedure, ctx)
+        local partState
+        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.usesPhysicalParts(ctx, vehicle) then
+            partState = ADS_PlayerWorkshop.getProcedurePartState(vehicle, workOrder, procedure)
+            if partState == nil then
+                return false
+            end
+        end
         collectResolvedBreakdownIds(vehicle, procedure)
         return vehicle:replaceADSComponent(procedure.targetId, procedure.partType, {
+            partState = partState,
             defectMultiplier = ADS_Workshop.getInstallDefectMultiplier(
                 ctx,
                 ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT

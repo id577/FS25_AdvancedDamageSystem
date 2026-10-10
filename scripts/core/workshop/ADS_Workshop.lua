@@ -208,6 +208,21 @@ M.TRADES = {
     BODY = "body"
 }
 
+--- Tools a component work can need (F1). A workshop type has a kit of them,
+--- seeded as the parameter "tool:<id>" = true; modifiers (bought equipment)
+--- set more of them, kit resolvers add the tools of a place for a vehicle.
+M.TOOLS = {
+    HAND = "hand",
+    JACK = "jack",
+    LIFT = "lift",
+    LIGHT_CRANE = "lightCrane",
+    HEAVY_CRANE = "heavyCrane",
+    SCANNER = "scanner",
+    BENCH = "bench",
+    MACHINING = "machining",
+    WELDING = "welding"
+}
+
 --- Work categories used by pricing/timing parameters and access rules. The
 --- category of a procedure is decided by its type handler.
 M.WORK_CATEGORIES = {
@@ -321,6 +336,8 @@ function M.registerType(key, definition)
                 and definition.schedule.closeHour or nil
         },
         equipmentLevel = tonumber(definition.equipmentLevel) or 0,
+        -- Tool kit: a list of ADS_Workshop.TOOLS ids, or "all".
+        kit = definition.kit,
         -- false: work orders of this type are not accepted yet (the window
         -- only shows the quotes; see M.isSubmittable).
         submittable = definition.submittable ~= false,
@@ -471,6 +488,8 @@ M.registerParameter("suppliesPriceMultiplier", {default = 1})
 -- their trade whatever its category.
 M.registerParameter("tradeDurationMultiplier", {default = 1})
 M.registerParameter("equipmentLevel", {default = 0})
+-- Tools of the place ("tool:<id>", true when present); see M.TOOLS.
+M.registerParameter("tool", {default = false})
 M.registerParameter("minMaintainability", {default = 0})
 -- Calendar hours a vehicle waits before its work time starts counting (a
 -- workshop queue slot, a call-out trip). Zero everywhere for now.
@@ -609,6 +628,9 @@ local function seedDefinitionValues(definition, values)
         seedValues(values, name, value)
     end
     seedValues(values, "equipmentLevel", definition.equipmentLevel)
+    for _, tool in ipairs(M.getKitTools(definition.kit)) do
+        values["tool:" .. tool] = true
+    end
     for category, minimum in pairs(definition.maintainabilityLimits or {}) do
         values["minMaintainability:" .. category] = minimum
     end
@@ -1081,6 +1103,101 @@ M.registerRule("equipment", {priority = 10, check = function(ctx, vehicle, proce
         and tonumber(requirements.equipmentLevel) or nil
     if required ~= nil and required > M.getEquipmentLevelAt(ctx, vehicle) then
         return false, "workshopEquipmentInsufficient"
+    end
+    return true
+end})
+
+-- ==========================================================
+--                          TOOLS (F1)
+-- ==========================================================
+
+--- Ordered tool ids (ADS_Config WORKSHOP.TOOLS.IDS).
+function M.getToolIds()
+    local config = getWorkshopConfig()
+    local ids = config ~= nil and config.TOOLS ~= nil and config.TOOLS.IDS or nil
+    if type(ids) == "table" then
+        return ids
+    end
+    local fallback = {}
+    for _, tool in pairs(M.TOOLS) do
+        fallback[#fallback + 1] = tool
+    end
+    table.sort(fallback)
+    return fallback
+end
+
+--- Tools of a kit definition: a list, or "all".
+function M.getKitTools(kit)
+    if kit == "all" then
+        return M.getToolIds()
+    end
+    return type(kit) == "table" and kit or {}
+end
+
+-- Kit by place: a resolver(ctx, vehicle) returns a set {[tool] = true} of
+-- tools the context has at this vehicle besides its own (the player inside
+-- the own workshop works with its equipment).
+local kitResolvers = {}
+
+function M.registerKitResolver(id, resolver)
+    if id == nil then
+        return false
+    end
+    kitResolvers[id] = type(resolver) == "function" and resolver or nil
+    return true
+end
+
+--- Whether the context has a tool at this vehicle. Hand tools are everywhere.
+function M.hasToolAt(ctx, vehicle, tool)
+    if tool == M.TOOLS.HAND or M.getValue(ctx, "tool", tool) == true then
+        return true
+    end
+    for _, resolver in pairs(kitResolvers) do
+        local tools = resolver(ctx, vehicle)
+        if type(tools) == "table" and tools[tool] == true then
+            return true
+        end
+    end
+    return false
+end
+
+--- The tools of a list the context lacks at this vehicle, in list order.
+function M.getMissingTools(ctx, vehicle, tools)
+    local missing = {}
+    for _, tool in ipairs(tools or {}) do
+        if not M.hasToolAt(ctx, vehicle, tool) then
+            missing[#missing + 1] = tool
+        end
+    end
+    return missing
+end
+
+--- Whether a type kit (without places and modifiers) has a tool.
+function M.typeKitHasTool(typeOrKey, tool)
+    if tool == M.TOOLS.HAND then
+        return true
+    end
+    local definition = M.getType(typeOrKey)
+    for _, kitTool in ipairs(M.getKitTools(definition ~= nil and definition.kit or nil)) do
+        if kitTool == tool then
+            return true
+        end
+    end
+    return false
+end
+
+M.registerRule("tools", {priority = 10, check = function(ctx, vehicle, procedure, requirements)
+    local tools = requirements ~= nil and requirements.tools or nil
+    if tools == nil or #tools == 0 then
+        return true
+    end
+    local missing = M.getMissingTools(ctx, vehicle, tools)
+    if #missing > 0 then
+        local names = {}
+        for index, tool in ipairs(missing) do
+            names[index] = "$l10n_ads_ws_tool_" .. tool
+        end
+        return false, "workshopToolMissing", {table.concat(names, ", ")}
     end
     return true
 end})

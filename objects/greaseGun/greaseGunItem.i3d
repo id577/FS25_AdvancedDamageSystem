@@ -8,6 +8,7 @@
   <Files>
     <File fileId="1" filename="../../images/textures/greaseGun/texture.dds"/>
     <File fileId="2" filename="../../images/textures/greaseGun/texture_normal.dds"/>
+    <File fileId="4" filename="greaseGunBeltHull.i3d"/>
   </Files>
 
 
@@ -33,6 +34,8 @@
       </TransformGroup>
       <TransformGroup name="visual" translation="0.0005 0.0398 0.225" rotation="-90 0 0" scale="1.5 1.5 1.5" nodeId="4">
         <Shape name="body" shapeId="3" clipDistance="80" nodeId="5" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <!-- Dedicated CPU outline avoids tracing the detailed visual mesh. -->
+        <ReferenceNode name="greaseGunBeltHull" referenceId="4" referenceRuntimeLoaded="true" nodeId="6"/>
       </TransformGroup>
     </Shape>
   </Scene>

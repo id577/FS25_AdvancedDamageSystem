@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Grafitová"/>
+        <text name="ads_tool_color_navy" text="Tmavě modrá"/>
+        <text name="ads_tool_color_olive" text="Tmavě olivová"/>
         <text name="ads_hud_fuel_instant_short" text="NYNÍ"/>
         <text name="ads_hud_fuel_average_short" text="PRŮM."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Celkem"/>
         <text name="ads_parts_confirm" text="Koupit díly (%d ks) za %s? Budou doručeny do obchodu."/>
         <text name="ads_parts_delivered" text="Díly (%d ks) byly doručeny na výdejní místo obchodu."/>
+        <text name="ads_parts_delivery" text="Doručení"/>
+        <text name="ads_parts_delivery_store" text="Osobní odběr v obchodě"/>
+        <text name="ads_parts_delivery_vehicle" text="K vozidlu: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Dílna: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Dílna"/>
+        <text name="ads_parts_delivery_limit" text="Doručení zahrnuje nejvýše %d dílů: odeberte některé nebo zvolte osobní odběr."/>
+        <text name="ads_parts_delivery_fee" text="Doručení"/>
+        <text name="ads_parts_section_options" text="Možnosti"/>
+        <text name="ads_parts_delivery_hint_store" text="Díly čekají na výdejním místě obchodu."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Kurýr přiveze díly k vozidlu, nejvýše %d."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Kurýr přiveze díly do dílny, nejvýše %d."/>
+        <text name="ads_parts_delivered_vehicle" text="%d dílů bylo doručeno k vozidlu."/>
+        <text name="ads_parts_delivered_workshop" text="%d dílů bylo doručeno do dílny „%s“."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Toto místo doručení není dostupné."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Doručení zahrnuje nejvýše %d dílů."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="V místě doručení není volné místo. Uvolněte prostor nebo zvolte osobní odběr."/>
         <text name="ads_parts_error_emptyOrder" text="Objednávka je prázdná."/>
         <text name="ads_parts_error_orderTooLarge" text="Nejvýše %d dílů v jedné objednávce."/>
         <text name="ads_parts_error_invalidOrder" text="Objednávka obsahuje díly, které pro toto vozidlo nelze koupit."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="za %d d"/>
         <text name="ads_own_section_staff" text="Personál"/>
         <text name="ads_own_section_equipment" text="Vybavení"/>
+        <text name="ads_own_section_storage" text="Sklad"/>
+        <text name="ads_own_section_storage_fluids" text="Sklad: kapaliny a mazivo"/>
+        <text name="ads_own_section_storage_consumables" text="Sklad: spotřební díly"/>
+        <text name="ads_own_section_storage_parts" text="Sklad: náhradní díly"/>
+        <text name="ads_own_storage_grease" text="Mazací tuk"/>
+        <text name="ads_own_storage_pieces" text="%d ks"/>
+        <text name="ads_own_storage_reserved" text="rezervováno: %d"/>
+        <text name="ads_own_storage_empty" text="V okruhu %d m od dílny nic není"/>
+        <text name="ads_own_storage_no_site" text="Vozidlo není v prostoru dílny"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Úroveň %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="práce ×1,5, opravy v terénu libovolného vozidla, závady ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="práce ×1,2, výměna v terénu (zvedák), opravy v dílně"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="karosářské práce ×1,5, ochranná úprava"/>
         <text name="ads_own_staff_bodyworker_level2" text="karosářské práce ×1,2, přelakování (lakovna)"/>
         <text name="ads_own_staff_bodyworker_level3" text="karosářské práce ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Výměna komponentů v terénu, výměna ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Výměna komponentů v dílně: motor, převodovka, nápravy"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Úplná prohlídka a ladění"/>
+        <text name="ads_own_equipment_lift_description" text="Práce zespodu: olejové čerpadlo motoru, řízení převodovky"/>
+        <text name="ads_own_equipment_crane_description" text="Lehké a těžké díly: hlava válců, koncové převody, motor, převodovka, nápravy"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Skener a stolice: kompletní prohlídka, tuning, vstřikování a elektronika"/>
         <text name="ads_own_equipment_partsStorage_description" text="Slevy skladníka na díly a spotřební materiál"/>
         <text name="ads_own_equipment_paintBooth_description" text="Přelakování vozidla"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Potřebuje: %s."/>
+        <text name="ads_ws_tool_hand" text="ruční nářadí"/>
+        <text name="ads_ws_tool_jack" text="zvedák a podpěry"/>
+        <text name="ads_ws_tool_lift" text="zvedák nebo montážní jáma"/>
+        <text name="ads_ws_tool_lightCrane" text="lehký jeřáb"/>
+        <text name="ads_ws_tool_heavyCrane" text="mostový jeřáb"/>
+        <text name="ads_ws_tool_scanner" text="diagnostický skener"/>
+        <text name="ads_ws_tool_bench" text="zkušební stolice"/>
+        <text name="ads_ws_tool_machining" text="obráběcí stroje a lis"/>
+        <text name="ads_ws_tool_welding" text="svařování"/>
+        <text name="ads_own_equipment_machiningShop" text="obrobna"/>
+        <text name="ads_own_equipment_weldingStation" text="svařovací pracoviště"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Ložiska, pouzdra, sedla ventilů, vyvrtávání: opravy motoru, převodovky a náprav"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Svařování a pájení: chladič, závěs a rám"/>
         <text name="ads_own_status_not_hired" text="nenajato"/>
         <text name="ads_own_status_owned" text="nainstalováno"/>
         <text name="ads_own_status_not_owned" text="nevlastněno"/>

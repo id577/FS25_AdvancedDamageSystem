@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Графітовий"/>
+        <text name="ads_tool_color_navy" text="Темно-синій"/>
+        <text name="ads_tool_color_olive" text="Темно-оливковий"/>
         <text name="ads_hud_fuel_instant_short" text="МИТТ."/>
         <text name="ads_hud_fuel_average_short" text="СЕР."/>
         <text name="ads_hud_fuel_hectare_short" text="НА ГА"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Разом"/>
         <text name="ads_parts_confirm" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено до магазину."/>
         <text name="ads_parts_delivered" text="Запчастини (%d шт.) доставлено до точки доставки магазину."/>
+        <text name="ads_parts_delivery" text="Доставка"/>
+        <text name="ads_parts_delivery_store" text="Самовивіз із магазину"/>
+        <text name="ads_parts_delivery_vehicle" text="До техніки: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Майстерня: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Майстерня"/>
+        <text name="ads_parts_delivery_limit" text="З доставкою — не більше %d позицій: приберіть зайві або оберіть самовивіз."/>
+        <text name="ads_parts_delivery_fee" text="Доставка"/>
+        <text name="ads_parts_section_options" text="Опції"/>
+        <text name="ads_parts_delivery_hint_store" text="Запчастини чекатимуть у точці доставки магазину."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Кур'єр привезе запчастини до техніки, не більше %d позицій."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Кур'єр привезе запчастини в майстерню, не більше %d позицій."/>
+        <text name="ads_parts_delivered_vehicle" text="Запчастини (%d шт.) доставлено до техніки."/>
+        <text name="ads_parts_delivered_workshop" text="Запчастини (%d шт.) доставлено в майстерню «%s»."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Це місце доставки недоступне."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="З доставкою можна замовити не більше %d запчастин."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="У місці доставки немає вільного місця. Звільніть майданчик або оберіть самовивіз."/>
         <text name="ads_parts_error_emptyOrder" text="Замовлення порожнє."/>
         <text name="ads_parts_error_orderTooLarge" text="В одному замовленні не більше %d деталей."/>
         <text name="ads_parts_error_invalidOrder" text="У замовленні є деталі, які не можна купити для цієї техніки."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="через %d д"/>
         <text name="ads_own_section_staff" text="Персонал"/>
         <text name="ads_own_section_equipment" text="Обладнання"/>
+        <text name="ads_own_section_storage" text="Склад"/>
+        <text name="ads_own_section_storage_fluids" text="Склад: рідини та мастило"/>
+        <text name="ads_own_section_storage_consumables" text="Склад: витратні матеріали"/>
+        <text name="ads_own_section_storage_parts" text="Склад: запчастини"/>
+        <text name="ads_own_storage_grease" text="Пластичне мастило"/>
+        <text name="ads_own_storage_pieces" text="%d шт."/>
+        <text name="ads_own_storage_reserved" text="у резерві: %d"/>
+        <text name="ads_own_storage_empty" text="У радіусі %d м від майстерні нічого немає"/>
+        <text name="ads_own_storage_no_site" text="Техніка не в зоні майстерні"/>
+        <text name="ads_unit_kilogram_short" text="кг"/>
         <text name="ads_own_level_prefix" text="Рівень %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="роботи ×1,5, польовий ремонт будь-якої техніки, дефекти ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="роботи ×1,2, польова заміна (підйомник), ремонт у майстерні"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="кузовні роботи ×1,5, захисна обробка"/>
         <text name="ads_own_staff_bodyworker_level2" text="кузовні роботи ×1,2, перефарбування (фарбувальна камера)"/>
         <text name="ads_own_staff_bodyworker_level3" text="кузовні роботи ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Польова заміна вузлів, заміна ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Заміна вузлів у майстерні: двигун, коробка передач, мости"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Повний огляд і налаштування"/>
+        <text name="ads_own_equipment_lift_description" text="Роботи знизу: масляний насос двигуна, гідрокерування КПП"/>
+        <text name="ads_own_equipment_crane_description" text="Легкі й важкі вузли: ГБЦ, бортові редуктори, двигун, КПП, мости"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Сканер і стенд: повний огляд, тюнінг, ремонт паливної апаратури та електроніки"/>
         <text name="ads_own_equipment_partsStorage_description" text="Знижки комірника на запчастини та витратні матеріали"/>
         <text name="ads_own_equipment_paintBooth_description" text="Перефарбування техніки"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Потрібно: %s."/>
+        <text name="ads_ws_tool_hand" text="ручний інструмент"/>
+        <text name="ads_ws_tool_jack" text="домкрат і підставки"/>
+        <text name="ads_ws_tool_lift" text="підйомник або оглядова яма"/>
+        <text name="ads_ws_tool_lightCrane" text="легкий кран"/>
+        <text name="ads_ws_tool_heavyCrane" text="кран-балка"/>
+        <text name="ads_ws_tool_scanner" text="діагностичний сканер"/>
+        <text name="ads_ws_tool_bench" text="випробувальний стенд"/>
+        <text name="ads_ws_tool_machining" text="верстати й прес"/>
+        <text name="ads_ws_tool_welding" text="зварювання"/>
+        <text name="ads_own_equipment_machiningShop" text="верстатна дільниця"/>
+        <text name="ads_own_equipment_weldingStation" text="зварювальний пост"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Підшипники, втулки, сідла клапанів, розточування: ремонт вузлів двигуна, КПП і мостів"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Зварювання й паяння: ремонт радіатора, навіски й рами"/>
         <text name="ads_own_status_not_hired" text="не найнято"/>
         <text name="ads_own_status_owned" text="встановлено"/>
         <text name="ads_own_status_not_owned" text="не придбано"/>

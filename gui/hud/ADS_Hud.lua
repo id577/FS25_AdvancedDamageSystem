@@ -1831,7 +1831,7 @@ function ADS_Hud:drawFuelReadings(speedMeter, centerX, baseY, height)
     local layout = ADS_Hud.FUEL_READINGS_LAYOUT
     centerX = centerX + speedMeter:scalePixelToScreenWidth(layout.offsetX)
     local spec = speedMeter.vehicle.spec_AdvancedDamageSystem
-    local readings = spec.fuelReadings or {}
+    local readings = spec ~= nil and spec.fuelReadings or {}
     local rows = {
         {"ads_hud_fuel_instant_short", readings.current, "ads_hud_fuel_unit_hour"},
         {"ads_hud_fuel_average_short", readings.average, "ads_hud_fuel_unit_hour"},
@@ -1869,7 +1869,7 @@ end
 
 local function renderRepairIconWithFuelReadings(icon, ...)
     local speedMeter = icon.adsFuelSpeedMeter
-    if not speedMeter.adsFuelReadingsActive then
+    if not speedMeter.adsFuelReadingsActive and not speedMeter.adsDamageSelectionEnabled then
         return icon.adsFuelOriginalRender(icon, ...)
     end
 
@@ -1878,6 +1878,9 @@ local function renderRepairIconWithFuelReadings(icon, ...)
     local sectionY = iconY - speedMeter.repairIconOffsetY
     speedMeter.adsFuelDamageX = sectionX + speedMeter.repairBarOffsetX
     speedMeter.adsFuelDamageY = sectionY + speedMeter.repairBarOffsetY
+    if not speedMeter.adsFuelReadingsActive then
+        return icon.adsFuelOriginalRender(icon, ...)
+    end
     local layout = ADS_Hud.FUEL_READINGS_LAYOUT
     local baseY = speedMeter.adsFuelDamageY
     if speedMeter.fuelIcon ~= nil then
@@ -1894,6 +1897,7 @@ end
 
 local function positionBarWithFuelReadings(bar, x, y, ...)
     local speedMeter = bar.adsFuelSpeedMeter
+    bar.adsBarNeedsPosition = false
     bar.adsIsFuelDamageBar = speedMeter.adsFuelReadingsActive
         and speedMeter.adsFuelDamageX ~= nil and speedMeter.adsFuelDamageY ~= nil
         and math.abs(x - speedMeter.adsFuelDamageX) < 0.000001
@@ -1901,7 +1905,20 @@ local function positionBarWithFuelReadings(bar, x, y, ...)
     return bar.adsFuelOriginalSetPosition(bar, x, y, ...)
 end
 
+local function setBarMiddlePartWithFuelReadings(bar, ...)
+    bar.adsBarNeedsPosition = true
+    return bar.adsFuelOriginalSetMiddlePart(bar, ...)
+end
+
 local function renderBarWithFuelReadings(bar, ...)
+    local speedMeter = bar.adsFuelSpeedMeter
+    -- DamageBarSelection changes the fill and renders without setting a
+    -- position, unlike vanilla. Return that pass to the captured repair slot
+    -- even if a fuel/DEF extension used the shared overlay immediately before.
+    if speedMeter.adsDamageSelectionEnabled and bar.adsBarNeedsPosition
+            and speedMeter.adsFuelDamageX ~= nil and speedMeter.adsFuelDamageY ~= nil then
+        bar:setPosition(speedMeter.adsFuelDamageX, speedMeter.adsFuelDamageY)
+    end
     -- Vanilla shares this overlay between all bars. Suppress only positions
     -- captured from the repair icon, preserving fuel/DEF regardless of order.
     if bar.adsFuelSpeedMeter.adsFuelReadingsActive and bar.adsIsFuelDamageBar then
@@ -1931,6 +1948,46 @@ local function installFuelReadings(speedMeter)
         bar.adsFuelOriginalSetPosition = bar.setPosition
         bar.setPosition = positionBarWithFuelReadings
     end
+    if bar.setMiddlePart ~= nil and bar.adsFuelOriginalSetMiddlePart == nil then
+        bar.adsFuelOriginalSetMiddlePart = bar.setMiddlePart
+        bar.setMiddlePart = setBarMiddlePartWithFuelReadings
+    end
+end
+
+-- DamageBarSelection appends a draw pass after ADS. Selection only changes the
+-- column mode when that mod is active; consumption still belongs to the driver.
+local function getSelectedDamageVehicle(vehicle)
+    local function canShowSelectedDamage(object)
+        return object ~= nil and object.getIsSelected ~= nil and object:getIsSelected()
+            and object.getDamageShowOnHud ~= nil and object:getDamageShowOnHud()
+    end
+
+    if canShowSelectedDamage(vehicle) then
+        return vehicle
+    end
+    -- Native selection is cached by the attacher-joint specialization. Read it
+    -- during drawing so input changes take effect immediately without a timer.
+    if vehicle.getSelectedImplement ~= nil then
+        local selectedImplement = vehicle:getSelectedImplement()
+        local object = selectedImplement ~= nil and selectedImplement.object or nil
+        if canShowSelectedDamage(object) then
+            return object
+        end
+    end
+    for _, object in ipairs(vehicle.rootVehicle.childVehicles) do
+        if canShowSelectedDamage(object) then
+            return object
+        end
+    end
+    return nil
+end
+
+local function finishDamageColumnDraw(speedMeter)
+    -- Depending on load order, the other mod's appended pass may run after this
+    -- wrapper returns. Keep the mode until the next draw starts in that case.
+    if not speedMeter.adsDamageSelectionEnabled then
+        speedMeter.adsFuelReadingsActive = false
+    end
 end
 
 local originalSpeedMeterDisplayDraw = SpeedMeterDisplay.draw
@@ -1940,33 +1997,37 @@ SpeedMeterDisplay.draw = function(self, ...)
     self.adsFuelReadingsActive = false
     self.adsFuelDamageX = nil
     self.adsFuelDamageY = nil
+    self.adsDamageSelectionEnabled = g_modIsLoaded ~= nil and g_modIsLoaded.FS25_DamageBarSelection == true
 
     local vehicle = self.vehicle
     if vehicle == nil or not self.isVehicleDrawSafe or vehicle.rootVehicle == nil then
         return originalSpeedMeterDisplayDraw(self, ...)
     end
 
-    if getIsSpeedMeterExtended(vehicle) and ADS_Main ~= nil and ADS_Main.hud ~= nil then
+    local selectedTool = self.adsDamageSelectionEnabled and getSelectedDamageVehicle(vehicle) or nil
+    local columnVehicle = self.adsDamageSelectionEnabled and (selectedTool or vehicle) or vehicle
+    if getIsSpeedMeterExtended(columnVehicle) and ADS_Main ~= nil and ADS_Main.hud ~= nil then
         self.adsFuelReadingsActive = self.repairIcon ~= nil and self.bar ~= nil
         local result = originalSpeedMeterDisplayDraw(self, ...)
-        self.adsFuelReadingsActive = false
+        finishDamageColumnDraw(self)
         return result
     end
 
-    local selectedTool = nil
     local useCustomValue = false
     local customDamageAmount = 0
 
-    for _, implement in ipairs(vehicle.rootVehicle.childVehicles) do
-        if implement:getIsSelected() and implement.getDamageShowOnHud ~= nil and implement:getDamageShowOnHud() then
-            selectedTool = implement
-            break
+    if not self.adsDamageSelectionEnabled then
+        for _, implement in ipairs(vehicle.rootVehicle.childVehicles) do
+            if implement:getIsSelected() and implement.getDamageShowOnHud ~= nil and implement:getDamageShowOnHud() then
+                selectedTool = implement
+                break
+            end
         end
     end
 
     if selectedTool ~= nil then
         useCustomValue = true
-        if selectedTool.spec_AdvancedDamageSystem ~= nil then
+        if selectedTool.spec_AdvancedDamageSystem ~= nil and not self.adsDamageSelectionEnabled then
             local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
             if condition == nil then
                 customDamageAmount = 0
@@ -2011,6 +2072,7 @@ SpeedMeterDisplay.draw = function(self, ...)
             vehicleInstance.getDamageAmount = originalMethod
         end
     end
+    finishDamageColumnDraw(self)
     return result
 end
 

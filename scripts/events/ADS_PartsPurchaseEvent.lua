@@ -61,11 +61,14 @@ end
 --- vehicle: the vehicle the parts are for, or nil with modelTarget (a model
 --- in the vehicle shop, ADS_PartsShop.createModelTarget). items:
 --- {{componentId, tier, count, grade}, ...}; expectedTotal: the total shown.
-function ADS_PartsPurchaseEvent.new(vehicle, items, expectedTotal, modelTarget)
+--- delivery: {kind, placeable} of ADS_PartsShop.DELIVERY (default: the shop).
+function ADS_PartsPurchaseEvent.new(vehicle, items, expectedTotal, modelTarget, delivery)
     local self = ADS_PartsPurchaseEvent.emptyNew()
     self.vehicle = vehicle
     self.items = items or {}
     self.expectedTotal = tonumber(expectedTotal) or 0
+    self.deliveryKind = delivery ~= nil and tonumber(delivery.kind) or ADS_PartsShop.DELIVERY.STORE
+    self.deliveryPlaceable = delivery ~= nil and delivery.placeable or nil
     if modelTarget ~= nil then
         self.xmlFilename = modelTarget.configFileName
     end
@@ -95,6 +98,10 @@ function ADS_PartsPurchaseEvent:writeStream(streamId, connection)
         streamWriteUInt16(streamId, clampUInt16(item.count))
     end
     streamWriteFloat32(streamId, self.expectedTotal)
+    streamWriteUInt8(streamId, math.max(math.min(math.floor(self.deliveryKind or 1), 255), 0))
+    if self.deliveryKind == ADS_PartsShop.DELIVERY.WORKSHOP then
+        NetworkUtil.writeNodeObject(streamId, self.deliveryPlaceable)
+    end
 end
 
 function ADS_PartsPurchaseEvent:readStream(streamId, connection)
@@ -114,6 +121,10 @@ function ADS_PartsPurchaseEvent:readStream(streamId, connection)
         }
     end
     self.expectedTotal = streamReadFloat32(streamId)
+    self.deliveryKind = streamReadUInt8(streamId)
+    if self.deliveryKind == ADS_PartsShop.DELIVERY.WORKSHOP then
+        self.deliveryPlaceable = NetworkUtil.readNodeObject(streamId)
+    end
     self:run(connection)
 end
 
@@ -156,7 +167,7 @@ function ADS_PartsPurchaseEvent:run(connection)
         result = ADS_PartsShop.ERRORS.INVALID
     elseif farmId ~= nil then
         success, result = ADS_PartsShop.purchase(isShop and nil or self.vehicle, self.items, farmId,
-            self.expectedTotal, modelTarget)
+            self.expectedTotal, modelTarget, {kind = self.deliveryKind, placeable = self.deliveryPlaceable})
     end
     connection:sendEvent(ADS_PartsPurchaseResultEvent.new(
         success,
@@ -165,8 +176,9 @@ function ADS_PartsPurchaseEvent:run(connection)
     ))
 end
 
-function ADS_PartsPurchaseEvent.send(vehicle, items, expectedTotal, modelTarget)
+function ADS_PartsPurchaseEvent.send(vehicle, items, expectedTotal, modelTarget, delivery)
     if g_client ~= nil then
-        g_client:getServerConnection():sendEvent(ADS_PartsPurchaseEvent.new(vehicle, items, expectedTotal, modelTarget))
+        g_client:getServerConnection():sendEvent(ADS_PartsPurchaseEvent.new(vehicle, items, expectedTotal,
+            modelTarget, delivery))
     end
 end

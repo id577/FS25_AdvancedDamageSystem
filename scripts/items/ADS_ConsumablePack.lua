@@ -14,12 +14,17 @@
 --  colliders on and sets the component mass. The price is set by ADS_Canisters.
 --  Pallets use the shared GIANTS euro pallet visual, floor collisions and fork
 --  trigger. Loose parts retain their own scaled trigger and no pallet physics.
+--  Tension belts use cached CPU cargo meshes; cooked physical colliders and
+--  labels are excluded from the belt outline.
 --  A single part can be picked up with the hands and taken into a firm grip
 --  (R) like a canister: ADS_Canisters parks it and hands out the visual proxy
 --  <part>Hand.xml, whose grade and label follow this part (applyHandVisuals).
 --  A single part carries its own state (battery: condition and charge, air
 --  filter: clogging); grade and quality come from the shop configurations
 --  and are never stored on the part.
+--  Air-filter clogging also drives shader dirt on the box and its hand proxy.
+--  Visual nodes are cached once; state changes update them without a timer
+--  or extra saved/networked state. Labels use a gentler dirt amount.
 --  A part dismantled from a vehicle (pre-shift inspection) or replaced by a
 --  part from the hands is spawned as a single part with the vehicle's grade,
 --  its quality and state and goes straight into the player's firm grip.
@@ -33,6 +38,8 @@ local SPEC = "spec_" .. g_currentModName .. ".adsConsumablePack"
 local SAVE_KEY = g_currentModName .. ".adsConsumablePack"
 local PALLET_MASS_KG = 20
 local TIER_SUFFIXES = { LIZARD = "lizard", ORIGINAL = "original", PREMIUM = "premium" }
+local CONDITION_SHADER_PARAMETER = "scratches_dirt_snow_wetness"
+local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsCanisterHandTool"
 
 -- State carried by one part, per part kind. The field order is the savegame
 -- and stream order and must stay symmetrical.
@@ -114,6 +121,20 @@ local function collectCollisions(node, entries, excludedNode)
         collectCollisions(getChildAt(node, i), entries, excludedNode)
     end
     return entries
+end
+
+--- Cache cargo geometry once; cooked colliders do not retain CPU mesh data.
+local function collectBeltMeshes(node, labelsNode, nodes)
+    if node == nil or node == 0 or node == labelsNode then
+        return nodes
+    end
+    if getHasClassId(node, ClassIds.SHAPE) and getShapeIsCPUMesh(node) then
+        table.insert(nodes, node)
+    end
+    for i = 0, getNumOfChildren(node) - 1 do
+        collectBeltMeshes(getChildAt(node, i), labelsNode, nodes)
+    end
+    return nodes
 end
 
 --- Compound membership can only change before the body is added to physics;
@@ -216,6 +237,76 @@ local function sanitizeStateValue(value, fallback)
     return math.clamp(tonumber(value) or fallback, 0, 1)
 end
 
+-- ==========================================================
+--                     CONDITION VISUALS
+-- ==========================================================
+
+local function getConditionVisualSettings(spec)
+    local config = ADS_Config ~= nil and ADS_Config.CONSUMABLE_PACK or nil
+    return spec.targetId == "airFilter" and config ~= nil and config.AIR_FILTER_VISUALS or nil
+end
+
+local function collectConditionNodes(node, labelsNode, entries, isLabel)
+    if node == nil or node == 0 then
+        return
+    end
+    isLabel = isLabel or node == labelsNode
+    if getHasClassId(node, ClassIds.SHAPE) and getHasShaderParameter(node, CONDITION_SHADER_PARAMETER) then
+        table.insert(entries, { node = node, isLabel = isLabel })
+    end
+    for i = 0, getNumOfChildren(node) - 1 do
+        collectConditionNodes(getChildAt(node, i), labelsNode, entries, isLabel)
+    end
+end
+
+local function applyConditionToNodes(visuals, spec, settings)
+    local clogging = sanitizeStateValue(spec.state.clogging, 0)
+    local amount = settings.ENABLED and math.clamp(clogging ^ settings.DIRT_EXPONENT * settings.DIRT_SCALE, 0, 1) or 0
+    if visuals.amount == amount then
+        return
+    end
+    visuals.amount = amount
+    local color = settings.DIRT_COLOR
+    for _, entry in ipairs(visuals.nodes) do
+        local dirt = entry.isLabel and amount * settings.LABEL_DIRT_SCALE or amount
+        -- Parameters belong to this shape instance, so other boxes stay clean.
+        -- Scratches, snow and wetness are unused by this cardboard material.
+        setShaderParameter(entry.node, CONDITION_SHADER_PARAMETER, 0, dirt, 0, 0, false)
+        setShaderParameter(entry.node, "dirtColor", color[1], color[2], color[3], nil, false)
+    end
+end
+
+local function applyConditionVisuals(vehicle)
+    local spec = vehicle[SPEC]
+    local settings = getConditionVisualSettings(spec)
+    if not vehicle.isClient or settings == nil then
+        return
+    end
+    if spec.conditionVisuals == nil then
+        spec.conditionVisuals = { nodes = {} }
+        for _, grade in ipairs(spec.grades) do
+            collectConditionNodes(grade.single, grade.singleLabels, spec.conditionVisuals.nodes)
+            for _, slot in ipairs(grade.slots) do
+                collectConditionNodes(slot.node, slot.labels, spec.conditionVisuals.nodes)
+            end
+        end
+    end
+    applyConditionToNodes(spec.conditionVisuals, spec, settings)
+
+    -- A parked item's state can arrive after the proxy on a joining client.
+    -- Refresh that proxy on the same state event, without scanning held tools.
+    local handTool = spec.conditionHandTool
+    local handSpec = handTool ~= nil and handTool[HAND_TOOL_SPEC] or nil
+    if handTool ~= nil and not handTool.isDeleted and handSpec ~= nil
+        and not handSpec.isReleased and handSpec.vehicle == vehicle then
+        ADS_ConsumablePack.applyHandVisuals(handTool, vehicle)
+    end
+end
+
+-- ==========================================================
+--                   PART STATE SERIALIZATION
+-- ==========================================================
+
 local function loadPartState(vehicle, xmlFile, key)
     local spec = vehicle[SPEC]
     spec.remainingCount = math.clamp(
@@ -280,13 +371,16 @@ function ADS_ConsumablePack:onLoad(savegame)
             stack = xml:getValue(gradeKey .. "#stack", nil, self.components, self.i3dMappings),
             slots = {}
         }
+        grade.singleMeshNodes = collectBeltMeshes(grade.single, grade.singleLabels, {})
         for _, slotKey in xml:iterator(gradeKey .. ".slot") do
-            table.insert(grade.slots, {
+            local slot = {
                 node = xml:getValue(slotKey .. "#node", nil, self.components, self.i3dMappings),
                 labels = xml:getValue(slotKey .. "#labels", nil, self.components, self.i3dMappings),
                 collisions = collectCollisions(
                     xml:getValue(slotKey .. "#collision", nil, self.components, self.i3dMappings), {})
-            })
+            }
+            slot.meshNodes = collectBeltMeshes(slot.node, slot.labels, {})
+            table.insert(grade.slots, slot)
         end
         table.insert(spec.grades, grade)
     end
@@ -371,13 +465,13 @@ function ADS_ConsumablePack.getMeshNodes(self, superFunc)
         local grade = spec.grades[gradeIndex]
         if spec.isPallet then
             for i = 1, math.min(amount, #grade.slots) do
-                for _, entry in ipairs(grade.slots[i].collisions) do
-                    table.insert(nodes, entry.collision)
+                for _, node in ipairs(grade.slots[i].meshNodes) do
+                    table.insert(nodes, node)
                 end
             end
         else
-            for _, entry in ipairs(grade.singleCollisions) do
-                table.insert(nodes, entry.collision)
+            for _, node in ipairs(grade.singleMeshNodes) do
+                table.insert(nodes, node)
             end
         end
     end
@@ -424,6 +518,20 @@ function ADS_ConsumablePack.applyHandVisuals(handTool, vehicle)
         setNodeVisibility(node, visible)
         local labels = I3DUtil.indexToObject(handTool.components, "grade_" .. grade.name .. "_labels", handTool.i3dMappings)
         setLabels(labels, tierSuffix, visible)
+    end
+    local settings = getConditionVisualSettings(spec)
+    local handSpec = handTool[HAND_TOOL_SPEC]
+    if handTool.isClient and settings ~= nil and handSpec ~= nil then
+        if handSpec.conditionVisuals == nil then
+            handSpec.conditionVisuals = { nodes = {} }
+            for _, grade in ipairs(spec.grades) do
+                local node = I3DUtil.indexToObject(handTool.components, "grade_" .. grade.name, handTool.i3dMappings)
+                local labels = I3DUtil.indexToObject(handTool.components, "grade_" .. grade.name .. "_labels", handTool.i3dMappings)
+                collectConditionNodes(node, labels, handSpec.conditionVisuals.nodes)
+            end
+        end
+        spec.conditionHandTool = handTool
+        applyConditionToNodes(handSpec.conditionVisuals, spec, settings)
     end
 end
 
@@ -495,6 +603,7 @@ function ADS_ConsumablePack.applyConfiguration(vehicle)
             vehicle:setMassDirty()
         end
     end
+    applyConditionVisuals(vehicle)
 end
 
 --- Removed parts have their own resale value; the source only retains its stock.
@@ -943,6 +1052,7 @@ function ADS_ConsumablePack.setPartState(vehicle, state)
     -- This item came out of a vehicle; its purchase was already allocated.
     ADS_ServiceMaterial.setCost(vehicle, 0)
     vehicle:raiseDirtyFlags(spec.dirtyFlag)
+    applyConditionVisuals(vehicle)
     return true
 end
 

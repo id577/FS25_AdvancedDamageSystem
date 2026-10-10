@@ -43,6 +43,7 @@ local RELEASE_TIMEOUT_MS = 200
 -- Left click with the wrench starts or stops the work on a running
 -- self-service order (ADS_PlayerWorkshop work session).
 local adsWorkActionId = nil
+local adsWorkHandTool = nil
 local adsWorkTargetVehicle = nil
 
 -- ==========================================================
@@ -363,6 +364,13 @@ local function adsSetWorkAction(targetVehicle)
     if adsWorkActionId == nil then
         return
     end
+    -- The game removes the tool's events when it is put away. Do not keep
+    -- updating that old event while a part or another tool owns left click.
+    if adsWorkHandTool == nil or adsWorkHandTool.isDeleted or not adsWorkHandTool:getIsHeld() then
+        adsWorkActionId = nil
+        adsWorkHandTool = nil
+        return
+    end
     local working = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isLocalWorking()
     g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil)
     if working then
@@ -390,7 +398,7 @@ local function adsGetWorkHint(workTarget)
 end
 
 local function adsOnInputSelfRepairWork(inputComponent, actionName, inputValue, callbackState, isAnalog)
-    if inputValue <= 0 or ADS_PlayerWorkshop == nil then
+    if inputValue <= 0 or ADS_PlayerWorkshop == nil or adsGetHeldWrench(inputComponent.player) == nil then
         return
     end
     if ADS_PlayerWorkshop.isLocalWorking() then
@@ -399,6 +407,38 @@ local function adsOnInputSelfRepairWork(inputComponent, actionName, inputValue, 
     elseif adsWorkTargetVehicle ~= nil then
         ADS_PlayerWorkshop.requestSession(adsWorkTargetVehicle, true)
     end
+end
+
+-- Register primary work input on the wrench itself, so the native hand-tool
+-- lifecycle removes it before another held item's primary action is added.
+local function adsOnHandToolRegisterActionEvents(handTool)
+    if ADS_PlayerWorkshop == nil or not ADS_PlayerWorkshop.isImpactWrench(handTool)
+        or not handTool:getIsActiveForInput(true) then
+        return
+    end
+
+    g_inputBinding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)
+    local _, eventId = handTool:addActionEvent(
+        InputAction.ACTIVATE_HANDTOOL,
+        handTool,
+        function(tool, actionName, inputValue, callbackState, isAnalog)
+            local player = tool:getCarryingPlayer()
+            if player ~= nil and player.inputComponent ~= nil then
+                adsOnInputSelfRepairWork(player.inputComponent, actionName, inputValue, callbackState, isAnalog)
+            end
+        end,
+        false,
+        true,
+        false,
+        false,
+        nil
+    )
+    adsWorkActionId = eventId
+    adsWorkHandTool = handTool
+    if eventId ~= nil then
+        g_inputBinding:setActionEventTextPriority(eventId, GS_PRIO_HIGH)
+    end
+    g_inputBinding:endActionEventsModification()
 end
 
 local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog)
@@ -614,25 +654,6 @@ local function adsOnPlayerInputComponentRegisterActionEvents(inputComponent)
 
     adsCanisterActionId = canisterEventId
 
-    local _, workEventId = g_inputBinding:registerActionEvent(
-        InputAction.ACTIVATE_HANDTOOL,
-        inputComponent,
-        adsOnInputSelfRepairWork,
-        false,
-        true,
-        false,
-        true,
-        nil,
-        false
-    )
-
-    adsWorkActionId = workEventId
-
-    if adsWorkActionId ~= nil then
-        g_inputBinding:setActionEventActive(adsWorkActionId, false)
-        g_inputBinding:setActionEventTextPriority(adsWorkActionId, GS_PRIO_HIGH)
-    end
-
     if adsCanisterActionId ~= nil then
         g_inputBinding:setActionEventActive(adsCanisterActionId, false)
         g_inputBinding:setActionEventTextPriority(adsCanisterActionId, GS_PRIO_HIGH)
@@ -657,6 +678,10 @@ local function installHooks()
     PlayerInputComponent.registerGlobalPlayerActionEvents = Utils.appendedFunction(
         PlayerInputComponent.registerGlobalPlayerActionEvents,
         adsOnPlayerInputComponentRegisterGlobalActionEvents
+    )
+    HandTool.registerActionEvents = Utils.appendedFunction(
+        HandTool.registerActionEvents,
+        adsOnHandToolRegisterActionEvents
     )
 end
 

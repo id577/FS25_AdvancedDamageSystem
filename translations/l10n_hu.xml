@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Grafit"/>
+        <text name="ads_tool_color_navy" text="Sötétkék"/>
+        <text name="ads_tool_color_olive" text="Sötét olívazöld"/>
         <text name="ads_hud_fuel_instant_short" text="PILL."/>
         <text name="ads_hud_fuel_average_short" text="ÁTL."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Összesen"/>
         <text name="ads_parts_confirm" text="Megveszed az alkatrészeket (%d db) %s összegért? A boltba szállítják őket."/>
         <text name="ads_parts_delivered" text="%d alkatrészt szállítottak a bolt átvételi pontjára."/>
+        <text name="ads_parts_delivery" text="Szállítás"/>
+        <text name="ads_parts_delivery_store" text="Átvétel a boltban"/>
+        <text name="ads_parts_delivery_vehicle" text="A járműhöz: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Műhely: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Műhely"/>
+        <text name="ads_parts_delivery_limit" text="Egy szállítás legfeljebb %d tétel: vegyél ki néhányat, vagy válaszd az átvételt."/>
+        <text name="ads_parts_delivery_fee" text="Szállítás"/>
+        <text name="ads_parts_section_options" text="Beállítások"/>
+        <text name="ads_parts_delivery_hint_store" text="Az alkatrészek a bolt átvételi pontján várnak."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Futár viszi az alkatrészeket a járműhöz, legfeljebb %d."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Futár viszi az alkatrészeket a műhelybe, legfeljebb %d."/>
+        <text name="ads_parts_delivered_vehicle" text="%d alkatrész a járműhöz lett szállítva."/>
+        <text name="ads_parts_delivered_workshop" text="%d alkatrész a(z) „%s” műhelybe lett szállítva."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Ez a szállítási hely nem érhető el."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Egy szállítás legfeljebb %d alkatrészt tartalmazhat."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="A szállítási helyen nincs szabad hely. Szabadíts fel helyet, vagy válaszd a bolti átvételt."/>
         <text name="ads_parts_error_emptyOrder" text="A rendelés üres."/>
         <text name="ads_parts_error_orderTooLarge" text="Egy rendelésben legfeljebb %d alkatrész lehet."/>
         <text name="ads_parts_error_invalidOrder" text="A rendelés olyan alkatrészt tartalmaz, amely ehhez a járműhöz nem kapható."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="%d nap múlva"/>
         <text name="ads_own_section_staff" text="Személyzet"/>
         <text name="ads_own_section_equipment" text="Felszerelés"/>
+        <text name="ads_own_section_storage" text="Raktár"/>
+        <text name="ads_own_section_storage_fluids" text="Raktár: folyadékok és zsír"/>
+        <text name="ads_own_section_storage_consumables" text="Raktár: fogyóeszközök"/>
+        <text name="ads_own_section_storage_parts" text="Raktár: alkatrészek"/>
+        <text name="ads_own_storage_grease" text="Kenőzsír"/>
+        <text name="ads_own_storage_pieces" text="%d db"/>
+        <text name="ads_own_storage_reserved" text="lefoglalva: %d"/>
+        <text name="ads_own_storage_empty" text="A műhely %d m-es körzetében nincs semmi"/>
+        <text name="ads_own_storage_no_site" text="A jármű nincs a műhely területén"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Szint %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="munka ×1,5, terepjavítás bármilyen járművön, hibák ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="munka ×1,2, terepcsere (emelőgép), műhelyjavítások"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="karosszériamunka ×1,5, védőkezelés"/>
         <text name="ads_own_staff_bodyworker_level2" text="karosszériamunka ×1,2, újrafestés (festőfülke)"/>
         <text name="ads_own_staff_bodyworker_level3" text="karosszériamunka ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Alkatrészek cseréje terepen, csere ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Alkatrészek cseréje a műhelyben: motor, sebességváltó, tengelyek"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Teljes átvizsgálás és hangolás"/>
+        <text name="ads_own_equipment_lift_description" text="Munka alulról: motorolaj-szivattyú, váltóvezérlés"/>
+        <text name="ads_own_equipment_crane_description" text="Könnyű és nehéz egységek: hengerfej, véghajtások, motor, váltó, hidak"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Szkenner és próbapad: teljes átvizsgálás, tuning, befecskendezés és elektronika"/>
         <text name="ads_own_equipment_partsStorage_description" text="Raktáros kedvezmények az alkatrészekre és fogyóeszközökre"/>
         <text name="ads_own_equipment_paintBooth_description" text="Jármű újrafestése"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Szükséges: %s."/>
+        <text name="ads_ws_tool_hand" text="kéziszerszám"/>
+        <text name="ads_ws_tool_jack" text="emelő és bak"/>
+        <text name="ads_ws_tool_lift" text="emelő vagy szerelőakna"/>
+        <text name="ads_ws_tool_lightCrane" text="könnyű daru"/>
+        <text name="ads_ws_tool_heavyCrane" text="futódaru"/>
+        <text name="ads_ws_tool_scanner" text="diagnosztikai szkenner"/>
+        <text name="ads_ws_tool_bench" text="próbapad"/>
+        <text name="ads_ws_tool_machining" text="szerszámgépek és prés"/>
+        <text name="ads_ws_tool_welding" text="hegesztés"/>
+        <text name="ads_own_equipment_machiningShop" text="forgácsoló műhely"/>
+        <text name="ads_own_equipment_weldingStation" text="hegesztőállás"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Csapágyak, perselyek, szelepülékek, fúrás: motor, váltó és hidak javítása"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Hegesztés és forrasztás: hűtő, függesztőmű és alváz"/>
         <text name="ads_own_status_not_hired" text="nincs alkalmazva"/>
         <text name="ads_own_status_owned" text="beépítve"/>
         <text name="ads_own_status_not_owned" text="nincs meg"/>

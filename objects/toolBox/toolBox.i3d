@@ -8,6 +8,7 @@
   <Files>
     <File fileId="3" filename="../../images/textures/toolBox/toolBox_diffuse.dds"/>
     <File fileId="4" filename="../../images/textures/toolBox/toolBox_specular.dds"/>
+    <File fileId="5" filename="toolBoxBeltHull.i3d"/>
   </Files>
 
 
@@ -36,6 +37,8 @@
         <Shape name="toolBox_lod1" shapeId="5" collision="false" clipDistance="150" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="2"/>
         <Shape name="toolBox_lod2" shapeId="6" collision="false" clipDistance="150" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="2"/>
       </TransformGroup>
+      <!-- CPU body/handle outlines remain independent of visual LOD and physics. -->
+      <ReferenceNode name="toolBoxBeltHull" referenceId="5" referenceRuntimeLoaded="true" nodeId="19"/>
     </Shape>
   </Scene>
 

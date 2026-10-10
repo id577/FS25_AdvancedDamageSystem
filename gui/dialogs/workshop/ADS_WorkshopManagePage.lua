@@ -145,8 +145,7 @@ local function buildRoleCard(record, cart, projection, role, now)
     }
     local running = findPlanItem(record, role, O.PLAN_STATUS.RUNNING)
     local waiting = findPlanItem(record, role, O.PLAN_STATUS.WAITING)
-    -- Big status line (the interval line of the service package cards) and
-    -- the salary of the current level as the note on the title line.
+    -- Keep progress and salary below the position name in the card header.
     if running ~= nil and running.kind == O.PLAN_KINDS.HIRE then
         card.status = format("ads_own_card_hiring", "hiring: %s", getShortRemainingText(running, now))
     elseif running ~= nil then
@@ -162,9 +161,11 @@ local function buildRoleCard(record, cart, projection, role, now)
     if level > 0 then
         card.note = format("ads_own_info_salary_value", "%s/month", formatMoney(O.getSalary(role, level)))
     end
-    local shownLevel = math.min(math.max(projected + 1, 1), O.MAX_LEVEL)
-    card.description = format("ads_own_level_prefix", "Level %d: %s", shownLevel,
-        text("ads_own_staff_" .. role .. "_level" .. shownLevel, ""))
+    card.levelDescriptions = {}
+    for staffLevel = 1, O.MAX_LEVEL do
+        card.levelDescriptions[staffLevel] = format("ads_own_level_prefix", "Level %d: %s", staffLevel,
+            text("ads_own_staff_" .. role .. "_level" .. staffLevel, ""))
+    end
 
     -- The action follows the projected level, so a hire and its trainings
     -- can go into one plan.
@@ -190,11 +191,12 @@ local function buildEquipmentCard(record, cart, equipmentId, now)
     local O = ADS_OwnWorkshop
     local owned = O.hasEquipment(record, equipmentId)
     local installing = findPlanItem(record, equipmentId, O.PLAN_STATUS.RUNNING)
+    local equipmentConfig = O.getEquipmentConfig(equipmentId) or {}
     local card = {
         target = equipmentId,
-        icon = "own_equipment_" .. string.gsub(equipmentId, "(%u)", function(letter)
+        icon = equipmentConfig.ICON or ("own_equipment_" .. string.gsub(equipmentId, "(%u)", function(letter)
             return "_" .. string.lower(letter)
-        end) .. ".dds",
+        end) .. ".dds"),
         title = getEquipmentName(equipmentId),
         description = text("ads_own_equipment_" .. equipmentId .. "_description", ""),
         removeIcon = "own_plan_sell.dds"
@@ -304,6 +306,9 @@ function W:buildManageData()
         {title = text("ads_own_section_staff", "Staff"), cards = staffCards},
         {title = text("ads_own_section_equipment", "Equipment"), cards = equipmentCards}
     }
+    for _, section in ipairs(self:buildStorageSections()) do
+        self.manageSections[#self.manageSections + 1] = section
+    end
 
     local newRows = {}
     for index, item in ipairs(priced or {}) do
@@ -370,13 +375,290 @@ function W:buildManageData()
     self.planPriced = priced or {}
 end
 
+-- ==========================================================
+--                     WORKSHOP STORAGE (C5)
+-- ==========================================================
+-- Sections under the equipment: one row per type with what is available in
+-- total; the row expands into one line per quality (fluids, grease), per size
+-- grade and quality (battery, air filter) or per vehicle model and quality
+-- (parts boxes).
+
+local STORAGE_SECTIONS = {
+    {group = "fluids", key = "ads_own_section_storage_fluids", fallback = "Storage: fluids and grease"},
+    {group = "consumables", key = "ads_own_section_storage_consumables", fallback = "Storage: consumables"},
+    {group = "parts", key = "ads_own_section_storage_parts", fallback = "Storage: parts"}
+}
+
+local FLUID_NAME_KEYS = {
+    motorOil = "ads_ws_consumable_motor_oil",
+    transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
+    coolant = "ads_ws_consumable_coolant",
+    grease = "ads_own_storage_grease"
+}
+local FLUID_ORDER = {motorOil = 1, transmissionHydraulicOil = 2, coolant = 3, grease = 4}
+local TIER_ORDER = {USED = 1, LIZARD = 2, AFTERMARKET = 2, ORIGINAL = 3, OEM = 3, PREMIUM = 4}
+local GRADE_ORDER = {S = 1, M = 2, L = 3}
+
+local STORAGE_LAYOUT = {NAME_X = 60, MAX_RIGHT = 430, HEIGHT = 12, PADDING = 4, GAP = 6, MIN_WIDTH = 18}
+
+local function getConsumablePartOrder()
+    local config = ADS_Config.SPARE_PARTS_BOX or {}
+    local order, names = {}, {}
+    for _, list in ipairs({config.CONSUMABLE_PARTS or {}, config.GRADED_PARTS or {}}) do
+        for _, entry in ipairs(list) do
+            order[entry.id] = #names + 1
+            names[#names + 1] = entry.id
+            names[entry.id] = entry.nameKey
+        end
+    end
+    return order, names
+end
+
+local function getStorageEntryName(entry, consumableNames)
+    if entry.group == "fluids" then
+        return text(FLUID_NAME_KEYS[entry.key] or entry.key, entry.key)
+    elseif entry.group == "consumables" then
+        return text(consumableNames[entry.key] or entry.key, entry.key)
+    end
+    local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
+        and ADS_Components.getComponentDefinition(entry.key) or nil
+    return definition ~= nil and definition.name ~= nil and text(definition.name, entry.key) or entry.key
+end
+
+local function getStorageIcon(entry)
+    if entry.group == "parts" then
+        return "components/" .. entry.key .. ".dds"
+    end
+    if entry.key == "grease" then
+        return "consumables/chassisLubrication.dds"
+    end
+    return "consumables/" .. entry.key .. ".dds"
+end
+
+local function formatNumber(value)
+    value = math.floor((tonumber(value) or 0) * 10 + 0.5) / 10
+    if value == math.floor(value) then
+        return string.format("%d", value)
+    end
+    return string.format("%.1f", value)
+end
+
+local function formatStorageAmount(kind, amount)
+    if kind == "fluid" then
+        return formatNumber(amount) .. " " .. text("ads_ws_liters_unit", "l")
+    elseif kind == "grease" then
+        if amount >= 1000 then
+            return formatNumber(amount / 1000) .. " " .. text("ads_unit_kilogram_short", "kg")
+        end
+        return string.format("%d", math.floor(amount + 0.5)) .. " " .. text("ads_unit_gram_short", "g")
+    end
+    return format("ads_own_storage_pieces", "%d pcs.", math.floor(amount + 0.5))
+end
+
+local function getDetailBadges(entry, line)
+    if entry.kind == "fluid" then
+        return nil, ADS_Utils.getTierBadge("consumable", line.tier)
+    elseif entry.kind == "grease" then
+        return nil, ADS_Utils.getTierBadge("grease", line.tier)
+    elseif entry.kind == "pack" then
+        local grade = string.upper(tostring(line.grade or ""))
+        local presentation = ADS_Utils.CONSUMABLE_SIZE_BADGES ~= nil
+            and ADS_Utils.CONSUMABLE_SIZE_BADGES[grade] or nil
+        local sizeBadge = presentation ~= nil and {text = grade, color = presentation.color} or nil
+        return sizeBadge, ADS_Utils.getTierBadge("consumable", line.tier)
+    elseif entry.group == "consumables" then
+        local qualities = (ADS_Config.SPARE_PARTS_BOX or {}).CONSUMABLE_PART_QUALITIES or {}
+        return nil, ADS_Utils.getTierBadge("consumable", qualities[line.tier] or line.tier)
+    end
+    return nil, ADS_Utils.getTierBadge("component", line.tier)
+end
+
+local function sortDetails(entry)
+    local details = {}
+    for _, line in ipairs(entry.details) do
+        details[#details + 1] = line
+    end
+    table.sort(details, function(a, b)
+        local nameA, nameB = tostring(a.vehicleName or ""), tostring(b.vehicleName or "")
+        if nameA ~= nameB then
+            return nameA < nameB
+        end
+        local gradeA, gradeB = GRADE_ORDER[a.grade or ""] or 0, GRADE_ORDER[b.grade or ""] or 0
+        if gradeA ~= gradeB then
+            return gradeA < gradeB
+        end
+        return (TIER_ORDER[a.tier or ""] or 0) < (TIER_ORDER[b.tier or ""] or 0)
+    end)
+    return details
+end
+
+local function buildStorageDetailRow(entry, line)
+    local sizeBadge, tierBadge = getDetailBadges(entry, line)
+    local amount = formatStorageAmount(entry.kind, line.amount)
+    if (line.reserved or 0) > 0 then
+        amount = amount .. " · " .. format("ads_own_storage_reserved", "reserved: %d", line.reserved)
+    end
+    return {
+        template = "storageDetailTemplate",
+        name = entry.kind == "box" and tostring(line.vehicleName or "") or "",
+        sizeBadge = sizeBadge,
+        tierBadge = tierBadge,
+        amount = amount
+    }
+end
+
+--- The storage sections of the page (C5), built from ADS_OwnWorkshop.getStorage.
+function W:buildStorageSections()
+    local O = ADS_OwnWorkshop
+    if O.getStorage == nil then
+        return {}
+    end
+    self.expandedStorage = self.expandedStorage or {}
+    local storage = O.getStorage(self.vehicle)
+    local message = nil
+    if storage.site == nil then
+        message = text("ads_own_storage_no_site", "The vehicle is not in the workshop area")
+    elseif #storage.list == 0 then
+        message = format("ads_own_storage_empty", "Nothing within %d m of the workshop",
+            math.floor(storage.radius + 0.5))
+    end
+    if message ~= nil then
+        return {{title = text("ads_own_section_storage", "Storage"),
+            rows = {{template = "storageDetailTemplate", name = message, amount = ""}}}}
+    end
+
+    local partOrder, consumableNames = getConsumablePartOrder()
+    local sections = {}
+    for _, definition in ipairs(STORAGE_SECTIONS) do
+        local entries = {}
+        for _, entry in ipairs(storage.list) do
+            if entry.group == definition.group then
+                entry.name = getStorageEntryName(entry, consumableNames)
+                entries[#entries + 1] = entry
+            end
+        end
+        table.sort(entries, function(a, b)
+            local orderA, orderB
+            if definition.group == "fluids" then
+                orderA, orderB = FLUID_ORDER[a.key] or 99, FLUID_ORDER[b.key] or 99
+            elseif definition.group == "consumables" then
+                orderA, orderB = partOrder[a.key] or 99, partOrder[b.key] or 99
+            else
+                orderA, orderB = 0, 0
+            end
+            if orderA ~= orderB then
+                return orderA < orderB
+            end
+            return a.name < b.name
+        end)
+        local rows = {}
+        for _, entry in ipairs(entries) do
+            local expanded = self.expandedStorage[entry.key] == true
+            local amount = formatStorageAmount(entry.kind, entry.total)
+            if entry.total <= 0 and entry.reserved > 0 then
+                amount = format("ads_own_storage_reserved", "reserved: %d", entry.reserved)
+            end
+            rows[#rows + 1] = {
+                template = "storageRowTemplate",
+                storageKey = entry.key,
+                icon = getStorageIcon(entry),
+                name = entry.name,
+                amount = amount,
+                expanded = expanded
+            }
+            if expanded then
+                for _, line in ipairs(sortDetails(entry)) do
+                    rows[#rows + 1] = buildStorageDetailRow(entry, line)
+                end
+            end
+        end
+        if #rows > 0 then
+            sections[#sections + 1] = {title = text(definition.key, definition.fallback), rows = rows}
+        end
+    end
+    return sections
+end
+
+function W:getManageCellType(list, section, index)
+    if list == self.planList then
+        return "planRowTemplate"
+    end
+    local data = self.manageSections ~= nil and self.manageSections[section] or nil
+    local row = data ~= nil and data.rows ~= nil and data.rows[index] or nil
+    if row ~= nil then
+        return row.template
+    end
+    return "manageRowTemplate"
+end
+
+local function populateStorageRow(self, cell, row)
+    if row.template == "storageRowTemplate" then
+        local icon = cell:getAttribute("storageIcon")
+        if icon ~= nil then
+            icon:setImageFilename(helpers().serviceIconDirectory .. row.icon)
+        end
+        cell:getAttribute("storageName"):setText(row.name or "")
+        cell:getAttribute("storageAmount"):setText(row.amount or "")
+        local button = cell:getAttribute("storageExpand")
+        if button ~= nil then
+            button.adsStorageKey = row.storageKey
+        end
+        local expandIcon = cell:getAttribute("storageExpandIcon")
+        if expandIcon ~= nil then
+            expandIcon:setImageFilename(iconPath(row.expanded and "workshop_collapse.dds"
+                or "workshop_expand.dds"))
+        end
+        return
+    end
+    local name = cell:getAttribute("storageDetailName")
+    name:setText(row.name or "")
+    cell:getAttribute("storageDetailAmount"):setText(row.amount or "")
+    ADS_Utils.applyNameBadges(name, {
+        {element = cell:getAttribute("sizeBadge"), textElement = cell:getAttribute("sizeBadgeText"),
+            badge = row.sizeBadge},
+        {element = cell:getAttribute("tierBadge"), textElement = cell:getAttribute("tierBadgeText"),
+            badge = row.tierBadge}
+    }, STORAGE_LAYOUT)
+end
+
+local function toggleStorage(self, key)
+    if key == nil then
+        return
+    end
+    self.expandedStorage = self.expandedStorage or {}
+    self.expandedStorage[key] = not (self.expandedStorage[key] == true)
+    self:refreshManagePage(true)
+end
+
+function W:onClickExpandStorageRow(button)
+    toggleStorage(self, button ~= nil and button.adsStorageKey or nil)
+end
+
+function W:onClickManageRow(list, section, index)
+    if list ~= self.manageList then
+        return
+    end
+    local data = self.manageSections ~= nil and self.manageSections[section] or nil
+    local row = data ~= nil and data.rows ~= nil and data.rows[index] or nil
+    if row ~= nil and row.storageKey ~= nil then
+        toggleStorage(self, row.storageKey)
+    end
+end
+
 -- A text signature of the page, so the lists reload only on a change.
 local function getManageSignature(self)
     local parts = {}
     for _, section in ipairs(self.manageSections or {}) do
-        for _, card in ipairs(section.cards) do
+        parts[#parts + 1] = section.title
+        for _, row in ipairs(section.rows or {}) do
+            parts[#parts + 1] = table.concat({row.template, row.name or "", row.amount or "",
+                row.sizeBadge ~= nil and row.sizeBadge.text or "",
+                row.tierBadge ~= nil and row.tierBadge.text or "", tostring(row.expanded)}, "|")
+        end
+        for _, card in ipairs(section.cards or {}) do
             parts[#parts + 1] = table.concat({card.status or "", card.note or "",
                 card.value or "", card.description or "",
+                table.concat(card.levelDescriptions or {}, "|"),
                 card.actionText or "", tostring(card.actionEnabled), tostring(card.pips),
                 tostring(card.remove ~= nil), tostring(card.removeEnabled)}, "|")
         end
@@ -482,6 +764,9 @@ function W:getManageItemCount(list, section)
         return data ~= nil and #data.rows or 0
     end
     local data = self.manageSections ~= nil and self.manageSections[section] or nil
+    if data ~= nil and data.rows ~= nil then
+        return #data.rows
+    end
     return data ~= nil and math.ceil(#data.cards / CARDS_PER_ROW) or 0
 end
 
@@ -498,11 +783,23 @@ local function populateCard(cell, slot, card)
         return
     end
     cell:getAttribute(prefix .. "Icon"):setImageFilename(iconPath(card.icon))
-    cell:getAttribute(prefix .. "Title"):setText(card.title or "")
-    cell:getAttribute(prefix .. "Status"):setText(card.status or "")
+    cell:getAttribute(prefix .. "Title"):setText(card.status or "")
+    cell:getAttribute(prefix .. "Status"):setText(card.title or "")
     cell:getAttribute(prefix .. "Description"):setText(card.description or "")
     cell:getAttribute(prefix .. "Note"):setText(card.note or "")
-    -- The equipment shows its price where the staff cards show the level.
+    for level = 1, PIP_COUNT do
+        local description = cell:getAttribute(prefix .. "Level" .. level)
+        local levelText = card.levelDescriptions ~= nil and card.levelDescriptions[level] or nil
+        description:setVisible(levelText ~= nil)
+        description:setText(levelText or "")
+        local color = level <= (card.pips or 0) and 1 or 0.40
+        description:setTextColor(color, color, color, 1)
+        description:setTextFocusedColor(color, color, color, 1)
+        description:setTextHighlightedColor(color, color, color, 1)
+        description:setTextSelectedColor(color, color, color, 1)
+    end
+    setVisible(cell:getAttribute(prefix .. "Description"), card.levelDescriptions == nil)
+    -- The equipment price shares the secondary header with the staff salary.
     local value = cell:getAttribute(prefix .. "Value")
     value:setText(card.pips == nil and card.value or "")
     for pip = 1, PIP_COUNT do
@@ -563,6 +860,13 @@ function W:populateManageCell(list, section, index, cell)
         return
     end
     local data = self.manageSections ~= nil and self.manageSections[section] or nil
+    if data ~= nil and data.rows ~= nil then
+        local row = data.rows[index]
+        if row ~= nil then
+            populateStorageRow(self, cell, row)
+        end
+        return
+    end
     for slot = 1, CARDS_PER_ROW do
         local card = data ~= nil and data.cards[(index - 1) * CARDS_PER_ROW + slot] or nil
         populateCard(cell, slot, card)

@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Grafito"/>
+        <text name="ads_tool_color_navy" text="Azul oscuro"/>
+        <text name="ads_tool_color_olive" text="Oliva oscuro"/>
         <text name="ads_hud_fuel_instant_short" text="INST."/>
         <text name="ads_hud_fuel_average_short" text="MED."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Total"/>
         <text name="ads_parts_confirm" text="¿Comprar %d recambios por %s? Se entregarán en la tienda."/>
         <text name="ads_parts_delivered" text="Se han entregado %d recambios en el punto de entrega de la tienda."/>
+        <text name="ads_parts_delivery" text="Entrega"/>
+        <text name="ads_parts_delivery_store" text="Recogida en la tienda"/>
+        <text name="ads_parts_delivery_vehicle" text="Al vehículo: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Taller: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Taller"/>
+        <text name="ads_parts_delivery_limit" text="Una entrega admite %d piezas como máximo: quita algunas o elige la recogida."/>
+        <text name="ads_parts_delivery_fee" text="Entrega"/>
+        <text name="ads_parts_section_options" text="Opciones"/>
+        <text name="ads_parts_delivery_hint_store" text="Las piezas esperan en el punto de entrega de la tienda."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Un mensajero lleva las piezas junto al vehículo, %d como máximo."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Un mensajero lleva las piezas al taller, %d como máximo."/>
+        <text name="ads_parts_delivered_vehicle" text="%d piezas se han entregado junto al vehículo."/>
+        <text name="ads_parts_delivered_workshop" text="%d piezas se han entregado en el taller «%s»."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Este lugar de entrega no está disponible."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Una entrega admite como máximo %d piezas."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="No hay espacio libre en el lugar de entrega. Despeja la zona o elige la recogida en la tienda."/>
         <text name="ads_parts_error_emptyOrder" text="El pedido está vacío."/>
         <text name="ads_parts_error_orderTooLarge" text="Como máximo %d piezas por pedido."/>
         <text name="ads_parts_error_invalidOrder" text="El pedido contiene piezas no disponibles para este vehículo."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="en %d d"/>
         <text name="ads_own_section_staff" text="Personal"/>
         <text name="ads_own_section_equipment" text="Equipamiento"/>
+        <text name="ads_own_section_storage" text="Almacén"/>
+        <text name="ads_own_section_storage_fluids" text="Almacén: fluidos y grasa"/>
+        <text name="ads_own_section_storage_consumables" text="Almacén: consumibles"/>
+        <text name="ads_own_section_storage_parts" text="Almacén: recambios"/>
+        <text name="ads_own_storage_grease" text="Grasa"/>
+        <text name="ads_own_storage_pieces" text="%d uds."/>
+        <text name="ads_own_storage_reserved" text="reservado: %d"/>
+        <text name="ads_own_storage_empty" text="No hay nada a %d m del taller"/>
+        <text name="ads_own_storage_no_site" text="El vehículo no está en la zona del taller"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Nivel %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="trabajo ×1,5, reparaciones en campo de cualquier vehículo, defectos ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="trabajo ×1,2, sustitución en campo (elevador), reparaciones en taller"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="trabajo de carrocería ×1,5, tratamiento protector"/>
         <text name="ads_own_staff_bodyworker_level2" text="trabajo de carrocería ×1,2, repintado (cabina de pintura)"/>
         <text name="ads_own_staff_bodyworker_level3" text="trabajo de carrocería ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Sustitución de componentes en campo, sustitución ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Sustitución de componentes en taller: motor, caja, ejes"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Inspección completa y ajuste"/>
+        <text name="ads_own_equipment_lift_description" text="Trabajos por debajo: bomba de aceite del motor, control de la transmisión"/>
+        <text name="ads_own_equipment_crane_description" text="Piezas ligeras y pesadas: culata, reductores finales, motor, caja, ejes"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Escáner y banco: inspección completa, tuning, inyección y electrónica"/>
         <text name="ads_own_equipment_partsStorage_description" text="Descuentos del almacenero en piezas y consumibles"/>
         <text name="ads_own_equipment_paintBooth_description" text="Repintado del vehículo"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Necesita: %s."/>
+        <text name="ads_ws_tool_hand" text="herramienta manual"/>
+        <text name="ads_ws_tool_jack" text="gato y caballetes"/>
+        <text name="ads_ws_tool_lift" text="elevador o foso"/>
+        <text name="ads_ws_tool_lightCrane" text="grúa ligera"/>
+        <text name="ads_ws_tool_heavyCrane" text="puente grúa"/>
+        <text name="ads_ws_tool_scanner" text="escáner de diagnóstico"/>
+        <text name="ads_ws_tool_bench" text="banco de pruebas"/>
+        <text name="ads_ws_tool_machining" text="máquinas herramienta y prensa"/>
+        <text name="ads_ws_tool_welding" text="soldadura"/>
+        <text name="ads_own_equipment_machiningShop" text="taller de mecanizado"/>
+        <text name="ads_own_equipment_weldingStation" text="puesto de soldadura"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Rodamientos, casquillos, asientos de válvula, mandrinado: reparación de motor, caja y ejes"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Soldadura y soldadura blanda: radiador, enganche y bastidor"/>
         <text name="ads_own_status_not_hired" text="sin contratar"/>
         <text name="ads_own_status_owned" text="instalado"/>
         <text name="ads_own_status_not_owned" text="no adquirido"/>

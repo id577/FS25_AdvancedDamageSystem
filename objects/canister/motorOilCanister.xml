@@ -91,7 +91,7 @@
     <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.35" jointTransY="0.11"/>
     <tensionBeltObject>
         <meshNodes>
-            <meshNode node="canisterVisual"/>
+            <meshNode node="canisterBeltHull"/>
         </meshNodes>
     </tensionBeltObject>
     <i3dMappings>
@@ -110,5 +110,6 @@
         <i3dMapping id="label_utto_lizard" node="0&gt;1|0|6" />
         <i3dMapping id="label_utto_original" node="0&gt;1|0|7" />
         <i3dMapping id="label_utto_premium" node="0&gt;1|0|8" />
+        <i3dMapping id="canisterBeltHull" node="0&gt;1|1"/>
     </i3dMappings>
 </vehicle>

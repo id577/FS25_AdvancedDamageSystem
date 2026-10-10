@@ -9,9 +9,16 @@
 -- badge artwork; Used leaves that area empty. All lettering remains English.
 -- Optional colored logos: images/textures/sparePartsBox/brands/<BRAND>.dds
 -- (or .png). Game UI logos use a dark backing so white artwork stays visible.
--- Identity and dimensions are immutable after creation, written through one
--- field list to loading data, the savegame and the initial network stream.
--- A real box (isPreview false) is the physical package of one new part: it
+-- Identity, dimensions and part condition are immutable after creation,
+-- written through one field list to loading data, the savegame and the
+-- initial network stream.
+-- Resource and stress are generated on the server by ADS_Components, once
+-- when the box is created or an old save lacks them. Boxed consumables start
+-- new (resource 1, stress 0). Defects remain part of the installation rules.
+-- Lost resource drives per-instance cardboard and paper dirt, applied only
+-- on load, initial synchronization and label creation. Lettering and logos
+-- keep their own materials; no per-frame condition scans are needed.
+-- A real box (isPreview false) is the physical package of one part: it
 -- fits the vehicle model it was made for (vehicleModel, the network filename
 -- of the vehicle XML), its purchase cost lives in ADS_ServiceMaterial, and
 -- its size follows the component (SPARE_PARTS_BOX.COMPONENT_SIZES).
@@ -55,8 +62,11 @@ local STATE_FIELDS = {
     {name = "length", type = "FLOAT", default = 0.30},
     {name = "mass", type = "FLOAT", default = 8},
     {name = "tier", type = "STRING", default = "OEM"},
-    -- Appended last; older savegames load the default (fits no vehicle).
-    {name = "vehicleModel", type = "STRING", default = ""}
+    -- Older savegames load the default (fits no vehicle).
+    {name = "vehicleModel", type = "STRING", default = ""},
+    -- -1 marks missing condition, initialized only by the server after load.
+    {name = "resource", type = "FLOAT", default = -1},
+    {name = "stress", type = "FLOAT", default = -1}
 }
 local RESERVED_VEHICLE_KEY = "#reservedVehicle"
 local RESERVED_ORDER_KEY = "#reservedOrder"
@@ -76,6 +86,14 @@ local function finiteNumber(value, fallback, minimum, maximum)
     return math.clamp(value, minimum, maximum)
 end
 
+local function normalizePartCondition(value)
+    value = tonumber(value)
+    if value == nil or value ~= value or value == math.huge or value == -math.huge or value < 0 then
+        return -1
+    end
+    return math.min(value, 1)
+end
+
 local function normalizeState(values)
     local state = {}
     local config = getConfig()
@@ -88,6 +106,8 @@ local function normalizeState(values)
             state[field.name] = type(value) == "string" and value or field.default
         elseif field.type == "BOOL" then
             state[field.name] = value == nil and field.default or value == true
+        elseif field.name == "resource" or field.name == "stress" then
+            state[field.name] = normalizePartCondition(value)
         else
             local isMass = field.name == "mass"
             state[field.name] = finiteNumber(value, field.default,
@@ -100,6 +120,18 @@ local function normalizeState(values)
         state.tier = "OEM"
     end
     return state
+end
+
+local function initializePartCondition(state)
+    if state.resource ~= -1 and state.stress ~= -1 then
+        return
+    end
+    local definition = ADS_Components.getComponentDefinition(state.componentId)
+    local initial = definition ~= nil and ADS_Components.createInitialPartState(state.tier)
+        or {resource = 1, stress = 0}
+    -- Partial saves retain every valid value; only missing fields are filled.
+    if state.resource == -1 then state.resource = initial.resource end
+    if state.stress == -1 then state.stress = initial.stress end
 end
 
 local function readState(readValue)
@@ -251,6 +283,40 @@ local function applyGeometry(vehicle)
 end
 
 -- ==========================================================
+--                     CONDITION VISUALS
+-- ==========================================================
+
+local CONDITION_SHADER_PARAMETER = "scratches_dirt_snow_wetness"
+
+local function applyConditionVisuals(vehicle)
+    if not vehicle.isClient then
+        return
+    end
+    local settings = getConfig().VISUALS
+    if settings == nil then
+        return
+    end
+    local spec = vehicle[SPEC]
+    -- A joining client has no condition until the initial stream arrives.
+    local resource = spec.state.resource < 0 and 1 or spec.state.resource
+    local amount = settings.ENABLED
+        and math.clamp((1 - resource) ^ settings.DIRT_EXPONENT * settings.DIRT_SCALE, 0, 1) or 0
+    local color = settings.DIRT_COLOR
+    local function applyToNode(node, dirt)
+        if node == nil or node == 0 or not getHasShaderParameter(node, CONDITION_SHADER_PARAMETER) then
+            return
+        end
+        -- Shape overrides keep other boxes and the shared templates clean.
+        setShaderParameter(node, CONDITION_SHADER_PARAMETER, 0, dirt, 0, 0, false)
+        setShaderParameter(node, "dirtColor", color[1], color[2], color[3], nil, false)
+    end
+    applyToNode(spec.visualNode, amount)
+    for _, node in ipairs(spec.conditionLabelNodes or {}) do
+        applyToNode(node, amount * settings.LABEL_DIRT_SCALE)
+    end
+end
+
+-- ==========================================================
 --                       DYNAMIC LABELS
 -- ==========================================================
 
@@ -389,6 +455,7 @@ local function buildLabels(vehicle)
         delete(spec.labelRoot)
     end
     local state = spec.state
+    spec.conditionLabelNodes = {}
     spec.labelRoot = createGroup(vehicle.components[1].node, "partsLabels", 0, 0, 0)
     local width = state.width * 0.90
     local height = width / LABEL_ASPECT
@@ -408,7 +475,8 @@ local function buildLabels(vehicle)
         local face = createGroup(spec.labelRoot, "labelFace", 0, state.height * 0.53,
             side * (state.length * 0.5 + 0.001))
         setRotation(face, 0, side == 1 and 0 or math.pi, 0)
-        createPlane(face, font, panelMaterial, width, height, LABEL_LAYERS.PANEL)
+        local panel = createPlane(face, font, panelMaterial, width, height, LABEL_LAYERS.PANEL)
+        spec.conditionLabelNodes[#spec.conditionLabelNodes + 1] = panel
         if logoMaterial ~= nil then
             if backingMaterial ~= nil then
                 -- Keep a full millimetre between surfaces as well as ordering
@@ -433,6 +501,7 @@ local function buildLabels(vehicle)
                 width * 0.35, -height * 0.325, width * 0.225, height * 0.205, {1, 1, 1, 1}, true, 0.5)
         end
     end
+    applyConditionVisuals(vehicle)
     return true
 end
 
@@ -467,8 +536,12 @@ function M:onLoad(savegame)
             savegame.xmlFile:getValue(key .. RESERVED_ORDER_KEY)
         )
     end
+    if self.isServer then
+        initializePartCondition(spec.state)
+    end
     spec.dirtyFlag = self.getNextDirtyFlag ~= nil and self:getNextDirtyFlag() or 0
     applyGeometry(self)
+    applyConditionVisuals(self)
     spec.labelsPending = self.isClient
 end
 
@@ -530,6 +603,7 @@ function M:onReadStream(streamId, connection)
     end)
     self[SPEC].reservation = readReservation(streamId)
     applyGeometry(self)
+    applyConditionVisuals(self)
     self[SPEC].labelsPending = not buildLabels(self)
 end
 
@@ -623,7 +697,8 @@ function M.isBox(object)
     return type(object) == "table" and object[SPEC] ~= nil and object[SPEC].state ~= nil
 end
 
---- The immutable identity of a box (componentId, tier, vehicleModel, ...).
+--- The immutable identity and part condition of a box
+--- (componentId, tier, vehicleModel, resource, stress, ...).
 --- The returned table is shared and must not be changed.
 function M.getState(box)
     return M.isBox(box) and box[SPEC].state or nil
@@ -752,6 +827,7 @@ local function createBoxState(vehicle, componentId, sizeName, tier, isPreview)
 end
 
 local function loadBox(state, sizeName, farmId, position, cost, callback, atStore)
+    initializePartCondition(state)
     local data = VehicleLoadingData.new()
     data:setFilename(MOD_DIRECTORY .. PREVIEW_XML_FILES[sizeName])
     data:setCustomParameter(LOAD_PARAMETER, state)

@@ -4,6 +4,9 @@ local M = ADS_Components
 
 -- Self-propelled boom components share the loader-grease activity window.
 -- Track tensioners use cached belt motion, including stationary turns.
+-- Boxed parts retain their resource and stress at installation; unboxed
+-- replacements use the shared generator. Defects are rolled separately,
+-- with the workshop's installation quality.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -678,6 +681,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "CYLINDER_PISTON_CRANKTRAIN_FAILURE", "ENGINE_SEIZURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"heavyCrane", "machining"}, replacement = {"heavyCrane"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.70,
@@ -738,6 +743,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "CYLINDER_HEAD_VALVE_TRAIN_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"lightCrane", "machining"}, replacement = {"lightCrane"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.65,
@@ -810,6 +817,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "TURBOCHARGER_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"bench"}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.45,
                     laborHours = {
@@ -860,6 +869,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "ENGINE_OIL_PUMP_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"lift", "machining"}, replacement = {"lift"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.70,
                     laborHours = {
@@ -937,6 +948,8 @@ M.REGISTRY = {
                 -- data is not executed yet, so do not add inactive configuration here.
                 failureModes = { "HIGH_PRESSURE_FUEL_PUMP_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"bench"}, replacement = {"scanner?"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.70,
                     laborHours = {
@@ -1025,6 +1038,8 @@ M.REGISTRY = {
                 -- existing engine sounds do not distinguish injector misfire or diesel knock.
                 failureModes = { "INJECTOR_SET_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"bench"}, replacement = {"scanner?"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.65,
                     laborHours = {
@@ -1075,6 +1090,8 @@ M.REGISTRY = {
                 -- no existing sample represents a leaking radiator accurately.
                 failureModes = { "RADIATOR_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"welding"}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.30,
                     laborHours = {
@@ -1116,6 +1133,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "COOLANT_PUMP_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"machining"}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.50,
                     laborHours = {
@@ -1185,7 +1204,9 @@ M.REGISTRY = {
                 -- represents subtle thermostat-housing chatter accurately.
                 failureModes = { "THERMOSTAT_FAILURE" },
                 workshop = {
-                    repairAllowed = true,
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {}, replacement = {}},
+                    repairAllowed = false,
                     diagnosticDifficulty = 0.55,
                     laborHours = {
                         repair = 1.0,
@@ -1231,6 +1252,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "COOLING_FAN_DRIVE_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"machining"}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.45,
                     laborHours = {
@@ -1279,6 +1302,8 @@ M.REGISTRY = {
                 -- dry-bearing sample is available in the dedicated sound pass.
                 failureModes = { "ALTERNATOR_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"machining"}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.40,
                     laborHours = {
@@ -1336,6 +1361,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "STARTER_MOTOR_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"machining"}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.35,
                     laborHours = {
@@ -1394,6 +1421,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "ENGINE_CONTROL_UNIT_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"bench"}, replacement = {"scanner"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.85,
                     laborHours = {
@@ -1424,6 +1453,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "ENGINE_WIRING_HARNESS_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"scanner"}, replacement = {"scanner"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.90,
                     laborHours = {
@@ -1463,6 +1494,9 @@ M.REGISTRY = {
                 },
                 failureModes = { "DRY_CLUTCH_PACK_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"heavyCrane", "machining"}, replacement = {"heavyCrane"}},
+                    complexRequires = {replacement = {"scanner"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.25,
                     laborHours = {
@@ -1508,6 +1542,9 @@ M.REGISTRY = {
                 },
                 failureModes = { "POWERSHIFT_CLUTCH_PACK_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"heavyCrane", "machining"}, replacement = {"heavyCrane"}},
+                    complexRequires = {replacement = {"scanner"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.70,
                     laborHours = {
@@ -1598,6 +1635,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "CVT_VARIATOR_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"heavyCrane", "bench"}, replacement = {"heavyCrane", "scanner"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.75,
@@ -1658,6 +1697,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "MANUAL_GEAR_SET_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"heavyCrane", "machining"}, replacement = {"heavyCrane"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.65,
@@ -1705,6 +1746,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "POWERSHIFT_GEAR_SET_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"heavyCrane", "machining"}, replacement = {"heavyCrane"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.75,
@@ -1750,6 +1793,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "AUTOMATIC_GEAR_SET_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"heavyCrane", "machining"}, replacement = {"heavyCrane", "scanner"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.75,
@@ -1823,6 +1868,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "TRANSMISSION_HYDRAULIC_CONTROL_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"bench"}, replacement = {"lift", "scanner?"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.85,
                     laborHours = {
@@ -1879,6 +1926,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "DIFFERENTIAL_FINAL_DRIVE_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"heavyCrane", "machining"}, replacement = {"heavyCrane"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.70,
@@ -1931,6 +1980,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "FINAL_REDUCTION_SET_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"jack", "lightCrane", "machining"}, replacement = {"jack", "lightCrane"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.65,
@@ -1982,6 +2033,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "PTO_CLUTCH_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"lightCrane", "machining"}, replacement = {"lightCrane"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.35,
                     laborHours = {
@@ -2031,6 +2084,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "PTO_DRIVE_SHAFT_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.35,
                     laborHours = {
@@ -2084,6 +2139,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "MAIN_HYDRAULIC_PUMP_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"bench"}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.60,
                     laborHours = {
@@ -2134,6 +2191,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "HYDRAULIC_VALVE_BLOCK_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"bench"}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.85,
                     laborHours = {
@@ -2184,6 +2243,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {}, replacement = {"lightCrane"}},
                     repairAllowed = true,
                     quickFixAllowed = true,
                     diagnosticDifficulty = workEquipmentConfig.HYDRAULIC_CYLINDERS.DIAGNOSTIC_DIFFICULTY,
@@ -2224,6 +2285,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"machining"}, replacement = {"machining"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = workEquipmentConfig.PINS_BUSHINGS.DIAGNOSTIC_DIFFICULTY,
@@ -2270,6 +2333,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "HITCH_LIFT_CYLINDERS_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.45,
                     laborHours = {
@@ -2303,6 +2368,8 @@ M.REGISTRY = {
                 wearEffects = nil,
                 failureModes = { "THREE_POINT_HITCH_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"welding"}, replacement = {"lightCrane"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.25,
                     laborHours = {
@@ -2348,6 +2415,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "BRAKE_MECHANISMS_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"jack", "lightCrane"}, replacement = {"jack", "lightCrane"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.20,
                     laborHours = {
@@ -2391,6 +2460,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "STEERING_MECHANISM_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"machining"}, replacement = {}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.50,
                     laborHours = {
@@ -2437,6 +2508,8 @@ M.REGISTRY = {
                 },
                 failureModes = { "FRONT_DRIVE_AXLE_FAILURE" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"jack", "lightCrane", "machining"}, replacement = {"jack", "heavyCrane"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = 0.65,
@@ -2481,6 +2554,8 @@ M.REGISTRY = {
                 primaryFailureId = "TRACK_TENSIONER_MALFUNCTION",
                 failureModes = { "TRACK_TENSIONER_MALFUNCTION" },
                 workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {"welding", "lightCrane"}, replacement = {"heavyCrane"}},
                     repairAllowed = true,
                     quickFixAllowed = false,
                     diagnosticDifficulty = trackTensionerConfig.DIAGNOSTIC_DIFFICULTY,
@@ -3818,8 +3893,33 @@ function M.repairComponent(vehicle, componentId, options)
     return true
 end
 
+--- Generates resource and stress without installing a part or rolling a
+--- defect. Call on the server when a part is created; keep the result for
+--- that part instead of regenerating it when its package is displayed.
+function M.createInitialPartState(partType)
+    local normalizedType = normalizePartType(partType)
+    local state = { resource = 1.0, stress = 0.0 }
+    if getPartTierKey(normalizedType) ~= "USED" then
+        return state
+    end
+
+    local tierConfig = getPartTierConfig(normalizedType)
+    local minRes = math.max(tonumber(tierConfig.MIN_INITIAL_RESOURCE) or 0.40, 0.0)
+    local maxRes = math.min(tonumber(tierConfig.MAX_INITIAL_RESOURCE) or 0.80, 1.0)
+    local rawRes = minRes + math.random() * (maxRes - minRes)
+    state.resource = math.clamp(math.floor(rawRes * 1000 + 0.5) / 1000, minRes, maxRes)
+
+    local minStress = math.max(tonumber(tierConfig.MIN_INITIAL_STRESS) or 0.00, 0.0)
+    local maxStress = math.min(tonumber(tierConfig.MAX_INITIAL_STRESS) or 0.80, 1.0)
+    local rawStress = minStress + math.random() * (maxStress - minStress)
+    state.stress = math.clamp(math.floor(rawStress * 1000 + 0.5) / 1000, minStress, maxStress)
+    return state
+end
+
 --- Installs a new part. options.defectMultiplier scales the defect chance
 --- of the part tier (workshop installation quality, 1 by default).
+--- options.partState supplies the existing resource/stress of a boxed part;
+--- invalid supplied state rejects installation instead of rerolling it.
 function M.replaceComponent(vehicle, componentId, partType, options)
     local state = M.getComponentState(vehicle, componentId)
     local definition = M.getComponentDefinition(componentId)
@@ -3828,23 +3928,26 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     end
 
     local normalizedType = normalizePartType(partType)
-    local tierKey = getPartTierKey(normalizedType)
     local tierConfig = getPartTierConfig(normalizedType)
-
-    if tierKey == "USED" then
-        local minRes = math.max(tonumber(tierConfig.MIN_INITIAL_RESOURCE) or 0.40, 0.0)
-        local maxRes = math.min(tonumber(tierConfig.MAX_INITIAL_RESOURCE) or 0.80, 1.0)
-        local rawRes = minRes + math.random() * (maxRes - minRes)
-        state.resource = math.clamp(math.floor(rawRes * 1000 + 0.5) / 1000, minRes, maxRes)
-
-        local minStress = math.max(tonumber(tierConfig.MIN_INITIAL_STRESS) or 0.00, 0.0)
-        local maxStress = math.min(tonumber(tierConfig.MAX_INITIAL_STRESS) or 0.80, 1.0)
-        local rawStress = minStress + math.random() * (maxStress - minStress)
-        state.stress = math.clamp(math.floor(rawStress * 1000 + 0.5) / 1000, minStress, maxStress)
-    else
-        state.resource = 1.0
-        state.stress = 0.0
+    local initialState
+    if type(options) == "table" then
+        initialState = options.partState
     end
+    if initialState ~= nil then
+        if type(initialState) ~= "table" then
+            return false
+        end
+        for _, field in ipairs({"resource", "stress"}) do
+            local value = initialState[field]
+            if type(value) ~= "number" or value ~= value or value < 0 or value > 1 then
+                return false
+            end
+        end
+    else
+        initialState = M.createInitialPartState(normalizedType)
+    end
+    state.resource = initialState.resource
+    state.stress = initialState.stress
 
     state.partType = normalizedType
     -- Every newly installed part rolls its tier defect chance, scaled by the

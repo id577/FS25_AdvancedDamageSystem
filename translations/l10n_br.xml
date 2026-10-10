@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Grafite"/>
+        <text name="ads_tool_color_navy" text="Azul-escuro"/>
+        <text name="ads_tool_color_olive" text="Verde-oliva escuro"/>
         <text name="ads_hud_fuel_instant_short" text="INST."/>
         <text name="ads_hud_fuel_average_short" text="MÉD."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Total"/>
         <text name="ads_parts_confirm" text="Comprar %d peças por %s? Elas serão entregues na loja."/>
         <text name="ads_parts_delivered" text="%d peças foram entregues no ponto de entrega da loja."/>
+        <text name="ads_parts_delivery" text="Entrega"/>
+        <text name="ads_parts_delivery_store" text="Retirada na loja"/>
+        <text name="ads_parts_delivery_vehicle" text="No veículo: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Oficina: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Oficina"/>
+        <text name="ads_parts_delivery_limit" text="Uma entrega leva no máximo %d peças: remova algumas ou escolha a retirada."/>
+        <text name="ads_parts_delivery_fee" text="Entrega"/>
+        <text name="ads_parts_section_options" text="Opções"/>
+        <text name="ads_parts_delivery_hint_store" text="As peças aguardam no ponto de entrega da loja."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Um entregador leva as peças ao veículo, no máximo %d."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Um entregador leva as peças à oficina, no máximo %d."/>
+        <text name="ads_parts_delivered_vehicle" text="%d peças foram entregues no veículo."/>
+        <text name="ads_parts_delivered_workshop" text="%d peças foram entregues na oficina &quot;%s&quot;."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Este local de entrega não está disponível."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Uma entrega leva no máximo %d peças."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="Não há espaço livre no local de entrega. Libere a área ou escolha a retirada na loja."/>
         <text name="ads_parts_error_emptyOrder" text="O pedido está vazio."/>
         <text name="ads_parts_error_orderTooLarge" text="No máximo %d peças por pedido."/>
         <text name="ads_parts_error_invalidOrder" text="O pedido contém peças indisponíveis para este veículo."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="em %d d"/>
         <text name="ads_own_section_staff" text="Equipe"/>
         <text name="ads_own_section_equipment" text="Equipamento"/>
+        <text name="ads_own_section_storage" text="Estoque"/>
+        <text name="ads_own_section_storage_fluids" text="Estoque: fluidos e graxa"/>
+        <text name="ads_own_section_storage_consumables" text="Estoque: consumíveis"/>
+        <text name="ads_own_section_storage_parts" text="Estoque: peças"/>
+        <text name="ads_own_storage_grease" text="Graxa"/>
+        <text name="ads_own_storage_pieces" text="%d un."/>
+        <text name="ads_own_storage_reserved" text="reservado: %d"/>
+        <text name="ads_own_storage_empty" text="Nada num raio de %d m da oficina"/>
+        <text name="ads_own_storage_no_site" text="O veículo não está na área da oficina"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Nível %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="trabalho ×1,5, reparos de campo de qualquer veículo, defeitos ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="trabalho ×1,2, substituição em campo (elevador), reparos na oficina"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="funilaria ×1,5, tratamento protetor"/>
         <text name="ads_own_staff_bodyworker_level2" text="funilaria ×1,2, repintura (cabine de pintura)"/>
         <text name="ads_own_staff_bodyworker_level3" text="funilaria ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Substituição de componentes em campo, substituição ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Substituição de componentes na oficina: motor, câmbio, eixos"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Inspeção completa e ajuste"/>
+        <text name="ads_own_equipment_lift_description" text="Trabalho por baixo: bomba de óleo do motor, controle do câmbio"/>
+        <text name="ads_own_equipment_crane_description" text="Peças leves e pesadas: cabeçote, redutores finais, motor, câmbio, eixos"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Scanner e bancada: inspeção completa, tuning, injeção e eletrônica"/>
         <text name="ads_own_equipment_partsStorage_description" text="Descontos do almoxarife em peças e consumíveis"/>
         <text name="ads_own_equipment_paintBooth_description" text="Repintura do veículo"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Precisa de: %s."/>
+        <text name="ads_ws_tool_hand" text="ferramentas manuais"/>
+        <text name="ads_ws_tool_jack" text="macaco e cavaletes"/>
+        <text name="ads_ws_tool_lift" text="elevador ou fosso"/>
+        <text name="ads_ws_tool_lightCrane" text="guindaste leve"/>
+        <text name="ads_ws_tool_heavyCrane" text="ponte rolante"/>
+        <text name="ads_ws_tool_scanner" text="scanner de diagnóstico"/>
+        <text name="ads_ws_tool_bench" text="bancada de testes"/>
+        <text name="ads_ws_tool_machining" text="usinagem e prensa"/>
+        <text name="ads_ws_tool_welding" text="solda"/>
+        <text name="ads_own_equipment_machiningShop" text="setor de usinagem"/>
+        <text name="ads_own_equipment_weldingStation" text="posto de solda"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Rolamentos, buchas, sedes de válvula, mandrilamento: reparo de motor, câmbio e eixos"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Solda e brasagem: radiador, engate e chassi"/>
         <text name="ads_own_status_not_hired" text="não contratado"/>
         <text name="ads_own_status_owned" text="instalado"/>
         <text name="ads_own_status_not_owned" text="não adquirido"/>

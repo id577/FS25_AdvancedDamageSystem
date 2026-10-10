@@ -92,6 +92,80 @@ local function resolveMappedNode(object, mappingKey)
 end
 
 -- ----------------------------------------------------------
+--                     TOOL BOX COLORS
+-- ----------------------------------------------------------
+
+-- The box's native design configuration owns both textures. The tethered
+-- wrench is a separate object, so apply its material after either load order
+-- and after shop configuration changes; no extra saved or streamed state.
+local TOOL_BOX_FILENAME = string.lower(g_currentModDirectory .. "objects/toolBox/toolBox.xml"):gsub("\\", "/")
+local TOOL_BOX_MATERIAL_SLOT = "adsToolBox_mat"
+local WRENCH_MATERIAL_SLOT = "adsImpactWrench_mat"
+
+local function isToolBox(vehicle)
+    local filename = vehicle ~= nil and vehicle.configFileName or nil
+    return type(filename) == "string" and string.lower(filename):gsub("\\", "/") == TOOL_BOX_FILENAME
+end
+
+local function prepareToolBoxMaterialSlots(vehicle, configItem)
+    if not isToolBox(vehicle) or configItem.configName ~= "design" then
+        return
+    end
+
+    for _, mappingKey in ipairs({"toolBox_lod0", "toolBox_lod1", "toolBox_lod2"}) do
+        local node = resolveMappedNode(vehicle, mappingKey)
+        if node ~= nil then
+            setMaterialSlotName(node, 0, TOOL_BOX_MATERIAL_SLOT)
+        end
+    end
+end
+
+local function applyToolBoxWrenchMaterial(vehicle, handTool)
+    if not isToolBox(vehicle) or handTool == nil then
+        return
+    end
+
+    local node = resolveMappedNode(handTool, "wrench_vis")
+    if node == nil then
+        return
+    end
+
+    local designId = vehicle.configurations ~= nil and vehicle.configurations.design or 1
+    local configKey = string.format("vehicle.designConfigurations.designConfiguration(%d)", (designId or 1) - 1)
+    vehicle.xmlFile:iterate(configKey .. ".material", function(_, materialKey)
+        if vehicle.xmlFile:getValue(materialKey .. "#materialSlotName") == WRENCH_MATERIAL_SLOT then
+            local material = VehicleMaterial.new(vehicle.baseDirectory)
+            material:loadFromXML(vehicle.xmlFile, materialKey, vehicle.customEnvironment)
+            material:applyToMaterial(node, 0)
+        end
+    end)
+end
+
+local function updateToolBoxWrenchMaterials(vehicle, configItem)
+    if not isToolBox(vehicle) or configItem.configName ~= "design" then
+        return
+    end
+
+    local spec = vehicle.spec_handToolHolders
+    for _, holder in ipairs(spec ~= nil and spec.handToolHolders or {}) do
+        applyToolBoxWrenchMaterial(vehicle, holder.spawnedHandTool)
+    end
+end
+
+local function onToolBoxWrenchLoaded(holder, handTool)
+    applyToolBoxWrenchMaterial(holder.parent, handTool)
+end
+
+function M.installToolBoxColorHooks()
+    VehicleConfigurationDataMaterial.onLoadFinished = Utils.prependedFunction(
+        VehicleConfigurationDataMaterial.onLoadFinished, prepareToolBoxMaterialSlots)
+    VehicleConfigurationDataMaterial.onLoadFinished = Utils.appendedFunction(
+        VehicleConfigurationDataMaterial.onLoadFinished, updateToolBoxWrenchMaterials)
+    HandToolHolder.onSpawnedHandToolLoaded = Utils.appendedFunction(
+        HandToolHolder.onSpawnedHandToolLoaded, onToolBoxWrenchLoaded)
+end
+
+-- ----------------------------------------------------------
 --                          RAYCAST
 -- ----------------------------------------------------------
 

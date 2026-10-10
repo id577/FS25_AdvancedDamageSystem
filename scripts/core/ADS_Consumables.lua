@@ -2350,7 +2350,7 @@ function M.readStream(vehicle, streamId)
     consumables.airFilter.installed = streamReadBool(streamId) ~= false
     consumables.battery.installed = streamReadBool(streamId) ~= false
     for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
-        local replacementHours = streamReadFloat32(streamId)
+        local replacementHours = sanitizeNumber(streamReadFloat32(streamId), -1, -1)
         consumables[consumableKey].lastReplacementOperatingHours = replacementHours >= 0
             and replacementHours
             or nil

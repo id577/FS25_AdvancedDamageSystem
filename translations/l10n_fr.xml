@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Graphite"/>
+        <text name="ads_tool_color_navy" text="Bleu foncé"/>
+        <text name="ads_tool_color_olive" text="Olive foncé"/>
         <text name="ads_hud_fuel_instant_short" text="INST."/>
         <text name="ads_hud_fuel_average_short" text="MOY."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Total"/>
         <text name="ads_parts_confirm" text="Acheter %d pièces pour %s ? Elles seront livrées au magasin."/>
         <text name="ads_parts_delivered" text="%d pièces ont été livrées au point de livraison du magasin."/>
+        <text name="ads_parts_delivery" text="Livraison"/>
+        <text name="ads_parts_delivery_store" text="Retrait au magasin"/>
+        <text name="ads_parts_delivery_vehicle" text="Au véhicule : %s"/>
+        <text name="ads_parts_delivery_workshop" text="Atelier : %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Atelier"/>
+        <text name="ads_parts_delivery_limit" text="Une livraison comprend %d pièces max. : retirez-en ou choisissez le retrait."/>
+        <text name="ads_parts_delivery_fee" text="Livraison"/>
+        <text name="ads_parts_section_options" text="Options"/>
+        <text name="ads_parts_delivery_hint_store" text="Les pièces attendent au point de livraison du magasin."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Un coursier apporte les pièces au véhicule, %d max."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Un coursier apporte les pièces à l'atelier, %d max."/>
+        <text name="ads_parts_delivered_vehicle" text="%d pièces ont été livrées au véhicule."/>
+        <text name="ads_parts_delivered_workshop" text="%d pièces ont été livrées à l'atelier « %s »."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Ce lieu de livraison n'est pas disponible."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Une livraison comprend au plus %d pièces."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="Il n'y a pas de place libre au lieu de livraison. Libérez de l'espace ou choisissez le retrait au magasin."/>
         <text name="ads_parts_error_emptyOrder" text="La commande est vide."/>
         <text name="ads_parts_error_orderTooLarge" text="%d pièces au maximum par commande."/>
         <text name="ads_parts_error_invalidOrder" text="La commande contient des pièces indisponibles pour ce véhicule."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="dans %d j"/>
         <text name="ads_own_section_staff" text="Personnel"/>
         <text name="ads_own_section_equipment" text="Équipement"/>
+        <text name="ads_own_section_storage" text="Stock"/>
+        <text name="ads_own_section_storage_fluids" text="Stock : fluides et graisse"/>
+        <text name="ads_own_section_storage_consumables" text="Stock : consommables"/>
+        <text name="ads_own_section_storage_parts" text="Stock : pièces"/>
+        <text name="ads_own_storage_grease" text="Graisse"/>
+        <text name="ads_own_storage_pieces" text="%d pcs"/>
+        <text name="ads_own_storage_reserved" text="réservé : %d"/>
+        <text name="ads_own_storage_empty" text="Rien dans un rayon de %d m autour de l'atelier"/>
+        <text name="ads_own_storage_no_site" text="Le véhicule n'est pas dans la zone de l'atelier"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Niveau %d : %s"/>
         <text name="ads_own_staff_mechanic_level1" text="travail ×1,5, réparations sur site de tout véhicule, défauts ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="travail ×1,2, remplacement sur site (pont), réparations à l&apos;atelier"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="travail de carrosserie ×1,5, traitement protecteur"/>
         <text name="ads_own_staff_bodyworker_level2" text="travail de carrosserie ×1,2, repeinture (cabine de peinture)"/>
         <text name="ads_own_staff_bodyworker_level3" text="travail de carrosserie ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Remplacement de composants sur site, remplacement ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Remplacement de composants à l&apos;atelier : moteur, boîte, essieux"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Inspection complète et réglage"/>
+        <text name="ads_own_equipment_lift_description" text="Travaux par-dessous : pompe à huile moteur, commande de boîte"/>
+        <text name="ads_own_equipment_crane_description" text="Pièces légères et lourdes : culasse, réducteurs finaux, moteur, boîte, ponts"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Scanner et banc : inspection complète, tuning, injection et électronique"/>
         <text name="ads_own_equipment_partsStorage_description" text="Remises du magasinier sur les pièces et consommables"/>
         <text name="ads_own_equipment_paintBooth_description" text="Repeinture du véhicule"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Nécessite : %s."/>
+        <text name="ads_ws_tool_hand" text="outillage à main"/>
+        <text name="ads_ws_tool_jack" text="cric et chandelles"/>
+        <text name="ads_ws_tool_lift" text="pont élévateur ou fosse"/>
+        <text name="ads_ws_tool_lightCrane" text="grue légère"/>
+        <text name="ads_ws_tool_heavyCrane" text="pont roulant"/>
+        <text name="ads_ws_tool_scanner" text="scanner de diagnostic"/>
+        <text name="ads_ws_tool_bench" text="banc d'essai"/>
+        <text name="ads_ws_tool_machining" text="machines-outils et presse"/>
+        <text name="ads_ws_tool_welding" text="soudure"/>
+        <text name="ads_own_equipment_machiningShop" text="atelier d'usinage"/>
+        <text name="ads_own_equipment_weldingStation" text="poste de soudure"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Roulements, bagues, sièges de soupapes, alésage : réparation moteur, boîte et ponts"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Soudure et brasage : radiateur, attelage et châssis"/>
         <text name="ads_own_status_not_hired" text="non embauché"/>
         <text name="ads_own_status_owned" text="installé"/>
         <text name="ads_own_status_not_owned" text="non possédé"/>

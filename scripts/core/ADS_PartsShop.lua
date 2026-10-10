@@ -56,8 +56,30 @@ M.ERRORS = {
     NO_PERMISSION = "noPermission",
     INSUFFICIENT_FUNDS = "insufficientFunds",
     PAYMENT_FAILED = "paymentFailed",
-    SERVER_ONLY = "serverOnly"
+    SERVER_ONLY = "serverOnly",
+    DELIVERY_INVALID = "deliveryInvalid",
+    DELIVERY_TOO_LARGE = "deliveryTooLarge",
+    DELIVERY_NO_SPACE = "deliveryNoSpace"
 }
+
+-- Where the parts go: the shop delivery places (pickup), beside the vehicle
+-- the parts are for, or into an own workshop of the farm. A delivery to the
+-- vehicle or a workshop puts every item on its own free spot found on the
+-- ground there, so it carries at most DELIVERY_MAX_UNITS items.
+M.DELIVERY = {STORE = 1, VEHICLE = 2, WORKSHOP = 3}
+M.DELIVERY_MAX_UNITS = 6
+-- Courier fee of a delivery to the vehicle or a workshop: a call-out charge,
+-- the road distance from the shop (straight line x ROAD_FACTOR) and handling
+-- per item, rounded to ROUND. Pickup at the shop is free.
+M.DELIVERY_FEE = {BASE = 45, PER_KM = 35, ROAD_FACTOR = 1.3, PER_ITEM = 8, ROUND = 5}
+-- Spot grid: spacing between items (the largest box is 0.8 m), free space
+-- each spot needs (half extents) and how far the grid reaches.
+local SLOT_SPACING = 1.4
+local SLOT_HALF_EXTENTS = {0.55, 0.4, 0.55}
+local SLOT_GRID_STEPS = 3
+local SLOT_SIDE_ROWS = {0, 1, -1, 2, -2}
+local SURFACE_PROBE_HEIGHT = 2.5
+local SURFACE_PROBE_DISTANCE = 6
 
 -- ==========================================================
 --                          HELPERS
@@ -364,30 +386,216 @@ end
 -- One bought part to the shop delivery place: a fixed-size part as its own
 -- item in its grade, anything else in a parts box for the model (the
 -- vehicle, or the model target without one).
-local function deliverPart(vehicle, modelTarget, line, farmId, position)
+local function deliverPart(vehicle, modelTarget, line, farmId, position, atStore)
     if M.getGradedPart(line.componentId) ~= nil then
         return ADS_ConsumablePack.spawnNewPartServer(line.componentId, line.grade,
             M.getConsumableQuality(line.tier), {
                 cost = line.unitPrice,
                 farmId = farmId,
-                atStore = true,
+                atStore = atStore,
                 position = position
             })
     end
     return ADS_SparePartsBox.spawnBox(vehicle or modelTarget, line.componentId, line.tier, {
         cost = line.unitPrice,
         farmId = farmId,
-        atStore = true,
+        atStore = atStore,
         position = position
     })
+end
+
+-- ==========================================================
+--                          DELIVERY
+-- ==========================================================
+
+local function sumFlags(names)
+    local mask = 0
+    if CollisionFlag == nil then
+        return nil
+    end
+    for _, name in ipairs(names) do
+        if CollisionFlag[name] ~= nil then
+            mask = mask + CollisionFlag[name]
+        end
+    end
+    return mask > 0 and mask or nil
+end
+
+local slotProbe = {}
+
+function slotProbe:onSurfaceRaycast(hitObjectId, x, y, z)
+    self.surfaceY = y
+    return false
+end
+
+function slotProbe:onSlotOverlap(hitObjectId)
+    if hitObjectId ~= nil and hitObjectId ~= 0 and hitObjectId ~= g_terrainNode then
+        self.blocked = true
+        return false
+    end
+    return true
+end
+
+-- Floor under a point: the closest terrain, road, building or static object
+-- below the probe (a workshop floor lies above the terrain), else the terrain.
+local function getSurfaceHeight(x, baseY, z)
+    slotProbe.surfaceY = nil
+    local mask = sumFlags({"TERRAIN", "STATIC_OBJECT", "BUILDING", "ROAD"})
+    if raycastClosest ~= nil and mask ~= nil then
+        raycastClosest(x, baseY + SURFACE_PROBE_HEIGHT, z, 0, -1, 0, SURFACE_PROBE_DISTANCE,
+            "onSurfaceRaycast", slotProbe, mask)
+    end
+    if slotProbe.surfaceY ~= nil then
+        return slotProbe.surfaceY
+    end
+    return getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z)
+end
+
+-- Whether nothing (walls, objects, vehicles, other items) takes the space of
+-- an item standing on the floor at this spot.
+local function isSlotFree(x, y, z, rotY)
+    local mask = sumFlags({"STATIC_OBJECT", "BUILDING", "VEHICLE", "DYNAMIC_OBJECT", "TREE", "PLAYER"})
+    if overlapBox == nil or mask == nil then
+        return true
+    end
+    slotProbe.blocked = false
+    overlapBox(x, y + SLOT_HALF_EXTENTS[2] + 0.1, z, 0, rotY, 0,
+        SLOT_HALF_EXTENTS[1], SLOT_HALF_EXTENTS[2], SLOT_HALF_EXTENTS[3],
+        "onSlotOverlap", slotProbe, mask, true, true, true)
+    return not slotProbe.blocked
+end
+
+-- Candidate spots in the frame of a node: beside a vehicle (right side,
+-- then left, two columns, rows along it), or a grid around the workshop
+-- area center, nearest first.
+local function getCandidateOffsets(kind, vehicle)
+    local offsets = {}
+    if kind == M.DELIVERY.VEHICLE then
+        local size = vehicle.size or {}
+        local halfWidth = (tonumber(size.width) or 3) * 0.5
+        local lengthOffset = tonumber(size.lengthOffset) or 0
+        for _, side in ipairs({1, -1}) do
+            for column = 0, 1 do
+                for _, row in ipairs(SLOT_SIDE_ROWS) do
+                    offsets[#offsets + 1] = {side * (halfWidth + 1.2 + column * SLOT_SPACING),
+                        lengthOffset + row * SLOT_SPACING}
+                end
+            end
+        end
+        return offsets
+    end
+    for ix = -SLOT_GRID_STEPS, SLOT_GRID_STEPS do
+        for iz = -SLOT_GRID_STEPS, SLOT_GRID_STEPS do
+            offsets[#offsets + 1] = {ix * SLOT_SPACING, iz * SLOT_SPACING, ix * ix + iz * iz}
+        end
+    end
+    table.sort(offsets, function(a, b)
+        if a[3] ~= b[3] then
+            return a[3] < b[3]
+        end
+        return a[1] * 100 + a[2] < b[1] * 100 + b[2]
+    end)
+    return offsets
+end
+
+-- Node the parts are delivered to: the vehicle or the workshop area of the
+-- chosen own workshop of the farm; nil when the choice is not valid.
+local function getDeliveryNode(delivery, vehicle, farmId)
+    local kind = delivery ~= nil and delivery.kind or M.DELIVERY.STORE
+    if kind == M.DELIVERY.VEHICLE then
+        return vehicle ~= nil and not vehicle.isShopTarget and vehicle.components ~= nil
+            and vehicle.isDeleted ~= true and vehicle.components[1].node or nil
+    elseif kind == M.DELIVERY.WORKSHOP then
+        for _, workshop in ipairs(ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getFarmWorkshops(farmId) or {}) do
+            if workshop.placeable == delivery.placeable then
+                return workshop.point.sellTriggerNode
+            end
+        end
+    end
+    return nil
+end
+
+--- Courier fee of a delivery for units items (0 for pickup at the shop), or
+--- nil when the delivery place is not valid. The distance runs from the
+--- first shop delivery place to the vehicle or the workshop.
+function M.getDeliveryFee(delivery, vehicle, farmId, units)
+    if delivery == nil or delivery.kind == nil or delivery.kind == M.DELIVERY.STORE then
+        return 0
+    end
+    local node = getDeliveryNode(delivery, vehicle, farmId)
+    if node == nil or node == 0 then
+        return nil
+    end
+    local fee = M.DELIVERY_FEE
+    local distance = 0
+    local mission = g_currentMission
+    local place = mission ~= nil and mission.storeSpawnPlaces ~= nil and mission.storeSpawnPlaces[1] or nil
+    if place ~= nil and place.startX ~= nil and place.startZ ~= nil then
+        local x, _, z = getWorldTranslation(node)
+        local dx, dz = x - place.startX, z - place.startZ
+        distance = math.sqrt(dx * dx + dz * dz) * fee.ROAD_FACTOR
+    end
+    local amount = fee.BASE + fee.PER_KM * distance / 1000 + fee.PER_ITEM * math.max(units or 0, 0)
+    return math.max(math.floor(amount / fee.ROUND + 0.5) * fee.ROUND, fee.ROUND)
+end
+
+--- Delivery options of an order: {kind, name, placeable}. The vehicle is
+--- offered when the parts are for a vehicle, then every own workshop of
+--- the farm.
+function M.getDeliveryOptions(vehicle, farmId)
+    local options = {{kind = M.DELIVERY.STORE}}
+    if vehicle ~= nil and not vehicle.isShopTarget and vehicle.components ~= nil then
+        options[#options + 1] = {kind = M.DELIVERY.VEHICLE}
+    end
+    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getFarmWorkshops ~= nil and farmId ~= nil then
+        for _, workshop in ipairs(ADS_OwnWorkshop.getFarmWorkshops(farmId)) do
+            options[#options + 1] = {kind = M.DELIVERY.WORKSHOP, name = workshop.name,
+                placeable = workshop.placeable}
+        end
+    end
+    return options
+end
+
+--- Server only: free spots for count items of a delivery {kind, placeable}
+--- to the vehicle or a workshop of the farm: a list of {x, y, z, rotY}, or
+--- nil and an error code. Spots are checked against walls, objects and each
+--- other, so items never spawn into one another.
+function M.findDeliverySpots(delivery, vehicle, farmId, count)
+    local kind = delivery ~= nil and delivery.kind or M.DELIVERY.STORE
+    local node = getDeliveryNode(delivery, vehicle, farmId)
+    if node == nil or node == 0 then
+        return nil, M.ERRORS.DELIVERY_INVALID
+    end
+    if count > M.DELIVERY_MAX_UNITS then
+        return nil, M.ERRORS.DELIVERY_TOO_LARGE
+    end
+    local _, baseY = getWorldTranslation(node)
+    local _, rotY = getWorldRotation(node)
+    local spots = {}
+    for _, offset in ipairs(getCandidateOffsets(kind, vehicle)) do
+        if #spots >= count then
+            break
+        end
+        local x, _, z = localToWorld(node, offset[1], 0, offset[2])
+        local y = getSurfaceHeight(x, baseY, z)
+        if math.abs(y - baseY) <= SURFACE_PROBE_DISTANCE and isSlotFree(x, y, z, rotY) then
+            spots[#spots + 1] = {x, y + 0.15, z, rotY}
+        end
+    end
+    if #spots < count then
+        return nil, M.ERRORS.DELIVERY_NO_SPACE
+    end
+    return spots
 end
 
 --- Server only: charges the farm and delivers the parts to the shop.
 --- expectedTotal is the total the buyer saw; a drifted price refuses the
 --- order instead of charging a different sum. modelTarget: a purchase from
---- the vehicle shop (vehicle nil). Returns true and the number of parts, or
+--- the vehicle shop (vehicle nil). delivery: {kind, placeable} (default:
+--- the shop); the spots of a delivery to the vehicle or a workshop are found
+--- before the farm is charged. Returns true and the number of parts, or
 --- false and an error code.
-function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget)
+function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget, delivery)
     if g_server == nil then
         return false, M.ERRORS.SERVER_ONLY
     end
@@ -395,8 +603,21 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget)
     if total == nil then
         return false, lines
     end
+    local fee = M.getDeliveryFee(delivery, vehicle, farmId, units)
+    if fee == nil then
+        return false, M.ERRORS.DELIVERY_INVALID
+    end
+    total = total + fee
     if expectedTotal ~= nil and math.abs(total - expectedTotal) > 1 then
         return false, M.ERRORS.PRICE_CHANGED
+    end
+    local spots = nil
+    if delivery ~= nil and delivery.kind ~= nil and delivery.kind ~= M.DELIVERY.STORE then
+        local spotError
+        spots, spotError = M.findDeliverySpots(delivery, vehicle, farmId, units)
+        if spots == nil then
+            return false, spotError
+        end
     end
     local farm = g_farmManager ~= nil and g_farmManager:getFarmById(farmId) or nil
     if farm == nil then
@@ -408,10 +629,16 @@ function M.purchase(vehicle, items, farmId, expectedTotal, modelTarget)
         return false, M.ERRORS.PAYMENT_FAILED
     end
 
-    local position = getFallbackPosition(vehicle)
+    local position = spots == nil and getFallbackPosition(vehicle) or nil
+    local index = 0
     for _, line in ipairs(lines) do
         for _ = 1, line.count do
-            deliverPart(vehicle, modelTarget, line, farmId, position)
+            index = index + 1
+            if spots ~= nil then
+                deliverPart(vehicle, modelTarget, line, farmId, spots[index], false)
+            else
+                deliverPart(vehicle, modelTarget, line, farmId, position, true)
+            end
         end
     end
     return true, units

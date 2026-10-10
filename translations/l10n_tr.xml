@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Grafit"/>
+        <text name="ads_tool_color_navy" text="Koyu mavi"/>
+        <text name="ads_tool_color_olive" text="Koyu zeytin yeşili"/>
         <text name="ads_hud_fuel_instant_short" text="ANLIK"/>
         <text name="ads_hud_fuel_average_short" text="ORT."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Toplam"/>
         <text name="ads_parts_confirm" text="%d parça %s karşılığında satın alınsın mı? Mağazaya teslim edilecekler."/>
         <text name="ads_parts_delivered" text="%d parça mağazanın teslim noktasına teslim edildi."/>
+        <text name="ads_parts_delivery" text="Teslimat"/>
+        <text name="ads_parts_delivery_store" text="Mağazadan teslim alma"/>
+        <text name="ads_parts_delivery_vehicle" text="Araca: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Atölye: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Atölye"/>
+        <text name="ads_parts_delivery_limit" text="Bir teslimat en fazla %d parça alır: bazılarını çıkarın veya teslim almayı seçin."/>
+        <text name="ads_parts_delivery_fee" text="Teslimat"/>
+        <text name="ads_parts_section_options" text="Seçenekler"/>
+        <text name="ads_parts_delivery_hint_store" text="Parçalar mağazanın teslimat noktasında bekler."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Kurye parçaları araca getirir, en fazla %d."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Kurye parçaları atölyeye getirir, en fazla %d."/>
+        <text name="ads_parts_delivered_vehicle" text="%d parça araca teslim edildi."/>
+        <text name="ads_parts_delivered_workshop" text="%d parça &quot;%s&quot; atölyesine teslim edildi."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Bu teslimat yeri kullanılamıyor."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Bir teslimat en fazla %d parça alır."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="Teslimat yerinde boş alan yok. Yer açın veya mağazadan teslim almayı seçin."/>
         <text name="ads_parts_error_emptyOrder" text="Sipariş boş."/>
         <text name="ads_parts_error_orderTooLarge" text="Bir siparişte en fazla %d parça olabilir."/>
         <text name="ads_parts_error_invalidOrder" text="Sipariş bu araç için satılmayan parçalar içeriyor."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="%d gün içinde"/>
         <text name="ads_own_section_staff" text="Personel"/>
         <text name="ads_own_section_equipment" text="Ekipman"/>
+        <text name="ads_own_section_storage" text="Depo"/>
+        <text name="ads_own_section_storage_fluids" text="Depo: sıvılar ve gres"/>
+        <text name="ads_own_section_storage_consumables" text="Depo: sarf malzemeleri"/>
+        <text name="ads_own_section_storage_parts" text="Depo: yedek parçalar"/>
+        <text name="ads_own_storage_grease" text="Gres yağı"/>
+        <text name="ads_own_storage_pieces" text="%d adet"/>
+        <text name="ads_own_storage_reserved" text="ayrılmış: %d"/>
+        <text name="ads_own_storage_empty" text="Atölyenin %d m çevresinde hiçbir şey yok"/>
+        <text name="ads_own_storage_no_site" text="Araç atölye alanında değil"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Seviye %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="iş ×1,5, her araçta saha onarımı, arızalar ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="iş ×1,2, saha değişimi (lift), servis onarımları"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="kaporta işleri ×1,5, koruyucu işlem"/>
         <text name="ads_own_staff_bodyworker_level2" text="kaporta işleri ×1,2, yeniden boya (boya kabini)"/>
         <text name="ads_own_staff_bodyworker_level3" text="kaporta işleri ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Saha bileşen değişimi, değişim ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Servis bileşen değişimi: motor, şanzıman, akslar"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Tam denetim ve ayar"/>
+        <text name="ads_own_equipment_lift_description" text="Alttan işler: motor yağ pompası, şanzıman kontrolü"/>
+        <text name="ads_own_equipment_crane_description" text="Hafif ve ağır parçalar: silindir kapağı, son tahrikler, motor, şanzıman, akslar"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Tarayıcı ve tezgâh: tam muayene, ayar, enjeksiyon ve elektronik"/>
         <text name="ads_own_equipment_partsStorage_description" text="Depo sorumlusunun parça ve sarf malzemesi indirimleri"/>
         <text name="ads_own_equipment_paintBooth_description" text="Araç yeniden boyama"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Gerekli: %s."/>
+        <text name="ads_ws_tool_hand" text="el aletleri"/>
+        <text name="ads_ws_tool_jack" text="kriko ve sehpa"/>
+        <text name="ads_ws_tool_lift" text="lift veya kanal"/>
+        <text name="ads_ws_tool_lightCrane" text="hafif vinç"/>
+        <text name="ads_ws_tool_heavyCrane" text="tavan vinci"/>
+        <text name="ads_ws_tool_scanner" text="teşhis tarayıcısı"/>
+        <text name="ads_ws_tool_bench" text="test tezgâhı"/>
+        <text name="ads_ws_tool_machining" text="tezgâhlar ve pres"/>
+        <text name="ads_ws_tool_welding" text="kaynak"/>
+        <text name="ads_own_equipment_machiningShop" text="talaşlı imalat bölümü"/>
+        <text name="ads_own_equipment_weldingStation" text="kaynak istasyonu"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Rulmanlar, burçlar, supap yuvaları, delik işleme: motor, şanzıman ve aks onarımı"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Kaynak ve lehim: radyatör, askı ve şasi"/>
         <text name="ads_own_status_not_hired" text="işe alınmadı"/>
         <text name="ads_own_status_owned" text="kurulu"/>
         <text name="ads_own_status_not_owned" text="sahip olunmuyor"/>

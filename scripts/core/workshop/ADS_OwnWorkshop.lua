@@ -62,7 +62,9 @@ M.EQUIPMENT = {
     CRANE = "crane",
     DIAGNOSTIC_BENCH = "diagnosticBench",
     PARTS_STORAGE = "partsStorage",
-    PAINT_BOOTH = "paintBooth"
+    PAINT_BOOTH = "paintBooth",
+    MACHINING_SHOP = "machiningShop",
+    WELDING_STATION = "weldingStation"
 }
 
 M.MAX_LEVEL = 3
@@ -143,6 +145,21 @@ function M.getTrainingCost(role, level)
     local config = M.getRoleConfig(role)
     local costs = config ~= nil and config.TRAINING_COST or nil
     return math.max(tonumber(costs ~= nil and costs[(tonumber(level) or 0) - 1]) or 0, 0)
+end
+
+--- Tools the bought equipment adds to the workshop kit (F1): a set
+--- {[toolId] = true} (ADS_Workshop.TOOLS).
+function M.getEquipmentTools(record)
+    local tools = {}
+    for _, equipmentId in ipairs(M.getEquipmentIds()) do
+        if M.hasEquipment(record, equipmentId) then
+            local config = M.getEquipmentConfig(equipmentId) or {}
+            for _, tool in ipairs(config.TOOLS or {}) do
+                tools[tool] = true
+            end
+        end
+    end
+    return tools
 end
 
 function M.getEquipmentPrice(equipmentId)
@@ -274,6 +291,10 @@ ADS_Workshop.registerModifierProvider(M.STATE_MODULE, function(ctx)
             value = tonumber(lift.REPLACEMENT_DURATION) or 1
         }
     end
+    -- The bought equipment adds its tools to the kit (F1).
+    for tool in pairs(M.getEquipmentTools(record)) do
+        effects[#effects + 1] = {param = "tool", category = tool, op = "set", value = true}
+    end
     -- The reception staff sets the working hours; false runs around the clock.
     local hours = getRoleValue(record, roles.RECEPTIONIST, "HOURS", nil)
     if hours == false then
@@ -330,14 +351,16 @@ local function getWorkNeed(vehicle, procedure, requirements)
     if trade == TRADES.ELECTRICAL then
         return {role = roles.DIAGNOSTICIAN, level = isReplacement and 2 or 1}
     end
+    -- The tools the component work needs are checked by the generic tools
+    -- rule (F1); here only the staff.
     if serviceClass == "shop" then
         if isReplacement then
-            return {role = roles.MECHANIC, level = 3, equipment = M.EQUIPMENT.CRANE}
+            return {role = roles.MECHANIC, level = 3}
         end
         return {role = roles.MECHANIC, level = 2}
     end
     if isReplacement then
-        return {role = roles.MECHANIC, level = 2, equipment = M.EQUIPMENT.LIFT}
+        return {role = roles.MECHANIC, level = 2}
     end
     -- The garage repairs field components of maintainable vehicles only.
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -1064,6 +1087,36 @@ local function isVehicleInPoint(point, vehicle)
     return false
 end
 
+--- Own workshops of a farm for the parts delivery: {placeable, point, name},
+--- in placeable order. Equal names get a number so the player can tell them
+--- apart.
+function M.getFarmWorkshops(farmId)
+    local workshops, counts = {}, {}
+    local mission = g_currentMission
+    local system = mission ~= nil and mission.placeableSystem or nil
+    for _, placeable in pairs(system ~= nil and system.placeables or {}) do
+        local spec = placeable.spec_workshop
+        local point = spec ~= nil and spec.sellingPoint or nil
+        if point ~= nil and point.ownWorkshop == true and point.sellTriggerNode ~= nil
+            and point.isEnabled ~= false and placeable.getOwnerFarmId ~= nil
+            and placeable:getOwnerFarmId() == farmId then
+            local name = placeable.getName ~= nil and placeable:getName() or nil
+            if type(name) ~= "string" or name == "" then
+                name = g_i18n:getText("ads_parts_delivery_workshop_default")
+            end
+            counts[name] = (counts[name] or 0) + 1
+            workshops[#workshops + 1] = {placeable = placeable, point = point, name = name,
+                number = counts[name]}
+        end
+    end
+    for _, workshop in ipairs(workshops) do
+        if counts[workshop.name] > 1 then
+            workshop.name = string.format("%s #%d", workshop.name, workshop.number)
+        end
+    end
+    return workshops
+end
+
 --- The own workshop (vanilla selling point) the vehicle stands in, or nil.
 function M.getSite(vehicle)
     if vehicle == nil or vehicle.isDeleted or vehicle.getOwnerFarmId == nil then
@@ -1126,4 +1179,144 @@ function M.needsPhysicalParts(ctx)
         return false
     end
     return M.getStaffLevel(getContextRecord(ctx), M.ROLES.STOREKEEPER) <= 0
+end
+
+-- ==========================================================
+--                     WORKSHOP STORAGE (C5)
+-- ==========================================================
+-- Everything lying within the parts radius of the workshop area, grouped by
+-- type for the storage list of the management page: fluids in litres, grease
+-- in grams (per quality), fixed-size parts per size grade and quality, and
+-- parts boxes (filters and components) per vehicle model and quality. Only
+-- free boxes count as available; reserved ones are counted apart. Read only,
+-- the client scans the synchronized objects.
+
+M.STORAGE_GROUPS = {FLUIDS = "fluids", CONSUMABLES = "consumables", PARTS = "parts"}
+M.STORAGE_KINDS = {FLUID = "fluid", GREASE = "grease", PACK = "pack", BOX = "box"}
+M.STORAGE_GREASE_KEY = "grease"
+local STORAGE_EPSILON = 0.001
+
+function M.getStorageRadius()
+    local config = ADS_Config ~= nil and ADS_Config.MAINTENANCE ~= nil
+        and ADS_Config.MAINTENANCE.PLAYER_WORKSHOP or nil
+    return math.max(tonumber(config ~= nil and config.PARTS_RADIUS_WORKSHOP) or 30, 0)
+end
+
+local function isConsumablePart(componentId)
+    local config = ADS_Config.SPARE_PARTS_BOX or {}
+    for _, entry in ipairs(config.CONSUMABLE_PARTS or {}) do
+        if entry.id == componentId then
+            return true
+        end
+    end
+    return false
+end
+
+local function addStorage(storage, group, key, kind, detailKey, detail, amount, reserved)
+    local entry = storage.entries[key]
+    if entry == nil then
+        entry = {group = group, key = key, kind = kind, total = 0, reserved = 0,
+            details = {}, detailIndex = {}}
+        storage.entries[key] = entry
+        storage.list[#storage.list + 1] = entry
+    end
+    local line = entry.detailIndex[detailKey]
+    if line == nil then
+        line = detail
+        line.key = detailKey
+        line.amount = 0
+        line.reserved = 0
+        entry.detailIndex[detailKey] = line
+        entry.details[#entry.details + 1] = line
+    end
+    line.amount = line.amount + (amount or 0)
+    line.reserved = line.reserved + (reserved or 0)
+    entry.total = entry.total + (amount or 0)
+    entry.reserved = entry.reserved + (reserved or 0)
+end
+
+local function isParkedItem(object)
+    return ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(object)
+end
+
+--- Adds one object of the world to the storage (no distance check).
+function M.collectStorageObject(storage, object)
+    if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object) then
+        local state = ADS_SparePartsBox.getState(object)
+        if state.isPreview or state.componentId == "" then
+            return
+        end
+        local reserved = ADS_SparePartsBox.isReserved(object)
+        local group = isConsumablePart(state.componentId)
+            and M.STORAGE_GROUPS.CONSUMABLES or M.STORAGE_GROUPS.PARTS
+        addStorage(storage, group, state.componentId, M.STORAGE_KINDS.BOX,
+            (state.vehicleModel or "") .. "|" .. tostring(state.tier),
+            {vehicleName = state.vehicleName, tier = state.tier},
+            reserved and 0 or 1, reserved and 1 or 0)
+        return
+    end
+    if isParkedItem(object) then
+        return
+    end
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(object) then
+        local state = ADS_ConsumablePack.getPartState(object)
+        local _, _, count = ADS_ConsumablePack.getSelection(object)
+        count = math.floor(tonumber(count) or 0)
+        if state ~= nil and state.targetId ~= nil and count > 0 then
+            addStorage(storage, M.STORAGE_GROUPS.CONSUMABLES, state.targetId, M.STORAGE_KINDS.PACK,
+                tostring(state.grade) .. "|" .. tostring(state.quality),
+                {grade = state.grade, tier = state.quality}, count, 0)
+        end
+        return
+    end
+    if ADS_Canisters ~= nil and ADS_Canisters.isToolItem ~= nil and ADS_Canisters.isToolItem(object) then
+        return
+    end
+    local fillUnits = object.spec_fillUnit ~= nil and object.spec_fillUnit.fillUnits or nil
+    if fillUnits == nil or object.getFillUnitFillLevel == nil or object.getFillUnitFillType == nil then
+        return
+    end
+    for index = 1, #fillUnits do
+        local level = tonumber(object:getFillUnitFillLevel(index)) or 0
+        if level > STORAGE_EPSILON then
+            local fillTypeIndex = object:getFillUnitFillType(index)
+            local fluid = ADS_Canisters ~= nil and ADS_Canisters.getFluidInfo(fillTypeIndex) or nil
+            local greaseTier = fluid == nil and ADS_Consumables ~= nil
+                and ADS_Consumables.getGreaseTierByFillType ~= nil
+                and ADS_Consumables.getGreaseTierByFillType(fillTypeIndex) or nil
+            if fluid ~= nil then
+                addStorage(storage, M.STORAGE_GROUPS.FLUIDS, fluid.consumableKey, M.STORAGE_KINDS.FLUID,
+                    fluid.tier, {tier = fluid.tier}, level, 0)
+            elseif greaseTier ~= nil then
+                addStorage(storage, M.STORAGE_GROUPS.FLUIDS, M.STORAGE_GREASE_KEY, M.STORAGE_KINDS.GREASE,
+                    greaseTier, {tier = greaseTier}, level, 0)
+            end
+        end
+    end
+end
+
+--- The storage of the own workshop the vehicle stands in: {site, radius,
+--- entries = {[key] = entry}, list = {entry, ...}}. Without a site the
+--- lists stay empty.
+function M.getStorage(vehicle)
+    local storage = {site = M.getSite(vehicle), radius = M.getStorageRadius(), entries = {}, list = {}}
+    if storage.site == nil then
+        return storage
+    end
+    local mission = g_currentMission
+    local objects = mission ~= nil and mission.vehicleSystem ~= nil
+        and mission.vehicleSystem.vehicles or {}
+    local seen = {}
+    for _, object in pairs(objects) do
+        if not seen[object] and type(object) == "table" and not object.isDeleted
+            and object.rootNode ~= nil and object.rootNode ~= 0 then
+            seen[object] = true
+            local x, y, z = getWorldTranslation(object.rootNode)
+            local distance = M.getSiteDistance(storage.site, x, y, z)
+            if distance ~= nil and distance <= storage.radius then
+                M.collectStorageObject(storage, object)
+            end
+        end
+    end
+    return storage
 end

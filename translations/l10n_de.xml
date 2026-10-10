@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Graphit"/>
+        <text name="ads_tool_color_navy" text="Dunkelblau"/>
+        <text name="ads_tool_color_olive" text="Dunkeloliv"/>
         <text name="ads_hud_fuel_instant_short" text="AKT."/>
         <text name="ads_hud_fuel_average_short" text="Ø"/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Gesamt"/>
         <text name="ads_parts_confirm" text="%d Ersatzteile für %s kaufen? Sie werden zum Shop geliefert."/>
         <text name="ads_parts_delivered" text="%d Ersatzteile wurden zum Lieferpunkt des Shops geliefert."/>
+        <text name="ads_parts_delivery" text="Lieferung"/>
+        <text name="ads_parts_delivery_store" text="Abholung im Shop"/>
+        <text name="ads_parts_delivery_vehicle" text="Zum Fahrzeug: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Werkstatt: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Werkstatt"/>
+        <text name="ads_parts_delivery_limit" text="Eine Lieferung umfasst höchstens %d Teile: entferne welche oder wähle Abholung."/>
+        <text name="ads_parts_delivery_fee" text="Lieferung"/>
+        <text name="ads_parts_section_options" text="Optionen"/>
+        <text name="ads_parts_delivery_hint_store" text="Die Teile warten am Lieferpunkt des Shops."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Ein Kurier bringt die Teile zum Fahrzeug, höchstens %d Teile."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Ein Kurier bringt die Teile in die Werkstatt, höchstens %d Teile."/>
+        <text name="ads_parts_delivered_vehicle" text="%d Teile wurden zum Fahrzeug geliefert."/>
+        <text name="ads_parts_delivered_workshop" text="%d Teile wurden in die Werkstatt „%s“ geliefert."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Dieser Lieferort ist nicht verfügbar."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Eine Lieferung umfasst höchstens %d Teile."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="Am Lieferort ist kein Platz frei. Schaffe Platz oder wähle Abholung im Shop."/>
         <text name="ads_parts_error_emptyOrder" text="Die Bestellung ist leer."/>
         <text name="ads_parts_error_orderTooLarge" text="Höchstens %d Teile pro Bestellung."/>
         <text name="ads_parts_error_invalidOrder" text="Die Bestellung enthält Teile, die für dieses Fahrzeug nicht erhältlich sind."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="in %d T"/>
         <text name="ads_own_section_staff" text="Personal"/>
         <text name="ads_own_section_equipment" text="Ausstattung"/>
+        <text name="ads_own_section_storage" text="Lager"/>
+        <text name="ads_own_section_storage_fluids" text="Lager: Flüssigkeiten und Fett"/>
+        <text name="ads_own_section_storage_consumables" text="Lager: Verbrauchsteile"/>
+        <text name="ads_own_section_storage_parts" text="Lager: Ersatzteile"/>
+        <text name="ads_own_storage_grease" text="Schmierfett"/>
+        <text name="ads_own_storage_pieces" text="%d Stk."/>
+        <text name="ads_own_storage_reserved" text="reserviert: %d"/>
+        <text name="ads_own_storage_empty" text="Im Umkreis von %d m um die Werkstatt liegt nichts"/>
+        <text name="ads_own_storage_no_site" text="Das Fahrzeug steht nicht im Werkstattbereich"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Stufe %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Arbeit ×1,5, Feldreparaturen an jedem Fahrzeug, Defekte ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="Arbeit ×1,2, Feldwechsel (Hebebühne), Werkstattreparaturen"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="Karosseriearbeit ×1,5, Schutzauftrag"/>
         <text name="ads_own_staff_bodyworker_level2" text="Karosseriearbeit ×1,2, Umlackierung (Lackierkabine)"/>
         <text name="ads_own_staff_bodyworker_level3" text="Karosseriearbeit ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Komponentenwechsel im Feld, Wechsel ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Komponentenwechsel in der Werkstatt: Motor, Getriebe, Achsen"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Vollständige Inspektion und Tuning"/>
+        <text name="ads_own_equipment_lift_description" text="Arbeiten von unten: Motorölpumpe, Getriebesteuerung"/>
+        <text name="ads_own_equipment_crane_description" text="Leichte und schwere Teile: Zylinderkopf, Endantriebe, Motor, Getriebe, Achsen"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Scanner und Prüfstand: komplette Inspektion, Tuning, Einspritz- und Elektronikreparatur"/>
         <text name="ads_own_equipment_partsStorage_description" text="Lagerist-Rabatte auf Teile und Verbrauchsmaterial"/>
         <text name="ads_own_equipment_paintBooth_description" text="Fahrzeug umlackieren"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Benötigt: %s."/>
+        <text name="ads_ws_tool_hand" text="Handwerkzeug"/>
+        <text name="ads_ws_tool_jack" text="Wagenheber und Böcke"/>
+        <text name="ads_ws_tool_lift" text="Hebebühne oder Grube"/>
+        <text name="ads_ws_tool_lightCrane" text="leichter Kran"/>
+        <text name="ads_ws_tool_heavyCrane" text="Brückenkran"/>
+        <text name="ads_ws_tool_scanner" text="Diagnosescanner"/>
+        <text name="ads_ws_tool_bench" text="Prüfstand"/>
+        <text name="ads_ws_tool_machining" text="Werkzeugmaschinen und Presse"/>
+        <text name="ads_ws_tool_welding" text="Schweißen"/>
+        <text name="ads_own_equipment_machiningShop" text="Maschinenwerkstatt"/>
+        <text name="ads_own_equipment_weldingStation" text="Schweißplatz"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Lager, Buchsen, Ventilsitze, Ausbohren: Reparatur von Motor-, Getriebe- und Achsteilen"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Schweißen und Löten: Kühler, Hubwerk und Rahmen"/>
         <text name="ads_own_status_not_hired" text="nicht eingestellt"/>
         <text name="ads_own_status_owned" text="eingebaut"/>
         <text name="ads_own_status_not_owned" text="nicht in Besitz"/>

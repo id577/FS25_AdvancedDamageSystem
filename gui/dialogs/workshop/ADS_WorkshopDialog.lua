@@ -3120,7 +3120,7 @@ end
 
 function ADS_WorkshopDialog:getCellTypeForItemInSection(list, section, index)
     if self:isManageList(list) then
-        return list == self.planList and "planRowTemplate" or "manageRowTemplate"
+        return self:getManageCellType(list, section, index)
     end
     if list == self.orderList then
         return "orderRowTemplate"
@@ -4773,9 +4773,13 @@ function ADS_WorkshopDialog:updateInspectionState()
             "ads_ws_inspection_button",
             "Inspection"
         )
-        -- The self-service window shares the row with the parts menu.
+        -- The self-service and own workshop windows share the row with the
+        -- parts menu.
+        local partsContext = getWorkshopContext(self)
         local showParts = self.partsButton ~= nil and ADS_PlayerWorkshop ~= nil
-            and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self))
+            and (ADS_PlayerWorkshop.isSelfService(partsContext)
+                or (ADS_OwnWorkshop ~= nil
+                    and ADS_Workshop.hasFeature(partsContext, ADS_OwnWorkshop.UPGRADES_FEATURE)))
         local inspectionWidth = showParts and FOOTER_HALF_BUTTON_WIDTH_PX or FOOTER_BUTTON_WIDTH_PX
         setElementBoundsPx(self.inspectionButton, 10, 56, inspectionWidth, 36)
         self.inspectionButton:setText(utf8ToUpper(buttonText))
@@ -4806,10 +4810,14 @@ end
 --- Parts menu of the vehicle (self-service window).
 function ADS_WorkshopDialog:onClickParts()
     if self.vehicle ~= nil and ADS_PartsDialog ~= nil then
-        -- Stock may have moved since the last poll: buy only the fresh shortage.
-        local inventory = ADS_PlayerWorkshop.scanParts(self.vehicle)
-        local missing = ADS_PlayerWorkshop.getMissingParts(self.vehicle,
-            getSelectedProcedureDescriptors(self), inventory)
+        -- Stock may have moved since the last poll: buy only the fresh
+        -- shortage. A storekeeper buys the parts himself: nothing to prefill.
+        local missing = nil
+        if usesNearbyParts(self) then
+            local inventory = ADS_PlayerWorkshop.scanParts(self.vehicle)
+            missing = ADS_PlayerWorkshop.getMissingParts(self.vehicle,
+                getSelectedProcedureDescriptors(self), inventory)
+        end
         ADS_PartsDialog.show(self.vehicle, missing)
     end
 end
@@ -5796,5 +5804,6 @@ ADS_WorkshopDialog.helpers = {
     getWorkshopContext = getWorkshopContext,
     setElementBoundsPx = setElementBoundsPx,
     alignIconToCenteredText = alignIconToCenteredText,
-    workshopIconDirectory = WORKSHOP_ICON_DIRECTORY
+    workshopIconDirectory = WORKSHOP_ICON_DIRECTORY,
+    serviceIconDirectory = SERVICE_ICON_DIRECTORY
 }

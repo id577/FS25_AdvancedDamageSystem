@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsToolBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- ADS: red plastic tool box with two drawers (450 x 314 x 250 mm, 319 mm with the handle).
+    <!-- ADS: plastic tool box with two drawers (450 x 314 x 250 mm, 319 mm with the handle).
          Can be bought, picked up and carried. A cordless impact wrench stands on the lid: take it / put it back like the
-         oil dispenser gun (hand tool holder, objects/toolBox/impactWrench.xml). No gameplay function yet.
+         oil dispenser gun (hand tool holder, objects/toolBox/impactWrench.xml).
+         Native design configurations recolor the box and its tethered wrench together;
+         ADS_HandTools applies the wrench material to the separately spawned hand tool.
+         Tension belts use separate CPU body/handle outlines, independent of visual LOD.
          i3d: 1_other_data/toolBox/_claude/prep_toolBox.py (Meshy AI model: LOD0 300k (exporter limit), LOD1 80k from 4 m, LOD2 20k from 12 m; logo painted out of the texture).
          Price: a two-drawer modular tool box is about 100-150 EUR. -->
     <storeData>
@@ -34,6 +37,34 @@
         </components>
     </base>
 
+    <designConfigurations title="$l10n_configuration_baseColor">
+        <designConfiguration name="$l10n_ads_tool_color_graphite" price="0" isDefault="true">
+            <material materialSlotName="adsToolBox_mat">
+                <textures diffuse="images/textures/toolBox/toolBox_graphite_diffuse.dds"/>
+            </material>
+            <!-- The spawned wrench is outside the vehicle's material tree. -->
+            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
+                <textures diffuse="images/textures/toolBox/impactWrench_graphite_diffuse.dds"/>
+            </material>
+        </designConfiguration>
+        <designConfiguration name="$l10n_ads_tool_color_navy" price="0">
+            <material materialSlotName="adsToolBox_mat">
+                <textures diffuse="images/textures/toolBox/toolBox_navy_diffuse.dds"/>
+            </material>
+            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
+                <textures diffuse="images/textures/toolBox/impactWrench_navy_diffuse.dds"/>
+            </material>
+        </designConfiguration>
+        <designConfiguration name="$l10n_ads_tool_color_olive" price="0">
+            <material materialSlotName="adsToolBox_mat">
+                <textures diffuse="images/textures/toolBox/toolBox_olive_diffuse.dds"/>
+            </material>
+            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
+                <textures diffuse="images/textures/toolBox/impactWrench_olive_diffuse.dds"/>
+            </material>
+        </designConfiguration>
+    </designConfigurations>
+
     <handToolHolders>
         <handToolHolder>
             <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
@@ -42,6 +73,13 @@
             <spawnedHandToolFilename>objects/toolBox/impactWrench.xml</spawnedHandToolFilename>
         </handToolHolder>
     </handToolHolders>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBody"/>
+            <meshNode node="beltHandle"/>
+        </meshNodes>
+    </tensionBeltObject>
 
     <i3dMappings>
         <i3dMapping id="toolBox" node="0&gt;"/>
@@ -53,5 +91,7 @@
         <i3dMapping id="toolBox_lod0" node="0&gt;2|0"/>
         <i3dMapping id="toolBox_lod1" node="0&gt;2|1"/>
         <i3dMapping id="toolBox_lod2" node="0&gt;2|2"/>
+        <i3dMapping id="beltBody" node="0&gt;3|0"/>
+        <i3dMapping id="beltHandle" node="0&gt;3|1"/>
     </i3dMappings>
 </vehicle>

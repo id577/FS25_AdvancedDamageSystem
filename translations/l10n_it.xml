@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Grafite"/>
+        <text name="ads_tool_color_navy" text="Blu scuro"/>
+        <text name="ads_tool_color_olive" text="Oliva scuro"/>
         <text name="ads_hud_fuel_instant_short" text="IST."/>
         <text name="ads_hud_fuel_average_short" text="MED."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Totale"/>
         <text name="ads_parts_confirm" text="Acquistare %d ricambi per %s? Verranno consegnati al negozio."/>
         <text name="ads_parts_delivered" text="%d ricambi sono stati consegnati al punto di consegna del negozio."/>
+        <text name="ads_parts_delivery" text="Consegna"/>
+        <text name="ads_parts_delivery_store" text="Ritiro al negozio"/>
+        <text name="ads_parts_delivery_vehicle" text="Al veicolo: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Officina: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Officina"/>
+        <text name="ads_parts_delivery_limit" text="Una consegna comprende max %d ricambi: rimuovine alcuni o scegli il ritiro."/>
+        <text name="ads_parts_delivery_fee" text="Consegna"/>
+        <text name="ads_parts_section_options" text="Opzioni"/>
+        <text name="ads_parts_delivery_hint_store" text="I ricambi attendono al punto di consegna del negozio."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Un corriere porta i ricambi al veicolo, max %d."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Un corriere porta i ricambi in officina, max %d."/>
+        <text name="ads_parts_delivered_vehicle" text="%d ricambi sono stati consegnati al veicolo."/>
+        <text name="ads_parts_delivered_workshop" text="%d ricambi sono stati consegnati all'officina «%s»."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Questo luogo di consegna non è disponibile."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Una consegna comprende al massimo %d ricambi."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="Non c'è spazio libero nel luogo di consegna. Libera l'area o scegli il ritiro al negozio."/>
         <text name="ads_parts_error_emptyOrder" text="L&#x27;ordine è vuoto."/>
         <text name="ads_parts_error_orderTooLarge" text="Al massimo %d pezzi per ordine."/>
         <text name="ads_parts_error_invalidOrder" text="L&#x27;ordine contiene pezzi non disponibili per questo veicolo."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="tra %d g"/>
         <text name="ads_own_section_staff" text="Personale"/>
         <text name="ads_own_section_equipment" text="Attrezzatura"/>
+        <text name="ads_own_section_storage" text="Magazzino"/>
+        <text name="ads_own_section_storage_fluids" text="Magazzino: fluidi e grasso"/>
+        <text name="ads_own_section_storage_consumables" text="Magazzino: consumabili"/>
+        <text name="ads_own_section_storage_parts" text="Magazzino: ricambi"/>
+        <text name="ads_own_storage_grease" text="Grasso"/>
+        <text name="ads_own_storage_pieces" text="%d pz."/>
+        <text name="ads_own_storage_reserved" text="riservato: %d"/>
+        <text name="ads_own_storage_empty" text="Niente entro %d m dall'officina"/>
+        <text name="ads_own_storage_no_site" text="Il veicolo non è nell'area dell'officina"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Livello %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="lavoro ×1,5, riparazioni sul campo di qualsiasi veicolo, difetti ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="lavoro ×1,2, sostituzioni sul campo (ponte), riparazioni in officina"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="lavori di carrozzeria ×1,5, trattamento protettivo"/>
         <text name="ads_own_staff_bodyworker_level2" text="lavori di carrozzeria ×1,2, riverniciatura (cabina di verniciatura)"/>
         <text name="ads_own_staff_bodyworker_level3" text="lavori di carrozzeria ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Sostituzione componenti sul campo, sostituzione ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Sostituzione componenti in officina: motore, cambio, assi"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Ispezione completa e regolazione"/>
+        <text name="ads_own_equipment_lift_description" text="Lavori da sotto: pompa olio motore, controllo cambio"/>
+        <text name="ads_own_equipment_crane_description" text="Parti leggere e pesanti: testata, riduttori finali, motore, cambio, assali"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Scanner e banco: ispezione completa, tuning, iniezione ed elettronica"/>
         <text name="ads_own_equipment_partsStorage_description" text="Sconti del magazziniere su ricambi e materiali di consumo"/>
         <text name="ads_own_equipment_paintBooth_description" text="Riverniciatura del veicolo"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Serve: %s."/>
+        <text name="ads_ws_tool_hand" text="attrezzi manuali"/>
+        <text name="ads_ws_tool_jack" text="cric e cavalletti"/>
+        <text name="ads_ws_tool_lift" text="ponte sollevatore o fossa"/>
+        <text name="ads_ws_tool_lightCrane" text="gru leggera"/>
+        <text name="ads_ws_tool_heavyCrane" text="carroponte"/>
+        <text name="ads_ws_tool_scanner" text="scanner diagnostico"/>
+        <text name="ads_ws_tool_bench" text="banco prova"/>
+        <text name="ads_ws_tool_machining" text="macchine utensili e pressa"/>
+        <text name="ads_ws_tool_welding" text="saldatura"/>
+        <text name="ads_own_equipment_machiningShop" text="reparto lavorazioni"/>
+        <text name="ads_own_equipment_weldingStation" text="postazione di saldatura"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Cuscinetti, boccole, sedi valvole, alesatura: riparazione di motore, cambio e assali"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Saldatura e brasatura: radiatore, sollevatore e telaio"/>
         <text name="ads_own_status_not_hired" text="non assunto"/>
         <text name="ads_own_status_owned" text="installato"/>
         <text name="ads_own_status_not_owned" text="non posseduto"/>

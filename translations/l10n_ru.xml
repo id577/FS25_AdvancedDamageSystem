@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Графитовый"/>
+        <text name="ads_tool_color_navy" text="Тёмно-синий"/>
+        <text name="ads_tool_color_olive" text="Тёмно-оливковый"/>
         <text name="ads_hud_fuel_instant_short" text="МГН."/>
         <text name="ads_hud_fuel_average_short" text="СР."/>
         <text name="ads_hud_fuel_hectare_short" text="НА ГА"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Итого"/>
         <text name="ads_parts_confirm" text="Купить запчасти (%d шт.) за %s? Они будут доставлены в магазин."/>
         <text name="ads_parts_delivered" text="Запчасти (%d шт.) доставлены в точку доставки магазина."/>
+        <text name="ads_parts_delivery" text="Доставка"/>
+        <text name="ads_parts_delivery_store" text="Самовывоз из магазина"/>
+        <text name="ads_parts_delivery_vehicle" text="К технике: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Мастерская: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Мастерская"/>
+        <text name="ads_parts_delivery_limit" text="С доставкой — не больше %d позиций: уберите лишние или выберите самовывоз."/>
+        <text name="ads_parts_delivery_fee" text="Доставка"/>
+        <text name="ads_parts_section_options" text="Опции"/>
+        <text name="ads_parts_delivery_hint_store" text="Запчасти будут ждать в точке доставки магазина."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Курьер привезёт запчасти к технике, не больше %d позиций."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Курьер привезёт запчасти в мастерскую, не больше %d позиций."/>
+        <text name="ads_parts_delivered_vehicle" text="Запчасти (%d шт.) доставлены к технике."/>
+        <text name="ads_parts_delivered_workshop" text="Запчасти (%d шт.) доставлены в мастерскую «%s»."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Это место доставки недоступно."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="С доставкой можно заказать не больше %d запчастей."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="В месте доставки нет свободного места. Освободите площадку или выберите самовывоз."/>
         <text name="ads_parts_error_emptyOrder" text="Заказ пуст."/>
         <text name="ads_parts_error_orderTooLarge" text="В одном заказе не больше %d деталей."/>
         <text name="ads_parts_error_invalidOrder" text="В заказе есть детали, которые нельзя купить для этой техники."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="через %d дн."/>
         <text name="ads_own_section_staff" text="Персонал"/>
         <text name="ads_own_section_equipment" text="Оборудование"/>
+        <text name="ads_own_section_storage" text="Склад"/>
+        <text name="ads_own_section_storage_fluids" text="Склад: жидкости и смазка"/>
+        <text name="ads_own_section_storage_consumables" text="Склад: расходники"/>
+        <text name="ads_own_section_storage_parts" text="Склад: запчасти"/>
+        <text name="ads_own_storage_grease" text="Пластичная смазка"/>
+        <text name="ads_own_storage_pieces" text="%d шт."/>
+        <text name="ads_own_storage_reserved" text="в резерве: %d"/>
+        <text name="ads_own_storage_empty" text="В радиусе %d м от мастерской ничего нет"/>
+        <text name="ads_own_storage_no_site" text="Техника не в зоне мастерской"/>
+        <text name="ads_unit_kilogram_short" text="кг"/>
         <text name="ads_own_level_prefix" text="Ур. %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="работы ×1.5, ремонт полевых узлов любой техники, брак ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="работы ×1.2, замена полевых (подъёмник), ремонт цеховых"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="кузовные работы ×1.5, защитная обработка"/>
         <text name="ads_own_staff_bodyworker_level2" text="кузовные работы ×1.2, покраска (покрасочная камера)"/>
         <text name="ads_own_staff_bodyworker_level3" text="кузовные работы ×0.7"/>
-        <text name="ads_own_equipment_lift_description" text="Замена полевых узлов, замена ×0.8"/>
-        <text name="ads_own_equipment_crane_description" text="Замена цеховых узлов: двигатель, КПП, мосты"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Полный осмотр и тюнинг"/>
+        <text name="ads_own_equipment_lift_description" text="Работы снизу: масляный насос двигателя, гидроуправление КПП"/>
+        <text name="ads_own_equipment_crane_description" text="Лёгкие и тяжёлые узлы: ГБЦ, бортовые редукторы, двигатель, КПП, мосты"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Сканер и стенд: полный осмотр, тюнинг, ремонт топливной аппаратуры и электроники"/>
         <text name="ads_own_equipment_partsStorage_description" text="Скидки кладовщика на детали и расходники"/>
         <text name="ads_own_equipment_paintBooth_description" text="Покраска техники"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Нужно: %s."/>
+        <text name="ads_ws_tool_hand" text="ручной инструмент"/>
+        <text name="ads_ws_tool_jack" text="домкрат и подставки"/>
+        <text name="ads_ws_tool_lift" text="подъёмник или смотровая яма"/>
+        <text name="ads_ws_tool_lightCrane" text="лёгкий кран"/>
+        <text name="ads_ws_tool_heavyCrane" text="кран-балка"/>
+        <text name="ads_ws_tool_scanner" text="диагностический сканер"/>
+        <text name="ads_ws_tool_bench" text="испытательный стенд"/>
+        <text name="ads_ws_tool_machining" text="станки и пресс"/>
+        <text name="ads_ws_tool_welding" text="сварка"/>
+        <text name="ads_own_equipment_machiningShop" text="станочный участок"/>
+        <text name="ads_own_equipment_weldingStation" text="сварочный пост"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Подшипники, втулки, сёдла клапанов, расточка: ремонт узлов двигателя, КПП и мостов"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Сварка и пайка: ремонт радиатора, навески и рамы"/>
         <text name="ads_own_status_not_hired" text="не нанят"/>
         <text name="ads_own_status_owned" text="установлено"/>
         <text name="ads_own_status_not_owned" text="нет"/>

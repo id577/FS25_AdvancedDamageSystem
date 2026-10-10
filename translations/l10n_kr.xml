@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="흑연색"/>
+        <text name="ads_tool_color_navy" text="짙은 남색"/>
+        <text name="ads_tool_color_olive" text="짙은 올리브색"/>
         <text name="ads_hud_fuel_instant_short" text="순간"/>
         <text name="ads_hud_fuel_average_short" text="평균"/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="합계"/>
         <text name="ads_parts_confirm" text="부품 %d개를 %s에 구매하시겠습니까? 상점으로 배송됩니다."/>
         <text name="ads_parts_delivered" text="부품 %d개가 상점 배송 지점에 도착했습니다."/>
+        <text name="ads_parts_delivery" text="배송"/>
+        <text name="ads_parts_delivery_store" text="상점에서 수령"/>
+        <text name="ads_parts_delivery_vehicle" text="차량으로: %s"/>
+        <text name="ads_parts_delivery_workshop" text="정비소: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="정비소"/>
+        <text name="ads_parts_delivery_limit" text="배송은 최대 %d개까지입니다: 일부를 빼거나 상점 수령을 선택하세요."/>
+        <text name="ads_parts_delivery_fee" text="배송비"/>
+        <text name="ads_parts_section_options" text="옵션"/>
+        <text name="ads_parts_delivery_hint_store" text="부품은 상점 배송 지점에서 기다립니다."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="택배 기사가 부품을 차량 옆으로 가져옵니다(최대 %d개)."/>
+        <text name="ads_parts_delivery_hint_workshop" text="택배 기사가 부품을 정비소로 가져옵니다(최대 %d개)."/>
+        <text name="ads_parts_delivered_vehicle" text="부품 %d개가 차량 옆으로 배송되었습니다."/>
+        <text name="ads_parts_delivered_workshop" text="부품 %d개가 정비소 &quot;%s&quot;(으)로 배송되었습니다."/>
+        <text name="ads_parts_error_deliveryInvalid" text="이 배송 장소는 사용할 수 없습니다."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="배송은 최대 %d개까지 가능합니다."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="배송 장소에 빈 공간이 없습니다. 공간을 비우거나 상점 수령을 선택하세요."/>
         <text name="ads_parts_error_emptyOrder" text="주문이 비어 있습니다."/>
         <text name="ads_parts_error_orderTooLarge" text="한 번에 최대 %d개까지 주문할 수 있습니다."/>
         <text name="ads_parts_error_invalidOrder" text="이 차량에 판매하지 않는 부품이 주문에 포함되어 있습니다."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="%d일 후"/>
         <text name="ads_own_section_staff" text="직원"/>
         <text name="ads_own_section_equipment" text="장비"/>
+        <text name="ads_own_section_storage" text="창고"/>
+        <text name="ads_own_section_storage_fluids" text="창고: 유체 및 그리스"/>
+        <text name="ads_own_section_storage_consumables" text="창고: 소모품"/>
+        <text name="ads_own_section_storage_parts" text="창고: 부품"/>
+        <text name="ads_own_storage_grease" text="그리스"/>
+        <text name="ads_own_storage_pieces" text="%d개"/>
+        <text name="ads_own_storage_reserved" text="예약됨: %d"/>
+        <text name="ads_own_storage_empty" text="정비소 %d m 이내에 아무것도 없습니다"/>
+        <text name="ads_own_storage_no_site" text="차량이 정비소 구역에 없습니다"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="레벨 %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="작업 ×1.5, 모든 차량 현장 수리, 결함 ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="작업 ×1.2, 현장 교체(리프트), 작업장 수리"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="판금 작업 ×1.5, 보호 처리"/>
         <text name="ads_own_staff_bodyworker_level2" text="판금 작업 ×1.2, 재도장(도장 부스)"/>
         <text name="ads_own_staff_bodyworker_level3" text="판금 작업 ×0.7"/>
-        <text name="ads_own_equipment_lift_description" text="현장 구성품 교체, 교체 ×0.8"/>
-        <text name="ads_own_equipment_crane_description" text="작업장 구성품 교체: 엔진, 변속기, 차축"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="정밀 점검 및 튜닝"/>
+        <text name="ads_own_equipment_lift_description" text="하부 작업: 엔진 오일 펌프, 변속기 제어"/>
+        <text name="ads_own_equipment_crane_description" text="경량·중량 부품: 실린더 헤드, 최종 감속기, 엔진, 변속기, 차축"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="스캐너와 시험대: 전체 점검, 튜닝, 분사 장치 및 전자 장치 수리"/>
         <text name="ads_own_equipment_partsStorage_description" text="창고 관리인의 부품 및 소모품 할인"/>
         <text name="ads_own_equipment_paintBooth_description" text="차량 재도장"/>
+        <text name="ads_ws_error_workshopToolMissing" text="필요: %s."/>
+        <text name="ads_ws_tool_hand" text="수공구"/>
+        <text name="ads_ws_tool_jack" text="잭과 스탠드"/>
+        <text name="ads_ws_tool_lift" text="리프트 또는 피트"/>
+        <text name="ads_ws_tool_lightCrane" text="경량 크레인"/>
+        <text name="ads_ws_tool_heavyCrane" text="천장 크레인"/>
+        <text name="ads_ws_tool_scanner" text="진단 스캐너"/>
+        <text name="ads_ws_tool_bench" text="시험대"/>
+        <text name="ads_ws_tool_machining" text="공작기계와 프레스"/>
+        <text name="ads_ws_tool_welding" text="용접"/>
+        <text name="ads_own_equipment_machiningShop" text="가공 작업장"/>
+        <text name="ads_own_equipment_weldingStation" text="용접 작업대"/>
+        <text name="ads_own_equipment_machiningShop_description" text="베어링, 부싱, 밸브 시트, 보링: 엔진·변속기·차축 수리"/>
+        <text name="ads_own_equipment_weldingStation_description" text="용접과 납땜: 라디에이터, 히치, 프레임 수리"/>
         <text name="ads_own_status_not_hired" text="미고용"/>
         <text name="ads_own_status_owned" text="설치됨"/>
         <text name="ads_own_status_not_owned" text="보유하지 않음"/>

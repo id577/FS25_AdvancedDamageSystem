@@ -1592,6 +1592,8 @@ ADS_Config = {
                     color = {0.482, 0.726, 0.098, 1},
                     schedule = {alwaysAvailableSetting = "DEALER_ALWAYS_AVAILABLE"},
                     equipmentLevel = 3,
+                    -- Tools of the place (TOOLS below): the dealer has all.
+                    kit = "all",
                     -- warrantyService: warranty claims are settled free of
                     -- charge here (scripts/core/workshop/ADS_DealerWorkshop.lua).
                     -- seasonalQueue: new orders wait in the seasonal queue
@@ -1623,8 +1625,13 @@ ADS_Config = {
                     -- complete inspection stays at the dealer and the own
                     -- workshop. What the mobile workshop can repair or replace
                     -- is decided by the vehicle maintainability through
-                    -- serviceLimits below.
+                    -- its tool kit (component work) and serviceLimits below
+                    -- (fluid work).
                     equipmentLevel = 2,
+                    -- The service van: hand tools, a jack, the loader crane
+                    -- on its chassis, a scanner and a welder. No workshop
+                    -- crane, machining or test bench.
+                    kit = {"hand", "jack", "lightCrane", "scanner", "welding"},
                     -- fieldService: call-out fee and the
                     -- off-hours labor rate; quickFix: the quick fix of a
                     -- component fault (scripts/core/workshop/ADS_MobileWorkshop.lua).
@@ -1657,9 +1664,7 @@ ADS_Config = {
                     -- "additionalWorks" feature the mobile workshop lacks.
                     serviceLimits = {
                         coolant = {replace = 1.0},
-                        driveline = {replace = 1.1},
-                        field = {repair = 1.0, replacement = 1.1},
-                        shop = {repair = 1.2, replacement = false}
+                        driveline = {replace = 1.1}
                     }
                 },
                 OWN = {
@@ -1676,6 +1681,9 @@ ADS_Config = {
                     -- gates its work by its staff and equipment instead
                     -- (workshopUpgrades, scripts/core/workshop/ADS_OwnWorkshop.lua).
                     equipmentLevel = 3,
+                    -- Hand tools and a jack; the bought equipment adds its
+                    -- tools (OWN_WORKSHOP.EQUIPMENT.*.TOOLS).
+                    kit = {"hand", "jack"},
                     features = {vehicleCleaning = true, additionalWorks = true, freeLabor = true,
                         workshopUpgrades = true},
                     -- The farm does the work itself: labor is free, parts,
@@ -1718,6 +1726,9 @@ ADS_Config = {
                     color = {0.820, 0.420, 0.180, 1},
                     schedule = {alwaysAvailableSetting = "PLAYER_ALWAYS_AVAILABLE"},
                     equipmentLevel = 1,
+                    -- The tool box with the wrench, a jack and a scanner; inside
+                    -- the own workshop its equipment adds its tools.
+                    kit = {"hand", "jack", "scanner"},
                     submittable = true,
                     consumables = {"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter"},
                     servicePackages = false,
@@ -1735,6 +1746,21 @@ ADS_Config = {
                         suppliesPriceMultiplier = 0
                     },
                 }
+            },
+
+            -- Tools of the component work (F1, claude/part-service-requirements.md).
+            -- A component lists per operation what the work physically needs
+            -- (ADS_Components workshop.requires); a workshop type has a kit
+            -- (TYPES.*.kit), the own workshop adds the tools of its bought
+            -- equipment. Hand tools are everywhere. "scanner?" in a
+            -- requirement is dropped for simple vehicles (maintainability from
+            -- SIMPLE_MAINTAINABILITY: mechanical injection, no electronics);
+            -- complexRequires adds tools below COMPLEX_MAINTAINABILITY
+            -- (calibration after a transmission part change).
+            TOOLS = {
+                IDS = {"hand", "jack", "lift", "lightCrane", "heavyCrane", "scanner", "bench", "machining", "welding"},
+                SIMPLE_MAINTAINABILITY = 1.2,
+                COMPLEX_MAINTAINABILITY = 1.0
             },
 
             -- Equipment level a workshop needs for an inspection level: the
@@ -2034,11 +2060,17 @@ ADS_Config = {
                 }
             },
             EQUIPMENT = {
-                lift = {order = 1, PRICE = 15000, REPLACEMENT_DURATION = 0.8},
-                crane = {order = 2, PRICE = 20000},
-                diagnosticBench = {order = 3, PRICE = 25000},
-                partsStorage = {order = 4, PRICE = 12000},
-                paintBooth = {order = 5, PRICE = 30000}
+                -- TOOLS: what the equipment adds to the workshop kit
+                -- (WORKSHOP.TOOLS); ICON overrides the own_equipment_<id> icon.
+                lift = {order = 1, PRICE = 15000, REPLACEMENT_DURATION = 0.8, TOOLS = {"lift"}},
+                crane = {order = 2, PRICE = 20000, TOOLS = {"lightCrane", "heavyCrane"}},
+                machiningShop = {order = 3, PRICE = 18000, TOOLS = {"machining"},
+                    ICON = "workshop_part_replacement.dds"},
+                weldingStation = {order = 4, PRICE = 5000, TOOLS = {"welding"},
+                    ICON = "workshop_repair.dds"},
+                diagnosticBench = {order = 5, PRICE = 25000, TOOLS = {"scanner", "bench"}},
+                partsStorage = {order = 6, PRICE = 12000},
+                paintBooth = {order = 7, PRICE = 30000}
             }
         },
 
@@ -2556,6 +2588,21 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                     CONSUMABLE PACK
+-- ==========================================================
+
+    CONSUMABLE_PACK = {
+        -- Visual only: filter clogging drives cardboard and label dirt.
+        AIR_FILTER_VISUALS = {
+            ENABLED = true,
+            DIRT_SCALE = 0.85,
+            DIRT_EXPONENT = 1.3,
+            LABEL_DIRT_SCALE = 0.55,
+            DIRT_COLOR = {0.20, 0.14, 0.08}
+        }
+    },
+
+-- ==========================================================
 --                     SPARE PARTS BOX
 -- ==========================================================
 
@@ -2564,6 +2611,14 @@ ADS_Config = {
     -- changing dimensions requires re-exporting those assets (dynamic roots
     -- cannot be scaled by the FS25 engine). Mass remains configurable.
     SPARE_PARTS_BOX = {
+        -- Visual only: lost part resource drives cardboard and paper dirt.
+        VISUALS = {
+            ENABLED = true,
+            DIRT_SCALE = 0.85,
+            DIRT_EXPONENT = 1.3,
+            LABEL_DIRT_SCALE = 0.55,
+            DIRT_COLOR = {0.20, 0.14, 0.08}
+        },
         MIN_DIMENSION = 0.08,
         MAX_DIMENSION = 2.0,
         MIN_MASS_KG = 0.1,

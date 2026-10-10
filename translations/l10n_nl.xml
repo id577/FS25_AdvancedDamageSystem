@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Grafiet"/>
+        <text name="ads_tool_color_navy" text="Donkerblauw"/>
+        <text name="ads_tool_color_olive" text="Donker olijfgroen"/>
         <text name="ads_hud_fuel_instant_short" text="NU"/>
         <text name="ads_hud_fuel_average_short" text="GEM."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Totaal"/>
         <text name="ads_parts_confirm" text="%d onderdelen kopen voor %s? Ze worden bij de winkel afgeleverd."/>
         <text name="ads_parts_delivered" text="%d onderdelen zijn afgeleverd bij het afleverpunt van de winkel."/>
+        <text name="ads_parts_delivery" text="Levering"/>
+        <text name="ads_parts_delivery_store" text="Afhalen in de winkel"/>
+        <text name="ads_parts_delivery_vehicle" text="Naar het voertuig: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Werkplaats: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Werkplaats"/>
+        <text name="ads_parts_delivery_limit" text="Een levering omvat max. %d onderdelen: verwijder er enkele of kies afhalen."/>
+        <text name="ads_parts_delivery_fee" text="Levering"/>
+        <text name="ads_parts_section_options" text="Opties"/>
+        <text name="ads_parts_delivery_hint_store" text="De onderdelen wachten bij het afleverpunt van de winkel."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Een koerier brengt de onderdelen naar het voertuig, max. %d."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Een koerier brengt de onderdelen naar de werkplaats, max. %d."/>
+        <text name="ads_parts_delivered_vehicle" text="%d onderdelen zijn bij het voertuig afgeleverd."/>
+        <text name="ads_parts_delivered_workshop" text="%d onderdelen zijn in werkplaats &quot;%s&quot; afgeleverd."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Deze afleverplek is niet beschikbaar."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Een levering omvat hoogstens %d onderdelen."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="Er is geen vrije ruimte op de afleverplek. Maak ruimte vrij of kies afhalen in de winkel."/>
         <text name="ads_parts_error_emptyOrder" text="De bestelling is leeg."/>
         <text name="ads_parts_error_orderTooLarge" text="Maximaal %d onderdelen per bestelling."/>
         <text name="ads_parts_error_invalidOrder" text="De bestelling bevat onderdelen die voor dit voertuig niet verkrijgbaar zijn."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="over %d d"/>
         <text name="ads_own_section_staff" text="Personeel"/>
         <text name="ads_own_section_equipment" text="Uitrusting"/>
+        <text name="ads_own_section_storage" text="Opslag"/>
+        <text name="ads_own_section_storage_fluids" text="Opslag: vloeistoffen en vet"/>
+        <text name="ads_own_section_storage_consumables" text="Opslag: verbruiksdelen"/>
+        <text name="ads_own_section_storage_parts" text="Opslag: onderdelen"/>
+        <text name="ads_own_storage_grease" text="Smeervet"/>
+        <text name="ads_own_storage_pieces" text="%d st."/>
+        <text name="ads_own_storage_reserved" text="gereserveerd: %d"/>
+        <text name="ads_own_storage_empty" text="Niets binnen %d m van de werkplaats"/>
+        <text name="ads_own_storage_no_site" text="Het voertuig staat niet in de werkplaatszone"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Niveau %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="werk ×1,5, veldreparaties aan elk voertuig, defecten ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="werk ×1,2, vervanging op het veld (hefbrug), reparaties in de werkplaats"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="carrosseriewerk ×1,5, beschermende behandeling"/>
         <text name="ads_own_staff_bodyworker_level2" text="carrosseriewerk ×1,2, overspuiten (spuitcabine)"/>
         <text name="ads_own_staff_bodyworker_level3" text="carrosseriewerk ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Vervanging van onderdelen op het veld, vervanging ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Vervanging van onderdelen in de werkplaats: motor, versnellingsbak, assen"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Volledige inspectie en tuning"/>
+        <text name="ads_own_equipment_lift_description" text="Werk van onderaf: motoroliepomp, transmissiesturing"/>
+        <text name="ads_own_equipment_crane_description" text="Lichte en zware delen: cilinderkop, eindaandrijvingen, motor, bak, assen"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Scanner en testbank: volledige inspectie, tuning, injectie en elektronica"/>
         <text name="ads_own_equipment_partsStorage_description" text="Kortingen van de magazijnbeheerder op onderdelen en verbruiksmiddelen"/>
         <text name="ads_own_equipment_paintBooth_description" text="Voertuig overspuiten"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Nodig: %s."/>
+        <text name="ads_ws_tool_hand" text="handgereedschap"/>
+        <text name="ads_ws_tool_jack" text="krik en bokken"/>
+        <text name="ads_ws_tool_lift" text="hefbrug of put"/>
+        <text name="ads_ws_tool_lightCrane" text="lichte kraan"/>
+        <text name="ads_ws_tool_heavyCrane" text="bovenloopkraan"/>
+        <text name="ads_ws_tool_scanner" text="diagnosescanner"/>
+        <text name="ads_ws_tool_bench" text="testbank"/>
+        <text name="ads_ws_tool_machining" text="werktuigmachines en pers"/>
+        <text name="ads_ws_tool_welding" text="lassen"/>
+        <text name="ads_own_equipment_machiningShop" text="bewerkingsafdeling"/>
+        <text name="ads_own_equipment_weldingStation" text="laspost"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Lagers, bussen, klepzittingen, uitboren: reparatie van motor, bak en assen"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Lassen en solderen: radiateur, hefinrichting en frame"/>
         <text name="ads_own_status_not_hired" text="niet aangenomen"/>
         <text name="ads_own_status_owned" text="geïnstalleerd"/>
         <text name="ads_own_status_not_owned" text="niet in bezit"/>

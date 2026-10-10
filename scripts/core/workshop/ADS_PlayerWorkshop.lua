@@ -17,6 +17,8 @@ local M = ADS_PlayerWorkshop
 --     (parameter realSecondsPerWorkHour, read by the workshop window);
 --   - names the field kit as the reason a work needs a workshop;
 --   - checks free compatible boxes for replacements and boxed filters;
+--   - supplies the actual reserved box's condition at part installation,
+--     including a substitute box or a box bound to a loaded older order;
 --   - tells the player where the work happens and who does it on the
 --     workshop type plate (badges).
 -- What the player services is plain type data as well: only the boxed
@@ -143,12 +145,26 @@ ADS_Workshop.registerEquipmentLevelResolver(M.PROVIDER_ID, function(ctx, vehicle
     return nil
 end)
 
+-- Inside the own workshop the player also has the tools of its bought
+-- equipment (F1); in the field only the PLAYER kit.
+ADS_Workshop.registerKitResolver(M.PROVIDER_ID, function(ctx, vehicle)
+    if not M.isSelfService(ctx) or not isInOwnWorkshop(vehicle) or ADS_OwnWorkshop == nil
+        or ADS_OwnWorkshop.getEquipmentTools == nil then
+        return nil
+    end
+    return ADS_OwnWorkshop.getEquipmentTools(ADS_OwnWorkshop.getRecord(vehicle:getOwnerFarmId()))
+end)
+
 -- Before the generic equipment rule. In the field the kit is not enough for
 -- workshop work; inside the own workshop that work also needs the bought
 -- equipment the staff would need (crane, diagnostic bench, paint booth),
 -- but no staff. Field work stays possible anywhere.
 ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx, vehicle, procedure, requirements)
     if not M.isSelfService(ctx) then
+        return true
+    end
+    -- Component work: the generic tools rule names the missing tool (F1).
+    if requirements ~= nil and requirements.tools ~= nil then
         return true
     end
     local required = requirements ~= nil and tonumber(requirements.equipmentLevel) or nil
@@ -740,6 +756,29 @@ local function resolveProcedureBox(vehicle, workOrder, procedure)
     return nil
 end
 
+--- Server: immutable state of the compatible box held by this procedure.
+--- Resolve at installation so a substitute supplies its own condition.
+function M.getProcedurePartState(vehicle, workOrder, procedure)
+    if vehicle == nil or not vehicle.isServer or vehicle.uniqueId == nil
+        or workOrder == nil or procedure == nil or ADS_SparePartsBox == nil then
+        return nil
+    end
+    local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
+    if requirement == nil then
+        return nil
+    end
+    local box = resolveProcedureBox(vehicle, workOrder, procedure)
+    if box == nil or not ADS_SparePartsBox.isCompatible(
+        box, vehicle, requirement.componentId, requirement.tier) then
+        return nil
+    end
+    local vehicleId, orderId = ADS_SparePartsBox.getReservation(box)
+    if vehicleId ~= vehicle.uniqueId or orderId ~= workOrder.id then
+        return nil
+    end
+    return ADS_SparePartsBox.getState(box)
+end
+
 local function isProcedureStarted(procedure)
     local duration = tonumber(procedure.duration) or 0
     local remaining = tonumber(procedure.remainingTime) or duration
@@ -833,9 +872,15 @@ local function needsWorkshop(ctx, vehicle, procedure)
     local cached = workshopNeeds[procedure]
     if cached == nil then
         local ok, quote = pcall(ADS_Maintenance.quoteProcedure, vehicle, procedure, ctx)
-        local level = ok and type(quote) == "table" and quote.requirements ~= nil
-            and tonumber(quote.requirements.equipmentLevel) or nil
+        local requirements = ok and type(quote) == "table" and quote.requirements or nil
+        local level = requirements ~= nil and tonumber(requirements.equipmentLevel) or nil
         cached = level ~= nil and level > ADS_Workshop.getEquipmentLevel(ctx)
+        -- A tool beyond the field kit is a tool of the workshop (F1).
+        for _, tool in ipairs(requirements ~= nil and requirements.tools or {}) do
+            if ADS_Workshop.getValue(ctx, "tool", tool) ~= true and tool ~= ADS_Workshop.TOOLS.HAND then
+                cached = true
+            end
+        end
         workshopNeeds[procedure] = cached
     end
     return cached

@@ -1225,6 +1225,7 @@ local function installHooks()
         )
     end
     ADS_Canisters.installShopHooks()
+    adsHandTools.installToolBoxColorHooks()
 end
 
 M.registerHandTools()

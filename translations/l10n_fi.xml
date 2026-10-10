@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Grafiitti"/>
+        <text name="ads_tool_color_navy" text="Tummansininen"/>
+        <text name="ads_tool_color_olive" text="Tumma oliivi"/>
         <text name="ads_hud_fuel_instant_short" text="NYT"/>
         <text name="ads_hud_fuel_average_short" text="KA."/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Yhteensä"/>
         <text name="ads_parts_confirm" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan kauppaan."/>
         <text name="ads_parts_delivered" text="%d varaosaa toimitettiin kaupan toimituspisteeseen."/>
+        <text name="ads_parts_delivery" text="Toimitus"/>
+        <text name="ads_parts_delivery_store" text="Nouto kaupasta"/>
+        <text name="ads_parts_delivery_vehicle" text="Ajoneuvolle: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Korjaamo: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Korjaamo"/>
+        <text name="ads_parts_delivery_limit" text="Toimitukseen mahtuu enintään %d osaa: poista osia tai valitse nouto."/>
+        <text name="ads_parts_delivery_fee" text="Toimitus"/>
+        <text name="ads_parts_section_options" text="Asetukset"/>
+        <text name="ads_parts_delivery_hint_store" text="Osat odottavat kaupan toimituspisteessä."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Lähetti tuo osat ajoneuvolle, enintään %d."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Lähetti tuo osat korjaamoon, enintään %d."/>
+        <text name="ads_parts_delivered_vehicle" text="%d osaa toimitettiin ajoneuvolle."/>
+        <text name="ads_parts_delivered_workshop" text="%d osaa toimitettiin korjaamoon &quot;%s&quot;."/>
+        <text name="ads_parts_error_deliveryInvalid" text="Tämä toimituspaikka ei ole käytettävissä."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Toimitukseen mahtuu enintään %d osaa."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="Toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa tai valitse nouto kaupasta."/>
         <text name="ads_parts_error_emptyOrder" text="Tilaus on tyhjä."/>
         <text name="ads_parts_error_orderTooLarge" text="Enintään %d osaa tilausta kohden."/>
         <text name="ads_parts_error_invalidOrder" text="Tilauksessa on osia, joita ei myydä tähän ajoneuvoon."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="%d pv:n kuluttua"/>
         <text name="ads_own_section_staff" text="Henkilökunta"/>
         <text name="ads_own_section_equipment" text="Välineet"/>
+        <text name="ads_own_section_storage" text="Varasto"/>
+        <text name="ads_own_section_storage_fluids" text="Varasto: nesteet ja rasva"/>
+        <text name="ads_own_section_storage_consumables" text="Varasto: kulutusosat"/>
+        <text name="ads_own_section_storage_parts" text="Varasto: varaosat"/>
+        <text name="ads_own_storage_grease" text="Voitelurasva"/>
+        <text name="ads_own_storage_pieces" text="%d kpl"/>
+        <text name="ads_own_storage_reserved" text="varattu: %d"/>
+        <text name="ads_own_storage_empty" text="Korjaamon %d m säteellä ei ole mitään"/>
+        <text name="ads_own_storage_no_site" text="Ajoneuvo ei ole korjaamon alueella"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Taso %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="työ ×1,5, kenttäkorjaukset mihin ajoneuvoon tahansa, viat ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="työ ×1,2, kenttävaihdot (nostoteline), korjaamon korjaukset"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="korityöt ×1,5, suojauskäsittely"/>
         <text name="ads_own_staff_bodyworker_level2" text="korityöt ×1,2, uudelleenmaalaus (maalaamo)"/>
         <text name="ads_own_staff_bodyworker_level3" text="korityöt ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Komponenttien vaihto kentällä, vaihto ×0,8"/>
-        <text name="ads_own_equipment_crane_description" text="Komponenttien vaihto korjaamossa: moottori, vaihteisto, akselit"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Täydellinen tarkastus ja säätö"/>
+        <text name="ads_own_equipment_lift_description" text="Työt alta: moottorin öljypumppu, vaihteiston ohjaus"/>
+        <text name="ads_own_equipment_crane_description" text="Kevyet ja raskaat osat: sylinterikansi, napavälitykset, moottori, vaihteisto, akselit"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Skanneri ja penkki: täysi tarkastus, viritys, ruiskutus ja elektroniikka"/>
         <text name="ads_own_equipment_partsStorage_description" text="Varastonhoitajan alennukset osiin ja kuluvista tarvikkeisiin"/>
         <text name="ads_own_equipment_paintBooth_description" text="Ajoneuvon uudelleenmaalaus"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Tarvitaan: %s."/>
+        <text name="ads_ws_tool_hand" text="käsityökalut"/>
+        <text name="ads_ws_tool_jack" text="tunkki ja pukit"/>
+        <text name="ads_ws_tool_lift" text="nostin tai monttu"/>
+        <text name="ads_ws_tool_lightCrane" text="kevyt nosturi"/>
+        <text name="ads_ws_tool_heavyCrane" text="siltanosturi"/>
+        <text name="ads_ws_tool_scanner" text="diagnoosiskanneri"/>
+        <text name="ads_ws_tool_bench" text="testipenkki"/>
+        <text name="ads_ws_tool_machining" text="työstökoneet ja puristin"/>
+        <text name="ads_ws_tool_welding" text="hitsaus"/>
+        <text name="ads_own_equipment_machiningShop" text="koneistamo"/>
+        <text name="ads_own_equipment_weldingStation" text="hitsauspiste"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Laakerit, holkit, venttiilinistukat, avarrus: moottorin, vaihteiston ja akselien korjaus"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Hitsaus ja juotto: jäähdytin, nostolaite ja runko"/>
         <text name="ads_own_status_not_hired" text="ei palkattu"/>
         <text name="ads_own_status_owned" text="asennettu"/>
         <text name="ads_own_status_not_owned" text="ei omisteta"/>

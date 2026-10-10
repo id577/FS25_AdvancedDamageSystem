@@ -1,5 +1,8 @@
 <l10n>
     <texts>
+        <text name="ads_tool_color_graphite" text="Graphite"/>
+        <text name="ads_tool_color_navy" text="Dark navy"/>
+        <text name="ads_tool_color_olive" text="Dark olive"/>
         <text name="ads_hud_fuel_instant_short" text="NOW"/>
         <text name="ads_hud_fuel_average_short" text="AVG"/>
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
@@ -91,6 +94,22 @@
         <text name="ads_parts_total" text="Total"/>
         <text name="ads_parts_confirm" text="Buy %d parts for %s? They will be delivered to the shop."/>
         <text name="ads_parts_delivered" text="%d parts have been delivered to the shop delivery point."/>
+        <text name="ads_parts_delivery" text="Delivery"/>
+        <text name="ads_parts_delivery_store" text="Pickup at the shop"/>
+        <text name="ads_parts_delivery_vehicle" text="To the vehicle: %s"/>
+        <text name="ads_parts_delivery_workshop" text="Workshop: %s"/>
+        <text name="ads_parts_delivery_workshop_default" text="Workshop"/>
+        <text name="ads_parts_delivery_limit" text="A delivery takes at most %d items: remove some or choose pickup."/>
+        <text name="ads_parts_delivery_fee" text="Delivery"/>
+        <text name="ads_parts_section_options" text="Options"/>
+        <text name="ads_parts_delivery_hint_store" text="The parts wait at the shop delivery point."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="A courier brings the parts beside the vehicle, at most %d items."/>
+        <text name="ads_parts_delivery_hint_workshop" text="A courier brings the parts into the workshop, at most %d items."/>
+        <text name="ads_parts_delivered_vehicle" text="%d parts have been delivered to the vehicle."/>
+        <text name="ads_parts_delivered_workshop" text="%d parts have been delivered to the workshop &quot;%s&quot;."/>
+        <text name="ads_parts_error_deliveryInvalid" text="This delivery place is not available."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="A delivery takes at most %d parts."/>
+        <text name="ads_parts_error_deliveryNoSpace" text="There is no free space at the delivery place. Clear some room or choose pickup at the shop."/>
         <text name="ads_parts_error_emptyOrder" text="The order is empty."/>
         <text name="ads_parts_error_orderTooLarge" text="At most %d parts per order."/>
         <text name="ads_parts_error_invalidOrder" text="The order contains parts that cannot be sold for this vehicle."/>
@@ -472,6 +491,16 @@
         <text name="ads_own_info_payday_value" text="in %d d"/>
         <text name="ads_own_section_staff" text="Staff"/>
         <text name="ads_own_section_equipment" text="Equipment"/>
+        <text name="ads_own_section_storage" text="Storage"/>
+        <text name="ads_own_section_storage_fluids" text="Storage: fluids and grease"/>
+        <text name="ads_own_section_storage_consumables" text="Storage: consumables"/>
+        <text name="ads_own_section_storage_parts" text="Storage: parts"/>
+        <text name="ads_own_storage_grease" text="Grease"/>
+        <text name="ads_own_storage_pieces" text="%d pcs."/>
+        <text name="ads_own_storage_reserved" text="reserved: %d"/>
+        <text name="ads_own_storage_empty" text="Nothing within %d m of the workshop"/>
+        <text name="ads_own_storage_no_site" text="The vehicle is not in the workshop area"/>
+        <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Level %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="work ×1.5, field repairs of any vehicle, defects ×2"/>
         <text name="ads_own_staff_mechanic_level2" text="work ×1.2, field replacement (lift), shop repairs"/>
@@ -488,11 +517,25 @@
         <text name="ads_own_staff_bodyworker_level1" text="body work ×1.5, protective treatment"/>
         <text name="ads_own_staff_bodyworker_level2" text="body work ×1.2, repaint (paint booth)"/>
         <text name="ads_own_staff_bodyworker_level3" text="body work ×0.7"/>
-        <text name="ads_own_equipment_lift_description" text="Field component replacement, replacement ×0.8"/>
-        <text name="ads_own_equipment_crane_description" text="Shop component replacement: engine, gearbox, axles"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Complete inspection and tuning"/>
+        <text name="ads_own_equipment_lift_description" text="Work from below: engine oil pump, transmission control"/>
+        <text name="ads_own_equipment_crane_description" text="Light and heavy lifting: cylinder head, final drives, engine, gearbox, axles"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Scanner and test bench: complete inspection, tuning, injection and electronics repair"/>
         <text name="ads_own_equipment_partsStorage_description" text="Storekeeper discounts on parts and consumables"/>
         <text name="ads_own_equipment_paintBooth_description" text="Vehicle repaint"/>
+        <text name="ads_ws_error_workshopToolMissing" text="Needs: %s."/>
+        <text name="ads_ws_tool_hand" text="hand tools"/>
+        <text name="ads_ws_tool_jack" text="jack and stands"/>
+        <text name="ads_ws_tool_lift" text="vehicle lift or pit"/>
+        <text name="ads_ws_tool_lightCrane" text="light crane"/>
+        <text name="ads_ws_tool_heavyCrane" text="overhead crane"/>
+        <text name="ads_ws_tool_scanner" text="diagnostic scanner"/>
+        <text name="ads_ws_tool_bench" text="test bench"/>
+        <text name="ads_ws_tool_machining" text="machining and press"/>
+        <text name="ads_ws_tool_welding" text="welding"/>
+        <text name="ads_own_equipment_machiningShop" text="machining shop"/>
+        <text name="ads_own_equipment_weldingStation" text="welding station"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Bearings, bushings, valve seats, boring: repairs of engine, gearbox and axle parts"/>
+        <text name="ads_own_equipment_weldingStation_description" text="Welding and brazing: radiator, hitch and frame repairs"/>
         <text name="ads_own_status_not_hired" text="not hired"/>
         <text name="ads_own_status_owned" text="installed"/>
         <text name="ads_own_status_not_owned" text="not owned"/>

@@ -10,16 +10,16 @@
 
         <GuiElement profile="fs25_dialogContentContainer">
             <Bitmap profile="adsPartsHeaderIcon" id="headerIcon"/>
-            <Text profile="adsPartsTitle" text="$l10n_ads_parts_title"/>
+            <Text profile="adsPartsTitle" id="titleText" text="$l10n_ads_parts_title"/>
             <Text profile="adsPartsVehicleName" id="vehicleNameText" text="-" textLayoutMode="scrolling"/>
 
             <!-- Catalog: the quality switch picks the part quality, Add puts it
                  in the order; an ordered part shows the quantity switch, its
                  price and the remove button instead. -->
-            <RoundCorner profile="adsPartsSectionBorder" position="15px 296px" size="850px 272px">
-                <RoundCorner profile="adsPartsSectionSurface" size="846px 268px"/>
-                <Text profile="adsPartsSectionTitle" position="20px 238px" text="$l10n_ads_parts_section_catalog"/>
-                <Bitmap profile="adsPartsSectionDivider" position="20px 234px"/>
+            <RoundCorner profile="adsPartsSectionBorder" id="catalogSection" position="15px 296px" size="850px 272px">
+                <RoundCorner profile="adsPartsSectionSurface" id="catalogSurface" size="846px 268px"/>
+                <Text profile="adsPartsSectionTitle" id="catalogTitle" position="20px 238px" text="$l10n_ads_parts_section_catalog"/>
+                <Bitmap profile="adsPartsSectionDivider" id="catalogDivider" position="20px 234px"/>
                 <SmoothList profile="adsPartsList" id="catalogList" size="826px 216px">
                     <ListItem profile="adsPartsListItem" name="catalogRowTemplate">
                         <RoundCorner profile="adsPartsRowSurface" name="rowSurface"/>
@@ -47,14 +47,14 @@
                 </SmoothList>
             </RoundCorner>
 
-            <!-- Order: the chosen parts with quality, quantity and price. -->
-            <RoundCorner profile="adsPartsSectionBorder" position="15px 102px" size="850px 184px">
-                <RoundCorner profile="adsPartsSectionSurface" size="846px 180px"/>
-                <Text profile="adsPartsSectionTitle" position="20px 150px" text="$l10n_ads_parts_section_order"/>
-                <Bitmap profile="adsPartsSectionDivider" position="20px 146px"/>
-                <Bitmap profile="adsPartsEmptyOrderIcon" id="emptyOrderIcon"/>
-                <Text profile="adsPartsEmptyOrderText" id="emptyOrderText" text="$l10n_ads_parts_order_empty"/>
-                <SmoothList profile="adsPartsList" id="orderList" size="826px 128px">
+            <!-- Order: the chosen parts with quality, quantity and price. Shown
+                 with a part in the order; it grows with the lines (up to five
+                 rows, then the list scrolls). -->
+            <RoundCorner profile="adsPartsSectionBorder" id="orderSection" position="15px 208px" size="850px 96px" visible="false">
+                <RoundCorner profile="adsPartsSectionSurface" id="orderSurface" size="846px 92px"/>
+                <Text profile="adsPartsSectionTitle" id="orderTitle" position="20px 62px" text="$l10n_ads_parts_section_order"/>
+                <Bitmap profile="adsPartsSectionDivider" id="orderDivider" position="20px 58px"/>
+                <SmoothList profile="adsPartsList" id="orderList" size="826px 40px">
                     <ListItem profile="adsPartsListItem" name="orderRowTemplate">
                         <RoundCorner profile="adsPartsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsPartsRowIcon" name="partIcon"/>
@@ -74,14 +74,31 @@
                 </SmoothList>
             </RoundCorner>
 
+            <!-- Options: delivery (pickup at the shop, the vehicle or an own
+                 workshop) with a hint on where the parts go. Shown with a part
+                 in the order. -->
+            <RoundCorner profile="adsPartsSectionBorder" id="optionsSection" position="15px 102px" size="850px 110px" visible="false">
+                <RoundCorner profile="adsPartsSectionSurface" size="846px 106px"/>
+                <Text profile="adsPartsSectionTitle" position="20px 73px" text="$l10n_ads_parts_section_options"/>
+                <Bitmap profile="adsPartsSectionDivider" position="20px 69px"/>
+                <Text profile="adsPartsDeliveryLabel" text="$l10n_ads_parts_delivery"/>
+                <MultiTextOption profile="adsPartsDeliveryOption" id="deliveryOption" onClick="onClickDelivery" texts="-"/>
+                <Text profile="adsPartsDeliveryHint" id="deliveryHintText" text=""/>
+            </RoundCorner>
+
             <!-- Summary on the dark plate used by the other order dialogs. -->
-            <RoundCorner profile="adsPartsSummarySurface">
-                <GuiElement profile="adsPartsSummaryRow" position="0px 35px">
+            <RoundCorner profile="adsPartsSummarySurface" id="summarySurface">
+                <GuiElement profile="adsPartsSummaryRow" id="unitsRow" position="0px 35px">
                     <Bitmap profile="adsPartsSummaryIcon" id="unitsIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_parts_summary_units"/>
                     <Text profile="adsPartsSummaryValue" id="unitsText" text="-"/>
                 </GuiElement>
-                <GuiElement profile="adsPartsSummaryRow" position="0px 4px">
+                <GuiElement profile="adsPartsSummaryRow" id="deliveryFeeRow" position="0px 35px" visible="false">
+                    <Bitmap profile="adsPartsSummaryIcon" id="deliveryFeeIcon"/>
+                    <Text profile="adsPartsSummaryLabel" text="$l10n_ads_parts_delivery_fee"/>
+                    <Text profile="adsPartsSummaryValue" id="deliveryFeeText" text="-"/>
+                </GuiElement>
+                <GuiElement profile="adsPartsSummaryRow" id="totalRow" position="0px 4px">
                     <Bitmap profile="adsPartsSummaryIcon" id="totalIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_parts_total"/>
                     <Text profile="adsPartsSummaryTotal" id="totalText" text="-"/>
@@ -97,10 +114,10 @@
     </GuiElement>
 
     <GuiProfiles>
-        <Profile name="adsPartsDialog" extends="fs25_dialogBg"><size value="900px 745px"/></Profile>
-        <Profile name="adsPartsHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 581px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
-        <Profile name="adsPartsTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 606px"/><size value="784px 30px"/><textSize value="25px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsPartsVehicleName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 582px"/><size value="784px 22px"/><textSize value="14px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsPartsDialog" extends="fs25_dialogBg"><size value="900px 900px"/></Profile>
+        <Profile name="adsPartsHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 736px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsPartsTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 761px"/><size value="784px 30px"/><textSize value="25px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsPartsVehicleName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 737px"/><size value="784px 22px"/><textSize value="14px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
 
         <!-- Section blocks as in the service interval menu: border, surface,
              green title and divider inside; the list sits below the divider. -->
@@ -117,8 +134,12 @@
         <Profile name="adsPartsRowName" extends="adsWsCell"><position value="52px 0px"/><size value="270px 40px"/><textSize value="13px"/></Profile>
         <Profile name="adsPartsRowPrice" extends="adsWsCell"><position value="606px 0px"/><size value="104px 40px"/><textSize value="13px"/><textBold value="true"/><textAlignment value="right"/></Profile>
         <!-- Same look as the empty cart of the workshop window (adsWsOrderEmpty*). -->
-        <Profile name="adsPartsEmptyOrderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="393px 66px"/><size value="64px 64px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.086 0.086 0.094 1"/></Profile>
-        <Profile name="adsPartsEmptyOrderText" extends="ads_textHeaderGrey"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 17px"/><size value="810px 56px"/><textSize value="16px"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textColor value="0.086 0.086 0.094 1"/></Profile>
+        <Profile name="adsPartsEmptyOrderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="401px 50px"/><size value="48px 48px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.086 0.086 0.094 1"/></Profile>
+        <Profile name="adsPartsEmptyOrderText" extends="ads_textHeaderGrey"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 10px"/><size value="810px 40px"/><textSize value="16px"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textColor value="0.086 0.086 0.094 1"/></Profile>
+        <Profile name="adsPartsDeliveryLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 31px"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsPartsDeliveryHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 8px"/><size value="810px 18px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsPartsDeliveryOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="480px 30px"/><size value="350px 30px"/><defaultProfileText value="adsPartsDeliveryOptionText"/></Profile>
+        <Profile name="adsPartsDeliveryOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsPartsOrderCount" extends="adsWsCell"><position value="420px 0px"/><size value="60px 40px"/><textSize value="13px"/><textBold value="true"/><textAlignment value="right"/><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
         <Profile name="adsPartsOrderUnitPrice" extends="adsWsCell"><position value="486px 0px"/><size value="114px 40px"/><textSize value="12px"/><textAlignment value="right"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
 

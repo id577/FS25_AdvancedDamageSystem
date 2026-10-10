@@ -589,60 +589,86 @@
                     <Text profile="adsOwnInfoLabel" id="ownInfoLabel5" position="646px 36px"/>
                     <Text profile="adsOwnInfoValue" id="ownInfoValue5" position="646px 12px" text="-"/>
                 </RoundCorner>
-                <SmoothList profile="adsOwnManageList" id="manageList" listSectionHeader="manageSectionHeader">
+                <SmoothList profile="adsOwnManageList" id="manageList" listSectionHeader="manageSectionHeader" onClick="onClickManageRow">
                     <ListItem profile="adsWsServiceSectionHeader" name="manageSectionHeader">
                         <Text profile="adsWsServiceSectionTitle" name="sectionTitle"/>
                         <Bitmap profile="adsWsServiceSectionDivider"/>
                     </ListItem>
                     <ListItem profile="adsOwnCardRow" name="manageRowTemplate">
                         <GuiElement profile="adsOwnCard" name="card1" position="0px 2px">
-                            <RoundCorner profile="adsWsServicePackageCardBorder"/>
-                            <RoundCorner profile="adsWsServicePackageCardSurface"/>
-                            <Bitmap profile="adsWsServicePackageIcon" name="card1Icon"/>
+                            <RoundCorner profile="adsOwnCardBorder"/>
+                            <RoundCorner profile="adsOwnCardSurface"/>
+                            <Bitmap profile="adsOwnCardIcon" name="card1Icon"/>
                             <Text profile="adsOwnCardStatus" name="card1Status"/>
                             <Text profile="adsOwnCardValue" name="card1Value"/>
-                            <Bitmap profile="adsOwnCardPip" name="card1Pip1" position="196px 90px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card1Pip2" position="209px 90px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card1Pip3" position="222px 90px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card1Pip1" position="14px 16px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card1Pip2" position="27px 16px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card1Pip3" position="40px 16px"/>
                             <Text profile="adsOwnCardTitle" name="card1Title"/>
                             <Text profile="adsOwnCardNote" name="card1Note"/>
                             <Text profile="adsOwnCardDescription" name="card1Description"/>
+                            <Text profile="adsOwnCardLevelDescription" name="card1Level1" position="14px 94px"/>
+                            <Text profile="adsOwnCardLevelDescription" name="card1Level2" position="14px 69px"/>
+                            <Text profile="adsOwnCardLevelDescription" name="card1Level3" position="14px 44px"/>
                             <Bitmap profile="adsWsServicePackageDivider"/>
                             <Button profile="adsOwnCardAction" name="card1Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnCardRemove" name="card1Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card1RemoveIcon"/></Button>
                         </GuiElement>
                         <GuiElement profile="adsOwnCard" name="card2" position="261px 2px">
-                            <RoundCorner profile="adsWsServicePackageCardBorder"/>
-                            <RoundCorner profile="adsWsServicePackageCardSurface"/>
-                            <Bitmap profile="adsWsServicePackageIcon" name="card2Icon"/>
+                            <RoundCorner profile="adsOwnCardBorder"/>
+                            <RoundCorner profile="adsOwnCardSurface"/>
+                            <Bitmap profile="adsOwnCardIcon" name="card2Icon"/>
                             <Text profile="adsOwnCardStatus" name="card2Status"/>
                             <Text profile="adsOwnCardValue" name="card2Value"/>
-                            <Bitmap profile="adsOwnCardPip" name="card2Pip1" position="196px 90px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card2Pip2" position="209px 90px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card2Pip3" position="222px 90px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card2Pip1" position="14px 16px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card2Pip2" position="27px 16px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card2Pip3" position="40px 16px"/>
                             <Text profile="adsOwnCardTitle" name="card2Title"/>
                             <Text profile="adsOwnCardNote" name="card2Note"/>
                             <Text profile="adsOwnCardDescription" name="card2Description"/>
+                            <Text profile="adsOwnCardLevelDescription" name="card2Level1" position="14px 94px"/>
+                            <Text profile="adsOwnCardLevelDescription" name="card2Level2" position="14px 69px"/>
+                            <Text profile="adsOwnCardLevelDescription" name="card2Level3" position="14px 44px"/>
                             <Bitmap profile="adsWsServicePackageDivider"/>
                             <Button profile="adsOwnCardAction" name="card2Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnCardRemove" name="card2Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card2RemoveIcon"/></Button>
                         </GuiElement>
                         <GuiElement profile="adsOwnCard" name="card3" position="522px 2px">
-                            <RoundCorner profile="adsWsServicePackageCardBorder"/>
-                            <RoundCorner profile="adsWsServicePackageCardSurface"/>
-                            <Bitmap profile="adsWsServicePackageIcon" name="card3Icon"/>
+                            <RoundCorner profile="adsOwnCardBorder"/>
+                            <RoundCorner profile="adsOwnCardSurface"/>
+                            <Bitmap profile="adsOwnCardIcon" name="card3Icon"/>
                             <Text profile="adsOwnCardStatus" name="card3Status"/>
                             <Text profile="adsOwnCardValue" name="card3Value"/>
-                            <Bitmap profile="adsOwnCardPip" name="card3Pip1" position="196px 90px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card3Pip2" position="209px 90px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card3Pip3" position="222px 90px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card3Pip1" position="14px 16px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card3Pip2" position="27px 16px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card3Pip3" position="40px 16px"/>
                             <Text profile="adsOwnCardTitle" name="card3Title"/>
                             <Text profile="adsOwnCardNote" name="card3Note"/>
                             <Text profile="adsOwnCardDescription" name="card3Description"/>
+                            <Text profile="adsOwnCardLevelDescription" name="card3Level1" position="14px 94px"/>
+                            <Text profile="adsOwnCardLevelDescription" name="card3Level2" position="14px 69px"/>
+                            <Text profile="adsOwnCardLevelDescription" name="card3Level3" position="14px 44px"/>
                             <Bitmap profile="adsWsServicePackageDivider"/>
                             <Button profile="adsOwnCardAction" name="card3Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnCardRemove" name="card3Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card3RemoveIcon"/></Button>
                         </GuiElement>
+                    </ListItem>
+                    <ListItem profile="adsWsServiceListItem" name="storageRowTemplate">
+                        <RoundCorner profile="adsWsRowSurface"/>
+                        <Bitmap profile="adsWsServicePartIcon" name="storageIcon"/>
+                        <Text profile="adsWsCell" position="47px 0px" size="420px 37px" name="storageName" textLayoutMode="scrolling"/>
+                        <Text profile="adsOwnStorageAmount" name="storageAmount"/>
+                        <Button profile="adsWsExpandButton" name="storageExpand" onClick="onClickExpandStorageRow"><Bitmap profile="adsWsExpandIcon" name="storageExpandIcon"/></Button>
+                        <Bitmap profile="adsWsServiceRowDivider"/>
+                    </ListItem>
+                    <ListItem profile="adsOwnStorageDetailItem" name="storageDetailTemplate">
+                        <RoundCorner profile="adsOwnStorageDetailSurface"/>
+                        <Text profile="adsOwnStorageDetailName" name="storageDetailName" textLayoutMode="scrolling"/>
+                        <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="60px 8px" visible="false"/>
+                        <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="60px 8px" visible="false"/>
+                        <RoundCorner profile="ads_tierBadge" name="tierBadge" position="60px 8px" visible="false"/>
+                        <Text profile="ads_tierBadgeText" name="tierBadgeText" position="60px 8px" visible="false"/>
+                        <Text profile="adsOwnStorageDetailAmount" name="storageDetailAmount"/>
                     </ListItem>
                 </SmoothList>
             </GuiElement>
@@ -1053,14 +1079,23 @@
         <Profile name="adsOwnInfoLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 16px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsOwnInfoValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 22px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
         <Profile name="adsOwnManageList" extends="adsWsServiceList"><position value="20px 20px"/><size value="770px 424px"/></Profile>
-        <Profile name="adsOwnCardRow" extends="adsWsAdditionalRow"><height value="116px"/></Profile>
-        <Profile name="adsOwnCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="248px 112px"/><imageColor value="0 0 0 0"/></Profile>
-        <Profile name="adsOwnCardTitle" extends="adsWsServicePackageTitle"><size value="112px 18px"/></Profile>
+        <Profile name="adsOwnStorageAmount" extends="adsWsCell"><position value="470px 0px"/><size value="170px 37px"/><textAlignment value="right"/><textBold value="true"/></Profile>
+        <Profile name="adsOwnStorageDetailItem" extends="adsWsServiceListItem"><height value="28px"/></Profile>
+        <Profile name="adsOwnStorageDetailSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="40px 1px"/><size value="726px 26px"/><color value="0.012 0.012 0.011 1"/><cornerSize value="0.2"/></Profile>
+        <Profile name="adsOwnStorageDetailName" extends="adsWsCell"><position value="60px 0px"/><size value="360px 28px"/><textSize value="12px"/></Profile>
+        <Profile name="adsOwnStorageDetailAmount" extends="adsWsCell"><position value="440px 0px"/><size value="200px 28px"/><textSize value="12px"/><textAlignment value="right"/></Profile>
+        <Profile name="adsOwnCardRow" extends="adsWsAdditionalRow"><height value="172px"/></Profile>
+        <Profile name="adsOwnCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="248px 168px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsOwnCardBorder" extends="adsWsServicePackageCardBorder"><size value="248px 168px"/></Profile>
+        <Profile name="adsOwnCardSurface" extends="adsWsServicePackageCardSurface"><size value="244px 164px"/></Profile>
+        <Profile name="adsOwnCardIcon" extends="adsWsServicePackageIcon"><position value="14px 120px"/></Profile>
+        <Profile name="adsOwnCardTitle" extends="adsWsServicePackageTitle"><position value="62px 120px"/><size value="84px 18px"/></Profile>
         <Profile name="adsOwnCardPip" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="12px 12px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
-        <Profile name="adsOwnCardValue" extends="adsWsServicePackagePrice"/>
-        <Profile name="adsOwnCardNote" extends="adsWsServicePackageDuration"/>
-        <Profile name="adsOwnCardStatus" extends="adsWsServicePackageInterval"><size value="130px 20px"/><textLayoutMode value="scrolling"/></Profile>
-        <Profile name="adsOwnCardDescription" extends="adsWsServicePackageDescription"/>
+        <Profile name="adsOwnCardValue" extends="adsWsServicePackagePrice"><position value="148px 120px"/><size value="86px 18px"/></Profile>
+        <Profile name="adsOwnCardNote" extends="adsWsServicePackageDuration"><position value="148px 120px"/><size value="86px 18px"/></Profile>
+        <Profile name="adsOwnCardStatus" extends="adsWsServicePackageInterval"><position value="62px 142px"/><size value="172px 20px"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsOwnCardDescription" extends="adsWsServicePackageDescription"><position value="14px 44px"/><size value="220px 74px"/><textMaxNumLines value="8"/><textLayoutMode value="resize"/><textMinSize value="7px"/><textVerticalAlignment value="top"/></Profile>
+        <Profile name="adsOwnCardLevelDescription" extends="adsOwnCardDescription"><size value="220px 24px"/><textMaxNumLines value="3"/></Profile>
         <Profile name="adsOwnCardAction" extends="adsWsRepairAddButtonLeft"><position value="62px 8px"/><size value="138px 28px"/></Profile>
         <Profile name="adsOwnCardRemove" extends="adsWsRemoveButton"><position value="206px 8px"/><size value="28px 28px"/></Profile>
         <Profile name="adsOwnCardRemoveIcon" extends="adsWsRemoveButtonIcon"><position value="5px 5px"/><size value="18px 18px"/></Profile>
