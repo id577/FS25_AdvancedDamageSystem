@@ -4,6 +4,7 @@ local M = ADS_Components
 
 -- Self-propelled boom components share the loader-grease activity window.
 -- Track tensioners use cached belt motion, including stationary turns.
+-- Explicit parked steps preserve passive wear/recovery without replaying active work.
 -- Boxed parts retain their resource and stress at installation; unboxed
 -- replacements use the shared generator. Defects are rolled separately,
 -- with the workshop's installation quality.
@@ -3313,7 +3314,7 @@ local function getLubricatingOilKey(definition)
     return nil
 end
 
-local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService)
+local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService, options)
     local reliabilityDivider = math.max(
         tonumber(vehicle.spec_AdvancedDamageSystem.reliability) or 1.0,
         0.001
@@ -3347,14 +3348,16 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     end
     local baseWearPerHour = referenceWearPerHour * lifespanStressScale * wearRateMultiplier
     local isEventBased = definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT
-    local eventCount = isEventBased and not isUnderService
+    local inactive = options ~= nil and options.inactive == true
+    local eventCount = isEventBased and not isUnderService and not inactive
         and ADS_Factors.getEventCount(vehicle, definition.wearEvent)
         or 0
     local isActive = false
     local isIdle = false
-    local isPassive = false
+    local isPassive = inactive and not isUnderService
+        and ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true and options.isUnderRoof ~= true
 
-    if not isUnderService then
+    if not isUnderService and not inactive then
         if isEventBased then
             -- Discrete events cover single engagements, while the activity rule
             -- keeps time-based factors running during the actual engagement,
@@ -3500,7 +3503,14 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         if simulationTime - (tonumber(state.lastStressTime) or 0) >= recoveryDelay then
             local baseRecoveryRate = tonumber(ADS_Config.COMPONENTS.STRESS_RECOVERY_RATE) or 0.0
             local recoveryRate = baseRecoveryRate / vehicleLifespan
-            state.stress = math.max((tonumber(state.stress) or 0) - recoveryRate * dtHours, 0)
+            local recoveryHours = dtHours
+            if inactive then
+                -- A coarse parked step must not recover the part of its time
+                -- that still falls inside the recovery delay.
+                recoveryHours = math.min(dtHours,
+                    math.max(simulationTime - (tonumber(state.lastStressTime) or 0) - recoveryDelay, 0))
+            end
+            state.stress = math.max((tonumber(state.stress) or 0) - recoveryRate * recoveryHours, 0)
         end
     end
 
@@ -3653,7 +3663,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     }
 end
 
-function M.update(vehicle, dt)
+function M.update(vehicle, dt, options)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer or vehicle:getIsADSExcluded() then
         return false
@@ -3666,7 +3676,8 @@ function M.update(vehicle, dt)
 
     spec.componentSimulationTime = math.max(tonumber(spec.componentSimulationTime) or 0, 0) + dtHours
     spec.componentDebug = {}
-    local isUnderService = vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
+    local isUnderService = not (options ~= nil and options.inactive == true)
+        and vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
 
     local resolvedEffectsChanged = false
     local lifecycleChanged = false
@@ -3682,7 +3693,8 @@ function M.update(vehicle, dt)
                 state,
                 dtHours,
                 spec.componentSimulationTime,
-                isUnderService
+                isUnderService,
+                options
             )
             spec.componentDebug[componentId] = componentDebug
             resolvedEffectsChanged = resolvedEffectsChanged or componentDebug.resolvedEffectsChanged == true
@@ -3872,6 +3884,9 @@ function M.repairComponent(vehicle, componentId, options)
         return false
     end
 
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     local remainingStress = sanitizeNumber(
         type(options) == "table" and options.remainingStress or nil,
         0.0,
@@ -3891,7 +3906,7 @@ function M.repairComponent(vehicle, componentId, options)
     )
     local breakdownIds = getComponentBreakdownIds(vehicle, componentId)
     if #breakdownIds > 0 then
-        vehicle:removeBreakdown(table.unpack(breakdownIds))
+        vehicle:removeBreakdown(unpack(breakdownIds))
     end
     M.recalculateSystemResources(vehicle)
     M.raiseDirty(vehicle)
@@ -3951,6 +3966,9 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     else
         initialState = M.createInitialPartState(normalizedType)
     end
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     state.resource = initialState.resource
     state.stress = initialState.stress
 
@@ -3975,7 +3993,7 @@ function M.replaceComponent(vehicle, componentId, partType, options)
 
     local breakdownIds = getComponentBreakdownIds(vehicle, componentId)
     if #breakdownIds > 0 then
-        vehicle:removeBreakdown(table.unpack(breakdownIds))
+        vehicle:removeBreakdown(unpack(breakdownIds))
     end
     if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)

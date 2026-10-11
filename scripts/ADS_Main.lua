@@ -42,6 +42,7 @@ source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ReplacementHoursDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_PartsDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_InspectionSetupDialog.lua")
+source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopTypeDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.lua")
 source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
 
@@ -329,6 +330,7 @@ function M:onStartMission()
     ADS_WorkOrderConfirmationDialog.register()
     ADS_ServiceIntervalDialog.register()
     ADS_InspectionSetupDialog.register()
+    ADS_WorkshopTypeDialog.register()
     ADS_WelcomeDialog.register()
     ADS_Canisters.preloadAssets()
 
@@ -375,7 +377,7 @@ end
 -- ==========================================================
 
 function M.onCustomRepairClick(screenInstance)
-    ADS_WorkshopDialog.show(screenInstance.vehicle)
+    ADS_WorkshopDialog.show(screenInstance.vehicle, nil, screenInstance.owner)
 end
 
 function M.hookRepairButton(screenInstance, vehicle)
@@ -1071,7 +1073,7 @@ function M:update(dt)
         end
 
         if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
-            vehicle:adsUpdate(ADS_Config.MAIN.UPDATE_DELAY)
+            AdvancedDamageSystem.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
 
             local spec = vehicle.spec_AdvancedDamageSystem
             spec.metaUpdateTimer = spec.metaUpdateTimer + ADS_Config.MAIN.UPDATE_DELAY

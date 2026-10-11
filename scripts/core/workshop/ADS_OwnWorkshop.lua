@@ -27,6 +27,8 @@ local M = ADS_OwnWorkshop
 --   - the server completes plan items, pays the monthly salaries and keeps
 --     the bay list in step with the running orders;
 --   - badges tell the player the free labor, the staff and the bays.
+-- Adjustable staff costs and equipment prices are rounded here for both the GUI
+-- and server; the plan duration multiplier applies when each item starts.
 
 M.FREE_LABOR_FEATURE = "freeLabor"
 M.UPGRADES_FEATURE = "workshopUpgrades"
@@ -137,6 +139,12 @@ local function getLevelValue(values, level, default)
     return value
 end
 
+-- Salaries and training share one multiplier and rounding rule.
+local function getStaffCost(baseCost)
+    local cost = math.max(tonumber(baseCost) or 0, 0)
+    return math.floor(cost * (tonumber(getConfig().SALARY_MULTIPLIER) or 1) / 10 + 0.5) * 10
+end
+
 --- Monthly salary of a profession at a level (0 when no one is hired).
 function M.getSalary(role, level)
     level = tonumber(level) or 0
@@ -144,14 +152,14 @@ function M.getSalary(role, level)
     if config == nil or level <= 0 then
         return 0
     end
-    return math.max(tonumber(config.SALARY ~= nil and config.SALARY[level]) or 0, 0)
+    return getStaffCost(config.SALARY ~= nil and config.SALARY[level])
 end
 
 --- Cost of the training to a level (2 or 3).
 function M.getTrainingCost(role, level)
     local config = M.getRoleConfig(role)
     local costs = config ~= nil and config.TRAINING_COST or nil
-    return math.max(tonumber(costs ~= nil and costs[(tonumber(level) or 0) - 1]) or 0, 0)
+    return getStaffCost(costs ~= nil and costs[(tonumber(level) or 0) - 1])
 end
 
 --- Tools the bought equipment adds to the workshop kit (F1): a set
@@ -171,7 +179,8 @@ end
 
 function M.getEquipmentPrice(equipmentId)
     local config = M.getEquipmentConfig(equipmentId)
-    return math.max(tonumber(config ~= nil and config.PRICE) or 0, 0)
+    local price = math.max(tonumber(config ~= nil and config.PRICE) or 0, 0)
+    return math.floor(price * (tonumber(getConfig().EQUIPMENT_PRICE_MULTIPLIER) or 1) / 100 + 0.5) * 100
 end
 
 local function getMoneyType(kind)
@@ -561,12 +570,13 @@ end
 --- Time a plan item takes in game hours.
 function M.getItemHours(item)
     local config = getConfig()
+    local hours = config.INSTALL_HOURS
     if item.kind == M.PLAN_KINDS.HIRE then
-        return math.max(tonumber(config.HIRE_HOURS) or 0, 0)
+        hours = config.HIRE_HOURS
     elseif item.kind == M.PLAN_KINDS.TRAIN then
-        return math.max(tonumber(config.TRAINING_HOURS) or 0, 0)
+        hours = config.TRAINING_HOURS
     end
-    return math.max(tonumber(config.INSTALL_HOURS) or 0, 0)
+    return math.max(tonumber(hours) or 0, 0) * (tonumber(config.UPGRADE_TIME_MULTIPLIER) or 1)
 end
 
 -- A training starts once the employee holds the level below it and no
@@ -590,6 +600,36 @@ end
 local function startItem(item, now)
     item.status = M.PLAN_STATUS.RUNNING
     item.untilHours = now + M.getItemHours(item)
+end
+
+-- Repeat only while an item completed: instant hire/training chains finish
+-- in the same state update, without waiting for another periodic scan.
+local function advancePlan(data, now)
+    local completed
+    repeat
+        completed = false
+        local kept = {}
+        for _, item in ipairs(data.plan) do
+            if item.status == M.PLAN_STATUS.WAITING and canStartItem(data, item) then
+                startItem(item, now)
+            end
+            if item.status == M.PLAN_STATUS.RUNNING
+                and (tonumber(item.untilHours) or 0) <= now then
+                if item.kind == M.PLAN_KINDS.HIRE then
+                    data.staff[item.target] = 1
+                elseif item.kind == M.PLAN_KINDS.TRAIN then
+                    data.staff[item.target] = math.max(M.getStaffLevel(data, item.target),
+                        tonumber(item.level) or 0)
+                elseif item.kind == M.PLAN_KINDS.BUY then
+                    data.equipment[item.target] = true
+                end
+                completed = true
+            else
+                kept[#kept + 1] = item
+            end
+        end
+        data.plan = kept
+    until not completed
 end
 
 ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {
@@ -638,6 +678,7 @@ ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {
                     end
                 end
             end
+            advancePlan(data, now)
         end)
         if not updated then
             return false, updateReason
@@ -787,28 +828,7 @@ local function processFarm(farmId, record, now, month)
         if month ~= nil then
             data.paidMonth = month
         end
-        local kept = {}
-        for _, item in ipairs(data.plan) do
-            if item.status == M.PLAN_STATUS.RUNNING
-                and (tonumber(item.untilHours) or 0) <= now then
-                if item.kind == M.PLAN_KINDS.HIRE then
-                    data.staff[item.target] = 1
-                elseif item.kind == M.PLAN_KINDS.TRAIN then
-                    data.staff[item.target] = math.max(M.getStaffLevel(data, item.target),
-                        tonumber(item.level) or 0)
-                elseif item.kind == M.PLAN_KINDS.BUY then
-                    data.equipment[item.target] = true
-                end
-            else
-                kept[#kept + 1] = item
-            end
-        end
-        data.plan = kept
-        for _, item in ipairs(data.plan) do
-            if item.status == M.PLAN_STATUS.WAITING and canStartItem(data, item) then
-                startItem(item, now)
-            end
-        end
+        advancePlan(data, now)
     end)
     -- A new employee is paid from the next change of the month on, so the
     -- salary covers the staff of the month that ended.
@@ -1107,14 +1127,21 @@ ADS_Workshop.registerBadge("ownBays", {
 --
 -- The own workshop stands on the map as a farm placeable with the vanilla
 -- workshop (PlaceableWorkshop): its VehicleSellingPoint has a vehicle area
--- (sellTriggerNode) and ownWorkshop set. A vehicle whose body is in that
--- area of a workshop of its own farm stands in the own workshop. The check
+-- (sellTriggerNode) and an own type (vanilla or ADS override). A vehicle in that
+-- area of its farm's workshop (or a public map workshop) stands in the own
+-- workshop. Upgrades and staff still belong to the visiting farm. The check
 -- reads the vanilla trigger list and is cached per vehicle for a second.
 -- Parts and storage around the workshop are measured from the area: the
 -- trigger origin minus the radius of its shape.
 
 local SITE_CACHE_MS = 1000
 local siteCache = setmetatable({}, {__mode = "k"})
+
+--- Building reclassification invalidates locations immediately without
+--- making unrelated workshop state changes rescan the fleet.
+function M.invalidateSiteCache()
+    siteCache = setmetatable({}, {__mode = "k"})
+end
 
 local function getOwnSellingPoints(farmId)
     local points = {}
@@ -1123,29 +1150,14 @@ local function getOwnSellingPoints(farmId)
     for _, placeable in pairs(system ~= nil and system.placeables or {}) do
         local spec = placeable.spec_workshop
         local point = spec ~= nil and spec.sellingPoint or nil
-        if point ~= nil and point.ownWorkshop == true and point.sellTriggerNode ~= nil
+        if point ~= nil and point.sellTriggerNode ~= nil
+            and ADS_Workshop.getSiteType(placeable, point) == AdvancedDamageSystem.WORKSHOP.OWN
             and point.isEnabled ~= false
-            and placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() == farmId then
+            and ADS_Workshop.isSiteAccessibleToFarm(placeable, farmId) then
             points[#points + 1] = point
         end
     end
     return points
-end
-
-local function isVehicleInPoint(point, vehicle)
-    local mission = g_currentMission
-    local nodeToObject = mission ~= nil and mission.nodeToObject or {}
-    local root = vehicle.rootVehicle or vehicle
-    for shapeId in pairs(point.vehicleShapesInRange or {}) do
-        if entityExists == nil or entityExists(shapeId) then
-            local object = nodeToObject[shapeId]
-            if object ~= nil and (object == vehicle or object == root
-                or (object.rootVehicle ~= nil and object.rootVehicle == root)) then
-                return true
-            end
-        end
-    end
-    return false
 end
 
 --- Own workshops of a farm for the parts delivery: {placeable, point, name},
@@ -1158,9 +1170,10 @@ function M.getFarmWorkshops(farmId)
     for _, placeable in pairs(system ~= nil and system.placeables or {}) do
         local spec = placeable.spec_workshop
         local point = spec ~= nil and spec.sellingPoint or nil
-        if point ~= nil and point.ownWorkshop == true and point.sellTriggerNode ~= nil
-            and point.isEnabled ~= false and placeable.getOwnerFarmId ~= nil
-            and placeable:getOwnerFarmId() == farmId then
+        if point ~= nil and point.sellTriggerNode ~= nil
+            and ADS_Workshop.getSiteType(placeable, point) == AdvancedDamageSystem.WORKSHOP.OWN
+            and point.isEnabled ~= false
+            and ADS_Workshop.isSiteAccessibleToFarm(placeable, farmId) then
             local name = placeable.getName ~= nil and placeable:getName() or nil
             if type(name) ~= "string" or name == "" then
                 name = g_i18n:getText("ads_parts_delivery_workshop_default")
@@ -1190,7 +1203,7 @@ function M.getSite(vehicle)
     end
     local site = nil
     for _, point in ipairs(getOwnSellingPoints(vehicle:getOwnerFarmId())) do
-        if isVehicleInPoint(point, vehicle) then
+        if ADS_Workshop.isVehicleInSellingPoint(point, vehicle) then
             site = point
             break
         end

@@ -50,6 +50,9 @@ local SETTINGS_SCHEMA = {
     { "cloggingSpeed", "float", { "CONSUMABLES", "CLOGGING_SPEED" } },
     { "fieldInspectionDuration", "float", { "CONSUMABLES", "VISUAL_INSPECTION_DURATION" } },
     { "preShiftInspectionCache", "bool", { "CONSUMABLES", "PRESHIFT_INSPECTION_CACHE_ENABLED" } },
+    { "ownWorkshopSalary", "float", { "MAINTENANCE", "OWN_WORKSHOP", "SALARY_MULTIPLIER" } },
+    { "ownWorkshopEquipmentPrice", "float", { "MAINTENANCE", "OWN_WORKSHOP", "EQUIPMENT_PRICE_MULTIPLIER" } },
+    { "ownWorkshopUpgradeDuration", "float", { "MAINTENANCE", "OWN_WORKSHOP", "UPGRADE_TIME_MULTIPLIER" } },
     { "debugMode", "bool", { "DEBUG" } }
 }
 
@@ -107,7 +110,15 @@ function ADS_SettingsSyncEvent.applyConfigValues(values)
     end
 
     for _, definition in ipairs(SETTINGS_SCHEMA) do
-        setConfigValue(definition[3], values[definition[1]])
+        local value = values[definition[1]]
+        if definition[3][2] == "OWN_WORKSHOP" then
+            value = tonumber(value) or 1
+            if value ~= value then
+                value = 1
+            end
+            value = math.clamp(value, 0, 3)
+        end
+        setConfigValue(definition[3], value)
     end
     if ADS_Config.notifyConfigValuesChanged ~= nil then
         ADS_Config.notifyConfigValuesChanged()

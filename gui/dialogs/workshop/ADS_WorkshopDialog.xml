@@ -151,6 +151,10 @@
                 <Bitmap profile="adsWsTypeIcon" id="workshopTypeIcon"/>
                 <Text profile="adsWsTypeOverline" id="workshopTypeOverline" text="$l10n_ads_ws_workshop_type_overline"/>
                 <Text profile="adsWsTypeText" id="workshopTypeText" text="DEALER"/>
+                <Button profile="adsWsTypeEditButton" id="workshopTypeEditButton" onClick="onClickWorkshopType" toolTip="$l10n_ads_ws_type_dialog_title">
+                    <RoundCorner profile="adsWsTypeEditSurface" id="workshopTypeEditSurface"/>
+                    <Bitmap profile="adsWsTypeEditIcon" id="workshopTypeEditIcon"/>
+                </Button>
                 <GuiElement profile="adsWsTypeBadgeRow" id="workshopBadgeRow1" visible="false">
                     <Bitmap profile="adsWsTypeBadgeDot" id="workshopBadgeDot1"/>
                     <Text profile="adsWsTypeBadgeText" id="workshopBadgeText1"/>
@@ -944,8 +948,8 @@
         <!-- Standard black vanilla action bar. -->
         <BoxLayout profile="fs25_dialogButtonBox" id="actionButtonBox">
             <Button profile="buttonExtra1" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
-            <!-- Mobile workshop only (fieldService feature). -->
-            <Button profile="adsWsEvacuationButton" text="$l10n_ads_ws_evacuation" onClick="onClickEvacuation" id="evacuationButton" visible="false"/>
+            <!-- Player workshop only (selfService feature). -->
+            <Button profile="adsWsPreShiftInspectionButton" text="$l10n_ads_inspection_dialog_title" onClick="onClickPreShiftInspection" id="preShiftInspectionButton" visible="false"/>
             <Button profile="buttonActivate" text="LOG" onClick="onClickShowLog"/>
             <Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack" id="backButton"/>
         </BoxLayout>
@@ -954,7 +958,7 @@
     <GuiProfiles>
         <!-- The action bar button of the service interval with its own input
              action, so both keep their key glyph and styling. -->
-        <Profile name="adsWsEvacuationButton" extends="buttonExtra1"><inputAction value="MENU_EXTRA_2"/></Profile>
+        <Profile name="adsWsPreShiftInspectionButton" extends="buttonExtra1"><inputAction value="MENU_EXTRA_2"/></Profile>
         <Profile name="adsWsVehicleInfoContainer" extends="baseReference" with="anchorTopCenter"><position value="0px -8px"/><size value="1410px 230px"/></Profile>
         <Profile name="adsWsVehicleImageBg" extends="baseReference" with="anchorTopLeft"><position value="10px -13px"/><size value="330px 194px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsWsVehicleImage" extends="baseReference" with="anchorTopLeft"><position value="77px 8px"/><size value="196px 196px"/><imageSliceId value="noSlice"/></Profile>
@@ -985,8 +989,11 @@
              time box: a type glyph next to the label and the type word. -->
         <Profile name="adsWsTypeBox" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 0px"/><size value="200px 64px"/><color value="0.001 0.001 0.001 0.97"/><cornerSize value="0.5"/></Profile>
         <Profile name="adsWsTypeIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 19px"/><size value="26px 26px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainHighlight"/></Profile>
-        <Profile name="adsWsTypeOverline" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 35px"/><size value="142px 10px"/><textSize value="8px"/><textBold value="true"/><textUpperCase value="true"/><textLayoutMode value="resize"/><textColor value="0.557 0.553 0.533 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWsTypeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 19px"/><size value="142px 16px"/><textSize value="14px"/><textBold value="true"/><textLayoutMode value="resize"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsTypeOverline" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 35px"/><size value="106px 10px"/><textSize value="8px"/><textBold value="true"/><textUpperCase value="true"/><textLayoutMode value="resize"/><textColor value="0.557 0.553 0.533 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsTypeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 19px"/><size value="106px 16px"/><textSize value="14px"/><textBold value="true"/><textLayoutMode value="resize"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsTypeEditButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="162px 18px"/><size value="28px 28px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsTypeEditSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="24px 24px"/><color value="0 0 0 0"/><colorFocused value="0.6 0.6 0.58 0.14"/><colorHighlighted value="0.6 0.6 0.58 0.14"/><colorSelected value="0.6 0.6 0.58 0.20"/><colorDisabled value="0 0 0 0"/><cornerSize value="0.24"/></Profile>
+        <Profile name="adsWsTypeEditIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="6px 6px"/><size value="16px 16px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.6 0.6 0.58 1"/><imageFocusedColor value="$preset_fs25_colorMainHighlight"/><imageHighlightedColor value="$preset_fs25_colorMainHighlight"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/><imageDisabledColor value="0.25 0.25 0.24 0.55"/></Profile>
         <Profile name="adsWsTypeBadgeRow" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 12px"/><size value="176px 18px"/></Profile>
         <Profile name="adsWsTypeBadgeDot" extends="ads_divider"><position value="2px 6px"/><size value="6px 6px"/><imageColor value="0.7 0.7 0.68 1"/></Profile>
         <Profile name="adsWsTypeBadgeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 0px"/><size value="162px 18px"/><textSize value="11px"/><textLayoutMode value="resize"/><textColor value="0.85 0.85 0.82 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>

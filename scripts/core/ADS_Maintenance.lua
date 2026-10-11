@@ -8,6 +8,8 @@
 -- the client history only after every record has been read.
 -- Physical component replacements read condition from the reserved box at
 -- completion; workshop-supplied parts generate their condition normally.
+-- History timestamps include completed legacy inspections without measured data.
+-- Finish forecasts use the clock sampled with the remaining service time.
 
 ADS_Maintenance = ADS_Maintenance or {}
 
@@ -955,6 +957,7 @@ function M.initializeState(vehicle)
     spec.nextWorkOrderId = 1
     spec.workOrder = nil
     spec.lastInspectionSnapshot = nil
+    spec.maintenanceClockHours = nil
     M.resetServiceState(vehicle)
 end
 
@@ -1607,6 +1610,7 @@ function M.readStream(vehicle, streamId)
     readServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "context")
     readProgress(vehicle, streamId)
     readWorkOrder(vehicle, streamId)
+    vehicle.spec_AdvancedDamageSystem.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
 end
 
 function M.writeLogStream(vehicle, streamId)
@@ -2288,7 +2292,7 @@ function M.applyAdditionalWork(vehicle, targetId)
         end
     end
     if #removalIds > 0 then
-        vehicle:removeBreakdown(table.unpack(removalIds))
+        vehicle:removeBreakdown(unpack(removalIds))
     end
 
     if definition.stateId ~= nil
@@ -3136,6 +3140,12 @@ function M.getServiceFinishTime(vehicle, serviceType, optionOne, optionTwo, opti
     local spec = vehicle.spec_AdvancedDamageSystem
     serviceType = serviceType or spec.currentState
 
+    if spec.currentState ~= AdvancedDamageSystem.STATUS.READY
+        and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN then
+        return M.getWorkOrderFinishTime(vehicle, spec.maintenanceTimer,
+            spec.workshopType, spec.workOrder)
+    end
+
     local savedOptionOne, savedOptionTwo, savedOptionThree = vehicle:getLastServiceOptions()
     optionOne = optionOne or savedOptionOne
     optionTwo = optionTwo or savedOptionTwo
@@ -3174,12 +3184,24 @@ end
 --- hold; a new order counts extraDelayHours (its start delay, see
 --- calculateOrderTotals) before the work.
 function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType, workOrder, extraDelayHours)
-    if type(workOrder) == "table"
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local isRunningOrder = type(workOrder) == "table"
         and workOrder.status == M.WORK_ORDER_STATUS.RUNNING
-        and ADS_Workshop.getAbsoluteHours ~= nil then
+    local isLegacyService = workOrder == nil and spec ~= nil and spec.workOrder == nil
+        and spec.currentState ~= AdvancedDamageSystem.STATUS.READY
+        and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN
+        and workshopType == spec.workshopType and workDurationMs == spec.maintenanceTimer
+    if (isRunningOrder or isLegacyService) and ADS_Workshop.getAbsoluteHours ~= nil then
         local currentHours = ADS_Workshop.getAbsoluteHours()
         local startHours = currentHours
-        if workOrder.hold ~= nil and workOrder.hold.untilHours ~= nil then
+        if spec ~= nil and (workOrder == spec.workOrder or spec.workOrder == nil)
+            and workshopType == spec.workshopType and workDurationMs == spec.maintenanceTimer then
+            -- The clock advances between simulation ticks (and client packets).
+            -- Pair remaining work with its sampled clock to keep the ETA stable.
+            spec.maintenanceClockHours = spec.maintenanceClockHours or currentHours
+            startHours = spec.maintenanceClockHours
+        end
+        if workOrder ~= nil and workOrder.hold ~= nil and workOrder.hold.untilHours ~= nil then
             startHours = math.max(startHours, tonumber(workOrder.hold.untilHours) or startHours)
         end
         local remaining = math.max(tonumber(workDurationMs) or 0, 0) / 3600000
@@ -5639,6 +5661,9 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false, "serverOnly"
     end
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     local spec = vehicle.spec_AdvancedDamageSystem
     local workOrder = spec.workOrder
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT then
@@ -5783,6 +5808,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     setRunningWorkOrderState(vehicle)
     addOrderChargeLogEntry(vehicle, workOrder)
     spec.maintenanceTimer = workOrder.totalDuration
+    spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
     spec.pendingProgressStepIndex = 0
     spec.pendingProgressTotalTime = workOrder.totalDuration
     spec.pendingProgressElapsedTime = 0
@@ -5942,6 +5968,7 @@ function M.processWorkOrder(vehicle, dt, options)
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING then
         return false
     end
+    spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
     local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
     if ADS_PlayerWorkshop ~= nil then
         ADS_PlayerWorkshop.updateServerSession(ctx, vehicle)
@@ -6155,6 +6182,9 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
         return
     end
 
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     if vehicle.spec_enterable ~= nil
         and vehicle.spec_enterable.setIsTabbable ~= nil
         and config.PARK_VEHICLE then
@@ -6222,6 +6252,7 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
     if totalTimeMs > 0 then
         local adjustedTotalTimeMs = totalTimeMs / spec.maintainability
         spec.maintenanceTimer = adjustedTotalTimeMs
+        spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
         spec.pendingProgressTotalTime = adjustedTotalTimeMs
         spec.pendingProgressElapsedTime = 0
         spec.pendingProgressStepIndex = 0
@@ -6255,6 +6286,7 @@ function M.processService(vehicle, dt, options)
     local states = AdvancedDamageSystem.STATUS
     local vehicleState = vehicle:getCurrentStatus()
     local config = ADS_Config.MAINTENANCE
+    spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
 
     if vehicleState == states.READY
         or (not (type(options) == "table" and options.ignoreSchedule == true)
@@ -6850,6 +6882,14 @@ function M.getLastInspectedService(vehicle)
         freshness.stale == true
 end
 
+local function isInspectionHistoryEntry(entry)
+    -- A completed legacy inspection still has a valid date and hour counter,
+    -- even when its measurements cannot be used as a confirmed report.
+    return entry ~= nil and entry.type == AdvancedDamageSystem.STATUS.INSPECTION
+        and entry.isCompleted ~= false and entry.isManualService ~= true
+        and (ADS_Utils.normalizeBoolValue(entry.isVisible, true) or isBaselineLogEntry(entry))
+end
+
 function M.getLastInspectionDate(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
@@ -6858,12 +6898,7 @@ function M.getLastInspectionDate(vehicle)
     local maintenanceLog = spec.maintenanceLog
     for i = #maintenanceLog, 1, -1 do
         local entry = maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.INSPECTION
-            and entry.isCompleted ~= false
-            and isConfirmedLogEntry(entry)
-            and ((entry.inspectionSnapshot ~= nil
-                    and entry.inspectionSnapshot ~= "")
-                or isBaselineLogEntry(entry)) then
+        if isInspectionHistoryEntry(entry) then
             return entry.date
         end
     end
@@ -6891,12 +6926,7 @@ function M.getLastInspectionOperatingHours(vehicle)
     local maintenanceLog = spec.maintenanceLog
     for i = #maintenanceLog, 1, -1 do
         local entry = maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.INSPECTION
-            and entry.isCompleted ~= false
-            and isConfirmedLogEntry(entry)
-            and ((entry.inspectionSnapshot ~= nil
-                    and entry.inspectionSnapshot ~= "")
-                or isBaselineLogEntry(entry)) then
+        if isInspectionHistoryEntry(entry) then
             return entry.conditionData ~= nil
                 and (tonumber(entry.conditionData.operatingHours) or 0) or 0
         end

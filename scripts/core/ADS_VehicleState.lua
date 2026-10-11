@@ -13,12 +13,67 @@
 -- Work-equipment payload mass is derived live from boom attachments and held
 -- objects/wood, excluding hitch branches. Contact targets follow the same chain;
 -- both are derived data with no saved or networked fields.
+-- Main-simulation inactivity is decided here from live signals and those caches;
+-- the specialization saves its mode; timing stays transient and independent of snapshots.
+-- Selecting a parked vehicle with Tab does not interrupt its idle period.
+-- Its speed deadzone absorbs resting-physics spikes during enter/leave.
 -- Belt motion is sampled in the 200 ms group from native wheel speed; reference
 -- nodes cover crawlers without wheel data. These activity caches are transient.
+-- Cached belt speed separates fine wear motion from the main wake-up deadzone.
 ADS_VehicleState = ADS_VehicleState or {}
 
 local M = ADS_VehicleState
 local ptoEngagementHookInstalled = false
+
+-- ==========================================================
+--                    SIMULATION ACTIVITY
+-- ==========================================================
+
+-- Use live engine/input state for wake-up; the expensive implement/motion
+-- caches keep their independent snapshot timers. Unknown vehicles stay fast.
+-- Occupancy alone is not work: start input, native engine state, motion and
+-- working systems still wake the simulation while the player sits in the cab.
+function M.getIsSimulationInactive(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or vehicle.getMotorState == nil or MotorState == nil
+        or MotorState.OFF == nil or vehicle.getLastSpeed == nil then
+        return false
+    end
+    local root = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle.rootVehicle or vehicle
+    if root == nil then return false end
+    local speedLimit = math.max(tonumber(ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD) or 0.5, 0)
+    for _, object in ipairs(root == vehicle and {vehicle} or {vehicle, root}) do
+        if object.getMotorState == nil then return false end
+        if object:getMotorState() ~= MotorState.OFF then return false end
+        if object.getLastSpeed == nil then return false end
+        local speed = tonumber(object:getLastSpeed())
+        if speed == nil or speed ~= speed then return false end
+        if math.abs(speed) > speedLimit then return false end
+        if object.getIsMotorStarted ~= nil and object:getIsMotorStarted() then return false end
+        if object.getIsAIActive ~= nil and object:getIsAIActive() then return false end
+        if object.getIsOperating ~= nil and object:getIsOperating() then return false end
+        if object.getIsTurnedOn ~= nil and object:getIsTurnedOn() then return false end
+        if object.getLightsTypesMask ~= nil and (tonumber(object:getLightsTypesMask()) or 0) ~= 0 then
+            return false
+        end
+    end
+    local runtime = spec.factorRuntime
+    if spec.startButtonDown then return false end
+    if spec.startButtonHeld then return false end
+    if spec.isCranking then return false end
+    -- Wear detects fine belt motion; wake-up uses the same physics deadzone
+    -- as chassis speed. Missing speed data remains conservatively active.
+    if spec.isCrawlerMoving and (spec.crawlerMotionSpeed == nil or spec.crawlerMotionSpeed * 3.6 > speedLimit) then
+        return false
+    end
+    if spec.isPtoActive then return false end
+    if spec.isImplementOperating then return false end
+    if spec.externalPowerConnection ~= nil then return false end
+    if vehicle.isUnderService ~= nil and vehicle:isUnderService() then return false end
+    if runtime ~= nil and next(runtime.pendingEvents or {}) ~= nil then return false end
+    if runtime ~= nil and next(runtime.pendingEventImpacts or {}) ~= nil then return false end
+    return true
+end
 
 -- ==========================================================
 --                          HELPERS
@@ -143,6 +198,9 @@ function M.setIsTurnedOn(self, superFunc, isTurnedOn, noEventSend)
     local root = self.getRootVehicle ~= nil and self:getRootVehicle() or self.rootVehicle or self
     local spec = root ~= nil and root.spec_AdvancedDamageSystem or nil
     local runtime = spec ~= nil and spec.factorRuntime or nil
+    if isTurnedOn == true and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(root)
+    end
     if isTurnedOn ~= true or self.spec_turnOnVehicle == nil
         or self.spec_turnOnVehicle.isTurnedOn == true or root == nil or root.isServer ~= true
         or runtime == nil or runtime.ptoEngagementTrackingReady ~= true
@@ -318,6 +376,7 @@ function M.initializeState(vehicle)
     spec.isCranking = false
     spec.wheelSlipIntensity = 0
     spec.isCrawlerMoving = false
+    spec.crawlerMotionSpeed = 0
     spec.crawlerMotionPositions = {}
     spec.avgTireGroundFrictionCoeff = 0
 
@@ -357,6 +416,7 @@ function M.finalizeLoadedState(vehicle)
 
     spec.hydraulicsMoveAlphaCache = {}
     spec.isCrawlerMoving = false
+    spec.crawlerMotionSpeed = 0
     spec.crawlerMotionPositions = {}
     local currentOperatingTime = getSyncOperatingTime(vehicle)
     if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
@@ -1916,6 +1976,7 @@ end
 local function updateCrawlerMotion(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.isCrawlerMoving = false
+    spec.crawlerMotionSpeed = 0
     local crawlers = vehicle.spec_crawlers ~= nil and vehicle.spec_crawlers.crawlers or nil
     if type(crawlers) ~= "table" or next(crawlers) == nil then
         spec.crawlerMotionPositions = {}
@@ -1934,7 +1995,9 @@ local function updateCrawlerMotion(vehicle)
                 and tonumber(physics.netInfo.xDriveSpeed) or nil
             if speed ~= nil then
                 hasWheelSpeed = true
-                if math.abs(speed) * (tonumber(physics.radius) or 0) > speedLimit then
+                local beltSpeed = math.abs(speed) * (tonumber(physics.radius) or 0)
+                spec.crawlerMotionSpeed = math.max(spec.crawlerMotionSpeed, beltSpeed)
+                if beltSpeed > speedLimit then
                     spec.isCrawlerMoving = true
                 end
             end
@@ -1950,7 +2013,9 @@ local function updateCrawlerMotion(vehicle)
             if previous ~= nil and now > previous[4] then
                 local dx, dy, dz = worldDirectionToLocal(node,
                     x - previous[1], y - previous[2], z - previous[3])
-                if math.abs(dz) * 1000 / (now - previous[4]) > speedLimit then
+                local beltSpeed = math.abs(dz) * 1000 / (now - previous[4])
+                spec.crawlerMotionSpeed = math.max(spec.crawlerMotionSpeed, beltSpeed)
+                if beltSpeed > speedLimit then
                     spec.isCrawlerMoving = true
                 end
             end

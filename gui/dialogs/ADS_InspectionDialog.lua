@@ -1066,6 +1066,16 @@ function ADS_InspectionDialog:onClickMobileWorkshop()
     ADS_WorkshopDialog.show(vehicle, AdvancedDamageSystem.WORKSHOP.MOBILE_CALL_OUT)
 end
 
+function ADS_InspectionDialog:onClickSelfRepair()
+    local vehicle = self.vehicle
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return
+    end
+
+    self:close()
+    ADS_WorkshopDialog.show(vehicle, AdvancedDamageSystem.WORKSHOP.PLAYER)
+end
+
 function ADS_InspectionDialog:onClickDrain(button)
     local consumableKey = button ~= nil and button.adsConsumableKey or nil
     if self.vehicle == nil or consumableKey == nil or ADS_DrainFluidDialog == nil then

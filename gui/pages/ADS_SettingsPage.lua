@@ -211,6 +211,9 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_maintenancePrice"},
     {"ads_maintenanceDuration"},
     {"ads_selfRepairDuration"},
+    {"ads_ownWorkshopSalary"},
+    {"ads_ownWorkshopEquipmentPrice"},
+    {"ads_ownWorkshopUpgradeDuration"},
     {"ads_dealerWorkshopAvailable"},
     {"ads_thermalSensitivity"},
     {"ads_cloggingSpeed"},
@@ -559,6 +562,27 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_maintenanceDuration_tooltip")
     )
 
+    page.ads_ownWorkshopSalary = M:addMultiTextOption(
+        page, "onOwnWorkshopSalaryChanged",
+        M.steps.ownWorkshopSalary.texts,
+        g_i18n:getText("ads_ownWorkshopSalary_label"),
+        g_i18n:getText("ads_ownWorkshopSalary_tooltip")
+    )
+
+    page.ads_ownWorkshopEquipmentPrice = M:addMultiTextOption(
+        page, "onOwnWorkshopEquipmentPriceChanged",
+        M.steps.ownWorkshopEquipmentPrice.texts,
+        g_i18n:getText("ads_ownWorkshopEquipmentPrice_label"),
+        g_i18n:getText("ads_ownWorkshopEquipmentPrice_tooltip")
+    )
+
+    page.ads_ownWorkshopUpgradeDuration = M:addMultiTextOption(
+        page, "onOwnWorkshopUpgradeDurationChanged",
+        M.steps.ownWorkshopUpgradeDuration.texts,
+        g_i18n:getText("ads_ownWorkshopUpgradeDuration_label"),
+        g_i18n:getText("ads_ownWorkshopUpgradeDuration_tooltip")
+    )
+
     page.ads_selfRepairDuration = M:addMultiTextOption(
         page,
         "onSelfRepairDurationChanged",
@@ -874,6 +898,9 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_vehicleLifespan, steps.vehicleLifespan.values, pending.vehicleLifespan)
     setIndex(currentPage.ads_maintenancePrice, steps.maintPrice.values, pending.globalPriceMultiplier * 100)
     setIndex(currentPage.ads_maintenanceDuration, steps.maintDuration.values, pending.globalTimeMultiplier * 100)
+    setIndex(currentPage.ads_ownWorkshopSalary, steps.ownWorkshopSalary.values, pending.ownWorkshopSalary * 100)
+    setIndex(currentPage.ads_ownWorkshopEquipmentPrice, steps.ownWorkshopEquipmentPrice.values, pending.ownWorkshopEquipmentPrice * 100)
+    setIndex(currentPage.ads_ownWorkshopUpgradeDuration, steps.ownWorkshopUpgradeDuration.values, pending.ownWorkshopUpgradeDuration * 100)
     setIndex(currentPage.ads_selfRepairDuration, steps.selfRepairDuration.values, pending.selfRepairSecondsPerNormHour)
     setIndex(currentPage.ads_thermalSensitivity, steps.thermalSensitivity.values, pending.engineMaxHeat)
     setIndex(currentPage.ads_temperatureChangeSpeed, steps.temperatureChangeSpeed.values, pending.temperatureChangeSpeed)
@@ -1037,6 +1064,18 @@ end
 
 function M:onParkVehicleChanged(state)
     setPendingValue("parkVehicle", (state == BinaryOptionElement.STATE_RIGHT))
+end
+
+function M:onOwnWorkshopSalaryChanged(state)
+    setPendingValue("ownWorkshopSalary", M.steps.ownWorkshopSalary.values[state] / 100)
+end
+
+function M:onOwnWorkshopEquipmentPriceChanged(state)
+    setPendingValue("ownWorkshopEquipmentPrice", M.steps.ownWorkshopEquipmentPrice.values[state] / 100)
+end
+
+function M:onOwnWorkshopUpgradeDurationChanged(state)
+    setPendingValue("ownWorkshopUpgradeDuration", M.steps.ownWorkshopUpgradeDuration.values[state] / 100)
 end
 
 function M:onMaintenancePriceChanged(state)
@@ -1474,6 +1513,18 @@ function M:generateAllSteps()
         end
         self.steps.idleCurrent = data
     end
+
+    self.steps.ownWorkshopSalary = createSteps(0, 31, 10, function(v)
+        return v == 0 and g_i18n:getText("ads_ownWorkshopSalary_zero") or string.format("%.0f%%", v)
+    end)
+
+    self.steps.ownWorkshopEquipmentPrice = createSteps(0, 31, 10, function(v)
+        return v == 0 and g_i18n:getText("ads_ownWorkshopEquipmentPrice_zero") or string.format("%.0f%%", v)
+    end)
+
+    self.steps.ownWorkshopUpgradeDuration = createSteps(0, 31, 10, function(v)
+        return v == 0 and g_i18n:getText("ads_ownWorkshopUpgradeDuration_zero") or string.format("%.0f%%", v)
+    end)
 
     self.steps.maintPrice = createSteps(10, 30, 10, function(v)
         return string.format("%.0f%%", v)

@@ -736,6 +736,9 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
         return false, "unchanged"
     end
 
+    AdvancedDamageSystem.flushInactiveSimulation(self)
+    spec.adsUpdateSchedule = nil
+    spec.adsUpdateInactiveOnLoad = false
     spec.isExcludedByPlayer = requestedValue
     AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
 
@@ -785,6 +788,7 @@ function AdvancedDamageSystem.initSpecialization()
     local baseKey = "vehicles.vehicle(?).AdvancedDamageSystem"
     schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByPlayer", "Player-controlled ADS exclusion flag")
     schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByUser", "Legacy player-controlled ADS exclusion flag")
+    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isSimulationInactive", "Inactive ADS main simulation mode", false)
     ADS_UsedVehicles.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Factors.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Components.registerSavegameSchema(schemaSavegame, baseKey)
@@ -957,8 +961,15 @@ end
 function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
     log_dbg("saveToXMLFile called for vehicle:", self:getFullName(), "with key:", key)
     local spec = self.spec_AdvancedDamageSystem
+    -- Settle pending passive simulation without changing its scheduling mode.
+    AdvancedDamageSystem.flushInactiveSimulation(self, true)
     if spec ~= nil and (not AdvancedDamageSystem.getIsVehicleExcludedByDefault(self) or spec.UEYItem == true) then
         xmlFile:setValue(key .. "#isExcludedByPlayer", spec.isExcludedByPlayer == true)
+        local schedule = spec.adsUpdateSchedule
+        local inactiveMode = schedule ~= nil and schedule.slow == true
+            or (schedule == nil and spec.adsUpdateInactiveOnLoad == true)
+        xmlFile:setValue(key .. "#isSimulationInactive", self.isServer == true and not self:getIsADSExcluded()
+            and inactiveMode and ADS_VehicleState.getIsSimulationInactive(self) == true)
         ADS_UsedVehicles.saveState(self, xmlFile, key)
         xmlFile:setValue(
             key .. "#acceleratorPedalLimit",
@@ -1017,6 +1028,8 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.wheelSlipTutorialTimer = 0
     spec.luggingTutorialTimer = 0
 
+    spec.adsUpdateSchedule = nil
+    spec.adsUpdateInactiveOnLoad = false
     spec.onUpdateTimer = ADS_Config.SPECIALIZATION.UPDATE_DELAY
     spec.metaUpdateTimer = math.random() * ADS_Config.MAIN.META_UPDATE_DELAY
     ADS_Maintenance.initializeState(self)
@@ -1056,6 +1069,10 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         local key = savegame.key .. ".AdvancedDamageSystem"
 
         log_dbg("Attempting to load from key:", key)
+        -- Only the server resumes scheduling. The boolean is savegame state;
+        -- timestamps and the distribution phase are recreated at the first visit.
+        spec.adsUpdateInactiveOnLoad = self.isServer == true
+            and ADS_Utils.normalizeBoolValue(savegame.xmlFile:getValue(key .. "#isSimulationInactive", false), false)
 
         ADS_Factors.loadState(self, savegame.xmlFile, key)
         ADS_Components.loadState(self, savegame.xmlFile, key)
@@ -1555,26 +1572,177 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     ADS_VehiclePerformance.updateActiveFunctions(self, updateDt)
 end
 
+-- ==========================================================
+--                   MAIN SIMULATION SCHEDULE
+-- ==========================================================
+
+local function getSimulationTime()
+    return (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
+end
+
+local function getInactiveUpdateDelay()
+    local config = ADS_Config.MAIN
+    return math.max(tonumber(config.INACTIVE_UPDATE_DELAY) or 2000, config.UPDATE_DELAY)
+end
+
+local function getSimulationErrorTrace(message)
+    if debug ~= nil and type(debug.traceback) == "function" then
+        return debug.traceback(tostring(message), 2)
+    end
+    return tostring(message)
+end
+
+local function runScheduledSimulation(vehicle, schedule, elapsed, inactive)
+    if elapsed <= 0 then return end
+    schedule.updating = true
+    local options = inactive and {inactive = true, isUnderRoof = schedule.isUnderRoof, weather = schedule.weather} or nil
+    local ok, message = xpcall(function()
+        vehicle:adsUpdate(elapsed, options)
+    end, getSimulationErrorTrace)
+    schedule.updating = false
+    if not ok then error(message, 0) end
+end
+
+-- Called before a state-changing action. Settle the old parked interval before
+-- starter demand, lights, a repair or an external source can affect its rates.
+function AdvancedDamageSystem.flushInactiveSimulation(vehicle, keepSlow)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local schedule = spec ~= nil and spec.adsUpdateSchedule or nil
+    if vehicle == nil or not vehicle.isServer or schedule == nil or not schedule.slow
+        or schedule.updating or vehicle:getIsADSExcluded() then return end
+    local now = getSimulationTime()
+    runScheduledSimulation(vehicle, schedule, math.max(now - schedule.lastUpdateTime, 0), true)
+    schedule.lastUpdateTime, schedule.lastSampleTime = now, now
+    if not keepSlow then schedule.inactiveSince, schedule.slow = nil, false end
+end
+
+function AdvancedDamageSystem.updateScheduledSimulation(vehicle, initialDt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local now = getSimulationTime()
+    local inactive = ADS_VehicleState.getIsSimulationInactive(vehicle)
+    local schedule = spec.adsUpdateSchedule
+    if schedule == nil or now < schedule.lastSampleTime then
+        local slowDelay = getInactiveUpdateDelay()
+        local resumeInactive = schedule == nil and spec.adsUpdateInactiveOnLoad == true
+            and inactive and slowDelay > ADS_Config.MAIN.UPDATE_DELAY
+        local idleAge = resumeInactive and math.max(tonumber(ADS_Config.MAIN.INACTIVE_AFTER) or 30000, 0) or 0
+        schedule = {lastUpdateTime = now, lastSampleTime = now, slow = resumeInactive,
+            inactiveSince = inactive and now - idleAge or nil, isUnderRoof = spec.isUnderRoof == true,
+            slowDelay = slowDelay, nextInactiveTime = resumeInactive and now + math.random() * slowDelay or nil,
+            weather = ADS_Main ~= nil and ADS_Main.currentWeather or nil}
+        spec.adsUpdateSchedule = schedule
+        spec.adsUpdateInactiveOnLoad = false
+        runScheduledSimulation(vehicle, schedule, initialDt, resumeInactive)
+        return
+    end
+    if schedule.updating or now == schedule.lastSampleTime then return end
+
+    if not inactive then
+        if schedule.slow then
+            -- A change without a pre-action hook is only known at this sample.
+            -- Previously sampled time stays passive; only this final sampling
+            -- interval may count as active, as in the original main cycle.
+            runScheduledSimulation(vehicle, schedule, schedule.lastSampleTime - schedule.lastUpdateTime, true)
+            schedule.lastUpdateTime = schedule.lastSampleTime
+        end
+        schedule.inactiveSince, schedule.slow = nil, false
+        runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, false)
+        schedule.lastUpdateTime = now
+    else
+        schedule.inactiveSince = schedule.inactiveSince or now
+        local weather = ADS_Main ~= nil and ADS_Main.currentWeather or nil
+        if schedule.slow and (schedule.isUnderRoof ~= (spec.isUnderRoof == true) or schedule.weather ~= weather) then
+            -- A roof/weather change splits old passive rates at the previous
+            -- sample, just like an unhooked wake-up splits passive/active time.
+            runScheduledSimulation(vehicle, schedule, schedule.lastSampleTime - schedule.lastUpdateTime, true)
+            schedule.lastUpdateTime = schedule.lastSampleTime
+        end
+        schedule.isUnderRoof, schedule.weather = spec.isUnderRoof == true, weather
+        local config = ADS_Config.MAIN
+        local slowDelay = getInactiveUpdateDelay()
+        local canSlow = slowDelay > config.UPDATE_DELAY
+            and now - schedule.inactiveSince >= math.max(tonumber(config.INACTIVE_AFTER) or 30000, 0)
+        if not schedule.slow or not canSlow then
+            runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, schedule.slow)
+            schedule.lastUpdateTime = now
+            if canSlow and not schedule.slow then
+                -- Keep parked vehicles spread over the entire slow interval,
+                -- rather than grouping the fleet into its former 250 ms phase.
+                schedule.nextInactiveTime = now + math.random() * slowDelay
+            end
+            schedule.slow = canSlow
+            schedule.slowDelay = slowDelay
+        else
+            if schedule.slowDelay ~= slowDelay then
+                schedule.nextInactiveTime = schedule.lastUpdateTime + slowDelay
+                schedule.slowDelay = slowDelay
+            end
+            if now >= schedule.nextInactiveTime then
+                runScheduledSimulation(vehicle, schedule, now - schedule.lastUpdateTime, true)
+                schedule.lastUpdateTime = now
+                schedule.nextInactiveTime = now + slowDelay - (now - schedule.nextInactiveTime) % slowDelay
+            end
+        end
+        schedule.isUnderRoof = spec.isUnderRoof == true
+    end
+    schedule.lastSampleTime = now
+end
+
+-- Only the inactive mode is saved. Timing and phase are transient server state;
+-- remote clients never infer an authoritative mode or receive scheduling fields.
+function AdvancedDamageSystem.getSimulationUpdateMode(vehicle)
+    local config = ADS_Config.MAIN
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or vehicle:getIsADSExcluded() then return "excluded", 0, 0 end
+    if not vehicle.isServer then return "server", 0, 0 end
+    local schedule = spec.adsUpdateSchedule
+    if schedule == nil then
+        if spec.adsUpdateInactiveOnLoad == true and ADS_VehicleState.getIsSimulationInactive(vehicle)
+            and getInactiveUpdateDelay() > config.UPDATE_DELAY then
+            return "inactive", getInactiveUpdateDelay(), 0
+        end
+        return "unregistered", 0, 0
+    end
+    if getInactiveUpdateDelay() <= config.UPDATE_DELAY then
+        return "active", config.UPDATE_DELAY, 0
+    end
+    if schedule.slow then
+        return "inactive", getInactiveUpdateDelay(), 0
+    end
+    if schedule.inactiveSince ~= nil then
+        return "waiting", config.UPDATE_DELAY,
+            math.max((config.INACTIVE_AFTER or 30000) - (getSimulationTime() - schedule.inactiveSince), 0)
+    end
+    return "active", config.UPDATE_DELAY, 0
+end
+
 function AdvancedDamageSystem:adsUpdate(dt, options)
     local spec = self.spec_AdvancedDamageSystem
     if self:getIsADSExcluded() then
         return
     end
 
-    ADS_VehicleState.updateOperatingTime(self, dt)
+    local inactive = options ~= nil and options.inactive == true
+    if not inactive then ADS_VehicleState.updateOperatingTime(self, dt) end
 
-    self:updateThermalSystems(dt)
-    self:updateBatterySystems(dt)
+    self:updateThermalSystems(dt, inactive)
+    self:updateBatterySystems(dt, inactive)
 
-    if self:isUnderService() then
-        self:processService(dt, options)
-    else
-        self:updateConsumableSystems(dt)
+    if inactive then
+        -- Open grease points still dry out or lose grease in wet weather.
+        self:updateLubricationPoints(dt, options)
         self:updateBreakdownSystems(dt)
+    else
+        if self:isUnderService() then
+            self:processService(dt, options)
+        else
+            self:updateConsumableSystems(dt)
+            self:updateBreakdownSystems(dt)
+        end
     end
 
-    self:updateFactors(dt)
-    self:updateComponents(dt)
+    self:updateFactors(dt, inactive)
+    self:updateComponents(dt, options)
 
     if self.isServer then
         -- Establish new or migrated coverage baselines before immediate exposure.
@@ -1583,7 +1751,7 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
             or (type(warranty.factory) == "table" and warranty.factory.maintenanceBadMs == nil) then
             ADS_Warranty.refresh(self)
         end
-        local exposure = ADS_Consumables.updateMaintenanceCondition(self, dt)
+        local exposure = not inactive and ADS_Consumables.updateMaintenanceCondition(self, dt) or {}
         ADS_Leasing.recordMaintenanceExposure(self, exposure)
         ADS_Warranty.refresh(self)
         ADS_VehicleState.markDirty(self)

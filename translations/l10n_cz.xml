@@ -1511,6 +1511,26 @@
         <text name="ads_own_action_fire" text="Dismiss"/>
         <text name="ads_own_action_sell" text="Sell"/>
         <text name="ads_own_short_seconds" text="%d s"/>
+        <text name="ads_ws_type_dialog_title" text="Typ dílny"/>
+        <text name="ads_ws_type_dialog_set" text="NASTAVIT TYP DÍLNY"/>
+        <text name="ads_ws_error_workshopTypeChanged" text="Typ dílny se změnil. Zkontroluj zakázku a zkus to znovu."/>
+        <text name="ads_ws_error_workshopSiteBusy" text="Typ dílny lze změnit po dokončení všech zakázek v ní."/>
+        <text name="ads_debug_update_active" text="ADS: active"/>
+        <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
+        <text name="ads_debug_update_inactive" text="ADS: inactive"/>
+        <text name="ads_debug_update_excluded" text="ADS: excluded"/>
+        <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
+        <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
+        <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopSalary_label" text="Vlastní dílna: mzdy a školení"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Měsíční mzdy a náklady na školení zaokrouhlené na desítky. 100% jsou běžné částky."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Bez mzdy a poplatků za školení"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Vlastní dílna: cena vybavení"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Ceny vybavení zaokrouhlené na stovky. 100% je běžná cena."/>
+        <text name="ads_ownWorkshopEquipmentPrice_zero" text="Zdarma"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Vlastní dílna: doba vylepšení"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Doba náboru, instalace a školení. 100% je běžná doba; 300% trvá třikrát déle. Platí pro nové kroky."/>
+        <text name="ads_ownWorkshopUpgradeDuration_zero" text="Okamžitě"/>
     </texts>
 </l10n>
 

@@ -4,6 +4,8 @@
 -- its resource loss and stress are separate from hourly wear factors.
 -- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
 -- work window as loaderLubrication; no new equipment-load factor is added.
+-- Parked frames have no active factors and leave newly queued events untouched.
+-- Overload and cranking durations recover with the full passive time step.
 ADS_Factors = ADS_Factors or {}
 
 local M = ADS_Factors
@@ -1452,13 +1454,27 @@ end
 --                           UPDATE
 -- ==========================================================
 
-function M.update(vehicle, dt)
+function M.update(vehicle, dt, inactive)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer or vehicle:getIsADSExcluded() then
         return spec ~= nil and spec.factorFrame or nil
     end
 
     local runtime = ensureRuntimeState(spec)
+    if inactive then
+        -- A late wake-up must not apply its current load to past parked time,
+        -- or consume events that have just been queued by the activating action.
+        -- Existing overload/start durations still recover while the machine rests.
+        local context = {dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
+            isMotorStarted = false, isImplementOperating = false, isCranking = false, isElectric = false}
+        updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
+        updateHydraulicMotionLoadRuntime(runtime, context, ADS_Config.FACTORS.HYDRAULIC_MOTION_LOAD)
+        updateCrankingRuntime(runtime, context, ADS_Config.FACTORS.CRANKING)
+        spec.factorFrame = {version = M.FRAME_VERSION,
+            generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
+            dt = sanitizeNumber(dt, 0, 0), values = createEmptyValues(), diagnostics = {}, events = {}, eventImpacts = {}}
+        return spec.factorFrame
+    end
     local context = buildContext(vehicle, dt)
     local frame = {
         version = M.FRAME_VERSION,

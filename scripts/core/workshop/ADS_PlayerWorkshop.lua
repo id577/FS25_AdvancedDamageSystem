@@ -31,7 +31,8 @@ local M = ADS_PlayerWorkshop
 -- lives in ADS_PlayerInput, the rules below (M.findWorkVehicle,
 -- M.getWorkBlockText).
 -- The type accepts work orders (submittable = true): the start reserves the
--- boxes (B4), the order then waits for a work session ("playerWork" progress
+-- boxes (B4) after validation; draft progress checks never take boxes. The
+-- order then waits for a work session ("playerWork" progress
 -- rule). The session, the progress and the pause follow in the next stages.
 
 M.SELF_SERVICE_FEATURE = "selfService"
@@ -815,8 +816,17 @@ local function getHoldLabelKey(vehicle, workOrder)
     return "ads_ws_hold_player_work"
 end
 
+--- With the instant inspection setting an inspection of the player's order
+--- is done at once when the order starts: no wrench work needed.
+function M.isInstantProcedure(procedure)
+    return procedure ~= nil and ADS_Config.MAINTENANCE.INSTANT_INSPECTION == true
+        and ADS_Maintenance ~= nil
+        and procedure.type == ADS_Maintenance.PROCEDURE_TYPES.INSPECTION
+end
+
 --- A self-service order progresses only while a player works on it (a work
---- session on the server); otherwise it holds with a label.
+--- session on the server); otherwise it holds with a label. Instant
+--- inspections at the head of the order go through without a session.
 ADS_Workshop.registerProgressRule("playerWork", {priority = 20, check = function(ctx, vehicle, workOrder, options)
     if not M.isSelfService(ctx) then
         return true
@@ -825,6 +835,10 @@ ADS_Workshop.registerProgressRule("playerWork", {priority = 20, check = function
         return true
     end
     if vehicle ~= nil and sessions[vehicle] ~= nil then
+        return true
+    end
+    local first = workOrder ~= nil and workOrder.procedures ~= nil and workOrder.procedures[1] or nil
+    if M.isInstantProcedure(first) then
         return true
     end
     return false, "playerWorkWaiting", {labelKey = getHoldLabelKey(vehicle, workOrder)}
@@ -1337,7 +1351,17 @@ end
 --- A procedure that has not started needs its parts box within the parts
 --- radius; otherwise the work stops with the reason.
 function M.canBeginProcedure(ctx, vehicle, workOrder, procedure, options)
-    if not M.usesPhysicalParts(ctx, vehicle) or (type(options) == "table" and options.ignoreSchedule == true) then
+    if type(options) == "table" and options.ignoreSchedule == true then
+        return true
+    end
+    -- Without a session only an instant inspection runs (the progress rule
+    -- lets it through): the time left in the tick must not flow into the
+    -- next work of the player.
+    if ADS_Config.MAINTENANCE.INSTANT_INSPECTION == true and M.isSelfService(ctx)
+        and sessions[vehicle] == nil and not M.isInstantProcedure(procedure) then
+        return false
+    end
+    if not M.usesPhysicalParts(ctx, vehicle) then
         return true
     end
     local partOk, partReason = isPartAtHand(vehicle, workOrder, procedure)
@@ -1354,11 +1378,14 @@ function M.canBeginProcedure(ctx, vehicle, workOrder, procedure, options)
     return false
 end
 
--- The own workshop staff without a storekeeper waits while the box of the
+-- The own workshop staff using storage waits while the box of the
 -- next procedure is not in the workshop storage (or is lost). The player's
--- work is paused by its session instead (canBeginProcedure).
+-- work is paused by its session instead (canBeginProcedure). Drafts are
+-- validated and allocated by startWorkOrder before any box is reserved;
+-- substitution here belongs only to an already running order.
 ADS_Workshop.registerProgressRule("physicalParts", {priority = 21, check = function(ctx, vehicle, workOrder, options)
-    if vehicle == nil or not vehicle.isServer or M.isSelfService(ctx)
+    if vehicle == nil or not vehicle.isServer or workOrder == nil
+        or workOrder.status ~= ADS_Maintenance.WORK_ORDER_STATUS.RUNNING or M.isSelfService(ctx)
         or (type(options) == "table" and options.ignoreSchedule == true)
         or not M.usesPhysicalParts(ctx, vehicle) then
         return true
@@ -1658,13 +1685,9 @@ local function randomIn(range)
     return range[1] + math.random() * (range[2] - range[1])
 end
 
--- Work on the vehicle: a self-service order in progress, or the pre-shift
--- inspection of the local player (it is local to that client).
+-- Repair sounds belong to a running self-service order. The pre-shift
+-- inspection plays its own sample through ADS_Consumables.
 local function isBeingWorked(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec ~= nil and spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true then
-        return true
-    end
     local order = M.getRunningSelfServiceOrder(vehicle)
     return order ~= nil and order.hold == nil
 end

@@ -52,6 +52,9 @@ function ADS_StartButtonEvent:run(connection)
         return
     end
 
+    if (self.isDown or self.isHeld) and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     spec.startButtonDown = self.isDown
     spec.startButtonHeld = self.isHeld
     spec.startButtonUp = self.isUp

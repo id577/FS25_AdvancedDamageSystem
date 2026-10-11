@@ -1511,5 +1511,25 @@
         <text name="ads_own_action_fire" text="Dismiss"/>
         <text name="ads_own_action_sell" text="Sell"/>
         <text name="ads_own_short_seconds" text="%d s"/>
+        <text name="ads_ws_type_dialog_title" text="Type werkplaats"/>
+        <text name="ads_ws_type_dialog_set" text="TYPE WERKPLAATS INSTELLEN"/>
+        <text name="ads_ws_error_workshopTypeChanged" text="Het type werkplaats is gewijzigd. Controleer de opdracht en probeer het opnieuw."/>
+        <text name="ads_ws_error_workshopSiteBusy" text="Wacht tot alle opdrachten in deze werkplaats zijn afgerond voordat je het type wijzigt."/>
+        <text name="ads_debug_update_active" text="ADS: active"/>
+        <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
+        <text name="ads_debug_update_inactive" text="ADS: inactive"/>
+        <text name="ads_debug_update_excluded" text="ADS: excluded"/>
+        <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
+        <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
+        <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopSalary_label" text="Eigen werkplaats: salarissen en opleiding"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Maandsalarissen en opleidingskosten, afgerond op tientallen. 100% zijn de standaard bedragen."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Geen salaris of opleidingskosten"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Eigen werkplaats: apparatuurkosten"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Apparatuurprijzen, afgerond op honderdtallen. 100% is de standaard prijs."/>
+        <text name="ads_ownWorkshopEquipmentPrice_zero" text="Gratis"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Eigen werkplaats: duur verbeteringen"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Tijd voor aannemen, installatie en opleiding. 100% is standaard; 300% duurt drie keer zo lang. Geldt voor nieuwe stappen."/>
+        <text name="ads_ownWorkshopUpgradeDuration_zero" text="Direct"/>
     </texts>
 </l10n>

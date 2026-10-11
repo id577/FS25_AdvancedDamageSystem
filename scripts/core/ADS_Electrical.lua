@@ -1,6 +1,7 @@
 -- Electrical currents, discharge and temperature use real time. Only charge
 -- received from a mobile charger uses mission time, integrated in bounded SOC
 -- steps so accelerated time still follows the existing charge acceptance curve.
+-- Parked interval context excludes newly enabled lights, starter and external sources.
 ADS_Electrical = ADS_Electrical or {}
 
 local M = ADS_Electrical
@@ -877,7 +878,7 @@ local function getConsumerLoadScales(vehicle)
     return scales
 end
 
-local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
+local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inactive)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -907,7 +908,7 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
     end
 
     local lightsLoadA = 0
-    if vehicle.spec_lights ~= nil and vehicle.getLightsTypesMask ~= nil then
+    if not inactive and vehicle.spec_lights ~= nil and vehicle.getLightsTypesMask ~= nil then
         local lightsSpec = vehicle.spec_lights
         local lightsMask = tonumber(vehicle:getLightsTypesMask()) or 0
         local maxLightStateMask = tonumber(lightsSpec.maxLightStateMask) or 0
@@ -934,7 +935,7 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
     end
 
     local crankingA = 0
-    if spec.isCranking ~= nil and spec.isCranking then
+    if not inactive and spec.isCranking ~= nil and spec.isCranking then
         local starterFullFailure = ADS_VehiclePerformance ~= nil
             and ADS_VehiclePerformance.resolveEffect(vehicle, "STARTER_FULL_FAILURE_EFFECT")
             or nil
@@ -1333,19 +1334,19 @@ end
 --                     BATTERY CONTEXT
 -- ==========================================================
 
-local function buildBatteryContext(vehicle, dtS)
+local function buildBatteryContext(vehicle, dtS, inactive)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not ADS_Consumables.isConsumableInstalled(vehicle, "battery") then
         return nil
     end
 
-    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
+    local isMotorStarted = not inactive and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
 
     local environmentTemp = getEnvironmentTemperatureC()
 
     spec.batteryTempC = sanitizeNumber(spec.batteryTempC, environmentTemp, -80, 85)
     local capF, rintF = getBatteryTempFactors(spec.batteryTempC)
-    local iLoads = sanitizeNumber(calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp), 0, 0, 10000)
+    local iLoads = sanitizeNumber(calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp, inactive), 0, 0, 10000)
 
     local nominalCapacityAh = sanitizeNumber(spec.batteryCapacityAh, ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 1, 1, 10000)
     local batteryHealth = sanitizeNumber(spec.consumables.battery.health, 1.0, 0.0001, 1.0)
@@ -2110,9 +2111,9 @@ end
 --                    ELECTRICAL PROCESSING
 -- ==========================================================
 
-function M.updateBatterySystems(self, dt)
-    self:updateBatteryChargingModel(dt)
-    self:updateBatteryConsumable(dt)
+function M.updateBatterySystems(self, dt, inactive)
+    self:updateBatteryChargingModel(dt, inactive)
+    self:updateBatteryConsumable(dt, inactive)
 end
 
 local function getExternalPowerBusVoltage(vehicle)
@@ -2139,7 +2140,7 @@ end
 
 -- Without an installed battery only the vehicle electrical system is solved:
 -- the alternator feeds the loads and the battery-specific quantities stay off.
-local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec)
+local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inactive)
     local dtS = math.max(sanitizeNumber(dt, 0, 0) / 1000, 0)
     if dtS <= 0 then
         return
@@ -2147,10 +2148,10 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec)
 
     resetRemovedBatteryState(spec)
 
-    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
+    local isMotorStarted = not inactive and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
     local environmentTemp = getEnvironmentTemperatureC()
     local iLoads = sanitizeNumber(
-        calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp),
+        calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp, inactive),
         0,
         0,
         10000
@@ -2160,7 +2161,7 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec)
     iAltRaw = sanitizeNumber(iAltRaw, iAltAvail, 0, 10000)
 
     local alternatorOutputScale = getEffectiveAlternatorOutputScale(vehicle)
-    local rawBatteryTerminalV = isMotorStarted and 0 or getExternalPowerBusVoltage(vehicle)
+    local rawBatteryTerminalV = (inactive or isMotorStarted) and 0 or getExternalPowerBusVoltage(vehicle)
 
     local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV, unservedA, servedRatio =
         getSystemVoltage(isMotorStarted, rawBatteryTerminalV, iAltAvail, iLoads, alternatorOutputScale, true)
@@ -2231,14 +2232,14 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec)
     updateConsumerSupply(vehicle, spec, unservedA, servedRatio)
 end
 
-function M.updateBatteryChargingModel(self, dt)
+function M.updateBatteryChargingModel(self, dt, inactive)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
     end
 
     if not ADS_Consumables.isConsumableInstalled(self, "battery") then
-        updateBatteryChargingModelWithoutBattery(self, dt, spec)
+        updateBatteryChargingModelWithoutBattery(self, dt, spec, inactive)
         return
     end
 
@@ -2250,13 +2251,13 @@ function M.updateBatteryChargingModel(self, dt)
     ensureBatteryDebugData(spec)
 
     local solveStamp = (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
-    if spec._externalPowerSolveStamp == solveStamp then
+    if not inactive and spec._externalPowerSolveStamp == solveStamp then
         return
     end
 
     resetExternalPowerDebug(spec)
 
-    local externalConnection = spec.externalPowerConnection
+    local externalConnection = not inactive and spec.externalPowerConnection or nil
     if isMobileChargerConnection(externalConnection) then
         local sourceObject = externalConnection.object
         if not isValidConnectionObject(sourceObject) then
@@ -2357,7 +2358,7 @@ function M.updateBatteryChargingModel(self, dt)
         end
     end
 
-    local connectionVehicle = normalizeExternalPowerConnection(spec.externalPowerConnection)
+    local connectionVehicle = not inactive and normalizeExternalPowerConnection(spec.externalPowerConnection) or nil
     local connectionSpec = connectionVehicle ~= nil and connectionVehicle.spec_AdvancedDamageSystem or nil
 
     if connectionVehicle ~= nil
@@ -2439,7 +2440,7 @@ function M.updateBatteryChargingModel(self, dt)
         end
     end
 
-    local ctx = buildBatteryContext(self, dtS)
+    local ctx = buildBatteryContext(self, dtS, inactive)
     if ctx == nil then
         return
     end
@@ -2475,7 +2476,7 @@ function M.updateBatteryChargingModel(self, dt)
     local healthRintMult = 1 + (1 - health) * (maxHealthRintMult - 1)
     local rIntOhm = sanitizeNumber(rRef * (ctx.rintF or 1) * healthRintMult * (ctx.tierRintMult or 1), rRef, 0.0001, 10)
 
-    local isCranking = spec.isCranking ~= nil and spec.isCranking
+    local isCranking = not inactive and spec.isCranking ~= nil and spec.isCranking
 
     local batteryTerminalV, loadDropV, chargeRiseV, iDischargeA, iChargeA =
         getBatteryTerminalVoltage(
@@ -2600,6 +2601,9 @@ function M.establishMobileChargerConnection(vehicle, sourceObject)
         return false
     end
 
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     local C = ADS_Config.ELECTRICAL or {}
     local voltageV = math.clamp(
         sanitizeNumber(C.MOBILE_CHARGER_SOURCE_VOLTAGE_V, 12.6, 0, 30),
@@ -2628,6 +2632,9 @@ function M.clearMobileChargerConnection(vehicle, sourceObject)
         return false
     end
 
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     spec.externalPowerConnection = nil
     return true
 end
@@ -2646,6 +2653,10 @@ function M.establishExternalPowerConnection(self, externalConnection)
     local otherSpec = otherVehicle ~= nil and otherVehicle.spec_AdvancedDamageSystem or nil
     local isValid = M.isValidPowerPair(self, otherVehicle)
 
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(self)
+        AdvancedDamageSystem.flushInactiveSimulation(otherVehicle)
+    end
     if isValid then
         spec.externalPowerConnection = otherVehicle
         if otherSpec ~= nil then
@@ -2681,6 +2692,10 @@ function M.clearExternalPowerConnection(self, otherVehicle)
         normalizedOther = currentConnection
     end
 
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(self)
+        AdvancedDamageSystem.flushInactiveSimulation(normalizedOther)
+    end
     spec.externalPowerConnection = nil
 
     local otherSpec = normalizedOther ~= nil and normalizedOther.spec_AdvancedDamageSystem or nil

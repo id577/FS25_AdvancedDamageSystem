@@ -1511,5 +1511,25 @@
         <text name="ads_own_action_fire" text="Dismiss"/>
         <text name="ads_own_action_sell" text="Sell"/>
         <text name="ads_own_short_seconds" text="%d s"/>
+        <text name="ads_ws_type_dialog_title" text="Workshop type"/>
+        <text name="ads_ws_type_dialog_set" text="SET WORKSHOP TYPE"/>
+        <text name="ads_ws_error_workshopTypeChanged" text="The workshop type has changed. Review your order and try again."/>
+        <text name="ads_ws_error_workshopSiteBusy" text="Wait until all work orders at this workshop are finished before changing its type."/>
+        <text name="ads_debug_update_active" text="ADS: active"/>
+        <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
+        <text name="ads_debug_update_inactive" text="ADS: inactive"/>
+        <text name="ads_debug_update_excluded" text="ADS: excluded"/>
+        <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
+        <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
+        <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopSalary_label" text="Own workshop: salaries and training"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Monthly staff salaries and training costs, rounded to tens. 100% is the standard cost."/>
+        <text name="ads_ownWorkshopSalary_zero" text="No salary or training fee"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Own workshop: equipment cost"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Equipment prices, rounded to hundreds. 100% is the standard price."/>
+        <text name="ads_ownWorkshopEquipmentPrice_zero" text="Free"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Own workshop: upgrade duration"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Time for hiring, equipment installation and training. 100% is standard; 300% takes three times as long. Applies to newly started steps."/>
+        <text name="ads_ownWorkshopUpgradeDuration_zero" text="Instant"/>
     </texts>
 </l10n>

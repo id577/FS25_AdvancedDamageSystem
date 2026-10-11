@@ -31,7 +31,9 @@ local M = ADS_PartsShop
 --     (ADS_ConsumablePack) rather than a parts box;
 --   - the server re-quotes the order, refuses a drifted total, checks the
 --     purchase permission and the balance, charges the farm once and delivers
---     one item per part to the shop delivery place.
+--     one item per part to the shop or a free spot at the destination. Delivery
+--     spots use nearby solid floors and precise obstacle geometry so empty
+--     workshop interiors remain usable under a roof.
 --
 -- Two ways in. From a vehicle (pre-shift inspection) the vehicle decides
 -- which parts are listed and the size grades. From the vehicle shop there is
@@ -78,7 +80,7 @@ local SLOT_SPACING = 1.4
 local SLOT_HALF_EXTENTS = {0.55, 0.4, 0.55}
 local SLOT_GRID_STEPS = 3
 local SLOT_SIDE_ROWS = {0, 1, -1, 2, -2}
-local SURFACE_PROBE_HEIGHT = 2.5
+local SURFACE_PROBE_HEIGHT = 0.5
 local SURFACE_PROBE_DISTANCE = 6
 
 -- ==========================================================
@@ -423,12 +425,24 @@ end
 
 local slotProbe = {}
 
-function slotProbe:onSurfaceRaycast(hitObjectId, x, y, z)
-    self.surfaceY = y
-    return false
+function slotProbe:onSurfaceRaycast(hitObjectId, x, y, z, distance, nx, ny, nz, subShapeIndex, shapeId)
+    if hitObjectId == nil or hitObjectId == 0 then
+        return true
+    end
+    if getHasTrigger ~= nil and (getHasTrigger(hitObjectId)
+        or (shapeId ~= nil and shapeId ~= 0 and getHasTrigger(shapeId))) then
+        return true
+    end
+    if y <= self.surfaceMaxY and (ny == nil or ny > 0) then
+        self.surfaceY = math.max(self.surfaceY or -math.huge, y)
+    end
+    return true
 end
 
 function slotProbe:onSlotOverlap(hitObjectId)
+    if getHasTrigger ~= nil and hitObjectId ~= nil and hitObjectId ~= 0 and getHasTrigger(hitObjectId) then
+        return true
+    end
     if hitObjectId ~= nil and hitObjectId ~= 0 and hitObjectId ~= g_terrainNode then
         self.blocked = true
         return false
@@ -436,13 +450,16 @@ function slotProbe:onSlotOverlap(hitObjectId)
     return true
 end
 
--- Floor under a point: the closest terrain, road, building or static object
--- below the probe (a workshop floor lies above the terrain), else the terrain.
+-- Start near the destination's level, below overhead roofs, while allowing a
+-- raised workshop floor. Keep the highest solid upward-facing hit regardless
+-- of callback order; trigger volumes and wall/ceiling faces are not support.
 local function getSurfaceHeight(x, baseY, z)
     slotProbe.surfaceY = nil
+    slotProbe.surfaceMaxY = baseY + SURFACE_PROBE_HEIGHT
     local mask = sumFlags({"TERRAIN", "STATIC_OBJECT", "BUILDING", "ROAD"})
-    if raycastClosest ~= nil and mask ~= nil then
-        raycastClosest(x, baseY + SURFACE_PROBE_HEIGHT, z, 0, -1, 0, SURFACE_PROBE_DISTANCE,
+    local cast = raycastAll or raycastClosest
+    if cast ~= nil and mask ~= nil then
+        cast(x, slotProbe.surfaceMaxY, z, 0, -1, 0, SURFACE_PROBE_DISTANCE,
             "onSurfaceRaycast", slotProbe, mask)
     end
     if slotProbe.surfaceY ~= nil then
@@ -459,9 +476,11 @@ local function isSlotFree(x, y, z, rotY)
         return true
     end
     slotProbe.blocked = false
+    -- A building's AABB also encloses its empty interior. Test actual geometry
+    -- so only walls, low ceilings and other physical obstacles block a slot.
     overlapBox(x, y + SLOT_HALF_EXTENTS[2] + 0.1, z, 0, rotY, 0,
         SLOT_HALF_EXTENTS[1], SLOT_HALF_EXTENTS[2], SLOT_HALF_EXTENTS[3],
-        "onSlotOverlap", slotProbe, mask, true, true, true)
+        "onSlotOverlap", slotProbe, mask, true, true, true, true)
     return not slotProbe.blocked
 end
 

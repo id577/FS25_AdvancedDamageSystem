@@ -1790,7 +1790,7 @@ function ADS_WorkshopDialog.new(target, customMt)
     return dialog
 end
 
-function ADS_WorkshopDialog.show(vehicle, workshopType)
+function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint)
     if ADS_WorkshopDialog.INSTANCE == nil then
         ADS_WorkshopDialog.register()
     end
@@ -1803,6 +1803,23 @@ function ADS_WorkshopDialog.show(vehicle, workshopType)
     dialog.vehicle = vehicle
     dialog.workshopType = ADS_Workshop.normalizeType(workshopType)
         or ADS_Workshop.detectWorkshopType(g_workshopScreen)
+    -- An explicit self-service opening must not inherit the last vanilla screen.
+    local point = sellingPoint
+    if point == nil and workshopType == nil and g_workshopScreen ~= nil then
+        point = g_workshopScreen.owner
+    elseif point == nil and workshopType == AdvancedDamageSystem.WORKSHOP.PLAYER then
+        point = ADS_OwnWorkshop.getSite(vehicle)
+    end
+    dialog.workshopSite = point ~= nil and ADS_Workshop.getWorkshopSite(vehicle, point) or nil
+    dialog.workshopSitePoint = dialog.workshopSite ~= nil and point or nil
+    dialog.workshopSiteKey = ADS_Workshop.getSiteKey(dialog.workshopSite)
+    dialog.workshopSiteType = dialog.workshopSite ~= nil
+        and ADS_Workshop.getSiteType(dialog.workshopSite, point) or nil
+    dialog.workshopSiteEditable = dialog.workshopSiteKey ~= nil
+        and ADS_Workshop.checkSiteTypeChange(vehicle, dialog.workshopSiteKey, vehicle:getOwnerFarmId())
+    if workshopType == nil and dialog.workshopSiteType ~= nil then
+        dialog.workshopType = dialog.workshopSiteType
+    end
     ADS_WorkshopDialog.resolveExecutor(dialog, vehicle)
     dialog.lastObservedStatus = vehicle:getCurrentStatus()
 
@@ -1859,6 +1876,11 @@ function ADS_WorkshopDialog:onClickExecutor(state)
     if workshopType == self.workshopType then
         return
     end
+    self:applyWorkshopType(workshopType)
+end
+
+-- Rebuild the cart and all consumers together when the type/executor changes.
+function ADS_WorkshopDialog:applyWorkshopType(workshopType)
     self.workshopType = workshopType
     -- Prices, sources and the available work differ by executor, so the
     -- cart starts over.
@@ -1877,6 +1899,30 @@ function ADS_WorkshopDialog:onClickExecutor(state)
     self:syncOrderControls()
     self:refreshOrderSummary()
     self:updateHeaderTime()
+end
+
+function ADS_WorkshopDialog:refreshWorkshopSiteType()
+    if self.workshopSite == nil then
+        return
+    end
+    self.workshopSiteEditable = self.workshopSiteKey ~= nil
+        and ADS_Workshop.checkSiteTypeChange(self.vehicle, self.workshopSiteKey, self.vehicle:getOwnerFarmId())
+    local workshopType = ADS_Workshop.getSiteType(self.workshopSite, self.workshopSitePoint)
+    if workshopType == self.workshopSiteType then
+        return
+    end
+    self.workshopSiteType = workshopType
+    self.workshopType = workshopType
+    ADS_WorkshopDialog.resolveExecutor(self, self.vehicle)
+    self:setupExecutorControls()
+    self:applyWorkshopType(self.workshopType)
+end
+
+function ADS_WorkshopDialog:onClickWorkshopType()
+    if self.workshopSiteKey ~= nil and not self.workOrderRequestPending
+        and getRunningWorkOrder(self.vehicle) == nil then
+        ADS_WorkshopTypeDialog.show(self.vehicle, self.workshopSiteKey)
+    end
 end
 
 function ADS_WorkshopDialog:updateScreen()
@@ -4126,7 +4172,8 @@ function ADS_WorkshopDialog:setHeaderStatusIcon(iconFilename, color)
 end
 
 -- The type plate keeps the header styling: a monochrome glyph, the gray label
--- and the type word in the color of the active workshop type.
+-- and the type word in the color of the active workshop type. The edit pencil
+-- stays neutral until focused or hovered, when it takes the same type color.
 function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
     if self.workshopTypeText == nil then
         return
@@ -4142,6 +4189,24 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
         "Workshop"
     )))
     self.workshopTypeText:setTextColor(color[1], color[2], color[3], color[4])
+    if self.workshopTypeEditButton ~= nil then
+        self.workshopTypeEditButton:setVisible(self.workshopSiteKey ~= nil)
+        self.workshopTypeEditButton:setDisabled(not self.workshopSiteEditable
+            or self.workOrderRequestPending or getRunningWorkOrder(self.vehicle) ~= nil)
+    end
+    if self.workshopTypeEditIcon ~= nil and self.workshopTypeEditColor ~= color then
+        self.workshopTypeEditColor = color
+        for _, state in ipairs({GuiOverlay.STATE_FOCUSED, GuiOverlay.STATE_HIGHLIGHTED,
+            GuiOverlay.STATE_SELECTED}) do
+            self.workshopTypeEditIcon:setImageColor(state, color[1], color[2], color[3], color[4])
+        end
+        local surface = self.workshopTypeEditSurface
+        if surface ~= nil then
+            surface.colorFocused = {color[1], color[2], color[3], 0.14}
+            surface.colorHighlighted = surface.colorFocused
+            surface.colorSelected = {color[1], color[2], color[3], 0.20}
+        end
+    end
     self:updateWorkshopBadges()
     if self.workshopTypeIcon == nil or self.workshopTypeIcon.setImageFilename == nil then
         return
@@ -4191,7 +4256,8 @@ function ADS_WorkshopDialog:captureTypePlateLayout()
     for _, element in ipairs({
         self.workshopTypeIcon,
         self.workshopTypeOverline,
-        self.workshopTypeText
+        self.workshopTypeText,
+        self.workshopTypeEditButton
     }) do
         if element ~= nil and element.position ~= nil then
             header[#header + 1] = {
@@ -4362,6 +4428,7 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.headerClockIcon, "workshop_work_time.dds"},
         {self.headerStatusIcon, "workshop_status_normal.dds"},
         {self.workshopTypeIcon, "workshop_type_dealer.dds"},
+        {self.workshopTypeEditIcon, "workshop_edit_value.dds"},
         {self.additionalWorksNavIcon, "workshop_additional_works.dds"},
         {self.additionalWorksTitleIcon, "badge_additional_works.dds"},
         {self.manageNavIcon, "workshop_manage.dds"},
@@ -4395,6 +4462,7 @@ function ADS_WorkshopDialog:loadPrototypeIcons()
 end
 
 function ADS_WorkshopDialog:onClose()
+    self.orderRefreshPending = nil
     self.partsInventory = nil
     self.orderPartsById = nil
     self.isDialogOpen = false
@@ -4436,15 +4504,14 @@ function ADS_WorkshopDialog:updateNavigationAvailability()
             self:setActivePage("overview")
         end
     end
-    -- The evacuation is offered by the mobile workshop only.
-    if self.evacuationButton ~= nil then
-        local hasEvacuation = ADS_MobileWorkshop ~= nil
-            and ADS_Workshop.hasFeature(getWorkshopContext(self),
-                ADS_MobileWorkshop.FIELD_SERVICE_FEATURE)
+    -- The player can return to the pre-shift inspection of the same vehicle.
+    if self.preShiftInspectionButton ~= nil then
+        local hasPreShiftInspection = ADS_PlayerWorkshop ~= nil
+            and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self))
         -- getIsVisible also reads the parents, so the applied state is kept.
-        if self.evacuationButtonShown ~= hasEvacuation then
-            self.evacuationButtonShown = hasEvacuation
-            self.evacuationButton:setVisible(hasEvacuation)
+        if self.preShiftInspectionButtonShown ~= hasPreShiftInspection then
+            self.preShiftInspectionButtonShown = hasPreShiftInspection
+            self.preShiftInspectionButton:setVisible(hasPreShiftInspection)
             if self.actionButtonBox ~= nil then
                 self.actionButtonBox:invalidateLayout()
             end
@@ -4916,6 +4983,18 @@ end
 function ADS_WorkshopDialog:update(dt)
     ADS_WorkshopDialog:superClass().update(self, dt)
 
+    -- A list cell must finish handling its click before reloading the lists
+    -- can recycle that cell and invalidate the SmoothList selection.
+    if self.orderRefreshPending then
+        self.orderRefreshPending = nil
+        if self.isDialogOpen then
+            self:syncOrderControls()
+            self:refreshOrderSummary()
+            self:setupServiceLists()
+            self:updateHeaderTime()
+        end
+    end
+
     -- The management page follows the plan timers and the synchronized
     -- upgrade state; it only reloads its lists when a shown value changed.
     if self.activePage == "manage" then
@@ -4968,6 +5047,7 @@ function ADS_WorkshopDialog:update(dt)
     self.contextSignatureElapsed = (self.contextSignatureElapsed or 0) + dt
     if self.contextSignatureElapsed >= 1000 and self.vehicle ~= nil then
         self.contextSignatureElapsed = 0
+        self:refreshWorkshopSiteType()
         local freshContext = ADS_Workshop.getContext(
             getActiveWorkshopType(self),
             self.vehicle
@@ -5447,10 +5527,7 @@ function ADS_WorkshopDialog:onClickRemoveOrder(button)
 
     self.orderSelection[id] = false
     self.orderQualityById[id] = nil
-    self:syncOrderControls()
-    self:refreshOrderSummary()
-    self:setupServiceLists()
-    self:updateHeaderTime()
+    self.orderRefreshPending = true
 end
 
 function ADS_WorkshopDialog:onClickClearOrder()
@@ -5856,9 +5933,17 @@ function ADS_WorkshopDialog:onClickShowLog()
     end
 end
 
--- Placeholder until the evacuation of a vehicle to a workshop exists.
-function ADS_WorkshopDialog:onClickEvacuation()
-    InfoDialog.show(getLocalizedText("ads_ws_evacuation_in_development", "This feature is in development"))
+function ADS_WorkshopDialog:onClickPreShiftInspection()
+    local vehicle = self.vehicle
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil
+        or ADS_PlayerWorkshop == nil
+        or not ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self))
+        or self.inspectionInProgress then
+        return
+    end
+
+    self:close()
+    ADS_InspectionDialog.show(vehicle)
 end
 
 function ADS_WorkshopDialog:onClickBack()

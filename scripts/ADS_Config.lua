@@ -12,6 +12,11 @@ ADS_Config = {
 
     MAIN = {
         UPDATE_DELAY = 250,
+        -- Only the main simulation slows down; snapshots and effects retain their timers.
+        INACTIVE_UPDATE_DELAY = 2000,
+        INACTIVE_AFTER = 30000,
+        -- Enter/leave reactivates resting physics: small speed spikes are not activity.
+        INACTIVE_SPEED_THRESHOLD = 0.5, -- km/h; engine/work signals still wake immediately.
         META_UPDATE_DELAY = 30000,
         RAIN_FACTOR = 1.1,
         HALL_FACTOR = 1.3,
@@ -2023,6 +2028,10 @@ ADS_Config = {
         -- Tables indexed by level hold the values for level 0 (no one hired)
         -- to level 3 in this order.
         OWN_WORKSHOP = {
+            -- Adjustable costs and plan durations; 0 disables the cost or wait.
+            SALARY_MULTIPLIER = 1.0, -- Salaries and training; rounded to tens.
+            EQUIPMENT_PRICE_MULTIPLIER = 1.0,
+            UPGRADE_TIME_MULTIPLIER = 1.0,
             ENABLED = true,
             HIRE_HOURS = 24,
             TRAINING_HOURS = 48,
@@ -2039,7 +2048,7 @@ ADS_Config = {
                 -- work and the replacement of electrical parts.
                 mechanic = {
                     order = 1,
-                    SALARY = {1500, 2500, 4000},
+                    SALARY = {600, 1000, 1600},
                     TRAINING_COST = {3000, 6000},
                     DURATION = {2.0, 2.0, 1.0, 0.5},
                     INSTALL_DEFECT_MULTIPLIER = {2.0, 2.0, 1.0, 0.0},
@@ -2049,7 +2058,7 @@ ADS_Config = {
                 -- electronics; inspections and electronics repair.
                 diagnostician = {
                     order = 2,
-                    SALARY = {2000, 3200, 5000},
+                    SALARY = {800, 1300, 2000},
                     TRAINING_COST = {4000, 8000},
                     DURATION = {2.0, 2.0, 1.0, 0.5},
                     INSTALL_DEFECT_MULTIPLIER = {2.0, 2.0, 1.0, 0.0},
@@ -2059,7 +2068,7 @@ ADS_Config = {
                 -- faster. Taking vehicles of bots and other players: TODO.
                 receptionist = {
                     order = 3,
-                    SALARY = {1200, 2000, 3000},
+                    SALARY = {300, 500, 800},
                     TRAINING_COST = {2500, 5000},
                     BAYS = {1, 2, 3, 4},
                     DURATION = {1.0, 0.9, 0.8, 0.7}
@@ -2068,7 +2077,7 @@ ADS_Config = {
                 -- parts storage (REQUIRES_EQUIPMENT).
                 storekeeper = {
                     order = 4,
-                    SALARY = {1000, 1800, 2800},
+                    SALARY = {300, 500, 800},
                     TRAINING_COST = {2000, 4000},
                     REQUIRES_EQUIPMENT = "partsStorage",
                     PART_DISCOUNT = {0.0, 0.0, 0.05, 0.10}
@@ -2077,7 +2086,7 @@ ADS_Config = {
                 -- share of the dealer repaint price (F3).
                 bodyworker = {
                     order = 5,
-                    SALARY = {1400, 2300, 3600},
+                    SALARY = {500, 900, 1400},
                     TRAINING_COST = {3000, 6000},
                     DURATION = {2.0, 2.0, 1.0, 0.5},
                     REPAINT_PRICE = {1.0, 1.0, 0.5, 0.2}
@@ -3025,6 +3034,9 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "PARK_VEHICLE", valueType = "bool", configPath = "MAINTENANCE.PARK_VEHICLE" },
     { xmlKey = "PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER" },
     { xmlKey = "TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER" },
+    { xmlKey = "OWN_WORKSHOP_SALARY_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.SALARY_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },
+    { xmlKey = "OWN_WORKSHOP_EQUIPMENT_PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.EQUIPMENT_PRICE_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },
+    { xmlKey = "OWN_WORKSHOP_UPGRADE_TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.UPGRADE_TIME_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },
     { xmlKey = "SELF_REPAIR_SECONDS_PER_NORM_HOUR", valueType = "float", configPath = "MAINTENANCE.PLAYER_WORKSHOP.SECONDS_PER_NORM_HOUR" },
     { xmlKey = "DEALER_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE", aliases = { "ALWAYS_AVAILABLE" } },
     -- TODO(workshop-differentiation): restore together with the commented-out

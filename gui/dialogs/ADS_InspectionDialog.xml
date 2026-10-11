@@ -232,6 +232,7 @@
 
         <BoxLayout profile="fs25_dialogButtonBox">
             <Button profile="buttonOK" text="$l10n_ads_spec_workshop_mobile_call_out" onClick="onClickMobileWorkshop"/>
+            <Button profile="adsInspectionSelfRepairButton" text="$l10n_ads_spec_workshop_player" onClick="onClickSelfRepair"/>
             <Button profile="buttonExtra1" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
             <Button profile="buttonActivate" text="$l10n_ads_parts_button" onClick="onClickParts"/>
             <Button profile="buttonBack" text="$l10n_button_close" onClick="onClickBack"/>
@@ -239,6 +240,7 @@
     </GuiElement>
 
     <GuiProfiles>
+        <Profile name="adsInspectionSelfRepairButton" extends="buttonExtra1"><inputAction value="MENU_EXTRA_2"/></Profile>
         <Profile name="adsInspectionScreenBlocker" extends="ads_dialogScreenBlocker"><color value="0 0 0 0"/></Profile>
         <Profile name="adsInspectionFullscreenBg" extends="dialogFullscreenBg"><imageColor value="0 0 0 0.7"/><color value="0 0 0 0.7"/></Profile>
         <Profile name="adsInspectionWsLowerLayout" extends="baseReference" with="anchorTopCenter"><position value="0px -228px"/><size value="1410px 580px"/><imageColor value="0 0 0 0"/></Profile>

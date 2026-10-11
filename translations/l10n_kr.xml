@@ -1511,6 +1511,26 @@
         <text name="ads_own_action_fire" text="Dismiss"/>
         <text name="ads_own_action_sell" text="Sell"/>
         <text name="ads_own_short_seconds" text="%d s"/>
+        <text name="ads_ws_type_dialog_title" text="정비소 유형"/>
+        <text name="ads_ws_type_dialog_set" text="정비소 유형 설정"/>
+        <text name="ads_ws_error_workshopTypeChanged" text="정비소 유형이 변경되었습니다. 작업 주문을 확인하고 다시 시도하세요."/>
+        <text name="ads_ws_error_workshopSiteBusy" text="이 정비소의 모든 작업 주문이 완료된 후 유형을 변경할 수 있습니다."/>
+        <text name="ads_debug_update_active" text="ADS: active"/>
+        <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
+        <text name="ads_debug_update_inactive" text="ADS: inactive"/>
+        <text name="ads_debug_update_excluded" text="ADS: excluded"/>
+        <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
+        <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
+        <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopSalary_label" text="자체 정비소: 급여 및 교육"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="월급과 교육 비용을 10 단위로 반올림합니다. 100%는 기본 금액입니다."/>
+        <text name="ads_ownWorkshopSalary_zero" text="급여 및 교육비 없음"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="자체 정비소: 장비 비용"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="장비 가격을 100 단위로 반올림합니다. 100%는 기본 가격입니다."/>
+        <text name="ads_ownWorkshopEquipmentPrice_zero" text="무료"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="자체 정비소: 개선 소요 시간"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="채용, 장비 설치 및 교육 소요 시간입니다. 100%는 기본 시간이며 300%는 3배입니다. 새로 시작하는 단계에 적용됩니다."/>
+        <text name="ads_ownWorkshopUpgradeDuration_zero" text="즉시"/>
     </texts>
 </l10n>
 

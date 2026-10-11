@@ -121,7 +121,7 @@ local M = ADS_Workshop
 --         ...
 --     end)
 --
--- Mission state (workshop upgrades, warranty contracts, dealer queues) lives
+-- Mission state (building types, upgrades, warranty contracts, dealer queues) lives
 -- in ADS_WorkshopState; its header documents a state module with a player
 -- action and a modifier provider reading it. Contexts are cached per type
 -- and vehicle behind ADS_Workshop.getRevision() and must never be mutated;
@@ -2141,11 +2141,151 @@ end
 --                 TYPE DETECTION AND TRUST
 -- ==========================================================
 
+M.SITE_TYPE_MODULE = "workshopSiteType"
+
+--- Types of physical workshops; player self-service is an executor, not a building type.
+function M.getSiteTypes()
+    local types = AdvancedDamageSystem.WORKSHOP
+    return {types.DEALER, types.MOBILE, types.OWN}
+end
+
+function M.isSiteType(typeId)
+    for _, candidate in ipairs(M.getSiteTypes()) do
+        if candidate == typeId then
+            return true
+        end
+    end
+    return false
+end
+
+--- Stable on both peers and after loading. Bought placeable uniqueIds are
+--- not sent by vanilla FS25, so use the map index or the fixed building
+--- location and XML basename, never a runtime node/object id.
+function M.getSiteKey(placeable)
+    if placeable == nil or placeable.isDeleted then
+        return nil
+    end
+    if placeable.isPreplaced and placeable.preplacedIndex ~= nil then
+        return "preplaced:" .. tostring(placeable.preplacedIndex)
+    end
+    if placeable.rootNode == nil or getWorldTranslation == nil then
+        return nil
+    end
+    local x, y, z = getWorldTranslation(placeable.rootNode)
+    local filename = string.match(placeable.configFileName or "", "[^/\\]+$") or "workshop"
+    -- Decimetres absorb the float32 position precision of the vanilla stream.
+    return string.format("%s:%.1f:%.1f:%.1f", filename, x, y, z)
+end
+
+function M.isVehicleInSellingPoint(point, vehicle)
+    if point == nil or vehicle == nil or vehicle.isDeleted or point.isEnabled == false then
+        return false
+    end
+    local mission = g_currentMission
+    local nodeToObject = mission ~= nil and mission.nodeToObject or {}
+    local root = vehicle.rootVehicle or vehicle
+    for shapeId in pairs(point.vehicleShapesInRange or {}) do
+        if entityExists == nil or entityExists(shapeId) then
+            local object = nodeToObject[shapeId]
+            if object ~= nil and (object == vehicle or object == root
+                or (object.rootVehicle ~= nil and object.rootVehicle == root)) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+--- Find a physical building, optionally the exact point that opened the UI.
+--- Used at menu open and state changes; periodic own-site scans keep their cache.
+function M.getWorkshopSite(vehicle, sellingPoint, siteKey)
+    local system = g_currentMission ~= nil and g_currentMission.placeableSystem or nil
+    for _, placeable in pairs(system ~= nil and system.placeables or {}) do
+        local spec = placeable.spec_workshop
+        local point = spec ~= nil and spec.sellingPoint or nil
+        if not placeable.isDeleted and point ~= nil
+            and (vehicle == nil or point.isEnabled ~= false)
+            and point.sellTriggerNode ~= nil
+            and (sellingPoint == nil or sellingPoint == point)
+            and (siteKey == nil or M.getSiteKey(placeable) == siteKey)
+            and (vehicle == nil or M.isVehicleInSellingPoint(point, vehicle)) then
+            return placeable, point
+        end
+    end
+    return nil
+end
+
+--- An override changes ADS only; the vanilla selling/buying permissions stay intact.
+function M.getSiteType(placeable, point)
+    local key = M.getSiteKey(placeable)
+    local record = key ~= nil and ADS_WorkshopState ~= nil
+        and ADS_WorkshopState.get(M.SITE_TYPE_MODULE, key) or nil
+    if record ~= nil and M.isSiteType(record.type) then
+        return record.type
+    end
+    local types = AdvancedDamageSystem.WORKSHOP
+    if point ~= nil and point.mobileWorkshop then
+        return types.MOBILE
+    elseif point ~= nil and point.ownWorkshop then
+        return types.OWN
+    end
+    return types.DEALER
+end
+
+local function hasRunningWorkshopOrder(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local order = spec ~= nil and spec.workOrder or nil
+    return order ~= nil and ADS_Maintenance ~= nil
+        and order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
+end
+
+--- Public map buildings serve the visiting farm; owned buildings serve their owner.
+function M.isSiteAccessibleToFarm(placeable, farmId)
+    if placeable == nil or placeable.isDeleted or farmId == nil or farmId <= 0 then
+        return false
+    end
+    local owner = placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or 0
+    return owner == nil or owner <= 0 or owner == farmId
+end
+
+--- Both UI and server validation use the same ownership and location rules.
+function M.checkSiteTypeChange(vehicle, siteKey, farmId)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil
+        or vehicle.getOwnerFarmId == nil or vehicle:getOwnerFarmId() ~= farmId then
+        return false, "permissionDenied"
+    end
+    local placeable, point = M.getWorkshopSite(vehicle, nil, siteKey)
+    if placeable == nil or M.getSiteKey(placeable) == nil then
+        return false, "workshopNotInZone"
+    end
+    if not M.isSiteAccessibleToFarm(placeable, farmId) then
+        return false, "permissionDenied"
+    end
+    -- Reclassifying an own building would remove its storage/staff location
+    -- from work already in progress. Wait until every vehicle there is done.
+    local nodeToObject = g_currentMission ~= nil and g_currentMission.nodeToObject or {}
+    for shapeId in pairs(point.vehicleShapesInRange or {}) do
+        local object = nodeToObject[shapeId]
+        if hasRunningWorkshopOrder(object)
+            or (object ~= nil and hasRunningWorkshopOrder(object.rootVehicle)) then
+            return false, "workshopSiteBusy"
+        end
+    end
+    return true, nil, placeable, point
+end
+
 --- Resolves the workshop type from the vanilla workshop screen. This is the
---- only place that reads its isOwnWorkshop/isMobileWorkshop flags. The mobile
+--- selling point is stored as owner by WorkshopScreen:setSellingPoint. This
+--- is the only place that reads its isOwnWorkshop/isMobileWorkshop flags. The mobile
 --- screen sets both flags, so isMobileWorkshop has to be checked first.
 function M.detectWorkshopType(workshopScreen)
     if workshopScreen ~= nil then
+        if workshopScreen.owner ~= nil then
+            local placeable, point = M.getWorkshopSite(nil, workshopScreen.owner)
+            if placeable ~= nil then
+                return M.getSiteType(placeable, point)
+            end
+        end
         if workshopScreen.isMobileWorkshop then
             return AdvancedDamageSystem.WORKSHOP.MOBILE
         elseif workshopScreen.isOwnWorkshop then
@@ -2182,18 +2322,32 @@ end
 --- canonical type id or nil with a reason code: the id must be valid and
 --- submittable, and the vehicle must stand where the type works (a
 --- registered location check, e.g. the own workshop area).
---- TODO(workshop-trust): the dealer and the mobile workshop have no location
---- check yet.
+--- TODO(workshop-trust): dealer/mobile calls outside a classified building
+--- still have no location check.
 function M.resolveRequestedType(vehicle, requestedType, connection)
-    if requestedType == nil then
-        return AdvancedDamageSystem.WORKSHOP.DEALER
-    end
-    local canonicalType = M.normalizeType(requestedType)
+    local canonicalType = requestedType == nil and AdvancedDamageSystem.WORKSHOP.DEALER
+        or M.normalizeType(requestedType)
     if canonicalType == nil then
         return nil, "invalidWorkshopType"
     end
     if not M.isSubmittable(canonicalType) then
         return nil, "workshopTypeNotSubmittable"
+    end
+    -- A stale client must refresh its quote after a building changes type.
+    -- Existing orders keep their stored type; only new requests pass here.
+    local placeable, point
+    if vehicle ~= nil then
+        placeable, point = M.getWorkshopSite(vehicle)
+    end
+    local key = placeable ~= nil and M.getSiteKey(placeable) or nil
+    local record = key ~= nil and ADS_WorkshopState ~= nil
+        and ADS_WorkshopState.get(M.SITE_TYPE_MODULE, key) or nil
+    if requestedType == nil and record ~= nil and M.isSiteType(record.type) then
+        canonicalType = record.type
+    end
+    if record ~= nil and M.isSiteType(record.type) and M.isSiteType(canonicalType)
+        and canonicalType ~= M.getSiteType(placeable, point) then
+        return nil, "workshopTypeChanged"
     end
     local atPlace, placeReason = M.checkTypeLocation(canonicalType, vehicle)
     if not atPlace then

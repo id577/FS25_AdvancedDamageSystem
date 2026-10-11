@@ -1511,6 +1511,26 @@
         <text name="ads_own_action_fire" text="Dismiss"/>
         <text name="ads_own_action_sell" text="Sell"/>
         <text name="ads_own_short_seconds" text="%d s"/>
+        <text name="ads_ws_type_dialog_title" text="Тип майстерні"/>
+        <text name="ads_ws_type_dialog_set" text="ВИБРАТИ ТИП МАЙСТЕРНІ"/>
+        <text name="ads_ws_error_workshopTypeChanged" text="Тип майстерні змінився. Перевірте замовлення та спробуйте ще раз."/>
+        <text name="ads_ws_error_workshopSiteBusy" text="Змінити тип майстерні можна після завершення всіх замовлень у ній."/>
+        <text name="ads_debug_update_active" text="ADS: активний"/>
+        <text name="ads_debug_update_waiting" text="ADS: очікування %d с"/>
+        <text name="ads_debug_update_inactive" text="ADS: неактивний"/>
+        <text name="ads_debug_update_excluded" text="ADS: виключена"/>
+        <text name="ads_debug_update_server" text="ADS: режим сервера недоступний"/>
+        <text name="ads_debug_update_unregistered" text="ADS: поза основним циклом"/>
+        <text name="ads_debug_update_interval" text="%s | %d мс"/>
+        <text name="ads_ownWorkshopSalary_label" text="Власна майстерня: зарплати й навчання"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Щомісячні зарплати й вартість навчання з округленням до десятків. 100% — звичайні суми."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Без зарплати й плати за навчання"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Власна майстерня: вартість обладнання"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Ціни обладнання з округленням до сотень. 100% — звичайна ціна."/>
+        <text name="ads_ownWorkshopEquipmentPrice_zero" text="Безкоштовно"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Власна майстерня: тривалість поліпшень"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Строки найму, встановлення обладнання й навчання. 100% — звичайний строк; 300% — утричі довше. Для нових етапів."/>
+        <text name="ads_ownWorkshopUpgradeDuration_zero" text="Миттєво"/>
     </texts>
 </l10n>
 

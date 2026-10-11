@@ -256,7 +256,10 @@ function ADS_Utils.formatFinishTime(finishTime, daysToAdd)
         return ""
     end
     
-    local finishTimeHours, finishTimeMinutes = ADS_Utils.convertHoursToHoursAndMinutes(finishTime)
+    local totalMinutes = math.floor(finishTime * 60 + 0.5)
+    daysToAdd = (daysToAdd or 0) + math.floor(totalMinutes / (24 * 60))
+    local finishTimeHours = math.floor(totalMinutes / 60) % 24
+    local finishTimeMinutes = totalMinutes % 60
     local daysText = ""
 
     if daysToAdd == 1 then

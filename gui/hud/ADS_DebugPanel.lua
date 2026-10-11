@@ -3736,7 +3736,27 @@ function M.drawActiveVehicleHUD(self)
     local headerText = string.upper(vehicle:getFullName())
     local headerSize = activeHeaderSize
     local headerWidth = getTextWidth(headerSize, headerText)
-    local headerMaxWidth = panel.width - panel.padding * 2
+    local mode, interval, remaining = AdvancedDamageSystem.getSimulationUpdateMode(vehicle)
+    local modeText = g_i18n:getText("ads_debug_update_" .. mode)
+    if mode == "waiting" then
+        modeText = string.format(modeText, math.ceil(remaining / 1000))
+    end
+    if interval > 0 then
+        modeText = string.format(g_i18n:getText("ads_debug_update_interval"), modeText, interval)
+    end
+    local contentWidth = panel.width - panel.padding * 2
+    local modeSize = activeNormalSize
+    local modeWidth = getTextWidth(modeSize, modeText)
+    local modeMaxWidth = contentWidth * 0.45
+    if modeWidth > modeMaxWidth and modeWidth > 0 then
+        modeSize = modeSize * modeMaxWidth / modeWidth
+        modeWidth = modeMaxWidth
+    end
+    local modeColor = mode == "inactive" and {0.42, 0.92, 0.86, 1}
+        or (mode == "waiting" and {1, 0.82, 0.35, 1} or {0.62, 0.78, 0.95, 1})
+    queueText(panel.x + panel.width - panel.padding - modeWidth, currentY,
+        modeSize, modeText, modeColor, true)
+    local headerMaxWidth = contentWidth - modeWidth - panel.padding
     if headerWidth > headerMaxWidth and headerWidth > 0 then
         headerSize = headerSize * headerMaxWidth / headerWidth
     end

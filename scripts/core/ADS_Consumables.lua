@@ -4,6 +4,8 @@
 -- system activity below the tolerated thresholds accumulates badMs;
 -- related-component exposure drives leasing and warranty immediately.
 -- The tutorial shares current violation rules without periodic side notices.
+-- Parked steps retain grease drying/washout and battery ageing; their explicit
+-- context prevents a newly active engine or equipment from rewriting past time.
 ADS_Consumables = ADS_Consumables or {}
 
 local M = ADS_Consumables
@@ -1460,6 +1462,9 @@ function M.replaceConsumable(vehicle, consumableKey, tier)
         return false
     end
 
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     if state.level ~= nil then
         state.level = resolveServicedFluidLevel(consumableKey)
     end
@@ -1571,6 +1576,9 @@ function M.setConsumableInstalled(vehicle, consumableKey, installed)
         return false
     end
 
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     state.installed = installed == true
     updateDerivedOilState(vehicle)
     return true
@@ -1791,6 +1799,9 @@ function M.lubricatePoint(vehicle, consumableKey, quality)
         return false
     end
 
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     local greaseType = quality ~= nil and normalizeGreaseType(quality)
         or M.getRecommendedGreaseType(consumableKey)
 
@@ -1919,6 +1930,9 @@ function M.completeFieldVisualInspection(vehicle)
 
     resetFieldInspectionState(inspection, true)
     armPreShiftInspectionCache(inspection)
+    if ADS_Audio ~= nil then
+        ADS_Audio.stop(vehicle, "vehicle.inspection")
+    end
     return true
 end
 
@@ -3354,7 +3368,7 @@ local function calculateBatteryOverheatInfluence(batteryTempC, C, tierFactorMult
     return math.min(curve * strength, strength), curve
 end
 
-function M.updateBatteryConsumable(self, dt)
+function M.updateBatteryConsumable(self, dt, inactive)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -3375,7 +3389,7 @@ function M.updateBatteryConsumable(self, dt)
     end
 
     local C = ADS_Config.CONSUMABLES
-    local isActive = self.getIsMotorStarted ~= nil and self:getIsMotorStarted() or false
+    local isActive = not inactive and self.getIsMotorStarted ~= nil and self:getIsMotorStarted() or false
     local baseDegradationRate = math.max(
         tonumber(
             isActive
@@ -3394,7 +3408,7 @@ function M.updateBatteryConsumable(self, dt)
     )
     local batterySoc = sanitizeNumber(spec.batterySoc, 1.0, 0.0, 1.0)
     local batteryTempC = sanitizeNumber(spec.batteryTempC, 0, -80, 85)
-    local vibState = spec.chassisVibState or {}
+    local vibState = not inactive and spec.chassisVibState or {}
     local batteryTier = (spec.consumables.battery ~= nil and spec.consumables.battery.tier)
         or C.BATTERY_DEFAULT_TIER or "ORIGINAL"
     local tierConfig = (C.BATTERY_TIERS and C.BATTERY_TIERS[batteryTier]) or {}
@@ -3539,14 +3553,16 @@ local function getLubricationDtMultiplier(dt)
     return math.max(tonumber(dt) or 0, 0) / (maintenanceInterval * 60 * 60 * 1000)
 end
 
-local function getIsWetWeather()
-    local weather = ADS_Main ~= nil and ADS_Main.currentWeather or nil
+local function getIsWetWeather(options)
+    local weather = options ~= nil and options.inactive == true and options.weather
+        or (ADS_Main ~= nil and ADS_Main.currentWeather or nil)
     local isHail = (WeatherType.HAIL ~= nil and weather == WeatherType.HAIL)
         or (WeatherType.HALL ~= nil and weather == WeatherType.HALL)
     return weather == WeatherType.RAIN or weather == WeatherType.SNOW or isHail
 end
 
-local function getIsVehicleUnderRoof(vehicle, spec)
+local function getIsVehicleUnderRoof(vehicle, spec, options)
+    if options ~= nil and options.inactive == true then return options.isUnderRoof == true end
     if spec ~= nil and spec.isUnderRoof ~= nil then
         return spec.isUnderRoof == true
     end
@@ -3671,16 +3687,17 @@ end
 -- Work-unit grease: the unit switched off, running without work, or working
 -- with the engine load as the crop flow; rain while working washes it out
 -- (CONSUMABLES.WORK_UNIT_LUBRICATION).
-local function calculateWorkUnitLubricationMultipliers(vehicle, spec)
+local function calculateWorkUnitLubricationMultipliers(vehicle, spec, options)
     local C = ADS_Config.CONSUMABLES
     local modes = C.WORK_UNIT_LUBRICATION or {}
     local function setting(name, default)
         return math.max(tonumber(modes[name]) or default, 0)
     end
 
-    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec)
-    local isRaining = not isUnderRoof and getIsWetWeather()
-    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec, options)
+    local isRaining = not isUnderRoof and getIsWetWeather(options)
+    local isMotorStarted = not (options ~= nil and options.inactive == true)
+        and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
 
     if not isMotorStarted then
         return getParkedOpenPointMultipliers(setting, isUnderRoof, isRaining)
@@ -3721,12 +3738,12 @@ local function calculateWorkUnitLubricationMultipliers(vehicle, spec)
     return envMultiplier, modeMultiplier, envMultiplier * modeMultiplier, isUnderRoof, isWet, isWorking, mode, channels
 end
 
-function M.updateWorkUnitLubrication(self, dtMultiplier)
+function M.updateWorkUnitLubrication(self, dtMultiplier, options)
     local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
     local dbg = spec.debugData.lubricationPoints.workUnit
     local envMultiplier, activeMultiplier, _, isUnderRoof, isWet, isActive, mode, channels =
-        calculateWorkUnitLubricationMultipliers(self, spec)
+        calculateWorkUnitLubricationMultipliers(self, spec, options)
     dbg.mode = mode
 
     applyLubricationReduction(
@@ -3746,15 +3763,16 @@ end
 
 -- Chassis grease: the operating mode (parked, idling, road, field) sets the
 -- loss, rain while driving washes the grease out (CONSUMABLES.CHASSIS_LUBRICATION).
-local function calculateChassisLubricationMultipliers(vehicle, spec)
+local function calculateChassisLubricationMultipliers(vehicle, spec, options)
     local C = ADS_Config.CONSUMABLES
     local modes = C.CHASSIS_LUBRICATION or {}
     local function setting(name, default)
         return math.max(tonumber(modes[name]) or default, 0)
     end
 
-    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec)
-    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec, options)
+    local isMotorStarted = not (options ~= nil and options.inactive == true)
+        and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
     local speed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
     local isMoving = isMotorStarted and speed > setting("MOVING_SPEED", 0.5)
     local isOnField = isMoving and vehicle.getIsOnField ~= nil and vehicle:getIsOnField() == true
@@ -3774,7 +3792,7 @@ local function calculateChassisLubricationMultipliers(vehicle, spec)
         modeMultiplier = setting("ROAD", 0.7)
     end
 
-    local isWet = isMoving and not isUnderRoof and getIsWetWeather()
+    local isWet = isMoving and not isUnderRoof and getIsWetWeather(options)
     local envMultiplier = 1.0
     if isWet then
         envMultiplier = isOnField and setting("RAIN_FIELD", 1.5) or setting("RAIN_ROAD", 1.2)
@@ -3784,12 +3802,12 @@ local function calculateChassisLubricationMultipliers(vehicle, spec)
     return envMultiplier, modeMultiplier, envMultiplier * modeMultiplier, isUnderRoof, isWet, isMoving, mode, channels
 end
 
-function M.updateChassisLubrication(self, dtMultiplier)
+function M.updateChassisLubrication(self, dtMultiplier, options)
     local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
     local dbg = spec.debugData.lubricationPoints.chassis
     local envMultiplier, activeMultiplier, _, isUnderRoof, isWet, isActive, mode, channels =
-        calculateChassisLubricationMultipliers(self, spec)
+        calculateChassisLubricationMultipliers(self, spec, options)
     dbg.mode = mode
 
     applyLubricationReduction(
@@ -3844,16 +3862,17 @@ function M.isLoaderEquipmentActive(vehicle)
     return isBoomMoving or (tonumber(spec.loaderSinceBoomMovedSeconds) or math.huge) <= holdSeconds
 end
 
-local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds)
+local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds, options)
     local C = ADS_Config.CONSUMABLES
     local modes = C.LOADER_LUBRICATION or {}
     local function setting(name, default)
         return math.max(tonumber(modes[name]) or default, 0)
     end
 
-    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec)
-    local isWet = not isUnderRoof and getIsWetWeather()
-    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec, options)
+    local isWet = not isUnderRoof and getIsWetWeather(options)
+    local isMotorStarted = not (options ~= nil and options.inactive == true)
+        and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
     local isBoomMoving, loadRatio = getLoaderBoomState(spec)
 
     local sinceBoomMoved = tonumber(spec.loaderSinceBoomMovedSeconds) or math.huge
@@ -3892,13 +3911,13 @@ local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds)
     return envMultiplier, modeMultiplier, envMultiplier * modeMultiplier, isUnderRoof, isWet, mode == "work", mode, channels, loadRatio
 end
 
-function M.updateLoaderLubrication(self, dtMultiplier)
+function M.updateLoaderLubrication(self, dtMultiplier, options)
     local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
     local dbg = spec.debugData.lubricationPoints.loader
     local dtSeconds = math.max(tonumber(dtMultiplier) or 0, 0) * ADS_Config.getConsumablesWearIntervalHours() * 3600
     local envMultiplier, activeMultiplier, _, isUnderRoof, isWet, isActive, mode, channels, loadRatio =
-        calculateLoaderLubricationMultipliers(self, spec, dtSeconds)
+        calculateLoaderLubricationMultipliers(self, spec, dtSeconds, options)
     dbg.mode = string.format("%s, load %.0f%%", mode, loadRatio * 100)
 
     applyLubricationReduction(
@@ -3939,16 +3958,17 @@ end
 -- Hitch grease: the work of the three-point hitch (empty, raised or lowered
 -- implement) sets the loss, a running PTO shaft adds to it, rain washes the
 -- open joints out (CONSUMABLES.HITCH_LUBRICATION).
-local function calculateHitchLubricationMultipliers(vehicle, spec)
+local function calculateHitchLubricationMultipliers(vehicle, spec, options)
     local C = ADS_Config.CONSUMABLES
     local modes = C.HITCH_LUBRICATION or {}
     local function setting(name, default)
         return math.max(tonumber(modes[name]) or default, 0)
     end
 
-    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec)
-    local isWet = not isUnderRoof and getIsWetWeather()
-    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec, options)
+    local isWet = not isUnderRoof and getIsWetWeather(options)
+    local isMotorStarted = not (options ~= nil and options.inactive == true)
+        and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
 
     if not isMotorStarted then
         return getParkedOpenPointMultipliers(setting, isUnderRoof, isWet)
@@ -3981,12 +4001,12 @@ local function calculateHitchLubricationMultipliers(vehicle, spec)
     return envMultiplier, modeMultiplier, envMultiplier * modeMultiplier, isUnderRoof, isWet, isActive, mode, channels
 end
 
-function M.updateHitchLubrication(self, dtMultiplier)
+function M.updateHitchLubrication(self, dtMultiplier, options)
     local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
     local dbg = spec.debugData.lubricationPoints.hitch
     local envMultiplier, activeMultiplier, _, isUnderRoof, isWet, isActive, mode, channels =
-        calculateHitchLubricationMultipliers(self, spec)
+        calculateHitchLubricationMultipliers(self, spec, options)
     dbg.mode = mode
 
     applyLubricationReduction(
@@ -4004,7 +4024,7 @@ function M.updateHitchLubrication(self, dtMultiplier)
     )
 end
 
-function M.updateLubricationPoints(self, dt)
+function M.updateLubricationPoints(self, dt, options)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or (self.getIsADSExcluded ~= nil and self:getIsADSExcluded()) then
         return
@@ -4013,16 +4033,16 @@ function M.updateLubricationPoints(self, dt)
     ensureDebugData(spec)
     local dtMultiplier = getLubricationDtMultiplier(dt)
     if AdvancedDamageSystem.getVehicleCapability(self, "workUnitLubricationEnabled") then
-        self:updateWorkUnitLubrication(dtMultiplier)
+        self:updateWorkUnitLubrication(dtMultiplier, options)
     end
     if AdvancedDamageSystem.getVehicleCapability(self, "frontAxleSteeringLubricationEnabled") then
-        self:updateChassisLubrication(dtMultiplier)
+        self:updateChassisLubrication(dtMultiplier, options)
     end
     if AdvancedDamageSystem.getVehicleCapability(self, "loaderEquipmentLubricationEnabled") then
-        self:updateLoaderLubrication(dtMultiplier)
+        self:updateLoaderLubrication(dtMultiplier, options)
     end
     if AdvancedDamageSystem.getVehicleCapability(self, "hitchLubricationEnabled") then
-        self:updateHitchLubrication(dtMultiplier)
+        self:updateHitchLubrication(dtMultiplier, options)
     end
 end
 
@@ -4495,8 +4515,9 @@ function M.startFieldVisualInspectionProcess(self)
     end
     inspection.targetNode = node
 
-    -- The inspection sounds like the self-service work: background and
-    -- random accents while it is active (ADS_PlayerWorkshop.updateWorkSounds).
+    if self.isClient and ADS_Audio ~= nil then
+        inspection.wasSoundStarted = ADS_Audio.play(self, "vehicle.inspection")
+    end
 
     if self.isClient and ADS_Hud ~= nil then
         ADS_Hud.setFieldInspectionActivity(0)

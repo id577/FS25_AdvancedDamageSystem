@@ -1,3 +1,5 @@
+-- An explicit inactive step cools the old parked interval even after a late wake-up.
+-- Running-engine catch-up uses nominal main steps to keep the controller stable.
 ADS_Thermal = ADS_Thermal or {}
 
 local M = ADS_Thermal
@@ -832,14 +834,26 @@ end
 --                    THERMAL PROCESSING
 -- ==========================================================
 
-function M.updateThermalSystems(vehicle, dt)
+function M.updateThermalSystems(vehicle, dt, inactive)
     local motor = vehicle:getMotor()
     if not motor then return end
-
+    local isMotorStarted = not inactive and vehicle:getIsMotorStarted() or false
+    local updateDelay = sanitizeNumber(ADS_Config.MAIN.UPDATE_DELAY, 250, 1)
+    if isMotorStarted and dt > updateDelay * 2 then
+        -- Catch up a stalled active cycle in its nominal steps: the thermostat
+        -- controller and heat exchange are nonlinear. Ordinary frame jitter
+        -- and the deliberately coarse passive cycle keep one calculation.
+        local remaining = dt
+        while remaining > 0 do
+            local step = math.min(remaining, updateDelay)
+            M.updateThermalSystems(vehicle, step, false)
+            remaining = remaining - step
+        end
+        return
+    end
     local spec = vehicle.spec_AdvancedDamageSystem
     local vehicleHaveCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
 
-    local isMotorStarted = vehicle:getIsMotorStarted()
     local motorLoad = sanitizeNumber(spec.dynamicMotorLoad or vehicle:getMotorLoadPercentage(), 0, 0, 1.5)
     local motorRpm = sanitizeNumber(vehicle:getMotorRpmPercentage(), 0, 0, 1.5)
     local dirt = sanitizeNumber(spec.radiatorClogging, 0, 0, 1)
@@ -862,7 +876,10 @@ function M.updateThermalSystems(vehicle, dt)
     end
 
     if vehicleHaveCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) then
-        spec.rawTransmissionTemperature = sanitizeNumber(vehicle.spec_motorized.motorTemperature.value, spec.rawEngineTemperature, -80, 180)
+        -- CVTaddon mirrors the engine temperature. A parked step uses the
+        -- engine just cooled above rather than a newly running native reading.
+        local temperature = inactive and spec.rawEngineTemperature or vehicle.spec_motorized.motorTemperature.value
+        spec.rawTransmissionTemperature = sanitizeNumber(temperature, spec.rawEngineTemperature, -80, 180)
     else
         vehicle:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
     end

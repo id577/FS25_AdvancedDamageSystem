@@ -14,6 +14,7 @@ local M = ADS_WorkshopState
 --     global  - one record ("global"), e.g. a dealer queue
 --     farm    - one record per farmId, e.g. own workshop upgrades
 --     vehicle - one record per vehicle.uniqueId, e.g. a warranty contract
+--     site    - one record per stable workshop building key, e.g. type override
 --
 -- The data of a module is plain data only: nested tables with string keys or
 -- positive integer array keys and number / string / boolean values. Functions,
@@ -139,7 +140,8 @@ local M = ADS_WorkshopState
 M.SCOPES = {
     GLOBAL = "global",
     FARM = "farm",
-    VEHICLE = "vehicle"
+    VEHICLE = "vehicle",
+    SITE = "site"
 }
 
 local STATE_FILE_NAME = "ads_workshops.xml"
@@ -608,7 +610,8 @@ end
 -- ==========================================================
 
 --- Registers a state module: a mission level store of plain data in one of
---- the scopes "global", "farm" (farmId) or "vehicle" (vehicle.uniqueId).
+--- the scopes "global", "farm" (farmId), "vehicle" (vehicle.uniqueId) or
+--- "site" (ADS_Workshop.getSiteKey of a workshop building).
 --- createDefault(scopeKey) seeds an empty scope; migrate(data, fromVersion)
 --- moves old records forward; onChanged(scopeKey, data) runs after every
 --- change on the server and on the clients; shouldKeep(scopeKey, data) can
@@ -620,7 +623,7 @@ function M.registerModule(id, definition)
     end
     local scope = definition.scope
     if scope ~= M.SCOPES.GLOBAL and scope ~= M.SCOPES.FARM
-        and scope ~= M.SCOPES.VEHICLE then
+        and scope ~= M.SCOPES.VEHICLE and scope ~= M.SCOPES.SITE then
         scope = M.SCOPES.GLOBAL
     end
     stateModules[id] = {
@@ -684,6 +687,9 @@ function M.getForContext(ctx, moduleId)
         return M.get(moduleId, ctx.vehicle ~= nil and ctx.vehicle.uniqueId or nil)
     elseif module.scope == M.SCOPES.FARM then
         return M.get(moduleId, ctx.farmId)
+    elseif module.scope == M.SCOPES.SITE then
+        local placeable = ctx.vehicle ~= nil and ADS_Workshop.getWorkshopSite(ctx.vehicle) or nil
+        return M.get(moduleId, ADS_Workshop.getSiteKey(placeable))
     end
     return M.get(moduleId, "global")
 end
@@ -1252,3 +1258,39 @@ function M.getErrorMessage(reason)
     end
     return text
 end
+
+-- ==========================================================
+--                   WORKSHOP BUILDING TYPES
+-- ==========================================================
+
+-- One small record per building uses the existing save/join/update codec.
+-- Empty defaults preserve vanilla detection for every old savegame.
+M.registerModule(ADS_Workshop.SITE_TYPE_MODULE, {
+    scope = M.SCOPES.SITE,
+    version = 1,
+    createDefault = function() return {} end,
+    onChanged = function()
+        if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.invalidateSiteCache ~= nil then
+            ADS_OwnWorkshop.invalidateSiteCache()
+        end
+    end,
+    shouldKeep = function(siteKey)
+        return ADS_Workshop.getWorkshopSite(nil, nil, siteKey) ~= nil
+    end
+})
+
+M.registerAction("setWorkshopSiteType", {
+    permission = "farmManager",
+    validate = function(context, payload)
+        if type(payload.siteKey) ~= "string" or payload.siteKey == ""
+            or not ADS_Workshop.isSiteType(payload.type) then
+            return false, "invalidWorkshopType"
+        end
+        return ADS_Workshop.checkSiteTypeChange(context.vehicle, payload.siteKey, context.farmId)
+    end,
+    apply = function(context, payload)
+        return M.update(ADS_Workshop.SITE_TYPE_MODULE, payload.siteKey, function(data)
+            data.type = payload.type
+        end)
+    end
+})

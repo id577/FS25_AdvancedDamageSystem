@@ -6388,6 +6388,9 @@ M.EffectRegistry.LIGHTS_BROWNOUT_EFFECT.handler = {
 
 function ADS_VehiclePerformance.setLightsTypesMask(self, superFunc, lightsTypesMask, force, noEventSend)
     local rootVehicle = self:getRootVehicle()
+    if self:getLightsTypesMask() ~= lightsTypesMask and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(rootVehicle)
+    end
     local lightsFailure = M.resolveEffect(rootVehicle, "LIGHTS_FAILURE")
     local rootSpec = rootVehicle ~= nil and rootVehicle.spec_AdvancedDamageSystem or nil
     if lightsFailure == nil
@@ -10782,6 +10785,11 @@ local function setExhaustSmokeTestStockSuppression(vehicle, state, suppressed)
 end
 
 local function setMotorStateWithExhaustSmokeTest(vehicle, superFunc, ...)
+    local motorState = select(1, ...)
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil
+        and (motorState == nil or vehicle.getMotorState == nil or vehicle:getMotorState() ~= motorState) then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
     local result = superFunc(vehicle, ...)
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec ~= nil and spec.exhaustSmokeTest or nil
@@ -11884,7 +11892,7 @@ function ADS_VehiclePerformance.onStartButtonAction(self, actionName, inputValue
     end
 end
 
-function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed)
+function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed, settled)
     local spec = self.spec_AdvancedDamageSystem
     local engineFailure = getEffectState(self, "ENGINE_FAILURE")
     local engineHardStart = getEffectState(self, "ENGINE_HARD_START_MODIFIER")
@@ -11917,6 +11925,9 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed)
     end
 
     if passed then
+        if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystem.flushInactiveSimulation(self)
+        end
         superFunc(self, noEventSend)
         return
     end
@@ -11932,6 +11943,16 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed)
         return
     end
 
+    local schedule = spec.adsUpdateSchedule
+    if not settled and self.isServer and schedule ~= nil and schedule.slow and not schedule.updating
+        and not self:getIsADSExcluded() and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        -- Tab can repeat an automatic request which ADS refuses before the
+        -- starter engages. Keep the mode until the recheck accepts an attempt:
+        -- passive wear can create a blocking effect during settlement.
+        AdvancedDamageSystem.flushInactiveSimulation(self, true)
+        return M.startMotor(self, superFunc, noEventSend, passed, true)
+    end
+
     local engagementFailure = M.resolveEffect(self, "STARTER_ENGAGEMENT_FAILURE_EFFECT")
     if engagementFailure ~= nil then
         if not self.isServer then
@@ -11944,12 +11965,18 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed)
         if not M.beginStarterAttempt(self, hasManualStartInput) then
             return
         end
+        if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystem.flushInactiveSimulation(self)
+        end
         ADS_Factors.recordEvent(self, "starterAttempt", 1)
         if math.random() < math.clamp(tonumber(engagementFailure.value) or 0, 0, 1) then
             -- TODO(starter audio): add dedicated solenoid/free-spin/grind samples.
             return
         end
     elseif self.isServer and M.beginStarterAttempt(self, hasManualStartInput) then
+        if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystem.flushInactiveSimulation(self)
+        end
         ADS_Factors.recordEvent(self, "starterAttempt", 1)
     end
 
