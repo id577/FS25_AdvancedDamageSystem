@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Sale price: ADS %s | vanilla %s"/>
         <text name="ads_tool_color_graphite" text="Graphite"/>
         <text name="ads_tool_color_navy" text="Dark navy"/>
         <text name="ads_tool_color_olive" text="Dark olive"/>
@@ -157,7 +158,7 @@
         <text name="ads_ingame_menu_empty_service" text="No vehicles are currently in service"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Restore defaults"/>
+        <text name="ads_resetSettings_label" text="Restore Defaults"/>
         <text name="ads_resetSettings_text" text="Restore defaults"/>
         <text name="ads_resetSettings_tooltip" text="Immediately restores all ADS settings, including your HUD preferences, to their default values."/>
         <text name="ads_resetSettingsConfirm_title" text="Restore default settings?"/>
@@ -176,20 +177,20 @@
         <text name="ads_cloggingSpeed_tooltip" text="Adjusts how quickly the radiator and air intake clog while working in dust, chaff, and crop residue. Higher values make clogging build up faster. At 100%, the clogging rate is roughly one third of the service interval."/>
         <text name="ads_fieldInspectionDuration_label" text="Inspection Duration"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Sets how long a pre-shift field inspection takes, in real seconds."/>
-        <text name="ads_preShiftInspectionCache_label" text="Pre-shift Inspection Cache"/>
+        <text name="ads_preShiftInspectionCache_label" text="Pre-Shift Inspection Cache"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="After a completed pre-shift inspection, repeating it on the same vehicle takes only 1 second. The cache is reset when the engine is started or after 5 minutes."/>
         <text name="ads_ws_header_title" text="Workshop"/>
         <text name="ads_settings_section_service_wear" text="Service and Wear"/>
         <text name="ads_settings_section_thermal_model" text="Thermal Model"/>
         <text name="ads_settings_section_battery_alternator" text="Battery and Alternator"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Pre-shift Maintenance"/>
+        <text name="ads_settings_section_preshift_maintenance" text="Pre-Shift Maintenance"/>
         <text name="ads_settings_section_other" text="Other"/>
         <text name="ads_settings_section_hud" text="HUD"/>
         <text name="ads_hudBackgroundOpacity_label" text="Speedometer Background Opacity"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="How solid the speedometer background is for vehicles with ADS. 58% is the vanilla look. Personal setting, it does not affect other players."/>
         <text name="ads_hudHideEngineLoad_label" text="Hide Engine Load"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Hides the engine load reading under the engine lamp on the speedometer. Personal setting."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Readings Instead of Unlit Lamps"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Readings instead of Unlit Lamps"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="While a lamp is off, its reading (load, temperature, voltage) is shown larger in the centre of its cell instead of the icon. When the lamp lights up, the icon and the reading return to their places. Personal setting."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dealer Workshop 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Keeps the dealer workshop available at any time of day."/>
@@ -199,7 +200,7 @@
         <text name="ads_ownWorkshopAvailable_tooltip" text="Keeps your owned workshop available at any time of day."/>
         <text name="ads_instantInspection_label" text="Instant Inspection"/>
         <text name="ads_instantInspection_tooltip" text="When enabled, every inspection takes only 1 second."/>
-        <text name="ads_parkVehicle_label" text="Park Vehicle During Maintenance"/>
+        <text name="ads_parkVehicle_label" text="Park Vehicle during Maintenance"/>
         <text name="ads_parkVehicle_tooltip" text="If enabled, vehicles undergoing maintenance are skipped when cycling with TAB."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="AI Overload &amp; Overheat Control"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="If enabled, the AI worker reduces load to prevent engine overload or overheating."/>
@@ -225,7 +226,7 @@
         <text name="ads_thermalSensitivity_label" text="Thermal Sensitivity"/>
         <text name="ads_option_off" text="Off"/>
         <text name="ads_option_none" text="None"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Scale service intervals"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Scale Service Intervals"/>
         <text name="ads_rescaleServiceIntervals_text" text="Scale intervals"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Proportionally scales service intervals and elapsed service hours on all ADS vehicles to the selected consumables wear rate, including custom intervals. Preserves service progress and actual operating hours. Repeated clicks at the same rate have no effect. Applies the selected settings immediately."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Recalculate service intervals"/>
@@ -253,9 +254,9 @@
         <text name="ads_thermal_mild" text="Mild"/>
         <text name="ads_thermal_default" text="Default"/>
         <text name="ads_thermal_aggressive" text="Aggressive"/>
-        <text name="ads_tutorialMode_label" text="Tutorial mode"/>
+        <text name="ads_tutorialMode_label" text="Tutorial Mode"/>
         <text name="ads_tutorialMode_tooltip" text="Shows tutorial tips during gameplay. Disabled in multiplayer."/>
-        <text name="ads_tutorialResetTips_label" text="Reset tips"/>
+        <text name="ads_tutorialResetTips_label" text="Reset Tips"/>
         <text name="ads_tutorialResetTips_text" text="Reset tips"/>
         <text name="ads_tutorialResetTips_tooltip" text="Reset tutorial tip history and show all tips again. Available only in singleplayer."/>
         <text name="ads_tutorialResetConfirm_title" text="Reset tutorial tips?"/>
@@ -1522,13 +1523,13 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopSalary_label" text="Own workshop: salaries and training"/>
+        <text name="ads_ownWorkshopSalary_label" text="Own Workshop: Salaries and Training"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Monthly staff salaries and training costs, rounded to tens. 100% is the standard cost."/>
         <text name="ads_ownWorkshopSalary_zero" text="No salary or training fee"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Own workshop: equipment cost"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Own Workshop: Equipment Cost"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Equipment prices, rounded to hundreds. 100% is the standard price."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Free"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Own workshop: upgrade duration"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Own Workshop: Upgrade Duration"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Time for hiring, equipment installation and training. 100% is standard; 300% takes three times as long. Applies to newly started steps."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Instant"/>
     </texts>

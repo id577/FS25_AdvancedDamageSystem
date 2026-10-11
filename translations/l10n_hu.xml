@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Eladási ár: ADS %s | alapjáték %s"/>
         <text name="ads_tool_color_graphite" text="Grafit"/>
         <text name="ads_tool_color_navy" text="Sötétkék"/>
         <text name="ads_tool_color_olive" text="Sötét olívazöld"/>
@@ -157,75 +158,75 @@
         <text name="ads_ingame_menu_empty_service" text="Jelenleg nincs jármű szervizben"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Alapértelmezett beállítások"/>
+        <text name="ads_resetSettings_label" text="Alapértelmezett Beállítások"/>
         <text name="ads_resetSettings_text" text="Alapértékek visszaállítása"/>
         <text name="ads_resetSettings_tooltip" text="Azonnal visszaállítja az összes ADS-beállítást az alapértékekre, beleértve a HUD-beállításaidat is."/>
         <text name="ads_resetSettingsConfirm_title" text="Beállítások visszaállítása?"/>
         <text name="ads_resetSettingsConfirm_message" text="Visszaállítod az összes ADS-beállítást az alapértékekre, beleértve a HUD-beállításaidat is? A módosítások azonnal érvénybe lépnek."/>
-        <text name="ads_maintenancePrice_label" text="Karbantartási ár szorzója"/>
+        <text name="ads_maintenancePrice_label" text="Karbantartási Ár Szorzója"/>
         <text name="ads_maintenancePrice_tooltip" text="Módosítja az összes műhelyszolgáltatás költségét, beleértve az átvizsgálásokat és javításokat. Magasabb értéknél minden karbantartási munka drágább lesz."/>
-        <text name="ads_maintenanceDuration_label" text="Karbantartási idő szorzója"/>
+        <text name="ads_maintenanceDuration_label" text="Karbantartási Idő Szorzója"/>
         <text name="ads_maintenanceDuration_tooltip" text="Módosítja az összes műhelyszolgáltatás időtartamát. Magasabb értéknél a jármű hosszabb ideig lesz karbantartás vagy javítás alatt."/>
-        <text name="ads_selfRepairDuration_label" text="Saját javítás időtartama"/>
+        <text name="ads_selfRepairDuration_label" text="Saját Javítás Időtartama"/>
         <text name="ads_selfRepairDuration_tooltip" text="Valós idő, amennyi egy normaóra munka, ha saját magad javítod a járművet. Az időgyorsítás nem rövidíti."/>
-        <text name="ads_workshopOpenHour_label" text="Kereskedő nyitvatartási ideje"/>
+        <text name="ads_workshopOpenHour_label" text="Kereskedő Nyitvatartási Ideje"/>
         <text name="ads_workshopOpenHour_tooltip" text="Az az óra, amikor a kereskedő műhelye kinyit. A kereskedőnél csak munkaidőben folynak a munkák; a mobil és a saját műhely a nap 24 órájában működik."/>
-        <text name="ads_workshopCloseHour_label" text="Kereskedő zárásának ideje"/>
+        <text name="ads_workshopCloseHour_label" text="Kereskedő Zárásának Ideje"/>
         <text name="ads_workshopCloseHour_tooltip" text="Az az óra, amikor a kereskedő műhelye bezár. Ezután a kereskedőnél a munkák szünetelnek; a mobil és a saját műhely a nap 24 órájában működik."/>
-        <text name="ads_cloggingSpeed_label" text="Eltömődés sebessége"/>
+        <text name="ads_cloggingSpeed_label" text="Eltömődés Sebessége"/>
         <text name="ads_cloggingSpeed_tooltip" text="Beállítja, milyen gyorsan tömődik el a hűtő és a levegőbeömlő porban, pelyvában és növényi maradványok között végzett munka során. Magasabb értéknél gyorsabban rakódik le a szennyeződés. 100%-on az eltömődés üteme nagyjából a szervizintervallum egyharmada."/>
-        <text name="ads_fieldInspectionDuration_label" text="Átvizsgálás időtartama"/>
+        <text name="ads_fieldInspectionDuration_label" text="Átvizsgálás Időtartama"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Beállítja, mennyi ideig tartson a műszak előtti terepi átvizsgálás valós másodpercben."/>
-        <text name="ads_preShiftInspectionCache_label" text="Műszak előtti ellenőrzés gyorsítótára"/>
+        <text name="ads_preShiftInspectionCache_label" text="Műszak előtti Ellenőrzés Gyorsítótára"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Egy befejezett műszak előtti ellenőrzés után ugyanazon jármű ismételt ellenőrzése csak 1 másodpercet vesz igénybe. A gyorsítótár a motor indításakor vagy 5 perc elteltével törlődik."/>
         <text name="ads_ws_header_title" text="Műhely"/>
-        <text name="ads_settings_section_service_wear" text="Szerviz és kopás"/>
+        <text name="ads_settings_section_service_wear" text="Szerviz és Kopás"/>
         <text name="ads_settings_section_thermal_model" text="Hőmodell"/>
-        <text name="ads_settings_section_battery_alternator" text="Akkumulátor és generátor"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Műszak előtti karbantartás"/>
+        <text name="ads_settings_section_battery_alternator" text="Akkumulátor és Generátor"/>
+        <text name="ads_settings_section_preshift_maintenance" text="Műszak Előtti Karbantartás"/>
         <text name="ads_settings_section_other" text="Egyéb"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Sebességmérő hátterének átlátszatlansága"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Sebességmérő Hátterének Átlátszatlansága"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Mennyire takarja a sebességmérő háttere az ADS-es járműveket. Az 58 % az alapjáték kinézete. Személyes beállítás, nem érinti a többi játékost."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motor terhelésének elrejtése"/>
+        <text name="ads_hudHideEngineLoad_label" text="Motor Terhelésének Elrejtése"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Elrejti a motor terhelésének kijelzését a sebességmérő motor jelzőlámpája alatt. Személyes beállítás."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Értékek a kialudt lámpák helyén"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Értékek a Kialudt Lámpák helyén"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Amíg egy lámpa nem világít, az értéke (terhelés, hőmérséklet, feszültség) az ikon helyett nagyobb méretben, a cellája közepén jelenik meg. Amikor a lámpa felgyullad, az ikon és az érték visszatér a helyére. Személyes beállítás."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Kereskedői műhely 0–24"/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Kereskedői Műhely 0–24"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="A kereskedő műhelye a nap bármely szakában elérhető marad."/>
-        <text name="ads_mobileWorkshopAvailable_label" text="Mobil műhely 0–24"/>
+        <text name="ads_mobileWorkshopAvailable_label" text="Mobil Műhely 0–24"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="A mobil műhely a nap bármely szakában elérhető marad."/>
-        <text name="ads_ownWorkshopAvailable_label" text="Saját műhely 0–24"/>
+        <text name="ads_ownWorkshopAvailable_label" text="Saját Műhely 0–24"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="A saját műhelyed a nap bármely szakában elérhető marad."/>
-        <text name="ads_instantInspection_label" text="Azonnali átvizsgálás"/>
+        <text name="ads_instantInspection_label" text="Azonnali Átvizsgálás"/>
         <text name="ads_instantInspection_tooltip" text="Ha be van kapcsolva, minden átvizsgálás csak 1 másodpercig tart."/>
-        <text name="ads_parkVehicle_label" text="Jármű kihagyása karbantartás alatt"/>
+        <text name="ads_parkVehicle_label" text="Jármű Kihagyása Karbantartás alatt"/>
         <text name="ads_parkVehicle_tooltip" text="Bekapcsolva a karbantartás alatt álló járművek kimaradnak a TAB-bal történő járműváltásból."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="AI túlterhelés- és túlmelegedésvédelem"/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="AI Túlterhelés- és Túlmelegedésvédelem"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Bekapcsolva az AI munkás csökkenti a terhelést, hogy elkerülje a motor túlterhelését vagy túlmelegedését."/>
-        <text name="ads_contractVehicleProtection_label" text="Bérmunkás járművek védelme"/>
+        <text name="ads_contractVehicleProtection_label" text="Bérmunkás Járművek Védelme"/>
         <text name="ads_contractVehicleProtection_tooltip" text="A kritikus túlterhelés miatti AI-leállítást és a túlterhelés/túlmelegedés miatti sebességszabályozást a bérmunkás járművekre is alkalmazza."/>
-        <text name="ads_aiWorkerTargetStress_label" text="AI sebességreakció"/>
+        <text name="ads_aiWorkerTargetStress_label" text="AI Sebességreakció"/>
         <text name="ads_aiWorkerTargetStress_tooltip" text="Azt szabályozza, milyen korán reagáljon az AI munkás a túlterhelésre és túlmelegedésre. Magasabb értéknél kevésbé érzékeny és később reagál; alacsonyabb értéknél érzékenyebb és hamarabb lassít."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Laza"/>
         <text name="ads_aiWorkerTargetStress_balanced" text="Kiegyensúlyozott"/>
         <text name="ads_aiWorkerTargetStress_sensitive" text="Érzékeny"/>
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Nagyon érzékeny"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="AI minimális sebesség"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="AI Minimális Sebesség"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Beállítja az AI munkás legalacsonyabb tempomatsebességét, amikor túlterhelés vagy túlmelegedés elkerülése miatt lassít."/>
-        <text name="ads_debugMode_label" text="Hibakeresési mód"/>
+        <text name="ads_debugMode_label" text="Hibakeresési Mód"/>
         <text name="ads_debugMode_tooltip" text="Be- vagy kikapcsolja a debug panelt és a részletes konzolos hibakeresési naplózást."/>
-        <text name="ads_warningMessages_label" text="Figyelmeztető üzenetek"/>
+        <text name="ads_warningMessages_label" text="Figyelmeztető Üzenetek"/>
         <text name="ads_warningMessages_tooltip" text="Be- vagy kikapcsolja a játékmeneti figyelmeztetéseket, például a hideg motorra és túlmelegedésre vonatkozó riasztásokat."/>
-        <text name="ads_consumablesWear_label" text="Fogyóeszközök kopásának szorzója"/>
-        <text name="ads_vehicleLifespan_label" text="Becsült alkatrész-élettartam"/>
-        <text name="ads_passiveWear_label" text="Passzív kopás"/>
-        <text name="ads_systemStressRate_label" text="Tényezőterhelés szorzója"/>
-        <text name="ads_batteryCapacity_label" text="Akkumulátor kapacitása"/>
+        <text name="ads_consumablesWear_label" text="Fogyóeszközök Kopásának Szorzója"/>
+        <text name="ads_vehicleLifespan_label" text="Becsült Alkatrész-Élettartam"/>
+        <text name="ads_passiveWear_label" text="Passzív Kopás"/>
+        <text name="ads_systemStressRate_label" text="Tényezőterhelés Szorzója"/>
+        <text name="ads_batteryCapacity_label" text="Akkumulátor Kapacitása"/>
         <text name="ads_thermalSensitivity_label" text="Hőérzékenység"/>
         <text name="ads_option_off" text="Ki"/>
         <text name="ads_option_none" text="Nincs"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Szervizintervallumok átméretezése"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Szervizintervallumok Átméretezése"/>
         <text name="ads_rescaleServiceIntervals_text" text="Intervallumok skálázása"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Arányosan átméretezi minden ADS-jármű szervizintervallumát és eltelt szervizidejét a kiválasztott fogyóeszköz-kopási ütemre, az egyéni intervallumokat is beleértve. Megőrzi a szerviz előrehaladását és a tényleges üzemórákat. Azonos értéknél az ismételt kattintásnak nincs hatása. A kiválasztott beállítások azonnal érvénybe lépnek."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Szervizintervallumok újraszámítása"/>
@@ -236,31 +237,31 @@
         <text name="ads_passiveWear_tooltip" text="Bekapcsolja az alkatrészenként meghatározott passzív kopást, amikor a jármű nem üzemel. Fedett helyen nem történik passzív kopás."/>
         <text name="ads_systemStressRate_tooltip" text="Az alkatrészek túlterhelésből, túlmelegedésből, kerékcsúszásból és más nehéz tényezőkből származó terhelésének további szorzója. Nem befolyásolja a már aktív hibából eredő terhelést."/>
         <text name="ads_batteryCapacity_tooltip" text="Módosítja a maximálisan használható akkumulátorkapacitást. A 150 Ah körüli értékek valósághűbbek, de ilyen szinten alig találkozhatsz akkumulátorlemerülési problémákkal."/>
-        <text name="ads_alternatorMaxOutput_label" text="Generátor max. áramerőssége"/>
+        <text name="ads_alternatorMaxOutput_label" text="Generátor Max. Áramerőssége"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Beállítja a generátor maximális kimenő áramát. Magasabb értékeknél a generátor gyorsabban tölti vissza az akkumulátort."/>
-        <text name="ads_idleCurrent_label" text="Készenléti áramfelvétel"/>
+        <text name="ads_idleCurrent_label" text="Készenléti Áramfelvétel"/>
         <text name="ads_idleCurrent_tooltip" text="Beállítja az akkumulátor merülési áramát leállított motor mellett. Például 0,5 A esetén egy 15 Ah-s akkumulátor nagyjából 30 valós óra alatt merülne le teljesen, még a hőmérsékleti hatások előtt."/>
         <text name="ads_thermalSensitivity_tooltip" text="Módosítja a hőmodell viselkedését. Magasabb beállításon a motor és a váltó érzékenyebb lesz a terhelésre, a környezeti hőmérsékletre és a hűtő szennyeződésére, vagyis azonos körülmények között több hőt termel."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Hőmodell sebessége"/>
+        <text name="ads_temperatureChangeSpeed_label" text="Hőmodell Sebessége"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="A motor és a váltó hőmérséklet-változásának sebességét szabályozza. Az alacsonyabb értékek lassítják a melegedést és a hűlést, a magasabbak mindkettőt gyorsítják. Az alapérték 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Hűtőszennyeződés hatása"/>
+        <text name="ads_radiatorDirtInfluence_label" text="Hűtőszennyeződés Hatása"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="A hűtő maximális szennyeződésénél ennyi százalékkal csökkenti a hűtési kapacitást."/>
-        <text name="ads_warmingBoostPower_label" text="Bemelegedés gyorsítása"/>
+        <text name="ads_warmingBoostPower_label" text="Bemelegedés Gyorsítása"/>
         <text name="ads_warmingBoostPower_tooltip" text="Mesterségesen felgyorsítja a motor és a váltó bemelegedését. Válaszd a Ki opciót a módosítatlan hőmodellhez."/>
-        <text name="ads_coolingSlowdownPower_label" text="Lehűlés lassítása"/>
+        <text name="ads_coolingSlowdownPower_label" text="Lehűlés Lassítása"/>
         <text name="ads_coolingSlowdownPower_tooltip" text="Mesterségesen lassítja a motor és a váltó lehűlését a jármű leállítása után. Válaszd a Ki opciót a módosítatlan lehűléshez."/>
         <text name="ads_thermal_none" text="Passzív"/>
         <text name="ads_thermal_mild" text="Enyhe"/>
         <text name="ads_thermal_default" text="Alapértelmezett"/>
         <text name="ads_thermal_aggressive" text="Agresszív"/>
-        <text name="ads_tutorialMode_label" text="Oktató mód"/>
+        <text name="ads_tutorialMode_label" text="Oktató Mód"/>
         <text name="ads_tutorialMode_tooltip" text="Játék közben oktató tippeket jelenít meg. Többjátékos módban letiltva."/>
-        <text name="ads_tutorialResetTips_label" text="Tippek visszaállítása"/>
+        <text name="ads_tutorialResetTips_label" text="Tippek Visszaállítása"/>
         <text name="ads_tutorialResetTips_text" text="Tippek visszaállítása"/>
         <text name="ads_tutorialResetTips_tooltip" text="Visszaállítja az oktató tippek előzményeit, és újra megjeleníti az összes tippet. Csak egyjátékos módban érhető el."/>
         <text name="ads_tutorialResetConfirm_title" text="Oktató tippek visszaállítása?"/>
         <text name="ads_tutorialResetConfirm_message" text="Visszaállítod az oktató tippek előzményeit, és újra megjeleníted az összes tippet?"/>
-        <text name="ads_reinitializeVehicles_label" text="ADS járművek újrainicializálása"/>
+        <text name="ads_reinitializeVehicles_label" text="ADS Járművek Újrainicializálása"/>
         <text name="ads_reinitializeVehicles_text" text="Állapot újraszámítása"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Újraszámítja minden jármű ADS-állapotát a maradványérték, az üzemórák és a kiválasztott élettartam alapján. A rendszerek állapota, a meghibásodások és a karbantartási előzmények lecserélődnek; a kor, az üzemórák és az akkumulátortöltés megmarad. Egy járműhöz: ads_reinitializeVehicle."/>
         <text name="ads_reinitializeVehiclesConfirm_title" text="ADS járművek újrainicializálása"/>
@@ -1522,13 +1523,13 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopSalary_label" text="Saját műhely: fizetések és képzés"/>
+        <text name="ads_ownWorkshopSalary_label" text="Saját Műhely: Fizetések és Képzés"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Havi fizetések és képzési költségek tízesekre kerekítve. 100% a szokásos összeg."/>
         <text name="ads_ownWorkshopSalary_zero" text="Fizetés és képzési díj nélkül"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Saját műhely: felszerelés ára"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Saját Műhely: Felszerelés Ára"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="A felszerelések ára százasokra kerekítve. 100% a szokásos ár."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Ingyenes"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Saját műhely: fejlesztések időtartama"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Saját Műhely: Fejlesztések Időtartama"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Felvétel, telepítés és képzés ideje. 100% a szokásos; 300% háromszor annyi idő. Az új lépésekre érvényes."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Azonnal"/>
     </texts>

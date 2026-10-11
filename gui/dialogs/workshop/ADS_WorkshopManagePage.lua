@@ -4,12 +4,14 @@
 --
 -- The management page of ADS_WorkshopDialog for a workshop type with the
 -- "workshopUpgrades" feature (ADS_OwnWorkshop). It shows the summary of the
--- own workshop, one card per profession and per piece of equipment, and
--- replaces the work order on the right with the upgrade plan: the card
+-- own workshop in the scrolling list, one card per profession and per piece
+-- of equipment, and replaces the work order on the right with the upgrade
+-- plan: the card
 -- actions collect hires, trainings, dismissals, purchases and sales in a
 -- plan cart, and "Start plan" sends the cart to the server after a
 -- confirmation. The running and waiting items of the farm plan are listed
 -- under the cart.
+-- Remaining upgrade times use the same monotonic clock as the server plan.
 
 local W = ADS_WorkshopDialog
 
@@ -359,7 +361,7 @@ function W:buildManageData()
     self.planCart = sanitizeCart(record, self.planCart or {})
     local cart = self.planCart
     local _, _, _, priced, total, projection = O.priceItems(record, cart, true)
-    local now = ADS_Workshop.getAbsoluteHours()
+    local now = O.getPlanAbsoluteHours()
 
     local staffCards = {}
     for _, role in ipairs(O.getRoles()) do
@@ -592,7 +594,7 @@ function W:buildStorageSections()
     end
     if message ~= nil then
         return {{title = text("ads_own_section_storage", "Storage"),
-            rows = {{template = "storageDetailTemplate", name = message, amount = ""}}}}
+            rows = {{template = "storageMessageTemplate", name = message}}}}
     end
 
     local partOrder, consumableNames = getConsumablePartOrder()
@@ -688,10 +690,14 @@ function W:buildSettingsSection(record)
         stateText[#stateText + 1] = tostring(setting.state) .. tostring(setting.disabled)
     end
     -- The block draws its own title (like the automatic follow-up block),
-    -- so the list header of this section stays empty.
+    -- so the list header of this section stays empty. Keep a blank header:
+    -- SmoothList can select index 0 in the spacing after the last row and
+    -- requires its offset even when the header's contents are hidden.
     return {
+        title = "",
         hideHeader = true,
-        rows = {{template = "settingsBlockTemplate",
+        rows = {{template = "infoBlockTemplate"},
+            {template = "settingsBlockTemplate",
             name = text("ads_own_section_settings", "Workshop settings"),
             amount = table.concat(stateText, ","), settings = settings}}
     }
@@ -723,6 +729,10 @@ function W:isManageSectionHeaderHidden(list, section)
 end
 
 local function populateStorageRow(self, cell, row)
+    if row.template == "storageMessageTemplate" then
+        cell:getAttribute("storageMessage"):setText(row.name or "")
+        return
+    end
     if row.template == "settingsBlockTemplate" then
         cell:getAttribute("settingsTitle"):setText(row.name or "")
         for index, setting in ipairs(row.settings or {}) do
@@ -847,6 +857,23 @@ local INFO_LABELS = {
     {"ads_own_info_payday", "Payday"}
 }
 
+local function populateManageInfo(self, cell)
+    for index = 1, #INFO_ICONS do
+        local icon = cell:getAttribute("ownInfoIcon" .. index)
+        if icon ~= nil then
+            icon:setImageFilename(iconPath(INFO_ICONS[index]))
+        end
+        local label = cell:getAttribute("ownInfoLabel" .. index)
+        if label ~= nil then
+            label:setText(text(INFO_LABELS[index][1], INFO_LABELS[index][2]))
+        end
+        local value = cell:getAttribute("ownInfoValue" .. index)
+        if value ~= nil then
+            value:setText(self.manageInfo[index] or "-")
+        end
+    end
+end
+
 function W:refreshManagePage(force)
     if self.manageList == nil or ADS_OwnWorkshop == nil then
         return
@@ -857,21 +884,6 @@ function W:refreshManagePage(force)
         return
     end
     self.manageSignature = signature
-
-    for index = 1, #INFO_ICONS do
-        local icon = self["ownInfoIcon" .. index]
-        if icon ~= nil then
-            icon:setImageFilename(iconPath(INFO_ICONS[index]))
-        end
-        local label = self["ownInfoLabel" .. index]
-        if label ~= nil then
-            label:setText(text(INFO_LABELS[index][1], INFO_LABELS[index][2]))
-        end
-        local value = self["ownInfoValue" .. index]
-        if value ~= nil then
-            value:setText(self.manageInfo[index] or "-")
-        end
-    end
 
     -- The rows register their spinner slots again while the list reloads;
     -- slots of rows that are gone (the plan finished, an item was removed)
@@ -1093,7 +1105,11 @@ function W:populateManageCell(list, section, index, cell)
     if data ~= nil and data.rows ~= nil then
         local row = data.rows[index]
         if row ~= nil then
-            populateStorageRow(self, cell, row)
+            if row.template == "infoBlockTemplate" then
+                populateManageInfo(self, cell)
+            else
+                populateStorageRow(self, cell, row)
+            end
         end
         return
     end

@@ -579,27 +579,29 @@
                 <Bitmap profile="adsWsPanelTitleIcon" id="manageTitleIcon" imageSize="64 64"/>
                 <Text profile="adsWsPanelTitle" text="$l10n_ads_ws_manage_title"/>
                 <Bitmap profile="adsWsListHeader"/>
-                <RoundCorner profile="adsOwnInfoBlock">
-                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon1" position="14px 24px"/>
-                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel1" position="42px 36px"/>
-                    <Text profile="adsOwnInfoValue" id="ownInfoValue1" position="42px 12px" text="-"/>
-                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon2" position="165px 24px"/>
-                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel2" position="193px 36px"/>
-                    <Text profile="adsOwnInfoValue" id="ownInfoValue2" position="193px 12px" text="-"/>
-                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon3" position="316px 24px"/>
-                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel3" position="344px 36px"/>
-                    <Text profile="adsOwnInfoValue" id="ownInfoValue3" position="344px 12px" text="-"/>
-                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon4" position="467px 24px"/>
-                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel4" position="495px 36px"/>
-                    <Text profile="adsOwnInfoValue" id="ownInfoValue4" position="495px 12px" text="-"/>
-                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon5" position="618px 24px"/>
-                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel5" position="646px 36px"/>
-                    <Text profile="adsOwnInfoValue" id="ownInfoValue5" position="646px 12px" text="-"/>
-                </RoundCorner>
                 <SmoothList profile="adsOwnManageList" id="manageList" listSectionHeader="manageSectionHeader" onClick="onClickManageRow">
                     <ListItem profile="adsWsServiceSectionHeader" name="manageSectionHeader">
                         <Text profile="adsWsServiceSectionTitle" name="sectionTitle"/>
                         <Bitmap profile="adsWsServiceSectionDivider" name="sectionDivider"/>
+                    </ListItem>
+                    <ListItem profile="adsOwnInfoItem" name="infoBlockTemplate">
+                        <RoundCorner profile="adsOwnInfoBlock">
+                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon1" position="14px 24px"/>
+                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel1" position="42px 36px"/>
+                            <Text profile="adsOwnInfoValue" name="ownInfoValue1" position="42px 12px" text="-"/>
+                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon2" position="165px 24px"/>
+                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel2" position="193px 36px"/>
+                            <Text profile="adsOwnInfoValue" name="ownInfoValue2" position="193px 12px" text="-"/>
+                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon3" position="316px 24px"/>
+                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel3" position="344px 36px"/>
+                            <Text profile="adsOwnInfoValue" name="ownInfoValue3" position="344px 12px" text="-"/>
+                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon4" position="467px 24px"/>
+                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel4" position="495px 36px"/>
+                            <Text profile="adsOwnInfoValue" name="ownInfoValue4" position="495px 12px" text="-"/>
+                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon5" position="618px 24px"/>
+                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel5" position="646px 36px"/>
+                            <Text profile="adsOwnInfoValue" name="ownInfoValue5" position="646px 12px" text="-"/>
+                        </RoundCorner>
                     </ListItem>
                     <ListItem profile="adsOwnCardRow" name="manageRowTemplate">
                         <GuiElement profile="adsOwnCard" name="card1" position="0px 2px">
@@ -809,6 +811,11 @@
                         <Text profile="adsOwnStorageAmount" name="storageAmount"/>
                         <Button profile="adsWsExpandButton" name="storageExpand" onClick="onClickExpandStorageRow"><Bitmap profile="adsWsExpandIcon" name="storageExpandIcon"/></Button>
                         <Bitmap profile="adsWsServiceRowDivider"/>
+                    </ListItem>
+                    <!-- Storage messages are top-level rows, without the detail indent. -->
+                    <ListItem profile="adsOwnStorageDetailItem" name="storageMessageTemplate">
+                        <RoundCorner profile="adsWsRowSurface"/>
+                        <Text profile="adsOwnStorageDetailName" name="storageMessage" position="14px 0px" size="742px 28px" textLayoutMode="scrolling"/>
                     </ListItem>
                     <ListItem profile="adsOwnStorageDetailItem" name="storageDetailTemplate">
                         <RoundCorner profile="adsOwnStorageDetailSurface"/>
@@ -1219,11 +1226,14 @@
         <Profile name="adsWsPrimaryButtonBg" extends="adsWsButtonBg"><imageColor value="$preset_fs25_colorMainHighlight"/><imageFocusedColor value="0.66 0.82 0.16 1"/><imageHighlightedColor value="0.66 0.82 0.16 1"/><imagePressedColor value="0.30 0.38 0.07 1"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/><imageDisabledColor value="0.12 0.12 0.11 1"/><startImageColor value="$preset_fs25_colorMainHighlight"/><startImageFocusedColor value="0.66 0.82 0.16 1"/><startImageHighlightedColor value="0.66 0.82 0.16 1"/><startImagePressedColor value="0.30 0.38 0.07 1"/><startImageSelectedColor value="$preset_fs25_colorMainHighlight"/><startImageDisabledColor value="0.12 0.12 0.11 1"/><endImageColor value="$preset_fs25_colorMainHighlight"/><endImageFocusedColor value="0.66 0.82 0.16 1"/><endImageHighlightedColor value="0.66 0.82 0.16 1"/><endImagePressedColor value="0.30 0.38 0.07 1"/><endImageSelectedColor value="$preset_fs25_colorMainHighlight"/><endImageDisabledColor value="0.12 0.12 0.11 1"/></Profile>
         <Profile name="adsWsCancelButtonBg" extends="adsWsButtonBg"><imageColor value="0.75 0.08 0.05 1"/><imageFocusedColor value="0.96 0.18 0.12 1"/><imageHighlightedColor value="0.96 0.18 0.12 1"/><imagePressedColor value="0.48 0.035 0.025 1"/><imageSelectedColor value="0.75 0.08 0.05 1"/><imageDisabledColor value="0.22 0.055 0.045 1"/><startImageColor value="0.75 0.08 0.05 1"/><startImageFocusedColor value="0.96 0.18 0.12 1"/><startImageHighlightedColor value="0.96 0.18 0.12 1"/><startImagePressedColor value="0.48 0.035 0.025 1"/><startImageSelectedColor value="0.75 0.08 0.05 1"/><startImageDisabledColor value="0.22 0.055 0.045 1"/><endImageColor value="0.75 0.08 0.05 1"/><endImageFocusedColor value="0.96 0.18 0.12 1"/><endImageHighlightedColor value="0.96 0.18 0.12 1"/><endImagePressedColor value="0.48 0.035 0.025 1"/><endImageSelectedColor value="0.75 0.08 0.05 1"/><endImageDisabledColor value="0.22 0.055 0.045 1"/></Profile>
         <!-- Own workshop management page and upgrade plan. -->
-        <Profile name="adsOwnInfoBlock" extends="adsWsFooterSurface"><position value="20px 452px"/><size value="770px 68px"/></Profile>
+        <Profile name="adsOwnInfoItem" extends="adsWsServiceListItem"><height value="68px"/></Profile>
+        <Profile name="adsOwnInfoBlock" extends="adsWsFooterSurface"><position value="0px 0px"/><size value="770px 68px"/></Profile>
         <Profile name="adsOwnInfoIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsOwnInfoLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 16px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsOwnInfoValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 22px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
-        <Profile name="adsOwnManageList" extends="adsWsServiceList"><position value="20px 20px"/><size value="770px 424px"/></Profile>
+        <!-- Include the blank section header above the summary so its top
+             stays below the panel title divider. -->
+        <Profile name="adsOwnManageList" extends="adsWsServiceList"><position value="20px 20px"/><size value="770px 530px"/></Profile>
         <Profile name="adsOwnSettingsItem" extends="adsWsServiceListItem"><height value="110px"/></Profile>
         <Profile name="adsOwnSettingsTitle" extends="adsWsServiceSectionTitle"/>
         <Profile name="adsOwnSettingsDivider" extends="adsWsServiceSectionDivider"/>
@@ -1232,7 +1242,7 @@
         <Profile name="adsOwnSettingsOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsOwnStorageAmount" extends="adsWsCell"><position value="470px 0px"/><size value="170px 37px"/><textAlignment value="right"/><textBold value="true"/></Profile>
         <Profile name="adsOwnStorageDetailItem" extends="adsWsServiceListItem"><height value="28px"/></Profile>
-        <Profile name="adsOwnStorageDetailSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="40px 1px"/><size value="726px 26px"/><color value="0.012 0.012 0.011 1"/><cornerSize value="0.2"/></Profile>
+        <Profile name="adsOwnStorageDetailSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 1px"/><size value="770px 26px"/><color value="0.012 0.012 0.011 1"/><cornerSize value="0.2"/></Profile>
         <Profile name="adsOwnStorageDetailName" extends="adsWsCell"><position value="60px 0px"/><size value="360px 28px"/><textSize value="12px"/></Profile>
         <Profile name="adsOwnStorageDetailAmount" extends="adsWsCell"><position value="440px 0px"/><size value="200px 28px"/><textSize value="12px"/><textAlignment value="right"/></Profile>
         <Profile name="adsOwnCardRow" extends="adsWsAdditionalRow"><height value="390px"/></Profile>

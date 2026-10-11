@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Verkoopprijs: ADS %s | basisspel %s"/>
         <text name="ads_tool_color_graphite" text="Grafiet"/>
         <text name="ads_tool_color_navy" text="Donkerblauw"/>
         <text name="ads_tool_color_olive" text="Donker olijfgroen"/>
@@ -157,75 +158,75 @@
         <text name="ads_ingame_menu_empty_service" text="Er zijn momenteel geen voertuigen in onderhoud"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Standaardwaarden herstellen"/>
+        <text name="ads_resetSettings_label" text="Standaardwaarden Herstellen"/>
         <text name="ads_resetSettings_text" text="Standaardwaarden herstellen"/>
         <text name="ads_resetSettings_tooltip" text="Zet alle ADS-instellingen, inclusief je HUD-voorkeuren, direct terug naar de standaardwaarden."/>
         <text name="ads_resetSettingsConfirm_title" text="Standaardinstellingen herstellen?"/>
         <text name="ads_resetSettingsConfirm_message" text="Alle ADS-instellingen, inclusief je HUD-voorkeuren, terugzetten naar de standaardwaarden? De wijzigingen worden direct toegepast."/>
-        <text name="ads_maintenancePrice_label" text="Vermenigvuldiger onderhoudsprijs"/>
+        <text name="ads_maintenancePrice_label" text="Vermenigvuldiger Onderhoudsprijs"/>
         <text name="ads_maintenancePrice_tooltip" text="Past de kosten van alle werkplaatsdiensten aan, inclusief inspecties en reparaties. Een hogere waarde maakt alle onderhoudswerkzaamheden duurder."/>
-        <text name="ads_maintenanceDuration_label" text="Vermenigvuldiger onderhoudsduur"/>
+        <text name="ads_maintenanceDuration_label" text="Vermenigvuldiger Onderhoudsduur"/>
         <text name="ads_maintenanceDuration_tooltip" text="Past de duur van alle werkplaatsdiensten aan. Een hogere waarde verlengt de tijd die je voertuig in onderhoud of reparatie doorbrengt."/>
-        <text name="ads_selfRepairDuration_label" text="Duur van zelf repareren"/>
+        <text name="ads_selfRepairDuration_label" text="Duur van Zelf Repareren"/>
         <text name="ads_selfRepairDuration_tooltip" text="Echte tijd die één normuur werk kost als je een voertuig zelf repareert. Tijdversnelling maakt die niet korter."/>
-        <text name="ads_workshopOpenHour_label" text="Openingstijd dealer"/>
+        <text name="ads_workshopOpenHour_label" text="Openingstijd Dealer"/>
         <text name="ads_workshopOpenHour_tooltip" text="Het uur waarop de dealerwerkplaats opengaat. De dealer werkt alleen tijdens de openingsuren; de mobiele en eigen werkplaats werken de klok rond."/>
-        <text name="ads_workshopCloseHour_label" text="Sluitingstijd dealer"/>
+        <text name="ads_workshopCloseHour_label" text="Sluitingstijd Dealer"/>
         <text name="ads_workshopCloseHour_tooltip" text="Het uur waarop de dealerwerkplaats sluit. Werk bij de dealer wordt na dit tijdstip gepauzeerd; de mobiele en eigen werkplaats werken de klok rond."/>
         <text name="ads_cloggingSpeed_label" text="Verstoppingssnelheid"/>
         <text name="ads_cloggingSpeed_tooltip" text="Bepaalt hoe snel de radiateur en luchtinlaat verstoppen tijdens werk in stof, kaf en gewasresten. Hogere waarden laten de vervuiling sneller oplopen. Bij 100% is de verstoppingssnelheid ongeveer een derde van het onderhoudsinterval."/>
         <text name="ads_fieldInspectionDuration_label" text="Inspectieduur"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Bepaalt hoe lang een inspectie vóór de dienst duurt, in echte seconden."/>
-        <text name="ads_preShiftInspectionCache_label" text="Cache inspectie vóór dienst"/>
+        <text name="ads_preShiftInspectionCache_label" text="Cache Inspectie Vóór Dienst"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Na een voltooide inspectie vóór de dienst duurt een herhaling op hetzelfde voertuig slechts 1 seconde. De cache wordt gewist wanneer de motor wordt gestart of na 5 minuten."/>
         <text name="ads_ws_header_title" text="Werkplaats"/>
-        <text name="ads_settings_section_service_wear" text="Onderhoud en slijtage"/>
-        <text name="ads_settings_section_thermal_model" text="Thermisch model"/>
-        <text name="ads_settings_section_battery_alternator" text="Accu en dynamo"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Onderhoud vóór dienst"/>
+        <text name="ads_settings_section_service_wear" text="Onderhoud en Slijtage"/>
+        <text name="ads_settings_section_thermal_model" text="Thermisch Model"/>
+        <text name="ads_settings_section_battery_alternator" text="Accu en Dynamo"/>
+        <text name="ads_settings_section_preshift_maintenance" text="Onderhoud Vóór Dienst"/>
         <text name="ads_settings_section_other" text="Overig"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Dekking achtergrond snelheidsmeter"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Dekking Achtergrond Snelheidsmeter"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Hoe dekkend de achtergrond van de snelheidsmeter is bij voertuigen met ADS. 58% is het standaarduiterlijk. Persoonlijke instelling, heeft geen invloed op andere spelers."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motorbelasting verbergen"/>
+        <text name="ads_hudHideEngineLoad_label" text="Motorbelasting Verbergen"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Verbergt de weergave van de motorbelasting onder het motorlampje op de snelheidsmeter. Persoonlijke instelling."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Waarden in plaats van gedoofde lampjes"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Waarden in Plaats van Gedoofde Lampjes"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Zolang een lampje uit is, wordt de bijbehorende waarde (belasting, temperatuur, spanning) groter in het midden van het vak weergegeven in plaats van het pictogram. Als het lampje gaat branden, keren het pictogram en de waarde terug naar hun plaats. Persoonlijke instelling."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dealerwerkplaats 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Houdt de dealerwerkplaats op elk moment van de dag beschikbaar."/>
-        <text name="ads_mobileWorkshopAvailable_label" text="Mobiele werkplaats 24/7"/>
+        <text name="ads_mobileWorkshopAvailable_label" text="Mobiele Werkplaats 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Houdt de mobiele werkplaats op elk moment van de dag beschikbaar."/>
-        <text name="ads_ownWorkshopAvailable_label" text="Eigen werkplaats 24/7"/>
+        <text name="ads_ownWorkshopAvailable_label" text="Eigen Werkplaats 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Houdt je eigen werkplaats op elk moment van de dag beschikbaar."/>
-        <text name="ads_instantInspection_label" text="Directe inspectie"/>
+        <text name="ads_instantInspection_label" text="Directe Inspectie"/>
         <text name="ads_instantInspection_tooltip" text="Indien ingeschakeld duurt elke inspectie slechts 1 seconde."/>
-        <text name="ads_parkVehicle_label" text="Voertuig parkeren tijdens onderhoud"/>
+        <text name="ads_parkVehicle_label" text="Voertuig Parkeren tijdens Onderhoud"/>
         <text name="ads_parkVehicle_tooltip" text="Indien ingeschakeld worden voertuigen in onderhoud overgeslagen bij het wisselen met TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="AI-controle overbelasting &amp; oververhitting"/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="AI-Controle Overbelasting &amp; Oververhitting"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Indien ingeschakeld verlaagt de AI-medewerker de belasting om overbelasting of oververhitting van de motor te voorkomen."/>
-        <text name="ads_contractVehicleProtection_label" text="Bescherming contractvoertuigen"/>
+        <text name="ads_contractVehicleProtection_label" text="Bescherming Contractvoertuigen"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Past de AI-uitschakeling bij kritieke overbelasting en de snelheidsregeling bij overbelasting/oververhitting ook toe op contractvoertuigen."/>
-        <text name="ads_aiWorkerTargetStress_label" text="AI-snelheidsreactie"/>
+        <text name="ads_aiWorkerTargetStress_label" text="AI-Snelheidsreactie"/>
         <text name="ads_aiWorkerTargetStress_tooltip" text="Bepaalt hoe vroeg de AI-medewerker reageert op overbelasting en oververhitting. Hogere waarden zijn minder gevoelig en reageren later; lagere waarden zijn gevoeliger en remmen eerder af."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Ontspannen"/>
         <text name="ads_aiWorkerTargetStress_balanced" text="Gebalanceerd"/>
         <text name="ads_aiWorkerTargetStress_sensitive" text="Gevoelig"/>
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Zeer gevoelig"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="AI-minimumsnelheid"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="AI-Minimumsnelheid"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Stelt de laagste cruisecontrolsnelheid in die de AI-medewerker mag aanhouden bij het afremmen om overbelasting of oververhitting te voorkomen."/>
         <text name="ads_debugMode_label" text="Debugmodus"/>
         <text name="ads_debugMode_tooltip" text="Schakelt het debugpaneel en uitgebreide debuglogging in de console in of uit."/>
         <text name="ads_warningMessages_label" text="Waarschuwingsberichten"/>
         <text name="ads_warningMessages_tooltip" text="Schakelt waarschuwingsberichten tijdens het spelen in of uit, zoals meldingen over een koude motor en oververhitting."/>
-        <text name="ads_consumablesWear_label" text="Vermenigvuldiger slijtage verbruiksmiddelen"/>
-        <text name="ads_vehicleLifespan_label" text="Geschatte levensduur onderdelen"/>
-        <text name="ads_passiveWear_label" text="Passieve slijtage"/>
-        <text name="ads_systemStressRate_label" text="Vermenigvuldiger belastingsfactoren"/>
+        <text name="ads_consumablesWear_label" text="Vermenigvuldiger Slijtage Verbruiksmiddelen"/>
+        <text name="ads_vehicleLifespan_label" text="Geschatte Levensduur Onderdelen"/>
+        <text name="ads_passiveWear_label" text="Passieve Slijtage"/>
+        <text name="ads_systemStressRate_label" text="Vermenigvuldiger Belastingsfactoren"/>
         <text name="ads_batteryCapacity_label" text="Accucapaciteit"/>
-        <text name="ads_thermalSensitivity_label" text="Thermische gevoeligheid"/>
+        <text name="ads_thermalSensitivity_label" text="Thermische Gevoeligheid"/>
         <text name="ads_option_off" text="Uit"/>
         <text name="ads_option_none" text="Geen"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Onderhoudsintervallen schalen"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Onderhoudsintervallen Schalen"/>
         <text name="ads_rescaleServiceIntervals_text" text="Intervallen schalen"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Schaalt de onderhoudsintervallen en verstreken onderhoudsuren van alle ADS-voertuigen evenredig naar de gekozen slijtagesnelheid van verbruiksmiddelen, inclusief aangepaste intervallen. De onderhoudsvoortgang en werkelijke bedrijfsuren blijven behouden. Herhaald klikken bij dezelfde snelheid heeft geen effect. Past de gekozen instellingen direct toe."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Onderhoudsintervallen herberekenen"/>
@@ -236,18 +237,18 @@
         <text name="ads_passiveWear_tooltip" text="Schakelt onderdeelspecifieke passieve slijtage in wanneer een voertuig niet in gebruik is. Passieve slijtage treedt niet op wanneer het voertuig overdekt gestald staat."/>
         <text name="ads_systemStressRate_tooltip" text="Extra vermenigvuldiger voor belasting van onderdelen door overbelasting, oververhitting, wielslip en andere zware gebruiksfactoren. Heeft geen invloed op belasting die voortkomt uit een al actieve storing."/>
         <text name="ads_batteryCapacity_tooltip" text="Past de maximale bruikbare accucapaciteit aan. Waarden rond 150 Ah zijn realistischer, maar dan zul je nauwelijks problemen met een lege accu tegenkomen."/>
-        <text name="ads_alternatorMaxOutput_label" text="Maximale dynamostroom"/>
+        <text name="ads_alternatorMaxOutput_label" text="Maximale Dynamostroom"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Stelt de maximale uitgangsstroom van de dynamo in. Hogere waarden laten de dynamo de accu sneller opladen."/>
         <text name="ads_idleCurrent_label" text="Ruststroom"/>
         <text name="ads_idleCurrent_tooltip" text="Stelt de ontlaadstroom van de accu in terwijl de motor uit staat. Bij 0,5 A duurt het bijvoorbeeld ongeveer 30 echte uren voordat een accu van 15 Ah volledig leeg is, nog vóór temperatuurinvloeden."/>
         <text name="ads_thermalSensitivity_tooltip" text="Past het gedrag van het thermische model aan. Hogere instellingen maken motor en transmissie gevoeliger voor belasting, buitentemperatuur en vervuiling van de radiateur, waardoor ze onder dezelfde omstandigheden meer warmte produceren."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Snelheid thermisch model"/>
+        <text name="ads_temperatureChangeSpeed_label" text="Snelheid Thermisch Model"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Bepaalt hoe snel de temperaturen van motor en transmissie veranderen. Lagere waarden vertragen zowel opwarmen als afkoelen; hogere waarden versnellen ze. De standaardwaarde is 1,4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Invloed vervuiling radiateur"/>
+        <text name="ads_radiatorDirtInfluence_label" text="Invloed Vervuiling Radiateur"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Verlaagt de koelcapaciteit van de radiateur met dit percentage bij maximale vervuiling."/>
-        <text name="ads_warmingBoostPower_label" text="Versneld opwarmen"/>
+        <text name="ads_warmingBoostPower_label" text="Versneld Opwarmen"/>
         <text name="ads_warmingBoostPower_tooltip" text="Versnelt kunstmatig het opwarmen van motor en transmissie. Kies Uit voor ongewijzigd thermisch gedrag."/>
-        <text name="ads_coolingSlowdownPower_label" text="Vertraagd afkoelen"/>
+        <text name="ads_coolingSlowdownPower_label" text="Vertraagd Afkoelen"/>
         <text name="ads_coolingSlowdownPower_tooltip" text="Vertraagt kunstmatig het afkoelen van motor en transmissie nadat het voertuig is uitgezet. Kies Uit voor ongewijzigde afkoeling."/>
         <text name="ads_thermal_none" text="Passief"/>
         <text name="ads_thermal_mild" text="Mild"/>
@@ -255,12 +256,12 @@
         <text name="ads_thermal_aggressive" text="Agressief"/>
         <text name="ads_tutorialMode_label" text="Tutorialmodus"/>
         <text name="ads_tutorialMode_tooltip" text="Toont tutorialtips tijdens het spelen. Uitgeschakeld in multiplayer."/>
-        <text name="ads_tutorialResetTips_label" text="Tips resetten"/>
+        <text name="ads_tutorialResetTips_label" text="Tips Resetten"/>
         <text name="ads_tutorialResetTips_text" text="Tips resetten"/>
         <text name="ads_tutorialResetTips_tooltip" text="Wist de geschiedenis van tutorialtips en toont alle tips opnieuw. Alleen beschikbaar in singleplayer."/>
         <text name="ads_tutorialResetConfirm_title" text="Tutorialtips resetten?"/>
         <text name="ads_tutorialResetConfirm_message" text="De geschiedenis van tutorialtips wissen en alle tips opnieuw tonen?"/>
-        <text name="ads_reinitializeVehicles_label" text="ADS-voertuigen herinitialiseren"/>
+        <text name="ads_reinitializeVehicles_label" text="ADS-Voertuigen Herinitialiseren"/>
         <text name="ads_reinitializeVehicles_text" text="Staat herberekenen"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Herberekent de ADS-staat van alle voertuigen op basis van hun restwaarde, bedrijfsuren en de gekozen levensduur. Systeemstaat, storingen en onderhoudsgeschiedenis worden vervangen; leeftijd, bedrijfsuren en accuniveau blijven behouden. Gebruik ads_reinitializeVehicle om alleen het huidige voertuig te herinitialiseren."/>
         <text name="ads_reinitializeVehiclesConfirm_title" text="ADS-voertuigen herinitialiseren"/>
@@ -1522,13 +1523,13 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopSalary_label" text="Eigen werkplaats: salarissen en opleiding"/>
+        <text name="ads_ownWorkshopSalary_label" text="Eigen Werkplaats: Salarissen en Opleiding"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Maandsalarissen en opleidingskosten, afgerond op tientallen. 100% zijn de standaard bedragen."/>
         <text name="ads_ownWorkshopSalary_zero" text="Geen salaris of opleidingskosten"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Eigen werkplaats: apparatuurkosten"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Eigen Werkplaats: Apparatuurkosten"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Apparatuurprijzen, afgerond op honderdtallen. 100% is de standaard prijs."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Gratis"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Eigen werkplaats: duur verbeteringen"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Eigen Werkplaats: Duur Verbeteringen"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Tijd voor aannemen, installatie en opleiding. 100% is standaard; 300% duurt drie keer zo lang. Geldt voor nieuwe stappen."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Direct"/>
     </texts>

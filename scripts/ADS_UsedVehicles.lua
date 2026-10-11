@@ -2,6 +2,12 @@ ADS_UsedVehicles = ADS_UsedVehicles or {}
 
 local M = ADS_UsedVehicles
 
+-- First handover creates one server-side ownership history. Components and
+-- consumables own its physical calculations; no vanilla resale discount is
+-- converted into mechanical wear. UEY keeps its offer/negotiation factors,
+-- RedTape keeps its hour scaling and mission service baseline. Generated
+-- physical state uses the existing save and stream formats.
+
 -- ==========================================================
 --                        CONSTANTS
 -- ==========================================================
@@ -19,18 +25,10 @@ local UEY_AGE_MAX_HOURS_PER_YEAR = 4.5
 local UEY_AGE_MAX_REFERENCE_HOURS = 400
 local UEY_AGE_CURRENT_YEAR_MIN_HOURS = 0.2
 local UEY_AGE_CURRENT_YEAR_MAX_HOURS = 1.0
-local UEY_HOURS_CONDITION_MIN = 0.15
-local UEY_HOURS_CONDITION_MAX_REFERENCE_HOURS = 300
-local UEY_HOURS_CONDITION_CURVE = 0.01137721391157685
-local UEY_HOURS_CONDITION_END_VALUE = math.exp(
-    -UEY_HOURS_CONDITION_CURVE * UEY_HOURS_CONDITION_MAX_REFERENCE_HOURS
-)
 local RED_TAPE_BASE_MIN_HOURS = 5
 local RED_TAPE_BASE_MAX_HOURS = 15
 local RED_TAPE_REFERENCE_LIFESPAN = 100
 local RED_TAPE_SERVICE_BASELINE_VERSION = 1
-local ORDINARY_COMPONENT_RANDOM_AMPLITUDE = 0.20
-local SPECIAL_COMPONENT_RANDOM_AMPLITUDE = 0.20
 
 -- ==========================================================
 --                    STATE INITIALIZATION
@@ -206,25 +204,6 @@ local function getUEYCenteredRandom(amplitude)
     return (triangularRandom - 0.5) * 2 * amplitude
 end
 
-local function getUEYConditionFromReferenceHours(referenceHours)
-    local hours = math.max(tonumber(referenceHours) or 0, 0)
-    if hours >= UEY_HOURS_CONDITION_MAX_REFERENCE_HOURS then
-        return UEY_HOURS_CONDITION_MIN
-    end
-
-    local normalizedExponential = (
-        math.exp(-UEY_HOURS_CONDITION_CURVE * hours)
-        - UEY_HOURS_CONDITION_END_VALUE
-    ) / (1 - UEY_HOURS_CONDITION_END_VALUE)
-
-    return math.clamp(
-        UEY_HOURS_CONDITION_MIN
-            + (1 - UEY_HOURS_CONDITION_MIN) * normalizedExponential,
-        UEY_HOURS_CONDITION_MIN,
-        1
-    )
-end
-
 local function getADSLifespanScale()
     local defaultVehicleLifespan = math.max(
         tonumber(ADS_Config.COMPONENTS.DEFAULT_VEHICLE_LIFESPAN) or 100,
@@ -244,8 +223,6 @@ local function clearInitialBreakdowns(vehicle)
         local spec = vehicle.spec_AdvancedDamageSystem
         spec.activeBreakdowns = {}
     end
-
-    -- TODO: Generate initial component-bound breakdowns from the initialized component state.
 end
 
 -- Initial component generation replaces the wear state after onPostLoad has
@@ -261,31 +238,108 @@ local function reconcileInitializedEffects(vehicle)
     end
 end
 
-local function initializeDamageDerivedState(vehicle, damageAmount)
-    ADS_Consumables.initializeFromVanillaDamage(vehicle, damageAmount)
-    ADS_Maintenance.initializeServiceIntervalFromDamage(vehicle, damageAmount)
+-- ==========================================================
+--                     OWNERSHIP HISTORY
+-- ==========================================================
+
+--- A private Park-Miller stream makes an explicit diagnostic seed repeatable
+--- without reseeding the game's random generator. The context is transient;
+--- saved vehicles load their actual generated parts instead of rolling again.
+function M.createOwnershipHistory(vehicle, options)
+    options = type(options) == "table" and options or {}
+    local config = ADS_Config.VEHICLE_INITIALIZATION
+    local seed
+    if options.seed ~= nil then seed = tonumber(options.seed)
+    else seed = math.random(1, 2147483646) end
+    if seed == nil or seed ~= seed or seed < 1 or seed > 2147483646 then return nil, "INVALID_SEED" end
+    seed = math.floor(seed)
+    local initialSeed = seed
+    local function random()
+        seed = seed * 16807 % 2147483647
+        return (seed - 1) / 2147483646
+    end
+    -- Decorrelation for consecutive small seeds used during diagnostics.
+    for _ = 1, 3 do random() end
+    local function pick(weights, order, allowed)
+        local total, fallback = 0, order[1]
+        for _, key in ipairs(order) do
+            if allowed == nil or allowed[key] then total = total + math.max(tonumber(weights[key]) or 0, 0); fallback = key end
+        end
+        local roll = random() * total
+        for _, key in ipairs(order) do
+            if allowed == nil or allowed[key] then
+                roll = roll - math.max(tonumber(weights[key]) or 0, 0)
+                if roll < 0 then return key end
+            end
+        end
+        return fallback
+    end
+    local function range(values) return values[1] + random() * (values[2] - values[1]) end
+    local pattern
+    if options.pattern ~= nil and options.pattern ~= "random" then
+        for _, entry in ipairs(config.PATTERNS) do if entry.id == options.pattern then pattern = entry; break end end
+        if pattern == nil then return nil, "INVALID_PATTERN" end
+    else
+        local weights, order = {}, {}
+        for _, entry in ipairs(config.PATTERNS) do weights[entry.id] = entry.weight; order[#order + 1] = entry.id end
+        local id = pick(weights, order)
+        for _, entry in ipairs(config.PATTERNS) do if entry.id == id then pattern = entry; break end end
+    end
+    local hours = math.max(tonumber(vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or vehicle.operatingTime) or 0, 0) / 3600000
+    local lifespan = math.max(tonumber(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN) or 100, 0.001)
+    local maturity = math.clamp((hours / lifespan - config.YOUNG_LIFESPAN_SHARE)
+        / math.max(config.FULL_HISTORY_LIFESPAN_SHARE - config.YOUNG_LIFESPAN_SHARE, 0.001), 0, 1)
+    local damage = options.damageAmount
+    if damage == nil then damage = vehicle.getDamageAmount ~= nil and vehicle:getDamageAmount() or 0 end
+    damage = math.clamp(tonumber(damage) or 0, 0, 1)
+    local history = {pattern = pattern, seed = initialSeed, random = random, range = range, pick = pick,
+        operatingHours = hours, lifespan = lifespan, maturity = maturity, systemWear = {},
+        allowFailures = options.allowFailures ~= false,
+        wear = 1 + (range(pattern.WEAR) - 1) * maturity,
+        neglect = pattern.NEGLECT * maturity,
+        servicePhase = range(pattern.SERVICE_PHASE) + damage * config.DAMAGE_SERVICE_PHASE_WEIGHT * maturity}
+    if options.freshService == true then history.servicePhase = 0 end
+    for _, system in ipairs(ADS_Components.REGISTRY) do
+        history.systemWear[system.id] = 1 + (random() * 2 - 1) * config.SYSTEM_RANDOM_AMPLITUDE * maturity
+    end
+    if VehiclePropertyState ~= nil and vehicle.propertyState == VehiclePropertyState.MISSION then history.allowFailures = false end
+    return history
 end
 
-function M.initializeVehicleFromVanillaPrice(vehicle, randomAmplitude)
+function M.initializeVehicleFromHistory(vehicle, options)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or spec == nil or vehicle:getIsADSExcluded() then
-        return false
+    if vehicle == nil or spec == nil or not vehicle.isServer or vehicle:getIsADSExcluded() then
+        return false, nil, "EXCLUDED"
     end
 
-    local initialized, targetCondition, vanillaSellPrice, configuredPrice =
-        ADS_Components.initializeFromVanillaSellPrice(
-            vehicle,
-            randomAmplitude or ORDINARY_COMPONENT_RANDOM_AMPLITUDE
-        )
-    if not initialized then
+    if #ADS_Components.getApplicableComponents(vehicle) == 0 then
         return false
     end
-
-    initializeDamageDerivedState(vehicle)
+    local history, reason = M.createOwnershipHistory(vehicle, options)
+    if history == nil then return false, nil, reason end
+    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then AdvancedDamageSystem.flushInactiveSimulation(vehicle, true) end
     clearInitialBreakdowns(vehicle)
+    if not ADS_Components.initializeFromHistory(vehicle, history) then return false, nil, "INITIALIZATION_FAILED" end
+    ADS_Consumables.initializeFromHistory(vehicle, history)
+    ADS_Consumables.resetMaintenanceHistory(vehicle)
+    if ADS_Warranty ~= nil and ADS_Warranty.resetForInitialization ~= nil then ADS_Warranty.resetForInitialization(vehicle) end
+    ADS_Maintenance.initializeServiceIntervalFromHistory(vehicle, history.serviceElapsedHours)
+    if ADS_Electrical ~= nil then
+        ADS_Electrical.rechargeBattery(vehicle, spec.batterySoc)
+        ADS_Electrical.markDirty(vehicle)
+    end
+    ADS_Components.generateHistoryFailure(vehicle, history)
     vehicle:setDamageAmount(0.0, true)
     reconcileInitializedEffects(vehicle)
-    return true, targetCondition, vanillaSellPrice, configuredPrice
+    spec._hasLoadedADSState = true
+    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
+    return true, spec.conditionLevel, nil, history
+end
+
+-- Public compatibility name; ownership generation no longer fits resale price.
+function M.initializeVehicleFromVanillaPrice(vehicle, randomAmplitude)
+    local ok, condition = M.initializeVehicleFromHistory(vehicle)
+    return ok, condition, ok and vehicle:getSellPrice() or nil, ADS_Components.getConfiguredVehiclePrice(vehicle)
 end
 
 local function getUEYModelAgeMonths(storeItem)
@@ -650,6 +704,7 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
             and not activeScheme:isSchemeVehicle(vehicle) then
         return false
     end
+    if #ADS_Components.getApplicableComponents(vehicle) == 0 then return false end
 
     local lifespanScale = getADSLifespanScale()
     local currentOperatingTime = math.max(tonumber(
@@ -691,16 +746,8 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
     spec.redTapeLifespanScale = lifespanScale
     ADS_VehicleProfile.refresh(vehicle, true)
 
-    local targetCondition = getUEYConditionFromReferenceHours(referenceOperatingHours)
-    ADS_Components.initializeFromConditionLevel(
-        vehicle,
-        targetCondition,
-        SPECIAL_COMPONENT_RANDOM_AMPLITUDE
-    )
-    initializeDamageDerivedState(vehicle)
-    clearInitialBreakdowns(vehicle)
-    vehicle:setDamageAmount(0.0, true)
-    vehicle:reconcileEffectLifecycle()
+    local _, targetCondition = M.initializeVehicleFromHistory(vehicle,
+        {pattern = "normal", allowFailures = false, freshService = true})
     resetRedTapeServiceBaseline(vehicle)
     spec.redTapeServiceBaselineVersion = RED_TAPE_SERVICE_BASELINE_VERSION
 
@@ -708,7 +755,7 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
     ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
 
     log_dbg(string.format(
-        "[RedTape] Initialized '%s': scheme=%s lifespan=%.1fh range=%.3f-%.3fh actualHours=%.3f referenceHours=%.3f targetCondition=%.4f actualCondition=%.4f.",
+        "[RedTape] Initialized '%s': scheme=%s lifespan=%.1fh range=%.3f-%.3fh actualHours=%.3f referenceHours=%.3f generatedCondition=%.4f actualCondition=%.4f.",
         vehicle:getFullName(),
         tostring(activeScheme.schemeIndex or activeScheme.id or "unknown"),
         RED_TAPE_REFERENCE_LIFESPAN * lifespanScale,
@@ -793,6 +840,7 @@ local function initializeUEYVehicle(vehicle, item)
 
     pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
     ADS_VehicleProfile.refresh(vehicle, true)
+    if #ADS_Components.getApplicableComponents(vehicle) == 0 then return false end
 
     local configurations = item.configurations or vehicle.configurations or {}
     local configuredPrice = tonumber(StoreItemUtil.getDefaultPrice(storeItem, configurations))
@@ -850,22 +898,12 @@ local function initializeUEYVehicle(vehicle, item)
     item.operatingTime = scaledOperatingTime
     ADS_VehicleState.setTrackedOperatingTime(vehicle, scaledOperatingTime, false)
 
-    local targetCondition = ADS_Components.getConditionLevelForPrice(ueyBasePrice, configuredPrice)
-    ADS_Components.initializeFromConditionLevel(
-        vehicle,
-        targetCondition,
-        SPECIAL_COMPONENT_RANDOM_AMPLITUDE
-    )
-    initializeDamageDerivedState(
-        vehicle,
-        math.max(
+    local _, targetCondition = M.initializeVehicleFromHistory(vehicle, {
+        damageAmount = math.max(
             vehicle.getDamageAmount ~= nil and (tonumber(vehicle:getDamageAmount()) or 0) or 0,
             tonumber(item.damage) or 0
         )
-    )
-    clearInitialBreakdowns(vehicle)
-    vehicle:setDamageAmount(0.0, true)
-    reconcileInitializedEffects(vehicle)
+    })
     setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
     resetUEYServiceBaseline(vehicle, "INITIALIZATION")
 
@@ -920,7 +958,7 @@ local function initializeUEYVehicle(vehicle, item)
         rawBarterFactor
     ))
     log_dbg(string.format(
-        "[UEY] ADS pricing: conditionSourcePrice=%.2f targetCondition=%.4f actualCondition=%.4f adsBase=%.2f directSell=%.2f rawPrice=%d rawMin=%d finalPrice=%d finalMin=%d immediateResaleDifference=%.2f immediateResaleProfitPossible=%s",
+        "[UEY] ADS pricing: nativeOfferBase=%.2f generatedCondition=%.4f actualCondition=%.4f adsBase=%.2f directSell=%.2f rawPrice=%d rawMin=%d finalPrice=%d finalMin=%d immediateResaleDifference=%.2f immediateResaleProfitPossible=%s",
         ueyBasePrice,
         targetCondition,
         tonumber(spec.conditionLevel) or 0,
@@ -1039,18 +1077,15 @@ local function getVehicleReinitializationBlockReason(vehicle)
     return nil
 end
 
-function M.reinitializeVehicle(vehicle)
+function M.reinitializeVehicle(vehicle, options)
     local blockReason = getVehicleReinitializationBlockReason(vehicle)
     if blockReason ~= nil then
         return false, nil, blockReason
     end
 
-    local ok, targetCondition = M.initializeVehicleFromVanillaPrice(
-        vehicle,
-        ORDINARY_COMPONENT_RANDOM_AMPLITUDE
-    )
+    local ok, targetCondition, reason, history = M.initializeVehicleFromHistory(vehicle, options)
     if not ok then
-        return false, nil, "INITIALIZATION_FAILED"
+        return false, nil, reason or "INITIALIZATION_FAILED"
     end
 
     ADS_Maintenance.resetServiceState(vehicle)
@@ -1069,7 +1104,7 @@ function M.reinitializeVehicle(vehicle)
         ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
     end
 
-    return true, targetCondition, nil
+    return true, targetCondition, nil, history
 end
 
 function M.reinitializeAllVehicles()
@@ -1111,6 +1146,7 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getRedTapeScheme = M.getRedTapeScheme
     AdvancedDamageSystem.applyUEYAgeRelatedProfile = M.applyUEYAgeRelatedProfile
     AdvancedDamageSystem.initializeVehicleConditionFromVanillaPrice = M.initializeVehicleFromVanillaPrice
+    AdvancedDamageSystem.initializeVehicleFromHistory = M.initializeVehicleFromHistory
     AdvancedDamageSystem.initializeRedTapeVehicle = M.initializeRedTapeVehicle
     AdvancedDamageSystem.initializeUEYItem = M.initializeUEYItem
     AdvancedDamageSystem.reinitializeVehicle = M.reinitializeVehicle

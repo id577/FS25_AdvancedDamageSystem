@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Verkaufspreis: ADS %s | Basisspiel %s"/>
         <text name="ads_tool_color_graphite" text="Graphit"/>
         <text name="ads_tool_color_navy" text="Dunkelblau"/>
         <text name="ads_tool_color_olive" text="Dunkeloliv"/>
@@ -166,17 +167,17 @@
         <text name="ads_maintenancePrice_tooltip" text="Passt die Kosten für alle Werkstattleistungen an, einschließlich Inspektionen und Reparaturen. Ein höherer Wert macht alle Wartungsarbeiten teurer."/>
         <text name="ads_maintenanceDuration_label" text="Dauer-Multiplikator für Wartung"/>
         <text name="ads_maintenanceDuration_tooltip" text="Passt die Dauer aller Werkstattleistungen an. Ein höherer Wert erhöht die Zeit, die Ihr Fahrzeug in der Wartung oder Reparatur verbringt."/>
-        <text name="ads_selfRepairDuration_label" text="Dauer der Eigenreparatur"/>
+        <text name="ads_selfRepairDuration_label" text="Dauer Der Eigenreparatur"/>
         <text name="ads_selfRepairDuration_tooltip" text="Echtzeit, die eine Normstunde Arbeit dauert, wenn du ein Fahrzeug selbst reparierst. Die Zeitbeschleunigung verkürzt sie nicht."/>
-        <text name="ads_workshopOpenHour_label" text="Öffnungszeit des Händlers"/>
+        <text name="ads_workshopOpenHour_label" text="Öffnungszeit Des Händlers"/>
         <text name="ads_workshopOpenHour_tooltip" text="Die Stunde, zu der die Händlerwerkstatt öffnet. Händlerarbeiten laufen nur während der Arbeitszeit; die mobile und die eigene Werkstatt arbeiten rund um die Uhr."/>
-        <text name="ads_workshopCloseHour_label" text="Schließzeit des Händlers"/>
+        <text name="ads_workshopCloseHour_label" text="Schließzeit Des Händlers"/>
         <text name="ads_workshopCloseHour_tooltip" text="Die Stunde, zu der die Händlerwerkstatt schließt. Danach werden Händlerarbeiten pausiert; die mobile und die eigene Werkstatt arbeiten rund um die Uhr."/>
         <text name="ads_cloggingSpeed_label" text="Verschmutzungstempo"/>
         <text name="ads_cloggingSpeed_tooltip" text="Regelt, wie schnell sich Kühler und Lufteinlass bei der Arbeit in Staub, Spreu und Ernteresten zusetzen. Höhere Werte beschleunigen die Verschmutzung. Bei 100 % entspricht die Verschmutzungsgeschwindigkeit ungefähr einem Drittel des Wartungsintervalls."/>
-        <text name="ads_fieldInspectionDuration_label" text="Dauer der Inspektion"/>
+        <text name="ads_fieldInspectionDuration_label" text="Dauer Der Inspektion"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Legt fest, wie lange eine Feldinspektion vor Schichtbeginn in Echtzeitsekunden dauert."/>
-        <text name="ads_preShiftInspectionCache_label" text="Cache der Vorschichtprüfung"/>
+        <text name="ads_preShiftInspectionCache_label" text="Cache Der Vorschichtprüfung"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Nach einer abgeschlossenen Vorschichtprüfung dauert die erneute Prüfung desselben Fahrzeugs nur 1 Sekunde. Der Cache wird zurückgesetzt, wenn der Motor gestartet wird, oder nach 5 Minuten."/>
         <text name="ads_ws_header_title" text="Werkstatt"/>
         <text name="ads_settings_section_service_wear" text="Wartung und Verschleiss"/>
@@ -185,11 +186,11 @@
         <text name="ads_settings_section_preshift_maintenance" text="Wartung vor Schichtbeginn"/>
         <text name="ads_settings_section_other" text="Sonstiges"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Deckkraft des Tachohintergrunds"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Deckkraft Des Tachohintergrunds"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Wie deckend der Tachohintergrund bei Fahrzeugen mit ADS ist. 58% entspricht dem Originalspiel. Persönliche Einstellung, wirkt sich nicht auf andere Spieler aus."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motorlast ausblenden"/>
+        <text name="ads_hudHideEngineLoad_label" text="Motorlast Ausblenden"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Blendet die Motorlastanzeige unter der Motorleuchte am Tacho aus. Persönliche Einstellung."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Werte statt erloschener Leuchten"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Werte statt Erloschener Leuchten"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Solange eine Leuchte aus ist, wird statt ihres Symbols ihr Wert (Last, Temperatur, Spannung) größer in der Mitte ihres Feldes angezeigt. Sobald die Leuchte angeht, kehren Symbol und Wert an ihren Platz zurück. Persönliche Einstellung."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Haendlerwerkstatt 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Haelt die Haendlerwerkstatt zu jeder Tageszeit verfuegbar."/>
@@ -199,7 +200,7 @@
         <text name="ads_ownWorkshopAvailable_tooltip" text="Haelt Ihre eigene Werkstatt zu jeder Tageszeit verfuegbar."/>
         <text name="ads_instantInspection_label" text="Sofortige Inspektion"/>
         <text name="ads_instantInspection_tooltip" text="Wenn aktiviert, dauert jede Inspektion nur 1 Sekunde."/>
-        <text name="ads_parkVehicle_label" text="Fahrzeug während der Wartung parken"/>
+        <text name="ads_parkVehicle_label" text="Fahrzeug während Der Wartung Parken"/>
         <text name="ads_parkVehicle_tooltip" text="Wenn aktiviert, werden Fahrzeuge während der Wartung beim Durchschalten (TAB) übersprungen."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="KI-Überlastungs- und Überhitzungskontrolle"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Der KI-Helfer reduziert die Motorlast bei drohender Überlastung oder Überhitzung."/>
@@ -218,14 +219,14 @@
         <text name="ads_warningMessages_label" text="Warnmeldungen"/>
         <text name="ads_warningMessages_tooltip" text="Aktiviert oder deaktiviert Warnmeldungen wie kalter Motor oder Überhitzung."/>
         <text name="ads_consumablesWear_label" text="Verschleißmultiplikator Verbrauchsmaterial"/>
-        <text name="ads_vehicleLifespan_label" text="Geschätzte Lebensdauer der Komponenten"/>
+        <text name="ads_vehicleLifespan_label" text="Geschätzte Lebensdauer Der Komponenten"/>
         <text name="ads_passiveWear_label" text="Passiver Verschleiß"/>
         <text name="ads_systemStressRate_label" text="Faktor-Stressmultiplikator"/>
         <text name="ads_batteryCapacity_label" text="Batteriekapazität"/>
         <text name="ads_thermalSensitivity_label" text="Thermische Empfindlichkeit"/>
         <text name="ads_option_off" text="Aus"/>
         <text name="ads_option_none" text="Keine"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Wartungsintervalle skalieren"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Wartungsintervalle Skalieren"/>
         <text name="ads_rescaleServiceIntervals_text" text="Intervalle skalieren"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Skaliert Wartungsintervalle und vergangene Servicestunden aller ADS-Fahrzeuge proportional auf die gewählte Verschleißrate des Verbrauchsmaterials, einschließlich eigener Intervalle. Behält den Wartungsfortschritt und die tatsächlichen Betriebsstunden bei. Wiederholte Klicks bei gleicher Rate haben keine Auswirkung. Die gewählten Einstellungen werden sofort angewendet."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Wartungsintervalle neu berechnen"/>
@@ -241,9 +242,9 @@
         <text name="ads_idleCurrent_label" text="Ruhestrom"/>
         <text name="ads_idleCurrent_tooltip" text="Legt den Entladestrom der Batterie bei abgestelltem Motor fest. Bei 0,5 A wuerde eine 15-Ah-Batterie zum Beispiel etwa 30 Echtzeitstunden bis zur vollstaendigen Entladung benoetigen, bevor Temperatureffekte beruecksichtigt werden."/>
         <text name="ads_thermalSensitivity_tooltip" text="Passt das Verhalten des thermischen Modells an. Höhere Einstellungen machen Motor und Getriebe empfindlicher gegenüber Last, Umgebungstemperatur und Kühlerverschmutzung und erzeugen unter gleichen Bedingungen mehr Wärme."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Geschwindigkeit des Thermomodells"/>
+        <text name="ads_temperatureChangeSpeed_label" text="Geschwindigkeit Des Thermomodells"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Bestimmt, wie schnell sich Motor- und Getriebetemperaturen ändern. Niedrigere Werte verlangsamen Erwärmung und Abkühlung, höhere Werte beschleunigen beides. Standard ist 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Einfluss der Kuehler-Verschmutzung"/>
+        <text name="ads_radiatorDirtInfluence_label" text="Einfluss Der Kuehler-Verschmutzung"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Verringert die Kuehlleistung des Kuehlers bei maximaler Verschmutzung um diesen Prozentsatz."/>
         <text name="ads_warmingBoostPower_label" text="Beschleunigte Aufwaermung"/>
         <text name="ads_warmingBoostPower_tooltip" text="Beschleunigt kuenstlich die Aufwaermung von Motor und Getriebe. Verwenden Sie Aus fuer unveraendertes thermisches Verhalten."/>
@@ -255,12 +256,12 @@
         <text name="ads_thermal_aggressive" text="Aggressiv"/>
         <text name="ads_tutorialMode_label" text="Tutorial-Modus"/>
         <text name="ads_tutorialMode_tooltip" text="Zeigt Tutorial-Hinweise während des Spielens an. Im Mehrspielermodus deaktiviert."/>
-        <text name="ads_tutorialResetTips_label" text="Hinweise zuruecksetzen"/>
+        <text name="ads_tutorialResetTips_label" text="Hinweise Zuruecksetzen"/>
         <text name="ads_tutorialResetTips_text" text="Hinweise zuruecksetzen"/>
         <text name="ads_tutorialResetTips_tooltip" text="Setzt den Verlauf der Tutorial-Hinweise zurueck und zeigt alle Hinweise erneut an. Nur im Einzelspielermodus verfuegbar."/>
         <text name="ads_tutorialResetConfirm_title" text="Tutorial-Hinweise zurücksetzen?"/>
         <text name="ads_tutorialResetConfirm_message" text="Verlauf der Tutorial-Hinweise zurücksetzen und alle Hinweise erneut anzeigen?"/>
-        <text name="ads_reinitializeVehicles_label" text="ADS-Fahrzeuge neu initialisieren"/>
+        <text name="ads_reinitializeVehicles_label" text="ADS-Fahrzeuge Neu Initialisieren"/>
         <text name="ads_reinitializeVehicles_text" text="Zustand neu berechnen"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Berechnet den ADS-Zustand aller Fahrzeuge anhand von Restwert, Betriebsstunden und gewählter Lebensdauer neu. Systemzustand, Pannen und Wartungsverlauf werden ersetzt; Alter, Betriebsstunden und Batterieladung bleiben erhalten. Für ein einzelnes Fahrzeug: ads_reinitializeVehicle."/>
         <text name="ads_reinitializeVehiclesConfirm_title" text="ADS-Fahrzeuge neu initialisieren"/>

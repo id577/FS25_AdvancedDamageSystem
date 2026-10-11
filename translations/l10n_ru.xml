@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Цена продажи: ADS %s | ваниль %s"/>
         <text name="ads_tool_color_graphite" text="Графитовый"/>
         <text name="ads_tool_color_navy" text="Тёмно-синий"/>
         <text name="ads_tool_color_olive" text="Тёмно-оливковый"/>
@@ -157,75 +158,75 @@
         <text name="ads_ingame_menu_empty_service" text="Нет техники на обслуживании"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Настройки по умолчанию"/>
+        <text name="ads_resetSettings_label" text="Настройки по Умолчанию"/>
         <text name="ads_resetSettings_text" text="Вернуть исходные"/>
         <text name="ads_resetSettings_tooltip" text="Сразу возвращает все настройки ADS, включая настройки HUD, к значениям по умолчанию."/>
         <text name="ads_resetSettingsConfirm_title" text="Сбросить настройки?"/>
         <text name="ads_resetSettingsConfirm_message" text="Вернуть все настройки ADS, включая настройки HUD, к значениям по умолчанию? Изменения применятся сразу."/>
-        <text name="ads_maintenancePrice_label" text="Множитель стоимости обслуживания"/>
+        <text name="ads_maintenancePrice_label" text="Множитель Стоимости Обслуживания"/>
         <text name="ads_maintenancePrice_tooltip" text="Изменяет стоимость всех услуг мастерской, включая осмотр и ремонт. Более высокое значение делает все виды обслуживания дороже."/>
-        <text name="ads_maintenanceDuration_label" text="Множитель длительности обслуживания"/>
+        <text name="ads_maintenanceDuration_label" text="Множитель Длительности Обслуживания"/>
         <text name="ads_maintenanceDuration_tooltip" text="Изменяет продолжительность всех услуг мастерской. Более высокое значение увеличивает время, которое техника проведет на обслуживании или в ремонте."/>
-        <text name="ads_selfRepairDuration_label" text="Длительность ремонта своими руками"/>
+        <text name="ads_selfRepairDuration_label" text="Длительность Ремонта Своими Руками"/>
         <text name="ads_selfRepairDuration_tooltip" text="Сколько реального времени занимает один норма-час работы, когда вы ремонтируете технику сами. Ускорение игрового времени его не сокращает."/>
-        <text name="ads_workshopOpenHour_label" text="Время открытия дилера"/>
+        <text name="ads_workshopOpenHour_label" text="Время Открытия Дилера"/>
         <text name="ads_workshopOpenHour_tooltip" text="Час, когда открывается дилерская мастерская. Работы у дилера идут только в рабочее время; мобильная и собственная мастерские работают круглосуточно."/>
-        <text name="ads_workshopCloseHour_label" text="Время закрытия дилера"/>
+        <text name="ads_workshopCloseHour_label" text="Время Закрытия Дилера"/>
         <text name="ads_workshopCloseHour_tooltip" text="Час, когда закрывается дилерская мастерская. После этого работы у дилера приостанавливаются; мобильная и собственная мастерские работают круглосуточно."/>
-        <text name="ads_cloggingSpeed_label" text="Скорость засорения"/>
+        <text name="ads_cloggingSpeed_label" text="Скорость Засорения"/>
         <text name="ads_cloggingSpeed_tooltip" text="Регулирует, как быстро радиатор и воздухозаборник засоряются во время работы в пыли, полове и растительных остатках. Более высокие значения ускоряют накопление засорения. При 100% скорость засорения составляет примерно треть от сервисного интервала."/>
-        <text name="ads_fieldInspectionDuration_label" text="Длительность осмотра"/>
+        <text name="ads_fieldInspectionDuration_label" text="Длительность Осмотра"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Задает длительность предсменного осмотра техники в реальных секундах."/>
-        <text name="ads_preShiftInspectionCache_label" text="Кэш предсменного осмотра"/>
+        <text name="ads_preShiftInspectionCache_label" text="Кэш Предсменного Осмотра"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="После завершенного предсменного осмотра повторный осмотр этой же техники занимает всего 1 секунду. Кэш сбрасывается при запуске двигателя или через 5 минут."/>
         <text name="ads_ws_header_title" text="Мастерская"/>
-        <text name="ads_settings_section_service_wear" text="Сервис и износ"/>
-        <text name="ads_settings_section_thermal_model" text="Тепловая модель"/>
-        <text name="ads_settings_section_battery_alternator" text="Аккумулятор и генератор"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Предсменное обслуживание"/>
+        <text name="ads_settings_section_service_wear" text="Сервис и Износ"/>
+        <text name="ads_settings_section_thermal_model" text="Тепловая Модель"/>
+        <text name="ads_settings_section_battery_alternator" text="Аккумулятор и Генератор"/>
+        <text name="ads_settings_section_preshift_maintenance" text="Предсменное Обслуживание"/>
         <text name="ads_settings_section_other" text="Прочее"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Непрозрачность фона спидометра"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Непрозрачность Фона Спидометра"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Насколько плотный фон спидометра у техники с ADS. 58% — как в оригинальной игре. Личная настройка, на других игроков не влияет."/>
-        <text name="ads_hudHideEngineLoad_label" text="Скрыть нагрузку двигателя"/>
+        <text name="ads_hudHideEngineLoad_label" text="Скрыть Нагрузку Двигателя"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Убирает показание нагрузки под лампой двигателя на спидометре. Личная настройка."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Показания вместо погасших ламп"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Показания вместо Погасших Ламп"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Пока лампа не горит, вместо её иконки в центре ячейки крупно показывается значение (нагрузка, температура, напряжение). Когда лампа загорается, иконка и значение возвращаются на свои места. Личная настройка."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Дилерская мастерская 24/7"/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Дилерская Мастерская 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Делает дилерскую мастерскую доступной в любое время суток."/>
-        <text name="ads_mobileWorkshopAvailable_label" text="Мобильная мастерская 24/7"/>
+        <text name="ads_mobileWorkshopAvailable_label" text="Мобильная Мастерская 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Делает мобильную мастерскую доступной в любое время суток."/>
-        <text name="ads_ownWorkshopAvailable_label" text="Своя мастерская 24/7"/>
+        <text name="ads_ownWorkshopAvailable_label" text="Своя Мастерская 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Делает собственную мастерскую доступной в любое время суток."/>
-        <text name="ads_instantInspection_label" text="Мгновенный осмотр"/>
+        <text name="ads_instantInspection_label" text="Мгновенный Осмотр"/>
         <text name="ads_instantInspection_tooltip" text="Если включено, любой осмотр занимает всего 1 секунду."/>
-        <text name="ads_parkVehicle_label" text="Парковать технику на время обслуживания"/>
+        <text name="ads_parkVehicle_label" text="Парковать Технику на Время Обслуживания"/>
         <text name="ads_parkVehicle_tooltip" text="Если включено, техника, находящаяся на обслуживании, пропускается при переключении по TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="Контроль перегрузки и перегрева ИИ"/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Контроль Перегрузки и Перегрева ИИ"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Если включено, ИИ-работник будет снижать нагрузку, чтобы не допустить перегрузки двигателя или перегрева."/>
-        <text name="ads_contractVehicleProtection_label" text="Защита контрактной техники"/>
+        <text name="ads_contractVehicleProtection_label" text="Защита Контрактной Техники"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Включает для контрактной техники остановку ИИ при критической перегрузке и регулирование скорости при перегрузке или перегреве."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Реакция ИИ на нагрузку"/>
+        <text name="ads_aiWorkerTargetStress_label" text="Реакция ИИ на Нагрузку"/>
         <text name="ads_aiWorkerTargetStress_tooltip" text="Определяет, насколько рано помощник ИИ реагирует на перегрузку и перегрев. Более высокие значения делают его менее чувствительным, и он реагирует позже; более низкие значения делают его чувствительнее, и он начинает снижать скорость раньше."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Спокойная"/>
         <text name="ads_aiWorkerTargetStress_balanced" text="Сбалансированная"/>
         <text name="ads_aiWorkerTargetStress_sensitive" text="Чувствительная"/>
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Очень чувствительная"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Минимальная скорость ИИ"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Минимальная Скорость ИИ"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Задает минимальную скорость круиз-контроля, до которой помощнику ИИ разрешено снижаться, чтобы избежать перегрузки или перегрева."/>
-        <text name="ads_debugMode_label" text="Режим отладки"/>
+        <text name="ads_debugMode_label" text="Режим Отладки"/>
         <text name="ads_debugMode_tooltip" text="Включает или отключает панель отладки и расширенное ведение журнала отладки в консоли."/>
-        <text name="ads_warningMessages_label" text="Предупреждающие сообщения"/>
+        <text name="ads_warningMessages_label" text="Предупреждающие Сообщения"/>
         <text name="ads_warningMessages_tooltip" text="Включает или отключает игровые предупреждения, например о холодном двигателе и перегреве."/>
-        <text name="ads_consumablesWear_label" text="Множитель износа расходников"/>
-        <text name="ads_vehicleLifespan_label" text="Примерный ресурс компонентов"/>
-        <text name="ads_passiveWear_label" text="Пассивный износ"/>
-        <text name="ads_systemStressRate_label" text="Множитель стресса от факторов"/>
-        <text name="ads_batteryCapacity_label" text="Емкость батареи"/>
-        <text name="ads_thermalSensitivity_label" text="Термическая чувствительность"/>
+        <text name="ads_consumablesWear_label" text="Множитель Износа Расходников"/>
+        <text name="ads_vehicleLifespan_label" text="Примерный Ресурс Компонентов"/>
+        <text name="ads_passiveWear_label" text="Пассивный Износ"/>
+        <text name="ads_systemStressRate_label" text="Множитель Стресса от Факторов"/>
+        <text name="ads_batteryCapacity_label" text="Емкость Батареи"/>
+        <text name="ads_thermalSensitivity_label" text="Термическая Чувствительность"/>
         <text name="ads_option_off" text="Выкл."/>
         <text name="ads_option_none" text="Нет"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Масштабирование сервисных интервалов"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Масштабирование Сервисных Интервалов"/>
         <text name="ads_rescaleServiceIntervals_text" text="Масштабировать интервалы"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Пропорционально изменяет сервисные интервалы и пройденные часы обслуживания всей техники ADS под выбранную скорость износа расходников, включая интервалы, заданные вручную. Доля пройденного интервала и фактическая наработка сохраняются. Повторное нажатие при той же скорости ничего не меняет. Выбранные настройки применяются сразу."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Пересчёт сервисных интервалов"/>
@@ -236,31 +237,31 @@
         <text name="ads_passiveWear_tooltip" text="Включает индивидуальный пассивный износ компонентов, когда техника не эксплуатируется. При хранении техники под крышей пассивный износ не начисляется."/>
         <text name="ads_systemStressRate_tooltip" text="Дополнительный множитель стресса, который компоненты получают от перегрузки, перегрева, пробуксовки и других факторов тяжелой эксплуатации. Не влияет на стресс от уже активных поломок."/>
         <text name="ads_batteryCapacity_tooltip" text="Регулирует максимальную используемую емкость батареи. Значения, близкие к 150 Ah, ближе к реализму, однако в этом случае вы можете почти не сталкиваться с проблемами, связанными с разрядом батареи."/>
-        <text name="ads_alternatorMaxOutput_label" text="Максимальный ток генератора"/>
+        <text name="ads_alternatorMaxOutput_label" text="Максимальный Ток Генератора"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Регулирует максимальный ток генератора. Чем выше значение, тем быстрее генератор сможет заряжать батарею."/>
-        <text name="ads_idleCurrent_label" text="Ток покоя"/>
+        <text name="ads_idleCurrent_label" text="Ток Покоя"/>
         <text name="ads_idleCurrent_tooltip" text="Регулирует ток разряда батареи при заглушенном двигателе. Например, при 0.5 A батарея емкостью 15 Ah полностью разрядится примерно за 30 реальных часов, без учета влияния температуры."/>
         <text name="ads_thermalSensitivity_tooltip" text="Регулирует поведение тепловой модели. Более высокие настройки делают двигатель и трансмиссию более чувствительными к нагрузке, температуре окружающей среды и загрязнению радиатора, выделяя больше тепла при тех же условиях."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Скорость тепловой модели"/>
+        <text name="ads_temperatureChangeSpeed_label" text="Скорость Тепловой Модели"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Масштабирует скорость изменения температуры двигателя и коробки передач. Меньшие значения замедляют нагрев и охлаждение, а большие ускоряют их. Значение по умолчанию — 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Влияние загрязнения радиатора"/>
+        <text name="ads_radiatorDirtInfluence_label" text="Влияние Загрязнения Радиатора"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Уменьшает охлаждающую способность радиатора на этот процент при максимальном загрязнении."/>
-        <text name="ads_warmingBoostPower_label" text="Ускорение прогрева"/>
+        <text name="ads_warmingBoostPower_label" text="Ускорение Прогрева"/>
         <text name="ads_warmingBoostPower_tooltip" text="Искусственно ускоряет прогрев двигателя и коробки передач. Выберите Выкл., чтобы оставить естественное поведение тепловой модели."/>
-        <text name="ads_coolingSlowdownPower_label" text="Замедление охлаждения"/>
+        <text name="ads_coolingSlowdownPower_label" text="Замедление Охлаждения"/>
         <text name="ads_coolingSlowdownPower_tooltip" text="Искусственно замедляет охлаждение двигателя и коробки передач после выключения техники. Выберите Выкл., чтобы оставить естественное охлаждение."/>
         <text name="ads_thermal_none" text="Пассивный"/>
         <text name="ads_thermal_mild" text="Мягкий"/>
         <text name="ads_thermal_default" text="По умолчанию"/>
         <text name="ads_thermal_aggressive" text="Агрессивный"/>
-        <text name="ads_tutorialMode_label" text="Режим обучения"/>
+        <text name="ads_tutorialMode_label" text="Режим Обучения"/>
         <text name="ads_tutorialMode_tooltip" text="Показывает обучающие подсказки во время игры. В мультиплеере отключено."/>
-        <text name="ads_tutorialResetTips_label" text="Сбросить подсказки"/>
+        <text name="ads_tutorialResetTips_label" text="Сбросить Подсказки"/>
         <text name="ads_tutorialResetTips_text" text="Сбросить подсказки"/>
         <text name="ads_tutorialResetTips_tooltip" text="Сбрасывает историю обучающих подсказок и показывает их заново. Доступно только в одиночной игре."/>
         <text name="ads_tutorialResetConfirm_title" text="Сбросить подсказки?"/>
         <text name="ads_tutorialResetConfirm_message" text="Сбросить историю обучающих подсказок и показывать их заново?"/>
-        <text name="ads_reinitializeVehicles_label" text="Переинициализация техники"/>
+        <text name="ads_reinitializeVehicles_label" text="Переинициализация Техники"/>
         <text name="ads_reinitializeVehicles_text" text="Пересчитать состояние"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Заново рассчитывает состояние ADS всей техники по остаточной стоимости, моточасам и выбранному ресурсу. Состояние систем, поломки и журнал обслуживания будут заменены; возраст, моточасы и заряд аккумулятора сохранятся. Чтобы переинициализировать только текущую технику, используйте ads_reinitializeVehicle."/>
         <text name="ads_reinitializeVehiclesConfirm_title" text="Переинициализация техники ADS"/>
@@ -1522,13 +1523,13 @@
         <text name="ads_debug_update_server" text="ADS: режим сервера недоступен"/>
         <text name="ads_debug_update_unregistered" text="ADS: вне основного цикла"/>
         <text name="ads_debug_update_interval" text="%s | %d мс"/>
-        <text name="ads_ownWorkshopSalary_label" text="Своя мастерская: зарплаты и обучение"/>
+        <text name="ads_ownWorkshopSalary_label" text="Своя Мастерская: Зарплаты и Обучение"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Ежемесячные зарплаты и стоимость обучения с округлением до десятков. 100% — обычные суммы."/>
         <text name="ads_ownWorkshopSalary_zero" text="Без зарплаты и платы за обучение"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Своя мастерская: стоимость оборудования"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Своя Мастерская: Стоимость Оборудования"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Цены оборудования с округлением до сотен. 100% — обычная цена."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Бесплатно"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Своя мастерская: длительность улучшений"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Своя Мастерская: Длительность Улучшений"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Сроки найма, установки оборудования и обучения. 100% — обычный срок; 300% — втрое дольше. Применяется к новым этапам."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Мгновенно"/>
     </texts>

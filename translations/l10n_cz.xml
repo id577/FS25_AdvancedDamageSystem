@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Prodejní cena: ADS %s | původní hra %s"/>
         <text name="ads_tool_color_graphite" text="Grafitová"/>
         <text name="ads_tool_color_navy" text="Tmavě modrá"/>
         <text name="ads_tool_color_olive" text="Tmavě olivová"/>
@@ -157,75 +158,75 @@
         <text name="ads_ingame_menu_empty_service" text="V servisu aktuálně nejsou žádná vozidla"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Výchozí nastavení"/>
+        <text name="ads_resetSettings_label" text="Výchozí Nastavení"/>
         <text name="ads_resetSettings_text" text="Obnovit výchozí"/>
         <text name="ads_resetSettings_tooltip" text="Okamžitě obnoví výchozí hodnoty všech nastavení ADS včetně vašich předvoleb HUD."/>
         <text name="ads_resetSettingsConfirm_title" text="Obnovit výchozí nastavení?"/>
         <text name="ads_resetSettingsConfirm_message" text="Obnovit výchozí hodnoty všech nastavení ADS včetně vašich předvoleb HUD? Změny se použijí okamžitě."/>
-        <text name="ads_maintenancePrice_label" text="Násobitel ceny údržby"/>
+        <text name="ads_maintenancePrice_label" text="Násobitel Ceny Údržby"/>
         <text name="ads_maintenancePrice_tooltip" text="Upravuje náklady na všechny služby dílny, včetně prohlídek a oprav. Vyšší hodnota prodražuje veškerou údržbu."/>
-        <text name="ads_maintenanceDuration_label" text="Násobitel doby údržby"/>
+        <text name="ads_maintenanceDuration_label" text="Násobitel Doby Údržby"/>
         <text name="ads_maintenanceDuration_tooltip" text="Upravuje dobu trvání všech služeb v dílně. Vyšší hodnota prodlužuje čas, který vozidlo stráví údržbou nebo opravami."/>
-        <text name="ads_selfRepairDuration_label" text="Doba vlastní opravy"/>
+        <text name="ads_selfRepairDuration_label" text="Doba Vlastní Opravy"/>
         <text name="ads_selfRepairDuration_tooltip" text="Skutečný čas, který zabere jedna normohodina práce, když opravujete stroj sami. Zrychlení času ji nezkracuje."/>
-        <text name="ads_workshopOpenHour_label" text="Otevírací doba prodejce"/>
+        <text name="ads_workshopOpenHour_label" text="Otevírací Doba Prodejce"/>
         <text name="ads_workshopOpenHour_tooltip" text="Hodina, kdy se otevírá servis prodejce. Práce u prodejce probíhají jen v pracovní době; mobilní a vlastní servis pracují nepřetržitě."/>
-        <text name="ads_workshopCloseHour_label" text="Zavírací doba prodejce"/>
+        <text name="ads_workshopCloseHour_label" text="Zavírací Doba Prodejce"/>
         <text name="ads_workshopCloseHour_tooltip" text="Hodina, kdy se zavírá servis prodejce. Poté se práce u prodejce pozastaví; mobilní a vlastní servis pracují nepřetržitě."/>
-        <text name="ads_cloggingSpeed_label" text="Rychlost zanášení"/>
+        <text name="ads_cloggingSpeed_label" text="Rychlost Zanášení"/>
         <text name="ads_cloggingSpeed_tooltip" text="Upravuje, jak rychle se zanáší chladič a sání vzduchu při práci v prachu, plevách a zbytcích plodin. Vyšší hodnoty způsobují rychlejší zanášení. Při 100 % odpovídá rychlost zanášení zhruba jedné třetině servisního intervalu."/>
-        <text name="ads_fieldInspectionDuration_label" text="Doba trvání prohlídky"/>
+        <text name="ads_fieldInspectionDuration_label" text="Doba Trvání Prohlídky"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Nastavuje, jak dlouho trvá předsměnová kontrola v terénu (v reálných sekundách)."/>
-        <text name="ads_preShiftInspectionCache_label" text="Mezipaměť předsměnové prohlídky"/>
+        <text name="ads_preShiftInspectionCache_label" text="Mezipaměť Předsměnové Prohlídky"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Po dokončení předsměnové prohlídky trvá opakovaná prohlídka stejného vozidla jen 1 sekundu. Mezipaměť se resetuje při nastartování motoru nebo po 5 minutách."/>
         <text name="ads_ws_header_title" text="Dílna"/>
-        <text name="ads_settings_section_service_wear" text="Servis a opotřebení"/>
-        <text name="ads_settings_section_thermal_model" text="Tepelný model"/>
-        <text name="ads_settings_section_battery_alternator" text="Baterie a alternátor"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Předsměnová údržba"/>
+        <text name="ads_settings_section_service_wear" text="Servis a Opotřebení"/>
+        <text name="ads_settings_section_thermal_model" text="Tepelný Model"/>
+        <text name="ads_settings_section_battery_alternator" text="Baterie a Alternátor"/>
+        <text name="ads_settings_section_preshift_maintenance" text="Předsměnová Údržba"/>
         <text name="ads_settings_section_other" text="Ostatní"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Neprůhlednost pozadí rychloměru"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Neprůhlednost Pozadí Rychloměru"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Jak výrazné je pozadí rychloměru u vozidel s ADS. 58 % je vzhled hry bez modu. Osobní nastavení, neovlivňuje ostatní hráče."/>
-        <text name="ads_hudHideEngineLoad_label" text="Skrýt zatížení motoru"/>
+        <text name="ads_hudHideEngineLoad_label" text="Skrýt Zatížení Motoru"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Skryje údaj o zatížení motoru pod kontrolkou motoru na rychloměru. Osobní nastavení."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Hodnoty místo zhasnutých kontrolek"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Hodnoty Místo Zhasnutých Kontrolek"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Když kontrolka nesvítí, její hodnota (zatížení, teplota, napětí) se místo ikony zobrazí větší uprostřed jejího pole. Když se kontrolka rozsvítí, ikona a hodnota se vrátí na svá místa. Osobní nastavení."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Dílna prodejce 24/7"/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Dílna Prodejce 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Udržuje dílnu u prodejce dostupnou v jakoukoli denní dobu."/>
-        <text name="ads_mobileWorkshopAvailable_label" text="Mobilní dílna 24/7"/>
+        <text name="ads_mobileWorkshopAvailable_label" text="Mobilní Dílna 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Udržuje mobilní dílnu dostupnou v jakoukoli denní dobu."/>
-        <text name="ads_ownWorkshopAvailable_label" text="Vlastní dílna 24/7"/>
+        <text name="ads_ownWorkshopAvailable_label" text="Vlastní Dílna 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Udržuje vaši vlastní dílnu dostupnou v jakoukoli denní dobu."/>
-        <text name="ads_instantInspection_label" text="Okamžitá prohlídka"/>
+        <text name="ads_instantInspection_label" text="Okamžitá Prohlídka"/>
         <text name="ads_instantInspection_tooltip" text="Je-li povoleno, každá prohlídka trvá jen 1 sekundu."/>
-        <text name="ads_parkVehicle_label" text="Zaparkovat vozidlo během údržby"/>
+        <text name="ads_parkVehicle_label" text="Zaparkovat Vozidlo během Údržby"/>
         <text name="ads_parkVehicle_tooltip" text="Je-li povoleno, vozidla v údržbě jsou vynechána při přepínání klávesou TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="AI kontrola přetížení a přehřátí"/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="AI Kontrola Přetížení a Přehřátí"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Je-li povoleno, AI pracovník sníží zatížení, aby zabránil přetížení nebo přehřátí motoru."/>
-        <text name="ads_contractVehicleProtection_label" text="Ochrana smluvních vozidel"/>
+        <text name="ads_contractVehicleProtection_label" text="Ochrana Smluvních Vozidel"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Uplatňuje vypnutí AI při kritickém přetížení a regulaci rychlosti při přetížení a přehřátí i na smluvní vozidla."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Odezva AI na zátěž"/>
+        <text name="ads_aiWorkerTargetStress_label" text="Odezva AI na Zátěž"/>
         <text name="ads_aiWorkerTargetStress_tooltip" text="Určuje, jak brzy AI pracovník reaguje na přetížení a přehřátí. Vyšší hodnoty jsou méně citlivé a reagují později; nižší hodnoty jsou citlivější a zpomalují dříve."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Uvolněná"/>
         <text name="ads_aiWorkerTargetStress_balanced" text="Vyvážená"/>
         <text name="ads_aiWorkerTargetStress_sensitive" text="Citlivá"/>
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Velmi citlivá"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Minimální rychlost AI"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Minimální Rychlost AI"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Nastavuje nejnižší povolenou rychlost tempomatu AI pracovníka při snižování rychlosti kvůli ochraně stroje."/>
-        <text name="ads_debugMode_label" text="Ladící režim"/>
+        <text name="ads_debugMode_label" text="Ladící Režim"/>
         <text name="ads_debugMode_tooltip" text="Povolí nebo zakáže ladící panel a podrobné záznamy v konzoli."/>
-        <text name="ads_warningMessages_label" text="Varovné zprávy"/>
+        <text name="ads_warningMessages_label" text="Varovné Zprávy"/>
         <text name="ads_warningMessages_tooltip" text="Povolí nebo zakáže varovné zprávy ve hře, jako jsou upozornění na studený motor nebo přehřátí."/>
-        <text name="ads_consumablesWear_label" text="Násobitel opotřebení spotřebního materiálu"/>
-        <text name="ads_vehicleLifespan_label" text="Odhadovaná životnost komponent"/>
-        <text name="ads_passiveWear_label" text="Pasivní opotřebení"/>
-        <text name="ads_systemStressRate_label" text="Násobitel namáhání z faktorů"/>
-        <text name="ads_batteryCapacity_label" text="Kapacita baterie"/>
-        <text name="ads_thermalSensitivity_label" text="Tepelná citlivost"/>
+        <text name="ads_consumablesWear_label" text="Násobitel Opotřebení Spotřebního Materiálu"/>
+        <text name="ads_vehicleLifespan_label" text="Odhadovaná Životnost Komponent"/>
+        <text name="ads_passiveWear_label" text="Pasivní Opotřebení"/>
+        <text name="ads_systemStressRate_label" text="Násobitel Namáhání z Faktorů"/>
+        <text name="ads_batteryCapacity_label" text="Kapacita Baterie"/>
+        <text name="ads_thermalSensitivity_label" text="Tepelná Citlivost"/>
         <text name="ads_option_off" text="Vypnuto"/>
         <text name="ads_option_none" text="Žádné"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Přepočítat servisní intervaly"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Přepočítat Servisní Intervaly"/>
         <text name="ads_rescaleServiceIntervals_text" text="Upravit intervaly"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Poměrně přepočítá servisní intervaly a uplynulé provozní hodiny všech vozidel ADS podle zvolené míry opotřebení spotřebního materiálu, včetně vlastních intervalů. Zachová průběh servisu i skutečné provozní hodiny. Opakované kliknutí při stejné hodnotě nemá žádný účinek. Zvolené nastavení se ihned použije."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Přepočítat servisní intervaly"/>
@@ -236,31 +237,31 @@
         <text name="ads_passiveWear_tooltip" text="Zapíná pasivní opotřebení nastavené samostatně pro každou součást, když vozidlo není v provozu. Pod střechou k pasivnímu opotřebení nedochází."/>
         <text name="ads_systemStressRate_tooltip" text="Dodatečný násobitel namáhání komponent způsobeného přetížením, přehřátím, prokluzem a dalšími náročnými faktory. Neovlivňuje namáhání vytvářené již aktivní poruchou."/>
         <text name="ads_batteryCapacity_tooltip" text="Upravuje maximální využitelnou kapacitu baterie. Hodnoty kolem 150 Ah jsou realističtější, ale na této úrovni se s problémy s vybíjením baterie téměř nesetkáte."/>
-        <text name="ads_alternatorMaxOutput_label" text="Max. výkon alternátoru"/>
+        <text name="ads_alternatorMaxOutput_label" text="Max. Výkon Alternátoru"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Nastavuje maximální výstupní proud alternátoru. Vyšší hodnoty umožňují alternátoru dobíjet baterii rychleji."/>
-        <text name="ads_idleCurrent_label" text="Proud v pohotovostním režimu"/>
+        <text name="ads_idleCurrent_label" text="Proud v Pohotovostním Režimu"/>
         <text name="ads_idleCurrent_tooltip" text="Nastavuje odběr proudu z baterie při vypnutém motoru. Například při 0,5 A by se 15 Ah baterie plně vybila za přibližně 30 reálných hodin (před započtením vlivu teploty)."/>
         <text name="ads_thermalSensitivity_tooltip" text="Upravuje chování tepelného modelu. Vyšší nastavení činí motor a převodovku citlivější na zatížení, okolní teplotu a znečištění chladiče – generují více tepla za stejných podmínek."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Rychlost tepelného modelu"/>
+        <text name="ads_temperatureChangeSpeed_label" text="Rychlost Tepelného Modelu"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Určuje, jak rychle se mění teplota motoru a převodovky. Nižší hodnoty zpomalují zahřívání i chladnutí, vyšší hodnoty obojí zrychlují. Výchozí hodnota je 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Vliv znečištění chladiče"/>
+        <text name="ads_radiatorDirtInfluence_label" text="Vliv Znečištění Chladiče"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Snižuje kapacitu chlazení o toto procento při maximálním znečištění chladiče."/>
-        <text name="ads_warmingBoostPower_label" text="Zrychlení zahřívání"/>
+        <text name="ads_warmingBoostPower_label" text="Zrychlení Zahřívání"/>
         <text name="ads_warmingBoostPower_tooltip" text="Uměle zrychluje zahřívání motoru a převodovky. Použijte 'Vypnuto' pro původní tepelné chování."/>
-        <text name="ads_coolingSlowdownPower_label" text="Zpomalení chladnutí"/>
+        <text name="ads_coolingSlowdownPower_label" text="Zpomalení Chladnutí"/>
         <text name="ads_coolingSlowdownPower_tooltip" text="Uměle zpomaluje chladnutí motoru a převodovky po vypnutí vozidla. Použijte 'Vypnuto' pro původní rychlost chladnutí."/>
         <text name="ads_thermal_none" text="Pasivní"/>
         <text name="ads_thermal_mild" text="Mírné"/>
         <text name="ads_thermal_default" text="Výchozí"/>
         <text name="ads_thermal_aggressive" text="Agresivní"/>
-        <text name="ads_tutorialMode_label" text="Režim tutoriálu"/>
+        <text name="ads_tutorialMode_label" text="Režim Tutoriálu"/>
         <text name="ads_tutorialMode_tooltip" text="Zobrazuje tipy tutoriálu během hraní. V režimu více hráčů je zakázáno."/>
-        <text name="ads_tutorialResetTips_label" text="Resetovat tipy"/>
+        <text name="ads_tutorialResetTips_label" text="Resetovat Tipy"/>
         <text name="ads_tutorialResetTips_text" text="Resetovat tipy"/>
         <text name="ads_tutorialResetTips_tooltip" text="Vymaže historii zobrazených tipů a začne je ukazovat znovu. Dostupné pouze v režimu jednoho hráče."/>
         <text name="ads_tutorialResetConfirm_title" text="Resetovat tipy tutoriálu?"/>
         <text name="ads_tutorialResetConfirm_message" text="Přejete si resetovat historii tipů a začít je zobrazovat znovu?"/>
-        <text name="ads_reinitializeVehicles_label" text="Znovu inicializovat vozidla ADS"/>
+        <text name="ads_reinitializeVehicles_label" text="Znovu Inicializovat Vozidla ADS"/>
         <text name="ads_reinitializeVehicles_text" text="Přepočítat stav"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Přepočítá stav ADS všech vozidel podle zůstatkové hodnoty, provozních hodin a zvolené životnosti. Stav systémů, poruchy a historie údržby budou nahrazeny; věk, hodiny a nabití baterie zůstanou zachovány. Pro jedno vozidlo použijte ads_reinitializeVehicle."/>
         <text name="ads_reinitializeVehiclesConfirm_title" text="Znovu inicializovat vozidla ADS"/>
@@ -1522,13 +1523,13 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopSalary_label" text="Vlastní dílna: mzdy a školení"/>
+        <text name="ads_ownWorkshopSalary_label" text="Vlastní Dílna: Mzdy a Školení"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Měsíční mzdy a náklady na školení zaokrouhlené na desítky. 100% jsou běžné částky."/>
         <text name="ads_ownWorkshopSalary_zero" text="Bez mzdy a poplatků za školení"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Vlastní dílna: cena vybavení"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Vlastní Dílna: Cena Vybavení"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Ceny vybavení zaokrouhlené na stovky. 100% je běžná cena."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Zdarma"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Vlastní dílna: doba vylepšení"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Vlastní Dílna: Doba Vylepšení"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Doba náboru, instalace a školení. 100% je běžná doba; 300% trvá třikrát déle. Platí pro nové kroky."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Okamžitě"/>
     </texts>

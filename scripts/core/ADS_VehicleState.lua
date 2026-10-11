@@ -13,6 +13,8 @@
 -- Work-equipment payload mass is derived live from boom attachments and held
 -- objects/wood, excluding hitch branches. Contact targets follow the same chain;
 -- both are derived data with no saved or networked fields.
+-- Trailer couplings exclude chassis/payload mass from hydraulic lift and motion
+-- loads. Their own moving mechanisms still signal hydraulic activity.
 -- Main-simulation inactivity is decided here from live signals and those caches;
 -- the specialization saves its mode; timing stays transient and independent of snapshots.
 -- Selecting a parked vehicle with Tab does not interrupt its idle period.
@@ -1055,6 +1057,15 @@ end
 --                        IMPLEMENT STATE
 -- ==========================================================
 
+local function isTrailerJointType(jointType)
+    if jointType == nil or AttacherJoints == nil then
+        return false
+    end
+    return jointType == AttacherJoints.JOINTTYPE_TRAILER
+        or jointType == AttacherJoints.JOINTTYPE_TRAILERLOW
+        or jointType == AttacherJoints.JOINTTYPE_TRAILERCAR
+end
+
 local function getSupportWheelCount(vehicle)
     local supportWheelCount = 0
     if vehicle ~= nil and vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels ~= nil then
@@ -1432,17 +1443,22 @@ local function updateImplementChainState(vehicle)
     collectImplementState(vehicle, nil, nil, nil, true)
 
     for _, impl in ipairs(implements) do
+        local isTrailer = isTrailerJointType(impl.jointTypeId)
         if impl.isLowered then
             spec.isImplementLowered = true
         end
-        if impl.jointTypeId ~= 0 and impl.jointTypeId ~= 3 and not impl.isLowered and (impl.supportWheelCount or 0) == 0 then
+        if not impl.isHead and not isTrailer and not impl.isLowered and (impl.supportWheelCount or 0) == 0 then
             spec.liftedMass = spec.liftedMass + (impl.mass or 0)
             spec.isImplementLifted = true
         end
-        if (impl.isMoving and impl.jointTypeId ~= 0) or impl.isFoldMoving or impl.isPlowRotationMoving or (impl.isCylinderedMoving and not impl.isHead) then
+        if (impl.isMoving and not impl.isHead and not isTrailer) or impl.isFoldMoving or impl.isPlowRotationMoving or (impl.isCylinderedMoving and not impl.isHead) then
             spec.isImplementOperating  = true
-            local impMass = impl.supportWheelCount == 0 and impl.mass or impl.mass / 2
-            if not impl.isHead then spec.operatingMass = spec.operatingMass + (impMass or 0) end
+            -- Trailer hydraulics can be active without lifting the trailer's
+            -- entire chassis and cargo, even when wheel contact is lost.
+            if not impl.isHead and not isTrailer then
+                local impMass = impl.supportWheelCount == 0 and impl.mass or impl.mass / 2
+                spec.operatingMass = spec.operatingMass + (impMass or 0)
+            end
         end
     end
 

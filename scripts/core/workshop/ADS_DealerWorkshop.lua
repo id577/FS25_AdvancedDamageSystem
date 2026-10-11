@@ -38,7 +38,8 @@ ADS_DealerQueue = ADS_DealerQueue or {}
 -- A covered component is repaired or replaced free of charge at a
 -- "warrantyService" workshop when it has an active failure, and replaced
 -- free of charge when the complete inspection revealed a defective part.
--- Any recorded consumable violation voids the entire factory warranty.
+-- Any recorded consumable violation except battery condition voids the
+-- entire factory warranty.
 -- Separate part warranties track only their related-component exposure.
 -- Servicing location and replacement receipts do not affect this policy.
 -- Paid part replacements start a new exposure baseline; maintenance cannot
@@ -133,7 +134,7 @@ local function isFactoryMaintenanceViolated(vehicle, coverage)
     local maintenance = ADS_Consumables.getMaintenanceRecord(vehicle)
     if type(coverage.maintenanceBadMs) == "table" then
         for key, badMs in pairs(maintenance.badMs or {}) do
-            if badMs > (tonumber(coverage.maintenanceBadMs[key]) or 0) then return true end
+            if key ~= "battery" and badMs > (tonumber(coverage.maintenanceBadMs[key]) or 0) then return true end
         end
     else
         -- Older factory records only tracked component exposure. Keep known
@@ -324,6 +325,17 @@ local function initializeRecord(vehicle, data)
         data.factory.maintenanceBadMs = ADS_Utils.deepCopy(
             ADS_Consumables.getMaintenanceRecord(vehicle).badMs or {})
     end
+end
+
+--- A diagnostic ownership reinitialization installs an unrelated set of
+--- parts. Preserve no discovery/installed-part receipts from the old set;
+--- factory coverage is still limited by the actual vehicle age and hours.
+function M.resetForInitialization(vehicle)
+    if not vehicle.isServer or vehicle.uniqueId == nil then return false end
+    return ADS_WorkshopState.update(M.STATE_MODULE, vehicle.uniqueId, function(data)
+        for key in pairs(data) do data[key] = nil end
+        initializeRecord(vehicle, data)
+    end)
 end
 
 -- Factory and part coverage are independent. Losing the factory warranty

@@ -23,6 +23,7 @@ M.SORT_COLUMN = {
     VEHICLE_TYPE = "vehicleType",
     AGE = "age",
     WORKING_HOURS = "workingHours",
+    SERVICE_INTERVAL = "serviceInterval",
     CONDITION = "condition",
     LAST_INSPECTION = "lastInspection",
     LAST_MAINTENANCE = "lastMaintenance",
@@ -308,6 +309,8 @@ local function buildVehicleRow(vehicle)
     local lastMaintenanceDate = vehicle:getLastMaintenanceDate()
     local operatingHours = getVehicleOperatingHoursValue(vehicle)
     local iconFilename = getVehicleIconFilename(vehicle)
+    local elapsedHours = tonumber(vehicle:getServiceIntervalElapsedHours()) or 0
+    local intervalHours = tonumber(vehicle:getServiceInterval()) or 0
 
     if isLeased then
         leasingPriceValue = (vehicle.price or vehicle:getPrice()) * (
@@ -327,6 +330,9 @@ local function buildVehicleRow(vehicle)
         ageValue = vehicle.age or 0,
         workingHours = formatVehicleOperatingHours(vehicle),
         workingHoursValue = operatingHours,
+        serviceInterval = ADS_Utils.formatOperatingHours(elapsedHours, intervalHours),
+        serviceIntervalValue = intervalHours > 0 and elapsedHours / intervalHours or 0,
+        serviceIntervalColor = ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours),
         condition = ADS_Utils.formatCondition(conditionValue, isCompleteInspection),
         conditionValue = conditionValue or -1,
         conditionColor = conditionValue ~= nil
@@ -1050,6 +1056,8 @@ function M:getSortValue(row)
         return row.ageValue or 0
     elseif col == M.SORT_COLUMN.WORKING_HOURS then
         return row.workingHoursValue or 0
+    elseif col == M.SORT_COLUMN.SERVICE_INTERVAL then
+        return row.serviceIntervalValue or -1
     elseif col == M.SORT_COLUMN.CONDITION then
         return row.conditionValue or 0
     elseif col == M.SORT_COLUMN.LAST_INSPECTION then
@@ -1230,6 +1238,9 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
     local vehicleTypeText = cell:getAttribute("vehicleTypeText")
     local ageText = cell:getAttribute("ageText")
     local workingHoursText = cell:getAttribute("workingHoursText")
+    local serviceIntervalText = cell:getAttribute("serviceIntervalText")
+    local serviceIntervalEditButton = cell:getAttribute("serviceIntervalEditButton")
+    local serviceIntervalEditIcon = cell:getAttribute("serviceIntervalEditIcon")
     local conditionText = cell:getAttribute("conditionText")
     local conditionChip = cell:getAttribute("conditionChip")
     local conditionChipText = cell:getAttribute("conditionChipText")
@@ -1272,6 +1283,29 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
     if workingHoursText ~= nil then
         workingHoursText:setText(row.workingHours or "")
         workingHoursText:setTextColor(1, 1, 1, 1)
+    end
+    if serviceIntervalText ~= nil then
+        local color = row.serviceIntervalColor or {1, 1, 1, 1}
+        serviceIntervalText:setText(row.serviceInterval or "-")
+        serviceIntervalText:setTextColor(color[1], color[2], color[3], color[4])
+    end
+    if serviceIntervalEditButton ~= nil then
+        -- List cells are recycled: bind the vehicle again after every reload or sort.
+        serviceIntervalEditButton.adsVehicle = row.vehicle
+        serviceIntervalEditButton:setVisible(row.serviceInterval ~= nil)
+        if serviceIntervalText ~= nil then
+            -- Keep a 10px visual gap; the pencil is inset 6px inside its button.
+            local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+            local textRight = serviceIntervalText.position[1]
+                + (serviceIntervalText.size[1] + serviceIntervalText:getTextWidth(false)) * 0.5
+            serviceIntervalEditButton:setPosition(
+                math.min(textRight + 4 * pixel[1], 795 * pixel[1]),
+                serviceIntervalEditButton.position[2]
+            )
+        end
+    end
+    if serviceIntervalEditIcon ~= nil then
+        serviceIntervalEditIcon:setImageFilename(M.MOD_DIR .. "images/icons/workshop/workshop_edit_value.dds")
     end
     if procedureText ~= nil then
         procedureText:setText(row.procedure or "")
@@ -1397,6 +1431,10 @@ function M:onClickWorkingHoursHeader(_element)
     selectSortColumnWithSound(self, M.SORT_COLUMN.WORKING_HOURS)
 end
 
+function M:onClickServiceIntervalHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.SERVICE_INTERVAL)
+end
+
 function M:onClickConditionHeader(_element)
     selectSortColumnWithSound(self, M.SORT_COLUMN.CONDITION)
 end
@@ -1424,6 +1462,15 @@ end
 -- ----------------------------------------------------------
 --                         VEHICLE ACTIONS
 -- ----------------------------------------------------------
+
+function M:onClickServiceIntervalEdit(element)
+    local vehicle = element ~= nil and element.adsVehicle or nil
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or vehicle:getIsADSExcluded() then
+        return
+    end
+
+    ADS_ServiceIntervalDialog.show(vehicle)
+end
 
 function M:onVehicleViewOnMap()
     local row = self.rows[self.selectedRowIndex]

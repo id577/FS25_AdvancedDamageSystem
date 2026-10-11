@@ -663,15 +663,17 @@ function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
     print(string.format("ADS: Fully reset state for '%s'.", vehicle:getFullName()))
 end
 
-function AdvancedDamageSystem.ConsoleCommands:reinitializeVehicle()
-    if forwardRemoteCommand(self, "reinitializeVehicle", nil, nil) then
+function AdvancedDamageSystem.ConsoleCommands:reinitializeVehicle(rawArgs, rawSeed)
+    if forwardRemoteCommand(self, "reinitializeVehicle", rawArgs, rawSeed) then
         return
     end
 
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
 
-    local ok, targetCondition, reason = AdvancedDamageSystem.reinitializeVehicle(vehicle)
+    local args = parseArguments(rawArgs, rawSeed)
+    local options = {pattern = args[1], seed = args[2]}
+    local ok, _, reason, history = AdvancedDamageSystem.reinitializeVehicle(vehicle, options)
     if not ok then
         if reason == "BUSY" then
             print(string.format(
@@ -691,9 +693,12 @@ function AdvancedDamageSystem.ConsoleCommands:reinitializeVehicle()
     end
 
     print(string.format(
-        "ADS: Reinitialized '%s' from vanilla resale price. Target condition: %.3f, final overall condition: %.3f.",
+        "ADS: Reinitialized '%s': history=%s, seed=%d, replacements=%d, failures=%d, overall condition=%.3f.",
         vehicle:getFullName(),
-        targetCondition or 0,
+        history.pattern.id,
+        history.seed,
+        #history.replacements,
+        #history.failures,
         vehicle.spec_AdvancedDamageSystem.conditionLevel or 0
     ))
 end
@@ -2166,7 +2171,7 @@ function AdvancedDamageSystem.ConsoleCommands:ownWorkshop(command, target)
             print(string.format("equipment %-16s %s", equipmentId,
                 O.hasEquipment(record, equipmentId) and "owned" or "-"))
         end
-        local now = ADS_Workshop.getAbsoluteHours()
+        local now = O.getPlanAbsoluteHours()
         for _, item in ipairs(record.plan or {}) do
             print(string.format("plan #%d %s %s level=%s cost=%d %s%s", item.id, item.kind,
                 item.target, tostring(item.level), math.floor(tonumber(item.cost) or 0), item.status,
@@ -2186,7 +2191,7 @@ function AdvancedDamageSystem.ConsoleCommands:ownWorkshop(command, target)
             if command == "finish" then
                 for _, item in ipairs(data.plan or {}) do
                     if item.status == O.PLAN_STATUS.RUNNING then
-                        item.untilHours = ADS_Workshop.getAbsoluteHours()
+                        item.untilHours = O.getPlanAbsoluteHours()
                     end
                 end
             elseif O.getMonthIndex() ~= nil then
@@ -2374,7 +2379,7 @@ addConsoleCommand("ads_warrantyInfo", "Prints the warranty record of the current
 addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for all installed components.", "randomizeComponents", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_reinitializeVehicle", "Reinitializes ADS condition, breakdowns and maintenance log from vanilla resale price logic.", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_reinitializeVehicle", "Generates ownership history and resets the log. Usage: ads_reinitializeVehicle [random|normal|careful|economical|neglected] [seed]", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setDirtAmount", "Sets vehicle dirt amount. Usage: ads_setDirtAmount [0.0-1.0]", "setDirtAmount", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setFuelLevel", "Sets vehicle fuel level. Usage: ads_setFuelLevel [0.0-1.0 or 0..100]", "setFuelLevel", AdvancedDamageSystem.ConsoleCommands)

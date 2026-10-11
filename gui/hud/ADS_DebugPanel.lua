@@ -61,8 +61,8 @@ M.COMPONENT_SHORT_NAMES = {
 
 function M.initialize(hud)
     hud.activeVehicleDebugPanel = {
-        x = 0.20,
-        y = 0.0269,
+        x = 0.165,
+        y = 0.075,
         width = 0.60,
         padding = 0.01,
         lineHeight = 0.012,
@@ -3256,6 +3256,16 @@ function M.drawActiveVehicleHUD(self)
         asPercent(lubricationLevel),
         asPercent(paintState)
     ), {1, 1, 1, 1}, 0.95)
+
+    if isSectionExpanded("overview") then
+        local appraisal = ADS_Components.getVehicleAppraisal(vehicle)
+        local _, vanillaPrice = ADS_Components.getVanillaSellPriceCondition(vehicle)
+        -- Compare both base valuations before the sale-location multiplier.
+        addLine(overviewLines, string.format(g_i18n:getText("ads_debug_sale_prices_format"),
+            g_i18n:formatMoney(appraisal.price, 0, true),
+            g_i18n:formatMoney(vanillaPrice, 0, true)
+        ), {1, 1, 1, 1}, 0.95)
+    end
 
     addLine(overviewLines, string.format(
         "Traits/Mechanics: track=%s wheel=%s elec=%s cvt=%s addon=%s | blow=%s lub=%s hyd=%s work=%s pto=%s mass=%s | db:t=%s w=%s b=%s s=%s",

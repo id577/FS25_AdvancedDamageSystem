@@ -33,13 +33,15 @@
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[1]">
             <GuiElement profile="ads_menuTableContainer">
                 <GuiElement profile="ads_menuTableHeaderBox" id="activeTableHeader">
-                    <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="282px 40px" text="$l10n_ads_ingame_menu_header_vehicle" onClick="onClickVehicleHeader">
+                    <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="232px 40px" text="$l10n_ads_ingame_menu_header_vehicle" onClick="onClickVehicleHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="333px 0px" size="180px 40px" text="$l10n_ads_ingame_menu_header_type" onClick="onClickTypeHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="283px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_type" onClick="onClickTypeHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="519px 0px" size="149px 40px" text="$l10n_ads_ingame_menu_header_age" onClick="onClickAgeHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="419px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_age" onClick="onClickAgeHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="674px 0px" size="149px 40px" text="$l10n_ads_ingame_menu_header_working_hours" onClick="onClickWorkingHoursHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="525px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_working_hours" onClick="onClickWorkingHoursHeader">
+                    </Button>
+                    <Button profile="ads_menuHeaderButtonCenter" position="631px 0px" size="192px 40px" text="$l10n_ads_ws_label_service_interval" onClick="onClickServiceIntervalHeader">
                     </Button>
                     <Button profile="ads_menuHeaderButtonCenter" position="829px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" onClick="onClickConditionHeader">
                     </Button>
@@ -60,10 +62,14 @@
                     <ListItem profile="ads_menuTableListItem" id="vehicleTemplate" size="1550px 37px">
                         <RoundCorner profile="ads_menuTableRowSurface"/>
                         <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
-                        <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="282px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="333px 0px" size="180px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="519px 0px" size="149px 37px" name="ageText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="674px 0px" size="149px 37px" name="workingHoursText"/>
+                        <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="232px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="283px 0px" size="130px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="419px 0px" size="100px 37px" name="ageText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="525px 0px" size="100px 37px" name="workingHoursText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="631px 0px" size="164px 37px" name="serviceIntervalText"/>
+                        <Button profile="ads_menuServiceIntervalEditButton" name="serviceIntervalEditButton" onClick="onClickServiceIntervalEdit" toolTip="$l10n_ads_service_interval_button">
+                            <Bitmap profile="ads_menuServiceIntervalEditIcon" name="serviceIntervalEditIcon"/>
+                        </Button>
                         <Text profile="ads_menuTableRowCellCenter" position="829px 0px" size="130px 37px" name="conditionText"/>
                         <RoundCorner profile="ads_menuTableRowChip" name="conditionChip" visible="false"/>
                         <Text profile="ads_menuTableRowChipText" name="conditionChipText" visible="false"/>

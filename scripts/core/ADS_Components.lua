@@ -8,6 +8,12 @@ local M = ADS_Components
 -- Boxed parts retain their resource and stress at installation; unboxed
 -- replacements use the shared generator. Defects are rolled separately,
 -- with the workshop's installation quality.
+-- Sale value separates the unmodeled vehicle from each installed part's
+-- residual list value, consumables, recovery labor and paint restoration.
+-- Age is not an appraisal input. Hidden factory defects remain unpriced
+-- until the complete inspection reveals them.
+-- Ownership histories estimate past use and rare replacements; new machines
+-- retain factory parts and parked handovers carry no transient load stress.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -72,9 +78,6 @@ local function toFailureId(componentId)
             :gsub("(%u)(%u%l)", "%1_%2")
     ) .. "_FAILURE"
 end
-
-local MINIMUM_SELL_PRICE_RATIO = 0.03
-local MAXIMUM_SELL_PRICE_RATIO = 0.80
 
 -- ==========================================================
 --                          HELPERS
@@ -254,11 +257,10 @@ local function getLifespanConfig()
     return defaultLifespan, vehicleLifespan, defaultLifespan / vehicleLifespan
 end
 
-local function createComponentStateFromOperatingHours(definition, operatingHours)
+local function estimateComponentWear(definition, operatingHours)
     local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
     local _, vehicleLifespan = getLifespanConfig()
     local baseWearPerHour = 1.0 / vehicleLifespan
-    local randomFactor = 0.8 + math.random() * 0.4
     local estimatedWear
     if definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT then
         local defaultLifespan, _, lifespanScale = getLifespanConfig()
@@ -269,7 +271,12 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
     else
         estimatedWear = math.max(tonumber(operatingHours) or 0, 0) * baseWearPerHour / nominalLife
     end
-    local resource = 1.0 - estimatedWear * randomFactor
+    return estimatedWear
+end
+
+local function createComponentStateFromOperatingHours(definition, operatingHours)
+    local randomFactor = 0.8 + math.random() * 0.4
+    local resource = 1.0 - estimateComponentWear(definition, operatingHours) * randomFactor
     if resource < getMinimumInitialResource() then
         -- The base is raised to the floor and only then spread by the same
         -- +/-20% roll, so a used vehicle cannot spawn with a dead component.
@@ -315,10 +322,11 @@ local function getPriceRatioCondition(sellPrice, configuredPrice)
     if price <= 0 then
         return 1.0
     end
+    local config = ADS_Config.COMPONENTS.APPRAISAL or {}
     return math.clamp(
         (tonumber(sellPrice) or price) / price,
-        MINIMUM_SELL_PRICE_RATIO,
-        MAXIMUM_SELL_PRICE_RATIO
+        tonumber(config.MINIMUM_RATIO) or 0.03,
+        tonumber(config.NEW_VEHICLE_RATIO) or 0.80
     )
 end
 
@@ -2876,6 +2884,62 @@ function M.initializeFromOperatingHours(vehicle, operatingHours)
     return true
 end
 
+--- A transient ownership history supplies correlated use and replacement
+--- choices. Only installed state is persisted, never fictitious repair logs.
+function M.initializeFromHistory(vehicle, history)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or history == nil then return false end
+    local config = ADS_Config.VEHICLE_INITIALIZATION
+    local states = {}
+    local amplitude = config.COMPONENT_RANDOM_AMPLITUDE * (0.25 + 0.75 * history.maturity)
+    history.replacements = {}
+    local defects = 0
+    for _, definition in ipairs(M.getApplicableComponents(vehicle)) do
+        local spread = 1 - amplitude + history.random() * amplitude * 2
+        local use = history.wear * (history.systemWear[definition.systemId] or 1) * spread
+        local wear = estimateComponentWear(definition, history.operatingHours) * use
+        local floor = getMinimumInitialResource() * spread
+        local state = createComponentState(definition.id)
+        local replacementAge
+        local pressure = math.max(wear - config.REPLACEMENT_WEAR_START, 0)
+        local expense = 1 + definition.workshop.priceRatio * config.EXPENSIVE_REPLACEMENT_PENALTY
+        local chance = 1 - math.exp(-pressure * history.pattern.REPLACEMENT_RATE / expense)
+        if history.maturity > 0 and history.random() < chance then
+            local allowed = {OEM = true, AFTERMARKET = true, PREMIUM = true,
+                USED = definition.workshop.usedPartAllowed == true}
+            local tier = history.pick(history.pattern.PART_TIERS, {"OEM", "AFTERMARKET", "PREMIUM", "USED"}, allowed)
+            state.partType = AdvancedDamageSystem.PART_TYPES[tier]
+            local initial = M.createInitialPartState(state.partType, history.random)
+            local lifeHours = 1 / math.max(estimateComponentWear(definition, 1), 0.000001)
+            replacementAge = math.min(history.operatingHours, lifeHours * history.range(config.REPLACEMENT_AGE_SHARE))
+            local tierConfig = getPartTierConfig(state.partType)
+            wear = estimateComponentWear(definition, replacementAge) * use * (tierConfig.WEAR_RATE_MULTIPLIER or 1)
+            state.resource = math.clamp(initial.resource - wear, floor, 1)
+            -- The machine was parked before handover: stress is transient,
+            -- including stress a used boxed part had when it was installed.
+            if replacementAge <= lifeHours * config.DEFECT_MAX_AGE_SHARE and defects < config.MAX_INITIAL_DEFECTS then
+                state.defect = history.random() < (tierConfig.DEFECT_CHANCE or 0) * history.pattern.DEFECT_MULTIPLIER
+                if state.defect then defects = defects + 1 end
+            end
+            table.insert(history.replacements, definition.id)
+        else
+            state.resource = math.clamp(1 - wear, floor, 1)
+        end
+        states[definition.id] = state
+    end
+    if next(states) == nil then return false end
+    spec.components = states
+    spec.componentStateVersion = M.STATE_VERSION
+    spec.componentSimulationTime = 0
+    spec._hasLoadedComponentState = true
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    end
+    M.recalculateSystemResources(vehicle)
+    M.raiseDirty(vehicle)
+    return true
+end
+
 function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitude)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -2901,7 +2965,8 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
         entries[#entries + 1] = {
             definition = definition,
             score = randomFactor / nominalLife,
-            weight = priceRatio
+            weight = priceRatio,
+            minimumResource = math.min(getMinimumInitialResource() * randomFactor, 1)
         }
         totalPriceRatio = totalPriceRatio + priceRatio
     end
@@ -2917,7 +2982,7 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
         local weightedResource = 0.0
         for _, entry in ipairs(entries) do
             weightedResource = weightedResource
-                + math.clamp(1.0 - wearScale * entry.score, 0.0, 1.0) * entry.weight
+                + math.clamp(1.0 - wearScale * entry.score, entry.minimumResource, 1.0) * entry.weight
         end
         return weightedResource / totalPriceRatio
     end
@@ -2942,17 +3007,16 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
 
     local initializedState = {}
     for _, entry in ipairs(entries) do
-        local resource = math.clamp(1.0 - wearScale * entry.score, 0.0, 1.0)
-        if resource < getMinimumInitialResource() then
-            local valueFactor = 1.0 - amplitude + math.random() * amplitude * 2.0
-            resource = getMinimumInitialResource() * valueFactor
-        end
+        -- Sample the floor once, before solving. Rerolling after the search
+        -- would break monotonicity and change the requested appraisal again.
+        local resource = math.clamp(1.0 - wearScale * entry.score, entry.minimumResource, 1.0)
         initializedState[entry.definition.id] = {
             id = entry.definition.id,
             resource = resource,
             stress = 0.0,
             partType = getDefaultPartType(),
-            lastStressTime = 0.0
+            lastStressTime = 0.0,
+            defect = false
         }
     end
 
@@ -3000,17 +3064,32 @@ function M.getVanillaSellPriceCondition(vehicle)
 end
 
 function M.initializeFromVanillaSellPrice(vehicle, randomAmplitude)
-    local targetCondition, vanillaSellPrice, configuredPrice = M.getVanillaSellPriceCondition(vehicle)
-    local initialized, actualCondition = M.initializeFromConditionLevel(
-        vehicle,
-        targetCondition,
-        randomAmplitude
-    )
+    local _, vanillaSellPrice, configuredPrice = M.getVanillaSellPriceCondition(vehicle)
+    local initialized, actualCondition = M.initializeFromSellPrice(vehicle, vanillaSellPrice, randomAmplitude)
     return initialized, actualCondition, vanillaSellPrice, configuredPrice
 end
 
-function M.getConditionLevelForPrice(sellPrice, configuredPrice)
+function M.getConditionLevelForPrice(sellPrice, configuredPrice, vehicle)
+    if vehicle ~= nil then
+        local appraisal = M.getVehicleAppraisal(vehicle)
+        if appraisal ~= nil and appraisal.componentReferenceValue > 0 then
+            -- Legacy price-based generation installs healthy OEM parts. Recovery labor of the
+            -- previous installed parts must not inflate the target resource.
+            return math.clamp(((tonumber(sellPrice) or 0) - appraisal.bodyValue - appraisal.consumableValue
+                + appraisal.paintDeduction) / appraisal.componentReferenceValue, 0, 1)
+        end
+        return 1
+    end
+    -- Preserve the legacy two-argument API for external integrations.
     return getPriceRatioCondition(sellPrice, configuredPrice)
+end
+
+--- The legacy explicit price API uses the inverse appraisal, including
+--- consumables and paint. The safe spawn floor can make a low target
+--- unreachable; the returned condition always describes the actual result.
+function M.initializeFromSellPrice(vehicle, sellPrice, randomAmplitude)
+    return M.initializeFromConditionLevel(vehicle,
+        M.getConditionLevelForPrice(sellPrice, getConfiguredVehiclePrice(vehicle), vehicle), randomAmplitude)
 end
 
 function M.getConfiguredVehiclePrice(vehicle)
@@ -3202,6 +3281,37 @@ local function triggerComponentFailure(vehicle, definition)
         componentId = definition.id
     }) == true
     return wasAdded, wasAdded and failureMode or nil
+end
+
+--- At most one developing auxiliary fault. Mission handovers and young
+--- machines are protected; condition-triggered/immobilizing failures are
+--- never sampled by this path.
+function M.generateHistoryFailure(vehicle, history)
+    history.failures = {}
+    local config = ADS_Config.VEHICLE_INITIALIZATION
+    if not vehicle.isServer or vehicle.addBreakdown == nil or history.allowFailures == false
+        or history.operatingHours < history.lifespan * config.FAILURE_MIN_LIFESPAN_SHARE
+        or history.random() >= history.pattern.FAILURE_CHANCE then return 0 end
+    local candidates = {}
+    for _, id in ipairs(config.FAILURE_COMPONENTS) do
+        local definition = M.getComponentDefinition(id)
+        local state = M.getComponentState(vehicle, id)
+        if definition ~= nil and state ~= nil and state.resource <= config.FAILURE_RESOURCE_MAX then
+            local modes = getApplicableFailureModes(vehicle, definition)
+            if #modes > 0 then candidates[#candidates + 1] = {id = id, modes = modes} end
+        end
+    end
+    if #candidates == 0 then return 0 end
+    local entry = candidates[math.floor(history.random() * #candidates) + 1]
+    local mode = entry.modes[math.floor(history.random() * #entry.modes) + 1]
+    if vehicle:addBreakdown(mode, {componentId = entry.id, isVisible = true,
+            breakdownProgress = history.range(config.FAILURE_PROGRESS)}) == true then
+        M.getComponentState(vehicle, entry.id).stress = M.getComponentState(vehicle, entry.id).resource
+        history.failures[1] = mode
+        M.raiseDirty(vehicle)
+        return 1
+    end
+    return 0
 end
 
 local function componentHasFailureMode(definition, failureMode)
@@ -3916,7 +4026,8 @@ end
 --- Generates resource and stress without installing a part or rolling a
 --- defect. Call on the server when a part is created; keep the result for
 --- that part instead of regenerating it when its package is displayed.
-function M.createInitialPartState(partType)
+function M.createInitialPartState(partType, random)
+    random = random or math.random
     local normalizedType = normalizePartType(partType)
     local state = { resource = 1.0, stress = 0.0 }
     if getPartTierKey(normalizedType) ~= "USED" then
@@ -3926,12 +4037,12 @@ function M.createInitialPartState(partType)
     local tierConfig = getPartTierConfig(normalizedType)
     local minRes = math.max(tonumber(tierConfig.MIN_INITIAL_RESOURCE) or 0.40, 0.0)
     local maxRes = math.min(tonumber(tierConfig.MAX_INITIAL_RESOURCE) or 0.80, 1.0)
-    local rawRes = minRes + math.random() * (maxRes - minRes)
+    local rawRes = minRes + random() * (maxRes - minRes)
     state.resource = math.clamp(math.floor(rawRes * 1000 + 0.5) / 1000, minRes, maxRes)
 
     local minStress = math.max(tonumber(tierConfig.MIN_INITIAL_STRESS) or 0.00, 0.0)
     local maxStress = math.min(tonumber(tierConfig.MAX_INITIAL_STRESS) or 0.80, 1.0)
-    local rawStress = minStress + math.random() * (maxStress - minStress)
+    local rawStress = minStress + random() * (maxStress - minStress)
     state.stress = math.clamp(math.floor(rawStress * 1000 + 0.5) / 1000, minStress, maxStress)
     return state
 end
@@ -4149,24 +4260,146 @@ function M.getPartsAppraisalMultiplier(vehicle)
 
     local totalWeight = 0.0
     local weightedMultiplier = 0.0
+    local target = {vehiclePrice = getConfiguredVehiclePrice(vehicle), maintainability = spec.maintainability}
 
     for componentId, state in pairs(spec.components) do
         local definition = M.COMPONENTS_BY_ID[componentId]
-        local priceRatio = definition ~= nil and definition.workshop ~= nil
-            and tonumber(definition.workshop.priceRatio) or 1.0
-        priceRatio = math.max(priceRatio, 0.0001)
-
-        local tierConfig = getPartTierConfig(state.partType)
-        local appraisalMult = tonumber(tierConfig.APPRAISAL_MULTIPLIER) or 1.0
-
-        weightedMultiplier = weightedMultiplier + appraisalMult * priceRatio
-        totalWeight = totalWeight + priceRatio
+        if definition ~= nil then
+            local weight = ADS_Maintenance.getPartPrice(target, componentId, getDefaultPartType())
+                * sanitizeNumber(state.resource, 1, 0, 1)
+            local actual = ADS_Maintenance.getPartPrice(target, componentId, normalizePartType(state.partType))
+                * sanitizeNumber(state.resource, 1, 0, 1)
+            weightedMultiplier = weightedMultiplier + actual
+            totalWeight = totalWeight + weight
+        end
     end
 
     if totalWeight > 0 then
         return weightedMultiplier / totalWeight
     end
     return 1.0
+end
+
+-- ==========================================================
+--                       VEHICLE APPRAISAL
+-- ==========================================================
+
+local function getAppraisalConfig()
+    return ADS_Config.COMPONENTS.APPRAISAL or {}
+end
+
+local function getConsumableAppraisal(vehicle)
+    local reference, residual = 0, 0
+    -- Use the service catalog, independently of debug/UI presentation. Sort
+    -- its keys so both peers sum the same floating-point terms in order.
+    for _, key in ipairs(getOrderedStateIds(ADS_Consumables.REPLACEABLE_KEYS)) do
+        if ADS_Consumables.isConsumableApplicable(vehicle, key) then
+            local state = ADS_Consumables.getConsumableState(vehicle, key)
+            local isGrease = ADS_Consumables.LUBRICATION_KEYS[key] == true
+            local referenceTier = isGrease and ADS_Consumables.getRecommendedGreaseType(key) or "ORIGINAL"
+            reference = reference + ADS_Maintenance.getConsumableMaterialPrice(vehicle, key, referenceTier)
+            local value = ADS_Maintenance.getConsumableMaterialPrice(vehicle, key, state.tier or "ORIGINAL")
+            if isGrease then
+                value = 0
+                local shares = ADS_Consumables.getGreaseShares(vehicle, {key})
+                for _, tier in ipairs(ADS_Consumables.GREASE_TYPES) do
+                    value = value + ADS_Maintenance.getConsumableMaterialPrice(vehicle, key, tier) * shares[tier]
+                end
+            end
+            local condition = 1
+            if state.clogging ~= nil then
+                condition = 1 - sanitizeNumber(state.clogging, 0, 0, 1)
+            elseif state.health ~= nil then
+                condition = sanitizeNumber(state.health, 1, 0, 1)
+            elseif state.level ~= nil then
+                condition = sanitizeNumber(state.level, 1, 0, 1)
+                    * sanitizeNumber(state.quality, 1, 0, 1)
+            end
+            if state.installed == false then condition = 0 end
+            residual = residual + value * condition
+        end
+    end
+    return reference, residual
+end
+
+local function getAppraisalFailures(vehicle)
+    local failures = {}
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local registry = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.ConditionRegistry or {}
+    local componentKind = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT or "component"
+    for id, state in pairs(spec.activeBreakdowns or {}) do
+        local definition = registry[id]
+        if type(state) == "table" and definition ~= nil and definition.kind == componentKind then
+            local componentId = state.componentId
+            if componentId == nil or componentId == "" then componentId = definition.componentId end
+            if componentId ~= nil then
+                failures[componentId] = math.max(failures[componentId] or 0,
+                    sanitizeNumber(state.breakdownProgress, 0, 0, 1))
+            end
+        end
+    end
+    return failures
+end
+
+--- Derived from already synchronized state; no migration coefficient or new
+--- wire fields. No workshop quote validation/modifier scans run in this path.
+function M.getVehicleAppraisal(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then return nil end
+    local config = getAppraisalConfig()
+    local price = getConfiguredVehiclePrice(vehicle)
+    local recovery = sanitizeNumber(config.MATERIAL_RECOVERY_RATIO, 0.70, 0, 1)
+    local minimum = price * sanitizeNumber(config.MINIMUM_RATIO, 0.03, 0, 1)
+    local newValue = price * sanitizeNumber(config.NEW_VEHICLE_RATIO, 0.80, 0, 1)
+    local reference, materials, labor = 0, 0, 0
+    local failures = getAppraisalFailures(vehicle)
+    local target = {vehiclePrice = price, maintainability = spec.maintainability}
+    for _, definition in ipairs(M.getApplicableComponents(vehicle)) do
+        local id = definition.id
+        reference = reference + ADS_Maintenance.getPartPrice(target, id, getDefaultPartType())
+        local state = spec.components ~= nil and spec.components[id] or nil
+        if state ~= nil then
+            local resource = sanitizeNumber(state.resource, 1, 0, 1)
+            local defectRevealed = state.defect == true and ADS_Warranty ~= nil
+                and ADS_Warranty.isDefectRevealed(vehicle, id)
+            local hasFailure = failures[id] ~= nil
+            local replace = defectRevealed or (hasFailure and (failures[id] >= 1
+                or definition.workshop.repairAllowed ~= true
+                or resource < (tonumber(ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE) or 0.30)))
+            if not replace then
+                materials = materials + ADS_Maintenance.getPartPrice(target, id, normalizePartType(state.partType))
+                    * resource
+            end
+            if hasFailure or defectRevealed then
+                -- One recovery per component. Terminal faults discard only
+                -- its remaining value; worn-out material is not charged twice.
+                labor = labor + ADS_Maintenance.getComponentLaborPrice(vehicle, id,
+                    replace and "replacement" or "repair", nil, failures[id])
+            end
+        end
+    end
+    local consumableReference, consumables = getConsumableAppraisal(vehicle)
+    local budget = (reference + consumableReference) * recovery
+    -- Oversized catalogs may exceed the vehicle's budget. Scale down only;
+    -- never inflate a component's value by normalizing a short catalog.
+    local scale = budget > 0 and math.min(math.max(newValue - minimum, 0) / budget, 1) or 1
+    local body = math.max(newValue - budget * scale, minimum)
+    local componentReference = reference * recovery * scale
+    materials = materials * recovery * scale
+    consumables = consumables * recovery * scale
+    labor = labor * sanitizeNumber(config.REPAIR_LABOR_RATIO, 0.70, 0, 1)
+    local wear = vehicle.getWearTotalAmount ~= nil and vehicle:getWearTotalAmount() or 0
+    local paint = ADS_Maintenance.getPaintRestorationPrice(vehicle)
+        * sanitizeNumber(wear, 0, 0, 1) * sanitizeNumber(config.PAINT_REPAIR_RATIO, 0.70, 0, 1)
+    local rawPrice = body + materials + consumables - labor - paint
+    local maximum = math.max(newValue, price * sanitizeNumber(config.MAXIMUM_RATIO, 0.95, 0, 1))
+    return {
+        price = math.clamp(rawPrice, minimum, math.max(maximum, minimum)),
+        rawPrice = rawPrice, bodyValue = body, componentValue = materials,
+        componentReferenceValue = componentReference, consumableValue = consumables,
+        recoveryLabor = labor, paintDeduction = paint
+    }
 end
 
 function M.getSellPrice(self, superFunc)
@@ -4179,17 +4412,7 @@ function M.getSellPrice(self, superFunc)
         return superFunc(self)
     end
 
-    local overallCondition = M.getConditionLevel(self)
-    local partsAppraisal = M.getPartsAppraisalMultiplier(self)
-    local valuation = configuredPrice * overallCondition * partsAppraisal
-    local maxSellRatio = MAXIMUM_SELL_PRICE_RATIO * math.max(partsAppraisal, 1.0)
-
-    -- TODO: Add price adjustments for active component breakdowns and consumable condition.
-    return math.clamp(
-        valuation,
-        configuredPrice * MINIMUM_SELL_PRICE_RATIO,
-        configuredPrice * maxSellRatio
-    )
+    return M.getVehicleAppraisal(self).price
 end
 
 function M.updateDamageAmount(wearable, superFunc, dt)
@@ -4282,6 +4505,7 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getPartsAppraisalMultiplier", M.getPartsAppraisalMultiplier)
+    SpecializationUtil.registerFunction(vehicleType, "getADSAppraisal", M.getVehicleAppraisal)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentActive", M.isComponentActive)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentIdle", M.isComponentIdle)
     SpecializationUtil.registerFunction(vehicleType, "initializeComponentsFromOperatingHours", M.initializeFromOperatingHours)
@@ -4316,11 +4540,13 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getConditionLevel = M.getConditionLevel
     AdvancedDamageSystem.updateConditionLevel = M.updateConditionLevel
     AdvancedDamageSystem.getPartsAppraisalMultiplier = M.getPartsAppraisalMultiplier
+    AdvancedDamageSystem.getADSAppraisal = M.getVehicleAppraisal
     AdvancedDamageSystem.isComponentActive = M.isComponentActive
     AdvancedDamageSystem.isComponentIdle = M.isComponentIdle
     AdvancedDamageSystem.initializeComponentsFromOperatingHours = M.initializeFromOperatingHours
     AdvancedDamageSystem.initializeComponentsFromConditionLevel = M.initializeFromConditionLevel
     AdvancedDamageSystem.initializeComponentsFromVanillaSellPrice = M.initializeFromVanillaSellPrice
+    AdvancedDamageSystem.initializeComponentsFromSellPrice = M.initializeFromSellPrice
     AdvancedDamageSystem.getVanillaSellPriceCondition = M.getVanillaSellPriceCondition
     AdvancedDamageSystem.getConfiguredVehiclePrice = M.getConfiguredVehiclePrice
     AdvancedDamageSystem.getSellPrice = M.getSellPrice

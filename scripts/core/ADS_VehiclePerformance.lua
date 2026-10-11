@@ -6747,23 +6747,36 @@ M.EffectRegistry.ENGINE_HESITATION_CHANCE.handler = {
     end
 }
 
-function ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, allowFullThrottleOverride)
+-- ----------------------------------------------------------
+--                     THROTTLE CONTROL
+-- ----------------------------------------------------------
+
+-- MR uses the incoming pedal for shift requests, clutch engagement and target
+-- RPM. Its user throttle cap belongs at controlVehicle, after those decisions;
+-- engine protection still limits the incoming pedal as before.
+local function getThrottlePedalLimit(vehicle, allowFullThrottleOverride)
     local spec_ads = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec_ads == nil then
         return 1.0
     end
 
     local useFullThrottle = allowFullThrottleOverride == true and spec_ads.fullThrottleOverridePressed == true
-    local maxAllowedAcceleration = useFullThrottle
+    return useFullThrottle
         and 1.0
         or math.clamp(tonumber(spec_ads.acceleratorPedalLimit) or 1.0, 0.0, 1.0)
+end
 
+local function getEngineLimpAccelerationLimit(vehicle)
     local limpEffect = M.resolveEffect(vehicle, "ENGINE_LIMP_EFFECT")
     if limpEffect ~= nil and limpEffect.value ~= nil then
-        maxAllowedAcceleration = math.min(maxAllowedAcceleration, math.max(1 + limpEffect.value, 0.2))
+        return math.clamp(1 + limpEffect.value, 0.2, 1.0)
     end
+    return 1.0
+end
 
-    return maxAllowedAcceleration
+function ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, allowFullThrottleOverride)
+    return math.min(getThrottlePedalLimit(vehicle, allowFullThrottleOverride),
+        getEngineLimpAccelerationLimit(vehicle))
 end
 
 function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisForward, axisSide, doHandbrake, dt)
@@ -6772,15 +6785,22 @@ function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisFor
         return superFunc(vehicle, axisForward, axisSide, doHandbrake, dt)
     end
 
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local deferThrottleLimit = g_modIsLoaded ~= nil and g_modIsLoaded.MoreRealistic == true
+        and motor ~= nil and motor.mrMinRot ~= nil
+    local engineLimpLimit = deferThrottleLimit and getEngineLimpAccelerationLimit(vehicle) or 1.0
     local drivableSpec = vehicle.spec_drivable
     local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
     local cruiseControlState = cruiseControl ~= nil and cruiseControl.state or nil
     local isCruiseControlActive = cruiseControlState ~= nil
         and cruiseControlState ~= Drivable.CRUISECONTROL_STATE_OFF
-    local useLimitedCruiseAcceleration = isCruiseControlActive and axisForward == 0
+    local isCruiseAcceleration = isCruiseControlActive and axisForward == 0
+    local useLimitedCruiseAcceleration = isCruiseAcceleration
+        and (not deferThrottleLimit or engineLimpLimit < 1.0)
 
     if useLimitedCruiseAcceleration then
-        axisForward = ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, false)
+        axisForward = deferThrottleLimit and engineLimpLimit
+            or ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, false)
     end
 
     local brakeEffect = getEffectState(vehicle, "BRAKE_FORCE_MODIFIER")
@@ -6814,7 +6834,8 @@ function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisFor
         axisSide = math.clamp(axisSide, -1.0, 1.0)
     end
 
-    local maxAllowedAcceleration = ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, true)
+    local maxAllowedAcceleration = deferThrottleLimit and engineLimpLimit
+        or ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, true)
 
     if math.abs(axisForward) > maxAllowedAcceleration then
         if drivingMode == 2 then
@@ -6868,7 +6889,15 @@ function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisFor
         cruiseControl.state = Drivable.CRUISECONTROL_STATE_OFF
     end
 
+    -- This transient cap exists only during the physics update, not in saved or
+    -- networked state. Native cruise may generate the pedal downstream; its
+    -- automatic input must not use the manual boost.
+    local previousPhysicsThrottleLimit = spec_ads.physicsThrottlePedalLimit
+    if deferThrottleLimit then
+        spec_ads.physicsThrottlePedalLimit = getThrottlePedalLimit(vehicle, not isCruiseAcceleration)
+    end
     local result = superFunc(vehicle, axisForward, axisSide, doHandbrake, dt)
+    spec_ads.physicsThrottlePedalLimit = previousPhysicsThrottleLimit
 
     if useLimitedCruiseAcceleration then
         cruiseControl.state = cruiseControlState
@@ -7736,6 +7765,16 @@ M.EffectRegistry.CVT_SLIP_EFFECT.handler = {
 function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpeed, maxAcceleration,
         minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
         maxClutchTorque, neededPtoTorque)
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    local throttleLimit = spec_ads ~= nil and spec_ads.physicsThrottlePedalLimit or nil
+    if throttleLimit ~= nil and (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001) then
+        -- Keep MR's RPM, ratio and clutch decisions intact. Apply the cap before
+        -- parasitic-loss calculations so they use the physical pedal as well.
+        acceleratorPedal = math.clamp(acceleratorPedal, -throttleLimit, throttleLimit)
+    end
     local runtime = M.getEffectRuntime(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT")
     if runtime ~= nil then
         runtime.lossTorque = 0

@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Prezzo di vendita: ADS %s | gioco base %s"/>
         <text name="ads_tool_color_graphite" text="Grafite"/>
         <text name="ads_tool_color_navy" text="Blu scuro"/>
         <text name="ads_tool_color_olive" text="Oliva scuro"/>
@@ -157,75 +158,75 @@
         <text name="ads_ingame_menu_empty_service" text="Nessun veicolo in manutenzione"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Impostazioni predefinite"/>
+        <text name="ads_resetSettings_label" text="Impostazioni Predefinite"/>
         <text name="ads_resetSettings_text" text="Ripristina predefiniti"/>
         <text name="ads_resetSettings_tooltip" text="Ripristina immediatamente i valori predefiniti di tutte le impostazioni ADS, incluse le preferenze HUD."/>
         <text name="ads_resetSettingsConfirm_title" text="Ripristinare le impostazioni?"/>
         <text name="ads_resetSettingsConfirm_message" text="Ripristinare i valori predefiniti di tutte le impostazioni ADS, incluse le preferenze HUD? Le modifiche verranno applicate immediatamente."/>
-        <text name="ads_maintenancePrice_label" text="Moltiplicatore costo manutenzione"/>
+        <text name="ads_maintenancePrice_label" text="Moltiplicatore Costo Manutenzione"/>
         <text name="ads_maintenancePrice_tooltip" text="Regola il costo di tutti i servizi dell'officina, comprese ispezioni e riparazioni. Un valore più alto rende tutte le attività di manutenzione più costose."/>
-        <text name="ads_maintenanceDuration_label" text="Moltiplicatore durata manutenzione"/>
+        <text name="ads_maintenanceDuration_label" text="Moltiplicatore Durata Manutenzione"/>
         <text name="ads_maintenanceDuration_tooltip" text="Regola la durata di tutti i servizi dell'officina. Un valore piu alto aumenta il tempo che il veicolo trascorrera in manutenzione o riparazione."/>
-        <text name="ads_selfRepairDuration_label" text="Durata della riparazione fai da te"/>
+        <text name="ads_selfRepairDuration_label" text="Durata della Riparazione Fai da Te"/>
         <text name="ads_selfRepairDuration_tooltip" text="Tempo reale che richiede un'ora normativa di lavoro quando ripari tu stesso un veicolo. L'accelerazione del tempo non la riduce."/>
-        <text name="ads_workshopOpenHour_label" text="Orario di apertura del concessionario"/>
+        <text name="ads_workshopOpenHour_label" text="Orario di Apertura del Concessionario"/>
         <text name="ads_workshopOpenHour_tooltip" text="Ora in cui apre l'officina del concessionario. I lavori del concessionario avvengono solo in orario lavorativo; l'officina mobile e quella personale funzionano a ogni ora."/>
-        <text name="ads_workshopCloseHour_label" text="Orario di chiusura del concessionario"/>
+        <text name="ads_workshopCloseHour_label" text="Orario di Chiusura del Concessionario"/>
         <text name="ads_workshopCloseHour_tooltip" text="Ora in cui chiude l'officina del concessionario. Dopo quest'ora i lavori del concessionario vengono sospesi; l'officina mobile e quella personale funzionano a ogni ora."/>
-        <text name="ads_cloggingSpeed_label" text="Velocita di intasamento"/>
+        <text name="ads_cloggingSpeed_label" text="Velocita di Intasamento"/>
         <text name="ads_cloggingSpeed_tooltip" text="Regola la velocita con cui radiatore e presa d'aria si intasano durante il lavoro in polvere, pula e residui colturali. Valori piu alti accelerano l'accumulo di intasamento. Al 100%, la velocita di intasamento corrisponde a circa un terzo dell'intervallo di manutenzione."/>
-        <text name="ads_fieldInspectionDuration_label" text="Durata ispezione"/>
+        <text name="ads_fieldInspectionDuration_label" text="Durata Ispezione"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Imposta quanto dura un'ispezione sul campo pre-turno, in secondi reali."/>
-        <text name="ads_preShiftInspectionCache_label" text="Cache ispezione pre-turno"/>
+        <text name="ads_preShiftInspectionCache_label" text="Cache Ispezione Pre-Turno"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Dopo aver completato un'ispezione pre-turno, ripeterla sullo stesso veicolo richiede solo 1 secondo. La cache viene azzerata all'avvio del motore o dopo 5 minuti."/>
         <text name="ads_ws_header_title" text="Officina"/>
-        <text name="ads_settings_section_service_wear" text="Manutenzione e usura"/>
-        <text name="ads_settings_section_thermal_model" text="Modello termico"/>
-        <text name="ads_settings_section_battery_alternator" text="Batteria e alternatore"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Manutenzione pre-turno"/>
+        <text name="ads_settings_section_service_wear" text="Manutenzione e Usura"/>
+        <text name="ads_settings_section_thermal_model" text="Modello Termico"/>
+        <text name="ads_settings_section_battery_alternator" text="Batteria e Alternatore"/>
+        <text name="ads_settings_section_preshift_maintenance" text="Manutenzione Pre-Turno"/>
         <text name="ads_settings_section_other" text="Altro"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacità dello sfondo del tachimetro"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacità Dello Sfondo del Tachimetro"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Quanto è coprente lo sfondo del tachimetro sui veicoli con ADS. Il 58 % è l&apos;aspetto originale. Impostazione personale, non influisce sugli altri giocatori."/>
-        <text name="ads_hudHideEngineLoad_label" text="Nascondi carico motore"/>
+        <text name="ads_hudHideEngineLoad_label" text="Nascondi Carico Motore"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Nasconde la lettura del carico motore sotto la spia del motore sul tachimetro. Impostazione personale."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valori al posto delle spie spente"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valori al Posto delle Spie Spente"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Quando una spia è spenta, il suo valore (carico, temperatura, tensione) viene mostrato più grande al centro della cella, al posto dell&apos;icona. Quando la spia si accende, l&apos;icona e il valore tornano alle loro posizioni. Impostazione personale."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Officina concessionario 24/7"/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Officina Concessionario 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Mantiene l'officina del concessionario disponibile a qualsiasi ora del giorno."/>
-        <text name="ads_mobileWorkshopAvailable_label" text="Officina mobile 24/7"/>
+        <text name="ads_mobileWorkshopAvailable_label" text="Officina Mobile 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Mantiene l'officina mobile disponibile a qualsiasi ora del giorno."/>
-        <text name="ads_ownWorkshopAvailable_label" text="Officina propria 24/7"/>
+        <text name="ads_ownWorkshopAvailable_label" text="Officina Propria 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Mantiene la tua officina disponibile a qualsiasi ora del giorno."/>
-        <text name="ads_instantInspection_label" text="Ispezione istantanea"/>
+        <text name="ads_instantInspection_label" text="Ispezione Istantanea"/>
         <text name="ads_instantInspection_tooltip" text="Se attivata, ogni ispezione dura solo 1 secondo."/>
-        <text name="ads_parkVehicle_label" text="Parcheggia il veicolo durante la manutenzione"/>
+        <text name="ads_parkVehicle_label" text="Parcheggia Il Veicolo durante La Manutenzione"/>
         <text name="ads_parkVehicle_tooltip" text="Se attivato, i veicoli in manutenzione vengono saltati quando si cambia mezzo con TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="Controllo IA sovraccarico &amp; surriscaldamento"/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Controllo IA Sovraccarico &amp; Surriscaldamento"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Se attivato, l'operaio IA riduce il carico per evitare sovraccarico o surriscaldamento del motore."/>
-        <text name="ads_contractVehicleProtection_label" text="Protezione veicoli dei contratti"/>
+        <text name="ads_contractVehicleProtection_label" text="Protezione Veicoli dei Contratti"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applica ai veicoli dei contratti l’arresto dell’IA in caso di sovraccarico critico e la regolazione della velocità per sovraccarico o surriscaldamento."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Reazione velocita IA"/>
+        <text name="ads_aiWorkerTargetStress_label" text="Reazione Velocita IA"/>
         <text name="ads_aiWorkerTargetStress_tooltip" text="Controlla con quanto anticipo l'operaio IA reagisce a sovraccarico e surriscaldamento. I valori piu alti sono meno sensibili e reagiscono piu tardi; i valori piu bassi sono piu sensibili e rallentano prima."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Rilassata"/>
         <text name="ads_aiWorkerTargetStress_balanced" text="Bilanciata"/>
         <text name="ads_aiWorkerTargetStress_sensitive" text="Sensibile"/>
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Molto sensibile"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Velocita minima IA"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Velocita Minima IA"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Imposta la velocita minima del cruise control che l'operaio IA puo usare mentre rallenta per evitare sovraccarico o surriscaldamento."/>
-        <text name="ads_debugMode_label" text="Modalita debug"/>
+        <text name="ads_debugMode_label" text="Modalita Debug"/>
         <text name="ads_debugMode_tooltip" text="Abilita o disabilita il pannello di debug e la registrazione estesa nella console."/>
-        <text name="ads_warningMessages_label" text="Messaggi di avviso"/>
+        <text name="ads_warningMessages_label" text="Messaggi di Avviso"/>
         <text name="ads_warningMessages_tooltip" text="Abilita o disabilita gli avvisi di gioco come motore freddo o surriscaldamento."/>
-        <text name="ads_consumablesWear_label" text="Moltiplicatore usura materiali di consumo"/>
-        <text name="ads_vehicleLifespan_label" text="Durata stimata dei componenti"/>
-        <text name="ads_passiveWear_label" text="Usura passiva"/>
-        <text name="ads_systemStressRate_label" text="Moltiplicatore di stress dei fattori"/>
-        <text name="ads_batteryCapacity_label" text="Capacità della batteria"/>
-        <text name="ads_thermalSensitivity_label" text="Sensibilita termica"/>
+        <text name="ads_consumablesWear_label" text="Moltiplicatore Usura Materiali di Consumo"/>
+        <text name="ads_vehicleLifespan_label" text="Durata Stimata dei Componenti"/>
+        <text name="ads_passiveWear_label" text="Usura Passiva"/>
+        <text name="ads_systemStressRate_label" text="Moltiplicatore di Stress dei Fattori"/>
+        <text name="ads_batteryCapacity_label" text="Capacità della Batteria"/>
+        <text name="ads_thermalSensitivity_label" text="Sensibilita Termica"/>
         <text name="ads_option_off" text="Disattivato"/>
         <text name="ads_option_none" text="Nessuno"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Ridimensiona intervalli di manutenzione"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Ridimensiona Intervalli di Manutenzione"/>
         <text name="ads_rescaleServiceIntervals_text" text="Adatta intervalli"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Ridimensiona proporzionalmente gli intervalli di manutenzione e le ore trascorse di tutti i veicoli ADS in base alla velocità di usura selezionata, inclusi gli intervalli personalizzati. Conserva la percentuale trascorsa e le ore effettive. Premere di nuovo alla stessa velocità non ha effetto. Applica subito le impostazioni selezionate."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Ricalcola gli intervalli di manutenzione"/>
@@ -236,31 +237,31 @@
         <text name="ads_passiveWear_tooltip" text="Abilita l'usura passiva specifica dei componenti quando il veicolo non è in funzione. L'usura passiva non si verifica quando il veicolo è ricoverato al coperto."/>
         <text name="ads_systemStressRate_tooltip" text="Moltiplicatore aggiuntivo dello stress dei componenti causato da sovraccarico, surriscaldamento, slittamento e altri fattori operativi gravosi. Non influisce sullo stress generato da un guasto già attivo."/>
         <text name="ads_batteryCapacity_tooltip" text="Regola la capacità massima effettivamente utilizzabile della batteria. Valori vicini a 150 Ah sono più realistici, ma a quel livello difficilmente incontrerai problemi di scarica della batteria."/>
-        <text name="ads_alternatorMaxOutput_label" text="Corrente max alternatore"/>
+        <text name="ads_alternatorMaxOutput_label" text="Corrente Max Alternatore"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Imposta la corrente massima in uscita dell'alternatore. Valori piu alti permettono all'alternatore di ricaricare la batteria piu velocemente."/>
-        <text name="ads_idleCurrent_label" text="Corrente a riposo"/>
+        <text name="ads_idleCurrent_label" text="Corrente a Riposo"/>
         <text name="ads_idleCurrent_tooltip" text="Imposta la corrente di scarica della batteria a motore spento. Per esempio, con 0,5 A una batteria da 15 Ah impiegherebbe circa 30 ore reali a scaricarsi completamente, prima di considerare gli effetti della temperatura."/>
         <text name="ads_thermalSensitivity_tooltip" text="Regola il comportamento del modello termico. Impostazioni piu elevate rendono motore e trasmissione piu sensibili al carico, alla temperatura ambiente e all'imbrattamento del radiatore, generando piu calore nelle stesse condizioni."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Velocità del modello termico"/>
+        <text name="ads_temperatureChangeSpeed_label" text="Velocità del Modello Termico"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Regola la velocità con cui cambiano le temperature di motore e trasmissione. Valori più bassi rallentano riscaldamento e raffreddamento; valori più alti accelerano entrambi. Il valore predefinito è 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Influenza dello sporco sul radiatore"/>
+        <text name="ads_radiatorDirtInfluence_label" text="Influenza Dello Sporco sul Radiatore"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Riduce la capacita di raffreddamento del radiatore di questa percentuale al massimo accumulo di sporco."/>
-        <text name="ads_warmingBoostPower_label" text="Accelerazione riscaldamento"/>
+        <text name="ads_warmingBoostPower_label" text="Accelerazione Riscaldamento"/>
         <text name="ads_warmingBoostPower_tooltip" text="Accelera artificialmente il riscaldamento di motore e trasmissione. Usa Disattivato per mantenere invariato il comportamento termico."/>
-        <text name="ads_coolingSlowdownPower_label" text="Rallentamento raffreddamento"/>
+        <text name="ads_coolingSlowdownPower_label" text="Rallentamento Raffreddamento"/>
         <text name="ads_coolingSlowdownPower_tooltip" text="Rallenta artificialmente il raffreddamento di motore e trasmissione dopo lo spegnimento del veicolo. Usa Disattivato per mantenere invariato il raffreddamento."/>
         <text name="ads_thermal_none" text="Passivo"/>
         <text name="ads_thermal_mild" text="Leggero"/>
         <text name="ads_thermal_default" text="Predefinito"/>
         <text name="ads_thermal_aggressive" text="Aggressivo"/>
-        <text name="ads_tutorialMode_label" text="Modalità tutorial"/>
+        <text name="ads_tutorialMode_label" text="Modalità Tutorial"/>
         <text name="ads_tutorialMode_tooltip" text="Mostra suggerimenti tutorial durante il gioco. Disattivata in multigiocatore."/>
-        <text name="ads_tutorialResetTips_label" text="Reimposta suggerimenti"/>
+        <text name="ads_tutorialResetTips_label" text="Reimposta Suggerimenti"/>
         <text name="ads_tutorialResetTips_text" text="Reimposta suggerimenti"/>
         <text name="ads_tutorialResetTips_tooltip" text="Reimposta la cronologia dei suggerimenti tutorial e li mostra tutti di nuovo. Disponibile solo in giocatore singolo."/>
         <text name="ads_tutorialResetConfirm_title" text="Reimpostare i suggerimenti tutorial?"/>
         <text name="ads_tutorialResetConfirm_message" text="Reimpostare la cronologia dei suggerimenti tutorial e mostrarli di nuovo tutti?"/>
-        <text name="ads_reinitializeVehicles_label" text="Reinizializza veicoli ADS"/>
+        <text name="ads_reinitializeVehicles_label" text="Reinizializza Veicoli ADS"/>
         <text name="ads_reinitializeVehicles_text" text="Ricalcola condizione"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Ricalcola la condizione ADS di tutti i veicoli in base al valore residuo, alle ore di utilizzo e alla durata selezionata dei veicoli. Condizioni dei sistemi, guasti e cronologia della manutenzione vengono sostituiti; età, ore di utilizzo e carica della batteria vengono mantenute. Per reinizializzare solo il veicolo corrente, usa ads_reinitializeVehicle."/>
         <text name="ads_reinitializeVehiclesConfirm_title" text="Reinizializza veicoli ADS"/>
@@ -1522,13 +1523,13 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopSalary_label" text="Officina propria: stipendi e formazione"/>
+        <text name="ads_ownWorkshopSalary_label" text="Officina Propria: Stipendi e Formazione"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Stipendi mensili e costi di formazione, arrotondati alle decine. 100% corrisponde agli importi normali."/>
         <text name="ads_ownWorkshopSalary_zero" text="Senza stipendio né costi di formazione"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Officina propria: costo attrezzature"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Officina Propria: Costo Attrezzature"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Prezzi delle attrezzature, arrotondati alle centinaia. 100% è il prezzo normale."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Gratis"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Officina propria: durata miglioramenti"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Officina Propria: Durata Miglioramenti"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Tempo di assunzione, installazione e formazione. 100% è normale; 300% richiede il triplo del tempo. Per le nuove fasi."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Istantaneo"/>
     </texts>

@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Satış fiyatı: ADS %s | temel oyun %s"/>
         <text name="ads_tool_color_graphite" text="Grafit"/>
         <text name="ads_tool_color_navy" text="Koyu mavi"/>
         <text name="ads_tool_color_olive" text="Koyu zeytin yeşili"/>
@@ -157,7 +158,7 @@
         <text name="ads_ingame_menu_empty_service" text="Şu anda hizmet veren araç bulunmamaktadır"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Varsayılan ayarlar"/>
+        <text name="ads_resetSettings_label" text="Varsayılan Ayarlar"/>
         <text name="ads_resetSettings_text" text="Varsayılanları geri yükle"/>
         <text name="ads_resetSettings_tooltip" text="HUD tercihleriniz dahil tüm ADS ayarlarını hemen varsayılan değerlerine döndürür."/>
         <text name="ads_resetSettingsConfirm_title" text="Ayarlar sıfırlansın mı?"/>
@@ -166,7 +167,7 @@
         <text name="ads_maintenancePrice_tooltip" text="Muayeneler ve onarımlar dahil olmak üzere tüm atölye hizmetlerinin maliyetini ayarlar. Daha yüksek bir değer, tüm bakım faaliyetlerinin maliyetini artırır."/>
         <text name="ads_maintenanceDuration_label" text="Bakım Süresi Çarpanı"/>
         <text name="ads_maintenanceDuration_tooltip" text="Tüm atölye hizmetlerinin süresini ayarlar. Daha yüksek bir değer, aracınızın bakım veya onarım işlemlerinde geçireceği süreyi uzatır."/>
-        <text name="ads_selfRepairDuration_label" text="Kendin onarma süresi"/>
+        <text name="ads_selfRepairDuration_label" text="Kendin Onarma Süresi"/>
         <text name="ads_selfRepairDuration_tooltip" text="Aracı kendin onardığında bir norm saat işin gerçek zamanda ne kadar sürdüğü. Zaman hızlandırma bunu kısaltmaz."/>
         <text name="ads_workshopOpenHour_label" text="Bayi Açılış Saati"/>
         <text name="ads_workshopOpenHour_tooltip" text="Bayi atölyesinin açıldığı saat. Bayi çalışmaları yalnızca çalışma saatlerinde yapılır; mobil ve kendi atölyeniz günün her saati çalışır."/>
@@ -176,7 +177,7 @@
         <text name="ads_cloggingSpeed_tooltip" text="Toz, saman ve mahsul artıkları içinde çalışırken radyatörün ve hava girişinin ne kadar hızlı tıkanacağını ayarlar. Daha yüksek değerler, tıkanmanın daha hızlı artmasına neden olur. %100 değerinde, tıkanma oranı bakım aralığının yaklaşık üçte biri kadardır."/>
         <text name="ads_fieldInspectionDuration_label" text="Denetim Süresi"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi saha denetiminin ne kadar süreceğini, gerçek saniye cinsinden belirler."/>
-        <text name="ads_preShiftInspectionCache_label" text="Vardiya Öncesi Denetim Önbelleği"/>
+        <text name="ads_preShiftInspectionCache_label" text="Vardiya öncesi Denetim Önbelleği"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Tamamlanan bir vardiya öncesi denetimden sonra aynı aracın tekrar denetlenmesi yalnızca 1 saniye sürer. Önbellek, motor çalıştırıldığında veya 5 dakika sonra sıfırlanır."/>
         <text name="ads_ws_header_title" text="Servis"/>
         <text name="ads_settings_section_service_wear" text="Bakım ve Aşınma"/>
@@ -189,7 +190,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="ADS araçlarında hız göstergesi arka planının ne kadar kaplayıcı olduğu. %58, oyunun orijinal görünümüdür. Kişisel ayardır, diğer oyuncuları etkilemez."/>
         <text name="ads_hudHideEngineLoad_label" text="Motor Yükünü Gizle"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Hız göstergesindeki motor lambasının altındaki motor yükü göstergesini gizler. Kişisel ayardır."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Sönük lambalar yerine değerler"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Sönük Lambalar yerine Değerler"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Bir lamba sönükken simgesi yerine değeri (yük, sıcaklık, voltaj) hücresinin ortasında daha büyük gösterilir. Lamba yandığında simge ve değer kendi yerlerine döner. Kişisel ayar."/>
         <text name="ads_dealerWorkshopAvailable_label" text="24/7 Bayi Atölyesi"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Bayi atölyesinin günün her saatinde hizmet verebilir durumda olmasını sağlar."/>
@@ -199,7 +200,7 @@
         <text name="ads_ownWorkshopAvailable_tooltip" text="Sahip olduğunuz atölyenizi günün her saatinde kullanıma hazır tutar."/>
         <text name="ads_instantInspection_label" text="Anında Onarım"/>
         <text name="ads_instantInspection_tooltip" text="Açılırsa her muayene yalnızca 1 saniye sürer."/>
-        <text name="ads_parkVehicle_label" text="Bakım Sırasında Aracı Park Et"/>
+        <text name="ads_parkVehicle_label" text="Bakım sırasında Aracı Park Et"/>
         <text name="ads_parkVehicle_tooltip" text="Bu özellik etkinleştirildiğinde, TAB tuşuyla geçiş yaparken bakımda olan araçlar atlanır."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Yapay Zeka Aşırı Yük ve Aşırı Isınma Kontrolü"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Etkinleştirildiğinde, yapay zeka işçisi motorun aşırı yüklenmesini veya aşırı ısınmasını önlemek için yükü azaltır."/>
@@ -225,7 +226,7 @@
         <text name="ads_thermalSensitivity_label" text="Termal Hassasiyet"/>
         <text name="ads_option_off" text="Kapalı"/>
         <text name="ads_option_none" text="Yok"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Bakım aralıklarını ölçekle"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Bakım Aralıklarını Ölçekle"/>
         <text name="ads_rescaleServiceIntervals_text" text="Aralıkları ölçekle"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Tüm ADS araçlarının bakım aralıklarını ve geçmiş bakım saatlerini seçilen sarf malzemesi aşınma oranına göre orantılı ölçekler; özel aralıklar dahil. Bakım ilerlemesini ve gerçek çalışma saatlerini korur. Aynı değerle tekrar tıklamanın etkisi yoktur. Seçilen ayarlar hemen uygulanır."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Bakım aralıklarını yeniden hesapla"/>
@@ -241,7 +242,7 @@
         <text name="ads_idleCurrent_label" text="Bekleme Akımı"/>
         <text name="ads_idleCurrent_tooltip" text="Motor dururken aküden çekilen akımı ayarlar. Örneğin, 0,5 A değerinde, 15 Ah’lık bir akünün sıcaklık etkileri hesaba katılmadan tamamen boşalması yaklaşık 30 gerçek saat sürer."/>
         <text name="ads_thermalSensitivity_tooltip" text="Termal modelin davranışını ayarlar. Daha yüksek ayarlar, motor ve şanzımanın yüke, ortam sıcaklığına ve radyatördeki kirlenmeye karşı daha duyarlı hale gelmesini sağlar; bu da aynı koşullar altında daha fazla ısı üretilmesine yol açar."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Termal model hızı"/>
+        <text name="ads_temperatureChangeSpeed_label" text="Termal Model Hızı"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Motor ve şanzıman sıcaklıklarının değişim hızını ayarlar. Düşük değerler ısınma ve soğumayı yavaşlatır, yüksek değerler her ikisini de hızlandırır. Varsayılan değer 1.4x'tir."/>
         <text name="ads_radiatorDirtInfluence_label" text="Radyatördeki Kirin Etkisi"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Maksimum kir birikimi durumunda radyatörün soğutma kapasitesini bu oranda azaltır."/>
@@ -253,14 +254,14 @@
         <text name="ads_thermal_mild" text="Hafif"/>
         <text name="ads_thermal_default" text="Varsayılan"/>
         <text name="ads_thermal_aggressive" text="Agresif"/>
-        <text name="ads_tutorialMode_label" text="Eğitim modu"/>
+        <text name="ads_tutorialMode_label" text="Eğitim Modu"/>
         <text name="ads_tutorialMode_tooltip" text="Oyun sırasında eğitim ipuçlarını gösterir. Çok oyunculu modda devre dışıdır."/>
         <text name="ads_tutorialResetTips_label" text="İpuçlarını Sıfırla"/>
         <text name="ads_tutorialResetTips_text" text="Sıfırla"/>
         <text name="ads_tutorialResetTips_tooltip" text="Öğretici ipucu geçmişini sıfırla ve tüm ipuçlarını yeniden göster. Yalnızca tek oyunculu modda kullanılabilir."/>
         <text name="ads_tutorialResetConfirm_title" text="Öğretici ipuçlarını sıfırla?"/>
         <text name="ads_tutorialResetConfirm_message" text="Öğretici ipucu geçmişini sıfırlayıp tüm ipuçlarını yeniden göstermek ister misiniz?"/>
-        <text name="ads_reinitializeVehicles_label" text="ADS araçlarını yeniden başlat"/>
+        <text name="ads_reinitializeVehicles_label" text="ADS Araçlarını Yeniden Başlat"/>
         <text name="ads_reinitializeVehicles_text" text="Durumu yeniden hesapla"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Tüm araçların ADS durumunu kalan değer, çalışma saati ve seçilen kullanım ömrüne göre yeniden hesaplar. Sistem durumu, arızalar ve bakım geçmişi değiştirilir; yaş, çalışma saati ve akü şarjı korunur. Tek araç için ads_reinitializeVehicle kullanın."/>
         <text name="ads_reinitializeVehiclesConfirm_title" text="ADS araçlarını yeniden başlat"/>
@@ -1522,13 +1523,13 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopSalary_label" text="Kendi atölyesi: maaşlar ve eğitim"/>
+        <text name="ads_ownWorkshopSalary_label" text="Kendi Atölyesi: Maaşlar ve Eğitim"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Aylık maaşlar ve eğitim maliyetleri en yakın onluğa yuvarlanır. 100% normal tutarlardır."/>
         <text name="ads_ownWorkshopSalary_zero" text="Maaş ve eğitim ücreti yok"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Kendi atölyesi: ekipman maliyeti"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Kendi Atölyesi: Ekipman Maliyeti"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Ekipman fiyatları en yakın yüzlüğe yuvarlanır. 100% normal fiyattır."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Ücretsiz"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Kendi atölyesi: geliştirme süresi"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Kendi Atölyesi: Geliştirme Süresi"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="İşe alım, kurulum ve eğitim süresi. 100% normaldir; 300% üç kat sürer. Yeni başlayan aşamalara uygulanır."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Anında"/>
     </texts>

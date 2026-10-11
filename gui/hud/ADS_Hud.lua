@@ -82,8 +82,8 @@ ADS_Hud.DASHBOARD_ARC = {
 
 -- Service interval above the SERVICE lamp, written as a stacked fraction:
 -- hours since the last service over a short rule, the interval under it
--- (gauge-centre HUD pixels). The elapsed hours turn amber from warnFraction of
--- the interval and red once it is overdue.
+-- (gauge-centre HUD pixels). The elapsed hours turn amber near the end of
+-- the interval (configured in MAINTENANCE) and red once it is overdue.
 ADS_Hud.SERVICE_INTERVAL_FRACTION = {
     ruleY = 43.5,
     ruleHalfWidth = 10,
@@ -91,8 +91,6 @@ ADS_Hud.SERVICE_INTERVAL_FRACTION = {
     gap = 1,
     elapsedTextSize = 8.5,
     intervalTextSize = 6,
-    warnFraction = 0.9,
-    elapsedColor = {1, 1, 1, 1},
     secondaryColor = {0.55, 0.55, 0.55, 1}
 }
 
@@ -1376,16 +1374,9 @@ local function formatServiceHours(hours)
     return string.format("%.1f", hours)
 end
 
-function ADS_Hud:drawServiceIntervalFraction(centerX, centerY, elapsedHours, intervalHours, colors)
+function ADS_Hud:drawServiceIntervalFraction(centerX, centerY, elapsedHours, intervalHours)
     local layout = ADS_Hud.SERVICE_INTERVAL_FRACTION
-    local progress = elapsedHours / intervalHours
-
-    local elapsedColor = layout.elapsedColor
-    if progress > 1 then
-        elapsedColor = colors.CRITICAL
-    elseif progress >= layout.warnFraction then
-        elapsedColor = colors.WARNING
-    end
+    local elapsedColor = ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours)
     local secondary = layout.secondaryColor
 
     local ruleX, ruleY = self:scalePixelValuesToScreenVector(-layout.ruleHalfWidth, layout.ruleY)
@@ -1554,7 +1545,7 @@ function ADS_Hud:drawDashboard()
     end
 
     if maintenanceInterval > 0 and self.indicators.service.year < spec.year then
-        self:drawServiceIntervalFraction(posX, posY, hoursSinceMaintenance, maintenanceInterval, colors)
+        self:drawServiceIntervalFraction(posX, posY, hoursSinceMaintenance, maintenanceInterval)
     end
 
     if isElectric then

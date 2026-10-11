@@ -278,9 +278,12 @@ function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
 end
 
 function AdvancedDamageSystem.fillResolvedVehicleType(capabilities)
-    if capabilities.baseVehicleType == "tractor"
-        and AdvancedDamageSystem.hasStoreCategory(capabilities, "trucks") then
+    -- Modded road vehicles can register their own engine type; store categories
+    -- still select the ordinary truck/car rules, including disabled hydraulics.
+    if AdvancedDamageSystem.hasStoreCategory(capabilities, "trucks") then
         capabilities.resolvedVehicleType = "truck"
+    elseif AdvancedDamageSystem.hasStoreCategory(capabilities, "cars") then
+        capabilities.resolvedVehicleType = "car"
     end
 end
 
@@ -1121,10 +1124,10 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         log_dbg(" -> Rebuilt battery charge from saved SOC.")
     end
 
-    -- The initial service record is created after all subsystems finalized
-    -- their loaded state, so it reflects the actual initial vehicle state.
-    -- It is created on the server and delivered to clients with the log stream.
-    if self.isServer then
+    -- Saved state already has its final baseline. New handovers defer the
+    -- record until registration has generated the ownership history, so the
+    -- baseline never captures the provisional onPostLoad defaults.
+    if self.isServer and spec._hasLoadedADSState then
         ADS_Maintenance.ensureBaselineLogEntry(self)
     end
 end
@@ -1404,9 +1407,8 @@ local function registerVehicle(vehicle)
         if not wasUEYInitialized
             and not wasRedTapeInitialized
             and redTapeScheme == nil
-            and not spec._hasLoadedADSState
-            and vehicle:getFormattedOperatingTime() > 0.01 then
-            ADS_UsedVehicles.initializeVehicleFromVanillaPrice(vehicle)
+            and not spec._hasLoadedADSState then
+            ADS_UsedVehicles.initializeVehicleFromHistory(vehicle)
         end
 
         ADS_Maintenance.ensureBaselineLogEntry(vehicle)

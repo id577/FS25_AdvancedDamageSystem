@@ -3,9 +3,12 @@
 -- Actual-condition maintenance counters are server-owned workshop state:
 -- system activity below the tolerated thresholds accumulates badMs;
 -- related-component exposure drives leasing and warranty immediately.
+-- Battery condition is excluded from maintenance violations and return charges.
 -- The tutorial shares current violation rules without periodic side notices.
 -- Parked steps retain grease drying/washout and battery ageing; their explicit
 -- context prevents a newly active engine or equipment from rewriting past time.
+-- Initial ownership histories share service groups and the runtime tier/rate
+-- definitions; they preserve only physical state and replacement hours.
 ADS_Consumables = ADS_Consumables or {}
 
 local M = ADS_Consumables
@@ -847,14 +850,14 @@ local INITIAL_FLUID_LEVEL_KEYS = {
 -- configured wear threshold. rateKey names the base degradation value per
 -- maintenance interval used to derive the time since the last replacement.
 local INITIAL_DAMAGE_TARGETS = {
-    { key = "motorOil", field = "quality", rateKey = "MOTOR_OIL_QUALITY_DEGRADATION_RATE" },
-    { key = "transmissionHydraulicOil", field = "quality", rateKey = "HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE" },
-    { key = "coolant", field = "quality", rateKey = "COOLANT_QUALITY_DEGRADATION_RATE" },
-    { key = "oilFilter", field = "clogging", inverted = true, rateKey = "MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE" },
-    { key = "transmissionHydraulicOilFilter", field = "clogging", inverted = true, rateKey = "HYDRAULIC_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE" },
-    { key = "airFilter", field = "clogging", inverted = true, rateKey = "AIR_FILTER_CLOGGING_RATE" },
-    { key = "fuelFilter", field = "clogging", inverted = true, rateKey = "FUEL_FILTER_CLOGGING_RATE" },
-    { key = "battery", field = "health", rateKey = "BATTERY_ACTIVE_DEGRADATION_RATE" }
+    { key = "motorOil", field = "quality", group = "engine", tiers = "MOTOR_OIL_TIERS", tierRate = "QUALITY_DEGRADATION_MULTIPLIER", rateKey = "MOTOR_OIL_QUALITY_DEGRADATION_RATE" },
+    { key = "transmissionHydraulicOil", field = "quality", group = "transmission", tiers = "HYDRAULIC_OIL_TIERS", tierRate = "QUALITY_DEGRADATION_MULTIPLIER", rateKey = "HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE" },
+    { key = "coolant", field = "quality", group = "coolant", tiers = "COOLANT_TIERS", tierRate = "QUALITY_DEGRADATION_MULTIPLIER", rateKey = "COOLANT_QUALITY_DEGRADATION_RATE" },
+    { key = "oilFilter", field = "clogging", group = "engine", tiers = "OIL_FILTER_TIERS", tierRate = "CLOGGING_RATE_MULTIPLIER", inverted = true, rateKey = "MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE" },
+    { key = "transmissionHydraulicOilFilter", field = "clogging", group = "transmission", tiers = "HYDRAULIC_OIL_FILTER_TIERS", tierRate = "CLOGGING_RATE_MULTIPLIER", inverted = true, rateKey = "HYDRAULIC_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE" },
+    { key = "airFilter", field = "clogging", group = "air", tiers = "AIR_FILTER_TIERS", tierRate = "CLOGGING_RATE_MULTIPLIER", inverted = true, rateKey = "AIR_FILTER_CLOGGING_RATE" },
+    { key = "fuelFilter", field = "clogging", group = "fuel", tiers = "FUEL_FILTER_TIERS", tierRate = "CLOGGING_RATE_MULTIPLIER", inverted = true, rateKey = "FUEL_FILTER_CLOGGING_RATE" },
+    { key = "battery", field = "health", group = "battery", tiers = "BATTERY_TIERS", tierRate = "DEGRADATION_RATE_MULTIPLIER", rateKey = "BATTERY_ACTIVE_DEGRADATION_RATE" }
 }
 
 local function getInitialWearThreshold(consumableKey)
@@ -970,9 +973,97 @@ function M.initializeFromVanillaDamage(vehicle, damageAmount, randomAmplitude)
     return true
 end
 
--- A worn consumable can never have been replaced at hour zero: a replacement
--- resets the state, so a zero timestamp next to a worn field comes from the
--- removed zero-based initialization and is recalculated here.
+local function getHistoryDegradationRate(target, tierName)
+    local tiers = ADS_Config.CONSUMABLES[target.tiers] or {}
+    local tier = tiers[tierName] or {}
+    return getBaseDegradationRate(target.rateKey) * (tonumber(tier[target.tierRate]) or 1)
+end
+
+--- Service groups share the last visit and material choice; independent
+--- groups have their own ages. No calendar dates or repair receipts are
+--- invented, only the existing replacement-hour fields are populated.
+function M.initializeFromHistory(vehicle, history)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or history == nil then return false end
+    local config = ADS_Config.VEHICLE_INITIALIZATION
+    local interval = ADS_Config.getConsumablesWearIntervalHours()
+    spec.consumables = createConsumablesState()
+    spec.fieldInspection = createFieldInspectionState()
+    local groups = {}
+    for _, target in ipairs(INITIAL_DAMAGE_TARGETS) do
+        if M.isConsumableApplicable(vehicle, target.key) then
+            local group = groups[target.group]
+            if group == nil then
+                local spread = 1 - config.SERVICE_GROUP_RANDOM_AMPLITUDE
+                    + history.random() * config.SERVICE_GROUP_RANDOM_AMPLITUDE * 2
+                local hours = math.min(history.operatingHours,
+                    interval * config.GROUP_INTERVALS[target.group] * history.servicePhase * spread)
+                local tier = "ORIGINAL"
+                if hours < history.operatingHours and history.random() < history.maturity then
+                    tier = history.pick(history.pattern.CONSUMABLE_TIERS, {"ORIGINAL", "LIZARD", "PREMIUM"})
+                end
+                -- Bound the whole visit so paired oil and filter keep one date.
+                for _, member in ipairs(INITIAL_DAMAGE_TARGETS) do
+                    if member.group == target.group and M.isConsumableApplicable(vehicle, member.key) then
+                        local rate = getHistoryDegradationRate(member, tier)
+                        local minimum = member.key == "battery" and config.MIN_BATTERY_HEALTH or config.MIN_CONSUMABLE_CONDITION
+                        if rate > 0 then hours = math.min(hours, (1 - minimum) * interval / rate) end
+                    end
+                end
+                group = {hours = hours, tier = tier}
+                groups[target.group] = group
+            end
+            local state = spec.consumables[target.key]
+            state.tier = group.tier
+            local rate = getHistoryDegradationRate(target, group.tier)
+            local consumed = rate * group.hours / interval
+            local minimum = target.key == "battery" and config.MIN_BATTERY_HEALTH or config.MIN_CONSUMABLE_CONDITION
+            consumed = math.clamp(consumed, 0, 1 - minimum)
+            state[target.field] = target.inverted and consumed or 1 - consumed
+            -- Keep replacement time consistent with the final bounded state.
+            local elapsed = rate > 0 and consumed * interval / rate or group.hours
+            state.lastReplacementOperatingHours = math.max(history.operatingHours - elapsed, 0)
+            if state.level ~= nil then
+                local fresh = history.range({ADS_Config.CONSUMABLES.FLUID_SERVICE_LEVEL_MIN,
+                    ADS_Config.CONSUMABLES.FLUID_SERVICE_LEVEL_MAX})
+                state.level = math.clamp(fresh - config.FLUID_LOSS_PER_SERVICE * elapsed / interval
+                    * (0.5 + history.neglect), config.MIN_FLUID_LEVEL, fresh)
+            end
+        end
+    end
+    history.serviceElapsedHours = groups.engine ~= nil and groups.engine.hours or 0
+    for _, key in ipairs(GREASE_POINT_KEYS) do
+        if M.isConsumableApplicable(vehicle, key) then
+            local state = spec.consumables[key]
+            local recommended = M.getRecommendedGreaseType(key)
+            local tier = recommended
+            if history.maturity > 0 and history.random() > history.pattern.RECOMMENDED_GREASE_CHANCE then tier = "LIZARD" end
+            local phase = math.min(history.operatingHours / interval, history.servicePhase)
+            state.level = math.clamp(1 - phase * config.GREASE_DEPLETION_PER_SERVICE, config.MIN_CONSUMABLE_CONDITION, 1)
+            local shares = createGreaseShares(tier)
+            if history.maturity > 0 and history.random() < config.GREASE_MIX_CHANCE then
+                local oldTier = tier == recommended and "LIZARD" or recommended
+                if oldTier ~= tier then
+                    local share = history.range(config.GREASE_PREVIOUS_SHARE)
+                    shares[tier], shares[oldTier] = 1 - share, share
+                end
+            end
+            setGreaseShares(state, shares)
+            state.lastReplacementOperatingHours = math.max(history.operatingHours - phase * interval, 0)
+        end
+    end
+    spec.consumables.engineDeposits.level = config.MAX_DEPOSITS * history.neglect * history.random()
+    spec.airIntakeClogging = config.MAX_EXTERNAL_CLOGGING * history.neglect * history.random()
+    spec.radiatorClogging = config.MAX_EXTERNAL_CLOGGING * history.neglect * history.random()
+    spec.batterySoc = 1 - (1 - history.range(config.BATTERY_SOC)) * history.maturity
+    updateDerivedOilState(vehicle)
+    updateEngineAirSupplyLevel(spec)
+    M.raiseDirty(vehicle)
+    return true
+end
+
+-- Old initialization omitted replacement dates. Derive missing dates using
+-- the installed material's rate; an aged factory fill may legitimately be zero.
 local function repairZeroReplacementHours(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or spec.consumables == nil then
@@ -993,7 +1084,7 @@ local function repairZeroReplacementHours(vehicle)
             local consumed = target.inverted
                 and (value or 0)
                 or (value ~= nil and (1.0 - value) or 0)
-            local baseRate = getBaseDegradationRate(target.rateKey)
+            local baseRate = getHistoryDegradationRate(target, state.tier or "ORIGINAL")
             if baseRate > 0 and consumed > 0 then
                 state.lastReplacementOperatingHours = math.max(
                     currentOperatingHours - consumed * maintenanceInterval / baseRate,
@@ -1139,6 +1230,17 @@ function M.registerMaintenanceState()
     maintenanceStateRegistered = true
 end
 
+--- Reinitialization replaces the whole ownership history; old exposure must
+--- not void the new parts' coverage or leak into a new leasing assessment.
+function M.resetMaintenanceHistory(vehicle)
+    if not vehicle.isServer or vehicle.uniqueId == nil or ADS_WorkshopState == nil then return false end
+    M.registerMaintenanceState()
+    return ADS_WorkshopState.update(M.MAINTENANCE_STATE_MODULE, vehicle.uniqueId, function(data)
+        data.badMs = {}
+        data.componentHours = {}
+    end)
+end
+
 function M.getMaintenanceRecord(vehicle)
     if vehicle == nil or vehicle.uniqueId == nil then return {} end
     return ADS_WorkshopState.get(M.MAINTENANCE_STATE_MODULE, vehicle.uniqueId) or {}
@@ -1154,20 +1256,19 @@ end
 --- Operating thresholds are lower than return requirements by the tolerance.
 --- operation is a semantic action, mapped to procedures by maintenance.
 function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
+    if consumableKey == "battery" then return nil end
     if not M.isConsumableApplicable(vehicle, consumableKey) then return nil end
     local state = M.getConsumableState(vehicle, consumableKey)
     local config = getMaintenanceConfig()
     local kind = M.getConsumableKind(consumableKey)
     local tolerance = forOperation
-        and sanitizeNumber(config.OPERATING_THRESHOLD_TOLERANCE, 0.07, 0, 1) or 0
+        and sanitizeNumber(config.OPERATING_THRESHOLD_TOLERANCE, 0.10, 0, 1) or 0
     local minimum = math.max(sanitizeNumber(config.MIN_CONDITION, 0.5, 0.001, 1) - tolerance, 0.001)
     local condition = 1
     if kind == "fluid" then
         condition = sanitizeNumber(state.quality, 1, 0, 1)
     elseif kind == "filter" then
         condition = 1 - sanitizeNumber(state.clogging, 0, 0, 1)
-    elseif kind == "battery" then
-        condition = sanitizeNumber(state.health, 1, 0, 1)
     else
         condition = sanitizeNumber(state.level, 1, 0, 1)
     end

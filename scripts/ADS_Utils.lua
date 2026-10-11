@@ -431,6 +431,24 @@ function ADS_Utils.formatOperatingHours(currentHours, intervalHours)
 end
 
 
+local SERVICE_INTERVAL_NORMAL_COLOR = {1, 1, 1, 1}
+
+-- Shared reminder colors for the dashboard and fleet table.
+function ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours)
+    local colors = ADS_VehiclePerformance.COLORS
+    if intervalHours <= 0 then
+        return SERVICE_INTERVAL_NORMAL_COLOR
+    end
+
+    local progress = elapsedHours / intervalHours
+    if progress > 1 then
+        return colors.CRITICAL
+    elseif progress >= ADS_Config.MAINTENANCE.SERVICE_INTERVAL_WARNING_FRACTION then
+        return colors.WARNING
+    end
+    return SERVICE_INTERVAL_NORMAL_COLOR
+end
+
 function ADS_Utils.getFormattedServiceIntervalText(vehicle)
     local interval = vehicle ~= nil and vehicle.getServiceInterval ~= nil
         and vehicle:getServiceInterval()

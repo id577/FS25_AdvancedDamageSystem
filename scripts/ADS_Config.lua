@@ -72,10 +72,80 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                 VEHICLE INITIALIZATION
+-- ==========================================================
+
+    VEHICLE_INITIALIZATION = {
+        -- History is generated once on the server. Actual hours are never
+        -- rescaled here; these shares follow the configured component life.
+        YOUNG_LIFESPAN_SHARE = 0.02,
+        FULL_HISTORY_LIFESPAN_SHARE = 0.15,
+        COMPONENT_RANDOM_AMPLITUDE = 0.15,
+        SYSTEM_RANDOM_AMPLITUDE = 0.10,
+        REPLACEMENT_WEAR_START = 0.35,
+        REPLACEMENT_AGE_SHARE = {0.01, 0.25},
+        EXPENSIVE_REPLACEMENT_PENALTY = 8,
+        MAX_INITIAL_DEFECTS = 1,
+        DEFECT_MAX_AGE_SHARE = 0.05,
+        DAMAGE_SERVICE_PHASE_WEIGHT = 0.25,
+        SERVICE_GROUP_RANDOM_AMPLITUDE = 0.25,
+        GROUP_INTERVALS = {engine = 1, transmission = 2, coolant = 3, air = 1, fuel = 2, battery = 6},
+        MIN_CONSUMABLE_CONDITION = 0.30,
+        MIN_BATTERY_HEALTH = 0.60,
+        MIN_FLUID_LEVEL = 0.83,
+        FLUID_LOSS_PER_SERVICE = 0.10,
+        GREASE_DEPLETION_PER_SERVICE = 0.65,
+        GREASE_MIX_CHANCE = 0.15,
+        GREASE_PREVIOUS_SHARE = {0.05, 0.25},
+        MAX_DEPOSITS = 0.40,
+        MAX_EXTERNAL_CLOGGING = 0.30,
+        BATTERY_SOC = {0.85, 1.00},
+        FAILURE_MIN_LIFESPAN_SHARE = 0.35,
+        FAILURE_RESOURCE_MAX = 0.55,
+        FAILURE_PROGRESS = {0.05, 0.20},
+        -- Developing auxiliary faults only: no seized engine or failed
+        -- transmission on a player's first load, and none on mission vehicles.
+        FAILURE_COMPONENTS = {"coolingFanDrive", "alternator", "radiator", "threePointHitch", "workEquipmentPinsBushings"},
+        PATTERNS = {
+            {id = "normal", weight = 75, WEAR = {0.90, 1.10}, SERVICE_PHASE = {0.15, 0.95},
+                REPLACEMENT_RATE = 0.45, NEGLECT = 0.10, DEFECT_MULTIPLIER = 0.25, FAILURE_CHANCE = 0.01,
+                CONSUMABLE_TIERS = {ORIGINAL = 0.85, LIZARD = 0.10, PREMIUM = 0.05},
+                PART_TIERS = {OEM = 0.90, AFTERMARKET = 0.08, PREMIUM = 0.02, USED = 0},
+                RECOMMENDED_GREASE_CHANCE = 0.95},
+            {id = "careful", weight = 12, WEAR = {0.70, 0.90}, SERVICE_PHASE = {0.05, 0.65},
+                REPLACEMENT_RATE = 0.75, NEGLECT = 0.02, DEFECT_MULTIPLIER = 0.10, FAILURE_CHANCE = 0.002,
+                CONSUMABLE_TIERS = {ORIGINAL = 0.35, LIZARD = 0, PREMIUM = 0.65},
+                PART_TIERS = {OEM = 0.60, AFTERMARKET = 0.02, PREMIUM = 0.38, USED = 0},
+                RECOMMENDED_GREASE_CHANCE = 1.00},
+            {id = "economical", weight = 10, WEAR = {0.95, 1.20}, SERVICE_PHASE = {0.35, 1.25},
+                REPLACEMENT_RATE = 0.50, NEGLECT = 0.25, DEFECT_MULTIPLIER = 1.00, FAILURE_CHANCE = 0.03,
+                CONSUMABLE_TIERS = {ORIGINAL = 0.35, LIZARD = 0.65, PREMIUM = 0},
+                PART_TIERS = {OEM = 0.25, AFTERMARKET = 0.60, PREMIUM = 0, USED = 0.15},
+                RECOMMENDED_GREASE_CHANCE = 0.55},
+            {id = "neglected", weight = 3, WEAR = {1.25, 1.65}, SERVICE_PHASE = {0.80, 1.75},
+                REPLACEMENT_RATE = 0.25, NEGLECT = 0.85, DEFECT_MULTIPLIER = 1.20, FAILURE_CHANCE = 0.25,
+                CONSUMABLE_TIERS = {ORIGINAL = 0.15, LIZARD = 0.85, PREMIUM = 0},
+                PART_TIERS = {OEM = 0.10, AFTERMARKET = 0.55, PREMIUM = 0, USED = 0.35},
+                RECOMMENDED_GREASE_CHANCE = 0.25}
+        }
+    },
+
+-- ==========================================================
 --                        COMPONENTS
 -- ==========================================================
 
     COMPONENTS = {
+        -- Garage valuation; the game's dealer-delivery multiplier is applied
+        -- by the sale flow, not here. Installed materials retain only a share
+        -- of their list price, so replacing a part does not refund its labor.
+        APPRAISAL = {
+            NEW_VEHICLE_RATIO = 0.80,
+            MINIMUM_RATIO = 0.03,
+            MAXIMUM_RATIO = 0.95,
+            MATERIAL_RECOVERY_RATIO = 0.70,
+            REPAIR_LABOR_RATIO = 0.70,
+            PAINT_REPAIR_RATIO = 0.70
+        },
         -- Direct component lifetime in operating hours for nominalLife = 1.
         -- DEFAULT_* is the fixed balance reference; VEHICLE_* is the player setting.
         DEFAULT_VEHICLE_LIFESPAN = 100,
@@ -222,7 +292,6 @@ ADS_Config = {
                 MAX_INITIAL_RESOURCE = 0.90,
                 MIN_INITIAL_STRESS = 0.00,
                 MAX_INITIAL_STRESS = 0.50,
-                APPRAISAL_MULTIPLIER = 0.80,
             },
             AFTERMARKET = {
                 -- Chance that a newly installed part of this tier is defective.
@@ -232,7 +301,6 @@ ADS_Config = {
                 STRESS_MULTIPLIER = 2.00,
                 INITIAL_RESOURCE = 1.00,
                 INITIAL_STRESS = 0.00,
-                APPRAISAL_MULTIPLIER = 0.95,
             },
             OEM = {
                 -- Chance that a newly installed part of this tier is defective.
@@ -242,7 +310,6 @@ ADS_Config = {
                 STRESS_MULTIPLIER = 1.00,
                 INITIAL_RESOURCE = 1.00,
                 INITIAL_STRESS = 0.00,
-                APPRAISAL_MULTIPLIER = 1.00,
             },
             PREMIUM = {
                 -- Chance that a newly installed part of this tier is defective.
@@ -252,7 +319,6 @@ ADS_Config = {
                 STRESS_MULTIPLIER = 0.40,
                 INITIAL_RESOURCE = 1.00,
                 INITIAL_STRESS = 0.00,
-                APPRAISAL_MULTIPLIER = 1.10,
             },
         },
         -- A defective part wears and accumulates stress this many times
@@ -991,10 +1057,8 @@ ADS_Config = {
         FLUID_SERVICE_LEVEL_MIN = 0.96,
         FLUID_SERVICE_LEVEL_MAX = 0.99,
 
-        -- Consumable state of a used vehicle is derived from the vanilla
-        -- damage amount before that damage is zeroed. WEAR_THRESHOLDS hold
-        -- the value at which a field counts as worn out: a fully damaged
-        -- vehicle starts exactly at the threshold.
+        -- Legacy damage-only initialization API. Ownership histories use
+        -- VEHICLE_INITIALIZATION and the normal degradation rates below.
         INITIAL_CONDITION = {
             DAMAGE_RANDOM_AMPLITUDE = 0.20,
             FLUID_LEVEL_MIN = 0.87,
@@ -1558,6 +1622,7 @@ ADS_Config = {
         DEFAULT_INTERVAL = 5,
         CONSUMABLES_WEAR_MULTIPLIER = 1.0,
         SERVICE_EXPIRED_THRESHOLD = 0.5,
+        SERVICE_INTERVAL_WARNING_FRACTION = 0.9, -- Elapsed fraction at which the service counter turns amber.
 
         -- Operating hours after the last confirmed check before stored
         -- inspection data is marked as possibly outdated. Exceeding the
@@ -1918,11 +1983,12 @@ ADS_Config = {
         -- Shared actual-condition rules for leasing and warranty. Counters
         -- count system activity, not game time or replacement dates.
         CONDITION_MONITOR = {
-            -- Return requirements; operation tolerates seven percentage points
+            -- Return requirements; operation tolerates ten percentage points
             -- below them, then accrues exposure immediately without a time grace.
+            -- Battery condition is excluded from warranty and leasing checks.
             MIN_FLUID_LEVEL = 0.80,
             MIN_CONDITION = 0.50,
-            OPERATING_THRESHOLD_TOLERANCE = 0.07,
+            OPERATING_THRESHOLD_TOLERANCE = 0.10,
             -- Existing component wear factors define which parts depend on
             -- each consumable; overlapping dependencies are charged once.
             COMPONENT_FACTORS = {

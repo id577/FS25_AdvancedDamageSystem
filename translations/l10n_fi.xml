@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Myyntihinta: ADS %s | peruspeli %s"/>
         <text name="ads_tool_color_graphite" text="Grafiitti"/>
         <text name="ads_tool_color_navy" text="Tummansininen"/>
         <text name="ads_tool_color_olive" text="Tumma oliivi"/>
@@ -162,70 +163,70 @@
         <text name="ads_resetSettings_tooltip" text="Palauttaa heti kaikki ADS-asetukset, mukaan lukien HUD-asetuksesi, oletusarvoihin."/>
         <text name="ads_resetSettingsConfirm_title" text="Palautetaanko oletusasetukset?"/>
         <text name="ads_resetSettingsConfirm_message" text="Palautetaanko kaikki ADS-asetukset, mukaan lukien HUD-asetuksesi, oletusarvoihin? Muutokset tulevat voimaan heti."/>
-        <text name="ads_maintenancePrice_label" text="Huoltokustannusten kerroin"/>
+        <text name="ads_maintenancePrice_label" text="Huoltokustannusten Kerroin"/>
         <text name="ads_maintenancePrice_tooltip" text="Säätää kaikkien korjaamopalveluiden kustannuksia, mukaan lukien tarkastukset ja korjaukset. Suurempi arvo tekee kaikesta huoltotoiminnasta kalliimpaa."/>
-        <text name="ads_maintenanceDuration_label" text="Huoltoajan kerroin"/>
+        <text name="ads_maintenanceDuration_label" text="Huoltoajan Kerroin"/>
         <text name="ads_maintenanceDuration_tooltip" text="Säätää kaikkien korjaamopalveluiden kestoa. Suurempi arvo pidentää aikaa, jonka ajoneuvo viettää huollossa tai korjauksessa."/>
-        <text name="ads_selfRepairDuration_label" text="Oman korjauksen kesto"/>
+        <text name="ads_selfRepairDuration_label" text="Oman Korjauksen Kesto"/>
         <text name="ads_selfRepairDuration_tooltip" text="Todellinen aika, jonka yksi normitunti työtä kestää, kun korjaat ajoneuvon itse. Ajan nopeutus ei lyhennä sitä."/>
-        <text name="ads_workshopOpenHour_label" text="Jakelijan aukioloaika"/>
+        <text name="ads_workshopOpenHour_label" text="Jakelijan Aukioloaika"/>
         <text name="ads_workshopOpenHour_tooltip" text="Tunti, jolloin jakelijan korjaamo aukeaa. Jakelijan työt tehdään vain aukioloaikoina; liikkuva ja oma korjaamo toimivat ympäri vuorokauden."/>
-        <text name="ads_workshopCloseHour_label" text="Jakelijan sulkeutumisaika"/>
+        <text name="ads_workshopCloseHour_label" text="Jakelijan Sulkeutumisaika"/>
         <text name="ads_workshopCloseHour_tooltip" text="Tunti, jolloin jakelijan korjaamo sulkeutuu. Tämän jälkeen jakelijan työt keskeytyvät; liikkuva ja oma korjaamo toimivat ympäri vuorokauden."/>
         <text name="ads_cloggingSpeed_label" text="Tukkeutumisnopeus"/>
         <text name="ads_cloggingSpeed_tooltip" text="Säätää, kuinka nopeasti jäähdytin ja ilmanotto tukkeutuvat pölyn, ruumenien ja sadonjätteiden joukossa. Suuremmat arvot nopeuttavat tukkeutumista. 100 %:lla tukkeutumisnopeus on noin kolmasosa huoltovälistä."/>
-        <text name="ads_fieldInspectionDuration_label" text="Tarkastuksen kesto"/>
+        <text name="ads_fieldInspectionDuration_label" text="Tarkastuksen Kesto"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Määrittää, kuinka kauan vuoron aloitustarkastus kestää reaaliajassa sekunteina."/>
-        <text name="ads_preShiftInspectionCache_label" text="Vuoroa edeltävän tarkastuksen välimuisti"/>
+        <text name="ads_preShiftInspectionCache_label" text="Vuoroa Edeltävän Tarkastuksen Välimuisti"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Kun vuoroa edeltävä tarkastus on valmis, saman ajoneuvon uusi tarkastus kestää vain 1 sekunnin. Välimuisti nollautuu, kun moottori käynnistetään tai 5 minuutin kuluttua."/>
         <text name="ads_ws_header_title" text="Korjaamo"/>
-        <text name="ads_settings_section_service_wear" text="Huolto ja kuluminen"/>
+        <text name="ads_settings_section_service_wear" text="Huolto ja Kuluminen"/>
         <text name="ads_settings_section_thermal_model" text="Lämpömalli"/>
-        <text name="ads_settings_section_battery_alternator" text="Akku ja laturi"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Vuoron aloitushuolto"/>
+        <text name="ads_settings_section_battery_alternator" text="Akku ja Laturi"/>
+        <text name="ads_settings_section_preshift_maintenance" text="Vuoron Aloitushuolto"/>
         <text name="ads_settings_section_other" text="Muut"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Nopeusmittarin taustan peitto"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Nopeusmittarin Taustan Peitto"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Kuinka peittävä nopeusmittarin tausta on ADS-ajoneuvoilla. 58 % on pelin alkuperäinen ilme. Henkilökohtainen asetus, ei vaikuta muihin pelaajiin."/>
-        <text name="ads_hudHideEngineLoad_label" text="Piilota moottorin kuormitus"/>
+        <text name="ads_hudHideEngineLoad_label" text="Piilota Moottorin Kuormitus"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Piilottaa moottorin kuormitusluvun moottorin merkkivalon alta nopeusmittarissa. Henkilökohtainen asetus."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Lukemat sammuneiden merkkivalojen tilalla"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Lukemat Sammuneiden Merkkivalojen tilalla"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Kun merkkivalo ei pala, sen lukema (kuormitus, lämpötila, jännite) näkyy suurempana ruudun keskellä kuvakkeen tilalla. Kun valo syttyy, kuvake ja lukema palaavat paikoilleen. Henkilökohtainen asetus."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Jälleenmyyjän korjaamo 24/7"/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Jälleenmyyjän Korjaamo 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Pitää jälleenmyyjän korjaamon käytettävissä mihin vuorokauden aikaan tahansa."/>
-        <text name="ads_mobileWorkshopAvailable_label" text="Liikkuva korjaamo 24/7"/>
+        <text name="ads_mobileWorkshopAvailable_label" text="Liikkuva Korjaamo 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Pitää liikkuvan korjaamon käytettävissä mihin vuorokauden aikaan tahansa."/>
-        <text name="ads_ownWorkshopAvailable_label" text="Oma korjaamo 24/7"/>
+        <text name="ads_ownWorkshopAvailable_label" text="Oma Korjaamo 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Pitää oman korjaamon käytettävissä mihin vuorokauden aikaan tahansa."/>
-        <text name="ads_instantInspection_label" text="Välitön tarkastus"/>
+        <text name="ads_instantInspection_label" text="Välitön Tarkastus"/>
         <text name="ads_instantInspection_tooltip" text="Jos käytössä, jokainen tarkastus kestää vain 1 sekunnin."/>
-        <text name="ads_parkVehicle_label" text="Pysäköi ajoneuvo huollon ajaksi"/>
+        <text name="ads_parkVehicle_label" text="Pysäköi Ajoneuvo Huollon ajaksi"/>
         <text name="ads_parkVehicle_tooltip" text="Jos käytössä, huollossa olevat ajoneuvot ohitetaan TAB-kierrossa."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="Tekoälyn ylikuormitus- ja ylikuumenemissäätö"/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Tekoälyn Ylikuormitus- ja Ylikuumenemissäätö"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Jos käytössä, tekoälytyöntekijä vähentää kuormaa estääkseen moottorin ylikuormituksen tai ylikuumenemisen."/>
-        <text name="ads_contractVehicleProtection_label" text="Sopimusajoneuvojen suojaus"/>
+        <text name="ads_contractVehicleProtection_label" text="Sopimusajoneuvojen Suojaus"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Soveltaa kriittisen ylikuorman AI-sammutusta sekä ylikuorman ja ylikuumenemisen nopeudensäätöä myös sopimusajoneuvoihin."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Tekoälyn nopeusreaktio"/>
+        <text name="ads_aiWorkerTargetStress_label" text="Tekoälyn Nopeusreaktio"/>
         <text name="ads_aiWorkerTargetStress_tooltip" text="Määrittää, kuinka aikaisin tekoälytyöntekijä reagoi ylikuormitukseen ja ylikuumenemiseen. Suuremmat arvot ovat vähemmän herkkiä ja reagoivat myöhemmin; pienemmät arvot ovat herkempiä ja hidastavat aiemmin."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Rento"/>
         <text name="ads_aiWorkerTargetStress_balanced" text="Tasapainoinen"/>
         <text name="ads_aiWorkerTargetStress_sensitive" text="Herkkä"/>
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Erittäin herkkä"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Tekoälyn minopeusnopeus"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Tekoälyn Minopeusnopeus"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Asettaa pienimmän sallitun vakionopeussäätimen nopeuden tekoälytyöntekijälle ylikuormituksen tai ylikuumenemisen estämiseksi."/>
         <text name="ads_debugMode_label" text="Virheenkorjaustila"/>
         <text name="ads_debugMode_tooltip" text="Ottaa käyttöön tai poistaa käytöstä virheenkorjauspaneelin ja laajan kirjauksen konsolissa."/>
         <text name="ads_warningMessages_label" text="Varoitusviestit"/>
         <text name="ads_warningMessages_tooltip" text="Ottaa käyttöön tai poistaa käytöstä pelisisäiset varoitusviestit, kuten kylmän moottorin ja ylikuumenemisen hälytykset."/>
-        <text name="ads_consumablesWear_label" text="Kuluvien tarvikkeiden kulumisen kerroin"/>
-        <text name="ads_vehicleLifespan_label" text="Arvioitu komponenttien käyttöikä"/>
-        <text name="ads_passiveWear_label" text="Passiivinen kuluminen"/>
-        <text name="ads_systemStressRate_label" text="Tekijästressin kerroin"/>
-        <text name="ads_batteryCapacity_label" text="Akun kapasiteetti"/>
-        <text name="ads_thermalSensitivity_label" text="Terminen herkkyys"/>
+        <text name="ads_consumablesWear_label" text="Kuluvien Tarvikkeiden Kulumisen Kerroin"/>
+        <text name="ads_vehicleLifespan_label" text="Arvioitu Komponenttien Käyttöikä"/>
+        <text name="ads_passiveWear_label" text="Passiivinen Kuluminen"/>
+        <text name="ads_systemStressRate_label" text="Tekijästressin Kerroin"/>
+        <text name="ads_batteryCapacity_label" text="Akun Kapasiteetti"/>
+        <text name="ads_thermalSensitivity_label" text="Terminen Herkkyys"/>
         <text name="ads_option_off" text="Pois"/>
         <text name="ads_option_none" text="Ei mitään"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Skaalaa huoltovälejä"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Skaalaa Huoltovälejä"/>
         <text name="ads_rescaleServiceIntervals_text" text="Skaalaa huoltovälit"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Skaalaa kaikkien ADS-ajoneuvojen huoltovälit ja kuluneet huollon tunnit suhteessa valittuun kuluvien tarvikkeiden kulumisnopeuteen, myös omat välit. Säilyttää huollon etenemisen ja todelliset käyttötunnit. Toistuvat painallukset samalla arvolla eivät vaikuta. Valitut asetukset tulevat voimaan välittömästi."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Laske huoltovälejä uudelleen"/>
@@ -236,18 +237,18 @@
         <text name="ads_passiveWear_tooltip" text="Ottaa käyttöön komponenttikohtaisen passiivisen kulumisen, kun ajoneuvo ei ole käytössä. Katoksen alla ei tapahdu passiivista kulumista."/>
         <text name="ads_systemStressRate_tooltip" text="Lisäkerroin komponenttien stressille, joka syntyy ylikuormituksesta, ylikuumenemisesta, luistosta ja muista raskaista tekijöistä. Ei vaikuta jo aktiivisen vian tuottamaan stressiin."/>
         <text name="ads_batteryCapacity_tooltip" text="Säätää maksimikäyttökelpoista akun kapasiteettia. Arvot lähellä 150 Ah ovat realistisempia, mutta akun tyhjenemisongelmia kohtaa harvoin tuolla tasolla."/>
-        <text name="ads_alternatorMaxOutput_label" text="Laturin maksimiteho"/>
+        <text name="ads_alternatorMaxOutput_label" text="Laturin Maksimiteho"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Asettaa laturin maksimilatausvirran. Suuremmat arvot mahdollistavat akun nopeamman latauksen."/>
-        <text name="ads_idleCurrent_label" text="Valmiustilan virta"/>
+        <text name="ads_idleCurrent_label" text="Valmiustilan Virta"/>
         <text name="ads_idleCurrent_tooltip" text="Asettaa akun purkausvirran moottorin ollessa sammutettuna. Esimerkiksi 0,5 A:lla 15 Ah:n akku tyhjenisi täyteen noin 30 reaaliaikaisessa tunnissa ennen lämpötilavaikutusten huomioimista."/>
         <text name="ads_thermalSensitivity_tooltip" text="Säätää lämpömallin käyttäytymistä. Suuremmat asetukset tekevät moottorista ja vaihteistosta herkempiä kuormalle, ympäristön lämpötilalle ja jäähdyttimen likaantumiselle — tuottaen enemmän lämpöä samoissa olosuhteissa."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Lämpömallin nopeus"/>
+        <text name="ads_temperatureChangeSpeed_label" text="Lämpömallin Nopeus"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Säätää moottorin ja vaihteiston lämpötilojen muutosnopeutta. Pienemmät arvot hidastavat lämpenemistä ja jäähtymistä, suuremmat nopeuttavat molempia. Oletusarvo on 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Jäähdyttimen lian vaikutus"/>
+        <text name="ads_radiatorDirtInfluence_label" text="Jäähdyttimen Lian Vaikutus"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Vähentää jäähdyttimen jäähdytyskapasiteettia tällä prosenttiosuudella maksimiliaantumisessa."/>
-        <text name="ads_warmingBoostPower_label" text="Lämpenemisen kiihdytys"/>
+        <text name="ads_warmingBoostPower_label" text="Lämpenemisen Kiihdytys"/>
         <text name="ads_warmingBoostPower_tooltip" text="Keinotekoinen moottorin ja vaihteiston lämpenemisen nopeutus. Käytä Pois-asetusta muokkaamattomalle lämpökäyttäytymiselle."/>
-        <text name="ads_coolingSlowdownPower_label" text="Jäähdytyksen hidastus"/>
+        <text name="ads_coolingSlowdownPower_label" text="Jäähdytyksen Hidastus"/>
         <text name="ads_coolingSlowdownPower_tooltip" text="Keinotekoinen moottorin ja vaihteiston jäähdytyksen hidastus ajoneuvon sammuttamisen jälkeen. Käytä Pois-asetusta muokkaamattomalle jäähdytykselle."/>
         <text name="ads_thermal_none" text="Passiivinen"/>
         <text name="ads_thermal_mild" text="Lievä"/>
@@ -255,12 +256,12 @@
         <text name="ads_thermal_aggressive" text="Aggressiivinen"/>
         <text name="ads_tutorialMode_label" text="Opetustila"/>
         <text name="ads_tutorialMode_tooltip" text="Näyttää opetusvihjaita pelin aikana. Ei käytettävissä moninpelissä."/>
-        <text name="ads_tutorialResetTips_label" text="Nollaa vihjeet"/>
+        <text name="ads_tutorialResetTips_label" text="Nollaa Vihjeet"/>
         <text name="ads_tutorialResetTips_text" text="Nollaa vihjeet"/>
         <text name="ads_tutorialResetTips_tooltip" text="Nollaa opetusvihjehistoria ja näytä kaikki vihjeet uudelleen. Saatavilla vain yksinpelissä."/>
         <text name="ads_tutorialResetConfirm_title" text="Nollataanko opetusvihj eet?"/>
         <text name="ads_tutorialResetConfirm_message" text="Nollataanko opetusvihjehistoria ja näytetäänkö kaikki vihjeet uudelleen?"/>
-        <text name="ads_reinitializeVehicles_label" text="Alusta ADS-ajoneuvot uudelleen"/>
+        <text name="ads_reinitializeVehicles_label" text="Alusta ADS-Ajoneuvot Uudelleen"/>
         <text name="ads_reinitializeVehicles_text" text="Laske kunto uudelleen"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Laskee kaikkien ajoneuvojen ADS-kunnon uudelleen jäännösarvon, käyttötuntien ja valitun käyttöiän perusteella. Järjestelmien kunto, viat ja huoltohistoria korvataan; ikä, käyttötunnit ja akun varaus säilyvät. Yhdelle ajoneuvolle: ads_reinitializeVehicle."/>
         <text name="ads_reinitializeVehiclesConfirm_title" text="Alusta ADS-ajoneuvot uudelleen"/>
@@ -1522,13 +1523,13 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopSalary_label" text="Oma korjaamo: palkat ja koulutus"/>
+        <text name="ads_ownWorkshopSalary_label" text="Oma Korjaamo: Palkat ja Koulutus"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Kuukausipalkat ja koulutuskulut pyöristettyinä kymmeniin. 100% tarkoittaa normaaleja summia."/>
         <text name="ads_ownWorkshopSalary_zero" text="Ei palkkaa eikä koulutusmaksua"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Oma korjaamo: laitteiden hinta"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Oma Korjaamo: Laitteiden Hinta"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Laitteiden hinnat pyöristettyinä satoihin. 100% on normaali hinta."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Ilmainen"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Oma korjaamo: parannusten kesto"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Oma Korjaamo: Parannusten Kesto"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Palkkaamisen, asennuksen ja koulutuksen kesto. 100% on normaali; 300% kestää kolme kertaa pidempään. Koskee uusia vaiheita."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Välittömästi"/>
     </texts>

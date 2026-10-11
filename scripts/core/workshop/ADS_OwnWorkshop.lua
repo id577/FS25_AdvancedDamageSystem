@@ -29,6 +29,9 @@ local M = ADS_OwnWorkshop
 --   - badges tell the player the free labor, the staff and the bays.
 -- Adjustable staff costs and equipment prices are rounded here for both the GUI
 -- and server; the plan duration multiplier applies when each item starts.
+-- Plan deadlines use the monotonic game day, so changing days per month
+-- cannot extend or shorten an upgrade. Version 1 calendar deadlines are
+-- migrated once; inflated legacy waits are capped at one item's duration.
 
 M.FREE_LABOR_FEATURE = "freeLabor"
 M.UPGRADES_FEATURE = "workshopUpgrades"
@@ -194,14 +197,57 @@ local function getMoneyType(kind)
 end
 
 -- ==========================================================
+--                         PLAN TIME
+-- ==========================================================
+
+--- Time a plan item takes in game hours.
+function M.getItemHours(item)
+    local config = getConfig()
+    local hours = config.INSTALL_HOURS
+    if item.kind == M.PLAN_KINDS.HIRE then
+        hours = config.HIRE_HOURS
+    elseif item.kind == M.PLAN_KINDS.TRAIN then
+        hours = config.TRAINING_HOURS
+    end
+    return math.max(tonumber(hours) or 0, 0) * (tonumber(config.UPGRADE_TIME_MULTIPLIER) or 1)
+end
+
+--- Elapsed game hours for upgrade plans, independent of calendar length.
+function M.getPlanAbsoluteHours()
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    if environment == nil then
+        return 0
+    end
+    return (tonumber(environment.currentMonotonicDay) or 0) * 24
+        + (tonumber(environment.dayTime) or 0) / 3600000
+end
+
+-- ==========================================================
 --                           STATE
 -- ==========================================================
 
 ADS_WorkshopState.registerModule(M.STATE_MODULE, {
     scope = ADS_WorkshopState.SCOPES.FARM,
-    version = 1,
+    version = 2,
     createDefault = function()
         return {staff = {}, equipment = {}, plan = {}, nextPlanId = 1, bays = {}}
+    end,
+    migrate = function(data, fromVersion)
+        if fromVersion < 2 then
+            local calendarNow = ADS_Workshop.getAbsoluteHours()
+            local planNow = M.getPlanAbsoluteHours()
+            for _, item in ipairs(data.plan or {}) do
+                if item.status == M.PLAN_STATUS.RUNNING then
+                    -- Old saves have no start time or calendar history. Keep
+                    -- a normal remainder; an inflated wait cannot be recovered
+                    -- exactly and must not exceed a full item at current settings.
+                    local remaining = math.clamp((tonumber(item.untilHours) or calendarNow)
+                        - calendarNow, 0, M.getItemHours(item))
+                    item.untilHours = planNow + remaining
+                end
+            end
+        end
+        return data
     end
 })
 
@@ -567,18 +613,6 @@ local function getFarmMoney(farmId)
     return farm ~= nil and tonumber(farm.money) or nil
 end
 
---- Time a plan item takes in game hours.
-function M.getItemHours(item)
-    local config = getConfig()
-    local hours = config.INSTALL_HOURS
-    if item.kind == M.PLAN_KINDS.HIRE then
-        hours = config.HIRE_HOURS
-    elseif item.kind == M.PLAN_KINDS.TRAIN then
-        hours = config.TRAINING_HOURS
-    end
-    return math.max(tonumber(hours) or 0, 0) * (tonumber(config.UPGRADE_TIME_MULTIPLIER) or 1)
-end
-
 -- A training starts once the employee holds the level below it and no
 -- other plan item of the profession runs.
 local function canStartItem(data, item)
@@ -655,7 +689,7 @@ ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {
         if not ok then
             return false, reason
         end
-        local now = ADS_Workshop.getAbsoluteHours()
+        local now = M.getPlanAbsoluteHours()
         local updated, updateReason = updateRecord(farmId, function(data)
             for _, entry in ipairs(priced) do
                 if entry.kind == M.PLAN_KINDS.FIRE then
@@ -1030,7 +1064,7 @@ function M.processServer()
         or not g_currentMission:getIsServer() then
         return
     end
-    local now = ADS_Workshop.getAbsoluteHours()
+    local now = M.getPlanAbsoluteHours()
     local month = M.getMonthIndex()
     for _, farmId in ipairs(getFarmIds()) do
         local record = M.getRecord(farmId)

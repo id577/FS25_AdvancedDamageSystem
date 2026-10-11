@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="Prix de vente : ADS %s | jeu de base %s"/>
         <text name="ads_tool_color_graphite" text="Graphite"/>
         <text name="ads_tool_color_navy" text="Bleu foncé"/>
         <text name="ads_tool_color_olive" text="Olive foncé"/>
@@ -157,75 +158,75 @@
         <text name="ads_ingame_menu_empty_service" text="Aucun véhicule en entretien"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Paramètres par défaut"/>
+        <text name="ads_resetSettings_label" text="Paramètres par Défaut"/>
         <text name="ads_resetSettings_text" text="Rétablir par défaut"/>
         <text name="ads_resetSettings_tooltip" text="Rétablit immédiatement les valeurs par défaut de tous les paramètres ADS, y compris vos préférences HUD."/>
         <text name="ads_resetSettingsConfirm_title" text="Réinitialiser les paramètres ?"/>
         <text name="ads_resetSettingsConfirm_message" text="Rétablir les valeurs par défaut de tous les paramètres ADS, y compris vos préférences HUD ? Les changements seront appliqués immédiatement."/>
-        <text name="ads_maintenancePrice_label" text="Multiplicateur de prix de la maintenance"/>
+        <text name="ads_maintenancePrice_label" text="Multiplicateur de Prix de La Maintenance"/>
         <text name="ads_maintenancePrice_tooltip" text="Ajuste le coût de tous les services d'atelier, y compris les inspections et les réparations. Une valeur plus élevée rend toutes les activités de maintenance plus coûteuses."/>
-        <text name="ads_maintenanceDuration_label" text="Multiplicateur de durée de maintenance"/>
+        <text name="ads_maintenanceDuration_label" text="Multiplicateur de Durée de Maintenance"/>
         <text name="ads_maintenanceDuration_tooltip" text="Règle la durée de toutes les maintenances en atelier. Plus la valeur est élevée, plus le temps d'entretien ou de réparation de votre véhicule est long."/>
-        <text name="ads_selfRepairDuration_label" text="Durée de la réparation soi-même"/>
+        <text name="ads_selfRepairDuration_label" text="Durée de La Réparation Soi-Même"/>
         <text name="ads_selfRepairDuration_tooltip" text="Temps réel que prend une heure normée de travail lorsque vous réparez vous-même un véhicule. L'accélération du temps ne la réduit pas."/>
-        <text name="ads_workshopOpenHour_label" text="Heure d'ouverture du concessionnaire"/>
+        <text name="ads_workshopOpenHour_label" text="Heure D'ouverture du Concessionnaire"/>
         <text name="ads_workshopOpenHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ouvre. Les travaux du concessionnaire n'ont lieu que pendant ses heures d'ouverture ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
-        <text name="ads_workshopCloseHour_label" text="Heure de fermeture du concessionnaire"/>
+        <text name="ads_workshopCloseHour_label" text="Heure de Fermeture du Concessionnaire"/>
         <text name="ads_workshopCloseHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ferme. Au-delà, les travaux du concessionnaire sont suspendus ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
-        <text name="ads_cloggingSpeed_label" text="Vitesse d'encrassement"/>
+        <text name="ads_cloggingSpeed_label" text="Vitesse D'encrassement"/>
         <text name="ads_cloggingSpeed_tooltip" text="Règle la vitesse à laquelle le radiateur et l'admission d'air s'encrassent lors du travail dans la poussière, la menue paille et les résidus de culture. Des valeurs plus élevées accélèrent l'encrassement. À 100 %, la vitesse d'encrassement correspond à environ un tiers de l'intervalle d'entretien."/>
-        <text name="ads_fieldInspectionDuration_label" text="Duree de l'inspection"/>
+        <text name="ads_fieldInspectionDuration_label" text="Duree de L'inspection"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Definit la duree d'une inspection de terrain avant la prise de service, en secondes reelles."/>
-        <text name="ads_preShiftInspectionCache_label" text="Cache d'inspection avant la prise de service"/>
+        <text name="ads_preShiftInspectionCache_label" text="Cache D'inspection avant La Prise de Service"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Apres une inspection avant la prise de service terminee, refaire l'inspection du meme vehicule ne prend qu'une seconde. Le cache est reinitialise au demarrage du moteur ou apres 5 minutes."/>
         <text name="ads_ws_header_title" text="Atelier"/>
-        <text name="ads_settings_section_service_wear" text="Entretien et usure"/>
-        <text name="ads_settings_section_thermal_model" text="Modele thermique"/>
-        <text name="ads_settings_section_battery_alternator" text="Batterie et alternateur"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Entretien avant la prise de service"/>
+        <text name="ads_settings_section_service_wear" text="Entretien et Usure"/>
+        <text name="ads_settings_section_thermal_model" text="Modele Thermique"/>
+        <text name="ads_settings_section_battery_alternator" text="Batterie et Alternateur"/>
+        <text name="ads_settings_section_preshift_maintenance" text="Entretien avant La Prise de Service"/>
         <text name="ads_settings_section_other" text="Autres"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacité du fond du compteur"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacité du Fond du Compteur"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Niveau d&apos;opacité du fond du compteur de vitesse sur les véhicules avec ADS. 58 % correspond à l&apos;aspect d&apos;origine. Réglage personnel, sans effet sur les autres joueurs."/>
-        <text name="ads_hudHideEngineLoad_label" text="Masquer la charge moteur"/>
+        <text name="ads_hudHideEngineLoad_label" text="Masquer La Charge Moteur"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Masque l&apos;affichage de la charge moteur sous le témoin moteur du compteur de vitesse. Réglage personnel."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valeurs à la place des voyants éteints"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valeurs à La Place des Voyants Éteints"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Lorsqu&apos;un voyant est éteint, sa valeur (charge, température, tension) s&apos;affiche en plus grand au centre de sa case, à la place de l&apos;icône. Lorsque le voyant s&apos;allume, l&apos;icône et la valeur reprennent leur place. Réglage personnel."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Atelier du concessionnaire 24 h/24"/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Atelier du Concessionnaire 24 H/24"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Maintient l'atelier du concessionnaire disponible a toute heure du jour et de la nuit."/>
-        <text name="ads_mobileWorkshopAvailable_label" text="Atelier mobile 24 h/24"/>
+        <text name="ads_mobileWorkshopAvailable_label" text="Atelier Mobile 24 H/24"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Maintient l'atelier mobile disponible a toute heure du jour et de la nuit."/>
-        <text name="ads_ownWorkshopAvailable_label" text="Atelier personnel 24 h/24"/>
+        <text name="ads_ownWorkshopAvailable_label" text="Atelier Personnel 24 H/24"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Maintient votre atelier personnel disponible a toute heure du jour et de la nuit."/>
-        <text name="ads_instantInspection_label" text="Inspection instantanée"/>
+        <text name="ads_instantInspection_label" text="Inspection Instantanée"/>
         <text name="ads_instantInspection_tooltip" text="Si activé, chaque inspection ne dure qu'une seconde."/>
-        <text name="ads_parkVehicle_label" text="Stationner le véhicule pendant l'entretien"/>
+        <text name="ads_parkVehicle_label" text="Stationner Le Véhicule pendant L'entretien"/>
         <text name="ads_parkVehicle_tooltip" text="Si activé, les véhicules en cours d'entretien sont ignorés lors du changement avec TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="Contrôle surcharge/surchauffe IA"/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Contrôle Surcharge/Surchauffe IA"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Si activé, l'ouvrier IA réduit la charge pour éviter la surcharge moteur ou la surchauffe."/>
-        <text name="ads_contractVehicleProtection_label" text="Protection des véhicules de contrat"/>
+        <text name="ads_contractVehicleProtection_label" text="Protection des Véhicules de Contrat"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applique aussi aux véhicules de contrat l&apos;arrêt de l&apos;IA en cas de surcharge critique et la régulation de vitesse en cas de surcharge et de surchauffe."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Reactivite de vitesse de l'IA"/>
+        <text name="ads_aiWorkerTargetStress_label" text="Reactivite de Vitesse de L'IA"/>
         <text name="ads_aiWorkerTargetStress_tooltip" text="Controle a quel moment l'ouvrier IA reagit a la surcharge et a la surchauffe. Des valeurs plus elevees sont moins sensibles et reagissent plus tard ; des valeurs plus faibles sont plus sensibles et ralentissent plus tot."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Detendue"/>
         <text name="ads_aiWorkerTargetStress_balanced" text="Equilibree"/>
         <text name="ads_aiWorkerTargetStress_sensitive" text="Sensible"/>
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Tres sensible"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Vitesse minimale de l'IA"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Vitesse Minimale de L'IA"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Definit la vitesse minimale de regulateur que l'ouvrier IA est autorise a utiliser lorsqu'il ralentit pour eviter une surcharge ou une surchauffe."/>
-        <text name="ads_debugMode_label" text="Mode débogage"/>
+        <text name="ads_debugMode_label" text="Mode Débogage"/>
         <text name="ads_debugMode_tooltip" text="Active ou désactive le panneau de débogage et la journalisation de débogage étendue dans la console."/>
-        <text name="ads_warningMessages_label" text="Messages d'avertissement"/>
+        <text name="ads_warningMessages_label" text="Messages D'avertissement"/>
         <text name="ads_warningMessages_tooltip" text="Active ou désactive les avertissements de jeu comme moteur froid ou surchauffe."/>
-        <text name="ads_consumablesWear_label" text="Multiplicateur d'usure des consommables"/>
-        <text name="ads_vehicleLifespan_label" text="Durée de vie estimée des composants"/>
-        <text name="ads_passiveWear_label" text="Usure passive"/>
-        <text name="ads_systemStressRate_label" text="Multiplicateur de stress des facteurs"/>
-        <text name="ads_batteryCapacity_label" text="Capacité de la batterie"/>
-        <text name="ads_thermalSensitivity_label" text="Sensibilité thermique"/>
+        <text name="ads_consumablesWear_label" text="Multiplicateur D'usure des Consommables"/>
+        <text name="ads_vehicleLifespan_label" text="Durée de Vie Estimée des Composants"/>
+        <text name="ads_passiveWear_label" text="Usure Passive"/>
+        <text name="ads_systemStressRate_label" text="Multiplicateur de Stress des Facteurs"/>
+        <text name="ads_batteryCapacity_label" text="Capacité de La Batterie"/>
+        <text name="ads_thermalSensitivity_label" text="Sensibilité Thermique"/>
         <text name="ads_option_off" text="Arrêt"/>
         <text name="ads_option_none" text="Aucun"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Mettre à l&apos;échelle les intervalles d&apos;entretien"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Mettre à L'échelle Les Intervalles D'entretien"/>
         <text name="ads_rescaleServiceIntervals_text" text="Adapter les intervalles"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Met à l&apos;échelle proportionnellement les intervalles d&apos;entretien et les heures de service écoulées de tous les véhicules ADS selon le taux d&apos;usure des consommables choisi, intervalles personnalisés compris. Conserve l&apos;avancement du service et les heures de fonctionnement réelles. Des clics répétés à la même valeur n&apos;ont aucun effet. Les réglages choisis s&apos;appliquent immédiatement."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Recalculer les intervalles d&apos;entretien"/>
@@ -236,31 +237,31 @@
         <text name="ads_passiveWear_tooltip" text="Active l'usure passive propre à chaque composant lorsque le véhicule n'est pas utilisé. Aucune usure passive ne se produit lorsque le véhicule est stocké sous abri."/>
         <text name="ads_systemStressRate_tooltip" text="Multiplicateur supplémentaire du stress des composants causé par la surcharge, la surchauffe, le patinage et d'autres facteurs sévères. N'affecte pas le stress produit par une panne déjà active."/>
         <text name="ads_batteryCapacity_tooltip" text="Ajuste la capacité maximale réellement utilisable de la batterie. Des valeurs proches de 150 Ah sont plus réalistes, mais à ce niveau vous rencontrerez à peine des problèmes de décharge de batterie."/>
-        <text name="ads_alternatorMaxOutput_label" text="Courant max. de l'alternateur"/>
+        <text name="ads_alternatorMaxOutput_label" text="Courant Max. de L'alternateur"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Definit le courant de sortie maximal de l'alternateur. Des valeurs plus elevees permettent a l'alternateur de recharger la batterie plus rapidement."/>
-        <text name="ads_idleCurrent_label" text="Courant de veille"/>
+        <text name="ads_idleCurrent_label" text="Courant de Veille"/>
         <text name="ads_idleCurrent_tooltip" text="Definit le courant de decharge de la batterie lorsque le moteur est arrete. Par exemple, avec 0,5 A, une batterie de 15 Ah mettrait environ 30 heures reelles a se decharger completement, avant prise en compte des effets de la temperature."/>
         <text name="ads_thermalSensitivity_tooltip" text="Ajuste le comportement du modèle thermique. Des réglages plus élevés rendent le moteur et la transmission plus sensibles à la charge, à la température ambiante et à l'encrassement du radiateur, générant ainsi plus de chaleur dans les mêmes conditions."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Vitesse du modèle thermique"/>
+        <text name="ads_temperatureChangeSpeed_label" text="Vitesse du Modèle Thermique"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Règle la vitesse de variation des températures du moteur et de la transmission. Les valeurs basses ralentissent le réchauffement et le refroidissement, les valeurs élevées accélèrent les deux. La valeur par défaut est 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Influence de l'encrassement du radiateur"/>
+        <text name="ads_radiatorDirtInfluence_label" text="Influence de L'encrassement du Radiateur"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Reduit la capacite de refroidissement du radiateur de ce pourcentage lorsque l'encrassement est maximal."/>
-        <text name="ads_warmingBoostPower_label" text="Acceleration de la mise en temperature"/>
+        <text name="ads_warmingBoostPower_label" text="Acceleration de La Mise en Temperature"/>
         <text name="ads_warmingBoostPower_tooltip" text="Accelere artificiellement la mise en temperature du moteur et de la transmission. Utilisez Arret pour conserver le comportement thermique d'origine."/>
-        <text name="ads_coolingSlowdownPower_label" text="Ralentissement du refroidissement"/>
+        <text name="ads_coolingSlowdownPower_label" text="Ralentissement du Refroidissement"/>
         <text name="ads_coolingSlowdownPower_tooltip" text="Ralentit artificiellement le refroidissement du moteur et de la transmission apres l'arret du vehicule. Utilisez Arret pour conserver un refroidissement non modifie."/>
         <text name="ads_thermal_none" text="Passif"/>
         <text name="ads_thermal_mild" text="Modérée"/>
         <text name="ads_thermal_default" text="Par défaut"/>
         <text name="ads_thermal_aggressive" text="Agressif"/>
-        <text name="ads_tutorialMode_label" text="Mode tutoriel"/>
+        <text name="ads_tutorialMode_label" text="Mode Tutoriel"/>
         <text name="ads_tutorialMode_tooltip" text="Affiche des conseils tutoriels pendant le jeu. Désactivé en multijoueur."/>
-        <text name="ads_tutorialResetTips_label" text="Reinitialiser les conseils"/>
+        <text name="ads_tutorialResetTips_label" text="Reinitialiser Les Conseils"/>
         <text name="ads_tutorialResetTips_text" text="Reinitialiser les conseils"/>
         <text name="ads_tutorialResetTips_tooltip" text="Reinitialise l'historique des conseils du didacticiel et les affiche tous de nouveau. Disponible uniquement en solo."/>
         <text name="ads_tutorialResetConfirm_title" text="Réinitialiser les conseils tutoriels ?"/>
         <text name="ads_tutorialResetConfirm_message" text="Réinitialiser l'historique des conseils tutoriels et tous les réafficher ?"/>
-        <text name="ads_reinitializeVehicles_label" text="Réinitialiser les véhicules ADS"/>
+        <text name="ads_reinitializeVehicles_label" text="Réinitialiser Les Véhicules ADS"/>
         <text name="ads_reinitializeVehicles_text" text="Recalculer l'état"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Recalcule l'état ADS de tous les véhicules selon leur valeur résiduelle, leurs heures et la durée de vie choisie. L'état des systèmes, les pannes et l'historique d'entretien sont remplacés; l'âge, les heures et la charge de batterie sont conservés. Pour un seul véhicule: ads_reinitializeVehicle."/>
         <text name="ads_reinitializeVehiclesConfirm_title" text="Réinitialiser les véhicules ADS"/>
@@ -1522,13 +1523,13 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopSalary_label" text="Atelier personnel : salaires et formation"/>
+        <text name="ads_ownWorkshopSalary_label" text="Atelier Personnel : Salaires et Formation"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Salaires mensuels et coûts de formation, arrondis aux dizaines. 100% correspond aux montants normaux."/>
         <text name="ads_ownWorkshopSalary_zero" text="Sans salaire ni frais de formation"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Atelier personnel : coût des équipements"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Atelier Personnel : Coût des Équipements"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Prix des équipements, arrondis aux centaines. 100% correspond au prix normal."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Gratuit"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Atelier personnel : durée des améliorations"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Atelier Personnel : Durée des Améliorations"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Durée du recrutement, de l’installation et de la formation. 100% est normal ; 300% prend trois fois plus de temps. Pour les nouvelles étapes."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Instantané"/>
     </texts>

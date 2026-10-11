@@ -822,6 +822,24 @@
     <Profile name="ads_menuTableRowCellCenter" extends="ads_menuTableRowCellLeft">
         <textAlignment value="center"/>
     </Profile>
+    <Profile name="ads_menuServiceIntervalEditButton" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="795px 4.5px"/><size value="28px 28px"/>
+        <focusOnHighlight value="true"/><updateChildrenState value="true"/>
+        <imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/>
+        <imageDisabledColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_menuServiceIntervalEditIcon" extends="baseReference">
+        <anchors value="0 0 0 0"/><pivot value="0 0"/>
+        <position value="6px 6px"/><size value="16px 16px"/>
+        <imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/>
+        <imageColor value="0.6 0.6 0.58 1"/>
+        <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageDisabledColor value="0.25 0.25 0.24 0.55"/>
+    </Profile>
     <Profile name="ads_menuFooterBox" extends="baseReference" with="anchorBottomStretchingX">
         <size value="100% 30px"/>
     </Profile>

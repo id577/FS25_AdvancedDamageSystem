@@ -10,6 +10,8 @@
 -- completion; workshop-supplied parts generate their condition normally.
 -- History timestamps include completed legacy inspections without measured data.
 -- Finish forecasts use the clock sampled with the remaining service time.
+-- Vehicle appraisal reuses list material and normative labor prices, without
+-- farm discounts, warranty coverage, work-order validation or queue state.
 
 ADS_Maintenance = ADS_Maintenance or {}
 
@@ -2141,6 +2143,30 @@ function M.getGradedConsumablePrice(targetId, grade, quality)
     return getGradedMaterialPrice(definition, grade, quality) * globalMultiplier
 end
 
+--- List material value of a full consumable, with no workshop labor or discounts.
+function M.getConsumableMaterialPrice(vehicle, targetId, quality)
+    local config = getConsumablePricingConfig()
+    if config.FLUIDS[targetId] ~= nil then
+        local capacity = ADS_VehicleProfile.getFluidCapacity(vehicle, targetId)
+        return math.max(tonumber(capacity) or 0, 0) * (M.getFluidPricePerLiter(targetId, quality) or 0)
+    elseif config.FILTERS[targetId] ~= nil then
+        return M.getFilterPrice(vehicle, targetId, quality) or 0
+    elseif getGradedConsumableDefinition(targetId) ~= nil then
+        return M.getGradedConsumablePrice(targetId, getVehicleConsumableGrade(vehicle, targetId), quality) or 0
+    elseif config.LUBRICATION[targetId] ~= nil then
+        return ADS_Consumables.getLubricationPointGrams(vehicle, targetId)
+            * (M.getGreasePricePerGram(quality) or 0)
+    end
+    return 0
+end
+
+--- Cosmetic restoration reference uses the same full repaint as dealer work.
+function M.getPaintRestorationPrice(vehicle)
+    local definition = M.getAdditionalWorkDefinition("fullRepaint")
+    return (M.getDealerRepaintPrice(definition, getWorkshopPricingVehiclePrice(vehicle)) or 0)
+        * math.max(tonumber(ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
+end
+
 --- Shop supplies charge of an order with the given material total. With a
 --- workshop context the charge follows its suppliesPriceMultiplier.
 function M.calculateShopSupplies(materialTotal, ctx)
@@ -2703,13 +2729,15 @@ end
 -- It prices REPAIR_COMPONENT only: a replacement always costs the base
 -- price. Both the workshop dialog quote and the billed procedure price must
 -- resolve the multiplier through this single helper.
-function M.getComponentDamageScopeMultiplier(vehicle, componentId)
+function M.getComponentDamageScopeMultiplier(vehicle, componentId, breakdownProgress)
     local config = ADS_Config.MAINTENANCE.EARLY_RESPONSE or {}
     local discount = AdvancedDamageSystem.sanitizeNumber(config.DISCOUNT_AT_ZERO, 0.2, 0, 1)
     local surcharge = AdvancedDamageSystem.sanitizeNumber(config.SURCHARGE_AT_FULL, 0.2, 0, 1)
     local neutral = AdvancedDamageSystem.sanitizeNumber(config.NEUTRAL_PROGRESS, 0.5, 0, 1)
 
-    local progress = getMaxComponentBreakdownProgress(vehicle, componentId)
+    local progress = breakdownProgress ~= nil
+        and AdvancedDamageSystem.sanitizeNumber(breakdownProgress, 0, 0, 1)
+        or getMaxComponentBreakdownProgress(vehicle, componentId)
 
     local multiplier = 1.0
     if progress <= neutral then
@@ -3552,6 +3580,21 @@ function M.getPartPrice(target, componentId, partType, workshopTypeOrCtx)
     return price / pricing.maintainability
 end
 
+--- Shared normative labor price. A nil context is the undiscounted appraisal
+--- reference; a workshop context supplies the actual work's labor multiplier.
+function M.getComponentLaborPrice(vehicle, componentId, operation, ctx, breakdownProgress)
+    local pricing = getComponentPricingData(vehicle, componentId)
+    local hours = math.max(tonumber(pricing.laborHours ~= nil and pricing.laborHours[operation])
+        or pricing.minimumLaborHours, pricing.minimumLaborHours)
+    local category = operation == "repair" and ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
+        or ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+    local scope = operation == "repair"
+        and M.getComponentDamageScopeMultiplier(vehicle, componentId, breakdownProgress) or 1
+    local multiplier = ctx ~= nil and ADS_Workshop.getLaborMultiplier(ctx, category) or 1
+    return pricing.componentBasePrice * pricing.laborPriceRatio * hours * scope * multiplier
+        / pricing.maintainability, hours / pricing.maintainability
+end
+
 --- Equipment level a component procedure needs. Definitions may carry an
 --- explicit requiredEquipmentLevel; the legacy mobileRepairAllowed flag keeps
 --- working for external definition edits (mobile capable work runs on the
@@ -3866,12 +3909,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         ) or pricing.minimumLaborHours, pricing.minimumLaborHours)
         -- A repair bills labor only; the early-response multiplier prices how
         -- early the player reacts to the breakdown.
-        local laborPrice = pricing.componentBasePrice
-            * pricing.laborPriceRatio
-            * repairLaborHours
-            * M.getComponentDamageScopeMultiplier(vehicle, procedure.targetId)
-            * ADS_Workshop.getLaborMultiplier(ctx, category)
-            / pricing.maintainability
+        local laborPrice = M.getComponentLaborPrice(vehicle, procedure.targetId, "repair", ctx)
         return {
             price = laborPrice,
             materialPrice = 0,
@@ -3987,11 +4025,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
             procedure.partType,
             ctx
         )
-        local laborPrice = pricing.componentBasePrice
-            * pricing.laborPriceRatio
-            * replacementLaborHours
-            * ADS_Workshop.getLaborMultiplier(ctx, category)
-            / pricing.maintainability
+        local laborPrice = M.getComponentLaborPrice(vehicle, procedure.targetId, "replacement", ctx)
         return {
             price = partPrice + laborPrice,
             materialPrice = 0,
@@ -7062,11 +7096,17 @@ function M.rescaleServiceIntervals()
     return changedCount
 end
 
--- Sets the passed part of the service interval from the vanilla damage of a
--- used vehicle: damage 0.4 with a 5 h interval means exactly 2 h already
--- elapsed. Must run before the damage is zeroed by the ADS initialization paths.
--- Without vanilla damage the vehicle is handed over freshly serviced, matching
--- its untouched consumables: the odometer is never counted as unserviced time.
+-- The interval follows the generated engine service visit, rather than the
+-- whole odometer. Special handovers can explicitly request fresh service.
+function M.initializeServiceIntervalFromHistory(vehicle, elapsedHours)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then return false end
+    spec.serviceIntervalResetOperatingHours = math.max(getServiceCounterOperatingHours(vehicle)
+        - AdvancedDamageSystem.sanitizeNumber(elapsedHours, 0, 0), 0)
+    M.raiseDirty(vehicle)
+    return true
+end
+
 function M.initializeServiceIntervalFromDamage(vehicle, damageAmount)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer then
@@ -7079,18 +7119,11 @@ function M.initializeServiceIntervalFromDamage(vehicle, damageAmount)
     end
     resolvedDamage = AdvancedDamageSystem.sanitizeNumber(resolvedDamage, 0, 0.0, 1.0)
     if resolvedDamage <= 0.0001 then
-        spec.serviceIntervalResetOperatingHours = getServiceCounterOperatingHours(vehicle)
-        M.raiseDirty(vehicle)
-        return true
+        return M.initializeServiceIntervalFromHistory(vehicle, 0)
     end
 
     local elapsedHours = resolvedDamage * M.getServiceInterval(vehicle)
-    spec.serviceIntervalResetOperatingHours = math.max(
-        getServiceCounterOperatingHours(vehicle) - elapsedHours,
-        0
-    )
-    M.raiseDirty(vehicle)
-    return true
+    return M.initializeServiceIntervalFromHistory(vehicle, elapsedHours)
 end
 
 -- Compatibility wrappers for integrations which used the previous API names.

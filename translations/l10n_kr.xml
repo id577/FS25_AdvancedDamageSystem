@@ -1,5 +1,6 @@
 <l10n>
     <texts>
+        <text name="ads_debug_sale_prices_format" text="판매 가격: ADS %s | 기본 게임 %s"/>
         <text name="ads_tool_color_graphite" text="흑연색"/>
         <text name="ads_tool_color_navy" text="짙은 남색"/>
         <text name="ads_tool_color_olive" text="짙은 올리브색"/>
