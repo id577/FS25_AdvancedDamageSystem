@@ -62,6 +62,9 @@ end
 -- amount: liters to drain (negative = everything) for a drain, the new
 -- replacement operating hours for setReplacementHours.
 local function applyConsumableAction(vehicle, consumableKey, operation, amount)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return false
+    end
     if ADS_Consumables == nil then
         return false
     end
@@ -163,6 +166,9 @@ end
 --- amount: liters for a drain (nil or negative drains everything); the new
 --- operating hours for setReplacementHours.
 function ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, operation, amount)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(vehicle) then
+        return false
+    end
     if vehicle == nil or ADS_Consumables == nil or not isRequestableOperation(operation) then
         return false
     end

@@ -154,6 +154,7 @@ function ADS_ReplacementHoursDialog.new(target, customMt)
 end
 
 function ADS_ReplacementHoursDialog.show(vehicle, consumableKey, consumableTitle)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(vehicle) then return end
     if vehicle == nil or consumableKey == nil or ADS_Consumables == nil then
         return
     end
@@ -249,6 +250,7 @@ function ADS_ReplacementHoursDialog:onClickNow()
 end
 
 function ADS_ReplacementHoursDialog:onClickApply()
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     if self.vehicle ~= nil and self.consumableKey ~= nil then
         ADS_ConsumableActionRequestEvent.send(
             self.vehicle,

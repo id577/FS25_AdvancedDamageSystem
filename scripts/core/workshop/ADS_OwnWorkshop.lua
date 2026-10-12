@@ -27,6 +27,8 @@ local M = ADS_OwnWorkshop
 --   - the server completes plan items, pays the monthly salaries and keeps
 --     the bay list in step with the running orders;
 --   - badges tell the player the free labor, the staff and the bays.
+-- The player trigger also opens farm management without a vehicle; storage
+-- is then resolved from the selected building rather than a vehicle's site.
 -- Adjustable staff costs and equipment prices are rounded here for both the GUI
 -- and server; the plan duration multiplier applies when each item starts.
 -- Plan deadlines use the monotonic game day, so changing days per month
@@ -805,19 +807,19 @@ ADS_WorkshopState.registerAction(M.ACTION_SET_SETTING, {
 })
 
 --- Client request helpers (the result arrives through callback(ok, reason)).
-function M.requestPlan(vehicle, items, callback)
+function M.requestPlan(vehicle, items, callback, farmId)
     return ADS_WorkshopState.requestAction(M.ACTION_START_PLAN, {items = items},
-        {vehicle = vehicle}, callback)
+        {vehicle = vehicle, farmId = farmId}, callback)
 end
 
-function M.requestSetting(vehicle, key, value, callback)
+function M.requestSetting(vehicle, key, value, callback, farmId)
     return ADS_WorkshopState.requestAction(M.ACTION_SET_SETTING, {key = key, value = value},
-        {vehicle = vehicle}, callback)
+        {vehicle = vehicle, farmId = farmId}, callback)
 end
 
-function M.requestCancelPlanItem(vehicle, id, callback)
+function M.requestCancelPlanItem(vehicle, id, callback, farmId)
     return ADS_WorkshopState.requestAction(M.ACTION_CANCEL_PLAN_ITEM, {id = id},
-        {vehicle = vehicle}, callback)
+        {vehicle = vehicle, farmId = farmId}, callback)
 end
 
 -- ==========================================================
@@ -1416,11 +1418,11 @@ function M.collectStorageObject(storage, object)
     end
 end
 
---- The storage of the own workshop the vehicle stands in: {site, radius,
+--- The storage of the explicit site or the workshop the vehicle stands in: {site, radius,
 --- entries = {[key] = entry}, list = {entry, ...}}. Without a site the
 --- lists stay empty.
-function M.getStorage(vehicle)
-    local storage = {site = M.getSite(vehicle), radius = M.getStorageRadius(), entries = {}, list = {}}
+function M.getStorage(vehicle, site)
+    local storage = {site = site or M.getSite(vehicle), radius = M.getStorageRadius(), entries = {}, list = {}}
     if storage.site == nil then
         return storage
     end
@@ -1440,4 +1442,80 @@ function M.getStorage(vehicle)
         end
     end
     return storage
+end
+
+-- ==========================================================
+--                    ON-FOOT MANAGEMENT ACCESS
+-- ==========================================================
+
+function M.canManageSite(placeable, point, farmId)
+    return isEnabled() and placeable ~= nil and point ~= nil and point.isEnabled ~= false
+        and placeable.spec_workshop ~= nil
+        and placeable.spec_workshop.sellingPoint == point
+        and ADS_Workshop.isSiteAccessibleToFarm(placeable, farmId)
+        and ADS_Workshop.getSiteType(placeable, point) == AdvancedDamageSystem.WORKSHOP.OWN
+end
+
+local function onManagementTrigger(point, triggerId, otherId, onEnter, onLeave)
+    if g_localPlayer == nil or otherId ~= g_localPlayer.rootNode then
+        return
+    end
+    local system = g_currentMission.activatableObjectsSystem
+    if onLeave then
+        if point.adsManagementActivatable ~= nil then
+            system:removeActivatable(point.adsManagementActivatable)
+        end
+        point.adsManagementPlayerInRange = false
+        return
+    end
+    if not onEnter then
+        return
+    end
+    if point.adsManagementActivatable ~= nil then
+        system:removeActivatable(point.adsManagementActivatable)
+    end
+    point.adsManagementPlayerInRange = true
+    -- Resolve the building only on trigger entry, never in per-frame checks.
+    for _, site in ipairs(M.getFarmWorkshops(g_currentMission:getFarmId())) do
+        if site.point == point then
+            local action = {placeable = site.placeable, point = point,
+                activateText = g_i18n:getText("ads_own_manage_action")}
+            function action:getIsActivatable()
+                self.activateText = g_i18n:getText("ads_own_manage_action")
+                return self.point.adsManagementPlayerInRange == true
+                    and g_localPlayer ~= nil and not g_localPlayer:getIsInVehicle()
+                    and M.canManageSite(self.placeable, self.point, g_currentMission:getFarmId())
+            end
+            function action:getDistance(x, y, z)
+                local px, py, pz = getWorldTranslation(self.point.playerTrigger)
+                return MathUtil.vector3Length(x - px, y - py, z - pz)
+            end
+            function action:run()
+                if self:getIsActivatable() then
+                    ADS_WorkshopDialog.showManagement(self.placeable, self.point,
+                        g_currentMission:getFarmId())
+                end
+            end
+            point.adsManagementActivatable = action
+            system:addActivatable(action)
+            break
+        end
+    end
+end
+
+local function onManagementPointDelete(point)
+    if point.adsManagementActivatable ~= nil and g_currentMission ~= nil then
+        g_currentMission.activatableObjectsSystem:removeActivatable(point.adsManagementActivatable)
+    end
+    point.adsManagementActivatable = nil
+    point.adsManagementPlayerInRange = false
+end
+
+-- Reuse the vanilla player's interaction trigger and its enter/leave lifecycle.
+-- The vehicle action remains available alongside the management action.
+if VehicleSellingPoint ~= nil then
+    VehicleSellingPoint.triggerCallback = Utils.appendedFunction(
+        VehicleSellingPoint.triggerCallback, onManagementTrigger)
+    VehicleSellingPoint.delete = Utils.prependedFunction(
+        VehicleSellingPoint.delete, onManagementPointDelete)
 end

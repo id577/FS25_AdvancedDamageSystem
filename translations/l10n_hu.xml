@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Alapértelmezett"/>
         <text name="ads_thermal_aggressive" text="Agresszív"/>
         <text name="ads_tutorialMode_label" text="Oktató Mód"/>
-        <text name="ads_tutorialMode_tooltip" text="Játék közben oktató tippeket jelenít meg. Többjátékos módban letiltva."/>
+        <text name="ads_tutorialMode_tooltip" text="Játék közben oktató tippeket jelenít meg. Ez a beállítás csak rád vonatkozik."/>
         <text name="ads_tutorialResetTips_label" text="Tippek Visszaállítása"/>
         <text name="ads_tutorialResetTips_text" text="Tippek visszaállítása"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Visszaállítja az oktató tippek előzményeit, és újra megjeleníti az összes tippet. Csak egyjátékos módban érhető el."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Visszaállítja a saját oktatótipp-előzményeidet, és újra megjeleníti a tippeket."/>
         <text name="ads_tutorialResetConfirm_title" text="Oktató tippek visszaállítása?"/>
         <text name="ads_tutorialResetConfirm_message" text="Visszaállítod az oktató tippek előzményeit, és újra megjeleníted az összes tippet?"/>
         <text name="ads_reinitializeVehicles_label" text="ADS Járművek Újrainicializálása"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Prémium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="A tulajdonos tiltja a jármű szétszerelését és szervizelését a vásárlás előtt. Csak a műszak előtti ellenőrzés megengedett."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Ez a jármű már szervizelés alatt áll. Várd meg a jelenlegi munkák befejezését, mielőtt új munkalapot indítasz."/>
         <text name="ads_ws_error_workshopClosed" text="A műhely jelenleg zárva van."/>
         <text name="ads_ws_error_insufficientFunds" text="Nincs elég pénz a munkalap elindításához."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Saját Műhely: Fejlesztések Időtartama"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Felvétel, telepítés és képzés ideje. 100% a szokásos; 300% háromszor annyi idő. Az új lépésekre érvényes."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Azonnal"/>
+        <text name="ads_own_manage_action" text="Műhely kezelése"/>
+        <text name="ads_own_manage_subtitle" text="Saját műhely"/>
+        <text name="ads_own_manage_hours" text="Munkaidő"/>
+        <text name="ads_own_manage_bays" text="Foglalt állások"/>
     </texts>
 </l10n>
 

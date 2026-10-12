@@ -6,6 +6,9 @@
 -- work window as loaderLubrication; no new equipment-load factor is added.
 -- Parked frames have no active factors and leave newly queued events untouched.
 -- Overload and cranking durations recover with the full passive time step.
+-- Operating exposure timers are vehicle diagnostics, independent of personal
+-- tutorial history. Engagement sequences are transient observations; readers
+-- never clear the authoritative event or another reader's observation.
 ADS_Factors = ADS_Factors or {}
 
 local M = ADS_Factors
@@ -661,11 +664,8 @@ end
 -- ==========================================================
 
 local function evaluateEngineFactors(frame, context, spec)
-    local isLuggingTutorialPending = ADS_Config.TUTORIAL.MESSAGES.LUGGING ~= true
     if not context.isMotorStarted or context.isElectric then
-        if isLuggingTutorialPending then
-            spec.luggingTutorialTimer = 0
-        end
+        spec.luggingTutorialTimer = 0
         return
     end
 
@@ -701,11 +701,9 @@ local function evaluateEngineFactors(frame, context, spec)
         local baseIntensity = math.min(quadraticAbove(currentDiff, minDiff, 0.6), 1.0)
         setFactor(frame, "lugging", baseIntensity * aiMultiplier)
 
-        if isLuggingTutorialPending then
-            spec.luggingTutorialTimer = sanitizeNumber(spec.luggingTutorialTimer, 0, 0)
-                + context.dtSeconds * 1000
-        end
-    elseif isLuggingTutorialPending then
+        spec.luggingTutorialTimer = sanitizeNumber(spec.luggingTutorialTimer, 0, 0)
+            + context.dtSeconds * 1000
+    else
         spec.luggingTutorialTimer = 0
     end
 
@@ -878,11 +876,8 @@ end
 -- ==========================================================
 
 local function evaluateTransmissionFactors(frame, context, runtime, spec)
-    local isWheelSlipTutorialPending = ADS_Config.TUTORIAL.MESSAGES.WHEEL_SLIP ~= true
     if not context.isMotorStarted or context.isElectric then
-        if isWheelSlipTutorialPending then
-            spec.wheelSlipTutorialTimer = 0
-        end
+        spec.wheelSlipTutorialTimer = 0
         return
     end
 
@@ -948,13 +943,11 @@ local function evaluateTransmissionFactors(frame, context, runtime, spec)
         )
     end
 
-    if isWheelSlipTutorialPending then
-        if context.wheelSlipIntensity > 0.9 and wheelSlipFactorIntensity > 0 then
-            spec.wheelSlipTutorialTimer = sanitizeNumber(spec.wheelSlipTutorialTimer, 0, 0)
-                + context.dtSeconds * 1000
-        else
-            spec.wheelSlipTutorialTimer = 0
-        end
+    if context.wheelSlipIntensity > 0.9 and wheelSlipFactorIntensity > 0 then
+        spec.wheelSlipTutorialTimer = sanitizeNumber(spec.wheelSlipTutorialTimer, 0, 0)
+            + context.dtSeconds * 1000
+    else
+        spec.wheelSlipTutorialTimer = 0
     end
 
     local coldTransmissionC = F.COLD_TRANSMISSION
@@ -1205,23 +1198,20 @@ local function evaluateElectricalFactors(frame, context, runtime, spec)
     setFactor(frame, "alternatorLoad", context.alternatorLoad)
     setFactor(frame, "weatherExposure", context.weatherIntensity)
 
-    local isAlternatorLoadTutorialPending = ADS_Config.TUTORIAL.MESSAGES.ALTERNATOR_LOAD ~= true
-    if isAlternatorLoadTutorialPending then
-        local deepSocThreshold = sanitizeNumber(
-            ADS_Config.ELECTRICAL.CHARGE_ACCEPT_DEEP_SOC,
-            0.20,
-            0,
-            1
-        )
-        if context.isMotorStarted
-            and not context.isElectric
-            and frame.values.alternatorLoad > 0.5
-            and sanitizeNumber(spec.batterySoc, 1.0, 0, 1) <= deepSocThreshold then
-            spec.alternatorLoadTutorialTimer = sanitizeNumber(spec.alternatorLoadTutorialTimer, 0, 0)
-                + context.dtSeconds * 1000
-        else
-            spec.alternatorLoadTutorialTimer = 0
-        end
+    local deepSocThreshold = sanitizeNumber(
+        ADS_Config.ELECTRICAL.CHARGE_ACCEPT_DEEP_SOC,
+        0.20,
+        0,
+        1
+    )
+    if context.isMotorStarted
+        and not context.isElectric
+        and frame.values.alternatorLoad > 0.5
+        and sanitizeNumber(spec.batterySoc, 1.0, 0, 1) <= deepSocThreshold then
+        spec.alternatorLoadTutorialTimer = sanitizeNumber(spec.alternatorLoadTutorialTimer, 0, 0)
+            + context.dtSeconds * 1000
+    else
+        spec.alternatorLoadTutorialTimer = 0
     end
 
     if context.isCranking then
@@ -1465,6 +1455,9 @@ function M.update(vehicle, dt, inactive)
         -- A late wake-up must not apply its current load to past parked time,
         -- or consume events that have just been queued by the activating action.
         -- Existing overload/start durations still recover while the machine rests.
+        spec.luggingTutorialTimer = 0
+        spec.wheelSlipTutorialTimer = 0
+        spec.alternatorLoadTutorialTimer = 0
         local context = {dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
             isMotorStarted = false, isImplementOperating = false, isCranking = false, isElectric = false}
         updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
@@ -1571,11 +1564,11 @@ function M.recordPtoEngagement(vehicle, rpmRatio)
     end
     impact.intensity = impact.intensity + intensity
     impact.count = impact.count + 1
-    runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity}
-    -- Latch the one-frame impact until the tutorial can display it after a menu or cooldown.
-    if intensity > 0 and ADS_Config.TUTORIAL.MESSAGES.PTO_ENGAGEMENT_SHOCK ~= true then
-        runtime.ptoEngagementShockTutorialPending = true
-    end
+    local sequence = sanitizeNumber(runtime.lastPtoEngagement ~= nil
+        and runtime.lastPtoEngagement.sequence, 0, 0)
+    if intensity > 0 then sequence = sequence + 1 end
+    -- Nested diagnostics stay out of the numeric runtime save map and streams.
+    runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity, sequence = sequence}
     M.recordEvent(vehicle, "ptoEngagementShock", 1)
     return true
 end

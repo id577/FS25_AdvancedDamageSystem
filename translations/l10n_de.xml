@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Standard"/>
         <text name="ads_thermal_aggressive" text="Aggressiv"/>
         <text name="ads_tutorialMode_label" text="Tutorial-Modus"/>
-        <text name="ads_tutorialMode_tooltip" text="Zeigt Tutorial-Hinweise während des Spielens an. Im Mehrspielermodus deaktiviert."/>
+        <text name="ads_tutorialMode_tooltip" text="Zeigt Tutorial-Hinweise während des Spielens an. Diese Einstellung gilt nur für dich."/>
         <text name="ads_tutorialResetTips_label" text="Hinweise Zuruecksetzen"/>
         <text name="ads_tutorialResetTips_text" text="Hinweise zuruecksetzen"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Setzt den Verlauf der Tutorial-Hinweise zurueck und zeigt alle Hinweise erneut an. Nur im Einzelspielermodus verfuegbar."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Setzt deinen Verlauf der Tutorial-Hinweise zurück und zeigt die Hinweise erneut an."/>
         <text name="ads_tutorialResetConfirm_title" text="Tutorial-Hinweise zurücksetzen?"/>
         <text name="ads_tutorialResetConfirm_message" text="Verlauf der Tutorial-Hinweise zurücksetzen und alle Hinweise erneut anzeigen?"/>
         <text name="ads_reinitializeVehicles_label" text="ADS-Fahrzeuge Neu Initialisieren"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Premium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="Der Besitzer verbietet das Zerlegen und Warten dieses Fahrzeugs vor dem Kauf. Nur eine Kontrolle vor Arbeitsbeginn ist erlaubt."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Dieses Fahrzeug wird bereits gewartet. Warten Sie, bis die laufenden Arbeiten abgeschlossen sind, bevor Sie einen weiteren Arbeitsauftrag starten."/>
         <text name="ads_ws_error_workshopClosed" text="Die Werkstatt ist derzeit geschlossen."/>
         <text name="ads_ws_error_insufficientFunds" text="Es ist nicht genug Geld vorhanden, um diesen Auftrag zu starten."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Eigene Werkstatt: Ausbaudauer"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Dauer für Einstellung, Installation und Schulung. 100% ist Standard; 300% dauert dreimal so lange. Gilt für neu gestartete Schritte."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Sofort"/>
+        <text name="ads_own_manage_action" text="Werkstatt verwalten"/>
+        <text name="ads_own_manage_subtitle" text="Eigene Werkstatt"/>
+        <text name="ads_own_manage_hours" text="Arbeitszeiten"/>
+        <text name="ads_own_manage_bays" text="Belegte Arbeitsplätze"/>
     </texts>
 </l10n>
 

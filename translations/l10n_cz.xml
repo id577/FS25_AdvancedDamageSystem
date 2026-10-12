@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Výchozí"/>
         <text name="ads_thermal_aggressive" text="Agresivní"/>
         <text name="ads_tutorialMode_label" text="Režim Tutoriálu"/>
-        <text name="ads_tutorialMode_tooltip" text="Zobrazuje tipy tutoriálu během hraní. V režimu více hráčů je zakázáno."/>
+        <text name="ads_tutorialMode_tooltip" text="Zobrazuje tipy tutoriálu během hraní. Toto nastavení platí pouze pro vás."/>
         <text name="ads_tutorialResetTips_label" text="Resetovat Tipy"/>
         <text name="ads_tutorialResetTips_text" text="Resetovat tipy"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Vymaže historii zobrazených tipů a začne je ukazovat znovu. Dostupné pouze v režimu jednoho hráče."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Vymaže vaši historii tipů tutoriálu a začne je ukazovat znovu."/>
         <text name="ads_tutorialResetConfirm_title" text="Resetovat tipy tutoriálu?"/>
         <text name="ads_tutorialResetConfirm_message" text="Přejete si resetovat historii tipů a začít je zobrazovat znovu?"/>
         <text name="ads_reinitializeVehicles_label" text="Znovu Inicializovat Vozidla ADS"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Prémiové"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="Majitel zakazuje rozebírat nebo servisovat vozidlo před koupí. Povolena je pouze prohlídka před prací."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Toto vozidlo již prochází servisem. Před zahájením další zakázky počkejte na dokončení aktuálního servisu."/>
         <text name="ads_ws_error_workshopClosed" text="Dílna je momentálně zavřená."/>
         <text name="ads_ws_error_insufficientFunds" text="Na zahájení této zakázky není dostatek peněz."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Vlastní Dílna: Doba Vylepšení"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Doba náboru, instalace a školení. 100% je běžná doba; 300% trvá třikrát déle. Platí pro nové kroky."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Okamžitě"/>
+        <text name="ads_own_manage_action" text="Správa dílny"/>
+        <text name="ads_own_manage_subtitle" text="Vlastní dílna"/>
+        <text name="ads_own_manage_hours" text="Pracovní doba"/>
+        <text name="ads_own_manage_bays" text="Obsazená stání"/>
     </texts>
 </l10n>
 

@@ -109,7 +109,9 @@ local function adsGetInspectionVehicleFromTargeter(player)
         return nil
     end
 
-    if g_currentMission ~= nil and g_currentMission.accessHandler ~= nil and not g_currentMission.accessHandler:canPlayerAccess(object, player) then
+    local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(object)
+    if not forSale and g_currentMission ~= nil and g_currentMission.accessHandler ~= nil
+        and not g_currentMission.accessHandler:canPlayerAccess(object, player) then
         return nil
     end
 
@@ -283,6 +285,10 @@ local function adsCancelSelfRepairPreparation()
 end
 
 local function adsTriggerSelfRepair(vehicle)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        ADS_Hud.showNotification(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
+        return
+    end
     if adsSelfRepairBlockText ~= nil then
         ADS_Hud.showNotification(adsSelfRepairBlockText, 1500)
         return
@@ -375,6 +381,8 @@ local function adsSetWorkAction(targetVehicle)
     g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil)
     if working then
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_self_repair_stop_work"))
+    elseif targetVehicle ~= nil and ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(targetVehicle) then
+        g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_ws_error_vehicleForSale"))
     elseif targetVehicle ~= nil then
         local order = ADS_PlayerWorkshop.getRunningSelfServiceOrder(targetVehicle)
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(
@@ -399,6 +407,11 @@ end
 
 local function adsOnInputSelfRepairWork(inputComponent, actionName, inputValue, callbackState, isAnalog)
     if inputValue <= 0 or ADS_PlayerWorkshop == nil or adsGetHeldWrench(inputComponent.player) == nil then
+        return
+    end
+    if not ADS_PlayerWorkshop.isLocalWorking() and ADS_UsedVehicles ~= nil
+        and ADS_UsedVehicles.isVehicleForSale(adsWorkTargetVehicle) then
+        ADS_Hud.showNotification(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
         return
     end
     if ADS_PlayerWorkshop.isLocalWorking() then
@@ -503,6 +516,10 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
 
     if not inputComponent.player.isOwner
         or g_inputBinding:getContextName() ~= PlayerInputComponent.INPUT_CONTEXT_NAME then
+        if inputComponent.player.isOwner and adsActiveInspectionVehicle ~= nil then
+            adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
+            adsResetInspectionHoldState()
+        end
         if inputComponent.player.isOwner and adsSelfRepairPreparation ~= nil then
             adsCancelSelfRepairPreparation()
         end
@@ -576,7 +593,9 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         and ADS_PlayerWorkshop.getRunningSelfServiceOrder(adsInspectionVehicle) ~= nil then
         workTarget = adsInspectionVehicle
     end
-    adsSetWorkAction(workTarget)
+    local saleTarget = adsSelfRepairWrench ~= nil and ADS_UsedVehicles ~= nil
+        and ADS_UsedVehicles.isVehicleForSale(adsInspectionVehicle) and adsInspectionVehicle or nil
+    adsSetWorkAction(workTarget or saleTarget)
 
     local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil)
         or adsInspectionConsumeUntilRelease
@@ -614,9 +633,36 @@ local function adsOnPlayerInputComponentRegisterGlobalActionEvents(inputComponen
     end
 end
 
+local function adsOnPlayerEnterVehicle(player)
+    if not player.isOwner then
+        return
+    end
+
+    -- On-foot input stops updating in the cab. Cancel on entry itself so
+    -- neither the inspection state nor its HUD waits for the player to exit.
+    if adsActiveInspectionVehicle ~= nil then
+        adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
+    end
+    if adsSelfRepairPreparation ~= nil then
+        adsCancelSelfRepairPreparation()
+    end
+    adsInspectionVehicle = nil
+    adsInspectionConsumeUntilRelease = true
+    adsSelfRepairNeedsRelease = true
+    adsInspectionLastHeldTime = g_time or 0
+    adsResetInspectionHoldState()
+    adsSetWorkAction(nil)
+    ADS_Hud.clearHandActionHint()
+end
+
 local function adsOnPlayerInputComponentRegisterActionEvents(inputComponent)
     if not inputComponent.player.isOwner then
         return
+    end
+
+    if not inputComponent.adsVehicleEntryRegistered and inputComponent.player.addStateEvent ~= nil then
+        inputComponent.player:addStateEvent(adsOnPlayerEnterVehicle, inputComponent.player, "onEnterVehicle")
+        inputComponent.adsVehicleEntryRegistered = true
     end
 
     g_inputBinding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)

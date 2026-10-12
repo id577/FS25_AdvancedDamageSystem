@@ -669,6 +669,9 @@ local function getActiveWorkshopType(self)
 end
 
 local function getIsWorkshopOpen(self)
+    if self.managementOnly then
+        return ADS_Workshop.isOpen(self.workshopContext)
+    end
     return ADS_Main == nil or ADS_Main.isWorkshopTypeOpen == nil
         or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self), self.vehicle)
 end
@@ -680,7 +683,8 @@ end
 -- type.
 local function refreshWorkshopContext(self)
     local workshopType = getActiveWorkshopType(self)
-    self.workshopContext = ADS_Workshop.getContext(workshopType, self.vehicle)
+    self.workshopContext = ADS_Workshop.getContext(workshopType, self.vehicle,
+        self.managementOnly and {farmId = self.managementFarmId} or nil)
     self.workshopContextType = workshopType
     self.workshopContextVehicle = self.vehicle
     self.workshopContextSignature = ADS_Workshop.getContextSignature(self.workshopContext)
@@ -1791,6 +1795,7 @@ function ADS_WorkshopDialog.new(target, customMt)
 end
 
 function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(vehicle) then return end
     if ADS_WorkshopDialog.INSTANCE == nil then
         ADS_WorkshopDialog.register()
     end
@@ -1800,6 +1805,9 @@ function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint)
     end
 
     local dialog = ADS_WorkshopDialog.INSTANCE
+    dialog.managementOnly = false
+    dialog.managementFarmId = nil
+    dialog.workshopContext = nil
     dialog.vehicle = vehicle
     dialog.workshopType = ADS_Workshop.normalizeType(workshopType)
         or ADS_Workshop.detectWorkshopType(g_workshopScreen)
@@ -1825,6 +1833,55 @@ function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint)
 
     dialog:updateScreen()
     g_gui:showDialog("ADS_WorkshopDialog")
+end
+
+-- Management has its own farm/building context; no vehicle is synthesized.
+function ADS_WorkshopDialog.showManagement(placeable, point, farmId)
+    if not ADS_OwnWorkshop.canManageSite(placeable, point, farmId) then
+        return
+    end
+    if ADS_WorkshopDialog.INSTANCE == nil then
+        ADS_WorkshopDialog.register()
+    end
+    local dialog = ADS_WorkshopDialog.INSTANCE
+    dialog.vehicle = nil
+    dialog.managementOnly = true
+    dialog.managementFarmId = farmId
+    dialog.workshopType = AdvancedDamageSystem.WORKSHOP.OWN
+    dialog.workshopSite = placeable
+    dialog.workshopSitePoint = point
+    dialog.workshopSiteKey = nil
+    dialog.workshopSiteEditable = false
+    dialog.executorSwitch = false
+    dialog.workshopContext = nil
+    dialog:updateScreen()
+    g_gui:showDialog("ADS_WorkshopDialog")
+end
+
+function ADS_WorkshopDialog:updateManagementHeader()
+    local record = ADS_OwnWorkshop.getRecord(self.managementFarmId)
+    local farm = g_farmManager:getFarmById(self.managementFarmId)
+    self.managementNameValue:setText(self.workshopSite:getName())
+    self.managementFarmValue:setText(string.format("%s · %s",
+        g_i18n:getText("ads_own_manage_subtitle"), farm ~= nil and farm.name or ""))
+    local ctx = getWorkshopContext(self)
+    local openHour, closeHour = ADS_Workshop.getScheduleHours(ctx)
+    self.managementHoursValue:setText(ADS_Workshop.isAlwaysAvailable(ctx)
+        and getLocalizedText("ads_own_info_hours_always", "around the clock")
+        or formatClock(openHour) .. "–" .. formatClock(closeHour))
+    self.managementBaysValue:setText(string.format("%d/%d", #(record.bays or {}),
+        ADS_OwnWorkshop.getBayCount(record)))
+    self.managementImage:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_type_owned.dds")
+end
+
+function ADS_WorkshopDialog:updateBalance()
+    if g_currentMission == nil then
+        return
+    end
+    local balanceText = g_i18n:formatMoney(math.floor(g_currentMission:getMoney()), 0, true, false)
+    self.balanceElement:setText(balanceText)
+    ADS_Utils.updateMoneyBoxLayout(self.balanceTitleElement, self.balanceElement,
+        self.moneyBox, self.moneyBoxBg, g_i18n:getText("ui_balance"), balanceText)
 end
 
 -- C4: in the own workshop the work is done either by the player or by the
@@ -1926,6 +1983,21 @@ function ADS_WorkshopDialog:onClickWorkshopType()
 end
 
 function ADS_WorkshopDialog:updateScreen()
+    self.vehicleInfoContainer:setVisible(not self.managementOnly)
+    self.managementInfoContainer:setVisible(self.managementOnly == true)
+    self.serviceIntervalButton:setVisible(not self.managementOnly)
+    self.showLogButton:setVisible(not self.managementOnly)
+    self.actionButtonBox:invalidateLayout()
+    if self.managementOnly then
+        self.preShiftInspectionButton:setVisible(false)
+        self.preShiftInspectionButtonShown = false
+        refreshWorkshopContext(self)
+        self:updateManagementHeader()
+        self:updateNavigationAvailability()
+        self:setWorkshopTypePlate(self.workshopType)
+        self:updateBalance()
+        return
+    end
     if self.vehicle == nil then
         return
     end
@@ -2084,18 +2156,7 @@ function ADS_WorkshopDialog:updateScreen()
         ) or false
     self.maintainabilityValueElement:setVisible(not maintainabilityBadgeApplied)
 
-    if g_currentMission ~= nil then
-        local balanceText = g_i18n:formatMoney(math.floor(g_currentMission:getMoney()), 0, true, false)
-        self.balanceElement:setText(balanceText)
-        ADS_Utils.updateMoneyBoxLayout(
-            self.balanceTitleElement,
-            self.balanceElement,
-            self.moneyBox,
-            self.moneyBoxBg,
-            g_i18n:getText("ui_balance"),
-            balanceText
-        )
-    end
+    self:updateBalance()
 
     self:updateServiceProgressText()
 end
@@ -4087,12 +4148,10 @@ function ADS_WorkshopDialog:updateHeaderTime()
     -- The working hours of the active workshop as resolved for this vehicle:
     -- the own workshop staff moves them.
     local openHour, closeHour = ADS_Workshop.getScheduleHours(
-        ADS_Workshop.resolveContext(activeWorkshopType, self.vehicle)
+        getWorkshopContext(self)
     )
     local isOpen = getIsWorkshopOpen(self)
-    local alwaysAvailable = ADS_Main ~= nil
-        and ADS_Main.isWorkshopTypeAlwaysAvailable ~= nil
-        and ADS_Main:isWorkshopTypeAlwaysAvailable(activeWorkshopType, self.vehicle) == true
+    local alwaysAvailable = ADS_Workshop.isAlwaysAvailable(getWorkshopContext(self))
     local workshopStateChanged = self.lastWorkshopOpen ~= nil
         and self.lastWorkshopOpen ~= isOpen
     self.lastWorkshopOpen = isOpen
@@ -4131,6 +4190,10 @@ function ADS_WorkshopDialog:updateHeaderTime()
         statusColor
     )
 
+    if self.managementOnly then
+        self:setWorkshopTypePlate(activeWorkshopType)
+        return
+    end
     local runningWorkOrder = getRunningWorkOrder(self.vehicle)
     local _, selectedHours, _, selectedTotals = getSelectedOrderTotals(self)
     local durationMs = runningWorkOrder ~= nil
@@ -4310,7 +4373,7 @@ end
 -- relaid out when the number of badges changes and the texts only when a
 -- badge text or tone changes.
 function ADS_WorkshopDialog:updateWorkshopBadges()
-    if self.typePlateLayout == nil or self.vehicle == nil then
+    if self.typePlateLayout == nil or (self.vehicle == nil and not self.managementOnly) then
         return
     end
     local badges = ADS_Workshop.collectBadges(getWorkshopContext(self), self.vehicle)
@@ -4364,6 +4427,14 @@ function ADS_WorkshopDialog:onOpen()
     self.headerTimeElapsed = 0
     self.workOrderRequestPending = false
     self.lastWorkshopOpen = nil
+    self.manageRefreshElapsed = 0
+    if self.managementOnly then
+        self.activePage = "manage"
+        self:updateScreen()
+        self:setActivePage("manage")
+        self:updateHeaderTime()
+        return
+    end
     self.partsScanElapsed = 0
     self.partsInventory = usesNearbyParts(self) and ADS_PlayerWorkshop.scanParts(self.vehicle) or nil
     self.orderPartsById = {}
@@ -4393,6 +4464,9 @@ function ADS_WorkshopDialog:onOpen()
 end
 
 function ADS_WorkshopDialog:loadWorkshopIcons()
+    if self.managementImageBg ~= nil then
+        self.managementImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
+    end
     if self.vehicleImageBg ~= nil and self.vehicleImageBg.setImageFilename ~= nil then
         self.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
     end
@@ -4468,6 +4542,9 @@ function ADS_WorkshopDialog:onClose()
     self.isDialogOpen = false
     self.lastObservedStatus = nil
     self.vehicle = nil
+    self.managementOnly = false
+    self.managementFarmId = nil
+    self.workshopContext = nil
     self.inspectionInProgress = false
     self.inspectionElapsed = 0
 
@@ -4496,6 +4573,9 @@ function ADS_WorkshopDialog:isManageAvailable()
 end
 
 function ADS_WorkshopDialog:updateNavigationAvailability()
+    for _, button in ipairs({self.overviewNavButton, self.maintenanceNavButton, self.repairNavButton}) do
+        button:setVisible(not self.managementOnly)
+    end
     -- The own workshop management page exists with the upgrades feature.
     if self.manageNavButton ~= nil then
         local hasManage = self:isManageAvailable()
@@ -4506,7 +4586,7 @@ function ADS_WorkshopDialog:updateNavigationAvailability()
     end
     -- The player can return to the pre-shift inspection of the same vehicle.
     if self.preShiftInspectionButton ~= nil then
-        local hasPreShiftInspection = ADS_PlayerWorkshop ~= nil
+        local hasPreShiftInspection = not self.managementOnly and ADS_PlayerWorkshop ~= nil
             and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self))
         -- getIsVisible also reads the parents, so the applied state is kept.
         if self.preShiftInspectionButtonShown ~= hasPreShiftInspection then
@@ -4518,7 +4598,7 @@ function ADS_WorkshopDialog:updateNavigationAvailability()
         end
     end
     if self.additionalWorksNavButton ~= nil then
-        local available = isAdditionalWorksAvailable(self)
+        local available = not self.managementOnly and isAdditionalWorksAvailable(self)
         self.additionalWorksNavButton:setVisible(available)
         if not available and self.activePage == "additionalWorks" then
             self:setActivePage("overview")
@@ -4550,6 +4630,9 @@ function ADS_WorkshopDialog:layoutNavigation()
 end
 
 function ADS_WorkshopDialog:setActivePage(pageName)
+    if self.managementOnly then
+        pageName = "manage"
+    end
     if pageName == "additionalWorks" and not isAdditionalWorksAvailable(self) then
         pageName = "overview"
     end
@@ -4982,6 +5065,24 @@ end
 
 function ADS_WorkshopDialog:update(dt)
     ADS_WorkshopDialog:superClass().update(self, dt)
+    local manageInterval = ADS_Config.MAINTENANCE.OWN_WORKSHOP.MANAGEMENT_UPDATE_DELAY
+    if self.managementOnly then
+        self.manageRefreshElapsed = (self.manageRefreshElapsed or 0) + dt
+        if self.manageRefreshElapsed >= manageInterval then
+            self.manageRefreshElapsed = self.manageRefreshElapsed % manageInterval
+            if not ADS_OwnWorkshop.canManageSite(self.workshopSite, self.workshopSitePoint,
+                self.managementFarmId) or g_currentMission:getFarmId() ~= self.managementFarmId then
+                self:onClickBack()
+                return
+            end
+            refreshWorkshopContext(self)
+            self:updateManagementHeader()
+            self:updateHeaderTime()
+            self:refreshManagePage(false)
+            self:updateBalance()
+        end
+        return
+    end
 
     -- A list cell must finish handling its click before reloading the lists
     -- can recycle that cell and invalidate the SmoothList selection.
@@ -4999,8 +5100,8 @@ function ADS_WorkshopDialog:update(dt)
     -- upgrade state; it only reloads its lists when a shown value changed.
     if self.activePage == "manage" then
         self.manageRefreshElapsed = (self.manageRefreshElapsed or 0) + dt
-        if self.manageRefreshElapsed >= 1000 then
-            self.manageRefreshElapsed = 0
+        if self.manageRefreshElapsed >= manageInterval then
+            self.manageRefreshElapsed = self.manageRefreshElapsed % manageInterval
             self:refreshManagePage(false)
         end
     end

@@ -7,6 +7,8 @@ M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
 M.CONSUMABLE_GRADE_XML_KEY = "vehicle.advancedDamageSystem.consumableGrades"
 
 -- Consumables sold as fixed-size parts; see ADS_Config.VEHICLE_PROFILE.CONSUMABLE_GRADES.
+-- Harvest profiles describe this machine's processing and discharge mechanisms,
+-- never those of attached tools. They are derived at post-load on every peer.
 M.GRADED_CONSUMABLES = {"airFilter", "battery"}
 
 -- Calibrated against manufacturer service/refill data across compact and row-crop
@@ -858,6 +860,80 @@ function M.detectHasTurbocharger(vehicle, capabilities)
     end
 
     return true, "typeAndPower"
+end
+
+-- ==========================================================
+--                     HARVEST PROFILE
+-- ==========================================================
+
+local HARVEST_PROFILES = {
+    {id = "cotton", categories = {"cottonHarvesters"}, processing = "cottonPicking", unloading = "module"},
+    {id = "vine", categories = {"grapeHarvesters", "oliveHarvesters"}, processing = "vineShaking", unloading = "conveyor"},
+    {id = "rice", categories = {"riceHarvesters"}, processing = "threshingSeparation", unloading = "auger"},
+    {id = "forage", categories = {"forageHarvesters"}, processing = "forageChopping", unloading = "blower"},
+    {id = "rootCrop", categories = {"beetHarvesters", "potatoHarvesting"}, processing = "rootCropCleaning", unloading = "conveyor"},
+    {id = "vegetable", categories = {"greenBeanHarvesters", "peaHarvesters", "spinachHarvesters", "vegetableHarvesters"},
+        processing = "vegetableHarvesting", unloading = "conveyor"},
+    {id = "sugarcane", categories = {"sugarcaneHarvesters"}, processing = "sugarcaneChopping", unloading = "conveyor"},
+    {id = "grain", categories = {"harvesters"}, processing = "threshingSeparation", unloading = "auger"}
+}
+
+local function getHarvestDefinition(profileId)
+    for _, definition in ipairs(HARVEST_PROFILES) do
+        if definition.id == profileId then return definition end
+    end
+    return nil
+end
+
+-- Combine alone also describes forage and root-crop machines. Only positive
+-- purpose evidence selects a specific mechanism; unknown modded combines keep
+-- a generic profile rather than receiving a fictional drum or unloading auger.
+function M.detectHarvestProfile(vehicle, capabilities)
+    if vehicle == nil or vehicle.spec_motorized == nil or vehicle.spec_combine == nil then
+        return nil
+    end
+
+    capabilities = capabilities or {}
+    local definition, source
+    if vehicle.spec_vineCutter ~= nil then
+        definition, source = getHarvestDefinition("vine"), "vineCutter"
+    elseif vehicle.spec_baler ~= nil and vehicle.spec_cutter ~= nil then
+        definition, source = getHarvestDefinition("cotton"), "cutterAndBaler"
+    else
+        for _, candidate in ipairs(HARVEST_PROFILES) do
+            for _, category in ipairs(candidate.categories) do
+                if AdvancedDamageSystem.hasStoreCategory(capabilities, category) then
+                    definition, source = candidate, "storeCategory"
+                    break
+                end
+            end
+            if definition ~= nil then break end
+        end
+    end
+
+    if definition == nil then
+        local vehicleType = capabilities.resolvedVehicleType or capabilities.baseVehicleType
+        local profileId = ({riceHarvester = "rice", cottonHarvester = "cotton", vineHarvester = "vine"})[vehicleType]
+        definition = getHarvestDefinition(profileId)
+        source = definition ~= nil and "vehicleType" or "combine"
+    end
+
+    local dischargeable = vehicle.spec_dischargeable
+    local hasDischarge = dischargeable ~= nil and next(dischargeable.dischargeNodes or {}) ~= nil
+    local unloading = "none"
+    if definition ~= nil and definition.unloading == "module" then
+        if vehicle.spec_baler ~= nil then unloading = "module" end
+    elseif hasDischarge then
+        unloading = definition ~= nil and definition.unloading or "unknown"
+    end
+
+    return {
+        id = definition ~= nil and definition.id or "generic",
+        source = source,
+        processing = definition ~= nil and definition.processing or "unknown",
+        unloading = unloading,
+        hasIntegratedHeader = vehicle.spec_cutter ~= nil or vehicle.spec_vineCutter ~= nil
+    }
 end
 
 -- ==========================================================

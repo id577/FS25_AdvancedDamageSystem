@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Padrão"/>
         <text name="ads_thermal_aggressive" text="Agressivo"/>
         <text name="ads_tutorialMode_label" text="Modo de Tutorial"/>
-        <text name="ads_tutorialMode_tooltip" text="Mostra dicas de tutorial durante o jogo. Desativado no multijogador."/>
+        <text name="ads_tutorialMode_tooltip" text="Mostra dicas de tutorial durante o jogo. Esta definição aplica-se apenas a ti."/>
         <text name="ads_tutorialResetTips_label" text="Repor Dicas"/>
         <text name="ads_tutorialResetTips_text" text="Repor dicas"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Repõe o histórico das dicas do tutorial e mostra todas novamente. Disponível apenas no modo de um jogador."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Repõe o teu histórico de dicas do tutorial e mostra as dicas novamente."/>
         <text name="ads_tutorialResetConfirm_title" text="Repor dicas do tutorial?"/>
         <text name="ads_tutorialResetConfirm_message" text="Repor o histórico das dicas do tutorial e mostrar todas novamente?"/>
         <text name="ads_reinitializeVehicles_label" text="Reinicializar Veículos ADS"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Superior"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="O proprietário proíbe desmontar ou fazer manutenção neste veículo antes da compra. Só é permitida uma inspeção antes do trabalho."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Este veículo já está em manutenção. Aguarda a conclusão do serviço atual antes de iniciar outra ordem de trabalho."/>
         <text name="ads_ws_error_workshopClosed" text="A oficina está fechada de momento."/>
         <text name="ads_ws_error_insufficientFunds" text="Não há dinheiro suficiente para iniciar esta ordem de serviço."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Oficina Própria: Duração das Melhorias"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Tempo de contratação, instalação e formação. 100% é normal; 300% demora três vezes mais. Aplica-se a novas etapas."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Instantâneo"/>
+        <text name="ads_own_manage_action" text="Gerir oficina"/>
+        <text name="ads_own_manage_subtitle" text="Oficina própria"/>
+        <text name="ads_own_manage_hours" text="Horário de trabalho"/>
+        <text name="ads_own_manage_bays" text="Postos ocupados"/>
     </texts>
 </l10n>
 

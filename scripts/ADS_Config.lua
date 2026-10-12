@@ -52,6 +52,8 @@ ADS_Config = {
         UPDATE_DELAY_ONE = 50,
         UPDATE_DELAY_TWO = 200,
         UPDATE_DELAY_THREE = 500,
+        -- Bridge native crop/discharge events between the 200 ms snapshots.
+        HARVEST_ACTIVITY_WINDOW_MS = 500,
         FUEL_READINGS = {
             -- Five minutes of nonzero fuel samples; stopped/zero-usage time is excluded.
             AVERAGE_WINDOW_MS = 300000,
@@ -102,27 +104,28 @@ ADS_Config = {
         BATTERY_SOC = {0.85, 1.00},
         FAILURE_MIN_LIFESPAN_SHARE = 0.35,
         FAILURE_RESOURCE_MAX = 0.55,
-        FAILURE_PROGRESS = {0.05, 0.20},
+        FAILURE_PROGRESS = {0.10, 0.50},
+        MAX_INITIAL_FAILURES = 3,
         -- Developing auxiliary faults only: no seized engine or failed
         -- transmission on a player's first load, and none on mission vehicles.
         FAILURE_COMPONENTS = {"coolingFanDrive", "alternator", "radiator", "threePointHitch", "workEquipmentPinsBushings"},
         PATTERNS = {
-            {id = "normal", weight = 75, WEAR = {0.90, 1.10}, SERVICE_PHASE = {0.15, 0.95},
-                REPLACEMENT_RATE = 0.45, NEGLECT = 0.10, DEFECT_MULTIPLIER = 0.25, FAILURE_CHANCE = 0.01,
+            {id = "normal", weight = 70, WEAR = {0.90, 1.10}, SERVICE_PHASE = {0.15, 0.95},
+                REPLACEMENT_RATE = 0.45, NEGLECT = 0.10, DEFECT_MULTIPLIER = 0.25, FAILURE_CHANCE = 0.05,
                 CONSUMABLE_TIERS = {ORIGINAL = 0.85, LIZARD = 0.10, PREMIUM = 0.05},
                 PART_TIERS = {OEM = 0.90, AFTERMARKET = 0.08, PREMIUM = 0.02, USED = 0},
                 RECOMMENDED_GREASE_CHANCE = 0.95},
-            {id = "careful", weight = 12, WEAR = {0.70, 0.90}, SERVICE_PHASE = {0.05, 0.65},
-                REPLACEMENT_RATE = 0.75, NEGLECT = 0.02, DEFECT_MULTIPLIER = 0.10, FAILURE_CHANCE = 0.002,
+            {id = "careful", weight = 10, WEAR = {0.70, 0.90}, SERVICE_PHASE = {0.05, 0.65},
+                REPLACEMENT_RATE = 0.75, NEGLECT = 0.02, DEFECT_MULTIPLIER = 0.10, FAILURE_CHANCE = 0.01,
                 CONSUMABLE_TIERS = {ORIGINAL = 0.35, LIZARD = 0, PREMIUM = 0.65},
                 PART_TIERS = {OEM = 0.60, AFTERMARKET = 0.02, PREMIUM = 0.38, USED = 0},
                 RECOMMENDED_GREASE_CHANCE = 1.00},
             {id = "economical", weight = 10, WEAR = {0.95, 1.20}, SERVICE_PHASE = {0.35, 1.25},
-                REPLACEMENT_RATE = 0.50, NEGLECT = 0.25, DEFECT_MULTIPLIER = 1.00, FAILURE_CHANCE = 0.03,
+                REPLACEMENT_RATE = 0.50, NEGLECT = 0.25, DEFECT_MULTIPLIER = 1.00, FAILURE_CHANCE = 0.08,
                 CONSUMABLE_TIERS = {ORIGINAL = 0.35, LIZARD = 0.65, PREMIUM = 0},
                 PART_TIERS = {OEM = 0.25, AFTERMARKET = 0.60, PREMIUM = 0, USED = 0.15},
                 RECOMMENDED_GREASE_CHANCE = 0.55},
-            {id = "neglected", weight = 3, WEAR = {1.25, 1.65}, SERVICE_PHASE = {0.80, 1.75},
+            {id = "neglected", weight = 10, WEAR = {1.25, 1.65}, SERVICE_PHASE = {0.80, 1.75},
                 REPLACEMENT_RATE = 0.25, NEGLECT = 0.85, DEFECT_MULTIPLIER = 1.20, FAILURE_CHANCE = 0.25,
                 CONSUMABLE_TIERS = {ORIGINAL = 0.15, LIZARD = 0.85, PREMIUM = 0},
                 PART_TIERS = {OEM = 0.10, AFTERMARKET = 0.55, PREMIUM = 0, USED = 0.35},
@@ -143,7 +146,10 @@ ADS_Config = {
             MINIMUM_RATIO = 0.03,
             MAXIMUM_RATIO = 0.95,
             MATERIAL_RECOVERY_RATIO = 0.70,
-            REPAIR_LABOR_RATIO = 0.70,
+            -- Fault discounts reward self-service labor. A required OEM
+            -- replacement also compensates its unrecovered purchase share.
+            REPAIR_LABOR_RATIO = 1.50,
+            REPLACEMENT_MATERIAL_RATIO = 0.30,
             PAINT_REPAIR_RATIO = 0.70
         },
         -- Direct component lifetime in operating hours for nominalLife = 1.
@@ -2094,6 +2100,8 @@ ADS_Config = {
         -- Tables indexed by level hold the values for level 0 (no one hired)
         -- to level 3 in this order.
         OWN_WORKSHOP = {
+            -- Management UI refresh, including on-foot building access.
+            MANAGEMENT_UPDATE_DELAY = 1000,
             -- Adjustable costs and plan durations; 0 disables the cost or wait.
             SALARY_MULTIPLIER = 1.0, -- Salaries and training; rounded to tens.
             EQUIPMENT_PRICE_MULTIPLIER = 1.0,
@@ -3020,6 +3028,7 @@ function ADS_Config.resetTutorialMessages()
             ADS_Config.TUTORIAL.MESSAGES[messageId] = false
         end
     end
+    ADS_Config.saveTutorialSettings()
 end
 
 ADS_Config.savegameFile = "advancedDamageSystem.xml"
@@ -3043,6 +3052,10 @@ for key, value in pairs(ADS_Config.HUD) do
     ADS_Config.HUD_DEFAULTS[key] = value
 end
 ADS_Config.hudSettingsFile = "hudSettings.xml"
+-- Tutorial preferences and learned messages belong to this local profile,
+-- shared across maps. Savegame tutorial fields are read only for migration.
+ADS_Config.tutorialSettingsFile = "tutorialSettings.xml"
+ADS_Config.TUTORIAL.MODE_DEFAULT = ADS_Config.TUTORIAL.MODE
 ADS_Config.TUTORIAL.MESSAGE_DEFAULTS = {}
 for messageId, defaultValue in pairs(ADS_Config.TUTORIAL.MESSAGES) do
     ADS_Config.TUTORIAL.MESSAGE_DEFAULTS[messageId] = defaultValue
@@ -3131,8 +3144,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "PRESHIFT_INSPECTION_CACHE", valueType = "bool", configPath = "CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED" },
     { xmlKey = "RAYCAST_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.RAYCAST_DISTANCE", aliases = { "JUMPER_CABLES_RAYCAST_DISTANCE" } },
     { xmlKey = "JUMPER_CABLES_MAX_CONNECTION_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.JUMPER_CABLES_MAX_CONNECTION_DISTANCE" },
-    { xmlKey = "DEBUG_MODE", valueType = "bool", configPath = "DEBUG" },
-    { xmlKey = "TUTORIAL_MODE", valueType = "bool", configPath = "TUTORIAL.MODE" }
+    { xmlKey = "DEBUG_MODE", valueType = "bool", configPath = "DEBUG" }
 }
 
 local function getConfigPathValue(configPath)
@@ -3151,6 +3163,7 @@ for _, field in ipairs(CONFIG_PERSISTENCE_FIELDS) do
         SETTINGS_DEFAULTS[field.configPath] = getConfigPathValue(field.configPath)
     end
 end
+SETTINGS_DEFAULTS["TUTORIAL.MODE"] = ADS_Config.TUTORIAL.MODE_DEFAULT
 
 function ADS_Config.getDefaultSettingValue(configPath)
     return SETTINGS_DEFAULTS[configPath]
@@ -3233,7 +3246,11 @@ local function getSavegameSettingsFilePath()
 
     local directory = missionInfo.savegameDirectory
     if directory == nil then
-        directory = string.format("%ssavegame%d", getUserProfileAppPath(), missionInfo.savegameIndex)
+        local savegameIndex = tonumber(missionInfo.savegameIndex)
+        if savegameIndex == nil then
+            return nil
+        end
+        directory = string.format("%ssavegame%d", getUserProfileAppPath(), savegameIndex)
     end
     return directory .. "/" .. ADS_Config.savegameFile
 end
@@ -3242,7 +3259,7 @@ local function canSaveSettings()
     return g_currentMission ~= nil and g_currentMission:getIsServer()
 end
 
-local function writeSettingsDocument(fileName, includeTutorialMessages)
+local function writeSettingsDocument(fileName)
     traceSettingsOperation("write", fileName)
     local document = createXMLFile(CONFIG_XML_ROOT, fileName, CONFIG_XML_ROOT)
     if document == nil or document == 0 then
@@ -3260,12 +3277,6 @@ local function writeSettingsDocument(fileName, includeTutorialMessages)
         setXMLValue(document, CONFIG_XML_ROOT .. "." .. field.xmlKey, field.valueType, value)
     end
 
-    if includeTutorialMessages then
-        for messageId, shown in pairs(ADS_Config.TUTORIAL.MESSAGES) do
-            setXMLBool(document, CONFIG_XML_ROOT .. ".tutorialMessages." .. tostring(messageId), shown == true)
-        end
-    end
-
     saveXMLFile(document)
     delete(document)
     return true
@@ -3281,10 +3292,11 @@ function ADS_Config.saveSharedSettingsToXMLFile()
     end
 
     createFolder(getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory)
-    return writeSettingsDocument(ADS_Config.getSharedSettingsFilePath(), false)
+    return writeSettingsDocument(ADS_Config.getSharedSettingsFilePath())
 end
 
 function ADS_Config.saveToXMLFile()
+    ADS_Config.saveTutorialSettings()
     if not canSaveSettings() then
         return false
     end
@@ -3296,7 +3308,7 @@ function ADS_Config.saveToXMLFile()
     end
 
     -- Always attempt the shared write, even if the savegame file cannot be created.
-    local savegameWritten = writeSettingsDocument(savegamePath, true)
+    local savegameWritten = writeSettingsDocument(savegamePath)
     local sharedWritten = ADS_Config.saveSharedSettingsToXMLFile()
     return savegameWritten and sharedWritten
 end
@@ -3359,21 +3371,171 @@ function ADS_Config.loadHudSettings()
 end
 
 -- ==========================================================
+--                  TUTORIAL PREFERENCES (LOCAL PLAYER)
+-- ==========================================================
+
+local TUTORIAL_XML_ROOT = "adsTutorialSettings"
+local TUTORIAL_SETTINGS_VERSION = 1
+local tutorialMessageIds = {}
+local tutorialSettingsSnapshot
+local tutorialSettingsErrorLogged = false
+for messageId in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
+    table.insert(tutorialMessageIds, messageId)
+end
+table.sort(tutorialMessageIds)
+
+local function canAccessTutorialSettings()
+    return g_currentMission ~= nil and g_currentMission.getIsClient ~= nil
+        and g_currentMission:getIsClient()
+end
+
+local function logTutorialSettingsError(operation, detail)
+    if tutorialSettingsErrorLogged then return end
+    tutorialSettingsErrorLogged = true
+    local message = string.format("[ADS_CFG] Tutorial settings %s failed: %s", operation, tostring(detail))
+    if Logging ~= nil and Logging.warning ~= nil then
+        Logging.warning("%s", message)
+    else
+        print(message)
+    end
+end
+
+local function getTutorialSettingsSnapshot()
+    local values = {ADS_Config.TUTORIAL.MODE == true and "1" or "0"}
+    for _, messageId in ipairs(tutorialMessageIds) do
+        values[#values + 1] = ADS_Config.TUTORIAL.MESSAGES[messageId] == true and "1" or "0"
+    end
+    return table.concat(values)
+end
+
+local function applyTutorialSettings(settings)
+    local mode
+    if settings ~= nil then mode = settings.mode end
+    if type(mode) ~= "boolean" then mode = ADS_Config.TUTORIAL.MODE_DEFAULT end
+    ADS_Config.TUTORIAL.MODE = mode
+    for _, messageId in ipairs(tutorialMessageIds) do
+        local shown
+        if settings ~= nil then shown = settings.messages[messageId] end
+        if type(shown) ~= "boolean" then
+            shown = ADS_Config.TUTORIAL.MESSAGE_DEFAULTS[messageId] == true
+        end
+        ADS_Config.TUTORIAL.MESSAGES[messageId] = shown
+    end
+end
+
+local function readTutorialSettingsDocument(fileName, legacy)
+    local document
+    local ok, settings = pcall(function()
+        local root = legacy and CONFIG_XML_ROOT or TUTORIAL_XML_ROOT
+        document = loadXMLFile(root, fileName)
+        if document == nil or document == 0 then return nil end
+        local version = getXMLFloat(document, root .. (legacy and ".VER" or ".version"))
+        if version == nil or (not legacy and version ~= TUTORIAL_SETTINGS_VERSION) then return nil end
+        local result = {mode = getXMLBool(document, root .. (legacy and ".TUTORIAL_MODE" or ".mode")), messages = {}}
+        for _, messageId in ipairs(tutorialMessageIds) do
+            result.messages[messageId] = getXMLBool(document,
+                root .. (legacy and ".tutorialMessages." or ".messages.") .. messageId)
+        end
+        return result
+    end)
+    if document ~= nil and document ~= 0 then pcall(delete, document) end
+    if not ok or settings == nil then
+        logTutorialSettingsError("read", ok and fileName or settings)
+        return nil
+    end
+    return settings
+end
+
+function ADS_Config.getTutorialSettingsFilePath()
+    return getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory .. ADS_Config.tutorialSettingsFile
+end
+
+function ADS_Config.saveTutorialSettings()
+    -- Never write provisional defaults before this client's profile was loaded.
+    if not canAccessTutorialSettings() or not ADS_Config._tutorialSettingsLoaded then return false end
+    local snapshot = getTutorialSettingsSnapshot()
+    if snapshot == tutorialSettingsSnapshot then return true end
+    local document
+    local ok, saved = pcall(function()
+        local fileName = ADS_Config.getTutorialSettingsFilePath()
+        createFolder(getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory)
+        document = createXMLFile(TUTORIAL_XML_ROOT, fileName, TUTORIAL_XML_ROOT)
+        if document == nil or document == 0 then return false end
+        setXMLFloat(document, TUTORIAL_XML_ROOT .. ".version", TUTORIAL_SETTINGS_VERSION)
+        setXMLBool(document, TUTORIAL_XML_ROOT .. ".mode", ADS_Config.TUTORIAL.MODE == true)
+        for _, messageId in ipairs(tutorialMessageIds) do
+            setXMLBool(document, TUTORIAL_XML_ROOT .. ".messages." .. messageId,
+                ADS_Config.TUTORIAL.MESSAGES[messageId] == true)
+        end
+        return saveXMLFile(document) ~= false and fileExists(fileName)
+    end)
+    if document ~= nil and document ~= 0 then pcall(delete, document) end
+    if not ok or not saved then
+        logTutorialSettingsError("write", ok and "file unavailable" or saved)
+        return false
+    end
+    tutorialSettingsSnapshot = snapshot
+    return true
+end
+
+function ADS_Config.loadTutorialSettings()
+    if not canAccessTutorialSettings() then return false end
+    if ADS_Config._tutorialSettingsLoaded then return true end
+    local ok, ready, settings, needsWrite = pcall(function()
+        local fileName = ADS_Config.getTutorialSettingsFilePath()
+        if fileExists(fileName) then
+            -- An invalid local file uses defaults; it must not import another map's history.
+            return true, readTutorialSettingsDocument(fileName, false)
+        end
+        local dynamicInfo = g_currentMission.missionDynamicInfo
+        if dynamicInfo == nil or type(dynamicInfo.isMultiplayer) ~= "boolean" then return false end
+        if not dynamicInfo.isMultiplayer then
+            local savegamePath = getSavegameSettingsFilePath()
+            -- loadMap can precede mission information. Retry at mission start.
+            if savegamePath == nil then return false end
+            if fileExists(savegamePath) then
+                return true, readTutorialSettingsDocument(savegamePath, true), true
+            end
+        end
+        return true, nil
+    end)
+    if ok and not ready then return false end
+    if not ok then logTutorialSettingsError("read", ready) end
+    applyTutorialSettings(ok and settings or nil)
+    ADS_Config._tutorialSettingsLoaded = true
+    tutorialSettingsSnapshot = ok and settings ~= nil and not needsWrite and getTutorialSettingsSnapshot() or nil
+    if tutorialSettingsSnapshot == nil then ADS_Config.saveTutorialSettings() end
+    return true
+end
+
+function ADS_Config.setTutorialMode(enabled)
+    ADS_Config.TUTORIAL.MODE = enabled == true
+    return ADS_Config.saveTutorialSettings()
+end
+
+function ADS_Config.unloadTutorialSettings()
+    ADS_Config.saveTutorialSettings()
+    ADS_Config._tutorialSettingsLoaded = nil
+    tutorialSettingsSnapshot = nil
+    tutorialSettingsErrorLogged = false
+end
+
+-- ==========================================================
 --                    SAVEGAME READING
 -- ==========================================================
 
 local function selectSettingsDocument(savegamePath)
     if fileExists(savegamePath) then
-        return savegamePath, true
+        return savegamePath
     end
     local sharedPath = ADS_Config.getSharedSettingsFilePath()
     if fileExists(sharedPath) then
-        return sharedPath, false
+        return sharedPath
     end
     return nil
 end
 
-local function readSettingsDocument(fileName, includeTutorialMessages)
+local function readSettingsDocument(fileName)
     traceSettingsOperation("read", fileName)
     local document = loadXMLFile(CONFIG_XML_ROOT, fileName)
     if document == nil or document == 0 then
@@ -3394,17 +3556,6 @@ local function readSettingsDocument(fileName, includeTutorialMessages)
         loadPersistentConfigField(document, CONFIG_XML_ROOT, CONFIG_PERSISTENCE_FIELDS[index])
     end
 
-    for messageId, defaultValue in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
-        local shown
-        if includeTutorialMessages then
-            shown = getXMLBool(document, CONFIG_XML_ROOT .. ".tutorialMessages." .. tostring(messageId))
-        end
-        if shown == nil then
-            shown = defaultValue == true
-        end
-        ADS_Config.TUTORIAL.MESSAGES[messageId] = shown
-    end
-
     delete(document)
     return true
 end
@@ -3422,12 +3573,12 @@ function ADS_Config.loadFromXMLFile()
     end
 
     -- Select once: an existing but invalid savegame must not load shared settings.
-    local fileName, includeTutorialMessages = selectSettingsDocument(savegamePath)
+    local fileName = selectSettingsDocument(savegamePath)
     if fileName == nil then
         traceSettingsOperation("read skipped", "no settings document")
         return
     end
-    if not readSettingsDocument(fileName, includeTutorialMessages) then
+    if not readSettingsDocument(fileName) then
         return
     end
 

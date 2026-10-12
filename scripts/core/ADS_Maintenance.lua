@@ -4372,6 +4372,11 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         return quote
     end
 
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        quote.reason = "vehicleForSale"
+        return quote
+    end
+
     local handler = procedureTypeHandlers[quote.procedure.type]
     if handler == nil then
         quote.reason = "invalidProcedureType"
@@ -5238,6 +5243,9 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return nil, "serverOnly"
     end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return nil, "vehicleForSale"
+    end
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec.currentState ~= AdvancedDamageSystem.STATUS.READY
         or (spec.maintenanceTimer or 0) > 0 then
@@ -5695,6 +5703,9 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false, "serverOnly"
     end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return false, "vehicleForSale"
+    end
     if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
@@ -6145,6 +6156,10 @@ function M.forceFinishService(vehicle)
         return false
     end
 
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return false
+    end
+
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec.workOrder ~= nil and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
         local guard = #spec.workOrder.procedures + 1
@@ -6194,6 +6209,9 @@ end
 -- ----------------------------------------------------------
 
 function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo, optionThree)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return
+    end
     local spec = vehicle.spec_AdvancedDamageSystem
     local states = AdvancedDamageSystem.STATUS
     local config = ADS_Config.MAINTENANCE
@@ -6316,6 +6334,9 @@ function M.processService(vehicle, dt, options)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec.workOrder ~= nil and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
         return M.processWorkOrder(vehicle, dt, options)
+    end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return
     end
     local states = AdvancedDamageSystem.STATUS
     local vehicleState = vehicle:getCurrentStatus()
@@ -7042,6 +7063,10 @@ end
 function M.updateServiceInterval(vehicle, intervalHours, shouldSetInterval, shouldResetCounter)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer then
+        return false
+    end
+
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return false
     end
 

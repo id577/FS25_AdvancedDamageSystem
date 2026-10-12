@@ -62,6 +62,7 @@ function ADS_ServiceIntervalDialog:loadIcons()
 end
 
 function ADS_ServiceIntervalDialog.show(vehicle)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(vehicle) then return end
     if ADS_ServiceIntervalDialog.INSTANCE == nil then
         ADS_ServiceIntervalDialog.register()
     end
@@ -111,6 +112,7 @@ function ADS_ServiceIntervalDialog:onClickIntervalOption(state)
 end
 
 function ADS_ServiceIntervalDialog:onClickReset()
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     if self.vehicle ~= nil then
         ADS_ServiceIntervalRequestEvent.send(
             self.vehicle,
@@ -122,6 +124,7 @@ function ADS_ServiceIntervalDialog:onClickReset()
 end
 
 function ADS_ServiceIntervalDialog:onClickApply()
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     if self.vehicle ~= nil and self.selectedInterval ~= nil then
         ADS_ServiceIntervalRequestEvent.send(
             self.vehicle,

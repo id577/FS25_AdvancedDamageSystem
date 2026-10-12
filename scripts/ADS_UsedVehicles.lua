@@ -7,6 +7,8 @@ local M = ADS_UsedVehicles
 -- converted into mechanical wear. UEY keeps its offer/negotiation factors,
 -- RedTape keeps its hour scaling and mission service baseline. Generated
 -- physical state uses the existing save and stream formats.
+-- Live UEY listings allow pre-shift inspection only; sale access is queried
+-- from UEY inventory so purchasing immediately unlocks normal service.
 
 -- ==========================================================
 --                        CONSTANTS
@@ -162,6 +164,27 @@ function M.getUEYItem(vehicle)
     end
 
     return uey.findItemForVehicle(vehicle)
+end
+
+--- UEYItem records provenance and survives a purchase. Only the live yard
+--- inventory determines whether the seller still owns the vehicle.
+function M.isVehicleForSale(vehicle)
+    return M.getUEYItem(vehicle) ~= nil
+end
+
+--- Client feedback for a refused service action; pre-shift inspection stays
+--- available. Callers recheck this when clicking, not just when opening a menu.
+function M.showServiceRefusal(vehicle)
+    if not M.isVehicleForSale(vehicle) then
+        return false
+    end
+    local text = g_i18n:getText("ads_ws_error_vehicleForSale")
+    if InfoDialog ~= nil then
+        InfoDialog.show(text)
+    elseif g_currentMission ~= nil then
+        g_currentMission:showBlinkingWarning(text, 2200)
+    end
+    return true
 end
 
 function M.getRedTapeScheme(vehicle)

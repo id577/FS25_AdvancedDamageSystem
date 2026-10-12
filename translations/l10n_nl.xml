@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Standaard"/>
         <text name="ads_thermal_aggressive" text="Agressief"/>
         <text name="ads_tutorialMode_label" text="Tutorialmodus"/>
-        <text name="ads_tutorialMode_tooltip" text="Toont tutorialtips tijdens het spelen. Uitgeschakeld in multiplayer."/>
+        <text name="ads_tutorialMode_tooltip" text="Toont tutorialtips tijdens het spelen. Deze instelling geldt alleen voor jou."/>
         <text name="ads_tutorialResetTips_label" text="Tips Resetten"/>
         <text name="ads_tutorialResetTips_text" text="Tips resetten"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Wist de geschiedenis van tutorialtips en toont alle tips opnieuw. Alleen beschikbaar in singleplayer."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Wist jouw geschiedenis van tutorialtips en toont de tips opnieuw."/>
         <text name="ads_tutorialResetConfirm_title" text="Tutorialtips resetten?"/>
         <text name="ads_tutorialResetConfirm_message" text="De geschiedenis van tutorialtips wissen en alle tips opnieuw tonen?"/>
         <text name="ads_reinitializeVehicles_label" text="ADS-Voertuigen Herinitialiseren"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Premium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="De eigenaar verbiedt demontage en onderhoud van dit voertuig vóór aankoop. Alleen een inspectie vóór het werk is toegestaan."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Dit voertuig is al in onderhoud. Wacht tot het huidige onderhoud klaar is voordat je een nieuwe werkorder start."/>
         <text name="ads_ws_error_workshopClosed" text="De werkplaats is momenteel gesloten."/>
         <text name="ads_ws_error_insufficientFunds" text="Er is niet genoeg geld om deze werkorder te starten."/>
@@ -1532,5 +1533,9 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Eigen Werkplaats: Duur Verbeteringen"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Tijd voor aannemen, installatie en opleiding. 100% is standaard; 300% duurt drie keer zo lang. Geldt voor nieuwe stappen."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Direct"/>
+        <text name="ads_own_manage_action" text="Werkplaats beheren"/>
+        <text name="ads_own_manage_subtitle" text="Eigen werkplaats"/>
+        <text name="ads_own_manage_hours" text="Werktijden"/>
+        <text name="ads_own_manage_bays" text="Bezette werkplekken"/>
     </texts>
 </l10n>

@@ -230,12 +230,12 @@
             </GuiElement>
         </GuiElement>
 
-        <BoxLayout profile="fs25_dialogButtonBox">
-            <Button profile="buttonOK" text="$l10n_ads_spec_workshop_mobile_call_out" onClick="onClickMobileWorkshop"/>
-            <Button profile="adsInspectionSelfRepairButton" text="$l10n_ads_spec_workshop_player" onClick="onClickSelfRepair"/>
-            <Button profile="buttonExtra1" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
-            <Button profile="buttonActivate" text="$l10n_ads_parts_button" onClick="onClickParts"/>
-            <Button profile="buttonBack" text="$l10n_button_close" onClick="onClickBack"/>
+        <BoxLayout profile="fs25_dialogButtonBox" id="inspectionActions">
+            <Button profile="buttonOK" id="inspectionMobileButton" text="$l10n_ads_spec_workshop_mobile_call_out" onClick="onClickMobileWorkshop"/>
+            <Button profile="adsInspectionSelfRepairButton" id="inspectionRepairButton" text="$l10n_ads_spec_workshop_player" onClick="onClickSelfRepair"/>
+            <Button profile="buttonExtra1" id="inspectionIntervalButton" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
+            <Button profile="buttonActivate" id="inspectionPartsButton" text="$l10n_ads_parts_button" onClick="onClickParts"/>
+            <Button profile="buttonBack" id="inspectionBackButton" text="$l10n_button_close" onClick="onClickBack"/>
         </BoxLayout>
     </GuiElement>
 

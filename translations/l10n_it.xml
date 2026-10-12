@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Predefinito"/>
         <text name="ads_thermal_aggressive" text="Aggressivo"/>
         <text name="ads_tutorialMode_label" text="Modalità Tutorial"/>
-        <text name="ads_tutorialMode_tooltip" text="Mostra suggerimenti tutorial durante il gioco. Disattivata in multigiocatore."/>
+        <text name="ads_tutorialMode_tooltip" text="Mostra suggerimenti tutorial durante il gioco. Questa impostazione si applica solo a te."/>
         <text name="ads_tutorialResetTips_label" text="Reimposta Suggerimenti"/>
         <text name="ads_tutorialResetTips_text" text="Reimposta suggerimenti"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Reimposta la cronologia dei suggerimenti tutorial e li mostra tutti di nuovo. Disponibile solo in giocatore singolo."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Reimposta la tua cronologia dei suggerimenti tutorial e li mostra di nuovo."/>
         <text name="ads_tutorialResetConfirm_title" text="Reimpostare i suggerimenti tutorial?"/>
         <text name="ads_tutorialResetConfirm_message" text="Reimpostare la cronologia dei suggerimenti tutorial e mostrarli di nuovo tutti?"/>
         <text name="ads_reinitializeVehicles_label" text="Reinizializza Veicoli ADS"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Premium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="Il proprietario vieta di smontare o manutenere questo veicolo prima dell’acquisto. È consentita solo un’ispezione prima del lavoro."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Questo veicolo è già in manutenzione. Attendi il completamento del servizio in corso prima di avviare un altro ordine di lavoro."/>
         <text name="ads_ws_error_workshopClosed" text="L'officina è attualmente chiusa."/>
         <text name="ads_ws_error_insufficientFunds" text="Non ci sono fondi sufficienti per avviare questo ordine di lavoro."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Officina Propria: Durata Miglioramenti"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Tempo di assunzione, installazione e formazione. 100% è normale; 300% richiede il triplo del tempo. Per le nuove fasi."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Istantaneo"/>
+        <text name="ads_own_manage_action" text="Gestisci officina"/>
+        <text name="ads_own_manage_subtitle" text="Officina propria"/>
+        <text name="ads_own_manage_hours" text="Orario di lavoro"/>
+        <text name="ads_own_manage_bays" text="Postazioni occupate"/>
     </texts>
 </l10n>
 

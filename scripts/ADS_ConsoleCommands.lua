@@ -704,6 +704,30 @@ function AdvancedDamageSystem.ConsoleCommands:reinitializeVehicle(rawArgs, rawSe
 end
 
 
+function AdvancedDamageSystem.ConsoleCommands:harvestInfo()
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local capabilities = spec.adsVehicleCapabilities or {}
+    local profile = capabilities.harvestProfile
+    print(string.format("ADS Harvest: %s | type=%s | categories=%s", vehicle:getFullName(),
+        tostring(capabilities.baseVehicleType or "unknown"), table.concat(capabilities.storeCategories or {}, ",")))
+    if profile == nil then
+        print("ADS Harvest: no self-propelled harvest profile.")
+        return
+    end
+    print(string.format("Profile=%s (%s) | processing=%s | unloading=%s | integratedHeader=%s",
+        profile.id, profile.source, profile.processing, profile.unloading, tostring(profile.hasIntegratedHeader)))
+    if not vehicle.isServer then
+        print("ADS Harvest: activity cache is server-only; check it on the host.")
+        return
+    end
+    local state = spec.harvestState or {}
+    print(string.format("Drive=%s | cropInput=%s | unloading=%s | excluded=%s",
+        tostring(state.isDriveActive == true), tostring(state.isProcessing == true),
+        tostring(state.isUnloading == true), tostring(capabilities.isADSExcluded == true)))
+end
+
 function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     local args = parseArguments(rawArgs)
     local vehicle = self:getTargetVehicle()
@@ -2381,6 +2405,7 @@ addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state v
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reinitializeVehicle", "Generates ownership history and resets the log. Usage: ads_reinitializeVehicle [random|normal|careful|economical|neglected] [seed]", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_harvestInfo", "Prints harvest profile and cached drive/crop/unloading activity on the host.", "harvestInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setDirtAmount", "Sets vehicle dirt amount. Usage: ads_setDirtAmount [0.0-1.0]", "setDirtAmount", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setFuelLevel", "Sets vehicle fuel level. Usage: ads_setFuelLevel [0.0-1.0 or 0..100]", "setFuelLevel", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setHorsePower", "Sets horsepower on current vehicle. Usage: ads_setHorsePower [hp]", "setHorsePower", AdvancedDamageSystem.ConsoleCommands)

@@ -270,6 +270,7 @@ function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
         usesTruckMassModel = false,
         hasHarvestProcessingSystem = false,
         hasUnloadingAuger = false,
+        harvestProfile = nil,
         brakeBreakdowns = false,
         wheelBearingBreakdowns = false,
         steeringLinkageBreakdowns = false,
@@ -301,23 +302,15 @@ function AdvancedDamageSystem.fillGeneralMechanicCapabilities(capabilities)
         capabilities.hydraulicsEnabled = false
     end
 
-    local isHarvestProcessingVehicle = resolvedVehicleType == "combineDrivable"
-        or resolvedVehicleType == "combineCutter"
-        or resolvedVehicleType == "combineCutterFruitPreparer"
-        or resolvedVehicleType == "cottonHarvester"
-        or resolvedVehicleType == "riceHarvester"
-        or resolvedVehicleType == "vineHarvester"
-
-    if isHarvestProcessingVehicle then
+    if capabilities.harvestProfile ~= nil then
         capabilities.requiresLubrication = true
         capabilities.workProcessEnabled = true
         capabilities.ptoSharpAngleWearEnabled = false
         capabilities.hasHarvestProcessingSystem = true
     end
 
-    if resolvedVehicleType == "combineDrivable" or resolvedVehicleType == "combineCutter" then
-        capabilities.hasUnloadingAuger = true
-    end
+    capabilities.hasUnloadingAuger = capabilities.harvestProfile ~= nil
+        and capabilities.harvestProfile.unloading == "auger"
 
     if resolvedVehicleType == "balerDrivable"
         or resolvedVehicleType == "selfPropelledMower"
@@ -368,42 +361,8 @@ function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
 
     local baseVehicleType = capabilities.baseVehicleType
 
-    local requiresWorkUnitLubricationOnly = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
-        capabilities,
-        "combineCutter",
-        "greenBeanHarvesters",
-        "peaHarvesters",
-        "spinachHarvesters",
-        "vegetableHarvesters"
-    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
-        capabilities,
-        "combineCutterFruitPreparer",
-        "beetHarvesters",
-        "potatoHarvesting",
-        "sugarcaneHarvesters"
-    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
-        capabilities,
-        "combineDrivable",
-        "beetHarvesters",
-        "forageHarvesters",
-        "harvesters"
-    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
-        capabilities,
-        "cottonHarvester",
-        "cottonHarvesters"
-    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
-        capabilities,
-        "riceHarvester",
-        "riceHarvesters"
-    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
-        capabilities,
-        "vineHarvester",
-        "grapeHarvesters",
-        "oliveHarvesters"
-    )
-
     -- Harvesters: the work unit and the steered axle (kingpins).
-    if requiresWorkUnitLubricationOnly then
+    if capabilities.hasHarvestProcessingSystem == true then
         AdvancedDamageSystem.enableWorkUnitLubrication(capabilities)
         AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
     end
@@ -593,6 +552,7 @@ function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
 
     local capabilities = AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
     AdvancedDamageSystem.fillResolvedVehicleType(capabilities)
+    capabilities.harvestProfile = ADS_VehicleProfile.detectHarvestProfile(vehicle, capabilities)
 
     -- Horsepower and vehicle type are the only aspiration evidence FS25 provides.
     local hasTurbocharger, turbochargerSource = ADS_VehicleProfile.detectHasTurbocharger(vehicle, capabilities)
@@ -1499,20 +1459,6 @@ local function syncBlinkingWarning(vehicle, dt)
     end
 end
 
-local function syncTutorialMessages(vehicle, dt)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isClient or not ADS_Config.TUTORIAL.MODE then
-        return
-    end
-    local messageData = ADS_Config.TUTORIAL.MESSAGES or {}
-    if ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_HARD_START_MODIFIER") ~= nil then
-        if vehicle:getIsMotorStarted() and not messageData.HARD_START then
-            messageData.HARD_START = true
-        end
-    end
-
-end
-
 -- ==========================================================
 --                          UPDATE
 -- ==========================================================
@@ -1556,8 +1502,6 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     ADS_VehiclePerformance.syncSideNotifications(self)
 
     ADS_VehiclePerformance.syncDisableAiWorkers(self)
-
-    syncTutorialMessages(self, updateDt)
 
     if self.isServer and self.getDamageAmount ~= nil and self:getDamageAmount() ~= 0 then
         self:setDamageAmount(0.0, true)

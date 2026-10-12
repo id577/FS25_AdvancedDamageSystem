@@ -318,6 +318,7 @@ end
 -- ==========================================================
 
 function M:onStartMission()
+    ADS_Config.loadTutorialSettings()
     M.loadGuiProfiles()
     ADS_ThrottleControl.installCameraHooks()
     self.shopMenuPageInstalled = false
@@ -1117,6 +1118,7 @@ function M:loadMap()
     self.shopMenuFrame = nil
     ADS_Config.loadFromXMLFile()
     ADS_Config.loadHudSettings()
+    ADS_Config.loadTutorialSettings()
     if ADS_Workshop ~= nil and ADS_Workshop.attachMessageCenter ~= nil then
         ADS_Workshop.attachMessageCenter()
     end
@@ -1127,6 +1129,8 @@ function M:loadMap()
 end
 
 function M:deleteMap()
+    ADS_Config.unloadTutorialSettings()
+    M.hud = nil
     workshopUpdateElapsed = nil
     if ADS_Workshop ~= nil and ADS_Workshop.detachMessageCenter ~= nil then
         ADS_Workshop.detachMessageCenter()

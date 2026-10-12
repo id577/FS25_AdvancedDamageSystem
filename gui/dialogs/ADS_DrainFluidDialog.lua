@@ -100,6 +100,7 @@ function ADS_DrainFluidDialog.new(target, customMt)
 end
 
 function ADS_DrainFluidDialog.show(vehicle, consumableKey, fluidTitle)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(vehicle) then return end
     if vehicle == nil or consumableKey == nil or ADS_Consumables == nil then
         return
     end
@@ -183,6 +184,7 @@ function ADS_DrainFluidDialog:onClickVolumeOption(state)
 end
 
 function ADS_DrainFluidDialog:onClickDrain()
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     if self.vehicle ~= nil and self.consumableKey ~= nil and self.selectedLiters ~= nil then
         -- The last option drains everything; sent as "all" so float rounding
         -- never leaves a trace of fluid in the system.

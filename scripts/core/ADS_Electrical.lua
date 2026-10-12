@@ -2258,6 +2258,12 @@ function M.updateBatteryChargingModel(self, dt, inactive)
     resetExternalPowerDebug(spec)
 
     local externalConnection = not inactive and spec.externalPowerConnection or nil
+    if externalConnection ~= nil and ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self) then
+        if self.isServer then
+            M.clearExternalPowerConnection(self)
+        end
+        externalConnection = nil
+    end
     if isMobileChargerConnection(externalConnection) then
         local sourceObject = externalConnection.object
         if not isValidConnectionObject(sourceObject) then
@@ -2360,6 +2366,14 @@ function M.updateBatteryChargingModel(self, dt, inactive)
 
     local connectionVehicle = not inactive and normalizeExternalPowerConnection(spec.externalPowerConnection) or nil
     local connectionSpec = connectionVehicle ~= nil and connectionVehicle.spec_AdvancedDamageSystem or nil
+
+    if connectionVehicle ~= nil and ADS_UsedVehicles ~= nil
+        and (ADS_UsedVehicles.isVehicleForSale(self) or ADS_UsedVehicles.isVehicleForSale(connectionVehicle)) then
+        if self.isServer then
+            M.clearExternalPowerConnection(self, connectionVehicle)
+        end
+        connectionVehicle, connectionSpec = nil, nil
+    end
 
     if connectionVehicle ~= nil
         and connectionVehicle ~= self
@@ -2540,6 +2554,11 @@ function M.isValidPowerPair(vehicleA, vehicleB)
         return false, 'SAME'
     end
 
+    if ADS_UsedVehicles ~= nil
+        and (ADS_UsedVehicles.isVehicleForSale(vehicleA) or ADS_UsedVehicles.isVehicleForSale(vehicleB)) then
+        return false, 'FOR_SALE'
+    end
+
     if vehicleA.spec_AdvancedDamageSystem == nil or vehicleB.spec_AdvancedDamageSystem == nil then
         return false, 'NO_ADS'
     end
@@ -2580,6 +2599,10 @@ function M.isValidMobileChargerTarget(vehicle)
     end
 
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return false
+    end
+
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return false
     end
 

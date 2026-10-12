@@ -185,14 +185,45 @@ for _, id in ipairs(ADS_Config.VEHICLE_INITIALIZATION.FAILURE_COMPONENTS) do
         ADS_VehiclePerformance.ConditionRegistry[mode] = {kind = "component", random = true}
     end
 end
+-- Controlled rolls verify independent checks, distinct faults and add failures.
+local function checkFailureRolls(rolls, expected, rejectAdd)
+    local sampled = generate(lifespan * 2, "neglected", 42, {allowFailures = false})
+    for _, id in ipairs(ADS_Config.VEHICLE_INITIALIZATION.FAILURE_COMPONENTS) do
+        local state = ADS_Components.getComponentState(sampled, id)
+        if state ~= nil then state.resource = 0.1 end
+    end
+    sampled.hasBreakdown = function(self, id)
+        return self.spec_AdvancedDamageSystem.activeBreakdowns[id] ~= nil
+    end
+    if rejectAdd then sampled.addBreakdown = function() return false end end
+    local index = 0
+    local context = {operatingHours = lifespan * 2, lifespan = lifespan,
+        pattern = {FAILURE_CHANCE = 0.25},
+        random = function()
+            index = index + 1
+            assert(rolls[index] ~= nil, "unexpected extra random draw")
+            return rolls[index]
+        end,
+        range = function(bounds) return (bounds[1] + bounds[2]) / 2 end}
+    check(ADS_Components.generateHistoryFailure(sampled, context) == expected, "successful fault count")
+    check(index == #rolls, "all three independent checks consumed")
+    check(#context.failures == expected, "history records successful additions")
+    local active = 0
+    for _ in pairs(sampled.spec_AdvancedDamageSystem.activeBreakdowns) do active = active + 1 end
+    check(active == expected, "distinct active faults match history")
+end
+checkFailureRolls({0, 0, 0, 0, 0, 0, 0, 0, 0}, 3)
+checkFailureRolls({0.9, 0, 0, 0, 0.9}, 1)
+checkFailureRolls({0.9, 0.9, 0.9}, 0)
+checkFailureRolls({0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, true)
 local faults = 0
 for seed = 1, 100 do
     local old, context = generate(lifespan * 2, "neglected", seed)
-    check(#context.failures <= 1, "fault cap")
+    check(#context.failures <= 3, "fault cap")
     for _, failure in pairs(old.spec_AdvancedDamageSystem.activeBreakdowns) do
         faults = faults + 1
         check(allowedFailures[failure.componentId], "auxiliary fault whitelist")
-        check(failure.breakdownProgress >= 0.05 and failure.breakdownProgress <= 0.2 and failure.isVisible, "developing visible fault")
+        check(failure.breakdownProgress >= 0.10 and failure.breakdownProgress <= 0.50 and failure.isVisible, "developing visible fault")
     end
     local mission = makeVehicle(lifespan * 2)
     mission.propertyState = VehiclePropertyState.MISSION

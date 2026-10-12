@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Domyślne"/>
         <text name="ads_thermal_aggressive" text="Agresywne"/>
         <text name="ads_tutorialMode_label" text="Tryb Samouczka"/>
-        <text name="ads_tutorialMode_tooltip" text="Wyświetla wskazówki samouczka podczas gry. Wyłączone w trybie wieloosobowym."/>
+        <text name="ads_tutorialMode_tooltip" text="Wyświetla wskazówki samouczka podczas gry. To ustawienie dotyczy tylko ciebie."/>
         <text name="ads_tutorialResetTips_label" text="Zresetuj Wskazówki"/>
         <text name="ads_tutorialResetTips_text" text="Zresetuj wskazówki"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Resetuje historię wskazówek samouczka i ponownie pokazuje wszystkie wskazówki. Dostępne tylko w trybie jednoosobowym."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Resetuje twoją historię wskazówek samouczka i pokazuje wskazówki ponownie."/>
         <text name="ads_tutorialResetConfirm_title" text="Zresetować wskazówki samouczka?"/>
         <text name="ads_tutorialResetConfirm_message" text="Zresetować historię wskazówek samouczka i pokazać wszystkie ponownie?"/>
         <text name="ads_reinitializeVehicles_label" text="Ponowna Inicjalizacja Pojazdów ADS"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Wyższa jakość"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="Właściciel zabrania demontażu i serwisowania pojazdu przed zakupem. Dozwolone są tylko oględziny przed pracą."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Ten pojazd jest już serwisowany. Poczekaj na zakończenie bieżących prac, zanim rozpoczniesz kolejne zlecenie."/>
         <text name="ads_ws_error_workshopClosed" text="Warsztat jest obecnie zamknięty."/>
         <text name="ads_ws_error_insufficientFunds" text="Nie ma wystarczających środków, aby rozpocząć to zlecenie."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Własny Warsztat: Czas Ulepszeń"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Czas zatrudniania, instalacji i szkolenia. 100% to standard; 300% trwa trzy razy dłużej. Dotyczy nowych etapów."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Natychmiast"/>
+        <text name="ads_own_manage_action" text="Zarządzaj warsztatem"/>
+        <text name="ads_own_manage_subtitle" text="Własny warsztat"/>
+        <text name="ads_own_manage_hours" text="Godziny pracy"/>
+        <text name="ads_own_manage_bays" text="Zajęte stanowiska"/>
     </texts>
 </l10n>
 

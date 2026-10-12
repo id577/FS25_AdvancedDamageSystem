@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Стандартна"/>
         <text name="ads_thermal_aggressive" text="Агресивна"/>
         <text name="ads_tutorialMode_label" text="Режим Навчання"/>
-        <text name="ads_tutorialMode_tooltip" text="Показує підказки під час гри. Вимкнено в багатокористувацькому режимі."/>
+        <text name="ads_tutorialMode_tooltip" text="Показує навчальні підказки під час гри. Налаштування діє лише для вас."/>
         <text name="ads_tutorialResetTips_label" text="Скинути Підказки"/>
         <text name="ads_tutorialResetTips_text" text="Скинути підказки"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Скинути історію підказок і показати їх знову. Доступно тільки в одиночній грі."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Скидає вашу історію навчальних підказок і показує їх знову."/>
         <text name="ads_tutorialResetConfirm_title" text="Скинути підказки навчання?"/>
         <text name="ads_tutorialResetConfirm_message" text="Скинути історію підказок і показати їх всі знову?"/>
         <text name="ads_reinitializeVehicles_label" text="Повторна Ініціалізація Техніки"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Преміальні"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="Власник забороняє розбирати й обслуговувати техніку до купівлі. Дозволений лише передзмінний огляд."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Техніка вже перебуває на обслуговуванні. Дочекайтеся завершення поточних робіт перед запуском нового замовлення-наряду."/>
         <text name="ads_ws_error_workshopClosed" text="Майстерню зачинено."/>
         <text name="ads_ws_error_insufficientFunds" text="Недостатньо коштів, щоб почати це замовлення."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Власна Майстерня: Тривалість Поліпшень"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Строки найму, встановлення обладнання й навчання. 100% — звичайний строк; 300% — утричі довше. Для нових етапів."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Миттєво"/>
+        <text name="ads_own_manage_action" text="Керування майстернею"/>
+        <text name="ads_own_manage_subtitle" text="Власна майстерня"/>
+        <text name="ads_own_manage_hours" text="Режим роботи"/>
+        <text name="ads_own_manage_bays" text="Зайнято постів"/>
     </texts>
 </l10n>
 

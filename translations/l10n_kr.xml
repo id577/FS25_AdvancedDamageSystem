@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="기본"/>
         <text name="ads_thermal_aggressive" text="공격적"/>
         <text name="ads_tutorialMode_label" text="튜토리얼 모드"/>
-        <text name="ads_tutorialMode_tooltip" text="게임 플레이 중 튜토리얼 팁을 표시합니다. 멀티플레이어에서는 비활성화됩니다."/>
+        <text name="ads_tutorialMode_tooltip" text="게임 플레이 중 튜토리얼 팁을 표시합니다. 이 설정은 본인에게만 적용됩니다."/>
         <text name="ads_tutorialResetTips_label" text="팁 초기화"/>
         <text name="ads_tutorialResetTips_text" text="팁 초기화"/>
-        <text name="ads_tutorialResetTips_tooltip" text="튜토리얼 팁 기록을 초기화하고 모든 팁을 다시 표시합니다. 싱글플레이에서만 사용할 수 있습니다."/>
+        <text name="ads_tutorialResetTips_tooltip" text="본인의 튜토리얼 팁 기록을 초기화하고 팁을 다시 표시합니다."/>
         <text name="ads_tutorialResetConfirm_title" text="튜토리얼 팁을 초기화할까요?"/>
         <text name="ads_tutorialResetConfirm_message" text="튜토리얼 팁 기록을 초기화하고 모든 팁을 다시 표시할까요?"/>
         <text name="ads_reinitializeVehicles_label" text="ADS 차량 재초기화"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="프리미엄"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="차주는 구매 전에 이 차량을 분해하거나 정비하는 것을 금지합니다. 작업 전 점검만 허용됩니다."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="이 차량은 이미 정비 중입니다. 현재 정비가 완료된 후 새 작업 지시를 시작하세요."/>
         <text name="ads_ws_error_workshopClosed" text="작업장이 현재 닫혀 있습니다."/>
         <text name="ads_ws_error_insufficientFunds" text="이 작업 지시를 시작할 자금이 부족합니다."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="자체 정비소: 개선 소요 시간"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="채용, 장비 설치 및 교육 소요 시간입니다. 100%는 기본 시간이며 300%는 3배입니다. 새로 시작하는 단계에 적용됩니다."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="즉시"/>
+        <text name="ads_own_manage_action" text="정비소 관리"/>
+        <text name="ads_own_manage_subtitle" text="개인 정비소"/>
+        <text name="ads_own_manage_hours" text="근무 시간"/>
+        <text name="ads_own_manage_bays" text="사용 중인 작업대"/>
     </texts>
 </l10n>
 

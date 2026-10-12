@@ -5,6 +5,8 @@
 -- related-component exposure drives leasing and warranty immediately.
 -- Battery condition is excluded from maintenance violations and return charges.
 -- The tutorial shares current violation rules without periodic side notices.
+-- Servicing changes physical state only; personal tutorial progress is owned
+-- by the local tutorial and is never completed by servicing another vehicle.
 -- Parked steps retain grease drying/washout and battery ageing; their explicit
 -- context prevents a newly active engine or equipment from rewriting past time.
 -- Initial ownership histories share service groups and the runtime tier/rate
@@ -80,7 +82,8 @@ M.PART_BLOCK_REASONS = {
     ENGINE_RUNNING = 3,
     IGNITION_ON = 4,
     NO_PERMISSION = 5,
-    UNDER_SERVICE = 6
+    UNDER_SERVICE = 6,
+    FOR_SALE = 7
 }
 
 local PART_BLOCK_TEXT_KEYS = {
@@ -89,7 +92,8 @@ local PART_BLOCK_TEXT_KEYS = {
     [M.PART_BLOCK_REASONS.ENGINE_RUNNING] = "ads_part_install_engine_running",
     [M.PART_BLOCK_REASONS.IGNITION_ON] = "ads_part_install_ignition_on",
     [M.PART_BLOCK_REASONS.NO_PERMISSION] = "ads_part_install_no_permission",
-    [M.PART_BLOCK_REASONS.UNDER_SERVICE] = "ads_part_install_under_service"
+    [M.PART_BLOCK_REASONS.UNDER_SERVICE] = "ads_part_install_under_service",
+    [M.PART_BLOCK_REASONS.FOR_SALE] = "ads_ws_error_vehicleForSale"
 }
 
 -- Consumables whose last replacement time is tracked, saved and synchronized.
@@ -1524,6 +1528,10 @@ function M.addFluidVolume(vehicle, consumableKey, liters, tier, skipDirty)
         return 0
     end
 
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return 0
+    end
+
     local room, capacity, oldLevel = M.getFluidRoomLiters(vehicle, consumableKey)
     local addedLiters = math.min(sanitizeNumber(liters, 0, 0), room)
     if capacity <= 0 or addedLiters <= 0 then
@@ -1638,6 +1646,10 @@ end
 function M.drainFluid(vehicle, consumableKey, liters)
     if vehicle == nil or not vehicle.isServer
         or not M.isConsumableApplicable(vehicle, consumableKey) then
+        return false
+    end
+
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return false
     end
 
@@ -1757,6 +1769,9 @@ end
 --- Rules shared by installing and removing a part: no workshop order running,
 --- engine stopped, ignition off, access for the acting player.
 local function getPartWorkBlockReason(vehicle, player)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return M.PART_BLOCK_REASONS.FOR_SALE
+    end
     -- A running workshop order owns the vehicle's parts.
     if ADS_Maintenance ~= nil and ADS_Maintenance.isUnderService ~= nil
         and vehicle.spec_AdvancedDamageSystem ~= nil and ADS_Maintenance.isUnderService(vehicle) then
@@ -3623,6 +3638,9 @@ function M.updateRadiatorClogging(self, dt)
 end
 
 function M.cleanRadiatorAndAirIntake(self, dt)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self) then
+        return
+    end
     local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
@@ -3635,10 +3653,6 @@ function M.cleanRadiatorAndAirIntake(self, dt)
 
     spec.radiatorClogging = math.max(prevRadiatorClogging - cleaningDelta, 0)
     spec.airIntakeClogging = math.max(prevAirIntakeClogging - cleaningDelta, 0)
-
-    if ADS_Config.TUTORIAL.MESSAGES ~= nil and ADS_Config.TUTORIAL.MESSAGES.RAD_OR_INTAKE_CLOGGED ~= nil and not ADS_Config.TUTORIAL.MESSAGES.RAD_OR_INTAKE_CLOGGED then
-        ADS_Config.TUTORIAL.MESSAGES.RAD_OR_INTAKE_CLOGGED = true
-    end
 
     if self.isServer then
         M.raiseDirty(self)
@@ -4204,7 +4218,8 @@ M.GREASE_BLOCK_REASONS = {
     NO_VEHICLE = 1,
     NOT_REQUIRED = 2,
     NO_POINT = 3,
-    ALREADY_FULL = 4
+    ALREADY_FULL = 4,
+    FOR_SALE = 5
 }
 
 -- l10n key suffixes of the points reached from one side. Two points on one
@@ -4332,6 +4347,10 @@ function M.findLubricationTarget(vehicle, x, y, z, greaseType)
         return nil, nil, nil, M.GREASE_BLOCK_REASONS.NO_VEHICLE
     end
 
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return vehicle, nil, nil, M.GREASE_BLOCK_REASONS.FOR_SALE
+    end
+
     local candidates = { vehicle }
     local rootVehicle = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or nil
     if rootVehicle ~= nil and rootVehicle ~= vehicle and isGreasableVehicle(rootVehicle) then
@@ -4340,6 +4359,9 @@ function M.findLubricationTarget(vehicle, x, y, z, greaseType)
 
     local anyRequires = false
     for _, candidate in ipairs(candidates) do
+        if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(candidate) then
+            return candidate, nil, nil, M.GREASE_BLOCK_REASONS.FOR_SALE
+        end
         if requiresLubrication(candidate) then
             anyRequires = true
             local side = M.getLubricationSideAt(candidate, x, y, z)
@@ -4496,6 +4518,9 @@ end
 --- point until no old grease is left, GREASE_PURGE_EFFICIENCY). Returns the
 --- grams actually used and the new lowest level of the points.
 function M.addGrease(vehicle, keys, grams, tier)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return 0, M.getLubricationLevel(vehicle, keys)
+    end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or spec.consumables == nil or not vehicle.isServer or keys == nil or #keys == 0 then
         return 0, M.getLubricationLevel(vehicle, keys)
@@ -4555,11 +4580,6 @@ function M.addGrease(vehicle, keys, grams, tier)
                 setGreaseShares(state, shares)
             end
         end
-    end
-
-    if usedGrams > 0 and ADS_Config.TUTORIAL ~= nil and ADS_Config.TUTORIAL.MESSAGES ~= nil
-        and ADS_Config.TUTORIAL.MESSAGES.NEEDS_LUBRICATION == false then
-        ADS_Config.TUTORIAL.MESSAGES.NEEDS_LUBRICATION = true
     end
 
     return usedGrams, M.getLubricationLevel(vehicle, keys)

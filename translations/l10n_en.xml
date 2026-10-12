@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Default"/>
         <text name="ads_thermal_aggressive" text="Aggressive"/>
         <text name="ads_tutorialMode_label" text="Tutorial Mode"/>
-        <text name="ads_tutorialMode_tooltip" text="Shows tutorial tips during gameplay. Disabled in multiplayer."/>
+        <text name="ads_tutorialMode_tooltip" text="Shows tutorial tips during gameplay. This setting applies only to you."/>
         <text name="ads_tutorialResetTips_label" text="Reset Tips"/>
         <text name="ads_tutorialResetTips_text" text="Reset tips"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Reset tutorial tip history and show all tips again. Available only in singleplayer."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Resets your tutorial tip history and shows the tips again."/>
         <text name="ads_tutorialResetConfirm_title" text="Reset tutorial tips?"/>
         <text name="ads_tutorialResetConfirm_message" text="Reset tutorial tip history and show all tips again?"/>
         <text name="ads_reinitializeVehicles_label" text="Reinitialize ADS Vehicles"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Premium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="The owner forbids dismantling or servicing this vehicle before purchase. Only a pre-shift inspection is allowed."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="This vehicle is already being serviced. Wait until the current service is complete before starting another work order."/>
         <text name="ads_ws_error_workshopClosed" text="The workshop is currently closed."/>
         <text name="ads_ws_error_insufficientFunds" text="There is not enough money to start this work order."/>
@@ -1532,5 +1533,9 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Own Workshop: Upgrade Duration"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Time for hiring, equipment installation and training. 100% is standard; 300% takes three times as long. Applies to newly started steps."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Instant"/>
+        <text name="ads_own_manage_action" text="Manage workshop"/>
+        <text name="ads_own_manage_subtitle" text="Own workshop"/>
+        <text name="ads_own_manage_hours" text="Working hours"/>
+        <text name="ads_own_manage_bays" text="Occupied bays"/>
     </texts>
 </l10n>

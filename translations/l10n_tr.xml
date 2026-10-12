@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Varsayılan"/>
         <text name="ads_thermal_aggressive" text="Agresif"/>
         <text name="ads_tutorialMode_label" text="Eğitim Modu"/>
-        <text name="ads_tutorialMode_tooltip" text="Oyun sırasında eğitim ipuçlarını gösterir. Çok oyunculu modda devre dışıdır."/>
+        <text name="ads_tutorialMode_tooltip" text="Oyun sırasında eğitim ipuçlarını gösterir. Bu ayar yalnızca sizin için geçerlidir."/>
         <text name="ads_tutorialResetTips_label" text="İpuçlarını Sıfırla"/>
         <text name="ads_tutorialResetTips_text" text="Sıfırla"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Öğretici ipucu geçmişini sıfırla ve tüm ipuçlarını yeniden göster. Yalnızca tek oyunculu modda kullanılabilir."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Kendi eğitim ipucu geçmişinizi sıfırlar ve ipuçlarını yeniden gösterir."/>
         <text name="ads_tutorialResetConfirm_title" text="Öğretici ipuçlarını sıfırla?"/>
         <text name="ads_tutorialResetConfirm_message" text="Öğretici ipucu geçmişini sıfırlayıp tüm ipuçlarını yeniden göstermek ister misiniz?"/>
         <text name="ads_reinitializeVehicles_label" text="ADS Araçlarını Yeniden Başlat"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Premium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="Araç sahibi, satın almadan önce aracın sökülmesini veya bakım yapılmasını yasaklıyor. Yalnızca vardiya öncesi kontrol yapılabilir."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Bu araç zaten bakımda. Yeni bir iş emri başlatmadan önce mevcut işlemlerin tamamlanmasını bekleyin."/>
         <text name="ads_ws_error_workshopClosed" text="Servis şu anda kapalı."/>
         <text name="ads_ws_error_insufficientFunds" text="Bu iş emrini başlatmak için yeterli para yok."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Kendi Atölyesi: Geliştirme Süresi"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="İşe alım, kurulum ve eğitim süresi. 100% normaldir; 300% üç kat sürer. Yeni başlayan aşamalara uygulanır."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Anında"/>
+        <text name="ads_own_manage_action" text="Atölyeyi yönet"/>
+        <text name="ads_own_manage_subtitle" text="Kendi atölyen"/>
+        <text name="ads_own_manage_hours" text="Çalışma saatleri"/>
+        <text name="ads_own_manage_bays" text="Dolu servis bölmeleri"/>
     </texts>
 </l10n>
 

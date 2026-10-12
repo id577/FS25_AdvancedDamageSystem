@@ -855,7 +855,7 @@ end
 -- battery in ..."), with an icon of the action in front of the text. The held
 -- item pushes its text every frame from onDraw; once it stops (put down,
 -- switched, entered a vehicle) the line expires on its own. Any running
--- activity owns the same spot and hides the hint.
+-- activity or visible notification takes priority and hides the hint.
 
 local HAND_ACTION_HINT_LIFETIME_MS = 250
 
@@ -903,6 +903,12 @@ function ADS_Hud:drawHandActionHint()
 
     if (g_time or 0) >= (self.handActionHintEndTime or 0) then
         self.handActionHint = nil
+        return
+    end
+
+    local notification = self.notificationPanel
+    if notification ~= nil and notification.isVisible and notification.text ~= nil
+        and (g_time or 0) < (notification.endTime or 0) then
         return
     end
 
@@ -956,10 +962,12 @@ end
 --                              NOTIFICATION PANEL
 -- =====================================================================================
 
+-- Report acceptance so callers can defer progress when the HUD is unavailable.
 function ADS_Hud.showNotification(text, durationMs, title, playSound)
-    if ADS_Main ~= nil and ADS_Main.hud ~= nil then
-        ADS_Main.hud:setNotification(text, durationMs, title, playSound)
+    if ADS_Main ~= nil and ADS_Main.hud ~= nil and type(ADS_Main.hud.setNotification) == "function" then
+        return ADS_Main.hud:setNotification(text, durationMs, title, playSound)
     end
+    return false
 end
 
 function ADS_Hud.hideNotification()
@@ -970,13 +978,14 @@ end
 
 function ADS_Hud:setNotification(text, durationMs, title, playSound)
     local panel = self.notificationPanel
+    if panel == nil then return false end
     local normalizedText = tostring(text or ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
     local normalizedTitle = tostring(title or ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
     local parsedDurationMs = tonumber(durationMs)
 
     if normalizedText == "" then
         self:clearNotification()
-        return
+        return false
     end
 
     if normalizedTitle == "" then
@@ -996,6 +1005,7 @@ function ADS_Hud:setNotification(text, durationMs, title, playSound)
     if playSound and ADS_Audio ~= nil then
         ADS_Audio.play2D("ui.notification")
     end
+    return true
 end
 
 function ADS_Hud:clearNotification()

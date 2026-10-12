@@ -1,3 +1,5 @@
+-- Shared gameplay settings require admin access. Personal tutorial and HUD
+-- preferences are available to every client and save immediately to its profile.
 ADS_SettingsPage = ADS_SettingsPage or {}
 ADS_InGameSettings = ADS_SettingsPage
 
@@ -186,17 +188,19 @@ local function isCurrentMissionMultiplayer()
         and g_currentMission.missionDynamicInfo.isMultiplayer == true
 end
 
-local function canChangeADSSettings()
+local function canChangePersonalSettings()
     return g_currentMission ~= nil
         and g_currentMission.getIsClient ~= nil
         and g_currentMission:getIsClient()
+end
+
+local function canChangeADSSettings()
+    return canChangePersonalSettings()
         and (not isCurrentMissionMultiplayer() or g_currentMission:getIsServer() or g_currentMission.isMasterUser)
 end
 
 local SETTINGS_ACCESS_RULES = {
     {"ads_resetSettings"},
-    {"ads_tutorialMode", "singlePlayer"},
-    {"ads_tutorialResetTips", "singlePlayer"},
     {"ads_consumablesWear"},
     {"ads_rescaleServiceIntervals"},
     {"ads_vehicleLifespan"},
@@ -216,6 +220,10 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_ownWorkshopUpgradeDuration"},
     {"ads_dealerWorkshopAvailable"},
     {"ads_thermalSensitivity"},
+    {"ads_temperatureChangeSpeed"},
+    {"ads_radiatorDirtInfluence"},
+    {"ads_warmingBoostPower"},
+    {"ads_coolingSlowdownPower"},
     {"ads_cloggingSpeed"},
     {"ads_fieldInspectionDuration"},
     {"ads_preShiftInspectionCache"},
@@ -229,10 +237,9 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_workshopCloseHour", "dealerSchedule"},
 }
 
-local function updateSettingsAccess(page, pending, multiplayer)
+local function updateSettingsAccess(page, pending)
     local permitted = canChangeADSSettings()
     local availability = {
-        singlePlayer = not multiplayer,
         aiControl = pending.aiOverloadControl == true,
         dealerSchedule = pending.dealerAlwaysAvailable ~= true
     }
@@ -242,6 +249,10 @@ local function updateSettingsAccess(page, pending, multiplayer)
             local dependencyAvailable = rule[2] == nil or availability[rule[2]]
             element:setDisabled(not permitted or not dependencyAvailable)
         end
+    end
+    for _, elementId in ipairs({"ads_tutorialMode", "ads_tutorialResetTips"}) do
+        local element = page[elementId]
+        if element ~= nil then element:setDisabled(not canChangePersonalSettings()) end
     end
 end
 
@@ -349,6 +360,22 @@ function M.commitPendingConfig(current, pending)
         return
     end
 
+    if canChangePersonalSettings() and type(pending.tutorialMode) == "boolean"
+        and valuesDiffer(pending.tutorialMode, ADS_Config.TUTORIAL.MODE) then
+        ADS_Config.setTutorialMode(pending.tutorialMode)
+    end
+
+    -- Personal changes alone must not apply stale server values or send settings.
+    if not canChangeADSSettings() then return end
+    local sharedChanged = false
+    for key in pairs(ADS_SettingsSyncEvent.captureConfig()) do
+        if valuesDiffer(pending[key], current[key]) then
+            sharedChanged = true
+            break
+        end
+    end
+    if not sharedChanged then return end
+
     M.applyPendingConfigSideEffects(current, pending)
 
     local batteryFactorChanged = valuesDiffer(pending.batteryUsableCapacityFactor, current.batteryUsableCapacityFactor)
@@ -357,11 +384,6 @@ function M.commitPendingConfig(current, pending)
         valuesDiffer(pending.openHour, current.openHour) or
         valuesDiffer(pending.closeHour, current.closeHour)
 
-    if isCurrentMissionMultiplayer() then
-        pending.tutorialMode = false
-    end
-
-    ADS_Config.TUTORIAL.MODE = pending.tutorialMode
     ADS_SettingsSyncEvent.applyConfigValues(pending)
 
     if batteryFactorChanged then
@@ -384,12 +406,6 @@ end
 function M.beginSettingsSession()
     M.pendingConfig = buildPendingConfigFromAdsConfig()
     M.ads_hasPendingSettingsChange = false
-
-    if isCurrentMissionMultiplayer() then
-        ADS_Config.TUTORIAL.MODE = false
-        M.pendingConfig.tutorialMode = false
-    end
-
 end
 
 function M:onFrameClose()
@@ -807,7 +823,7 @@ function M:activateEmbeddedSettingsPage(page)
 
     self:updateADSPageVisibility(page)
 
-    if not canChangeADSSettings() then
+    if not canChangePersonalSettings() then
         return
     end
 
@@ -852,7 +868,7 @@ function M:updateADSPageVisibility(targetPage)
         return
     end
 
-    local canChangeSettings = canChangeADSSettings()
+    local canChangeSettings = canChangePersonalSettings()
 
     if page.noPermissionText ~= nil then
         page.noPermissionText:setVisible(not canChangeSettings)
@@ -873,22 +889,7 @@ function M:updateADSSettings(currentPage)
 
     local steps = M.steps
     local pending = M.pendingConfig or buildPendingConfigFromAdsConfig()
-    local isMultiplayer = isCurrentMissionMultiplayer()
     local tutorialOption = currentPage.ads_tutorialMode
-    local tutorialContainer = tutorialOption ~= nil and tutorialOption.parent or nil
-    local tutorialResetButton = currentPage.ads_tutorialResetTips
-    local tutorialResetContainer = tutorialResetButton ~= nil and tutorialResetButton.parent or nil
-
-    if isMultiplayer then
-        pending.tutorialMode = false
-    end
-
-    if tutorialContainer ~= nil then
-        tutorialContainer:setVisible(not isMultiplayer)
-    end
-    if tutorialResetContainer ~= nil then
-        tutorialResetContainer:setVisible(not isMultiplayer)
-    end
 
     setIndex(currentPage.ads_systemStressRate, steps.systemStressRate.values, pending.systemStressGlobalMultiplier)
     setIndex(currentPage.ads_batteryCapacity, steps.batteryCapacity.values, pending.batteryUsableCapacityFactor)
@@ -912,7 +913,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_aiWorkerTargetStress, steps.aiWorkerTargetStress.values, pending.aiWorkerTargetStress)
     setIndex(currentPage.ads_aiWorkerMinSpeed, steps.aiWorkerMinSpeed.values, pending.aiWorkerMinSpeed)
     if tutorialOption ~= nil then
-        tutorialOption:setIsChecked(pending.tutorialMode, false, false)
+        tutorialOption:setIsChecked(ADS_Config.TUTORIAL.MODE == true, false, false)
     end
     currentPage.ads_instantInspection:setIsChecked(pending.instantInspection, false, false)
     currentPage.ads_parkVehicle:setIsChecked(pending.parkVehicle, false, false)
@@ -929,11 +930,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
-    updateSettingsAccess(currentPage, pending, isMultiplayer)
-
-    if tutorialContainer ~= nil or tutorialResetContainer ~= nil then
-        currentPage.settingsLayout:invalidateLayout()
-    end
+    updateSettingsAccess(currentPage, pending)
 end
 
 -- ==========================================================
@@ -949,35 +946,32 @@ function M:onConsumablesWearChanged(state)
 end
 
 function M:onTutorialModeChanged(state, optionElement)
-    local pending = getPendingConfig()
+    if not canChangePersonalSettings() then return end
     local newValue = false
 
-    if not isCurrentMissionMultiplayer() then
-        if optionElement ~= nil and optionElement.getIsChecked ~= nil then
-            newValue = optionElement:getIsChecked()
-        elseif M.embeddedPage ~= nil
-            and M.embeddedPage.ads_tutorialMode ~= nil
-            and M.embeddedPage.ads_tutorialMode.getIsChecked ~= nil then
-            newValue = M.embeddedPage.ads_tutorialMode:getIsChecked()
-        elseif BinaryOptionElement ~= nil and state == BinaryOptionElement.STATE_RIGHT then
-            newValue = true
-        elseif type(state) == "boolean" then
-            newValue = not state
-        end
+    if optionElement ~= nil and optionElement.getIsChecked ~= nil then
+        newValue = optionElement:getIsChecked()
+    elseif M.embeddedPage ~= nil
+        and M.embeddedPage.ads_tutorialMode ~= nil
+        and M.embeddedPage.ads_tutorialMode.getIsChecked ~= nil then
+        newValue = M.embeddedPage.ads_tutorialMode:getIsChecked()
+    elseif BinaryOptionElement ~= nil and state == BinaryOptionElement.STATE_RIGHT then
+        newValue = true
+    elseif type(state) == "boolean" then
+        newValue = not state
     end
 
-    pending.tutorialMode = newValue
-    M.ads_hasPendingSettingsChange = true
+    ADS_Config.setTutorialMode(newValue)
+    if M.pendingConfig ~= nil then M.pendingConfig.tutorialMode = newValue end
     refreshCurrentSettingsPage()
 end
 
 function M:onResetTutorialTipsClicked()
-    if isCurrentMissionMultiplayer() then
-        return
-    end
+    if not canChangePersonalSettings() then return end
+    local mission = g_currentMission
 
     YesNoDialog.show(function(shouldReset)
-        if shouldReset then
+        if shouldReset and g_currentMission == mission and canChangePersonalSettings() then
             ADS_Config.resetTutorialMessages()
         end
     end, nil, g_i18n:getText("ads_tutorialResetConfirm_message"), g_i18n:getText("ads_tutorialResetConfirm_title"))
@@ -1268,9 +1262,10 @@ function M:onResetSettingsClicked()
     if not canChangeADSSettings() then
         return
     end
+    local mission = g_currentMission
 
     YesNoDialog.show(function(shouldReset)
-        if not shouldReset or not canChangeADSSettings() then
+        if not shouldReset or g_currentMission ~= mission or not canChangeADSSettings() then
             return
         end
 

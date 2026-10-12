@@ -764,6 +764,10 @@ function M:setAirBlowerTargetServer(targetVehicle, connection)
     spec.serverUseActive = true
 
     local vehicle = normalizeConnectedVehicle(targetVehicle)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        spec.serverTargetVehicle = nil
+        return false
+    end
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         spec.serverTargetVehicle = nil
         return false
@@ -1078,6 +1082,10 @@ function M:applyGreaseServer(targetVehicle, side, connection)
         return false
     end
 
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return false
+    end
+
     local mission = g_currentMission
     if mission ~= nil and mission.accessHandler ~= nil and mission.accessHandler.canPlayerAccess ~= nil
         and not mission.accessHandler:canPlayerAccess(vehicle, player) then
@@ -1148,7 +1156,9 @@ end
 
 local function showGreaseBlockReason(reason, vehicle, keys)
     local reasons = ADS_Consumables.GREASE_BLOCK_REASONS
-    if reason == reasons.NO_VEHICLE then
+    if reason == reasons.FOR_SALE then
+        showWarning(g_i18n:getText("ads_ws_error_vehicleForSale"))
+    elseif reason == reasons.NO_VEHICLE then
         showWarning(g_i18n:getText("ads_grease_gun_no_vehicle"))
     elseif reason == reasons.NOT_REQUIRED then
         showWarning(string.format(g_i18n:getText("ads_grease_gun_lubrication_not_require"), getVehicleName(vehicle)))
@@ -1431,6 +1441,19 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         return false
     end
 
+    -- Disconnecting is always allowed; connecting must not change the
+    -- seller's battery or use it as a power source for another vehicle.
+    local normalizedTarget = normalizeConnectedVehicle(vehicle)
+    local isDisconnect = normalizedTarget ~= nil
+        and (normalizedTarget == spec.connectedVehicleA or normalizedTarget == spec.connectedVehicleB)
+    if not isDisconnect and ADS_UsedVehicles ~= nil
+        and (ADS_UsedVehicles.isVehicleForSale(normalizedTarget)
+            or ADS_UsedVehicles.isVehicleForSale(spec.connectedVehicleA)
+            or ADS_UsedVehicles.isVehicleForSale(spec.connectedVehicleB)) then
+        broadcastJumperCablesState(self, "vehicleForSale", vehicle)
+        return false
+    end
+
     if spec.isMobileChargerCables then
         vehicle = normalizeConnectedVehicle(vehicle)
         local source = getMobileChargerSource(self)
@@ -1572,6 +1595,8 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_is_too_far"), targetName, firstVehicleName), 2200)
     elseif state == "jumperFull" and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()), 2200)
+    elseif state == "vehicleForSale" then
+        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
     elseif state == "jumperInvalid" then
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_impossible_to_connect"), 2200)
     end
@@ -1736,7 +1761,11 @@ function M:onActionCallback(actionName, inputValue)
             and (tonumber(vehicleSpec.radiatorClogging) or 0) <= 0
             and (tonumber(vehicleSpec.airIntakeClogging) or 0) <= 0
 
-        if not needsBlowOut and self.isClient then
+        if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+            if self.isClient then
+                g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
+            end
+        elseif not needsBlowOut and self.isClient then
             g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_air_blower_cleaning_not_require"), vehicle:getFullName()), 2200)
         elseif isAlreadyClean and self.isClient then
             g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_air_blower_already_clean"), vehicle:getFullName()), 2200)
@@ -1891,7 +1920,13 @@ function M:onUpdate(dt)
         local vehicleId = tostring(vehicle.uniqueId or vehicle.id or vehicle.rootNode or vehicle:getFullName())
         local hintKey = nil
 
-        if not needsBlowOut then
+        local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
+        if forSale then
+            hintKey = vehicleId .. ":for_sale"
+            if spec.lastAirBlowerHintKey ~= hintKey and self.isClient then
+                g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
+            end
+        elseif not needsBlowOut then
             hintKey = vehicleId .. ":not_require"
             if spec.lastAirBlowerHintKey ~= hintKey then
                 if self.isClient then
@@ -1911,18 +1946,18 @@ function M:onUpdate(dt)
         setAirResistanceSoundState(self, true)
 
         if not self.isServer then
-            local targetVehicle = needsBlowOut and not isAlreadyClean and vehicle or nil
+            local targetVehicle = not forSale and needsBlowOut and not isAlreadyClean and vehicle or nil
             sendHandToolStateToServer(self, "use", false, targetVehicle)
         end
 
-        if self.isServer and needsBlowOut then
+        if self.isServer and needsBlowOut and not forSale then
             vehicle:cleanRadiatorAndAirIntake(dt)
         end
 
         if self.isClient then
             local currentAirIntakeClogging = tonumber(vehicleSpec ~= nil and vehicleSpec.airIntakeClogging or 0) or 0
             local currentRadiatorClogging = tonumber(vehicleSpec ~= nil and vehicleSpec.radiatorClogging or 0) or 0
-            local hasCleaningDust = currentAirIntakeClogging > 0 or currentRadiatorClogging > 0
+            local hasCleaningDust = not forSale and (currentAirIntakeClogging > 0 or currentRadiatorClogging > 0)
             local dustScale = math.max((currentAirIntakeClogging + currentRadiatorClogging) / 20, 0.01)
             local dustLifespan = math.clamp((currentAirIntakeClogging + currentRadiatorClogging) * 1200, 600, 1200)
 

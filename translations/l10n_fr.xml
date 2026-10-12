@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Par défaut"/>
         <text name="ads_thermal_aggressive" text="Agressif"/>
         <text name="ads_tutorialMode_label" text="Mode Tutoriel"/>
-        <text name="ads_tutorialMode_tooltip" text="Affiche des conseils tutoriels pendant le jeu. Désactivé en multijoueur."/>
+        <text name="ads_tutorialMode_tooltip" text="Affiche des conseils tutoriels pendant le jeu. Ce réglage ne concerne que vous."/>
         <text name="ads_tutorialResetTips_label" text="Reinitialiser Les Conseils"/>
         <text name="ads_tutorialResetTips_text" text="Reinitialiser les conseils"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Reinitialise l'historique des conseils du didacticiel et les affiche tous de nouveau. Disponible uniquement en solo."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Réinitialise votre historique des conseils du tutoriel et les affiche de nouveau."/>
         <text name="ads_tutorialResetConfirm_title" text="Réinitialiser les conseils tutoriels ?"/>
         <text name="ads_tutorialResetConfirm_message" text="Réinitialiser l'historique des conseils tutoriels et tous les réafficher ?"/>
         <text name="ads_reinitializeVehicles_label" text="Réinitialiser Les Véhicules ADS"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Premium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="Le propriétaire interdit de démonter ou entretenir ce véhicule avant son achat. Seule une inspection avant le travail est autorisée."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Ce véhicule est déjà en cours de maintenance. Attendez la fin des travaux en cours avant de lancer un nouvel ordre de travail."/>
         <text name="ads_ws_error_workshopClosed" text="L&apos;atelier est actuellement fermé."/>
         <text name="ads_ws_error_insufficientFunds" text="Fonds insuffisants pour démarrer cet ordre de service."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Atelier Personnel : Durée des Améliorations"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Durée du recrutement, de l’installation et de la formation. 100% est normal ; 300% prend trois fois plus de temps. Pour les nouvelles étapes."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Instantané"/>
+        <text name="ads_own_manage_action" text="Gérer l’atelier"/>
+        <text name="ads_own_manage_subtitle" text="Atelier personnel"/>
+        <text name="ads_own_manage_hours" text="Horaires de travail"/>
+        <text name="ads_own_manage_bays" text="Postes occupés"/>
     </texts>
 </l10n>
 

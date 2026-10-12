@@ -59,14 +59,6 @@ FS25_*
 FS22_*
 1_other_data/
 tests/*
-!tests/ADS_InactiveSimulationTest.lua
-!tests/ADS_InactiveModelsTest.lua
-!tests/ADS_VehicleAppraisalTest.lua
-!tests/ADS_VehicleInitializationTest.lua
-!tests/ADS_ConsoleRoutingTest.lua
-!tests/ADS_ImplementHydraulicLoadTest.lua
-!tests/ADS_TruckCapabilitiesTest.lua
-!tests/ADS_ThrottleControlTest.lua
 tmp/
 output/
 tools/

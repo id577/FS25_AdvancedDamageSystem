@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Predeterminado"/>
         <text name="ads_thermal_aggressive" text="Agresivo"/>
         <text name="ads_tutorialMode_label" text="Modo Tutorial"/>
-        <text name="ads_tutorialMode_tooltip" text="Muestra consejos del tutorial durante la partida. Desactivado en multijugador."/>
+        <text name="ads_tutorialMode_tooltip" text="Muestra consejos del tutorial durante la partida. Este ajuste solo se aplica a ti."/>
         <text name="ads_tutorialResetTips_label" text="Restablecer Consejos"/>
         <text name="ads_tutorialResetTips_text" text="Restablecer consejos"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Restablece el historial de consejos del tutorial y vuelve a mostrar todos los consejos. Disponible solo en un jugador."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Restablece tu historial de consejos del tutorial y vuelve a mostrarlos."/>
         <text name="ads_tutorialResetConfirm_title" text="¿Restablecer consejos del tutorial?"/>
         <text name="ads_tutorialResetConfirm_message" text="¿Restablecer el historial de consejos del tutorial y volver a mostrarlos todos?"/>
         <text name="ads_reinitializeVehicles_label" text="Reinicializar Vehículos ADS"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Superior"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="El propietario prohíbe desmontar o mantener este vehículo antes de comprarlo. Solo se permite una inspección previa al trabajo."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Este vehículo ya está en mantenimiento. Espera a que termine el servicio actual antes de iniciar otra orden de trabajo."/>
         <text name="ads_ws_error_workshopClosed" text="El taller está cerrado en este momento."/>
         <text name="ads_ws_error_insufficientFunds" text="No hay dinero suficiente para iniciar esta orden de servicio."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Taller Propio: Duración de Las Mejoras"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Tiempo de contratación, instalación y formación. 100% es normal; 300% tarda el triple. Se aplica a etapas nuevas."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Instantáneo"/>
+        <text name="ads_own_manage_action" text="Gestionar taller"/>
+        <text name="ads_own_manage_subtitle" text="Taller propio"/>
+        <text name="ads_own_manage_hours" text="Horario de trabajo"/>
+        <text name="ads_own_manage_bays" text="Puestos ocupados"/>
     </texts>
 </l10n>
 

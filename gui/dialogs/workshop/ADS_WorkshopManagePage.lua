@@ -12,6 +12,7 @@
 -- confirmation. The running and waiting items of the farm plan are listed
 -- under the cart.
 -- Remaining upgrade times use the same monotonic clock as the server plan.
+-- On-foot management supplies the farm and building explicitly, without a vehicle.
 
 local W = ADS_WorkshopDialog
 
@@ -68,7 +69,7 @@ end
 
 local function getFarmId(self)
     return self.vehicle ~= nil and self.vehicle.getOwnerFarmId ~= nil
-        and self.vehicle:getOwnerFarmId() or nil
+        and self.vehicle:getOwnerFarmId() or self.managementFarmId
 end
 
 local function getRoleName(role)
@@ -584,7 +585,7 @@ function W:buildStorageSections()
         return {}
     end
     self.expandedStorage = self.expandedStorage or {}
-    local storage = O.getStorage(self.vehicle)
+    local storage = O.getStorage(self.vehicle, self.managementOnly and self.workshopSitePoint or nil)
     local message = nil
     if storage.site == nil then
         message = text("ads_own_storage_no_site", "The vehicle is not in the workshop area")
@@ -719,7 +720,7 @@ function W:onClickManageSetting(state, element)
         if not ok and reason ~= nil then
             InfoDialog.show(ADS_Workshop.formatReason(reason))
         end
-    end)
+    end, getFarmId(self))
 end
 
 function W:isManageSectionHeaderHidden(list, section)
@@ -1185,7 +1186,7 @@ function W:onClickRemovePlanItem(button)
     elseif row.planId ~= nil then
         ADS_OwnWorkshop.requestCancelPlanItem(self.vehicle, row.planId, function(ok, reason)
             showResult(self, ok, reason)
-        end)
+        end, getFarmId(self))
     end
 end
 
@@ -1239,7 +1240,7 @@ function W:onClickStartPlan()
                     self.planCart = {}
                 end
                 showResult(self, ok, reason)
-            end)
+            end, getFarmId(self))
         end
     })
 end

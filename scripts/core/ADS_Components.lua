@@ -12,6 +12,8 @@ local M = ADS_Components
 -- residual list value, consumables, recovery labor and paint restoration.
 -- Age is not an appraisal input. Hidden factory defects remain unpriced
 -- until the complete inspection reveals them.
+-- Fault discounts reward restoration labor; required replacements also
+-- discount a share of a new OEM part, separately from lost residual value.
 -- Ownership histories estimate past use and rare replacements; new machines
 -- retain factory parts and parked handovers carry no transient load stress.
 
@@ -3283,35 +3285,45 @@ local function triggerComponentFailure(vehicle, definition)
     return wasAdded, wasAdded and failureMode or nil
 end
 
---- At most one developing auxiliary fault. Mission handovers and young
---- machines are protected; condition-triggered/immobilizing failures are
---- never sampled by this path.
+--- Each independent check can add one distinct developing auxiliary fault.
+--- Mission handovers and young machines are protected; condition-triggered/
+--- immobilizing failures are never sampled by this path.
 function M.generateHistoryFailure(vehicle, history)
     history.failures = {}
     local config = ADS_Config.VEHICLE_INITIALIZATION
     if not vehicle.isServer or vehicle.addBreakdown == nil or history.allowFailures == false
-        or history.operatingHours < history.lifespan * config.FAILURE_MIN_LIFESPAN_SHARE
-        or history.random() >= history.pattern.FAILURE_CHANCE then return 0 end
-    local candidates = {}
-    for _, id in ipairs(config.FAILURE_COMPONENTS) do
-        local definition = M.getComponentDefinition(id)
-        local state = M.getComponentState(vehicle, id)
-        if definition ~= nil and state ~= nil and state.resource <= config.FAILURE_RESOURCE_MAX then
-            local modes = getApplicableFailureModes(vehicle, definition)
-            if #modes > 0 then candidates[#candidates + 1] = {id = id, modes = modes} end
+        or history.operatingHours < history.lifespan * config.FAILURE_MIN_LIFESPAN_SHARE then return 0 end
+
+    local addedModes = {}
+    for attempt = 1, config.MAX_INITIAL_FAILURES do
+        if history.random() < history.pattern.FAILURE_CHANCE then
+            local candidates = {}
+            for _, id in ipairs(config.FAILURE_COMPONENTS) do
+                local definition = M.getComponentDefinition(id)
+                local state = M.getComponentState(vehicle, id)
+                if definition ~= nil and state ~= nil and state.resource <= config.FAILURE_RESOURCE_MAX then
+                    local modes = {}
+                    for _, mode in ipairs(getApplicableFailureModes(vehicle, definition)) do
+                        if not addedModes[mode] then modes[#modes + 1] = mode end
+                    end
+                    if #modes > 0 then candidates[#candidates + 1] = {id = id, modes = modes} end
+                end
+            end
+            if #candidates > 0 then
+                local entry = candidates[math.floor(history.random() * #candidates) + 1]
+                local mode = entry.modes[math.floor(history.random() * #entry.modes) + 1]
+                if vehicle:addBreakdown(mode, {componentId = entry.id, isVisible = true,
+                        breakdownProgress = history.range(config.FAILURE_PROGRESS)}) == true then
+                    local state = M.getComponentState(vehicle, entry.id)
+                    state.stress = state.resource
+                    addedModes[mode] = true
+                    history.failures[#history.failures + 1] = mode
+                end
+            end
         end
     end
-    if #candidates == 0 then return 0 end
-    local entry = candidates[math.floor(history.random() * #candidates) + 1]
-    local mode = entry.modes[math.floor(history.random() * #entry.modes) + 1]
-    if vehicle:addBreakdown(mode, {componentId = entry.id, isVisible = true,
-            breakdownProgress = history.range(config.FAILURE_PROGRESS)}) == true then
-        M.getComponentState(vehicle, entry.id).stress = M.getComponentState(vehicle, entry.id).resource
-        history.failures[1] = mode
-        M.raiseDirty(vehicle)
-        return 1
-    end
-    return 0
+    if #history.failures > 0 then M.raiseDirty(vehicle) end
+    return #history.failures
 end
 
 local function componentHasFailureMode(definition, failureMode)
@@ -4352,12 +4364,14 @@ function M.getVehicleAppraisal(vehicle)
     local recovery = sanitizeNumber(config.MATERIAL_RECOVERY_RATIO, 0.70, 0, 1)
     local minimum = price * sanitizeNumber(config.MINIMUM_RATIO, 0.03, 0, 1)
     local newValue = price * sanitizeNumber(config.NEW_VEHICLE_RATIO, 0.80, 0, 1)
-    local reference, materials, labor = 0, 0, 0
+    local reference, materials, labor, replacementPenalty = 0, 0, 0, 0
+    local replacementRatio = sanitizeNumber(config.REPLACEMENT_MATERIAL_RATIO, 0.30, 0, 1)
     local failures = getAppraisalFailures(vehicle)
     local target = {vehiclePrice = price, maintainability = spec.maintainability}
     for _, definition in ipairs(M.getApplicableComponents(vehicle)) do
         local id = definition.id
-        reference = reference + ADS_Maintenance.getPartPrice(target, id, getDefaultPartType())
+        local oemPrice = ADS_Maintenance.getPartPrice(target, id, getDefaultPartType())
+        reference = reference + oemPrice
         local state = spec.components ~= nil and spec.components[id] or nil
         if state ~= nil then
             local resource = sanitizeNumber(state.resource, 1, 0, 1)
@@ -4370,6 +4384,10 @@ function M.getVehicleAppraisal(vehicle)
             if not replace then
                 materials = materials + ADS_Maintenance.getPartPrice(target, id, normalizePartType(state.partType))
                     * resource
+            else
+                -- The old part contributes no residual value. This extra
+                -- discount offsets part of the required new OEM purchase.
+                replacementPenalty = replacementPenalty + oemPrice * replacementRatio
             end
             if hasFailure or defectRevealed then
                 -- One recovery per component. Terminal faults discard only
@@ -4388,17 +4406,17 @@ function M.getVehicleAppraisal(vehicle)
     local componentReference = reference * recovery * scale
     materials = materials * recovery * scale
     consumables = consumables * recovery * scale
-    labor = labor * sanitizeNumber(config.REPAIR_LABOR_RATIO, 0.70, 0, 1)
+    labor = labor * sanitizeNumber(config.REPAIR_LABOR_RATIO, 1.50, 0)
     local wear = vehicle.getWearTotalAmount ~= nil and vehicle:getWearTotalAmount() or 0
     local paint = ADS_Maintenance.getPaintRestorationPrice(vehicle)
         * sanitizeNumber(wear, 0, 0, 1) * sanitizeNumber(config.PAINT_REPAIR_RATIO, 0.70, 0, 1)
-    local rawPrice = body + materials + consumables - labor - paint
+    local rawPrice = body + materials + consumables - labor - replacementPenalty - paint
     local maximum = math.max(newValue, price * sanitizeNumber(config.MAXIMUM_RATIO, 0.95, 0, 1))
     return {
         price = math.clamp(rawPrice, minimum, math.max(maximum, minimum)),
         rawPrice = rawPrice, bodyValue = body, componentValue = materials,
         componentReferenceValue = componentReference, consumableValue = consumables,
-        recoveryLabor = labor, paintDeduction = paint
+        recoveryLabor = labor, replacementMaterialPenalty = replacementPenalty, paintDeduction = paint
     }
 end
 

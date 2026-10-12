@@ -69,7 +69,13 @@ local function makeVehicle(resource)
     vehicle.getActiveBreakdowns = function(self) return self.spec_AdvancedDamageSystem.activeBreakdowns end
     vehicle.getRepairPrice = function(self) return self.damage * 10000 end
     vehicle.setDamageAmount = function(self, value) self.damage = value end
-    vehicle.removeBreakdown = function(self) self.spec_AdvancedDamageSystem.activeBreakdowns = {} end
+    vehicle.removeBreakdown = function(self, ...)
+        local ids = {...}
+        if #ids == 0 then self.spec_AdvancedDamageSystem.activeBreakdowns = {}
+        else
+            for _, id in ipairs(ids) do self.spec_AdvancedDamageSystem.activeBreakdowns[id] = nil end
+        end
+    end
     vehicle.reconcileEffectLifecycle = function() end
     vehicle.isServer = true
     ADS_Components.initializeState(vehicle)
@@ -141,6 +147,9 @@ before = value(vehicle)
 fault(vehicle, "FIRST_STARTER_FAILURE", "starterMotor", 0.3)
 local broken = value(vehicle)
 check(broken < before, "repairable failure has a recovery labor deduction")
+near(before - broken, ADS_Maintenance.getComponentLaborPrice(vehicle, "starterMotor", "repair", nil, 0.3) * 1.5,
+    "repairable failure rewards normative labor without a part purchase penalty")
+near(ADS_Components.getVehicleAppraisal(vehicle).replacementMaterialPenalty, 0, "repairable part needs no purchase allowance")
 fault(vehicle, "SECOND_STARTER_FAILURE", "starterMotor", 0.3)
 near(value(vehicle), broken, "two failures of one component are one recovery")
 vehicle.spec_AdvancedDamageSystem.activeBreakdowns.FIRST_STARTER_FAILURE.breakdownProgress = 1
@@ -163,6 +172,72 @@ vehicle.spec_AdvancedDamageSystem.activeBreakdowns = {
 local legacy = value(vehicle)
 vehicle.spec_AdvancedDamageSystem.activeBreakdowns.FIRST_STARTER_FAILURE.componentId = "starterMotor"
 near(value(vehicle), legacy, "registry ownership prices legacy failures without mutating their links")
+
+-- Restoration trade: replacing the terminal starter and alternator earns
+-- the player's work while healthy upgrades still recover only residual value.
+vehicle = makeVehicle(0.5)
+near(value(vehicle), 53120, "reference tractor at 50% before failures")
+fault(vehicle, "STARTER_MOTOR_FAILURE", "starterMotor", 1)
+fault(vehicle, "ALTERNATOR_FAILURE", "alternator", 1)
+local purchase = ADS_Components.getVehicleAppraisal(vehicle)
+near(purchase.price, 51600, "faulted tractor purchase valuation")
+near(purchase.recoveryLabor, 480, "both normative installation jobs valued at 150 percent")
+near(purchase.replacementMaterialPenalty, 480, "both required OEM purchases discounted by 30 percent")
+local starterCost = ADS_Maintenance.getPartPrice(vehicle, "starterMotor", AdvancedDamageSystem.PART_TYPES.OEM)
+local alternatorCost = ADS_Maintenance.getPartPrice(vehicle, "alternator", AdvancedDamageSystem.PART_TYPES.OEM)
+near(starterCost, 700, "starter retail price stays unchanged")
+near(alternatorCost, 900, "alternator retail price stays unchanged")
+check(ADS_Components.replaceComponent(vehicle, "starterMotor", AdvancedDamageSystem.PART_TYPES.OEM, {defectMultiplier = 0}),
+    "player installs healthy OEM starter")
+check(vehicle.spec_AdvancedDamageSystem.activeBreakdowns.ALTERNATOR_FAILURE ~= nil, "first replacement preserves the second fault")
+check(ADS_Components.replaceComponent(vehicle, "alternator", AdvancedDamageSystem.PART_TYPES.OEM, {defectMultiplier = 0}),
+    "player installs healthy OEM alternator")
+local restored = ADS_Components.getVehicleAppraisal(vehicle)
+near(restored.price, 53680, "restored tractor sale valuation")
+near(restored.price - purchase.price - starterCost - alternatorCost, 480, "self-service resale pays the player's work")
+near(restored.recoveryLabor + restored.replacementMaterialPenalty, 0, "successful restoration removes both penalties")
+local normativeWork = ADS_Maintenance.getComponentLaborPrice(vehicle, "starterMotor", "replacement")
+    + ADS_Maintenance.getComponentLaborPrice(vehicle, "alternator", "replacement")
+near(normativeWork, 320, "actual normative workshop labor stays unchanged")
+near(restored.price - purchase.price - starterCost - alternatorCost - normativeWork, 160,
+    "paid installation earns less than the player's own work")
+
+-- Different labor norms and prices retain the same restoration incentive.
+for _, id in ipairs({"starterMotor", "mainHydraulicPump", "cylinderHeadValveTrain", "manualGearSet"}) do
+    vehicle = makeVehicle(0.5)
+    before = value(vehicle)
+    local definition = ADS_Components.getComponentDefinition(id)
+    local mode = definition.failureModes[1]
+    fault(vehicle, mode, id, 0.3)
+    local damaged = ADS_Components.getVehicleAppraisal(vehicle)
+    local repairLabor = ADS_Maintenance.getComponentLaborPrice(vehicle, id, "repair", nil, 0.3)
+    near(damaged.replacementMaterialPenalty, 0, id .. " repair does not discount an unnecessary OEM purchase")
+    near(before - damaged.price, repairLabor * 1.5, id .. " repairable fault rewards actual labor norm")
+    check(ADS_Components.repairComponent(vehicle, id), id .. " successful self-service repair")
+    near(value(vehicle), before, id .. " repair restores valuation")
+    near(vehicle.spec_AdvancedDamageSystem.components[id].resource, 0.5, id .. " repair does not invent resource")
+
+    fault(vehicle, mode, id, 1)
+    local terminal = ADS_Components.getVehicleAppraisal(vehicle)
+    local partPrice = ADS_Maintenance.getPartPrice(vehicle, id, AdvancedDamageSystem.PART_TYPES.OEM)
+    local installLabor = ADS_Maintenance.getComponentLaborPrice(vehicle, id, "replacement")
+    near(terminal.replacementMaterialPenalty, partPrice * 0.3, id .. " terminal OEM allowance")
+    vehicle.spec_AdvancedDamageSystem.components[id].partType = AdvancedDamageSystem.PART_TYPES.PREMIUM
+    near(value(vehicle), terminal.price, id .. " discarded tier cannot inflate the OEM allowance")
+    check(ADS_Components.replaceComponent(vehicle, id, AdvancedDamageSystem.PART_TYPES.OEM, {defectMultiplier = 0}),
+        id .. " terminal self-service replacement")
+    near(value(vehicle) - terminal.price - partPrice, installLabor * 1.5, id .. " restoration earnings follow installation norm")
+end
+
+vehicle = makeVehicle(0.5)
+vehicle.spec_AdvancedDamageSystem.components.starterMotor.defect = true
+vehicle.revealed.starterMotor = true
+local discovered = ADS_Components.getVehicleAppraisal(vehicle)
+near(discovered.replacementMaterialPenalty, 210, "revealed factory defect needs an OEM purchase")
+fault(vehicle, "STARTER_MOTOR_FAILURE", "starterMotor", 1)
+near(value(vehicle), discovered.price, "revealed defect and terminal fault share one restoration discount")
+fault(vehicle, "SECOND_STARTER_FAILURE", "starterMotor", 1)
+near(value(vehicle), discovered.price, "multiple terminal faults share one OEM purchase discount")
 
 vehicle = makeVehicle(0.5)
 before = value(vehicle)

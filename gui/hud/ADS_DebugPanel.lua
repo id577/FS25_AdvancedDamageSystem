@@ -3600,6 +3600,17 @@ function M.drawActiveVehicleHUD(self)
     local cloggingSection = {title = "Clogging", lines = cloggingLines}
     local sections = {}
     local implementLines = {}
+    local harvestProfile = vehicleCapabilities.harvestProfile
+    if harvestProfile ~= nil then
+        addLine(implementLines, string.format("Harvest: %s (%s) | process: %s | unload: %s | integratedHeader: %s",
+            harvestProfile.id, harvestProfile.source, harvestProfile.processing,
+            harvestProfile.unloading, tostring(harvestProfile.hasIntegratedHeader)), {1, 1, 1, 1}, 0.95)
+        local harvestState = spec.harvestState or {}
+        local activity = vehicle.isServer and string.format("drive: %s | cropInput: %s | unloading: %s",
+            tostring(harvestState.isDriveActive == true), tostring(harvestState.isProcessing == true),
+            tostring(harvestState.isUnloading == true)) or "activity cache: server only"
+        addLine(implementLines, "Harvest " .. activity, {1, 1, 1, 1}, 0.95)
+    end
     addLine(implementLines, string.format(
         "Implements: lowered: %s | operating: %s | lifted: %s | operatingMass: %.1f | liftedMass: %.1f | connectedPto: %s | ptoActive: %s | harvesting: %s",
         tostring(spec.isImplementLowered == true),

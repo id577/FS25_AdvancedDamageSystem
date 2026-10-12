@@ -492,6 +492,7 @@ function ADS_InspectionDialog.new(target, customMt)
     local dialog = MessageDialog.new(target, customMt or ADS_InspectionDialog_mt)
     dialog.vehicle = nil
     dialog.isDialogOpen = false
+    dialog.isBackAllowed = true
     dialog.technicalFluidsData = {}
     dialog.filtersData = {}
     dialog.coolingAndAirData = {}
@@ -704,6 +705,21 @@ end
 function ADS_InspectionDialog:updateScreen()
     if self.vehicle == nil then
         return
+    end
+
+    local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self.vehicle)
+    -- Keep Back and its Esc binding active; hide only service actions.
+    if self.inspectionActions ~= nil then
+        self.inspectionActions:setVisible(true)
+    end
+    if self.inspectionBackButton ~= nil then
+        self.inspectionBackButton:setVisible(true)
+    end
+    for _, name in ipairs({"inspectionMobileButton", "inspectionRepairButton",
+        "inspectionIntervalButton", "inspectionPartsButton"}) do
+        if self[name] ~= nil then
+            self[name]:setVisible(not forSale)
+        end
     end
 
     self:updateVehicleSummary()
@@ -1044,6 +1060,7 @@ function ADS_InspectionDialog:onClickBack()
 end
 
 function ADS_InspectionDialog:onClickServiceInterval()
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
         ADS_ServiceIntervalDialog.show(self.vehicle)
     end
@@ -1051,12 +1068,14 @@ end
 
 --- Parts menu of the inspected vehicle, opened above this dialog.
 function ADS_InspectionDialog:onClickParts()
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     if self.vehicle ~= nil and ADS_PartsDialog ~= nil then
         ADS_PartsDialog.show(self.vehicle)
     end
 end
 
 function ADS_InspectionDialog:onClickMobileWorkshop()
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     local vehicle = self.vehicle
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return
@@ -1067,6 +1086,7 @@ function ADS_InspectionDialog:onClickMobileWorkshop()
 end
 
 function ADS_InspectionDialog:onClickSelfRepair()
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     local vehicle = self.vehicle
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return
@@ -1077,6 +1097,7 @@ function ADS_InspectionDialog:onClickSelfRepair()
 end
 
 function ADS_InspectionDialog:onClickDrain(button)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     local consumableKey = button ~= nil and button.adsConsumableKey or nil
     if self.vehicle == nil or consumableKey == nil or ADS_DrainFluidDialog == nil then
         return
@@ -1086,6 +1107,7 @@ function ADS_InspectionDialog:onClickDrain(button)
 end
 
 function ADS_InspectionDialog:onClickReplacementHours(button)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     local consumableKey = button ~= nil and button.adsConsumableKey or nil
     if self.vehicle == nil or consumableKey == nil or ADS_ReplacementHoursDialog == nil then
         return
@@ -1097,6 +1119,7 @@ end
 --- The dismantled part goes straight into the player's hands. A refusal is
 --- explained here; the dialog only closes once the removal can start.
 function ADS_InspectionDialog:onClickRemove(button)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     local consumableKey = button ~= nil and button.adsConsumableKey or nil
     local vehicle = self.vehicle
     if vehicle == nil or consumableKey == nil or ADS_ConsumablePack == nil then

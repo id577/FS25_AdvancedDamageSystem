@@ -255,10 +255,10 @@
         <text name="ads_thermal_default" text="Oletus"/>
         <text name="ads_thermal_aggressive" text="Aggressiivinen"/>
         <text name="ads_tutorialMode_label" text="Opetustila"/>
-        <text name="ads_tutorialMode_tooltip" text="Näyttää opetusvihjaita pelin aikana. Ei käytettävissä moninpelissä."/>
+        <text name="ads_tutorialMode_tooltip" text="Näyttää opetusvihjeitä pelin aikana. Tämä asetus koskee vain sinua."/>
         <text name="ads_tutorialResetTips_label" text="Nollaa Vihjeet"/>
         <text name="ads_tutorialResetTips_text" text="Nollaa vihjeet"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Nollaa opetusvihjehistoria ja näytä kaikki vihjeet uudelleen. Saatavilla vain yksinpelissä."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Nollaa oman opetusvihjehistoriasi ja näyttää vihjeet uudelleen."/>
         <text name="ads_tutorialResetConfirm_title" text="Nollataanko opetusvihj eet?"/>
         <text name="ads_tutorialResetConfirm_message" text="Nollataanko opetusvihjehistoria ja näytetäänkö kaikki vihjeet uudelleen?"/>
         <text name="ads_reinitializeVehicles_label" text="Alusta ADS-Ajoneuvot Uudelleen"/>
@@ -1249,6 +1249,7 @@
         <text name="ads_spec_part_types_premium" text="Premium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
+        <text name="ads_ws_error_vehicleForSale" text="Omistaja kieltää ajoneuvon purkamisen ja huoltamisen ennen ostoa. Vain tarkastus ennen työvuoroa on sallittu."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Tämä ajoneuvo on jo huollossa. Odota nykyisen huollon valmistumista ennen uuden työmääräyksen aloittamista."/>
         <text name="ads_ws_error_workshopClosed" text="Korjaamo on tällä hetkellä kiinni."/>
         <text name="ads_ws_error_insufficientFunds" text="Rahaa ei riitä tämän työtilauksen aloittamiseen."/>
@@ -1532,6 +1533,10 @@
         <text name="ads_ownWorkshopUpgradeDuration_label" text="Oma Korjaamo: Parannusten Kesto"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Palkkaamisen, asennuksen ja koulutuksen kesto. 100% on normaali; 300% kestää kolme kertaa pidempään. Koskee uusia vaiheita."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Välittömästi"/>
+        <text name="ads_own_manage_action" text="Hallinnoi korjaamoa"/>
+        <text name="ads_own_manage_subtitle" text="Oma korjaamo"/>
+        <text name="ads_own_manage_hours" text="Työajat"/>
+        <text name="ads_own_manage_bays" text="Varatut huoltopaikat"/>
     </texts>
 </l10n>
 

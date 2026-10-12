@@ -110,6 +110,7 @@ M.FEEDBACK = {
     -- Grip refusals of a tool item (grease gun).
     TOOL_UNAVAILABLE = 14,
     TOOL_HANDS_FULL = 15,
+    FOR_SALE = 16,
     -- The install block reasons travel as INSTALL_BLOCK_BASE +
     -- ADS_Consumables.PART_BLOCK_REASONS (21..31 with 5 feedback bits). The
     -- range stays above every plain code, so a new block reason never lands
@@ -132,7 +133,8 @@ local FEEDBACK_TEXT_KEYS = {
     [M.FEEDBACK.PART_UNAVAILABLE] = "ads_part_unavailable",
     [M.FEEDBACK.PART_HANDS_FULL] = "ads_part_hands_full",
     [M.FEEDBACK.TOOL_UNAVAILABLE] = "ads_tool_unavailable",
-    [M.FEEDBACK.TOOL_HANDS_FULL] = "ads_tool_hands_full"
+    [M.FEEDBACK.TOOL_HANDS_FULL] = "ads_tool_hands_full",
+    [M.FEEDBACK.FOR_SALE] = "ads_ws_error_vehicleForSale"
 }
 
 -- Below this many liters a canister counts as empty and a system as full.
@@ -1215,6 +1217,9 @@ end
 --- Single rule set for client pre-checks and server validation. Returns a
 --- FEEDBACK code when pouring is not possible, otherwise nil.
 function M.getPourBlockReason(fillTypeIndex, canisterLiters, vehicle)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return M.FEEDBACK.FOR_SALE
+    end
     if (tonumber(canisterLiters) or 0) <= LITERS_EPSILON then
         return M.FEEDBACK.POUR_CANISTER_EMPTY
     end
@@ -1402,6 +1407,10 @@ function M.updatePourServer(handTool, dt)
     local canister = spec.vehicle
     local target = spec.pourVehicle
     local player = spec.pourPlayer
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(target) then
+        M.stopPourServer(handTool, M.FEEDBACK.FOR_SALE)
+        return
+    end
     if canister == nil or canister.isDeleted or not isPourableVehicle(target) then
         M.stopPourServer(handTool, nil)
         return

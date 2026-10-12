@@ -33,7 +33,7 @@
             </GuiElement>
 
             <!-- Vehicle information, matching the visual inspection summary. -->
-            <GuiElement profile="adsWsVehicleInfoContainer">
+            <GuiElement profile="adsWsVehicleInfoContainer" id="vehicleInfoContainer">
                 <ThreePartBitmap profile="adsWsInfoProfileFrame" id="infoFrame"/>
                 <Bitmap profile="adsWsVehicleImageBg" id="vehicleImageBg"/>
                 <Bitmap profile="adsWsVehicleImage" id="vehicleImage"/>
@@ -94,6 +94,20 @@
                         <Text profile="adsWsVehicleValueRight" id="lastInspectionElement" text="-" textLayoutMode="scrolling"/>
                     </GuiElement>
                 </BoxLayout>
+            </GuiElement>
+
+            <!-- On-foot management uses the same header space for the building. -->
+            <GuiElement profile="adsWsVehicleInfoContainer" id="managementInfoContainer" visible="false">
+                <ThreePartBitmap profile="adsWsInfoProfileFrame"/>
+                <Bitmap profile="adsWsVehicleImageBg" id="managementImageBg"/>
+                <Bitmap profile="adsWsVehicleImage" id="managementImage" position="110px -46px" size="128px 128px"/>
+                <Text profile="adsWsVehicleName" id="managementNameValue" text="-" textLayoutMode="scrolling"/>
+                <Text profile="adsWsVehicleValue" id="managementFarmValue" position="390px 144px" size="930px 24px" text="-" textLayoutMode="scrolling"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 132px"/>
+                <Text profile="adsWsVehicleLabel" position="390px 97px" size="190px 24px" text="$l10n_ads_own_manage_hours"/>
+                <Text profile="adsWsVehicleValue" id="managementHoursValue" position="590px 97px" size="280px 24px" text="-"/>
+                <Text profile="adsWsVehicleLabel" position="390px 63px" size="190px 24px" text="$l10n_ads_own_manage_bays"/>
+                <Text profile="adsWsVehicleValue" id="managementBaysValue" position="590px 63px" size="280px 24px" text="-"/>
             </GuiElement>
 
             <!-- Lower workshop areas share one centered coordinate system. -->
@@ -954,10 +968,10 @@
 
         <!-- Standard black vanilla action bar. -->
         <BoxLayout profile="fs25_dialogButtonBox" id="actionButtonBox">
-            <Button profile="buttonExtra1" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
+            <Button profile="buttonExtra1" id="serviceIntervalButton" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
             <!-- Player workshop only (selfService feature). -->
             <Button profile="adsWsPreShiftInspectionButton" text="$l10n_ads_inspection_dialog_title" onClick="onClickPreShiftInspection" id="preShiftInspectionButton" visible="false"/>
-            <Button profile="buttonActivate" text="LOG" onClick="onClickShowLog"/>
+            <Button profile="buttonActivate" id="showLogButton" text="LOG" onClick="onClickShowLog"/>
             <Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack" id="backButton"/>
         </BoxLayout>
     </GuiElement>

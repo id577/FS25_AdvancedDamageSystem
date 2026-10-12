@@ -23,7 +23,9 @@ function ADS_WelcomeDialog.new(target, customMt)
     return dialog
 end
 
+-- A missing/rejected GUI must not consume the local welcome tip.
 function ADS_WelcomeDialog.show(callback, callbackTarget)
+    if g_gui == nil or g_gui.showDialog == nil then return false end
     if ADS_WelcomeDialog.INSTANCE == nil then
         ADS_WelcomeDialog.register()
     end
@@ -33,7 +35,8 @@ function ADS_WelcomeDialog.show(callback, callbackTarget)
     dialog.callbackTarget = callbackTarget
     dialog.disableTutorial = false
 
-    g_gui:showDialog("ADS_WelcomeDialog")
+    local dialogElement = g_gui:showDialog("ADS_WelcomeDialog")
+    return dialogElement ~= nil and dialogElement ~= false
 end
 
 function ADS_WelcomeDialog:onClickDisableTips()

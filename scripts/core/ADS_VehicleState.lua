@@ -5,6 +5,8 @@
 -- with wear factors and debug, excluding virtual scaling and drivetrain losses.
 -- Native fuel consumption and its client replica are owned here; initial and
 -- update streams share the fuel/load payload without legacy HUD caches.
+-- Native tank queries are shared by the server snapshot and local tutorials;
+-- presentation treats unavailable capacity/level as unknown, never as empty.
 -- Fuel readouts are transient client presentation, sampled in the 500 ms group:
 -- a time-weighted nonzero-usage window and estimated litres per hectare from
 -- that average, active working width and current speed. No saved/wire fields.
@@ -22,6 +24,10 @@
 -- Belt motion is sampled in the 200 ms group from native wheel speed; reference
 -- nodes cover crawlers without wheel data. These activity caches are transient.
 -- Cached belt speed separates fine wear motion from the main wake-up deadzone.
+-- Harvest drive, crop input and unloading are separate server-side caches in
+-- the 200 ms group. Native Combine input includes vine and pickup harvesters;
+-- successful discharge events bridge frames without sampling tank deltas.
+-- These caches and their event timestamps have no save or network payload.
 ADS_VehicleState = ADS_VehicleState or {}
 
 local M = ADS_VehicleState
@@ -70,6 +76,7 @@ function M.getIsSimulationInactive(vehicle)
     end
     if spec.isPtoActive then return false end
     if spec.isImplementOperating then return false end
+    if spec.harvestState ~= nil and spec.harvestState.isUnloading then return false end
     if spec.externalPowerConnection ~= nil then return false end
     if vehicle.isUnderService ~= nil and vehicle:isUnderService() then return false end
     if runtime ~= nil and next(runtime.pendingEvents or {}) ~= nil then return false end
@@ -400,6 +407,7 @@ function M.initializeState(vehicle)
     spec.fuelState = createFuelState()
     spec.fuelReadings = createFuelReadings()
     spec.isHarvesting = false
+    spec.harvestState = {isDriveActive = false, isProcessing = false, isUnloading = false}
 
     spec._avgDynamicMotorLoadSamples = nil
     spec._avgSpeedSamples = nil
@@ -1311,7 +1319,6 @@ local function updateImplementChainState(vehicle)
     local maxConnectedPtoAngleDeg = 0
     local hasConnectedPto = false
     local isPtoActive = false
-    local maxCutterArea = 0
 
     local function updatePtoActivityState(vehicleObj)
         local ptoActive = vehicleObj.getIsPowerTakeOffActive ~= nil and vehicleObj:getIsPowerTakeOffActive() or false
@@ -1408,10 +1415,6 @@ local function updateImplementChainState(vehicle)
             isLowered = jointDesc.moveDown == true
         end
 
-        if vehicleObj.spec_cutter ~= nil and vehicleObj.spec_cutter.workAreaParameters ~= nil then
-            maxCutterArea = math.max(maxCutterArea, tonumber(vehicleObj.spec_cutter.workAreaParameters.lastArea) or 0)
-        end
-
         table.insert(implements, {
             name = vehicleObj.getFullName ~= nil and vehicleObj:getFullName() or tostring(vehicleObj.configFileName or vehicleObj.customEnvironment or "implement"),
             mass = vehicleObj.getTotalMass ~= nil and (vehicleObj:getTotalMass(true) or 0) or 0,
@@ -1462,16 +1465,76 @@ local function updateImplementChainState(vehicle)
         end
     end
 
-    local isOnField = vehicle.getIsOnField ~= nil and vehicle:getIsOnField() or false
-    local lastSpeed = vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() or 0
-    local isTurnedOn = vehicle.getIsTurnedOn == nil or vehicle:getIsTurnedOn()
-
     spec.hydraulicsMoveAlphaCache = nextMoveAlphaCache
     spec.maxConnectedPtoAngleDeg = maxConnectedPtoAngleDeg
     spec.hasConnectedPto = hasConnectedPto
     spec.isPtoActive = isPtoActive
     spec.implements = implements
-    spec.isHarvesting = maxCutterArea > 0 and isOnField and lastSpeed >= 0.5 and isTurnedOn
+end
+
+-- ==========================================================
+--                     HARVEST ACTIVITY
+-- ==========================================================
+
+local function isRecentHarvestEvent(timestamp, now, window)
+    return timestamp ~= nil and now ~= nil and timestamp >= 0
+        and now >= timestamp and now - timestamp <= window
+end
+
+-- This hook only records an actual transfer. The native dischargedLiters
+-- field can retain a previous value after unloading stops; an open pipe or
+-- an enabled discharge node does not prove that material is moving.
+function M.discharge(self, superFunc, dischargeNode, emptyLiters)
+    local dischargedLiters, minDropReached, hasMinDropFillLevel = superFunc(self, dischargeNode, emptyLiters)
+    local spec = self.spec_AdvancedDamageSystem
+    local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
+    if self.isServer and capabilities ~= nil and capabilities.harvestProfile ~= nil
+        and not self:getIsADSExcluded() and math.abs(tonumber(dischargedLiters) or 0) > 0 then
+        local state = spec.harvestState
+        if state ~= nil then
+            state.lastDischargeTime = g_currentMission ~= nil and g_currentMission.time or nil
+        end
+    end
+    return dischargedLiters, minDropReached, hasMinDropFillLevel
+end
+
+local function updateHarvestState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec.harvestState
+    local capabilities = spec.adsVehicleCapabilities
+    local profile = capabilities ~= nil and capabilities.harvestProfile or nil
+    state.isDriveActive, state.isProcessing, state.isUnloading = false, false, false
+    spec.isHarvesting = false
+    if profile == nil then
+        state.lastDischargeTime = nil
+        return
+    end
+
+    local now = g_currentMission ~= nil and g_currentMission.time or nil
+    local window = math.max(tonumber(ADS_Config.VEHICLE_STATE.HARVEST_ACTIVITY_WINDOW_MS) or 500,
+        ADS_Config.VEHICLE_STATE.UPDATE_DELAY_TWO)
+    state.isDriveActive = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+        and vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true
+    -- Combine records accepted crop input independently of cutter type, speed,
+    -- field membership and simultaneous unloading. Tank growth is not input.
+    local combine = vehicle.spec_combine
+    state.isProcessing = state.isDriveActive and combine ~= nil
+        and isRecentHarvestEvent(combine.lastCuttersAreaTime, now, window)
+    spec.isHarvesting = state.isProcessing
+
+    if profile.unloading == "module" then
+        local baler = vehicle.spec_baler
+        if baler ~= nil then
+            -- An open, stationary chamber is not an unloading operation.
+            state.isUnloading = baler.isBaleUnloading == true or baler.platformDropInProgress == true
+                or (Baler ~= nil and Baler.UNLOADING_OPENING ~= nil
+                    and baler.unloadingState == Baler.UNLOADING_OPENING)
+                or (Baler ~= nil and Baler.UNLOADING_CLOSING ~= nil
+                    and baler.unloadingState == Baler.UNLOADING_CLOSING)
+        end
+    elseif profile.unloading ~= "none" then
+        state.isUnloading = isRecentHarvestEvent(state.lastDischargeTime, now, window)
+    end
 end
 
 -- ==========================================================
@@ -1822,6 +1885,50 @@ function M.updateFuelReadings(vehicle, dt)
     end
 end
 
+-- Read the native replicated tank on either peer. Unknown is distinct from
+-- empty for presentation; the server simulation keeps its historical zero fallback.
+function M.getFuelLevelRatio(vehicle)
+    if vehicle == nil or FillType == nil
+        or vehicle.getFillUnitFillLevel == nil or vehicle.getFillUnitCapacity == nil then
+        return nil
+    end
+
+    local fuelFillUnit = nil
+    if vehicle.getConsumerFillUnitIndex ~= nil and FillType.DIESEL ~= nil then
+        fuelFillUnit = vehicle:getConsumerFillUnitIndex(FillType.DIESEL)
+    end
+    if type(fuelFillUnit) == "table" then
+        fuelFillUnit = fuelFillUnit.fillUnitIndex or fuelFillUnit.index or fuelFillUnit[1]
+    end
+    fuelFillUnit = tonumber(fuelFillUnit)
+    if fuelFillUnit == nil or fuelFillUnit ~= fuelFillUnit
+        or fuelFillUnit <= 0 or fuelFillUnit == math.huge or fuelFillUnit % 1 ~= 0 then
+        fuelFillUnit = nil
+        local motorizedSpec = vehicle.spec_motorized
+        for _, consumer in pairs(motorizedSpec ~= nil and motorizedSpec.consumers or {}) do
+            local fillType = consumer.fillType
+            if fillType ~= nil and (fillType == FillType.DIESEL
+                or fillType == FillType.METHANE or fillType == FillType.ELECTRICCHARGE) then
+                fuelFillUnit = tonumber(consumer.fillUnitIndex)
+                if fuelFillUnit ~= nil and fuelFillUnit == fuelFillUnit
+                    and fuelFillUnit > 0 and fuelFillUnit < math.huge and fuelFillUnit % 1 == 0 then
+                    break
+                end
+                fuelFillUnit = nil
+            end
+        end
+    end
+    if fuelFillUnit == nil then return nil end
+
+    local level = tonumber(vehicle:getFillUnitFillLevel(fuelFillUnit))
+    local capacity = tonumber(vehicle:getFillUnitCapacity(fuelFillUnit))
+    if level == nil or capacity == nil or level ~= level or capacity ~= capacity
+        or level < 0 or level == math.huge or capacity <= 0 or capacity == math.huge then
+        return nil
+    end
+    return math.clamp(level / capacity, 0, 1)
+end
+
 local function updateFuelState(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
@@ -1832,41 +1939,6 @@ local function updateFuelState(vehicle, dt)
     if fuelState == nil then
         fuelState = createFuelState()
         spec.fuelState = fuelState
-    end
-
-    local function resolveFuelLevel()
-        local fuelFillUnit = nil
-        if vehicle.getConsumerFillUnitIndex ~= nil and FillType ~= nil and FillType.DIESEL ~= nil then
-            fuelFillUnit = vehicle:getConsumerFillUnitIndex(FillType.DIESEL)
-        end
-
-        if type(fuelFillUnit) == "table" then
-            fuelFillUnit = tonumber(fuelFillUnit.fillUnitIndex or fuelFillUnit.index or fuelFillUnit[1])
-        end
-
-        local dieselType = FillType ~= nil and FillType.DIESEL or nil
-        local methaneType = FillType ~= nil and FillType.METHANE or nil
-        local electricType = FillType ~= nil and FillType.ELECTRICCHARGE or nil
-
-        if fuelFillUnit == nil and vehicle.spec_motorized ~= nil and vehicle.spec_motorized.consumers ~= nil then
-            for _, consumer in pairs(vehicle.spec_motorized.consumers) do
-                if consumer ~= nil and consumer.fillUnitIndex ~= nil then
-                    local fillType = consumer.fillType
-                    if fillType == dieselType or fillType == methaneType or fillType == electricType then
-                        fuelFillUnit = consumer.fillUnitIndex
-                        break
-                    end
-                end
-            end
-        end
-
-        if fuelFillUnit ~= nil then
-            local fuelLiters = tonumber(vehicle:getFillUnitFillLevel(fuelFillUnit)) or 0
-            local fuelCapacity = tonumber(vehicle:getFillUnitCapacity(fuelFillUnit)) or 0
-            return fuelCapacity > 0 and (fuelLiters / fuelCapacity) or 0
-        end
-
-        return 0
     end
 
     local function resolveFuelUsageRatio()
@@ -1933,7 +2005,7 @@ local function updateFuelState(vehicle, dt)
         return 0
     end
 
-    fuelState.level = resolveFuelLevel()
+    fuelState.level = M.getFuelLevelRatio(vehicle) or 0
 
     if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
         and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
@@ -2072,6 +2144,7 @@ function M.updateVehicleStateSnapshot(vehicle, dt)
     if spec.updateVehicleStateTimerTwo >= delayTwo then
         spec.updateVehicleStateTimerTwo = spec.updateVehicleStateTimerTwo % delayTwo
         updateCrawlerMotion(vehicle)
+        updateHarvestState(vehicle)
         updateStarterState(vehicle)
         updateWheelSlip(vehicle)
         updateChassisVibState(vehicle, delayTwo)
@@ -2312,6 +2385,9 @@ end
 
 function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "setOperatingTime", M.setOperatingTime)
+    if vehicleType.functions ~= nil and vehicleType.functions.discharge ~= nil then
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "discharge", M.discharge)
+    end
 end
 
 function M.installCompatibilityAliases()

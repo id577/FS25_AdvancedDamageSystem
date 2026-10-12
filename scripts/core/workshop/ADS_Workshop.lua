@@ -770,7 +770,7 @@ local function buildContext(workshopType, vehicle, options)
         definition = definition,
         vehicle = vehicle,
         farmId = vehicle ~= nil and vehicle.getOwnerFarmId ~= nil
-            and vehicle:getOwnerFarmId() or nil,
+            and vehicle:getOwnerFarmId() or (options ~= nil and options.farmId or nil),
         time = (options ~= nil and options.time) or getEnvironmentTime(),
         values = {},
         features = {},
@@ -801,11 +801,11 @@ end
 --- Resolved workshop context for a type and a vehicle, cached per type and
 --- vehicle identity. The cache is dropped when the revision grows or the game
 --- hour changes. The returned context is shared and must never be mutated;
---- options.time (a fixed clock) and options.noCache request an uncached
---- context instead.
+--- options.time (a fixed clock), options.noCache and options.farmId (management
+--- without a vehicle) request an uncached context instead.
 function M.getContext(workshopType, vehicle, options)
     local uncached = options ~= nil
-        and (options.time ~= nil or options.noCache == true)
+        and (options.time ~= nil or options.noCache == true or options.farmId ~= nil)
     local cacheKey, cacheStamp, farmId = nil, nil, nil
     if not uncached then
         local definition = M.getType(workshopType)
@@ -1741,6 +1741,11 @@ end
 --- options.ignoreSchedule is set (the forced completion path); the progress
 --- rules run in that case as well and can inspect the options themselves.
 function M.canProgressWorkOrder(ctx, vehicle, workOrder, options)
+    -- Listing a vehicle also suspends existing orders, before any materials
+    -- are taken. Forced completion may bypass a schedule, not seller access.
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return false, "vehicleForSale", {labelKey = "ads_ws_error_vehicleForSale"}
+    end
     if not (type(options) == "table" and options.ignoreSchedule == true)
         and not M.isOpen(ctx) then
         return false, "workshopClosed"

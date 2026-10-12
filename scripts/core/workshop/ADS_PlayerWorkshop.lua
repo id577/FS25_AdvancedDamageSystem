@@ -953,6 +953,9 @@ local function getPlayerPosition(player)
 end
 
 local function canWorkOn(player, vehicle)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return false
+    end
     if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
         return false
@@ -980,7 +983,11 @@ function M.findWorkVehicle(player)
     end
     local best, bestDistance = nil, M.getWorkZone()
     for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
-        if canWorkOn(player, vehicle) then
+        -- A seller's vehicle can be targeted to explain the refusal; this
+        -- does not grant preparation or work-session access.
+        if canWorkOn(player, vehicle) or (not vehicle.isDeleted
+            and vehicle.spec_AdvancedDamageSystem ~= nil
+            and ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)) then
             local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
             if distance ~= nil and distance <= bestDistance then
                 best, bestDistance = vehicle, distance
@@ -993,6 +1000,9 @@ end
 --- Why the player cannot open the self-service window at the vehicle with
 --- this wrench, as a l10n text, or nil.
 function M.getWorkBlockText(vehicle, wrench)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return g_i18n:getText("ads_ws_error_vehicleForSale")
+    end
     local box = M.getToolBox(wrench)
     local distance = nil
     if box ~= nil and box.rootNode ~= nil then
@@ -1046,7 +1056,8 @@ M.STOP_REASONS = {
     BUSY = "busy",
     ORDER = "order",     -- no running self-service order any more
     LEFT = "left",       -- the worker left the game
-    DONE = "done"
+    DONE = "done",
+    FOR_SALE = "vehicleForSale"
 }
 
 local STOP_REASON_TEXT_KEYS = {
@@ -1057,7 +1068,8 @@ local STOP_REASON_TEXT_KEYS = {
     part = "ads_self_repair_stop_part",
     lost = "ads_self_repair_stop_lost",
     outside = "ads_self_repair_stop_outside",
-    busy = "ads_self_repair_stop_busy"
+    busy = "ads_self_repair_stop_busy",
+    vehicleForSale = "ads_ws_error_vehicleForSale"
 }
 
 local CLIENT_CHECK_INTERVAL = 250
@@ -1266,6 +1278,9 @@ end
 
 --- Server: starts the work of userId on the vehicle.
 function M.startSession(vehicle, userId, connection)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return false, M.STOP_REASONS.FOR_SALE
+    end
     local order = M.getRunningSelfServiceOrder(vehicle)
     if order == nil then
         return false, M.STOP_REASONS.ORDER
@@ -1331,6 +1346,10 @@ end
 function M.updateServerSession(ctx, vehicle)
     local session = sessions[vehicle]
     if session == nil or not M.isSelfService(ctx) then
+        return
+    end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        M.stopSession(vehicle, M.STOP_REASONS.FOR_SALE)
         return
     end
     if session.connection ~= nil then
@@ -1452,6 +1471,9 @@ end
 
 --- Why the player cannot go on working on the vehicle (M.STOP_REASONS), or nil.
 function M.getStopReason(player, vehicle)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return M.STOP_REASONS.FOR_SALE
+    end
     if player == nil then
         return M.STOP_REASONS.PLAYER
     end
