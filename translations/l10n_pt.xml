@@ -137,7 +137,7 @@
         <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Sistema de Danos Avançado"/>
         <text name="ads_ingame_menu_section_active" text="Veículos ADS"/>
-        <text name="ads_ingame_menu_section_service" text="Em manutencao"/>
+        <text name="ads_ingame_menu_section_service" text="Em manutenção"/>
         <text name="ads_ingame_menu_header_vehicle" text="Veículo"/>
         <text name="ads_ingame_menu_header_type" text="Tipo"/>
         <text name="ads_ingame_menu_header_age" text="Idade"/>
@@ -1333,7 +1333,7 @@
         <text name="ads_ws_hold_part_lost" text="À espera de uma peça: a caixa perdeu-se"/>
         <text name="ads_ws_badge_own_garage" text="garagem: sem pessoal"/>
         <text name="ads_ws_badge_own_no_staff" text="sem pessoal"/>
-        <text name="ads_ws_executor" text="Executor"/>
+        <text name="ads_ws_executor" text="Responsável"/>
         <text name="ads_ws_executor_me" text="Eu"/>
         <text name="ads_ws_executor_staff" text="Equipa"/>
         <text name="ads_ws_badge_own_staff" text="pessoal: %d · %s/mês"/>
@@ -1498,19 +1498,19 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afinação para transporte rodoviário e reboque. Relação de transmissão efetiva -8% acima de 20 km/h, velocidade máxima +8% (limitada a +5 km/h)."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Definições de origem"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Estratégia de mudança de fábrica do fabricante. Tração original a baixa velocidade e velocidade máxima."/>
-        <text name="ads_own_status_hired" text="Hired"/>
-        <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
-        <text name="ads_own_card_salary" text="Salary %s/month"/>
-        <text name="ads_own_card_current" text="Current"/>
-        <text name="ads_own_card_next" text="Next"/>
-        <text name="ads_own_card_reached" text="Reached"/>
-        <text name="ads_own_card_future" text="Later"/>
-        <text name="ads_own_card_equipment_ready" text="Installed: %s"/>
-        <text name="ads_own_card_equipment_needed" text="Required: %s"/>
-        <text name="ads_own_card_training_details" text="Training %s · %s"/>
-        <text name="ads_own_card_hiring_details" text="Hiring · %s"/>
-        <text name="ads_own_action_fire" text="Dismiss"/>
-        <text name="ads_own_action_sell" text="Sell"/>
+        <text name="ads_own_status_hired" text="contratado"/>
+        <text name="ads_own_card_level_progress" text="Nív. %d / %d"/>
+        <text name="ads_own_card_salary" text="Salário %s/mês"/>
+        <text name="ads_own_card_current" text="Atual"/>
+        <text name="ads_own_card_next" text="Seguinte"/>
+        <text name="ads_own_card_reached" text="Atingido"/>
+        <text name="ads_own_card_future" text="Mais tarde"/>
+        <text name="ads_own_card_equipment_ready" text="Instalado: %s"/>
+        <text name="ads_own_card_equipment_needed" text="Necessário: %s"/>
+        <text name="ads_own_card_training_details" text="Formação %s · %s"/>
+        <text name="ads_own_card_hiring_details" text="Contratação · %s"/>
+        <text name="ads_own_action_fire" text="Despedir"/>
+        <text name="ads_own_action_sell" text="Vender"/>
         <text name="ads_own_short_seconds" text="%d s"/>
         <text name="ads_ws_type_dialog_title" text="Tipo de oficina"/>
         <text name="ads_ws_type_dialog_set" text="DEFINIR TIPO DE OFICINA"/>
