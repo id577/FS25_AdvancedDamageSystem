@@ -61,6 +61,12 @@ ADS_Config = {
         },
         -- Track belt speed in m/s; ignores resting physics jitter.
         CRAWLER_MOVEMENT_SPEED_LIMIT = 0.01,
+        -- Local tool changes between the 500 ms attachment snapshots; ignore jitter.
+        HYDRAULIC_TOOL_MOTION = {
+            TRANSLATION_EPSILON = 0.0001,
+            ROTATION_EPSILON = 0.0001,
+            ANIMATION_EPSILON = 0.0001
+        },
         RELEASED_THROTTLE_COMPENSATION = {
             ENABLED = true,
             -- Fade the correction out over the first 5% of accelerator travel.

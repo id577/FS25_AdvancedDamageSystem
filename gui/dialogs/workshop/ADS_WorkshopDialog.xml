@@ -593,7 +593,7 @@
                 <Bitmap profile="adsWsPanelTitleIcon" id="manageTitleIcon" imageSize="64 64"/>
                 <Text profile="adsWsPanelTitle" text="$l10n_ads_ws_manage_title"/>
                 <Bitmap profile="adsWsListHeader"/>
-                <SmoothList profile="adsOwnManageList" id="manageList" listSectionHeader="manageSectionHeader" onClick="onClickManageRow">
+                <SmoothList profile="adsOwnManageList" id="manageList" listSectionHeader="manageSectionHeader" onCreate="onCreateManageList" onClick="onClickManageRow">
                     <ListItem profile="adsWsServiceSectionHeader" name="manageSectionHeader">
                         <Text profile="adsWsServiceSectionTitle" name="sectionTitle"/>
                         <Bitmap profile="adsWsServiceSectionDivider" name="sectionDivider"/>

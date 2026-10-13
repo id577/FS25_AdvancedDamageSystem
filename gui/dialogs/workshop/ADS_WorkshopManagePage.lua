@@ -692,10 +692,8 @@ function W:buildSettingsSection(record)
     for _, setting in ipairs(settings) do
         stateText[#stateText + 1] = tostring(setting.state) .. tostring(setting.disabled)
     end
-    -- The block draws its own title (like the automatic follow-up block),
-    -- so the list header of this section stays empty. Keep a blank header:
-    -- SmoothList can select index 0 in the spacing after the last row and
-    -- requires its offset even when the header's contents are hidden.
+    -- The summary starts at the viewport's top; the settings block draws
+    -- its own title, so this section needs no separate list header.
     return {
         title = "",
         hideHeader = true,
@@ -729,6 +727,21 @@ function W:isManageSectionHeaderHidden(list, section)
     local data = list == self.manageList and self.manageSections ~= nil
         and self.manageSections[section] or nil
     return data ~= nil and data.hideHeader == true
+end
+
+function W:onCreateManageList(list)
+    list.buildSectionInfo = Utils.appendedFunction(list.buildSectionInfo, function(element)
+        for sectionIndex, section in ipairs(element.sections) do
+            if section.itemOffsets[0] == nil and section.numItems > 0 then
+                -- SmoothList can choose index 0 when only the trailing gap
+                -- of a headerless section is visible. Exclude that gap from
+                -- its visible range, keeping row offsets and spacing intact.
+                local lastIndex = section.numItems
+                section.endOffset = section.itemOffsets[lastIndex]
+                    + element:getLengthOfItemFast(sectionIndex, lastIndex)
+            end
+        end
+    end)
 end
 
 local function populateStorageRow(self, cell, row)
@@ -924,6 +937,9 @@ end
 function W:getManageSectionTitle(list, section)
     local sections = list == self.planList and self.planSections or self.manageSections
     local data = sections ~= nil and sections[section] or nil
+    if data ~= nil and data.hideHeader == true then
+        return nil
+    end
     return data ~= nil and data.title or nil
 end
 

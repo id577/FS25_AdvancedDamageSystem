@@ -2559,6 +2559,8 @@ function ADS_WorkshopDialog:buildServiceData()
             )
         end
         local row = {
+            -- Keep expansion attached to the consumable when quotes rebuild the rows.
+            expansionKey = "consumable:" .. definition.id,
             name = displayName,
             sizeBadge = sizeBadge,
             tierBadge = ADS_Utils.getTierBadge("consumable", installedTier, definition.id),
@@ -2797,6 +2799,7 @@ function ADS_WorkshopDialog:buildServiceData()
             warrantyBadge = ADS_Utils.getWarrantyBadge()
         end
         local row = {
+            expansionKey = "component:" .. definition.id,
             name = getLocalizedText(definition.name, definition.id),
             tierBadge = ADS_Utils.getTierBadge("component", badgePartType),
             warrantyBadge = warrantyBadge,
@@ -2912,6 +2915,8 @@ function ADS_WorkshopDialog:buildServiceData()
         end
         local row = cloneServiceRow(source, status)
         if row ~= nil then
+            -- Overview cards expand independently of the maintenance and repair pages.
+            row.expansionKey = "overview:" .. source.expansionKey
             target[#target + 1] = row
         end
     end
@@ -3256,7 +3261,7 @@ function ADS_WorkshopDialog:getCellTypeForItemInSection(list, section, index)
     if list == self.overviewList and row ~= nil and row.isPerformanceRow == true then
         return "overviewPerformanceRowTemplate"
     end
-    local expanded = row ~= nil and self.expandedServiceRows[row] == true
+    local expanded = row ~= nil and self.expandedServiceRows[row.expansionKey] == true
 
     if list == self.maintenanceList then
         return expanded and "maintenanceExpandedRowTemplate" or "maintenanceRowTemplate"
@@ -3270,22 +3275,22 @@ function ADS_WorkshopDialog:onClickServiceRow(list, section, index)
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     local row = sectionData ~= nil and sectionData.items[index] or nil
-    if row == nil or row.isPerformanceRow == true then
+    if row == nil or row.expansionKey == nil then
         return
     end
 
-    self.expandedServiceRows[row] = not (self.expandedServiceRows[row] == true)
+    self.expandedServiceRows[row.expansionKey] = not (self.expandedServiceRows[row.expansionKey] == true)
     list:reloadData(true)
 end
 
 function ADS_WorkshopDialog:onClickExpandServiceRow(button)
     local row = button ~= nil and button.adsServiceRow or nil
     local list = button ~= nil and button.adsServiceList or nil
-    if row == nil or list == nil then
+    if row == nil or row.expansionKey == nil or list == nil then
         return
     end
 
-    self.expandedServiceRows[row] = not (self.expandedServiceRows[row] == true)
+    self.expandedServiceRows[row.expansionKey] = not (self.expandedServiceRows[row.expansionKey] == true)
     list:reloadData(true)
 end
 
@@ -4076,7 +4081,7 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         expandButton.adsServiceList = list
     end
     if expandIcon ~= nil then
-        local expanded = self.expandedServiceRows[row] == true
+        local expanded = self.expandedServiceRows[row.expansionKey] == true
         expandIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY
             .. (expanded and "workshop_collapse.dds" or "workshop_expand.dds"))
     end
@@ -4112,11 +4117,11 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     -- Compact rows offer their actions in two slots. A row that offers only one
     -- action keeps it in the right slot, and a row whose work is already in the
     -- order shows a single cart button in that slot instead of any add choice.
-    if list ~= self.additionalWorksList and self.expandedServiceRows[row] ~= true then
+    if list ~= self.additionalWorksList and self.expandedServiceRows[row.expansionKey] ~= true then
         applyRowActionSlot(cell, row, orderedActionId)
     end
 
-    if self.expandedServiceRows[row] == true then
+    if self.expandedServiceRows[row.expansionKey] == true then
         populateServiceDetails(self, cell, row, masked)
     end
 end

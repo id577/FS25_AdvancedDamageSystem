@@ -14,6 +14,8 @@ local modDirectory = g_currentModDirectory or ""
 -- New IDs are appended only.
 -- Speed-lifting effects also extend the selectable cruise-control ceiling;
 -- its full bonus is available at rest while the motor keeps its speed fade.
+-- Native saved presets are restored after effects load, avoiding factory-cap
+-- clamping by Drivable:onLoad before the tuning is available.
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -9559,6 +9561,25 @@ function M.applyElectronicMaxSpeedLimit(vehicle)
         motor.maxBackwardSpeed = backwardTarget
     end
     applyCruiseControlSpeedLift(vehicle, maximumLiftMps)
+end
+
+function M.restoreSavedCruiseControlSpeed(vehicle, savegame)
+    local drivableSpec = vehicle ~= nil and vehicle.spec_drivable or nil
+    local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
+    if vehicle == nil or not vehicle.isServer or savegame == nil
+        or cruiseControl == nil or vehicle.setCruiseControlMaxSpeed == nil
+        or (tonumber(cruiseControl.adsMaxSpeedLiftKph) or 0) <= 0 then
+        return
+    end
+
+    -- Drivable already saved both presets. Re-read them only after the loaded
+    -- effects extend its ceiling; the native setter still validates the range.
+    local key = savegame.key .. ".drivable"
+    local speed = savegame.xmlFile:getValue(key .. "#cruiseControl")
+    local speedReverse = savegame.xmlFile:getValue(key .. "#cruiseControlReverse")
+    vehicle:setCruiseControlMaxSpeed(speed, speedReverse)
+    cruiseControl.speedSent = cruiseControl.speed
+    cruiseControl.speedReverseSent = cruiseControl.speedReverse
 end
 
 M.EffectRegistry.TRANSMISSION_RATIO_MODIFIER.handler = {

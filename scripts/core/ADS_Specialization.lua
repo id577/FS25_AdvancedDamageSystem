@@ -1080,6 +1080,8 @@ function AdvancedDamageSystem:onPostLoad(savegame)
 
     self:reconcileEffectLifecycle()
 
+    ADS_VehiclePerformance.restoreSavedCruiseControlSpeed(self, savegame)
+
     if ADS_Electrical.finalizeLoadedState(self, restoreBatteryChargeFromSoc) then
         log_dbg(" -> Rebuilt battery charge from saved SOC.")
     end

@@ -17,6 +17,12 @@
 -- both are derived data with no saved or networked fields.
 -- Trailer couplings exclude chassis/payload mass from hydraulic lift and motion
 -- loads. Their own moving mechanisms still signal hydraulic activity.
+-- Hydraulic tool motion uses local transforms/animation time in the 500 ms
+-- attachment snapshot, excluding steering and passive suspension/bounce nodes.
+-- Ground-adjustment probes and their dependent alignment geometry are passive;
+-- directly driven actuators still count, including automatic tool commands.
+-- Sound/dirty flags are not pump activity. Tool samples are transient and pruned
+-- with the attachment chain; they have no saved or networked fields.
 -- Main-simulation inactivity is decided here from live signals and those caches;
 -- the specialization saves its mode; timing stays transient and independent of snapshots.
 -- Selecting a parked vehicle with Tab does not interrupt its idle period.
@@ -402,6 +408,7 @@ function M.initializeState(vehicle)
     spec.maxConnectedPtoAngleDeg = 0
     spec.hasConnectedPto = false
     spec.hydraulicsMoveAlphaCache = {}
+    spec.hydraulicToolMotionCache = {}
 
     spec.chassisVibState = createChassisVibrationState()
     spec.chassisSteerState = createChassisSteeringState()
@@ -427,6 +434,7 @@ function M.finalizeLoadedState(vehicle)
     end
 
     spec.hydraulicsMoveAlphaCache = {}
+    spec.hydraulicToolMotionCache = {}
     spec.isCrawlerMoving = false
     spec.crawlerMotionSpeed = 0
     spec.crawlerMotionPositions = {}
@@ -1270,7 +1278,90 @@ local function getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache)
     return isMovingRaw and moveAlpha > 0.001 and moveAlpha < 0.999
 end
 
-local function getToolMotionFlags(vehicle)
+local function getPassiveToolMotionNodes(vehicle)
+    local nodes = {}
+    local function addNode(node)
+        if node ~= nil and node ~= 0 then nodes[node] = true end
+    end
+    local attachable = vehicle.spec_attachable
+    if attachable ~= nil then
+        addNode(attachable.steeringAxleTargetNode)
+        for _, entry in ipairs(attachable.steeringAngleNodes or {}) do addNode(entry.node) end
+    end
+    local suspensions = vehicle.spec_suspensions
+    for _, entry in ipairs(suspensions ~= nil and suspensions.suspensionNodes or {}) do
+        addNode(entry.node)
+    end
+    local randomParts = vehicle.spec_randomlyMovingParts
+    for _, part in ipairs(randomParts ~= nil and randomParts.nodes or {}) do
+        addNode(part.node)
+        for _, entry in ipairs(part.nodes or {}) do addNode(entry.node) end
+    end
+
+    -- GroundAdjustedNodes adds terrain/noise motion to probes; Cylindered then
+    -- aligns dependent arm sections. Those sections can also be movingTools,
+    -- so excluding only the probes would still report continuous pump work.
+    local cylindered = vehicle.spec_cylindered
+    local toolsByNode = cylindered ~= nil and cylindered.nodesToMovingTools or {}
+    local visited = {}
+    local function excludeGroundAlignment(part)
+        if part == nil or visited[part] then return end
+        visited[part] = true
+        local tool = toolsByNode[part.node]
+        if tool == nil or (tool.rotSpeed == nil and tool.transSpeed == nil and tool.animName == nil) then
+            addNode(part.node)
+        end
+        for _, data in pairs(part.dependentPartData or {}) do excludeGroundAlignment(data.part) end
+    end
+    local groundAdjusted = vehicle.spec_groundAdjustedNodes
+    for _, group in ipairs(groundAdjusted ~= nil and groundAdjusted.groundAdjustedNodes or {}) do
+        for _, adjust in ipairs(group.adjustNodes or {}) do
+            addNode(adjust.node)
+            excludeGroundAlignment(toolsByNode[adjust.node])
+        end
+    end
+    return nodes
+end
+
+local function sampleHydraulicToolMotion(vehicle, previousSamples, nextSamples)
+    local cylindered = vehicle.spec_cylindered
+    if cylindered == nil or next(cylindered.movingTools or {}) == nil then return false end
+
+    local excludedNodes = getPassiveToolMotionNodes(vehicle)
+    local C = ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION
+    local isMoving = false
+    for _, tool in ipairs(cylindered.movingTools) do
+        if tool.node ~= nil and tool.node ~= 0 and not excludedNodes[tool.node] then
+            -- Local transforms also cover animation-driven tools without speed
+            -- fields. Driving the machine does not change these coordinates.
+            local x, y, z = getTranslation(tool.node)
+            local rx, ry, rz = getRotation(tool.node)
+            local animationTime = tool.animName ~= nil and vehicle.getAnimationTime ~= nil
+                and vehicle:getAnimationTime(tool.animName) or tool.curAnimTime
+            local current = {x, y, z, rx, ry, rz, animationTime}
+            local previous = previousSamples[tool]
+            nextSamples[tool] = current
+            -- First sighting establishes a baseline, including load/reattach.
+            if previous ~= nil then
+                for axis = 1, 3 do
+                    if math.abs(current[axis] - previous[axis]) > C.TRANSLATION_EPSILON then
+                        isMoving = true
+                    end
+                    local rotationDelta = (current[axis + 3] - previous[axis + 3] + math.pi)
+                        % (2 * math.pi) - math.pi
+                    if math.abs(rotationDelta) > C.ROTATION_EPSILON then isMoving = true end
+                end
+                if animationTime ~= nil and previous[7] ~= nil
+                    and math.abs(animationTime - previous[7]) > C.ANIMATION_EPSILON then
+                    isMoving = true
+                end
+            end
+        end
+    end
+    return isMoving
+end
+
+local function getToolMotionFlags(vehicle, previousToolSamples, nextToolSamples)
     local isFoldMoving = false
     local isPlowRotationMoving = false
     local isCylinderedMoving = false
@@ -1284,7 +1375,7 @@ local function getToolMotionFlags(vehicle)
     end
 
     if vehicle ~= nil and vehicle.spec_cylindered ~= nil then
-        isCylinderedMoving = vehicle.spec_cylindered.movingToolNeedsSound == true
+        isCylinderedMoving = sampleHydraulicToolMotion(vehicle, previousToolSamples, nextToolSamples)
     end
 
     return isFoldMoving, isPlowRotationMoving, isCylinderedMoving
@@ -1316,6 +1407,8 @@ local function updateImplementChainState(vehicle)
     spec.isImplementLowered = false
 
     local nextMoveAlphaCache = {}
+    local previousToolSamples = spec.hydraulicToolMotionCache or {}
+    local nextToolSamples = {}
     local implements = {}
     local visited = {}
     local maxConnectedPtoAngleDeg = 0
@@ -1408,7 +1501,8 @@ local function updateImplementChainState(vehicle)
             updateConnectedPtoState(parentObj, vehicleObj, jointDescIndex)
         end
 
-        local isFoldMoving, isPlowRotationMoving, isCylinderedMoving = getToolMotionFlags(vehicleObj)
+        local isFoldMoving, isPlowRotationMoving, isCylinderedMoving = getToolMotionFlags(
+            vehicleObj, previousToolSamples, nextToolSamples)
         local isLowered = false
 
         if vehicleObj.getIsLowered ~= nil then
@@ -1468,6 +1562,7 @@ local function updateImplementChainState(vehicle)
     end
 
     spec.hydraulicsMoveAlphaCache = nextMoveAlphaCache
+    spec.hydraulicToolMotionCache = nextToolSamples
     spec.maxConnectedPtoAngleDeg = maxConnectedPtoAngleDeg
     spec.hasConnectedPto = hasConnectedPto
     spec.isPtoActive = isPtoActive
