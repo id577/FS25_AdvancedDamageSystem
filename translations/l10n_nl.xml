@@ -535,7 +535,7 @@
         <text name="ads_ws_tool_hand" text="handgereedschap"/>
         <text name="ads_ws_tool_jack" text="krik en bokken"/>
         <text name="ads_ws_tool_lift" text="hefbrug of put"/>
-        <text name="ads_ws_tool_lightCrane" text="lichte kraan"/>
+        <text name="ads_ws_tool_lightCrane" text="lichte kraan of bovenloopkraan"/>
         <text name="ads_ws_tool_heavyCrane" text="bovenloopkraan"/>
         <text name="ads_ws_tool_scanner" text="diagnosescanner"/>
         <text name="ads_ws_tool_bench" text="testbank"/>
@@ -1537,5 +1537,46 @@
         <text name="ads_own_manage_subtitle" text="Eigen werkplaats"/>
         <text name="ads_own_manage_hours" text="Werktijden"/>
         <text name="ads_own_manage_bays" text="Bezette werkplekken"/>
+        <text name="ads_spec_system_harvest" text="Oogstsysteem"/>
+        <text name="ads_component_assembly_harvest_drive" text="Oogstaandrijving"/>
+        <text name="ads_component_assembly_harvest_processing" text="Gewasverwerking"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Lossen"/>
+        <text name="ads_component_harvest_drive" text="Werkaandrijving"/>
+        <text name="ads_component_threshing_separation_unit" text="Dors- en scheidingseenheid"/>
+        <text name="ads_component_unloading_auger" text="Losvijzel"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Storing in de werkaandrijving vastgesteld"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Storing in de dors- en scheidingseenheid vastgesteld"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Schuursporen van de losvijzel tegen de behuizing"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Werkaandrijving defect; oogst gestopt"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Dors- en scheidingseenheid defect; oogst gestopt"/>
+        <text name="ads_component_forage_chopping_unit" text="Hakselunit"/>
+        <text name="ads_component_forage_discharge_unit" text="Gewasuitwerpeenheid"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Hakselen gestopt"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Gewasuitworp gestopt; oogst gestopt"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Beschadigde snijkanten op de hakselmessen"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Schuursporen van de waaier tegen de behuizing"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Reinigingseenheid voor wortelgewassen"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Oogst- en reinigingseenheid voor groenten"/>
+        <text name="ads_component_unloading_conveyor" text="Losband"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Reinigingseenheid voor wortelgewassen: oogst gestopt"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Oogst- en reinigingseenheid voor groenten: oogst gestopt"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Losband: lossen gestopt"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Losband: oogst en lossen gestopt"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Vervormde staven of vingers in de reinigingseenheid"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Schuursporen van de transportband tegen de geleiders"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Snij- en hakseleenheid voor suikerriet"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Snij- en hakseleenheid voor suikerriet defect; oogst gestopt"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Beschadigde snijkanten op de messen van de suikerrieteenheid"/>
+        <text name="ads_component_vine_shaking_unit" text="Schudeenheid"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Kantelmechanisme van de bunker"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Schudstaven of bevestigingen beschadigd; oogsten gestopt"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Kantelmechanisme defect; bunkerbeweging geblokkeerd"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Beschadigde schudstaven of bevestigingen"/>
+        <text name="ads_component_cotton_picking_unit" text="Katoenplukeenheid"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Modulevormings- en loseenheid"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Katoenplukeenheid defect; oogsten gestopt"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Moduletoevoer en -vorming defect; oogsten gestopt"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Modulelossen defect; beweging geblokkeerd"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Beschadigde plukspindels of afstrijkers"/>
     </texts>
 </l10n>

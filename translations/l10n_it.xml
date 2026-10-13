@@ -535,8 +535,8 @@
         <text name="ads_ws_tool_hand" text="attrezzi manuali"/>
         <text name="ads_ws_tool_jack" text="cric e cavalletti"/>
         <text name="ads_ws_tool_lift" text="ponte sollevatore o fossa"/>
-        <text name="ads_ws_tool_lightCrane" text="gru leggera"/>
-        <text name="ads_ws_tool_heavyCrane" text="carroponte"/>
+        <text name="ads_ws_tool_lightCrane" text="gru leggera o ponte gru"/>
+        <text name="ads_ws_tool_heavyCrane" text="ponte gru"/>
         <text name="ads_ws_tool_scanner" text="scanner diagnostico"/>
         <text name="ads_ws_tool_bench" text="banco prova"/>
         <text name="ads_ws_tool_machining" text="macchine utensili e pressa"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Officina propria"/>
         <text name="ads_own_manage_hours" text="Orario di lavoro"/>
         <text name="ads_own_manage_bays" text="Postazioni occupate"/>
+        <text name="ads_spec_system_harvest" text="Sistema di raccolta"/>
+        <text name="ads_component_assembly_harvest_drive" text="Azionamento di raccolta"/>
+        <text name="ads_component_assembly_harvest_processing" text="Lavorazione del raccolto"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Scarico"/>
+        <text name="ads_component_harvest_drive" text="Azionamento di lavoro"/>
+        <text name="ads_component_threshing_separation_unit" text="Unità di trebbiatura e separazione"/>
+        <text name="ads_component_unloading_auger" text="Coclea di scarico"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Guasto rilevato nell’azionamento di lavoro"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Guasto rilevato nell’unità di trebbiatura e separazione"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Segni di sfregamento della coclea di scarico contro il carter"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Azionamento di lavoro guasto; raccolta arrestata"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Unità di trebbiatura e separazione guasta; raccolta arrestata"/>
+        <text name="ads_component_forage_chopping_unit" text="Unità di trinciatura"/>
+        <text name="ads_component_forage_discharge_unit" text="Unità di espulsione del foraggio"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Trinciatura arrestata"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Espulsione del foraggio arrestata; raccolta arrestata"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Taglienti danneggiati sui coltelli della trincia"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Segni di sfregamento della girante contro il carter"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Unità di pulizia delle colture da radice"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Unità di raccolta e pulizia degli ortaggi"/>
+        <text name="ads_component_unloading_conveyor" text="Trasportatore di scarico"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Unità di pulizia delle colture da radice: raccolta arrestata"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Unità di raccolta e pulizia degli ortaggi: raccolta arrestata"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Trasportatore di scarico: scarico arrestato"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Trasportatore di scarico: raccolta e scarico arrestati"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Barre o dita deformate nell’unità di pulizia"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Segni di sfregamento del trasportatore contro le guide"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Unità di taglio e trinciatura della canna da zucchero"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Unità di taglio e trinciatura della canna da zucchero guasta; raccolta arrestata"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Taglienti danneggiati sui coltelli dell’unità per canna da zucchero"/>
+        <text name="ads_component_vine_shaking_unit" text="Unità di scuotimento"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Meccanismo di ribaltamento della tramoggia"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Aste scuotitrici o supporti danneggiati; raccolta arrestata"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Meccanismo di ribaltamento guasto; movimento della tramoggia bloccato"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Aste scuotitrici o supporti danneggiati"/>
+        <text name="ads_component_cotton_picking_unit" text="Unità di raccolta del cotone"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Unità di formazione e scarico dei moduli"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Unità di raccolta guasta; raccolta arrestata"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Alimentazione e formazione del modulo guaste; raccolta arrestata"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Scarico del modulo guasto; movimento bloccato"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Fusi di raccolta o estrattori danneggiati"/>
     </texts>
 </l10n>
 

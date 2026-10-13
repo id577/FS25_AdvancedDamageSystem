@@ -65,19 +65,24 @@
   <Scene>
     <TransformGroup name="canisterHand" nodeId="27">
       <TransformGroup name="graphics" nodeId="28">
-        <Shape name="bodyMotor" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="8,10,9,7,6"/>
-        <Shape name="bodyUtto" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="9,10,9,7,6"/>
-        <Shape name="bodyCoolant" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="6,10,9,7,6"/>
-        <TransformGroup name="labels" rotation="-180 90 -180" nodeId="32">
-          <Shape name="labelMotorLizard" shapeId="2" visibility="false" nodeId="33" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="14"/>
-          <Shape name="labelMotorOriginal" shapeId="2" visibility="false" nodeId="34" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="15"/>
-          <Shape name="labelMotorPremium" shapeId="2" visibility="false" nodeId="35" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="16"/>
-          <Shape name="labelUttoLizard" shapeId="2" visibility="false" nodeId="36" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="17"/>
-          <Shape name="labelUttoOriginal" shapeId="2" visibility="false" nodeId="37" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="18"/>
-          <Shape name="labelUttoPremium" shapeId="2" visibility="false" nodeId="38" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="19"/>
-          <Shape name="labelCoolantLizard" shapeId="2" visibility="false" nodeId="39" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="11"/>
-          <Shape name="labelCoolantOriginal" shapeId="2" visibility="false" nodeId="40" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="12"/>
-          <Shape name="labelCoolantPremium" shapeId="2" visibility="false" nodeId="41" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="13"/>
+        <!-- Rotate at the handNode grip; the inverse offset preserves the rest pose. -->
+        <TransformGroup name="pourPivot" translation="0 0.47 0" nodeId="44">
+          <TransformGroup name="pourVisuals" translation="0 -0.47 0" nodeId="45">
+            <Shape name="bodyMotor" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="8,10,9,7,6"/>
+            <Shape name="bodyUtto" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="9,10,9,7,6"/>
+            <Shape name="bodyCoolant" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="6,10,9,7,6"/>
+            <TransformGroup name="labels" rotation="-180 90 -180" nodeId="32">
+              <Shape name="labelMotorLizard" shapeId="2" visibility="false" nodeId="33" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="14"/>
+              <Shape name="labelMotorOriginal" shapeId="2" visibility="false" nodeId="34" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="15"/>
+              <Shape name="labelMotorPremium" shapeId="2" visibility="false" nodeId="35" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="16"/>
+              <Shape name="labelUttoLizard" shapeId="2" visibility="false" nodeId="36" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="17"/>
+              <Shape name="labelUttoOriginal" shapeId="2" visibility="false" nodeId="37" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="18"/>
+              <Shape name="labelUttoPremium" shapeId="2" visibility="false" nodeId="38" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="19"/>
+              <Shape name="labelCoolantLizard" shapeId="2" visibility="false" nodeId="39" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="11"/>
+              <Shape name="labelCoolantOriginal" shapeId="2" visibility="false" nodeId="40" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="12"/>
+              <Shape name="labelCoolantPremium" shapeId="2" visibility="false" nodeId="41" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="13"/>
+            </TransformGroup>
+          </TransformGroup>
         </TransformGroup>
       </TransformGroup>
       <TransformGroup name="handNode" translation="0 0.47 0" rotation="0 0 -90" nodeId="42"/>

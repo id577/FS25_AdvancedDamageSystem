@@ -535,7 +535,7 @@
         <text name="ads_ws_tool_hand" text="hand tools"/>
         <text name="ads_ws_tool_jack" text="jack and stands"/>
         <text name="ads_ws_tool_lift" text="vehicle lift or pit"/>
-        <text name="ads_ws_tool_lightCrane" text="light crane"/>
+        <text name="ads_ws_tool_lightCrane" text="light crane or overhead crane"/>
         <text name="ads_ws_tool_heavyCrane" text="overhead crane"/>
         <text name="ads_ws_tool_scanner" text="diagnostic scanner"/>
         <text name="ads_ws_tool_bench" text="test bench"/>
@@ -1537,5 +1537,46 @@
         <text name="ads_own_manage_subtitle" text="Own workshop"/>
         <text name="ads_own_manage_hours" text="Working hours"/>
         <text name="ads_own_manage_bays" text="Occupied bays"/>
+        <text name="ads_spec_system_harvest" text="Harvesting system"/>
+        <text name="ads_component_assembly_harvest_drive" text="Harvest drive"/>
+        <text name="ads_component_assembly_harvest_processing" text="Crop processing"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Unloading"/>
+        <text name="ads_component_harvest_drive" text="Harvest drive"/>
+        <text name="ads_component_threshing_separation_unit" text="Threshing and separation unit"/>
+        <text name="ads_component_unloading_auger" text="Unloading auger"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Harvest drive fault detected"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Threshing and separation fault detected"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Scrape marks where the unloading auger contacts its housing"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Harvest drive failed; harvesting stopped"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Threshing and separation unit failed; harvesting stopped"/>
+        <text name="ads_component_forage_chopping_unit" text="Forage chopping unit"/>
+        <text name="ads_component_forage_discharge_unit" text="Forage discharge unit"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Chopping stopped"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Crop discharge stopped; harvesting stopped"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Damaged cutting edges on the forage chopper knives"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Scrape marks where the impeller contacts its housing"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Root-crop cleaning unit"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Vegetable harvesting and cleaning unit"/>
+        <text name="ads_component_unloading_conveyor" text="Unloading conveyor"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Root-crop cleaning unit: harvesting stopped"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Vegetable harvesting and cleaning unit: harvesting stopped"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Unloading conveyor: unloading stopped"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Unloading conveyor: harvesting and unloading stopped"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Deformed bars or fingers in the cleaning unit"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Scrape marks where the conveyor contacts its guides"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Sugarcane cutting and chopping unit"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Sugarcane cutting and chopping unit failed; harvesting stopped"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Damaged cutting edges on the sugarcane unit knives"/>
+        <text name="ads_component_vine_shaking_unit" text="Vine shaking unit"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Hopper tipping mechanism"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Vine shaking rods or mounts failed; harvesting stopped"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Hopper tipping mechanism failed; hopper movement blocked"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Damaged shaking rods or their mounts"/>
+        <text name="ads_component_cotton_picking_unit" text="Cotton picking unit"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Cotton module forming and unloading unit"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Cotton picking unit failed; harvesting stopped"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Cotton module feed and forming failed; harvesting stopped"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Cotton module unloading failed; mechanism movement blocked"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Damaged picking spindles or doffers"/>
     </texts>
 </l10n>

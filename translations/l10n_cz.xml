@@ -535,7 +535,7 @@
         <text name="ads_ws_tool_hand" text="ruční nářadí"/>
         <text name="ads_ws_tool_jack" text="zvedák a podpěry"/>
         <text name="ads_ws_tool_lift" text="zvedák nebo montážní jáma"/>
-        <text name="ads_ws_tool_lightCrane" text="lehký jeřáb"/>
+        <text name="ads_ws_tool_lightCrane" text="lehký jeřáb nebo mostový jeřáb"/>
         <text name="ads_ws_tool_heavyCrane" text="mostový jeřáb"/>
         <text name="ads_ws_tool_scanner" text="diagnostický skener"/>
         <text name="ads_ws_tool_bench" text="zkušební stolice"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Vlastní dílna"/>
         <text name="ads_own_manage_hours" text="Pracovní doba"/>
         <text name="ads_own_manage_bays" text="Obsazená stání"/>
+        <text name="ads_spec_system_harvest" text="Sklízecí systém"/>
+        <text name="ads_component_assembly_harvest_drive" text="Pohon sklízecího systému"/>
+        <text name="ads_component_assembly_harvest_processing" text="Zpracování úrody"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Vykládání"/>
+        <text name="ads_component_harvest_drive" text="Pracovní pohon"/>
+        <text name="ads_component_threshing_separation_unit" text="Mláticí a separační jednotka"/>
+        <text name="ads_component_unloading_auger" text="Vyprazdňovací šnek"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Zjištěna závada pracovního pohonu"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Zjištěna závada mláticí a separační jednotky"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Stopy tření vyprazdňovacího šneku o kryt"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Pracovní pohon selhal; sklizeň zastavena"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Mláticí a separační jednotka selhala; sklizeň zastavena"/>
+        <text name="ads_component_forage_chopping_unit" text="Řezací jednotka"/>
+        <text name="ads_component_forage_discharge_unit" text="Jednotka výhozu hmoty"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Řezání zastaveno"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Výhoz hmoty zastaven; sklizeň zastavena"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Poškozené řezné hrany nožů řezačky"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Stopy tření oběžného kola o kryt"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Čisticí jednotka okopanin"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Sklízecí a čisticí jednotka zeleniny"/>
+        <text name="ads_component_unloading_conveyor" text="Vyprazdňovací dopravník"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Čisticí jednotka okopanin: sklizeň zastavena"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Sklízecí a čisticí jednotka zeleniny: sklizeň zastavena"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Vyprazdňovací dopravník: vyprazdňování zastaveno"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Vyprazdňovací dopravník: sklizeň a vyprazdňování zastaveny"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Deformované pruty nebo prsty čisticí jednotky"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Stopy tření dopravníku o vedení"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Řezací a sekací jednotka cukrové třtiny"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Porucha řezací a sekací jednotky cukrové třtiny; sklizeň zastavena"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Poškozené řezné hrany nožů jednotky cukrové třtiny"/>
+        <text name="ads_component_vine_shaking_unit" text="Setřásací jednotka"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Mechanismus vyklápění zásobníku"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Poškozené setřásací tyče nebo úchyty; sklizeň zastavena"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Porucha vyklápění; pohyb zásobníku zablokován"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Poškozené setřásací tyče nebo jejich úchyty"/>
+        <text name="ads_component_cotton_picking_unit" text="Jednotka sklizně bavlny"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Jednotka tvorby a vykládání modulů"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Sklizňová jednotka vadná; sklizeň zastavena"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Podávání a tvorba modulu vadné; sklizeň zastavena"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Vykládání modulu vadné; pohyb zablokován"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Poškozená sběrací vřetena nebo stírače"/>
     </texts>
 </l10n>
 

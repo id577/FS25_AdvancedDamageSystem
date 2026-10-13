@@ -172,7 +172,7 @@ function M.getAiWorkerImplementSpeedLimit(vehicle)
         end
     end
 
-    return speedLimit
+    return ADS_VehiclePerformance.getHarvestWorkSpeedLimit(vehicle, speedLimit)
 end
 
 -- ==========================================================

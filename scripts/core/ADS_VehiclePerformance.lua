@@ -3,6 +3,18 @@ ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 local M = ADS_VehiclePerformance
 local modDirectory = g_currentModDirectory or ""
 
+-- Harvest failures act on the combine and its native cutters; work-speed
+-- penalties leave transport speed intact. Yield losses are capped per profile
+-- and limited to finite hoppers for root/vegetable/sugarcane/vine/cotton units.
+-- Cotton losses apply only at crop intake. Separate forming/unloading faults
+-- preserve native chamber cotton and ready modules; mechanism poses and queued
+-- formation extend the existing save/network performance envelope.
+-- Vineyard faults guard plant harvesting before fruit removal; tipper faults hold
+-- native hopper motion while preserving gravity flow and pose restoration.
+-- New IDs are appended only.
+-- Speed-lifting effects also extend the selectable cruise-control ceiling;
+-- its full bonus is available at rest while the motor keeps its speed fade.
+
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
 }
@@ -173,10 +185,59 @@ local function deserializeHitchHoldStates(serialized)
     return states
 end
 
+-- Cotton mechanism poses share the existing extensible performance string.
+-- Native Baler owns crop volumes and physical modules; these records restore only
+-- commands, queued formation, poses and unfinished/overflow bookkeeping omitted
+-- by the native Baler save, without copying crop volumes or physical bale objects.
+local function serializeCottonModuleState(state)
+    if state == nil then return "" end
+    local parts = {string.format("v7c,%d,%d,%d,%d,%d,%d,%.6f,%.6f", state.unloadingState,
+        state.platformReady and 1 or 0, state.platformDrop and 1 or 0,
+        state.bufferStarted and 1 or 0, state.finishPending and 1 or 0, state.moduleReady and 1 or 0,
+        state.lastBaleFillLevel, state.overflow)}
+    local names = {}
+    for name in pairs(state.animations or {}) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local animation = state.animations[name]
+        parts[#parts + 1] = string.format("v7a,%s,%.6f,%.6f,%d", ADS_Utils.encodeDelimitedString(name),
+            animation.time, animation.speed, animation.playing and 1 or 0)
+    end
+    return table.concat(parts, ";")
+end
+
+local function deserializeCottonModuleState(serialized)
+    local state, animations = nil, {}
+    for record in string.gmatch(serialized or "", "([^;]+)") do
+        local status, ready, dropping, buffer, pending, moduleReady, lastFill, overflow = record:match(
+            "^v7c,(%d+),([01]),([01]),([01]),([01]),([01]),([^,]+),([^,]+)$")
+        status, lastFill, overflow = tonumber(status), tonumber(lastFill), tonumber(overflow)
+        if status ~= nil and Baler ~= nil
+            and (status == Baler.UNLOADING_CLOSED or status == Baler.UNLOADING_OPENING
+                or status == Baler.UNLOADING_OPEN or status == Baler.UNLOADING_CLOSING)
+            and lastFill ~= nil and lastFill >= -1 and lastFill < math.huge
+            and overflow ~= nil and overflow >= 0 and overflow < math.huge then
+            state = {unloadingState = status, platformReady = ready == "1", platformDrop = dropping == "1",
+                bufferStarted = buffer == "1", finishPending = pending == "1", moduleReady = moduleReady == "1",
+                lastBaleFillLevel = lastFill, overflow = overflow}
+        end
+        local name, time, speed, playing = record:match("^v7a,([^,]+),([^,]+),([^,]+),([01])$")
+        time, speed = tonumber(time), tonumber(speed)
+        if name ~= nil and time ~= nil and time >= 0 and time <= 1
+            and speed ~= nil and speed >= -100 and speed <= 100 then
+            name = ADS_Utils.decodeDelimitedString(name)
+            if name ~= "" then animations[name] = {time = time, speed = speed, playing = playing == "1"} end
+        end
+    end
+    if state ~= nil then state.animations = animations end
+    return state
+end
+
 local function serializePerformanceState(spec, forSave)
     local parts = {}
     for _, part in ipairs({ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}),
-        serializeDebugEffects(spec.debugEffects), serializeHitchHoldStates(spec.hitchHoldDriftStates, forSave)}) do
+        serializeDebugEffects(spec.debugEffects), serializeHitchHoldStates(spec.hitchHoldDriftStates, forSave),
+        serializeCottonModuleState(spec.cottonModuleState)}) do
         if part ~= "" then table.insert(parts, part) end
     end
     return table.concat(parts, ";")
@@ -312,6 +373,8 @@ function M.normalizeState(vehicle)
     spec.debugEffects = type(spec.debugEffects) == "table" and spec.debugEffects or {}
     spec.hitchHoldDriftStates = type(spec.hitchHoldDriftStates) == "table" and spec.hitchHoldDriftStates or {}
     spec.hitchHoldRestorePending = type(spec.hitchHoldRestorePending) == "table" and spec.hitchHoldRestorePending or {}
+    spec.cottonModuleState = type(spec.cottonModuleState) == "table" and spec.cottonModuleState or nil
+    spec.cottonModuleRestorePending = spec.cottonModuleRestorePending == true
     spec.effectRuntime = type(spec.effectRuntime) == "table" and spec.effectRuntime or {}
     spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
     spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
@@ -423,6 +486,7 @@ end
 -- ==========================================================
 
 function M.saveState(vehicle, xmlFile, key)
+    M.captureCottonModuleState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     xmlFile:setValue(key .. "#breakdowns", serializePerformanceState(spec, true))
 end
@@ -435,6 +499,8 @@ function M.loadState(vehicle, xmlFile, key)
         or {}
     spec.debugEffects = deserializeDebugEffects(serialized)
     spec.hitchHoldDriftStates = deserializeHitchHoldStates(serialized)
+    spec.cottonModuleState = deserializeCottonModuleState(serialized)
+    spec.cottonModuleRestorePending = spec.cottonModuleState ~= nil
     spec.hydraulicHoldDriftCache = nil
     if vehicle.spec_cylindered ~= nil then vehicle.spec_cylindered.adsWorkEquipmentInput = nil end
     spec.hitchHoldRestorePending = {}
@@ -457,6 +523,7 @@ end
 -- ----------------------------------------------------------
 
 function M.writeStream(vehicle, streamId)
+    M.captureCottonModuleState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     streamWriteString(streamId, serializePerformanceState(spec))
 end
@@ -469,6 +536,8 @@ function M.readStream(vehicle, streamId)
     spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(serialized)
     spec.debugEffects = deserializeDebugEffects(serialized)
     spec.hitchHoldDriftStates = deserializeHitchHoldStates(serialized)
+    spec.cottonModuleState = deserializeCottonModuleState(serialized)
+    spec.cottonModuleRestorePending = spec.cottonModuleState ~= nil
     spec.hitchHoldRestorePending = {}
     for index in pairs(spec.hitchHoldDriftStates) do spec.hitchHoldRestorePending[index] = true end
     M.normalizeState(vehicle)
@@ -535,6 +604,7 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns)
         .. "|" .. serializeDebugEffects(spec.debugEffects)
         .. "|" .. serializeHitchHoldStates(spec.hitchHoldDriftStates)
+        .. "|" .. serializeCottonModuleState(spec.cottonModuleState)
 end
 
 function M.raiseDirty(vehicle)
@@ -557,6 +627,7 @@ function M.markDirty(vehicle)
     local serialized = serializeForDirtyCheck(spec.activeBreakdowns)
         .. "|" .. serializeDebugEffects(spec.debugEffects)
         .. "|" .. serializeHitchHoldStates(spec.hitchHoldDriftStates)
+        .. "|" .. serializeCottonModuleState(spec.cottonModuleState)
     if spec._lastSyncBreakdowns_serialized ~= serialized then
         return M.raiseDirty(vehicle)
     end
@@ -568,6 +639,8 @@ function M.updateActiveFunctions(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     -- The specialization calls this at its 100 ms cadence. Frame/physics hooks
     -- only consume these samples and account for movement since sampling.
+    M.restoreCottonModuleState(vehicle)
+    M.captureCottonModuleState(vehicle)
     M.updateHydraulicHoldDriftStates(vehicle)
     M.updateWorkEquipmentStickingStates(vehicle)
     for _, func in pairs(spec.activeFunctions or {}) do
@@ -909,7 +982,19 @@ M.EffectRegistry = {
     WHEEL_HUB_BEARING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 10),
     WHEEL_SEIZURE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     WHEEL_SEIZURE_GRIND_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 10),
-    YIELD_REDUCTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    YIELD_REDUCTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE,
+        -math.max(ADS_Config.COMPONENTS.HARVEST.THRESHING.MAX_YIELD_LOSS,
+            ADS_Config.COMPONENTS.HARVEST.ROOT_CROP.MAX_YIELD_LOSS, ADS_Config.COMPONENTS.HARVEST.VEGETABLE.MAX_YIELD_LOSS,
+            ADS_Config.COMPONENTS.HARVEST.SUGARCANE.MAX_YIELD_LOSS, ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING.MAX_YIELD_LOSS, ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING.MAX_YIELD_LOSS), 0),
+    HARVEST_WORK_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    HARVEST_PROCESSING_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    FORAGE_DISCHARGE_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    HARVEST_CONVEYOR_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    HARVEST_TIPPER_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    HARVEST_TIPPER_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    COTTON_MODULE_UNLOADING_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    COTTON_MODULE_FORMING_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
+    COTTON_MODULE_UNLOADING_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
     -- Generic effective-ratio tuning. The signed value raises or lowers wheel
     -- torque through the drivetrain ratio without touching engine torque, PTO
     -- transfer or the stored gear tables.
@@ -961,7 +1046,10 @@ local EFFECT_REGISTRY_NAMES = {
     "LIGHTS_BROWNOUT_EFFECT", "ELECTRICAL_CONSUMER_LOAD_MODIFIER",
     "WORK_EQUIPMENT_SPEED_MODIFIER", "HITCH_SPEED_MODIFIER",
     "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT", "WORK_EQUIPMENT_BACKLASH_EFFECT",
-    "WORK_EQUIPMENT_STICKING_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT"
+    "WORK_EQUIPMENT_STICKING_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT",
+    "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE", "FORAGE_DISCHARGE_FAILURE",
+    "HARVEST_CONVEYOR_FAILURE", "HARVEST_TIPPER_SPEED_MODIFIER", "HARVEST_TIPPER_FAILURE", "COTTON_MODULE_UNLOADING_SPEED_MODIFIER",
+    "COTTON_MODULE_FORMING_FAILURE", "COTTON_MODULE_UNLOADING_FAILURE"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -1274,6 +1362,92 @@ end
 local workEquipmentCylinderFailure = ADS_Config.COMPONENTS.WORK_EQUIPMENT.HYDRAULIC_CYLINDERS.FAILURE_EFFECTS
 local workEquipmentPinsFailure = ADS_Config.COMPONENTS.WORK_EQUIPMENT.PINS_BUSHINGS.FAILURE_EFFECTS
 local trackTensionerFailure = ADS_Config.COMPONENTS.TRACK_TENSIONER.FAILURE_EFFECTS
+
+local function isHarvestProcessing(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and spec.harvestState ~= nil and spec.harvestState.isProcessing == true
+end
+
+local function harvestStoppageWarning()
+    return {id = db.WARNING, color = color.WARNING,
+        startProgress = ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING.STOPPAGE_WARNING_PROGRESS,
+        switchOn = true, switchOff = false,
+        isApplicable = function(vehicle)
+            local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+            local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+            local profile = caps ~= nil and caps.harvestProfile or nil
+            return profile ~= nil and profile.hasStoppageMonitor == true
+        end}
+end
+
+local function harvestFailure(config, effectId, terminalId, message, applicability, options)
+    local harvest = ADS_Config.COMPONENTS.HARVEST
+    options = options or {}
+    local definition = {
+        applicability = applicability,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = effectId, startProgress = 0, curve = "quadratic",
+                applicability = options.effectApplicability,
+                parameters = {value = {min = (options.failureEffect or config.FAILURE_EFFECT).MIN_VALUE,
+                    max = (options.failureEffect or config.FAILURE_EFFECT).MAX_VALUE}}
+            },
+            {
+                id = terminalId, startProgress = harvest.TERMINAL_PROGRESS,
+                applicability = options.terminalApplicability,
+                activationProgress = harvest.TERMINAL_PROGRESS, metadataProgress = harvest.TERMINAL_PROGRESS,
+                curve = "quadratic", parameters = {value = {min = 1, max = 1}},
+                metadata = {message = message, disableAi = options.disableAi ~= false}
+            }
+        },
+        -- Only explicitly modeled fault symptoms are exposed during inspection.
+        -- Component resource and the resolved yield penalty never create clues.
+        indicators = {},
+        inspection = {}
+    }
+    if config.WARNING_PROGRESS ~= nil then
+        definition.indicators = {
+            {id = db.WARNING, color = color.WARNING, startProgress = config.WARNING_PROGRESS,
+                switchOn = true, switchOff = false, isApplicable = isHarvestProcessing},
+            {id = db.WARNING, color = color.CRITICAL, startProgress = config.CRITICAL_PROGRESS,
+                switchOn = true, switchOff = false, isApplicable = isHarvestProcessing}
+        }
+    end
+    for _, indicator in ipairs(options.extraIndicators or {}) do
+        definition.indicators[#definition.indicators + 1] = indicator
+    end
+    if options.inspectionFinding ~= nil then
+        definition.inspection = {{
+            startProgress = config.INSPECTION_PROGRESS,
+            additional = options.inspectionFinding,
+            isApplicable = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+                local profile = caps ~= nil and caps.harvestProfile or nil
+                return profile ~= nil and profile.inspectionAccess ~= nil
+                    and profile.inspectionAccess[options.inspectionComponentId] == true
+            end
+        }}
+    end
+    if options.extraTerminalId ~= nil then
+        definition.effects[#definition.effects + 1] = {
+            id = options.extraTerminalId, startProgress = harvest.TERMINAL_PROGRESS,
+            activationProgress = harvest.TERMINAL_PROGRESS,
+            curve = "quadratic", parameters = {value = {min = 1, max = 1}}
+        }
+    end
+    for _, effect in ipairs(options.extraEffects or {}) do
+        definition.effects[#definition.effects + 1] = effect
+    end
+    return definition
+end
+
+local function harvestYieldFailureEffect(config)
+    return {id = "YIELD_REDUCTION_MODIFIER", startProgress = 0, curve = "quadratic",
+        applicability = "finiteHarvestHopper",
+        parameters = {value = {min = config.YIELD_FAILURE_EFFECT.MIN_VALUE, max = config.YIELD_FAILURE_EFFECT.MAX_VALUE}}}
+end
 
 M.ConditionRegistry = {
 
@@ -4283,59 +4457,94 @@ STEERING_MECHANISM_FAILURE = {
 --                      WORK PROCESS
 -- ----------------------------------------------------------
 
-    HARVEST_PROCESSING_SYSTEM_WEAR  ={
-        description = "ads_log_repair_desc_generic",
-        effects = {
-        {
-            id = "YIELD_REDUCTION_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = -0.05, max = -0.4 },
-            },
-            metadata = {
-                message = 'ads_breakdowns_harvest_processing_system_wear_stage4_message',
-                disableAi = true,
-            },
-        },
-        },
-        indicators = {
-        {  id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
-        },
-        inspection = {}
-    },
-
-    UNLOADING_AUGER_MALFUNCTION ={
-        description = "ads_log_repair_desc_generic",
-        effects = {
-        {
-            id = "UNLOADING_SPEED_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = -0.50, max = -0.90 },
-            },
-        },
-        {
-            id = "UNLOADING_AUGER_FAILURE",
-            startProgress = 0.75,
-            activationProgress = 0.75,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 1.0, max = 1.0 },
-            },
-            metadata = {
-                message = "ads_breakdowns_unloading_auger_malfunction_stage4_message",
-            },
-        },
-        },
-        indicators = {
-        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
-        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
-        },
-        inspection = {}
-    },
+    HARVEST_DRIVE_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.DRIVE,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_harvest_drive_stage4_message", "harvestMachine",
+        {extraIndicators = {harvestStoppageWarning()}}),
+    -- Existing public names and short wire IDs remain readable in old saves.
+    HARVEST_PROCESSING_SYSTEM_WEAR = harvestFailure(ADS_Config.COMPONENTS.HARVEST.THRESHING,
+        "YIELD_REDUCTION_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_harvest_processing_stopped", "threshingHarvester"),
+    UNLOADING_AUGER_MALFUNCTION = harvestFailure(ADS_Config.COMPONENTS.HARVEST.UNLOADING,
+        "UNLOADING_SPEED_MODIFIER", "UNLOADING_AUGER_FAILURE",
+        "ads_breakdowns_unloading_auger_malfunction_stage4_message", "harvestAuger",
+        {inspectionComponentId = "unloadingAuger", inspectionFinding = "ads_inspection_finding_unloading_auger"}),
+    FORAGE_CHOPPING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.FORAGE_CHOPPING,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_forage_chopping_stopped", "forageHarvester",
+        {inspectionComponentId = "forageChoppingUnit", inspectionFinding = "ads_inspection_finding_forage_chopping_unit"}),
+    FORAGE_DISCHARGE_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.FORAGE_DISCHARGE,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_forage_discharge_stopped", "forageDischarge",
+        {extraTerminalId = "FORAGE_DISCHARGE_FAILURE", inspectionComponentId = "forageDischargeUnit",
+            inspectionFinding = "ads_inspection_finding_forage_discharge_unit"}),
+    ROOT_CROP_CLEANING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.ROOT_CROP,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_root_crop_cleaning_stopped", "rootCropHarvester",
+        {inspectionComponentId = "rootCropCleaningUnit", inspectionFinding = "ads_inspection_finding_root_crop_cleaning_unit",
+            extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.ROOT_CROP)}}),
+    VEGETABLE_HARVESTING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.VEGETABLE,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_vegetable_harvesting_stopped", "vegetableHarvester",
+        {extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.VEGETABLE)}}),
+    UNLOADING_CONVEYOR_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.CONVEYOR,
+        "UNLOADING_SPEED_MODIFIER", "HARVEST_CONVEYOR_FAILURE",
+        "ads_breakdowns_unloading_conveyor_stopped", "harvestConveyor",
+        {effectApplicability = "hopperHarvestConveyor", terminalApplicability = "hopperHarvestConveyor",
+            disableAi = false, inspectionComponentId = "unloadingConveyor",
+            inspectionFinding = "ads_inspection_finding_unloading_conveyor",
+            extraEffects = {
+                {id = "HARVEST_CONVEYOR_FAILURE", applicability = "directHarvestConveyor",
+                    startProgress = ADS_Config.COMPONENTS.HARVEST.TERMINAL_PROGRESS,
+                    activationProgress = ADS_Config.COMPONENTS.HARVEST.TERMINAL_PROGRESS,
+                    parameters = {value = {min = 1, max = 1}}},
+                {id = "HARVEST_WORK_SPEED_MODIFIER", startProgress = 0, curve = "quadratic",
+                    applicability = "directHarvestConveyor",
+                    parameters = {value = {
+                        min = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_FAILURE_EFFECT.MIN_VALUE,
+                        max = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_FAILURE_EFFECT.MAX_VALUE}}},
+                {id = "HARVEST_PROCESSING_FAILURE", applicability = "directHarvestConveyor",
+                    startProgress = ADS_Config.COMPONENTS.HARVEST.TERMINAL_PROGRESS,
+                    activationProgress = ADS_Config.COMPONENTS.HARVEST.TERMINAL_PROGRESS,
+                    parameters = {value = {min = 1, max = 1}},
+                    metadata = {message = "ads_breakdowns_unloading_conveyor_processing_stopped", disableAi = true}}
+            }}),
+    SUGARCANE_CHOPPING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.SUGARCANE,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_sugarcane_chopping_stopped", "sugarcaneHarvester",
+        {inspectionComponentId = "sugarcaneChoppingUnit", inspectionFinding = "ads_inspection_finding_sugarcane_chopping_unit",
+            extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.SUGARCANE)}}),
+    -- This physical fault owns rod/mount damage; the common drive fault is hidden.
+    VINE_SHAKING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE",
+        "ads_breakdowns_vine_shaking_stopped", "vineHarvester",
+        {inspectionComponentId = "vineShakingUnit", inspectionFinding = "ads_inspection_finding_vine_shaking_unit",
+            extraIndicators = {harvestStoppageWarning()},
+            extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING)}}),
+    COTTON_PICKING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE", "ads_breakdowns_cotton_picking_stopped", "cottonHarvester",
+        {inspectionComponentId = "cottonPickingUnit", inspectionFinding = "ads_inspection_finding_cotton_picking_unit",
+            extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING)}}),
+    COTTON_PICKING_INTERNAL_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING,
+        "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE", "ads_breakdowns_cotton_picking_stopped", "cottonHarvester",
+        {extraEffects = {harvestYieldFailureEffect(ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING)}}),
+    COTTON_MODULE_HANDLING_UNIT_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE,
+        "HARVEST_WORK_SPEED_MODIFIER", "COTTON_MODULE_FORMING_FAILURE", "ads_breakdowns_cotton_forming_stopped", "cottonModule",
+        {extraTerminalId = "HARVEST_PROCESSING_FAILURE", extraIndicators = {{id = db.WARNING, color = color.WARNING,
+            startProgress = ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.FEED_WARNING_PROGRESS,
+            switchOn = true, switchOff = false, isApplicable = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+                local profile = caps ~= nil and caps.harvestProfile or nil
+                return profile ~= nil and profile.hasCottonFeedMonitor == true
+            end}}}),
+    COTTON_MODULE_UNLOADING_MECHANISM_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE,
+        "COTTON_MODULE_UNLOADING_SPEED_MODIFIER", "COTTON_MODULE_UNLOADING_FAILURE",
+        "ads_breakdowns_cotton_unloading_stopped", "cottonModule",
+        {disableAi = false, failureEffect = ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.UNLOADING_FAILURE_EFFECT}),
+    HOPPER_UNLOADING_MECHANISM_FAILURE = harvestFailure(ADS_Config.COMPONENTS.HARVEST.HOPPER_TIPPER,
+        "HARVEST_TIPPER_SPEED_MODIFIER", "HARVEST_TIPPER_FAILURE",
+        "ads_breakdowns_hopper_unloading_mechanism_stopped", "harvestTipper", {disableAi = false}),
 
 
 }
@@ -4386,7 +4595,22 @@ local COMPONENT_FAILURE_IDS = {
     BRAKE_MECHANISMS_FAILURE = "brakeMechanisms",
     STEERING_MECHANISM_FAILURE = "steeringMechanism",
     FRONT_DRIVE_AXLE_FAILURE = "frontDriveAxle",
-    TRACK_TENSIONER_MALFUNCTION = "trackTensioner"
+    TRACK_TENSIONER_MALFUNCTION = "trackTensioner",
+    HARVEST_DRIVE_FAILURE = "harvestDrive",
+    HARVEST_PROCESSING_SYSTEM_WEAR = "threshingSeparationUnit",
+    UNLOADING_AUGER_MALFUNCTION = "unloadingAuger",
+    FORAGE_CHOPPING_UNIT_FAILURE = "forageChoppingUnit",
+    FORAGE_DISCHARGE_UNIT_FAILURE = "forageDischargeUnit",
+    ROOT_CROP_CLEANING_UNIT_FAILURE = "rootCropCleaningUnit",
+    VEGETABLE_HARVESTING_UNIT_FAILURE = "vegetableHarvestingUnit",
+    UNLOADING_CONVEYOR_FAILURE = "unloadingConveyor",
+    SUGARCANE_CHOPPING_UNIT_FAILURE = "sugarcaneChoppingUnit",
+    VINE_SHAKING_UNIT_FAILURE = "vineShakingUnit",
+    HOPPER_UNLOADING_MECHANISM_FAILURE = "hopperUnloadingMechanism",
+    COTTON_PICKING_UNIT_FAILURE = "cottonPickingUnit",
+    COTTON_PICKING_INTERNAL_FAILURE = "cottonPickingUnit",
+    COTTON_MODULE_HANDLING_UNIT_FAILURE = "cottonModuleHandlingUnit",
+    COTTON_MODULE_UNLOADING_MECHANISM_FAILURE = "cottonModuleHandlingUnit"
 }
 
 local function markEffectsApplicable(effects, applicability)
@@ -4503,7 +4727,11 @@ local BREAKDOWN_REGISTRY_NAMES = {
     "FUEL_FILTER_CLOGGING", "FUEL_LINE_AIR_LEAK", "UNLOADING_AUGER_MALFUNCTION",
     "HITCH_LIFT_CYLINDERS_FAILURE", "PTO_CLUTCH_FAILURE", "HARVEST_PROCESSING_SYSTEM_WEAR",
     "ENGINE_SEIZURE", "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE",
-    "WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE"
+    "WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE", "HARVEST_DRIVE_FAILURE",
+    "FORAGE_CHOPPING_UNIT_FAILURE", "FORAGE_DISCHARGE_UNIT_FAILURE",
+    "ROOT_CROP_CLEANING_UNIT_FAILURE", "VEGETABLE_HARVESTING_UNIT_FAILURE", "UNLOADING_CONVEYOR_FAILURE",
+    "SUGARCANE_CHOPPING_UNIT_FAILURE", "VINE_SHAKING_UNIT_FAILURE", "HOPPER_UNLOADING_MECHANISM_FAILURE", "COTTON_PICKING_UNIT_FAILURE", "COTTON_PICKING_INTERNAL_FAILURE",
+    "COTTON_MODULE_HANDLING_UNIT_FAILURE", "COTTON_MODULE_UNLOADING_MECHANISM_FAILURE"
 }
 
 local RUNTIME_STATE_REGISTRY_NAMES = {
@@ -5342,6 +5570,19 @@ local function normalizeResolvedEffectValue(effectRule, value)
     return numericValue
 end
 
+local function getHarvestYieldLossLimit(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local profile = spec ~= nil and spec.adsVehicleCapabilities ~= nil
+        and spec.adsVehicleCapabilities.harvestProfile or nil
+    local config = ADS_Config.COMPONENTS.HARVEST
+    if profile ~= nil and profile.id == "rootCrop" then return config.ROOT_CROP.MAX_YIELD_LOSS end
+    if profile ~= nil and profile.id == "vegetable" then return config.VEGETABLE.MAX_YIELD_LOSS end
+    if profile ~= nil and profile.id == "sugarcane" then return config.SUGARCANE.MAX_YIELD_LOSS end
+    if profile ~= nil and profile.id == "vine" then return config.VINE_SHAKING.MAX_YIELD_LOSS end
+    if profile ~= nil and profile.id == "cotton" then return config.COTTON_PICKING.MAX_YIELD_LOSS end
+    return config.THRESHING.MAX_YIELD_LOSS
+end
+
 local function calculateResolvedEffect(vehicle, effectId)
     local aggregatedEffects = {}
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -5452,6 +5693,9 @@ local function calculateResolvedEffect(vehicle, effectId)
     if effect ~= nil and effectRule ~= nil then
         effect.rawValue = effect.value
         effect.value = normalizeResolvedEffectValue(effectRule, effect.rawValue)
+        if effectId == "YIELD_REDUCTION_MODIFIER" then
+            effect.value = math.max(effect.value, -getHarvestYieldLossLimit(vehicle))
+        end
     end
     return effect
 end
@@ -6433,10 +6677,400 @@ M.EffectRegistry.UNLOADING_AUGER_FAILURE.handler = {
 
 function ADS_VehiclePerformance.getIsDischargeNodeActiveOverwrite(vehicle, superFunc, dischargeNode, ...)
     local effect = M.resolveEffect(vehicle, "UNLOADING_AUGER_FAILURE")
-    if effect ~= nil then
+    local forageEffect = M.resolveEffect(vehicle, "FORAGE_DISCHARGE_FAILURE")
+    local conveyorEffect = M.resolveEffect(vehicle, "HARVEST_CONVEYOR_FAILURE")
+    if (effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0))
+        or (forageEffect ~= nil and (forageEffect.value == true or (tonumber(forageEffect.value) or 0) > 0))
+        or (conveyorEffect ~= nil and (conveyorEffect.value == true or (tonumber(conveyorEffect.value) or 0) > 0)) then
         return false
     end
     return superFunc(vehicle, dischargeNode, ...)
+end
+
+-- ----------------------------------------------------------
+--                  HARVEST DRIVE / PROCESSING
+-- ----------------------------------------------------------
+
+local function getHarvestEffectVehicle(vehicle)
+    if vehicle.spec_combine ~= nil and vehicle.spec_motorized ~= nil then
+        return vehicle
+    end
+    -- A cutter uses its native combine association, not unrelated hitch branches.
+    if vehicle.spec_cutter ~= nil then
+        local parameters = vehicle.spec_cutter.workAreaParameters
+        if parameters ~= nil and parameters.combineVehicle ~= nil then
+            return parameters.combineVehicle
+        end
+        if vehicle.getCombine ~= nil then return vehicle:getCombine() end
+    end
+    return nil
+end
+
+local function isHarvestProcessingBlocked(vehicle)
+    local harvester = getHarvestEffectVehicle(vehicle)
+    local effect = harvester ~= nil and M.resolveEffect(harvester, "HARVEST_PROCESSING_FAILURE") or nil
+    return effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0)
+end
+
+-- Headers carry no ADS specialization. Guard their native harvesting entry
+-- before it removes crop, including the frame before the periodic stop runs.
+-- This hook is installed while modules load, before vehicle types register it.
+function M.processHarvestCutterArea(vehicle, superFunc, ...)
+    if isHarvestProcessingBlocked(vehicle) then return 0, 0 end
+    return superFunc(vehicle, ...)
+end
+
+-- A vineyard cutter uses plant callbacks instead of Cutter work areas.
+function M.getCanStartHarvestVineDetection(vehicle, superFunc, ...)
+    if isHarvestProcessingBlocked(vehicle) then return false end
+    return superFunc(vehicle, ...)
+end
+
+function M.handleHarvestVinePlaceable(vehicle, superFunc, ...)
+    if isHarvestProcessingBlocked(vehicle) then return end
+    return superFunc(vehicle, ...)
+end
+
+function M.harvestVineOverwrite(placeable, superFunc, node, startX, startY, startZ, currentX, currentY, currentZ, callback, target)
+    -- Also guard an asynchronous detection callback already queued before the fault.
+    if target ~= nil and target.spec_vineCutter ~= nil and isHarvestProcessingBlocked(target) then return end
+    return superFunc(placeable, node, startX, startY, startZ, currentX, currentY, currentZ, callback, target)
+end
+
+local function getCottonModuleProfile(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+    local profile = caps ~= nil and caps.harvestProfile or nil
+    return profile ~= nil and profile.id == "cotton" and profile.unloading == "module" and profile.cottonModule or nil
+end
+
+local function isCottonModuleBlocked(vehicle, effectId)
+    local effect = M.resolveEffect(vehicle, effectId)
+    return effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0)
+end
+
+function M.captureCottonModuleState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or spec.cottonModuleRestorePending then return end
+    local module = getCottonModuleProfile(vehicle)
+    if module == nil then spec.cottonModuleState = nil; return end
+    local baler = vehicle.spec_baler
+    local state = {unloadingState = tonumber(baler.unloadingState) or (Baler ~= nil and Baler.UNLOADING_CLOSED or 0),
+        platformReady = baler.platformReadyToDrop == true, platformDrop = baler.platformDropInProgress == true,
+        bufferStarted = baler.buffer ~= nil and baler.buffer.unloadingStarted == true,
+        finishPending = baler.createBaleNextFrame == true, moduleReady = #(baler.bales or {}) > 0,
+        lastBaleFillLevel = tonumber(baler.lastBaleFillLevel) or -1,
+        overflow = math.max(tonumber(baler.fillUnitOverflowFillLevel) or 0, 0), animations = {}}
+    local function capture(names)
+        for name in pairs(names) do
+            if vehicle.getAnimationTime ~= nil then
+                state.animations[name] = {time = math.clamp(tonumber(vehicle:getAnimationTime(name)) or 0, 0, 1),
+                    speed = math.clamp(tonumber(vehicle.getAnimationSpeed ~= nil and vehicle:getAnimationSpeed(name) or 1) or 1, -100, 100),
+                    playing = vehicle.getIsAnimationPlaying ~= nil and vehicle:getIsAnimationPlaying(name) == true}
+            end
+        end
+    end
+    capture(module.unloadingAnimations); capture(module.formingAnimations)
+    spec.cottonModuleState = state
+end
+
+function M.restoreCottonModuleState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not spec.cottonModuleRestorePending then return end
+    local module = getCottonModuleProfile(vehicle)
+    local state = spec.cottonModuleState
+    if module == nil or state == nil then
+        spec.cottonModuleState, spec.cottonModuleRestorePending = nil, false
+        return
+    end
+    local baler = vehicle.spec_baler
+    baler.unloadingState = state.unloadingState
+    baler.platformReadyToDrop, baler.platformDropInProgress = state.platformReady, state.platformDrop
+    if baler.buffer ~= nil then baler.buffer.unloadingStarted = state.bufferStarted end
+    baler.lastBaleFillLevel = state.lastBaleFillLevel >= 0 and state.lastBaleFillLevel or nil
+    baler.fillUnitOverflowFillLevel = state.overflow
+    if vehicle.isServer then baler.createBaleNextFrame = state.finishPending and true or nil end
+    for name, animation in pairs(state.animations) do
+        if module.unloadingAnimations[name] or module.formingAnimations[name] then
+            if vehicle.setAnimationTime ~= nil then vehicle:setAnimationTime(name, animation.time, true, false) end
+            if animation.playing and vehicle.playAnimation ~= nil then
+                vehicle:playAnimation(name, animation.speed, animation.time, true)
+            elseif vehicle.stopAnimation ~= nil then
+                vehicle:stopAnimation(name, true)
+            end
+        end
+    end
+    spec.cottonModuleRestorePending = false
+end
+
+function M.setCottonIsUnloadingBale(vehicle, superFunc, opening, ...)
+    if getCottonModuleProfile(vehicle) ~= nil and not vehicle.spec_AdvancedDamageSystem.adsHarvestRestoringAnimation then
+        if isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE") then return end
+        -- Native unfinished unloading inflates the chamber before forming a bale.
+        -- A failed builder must not enter that transaction, but can unload a ready module.
+        if opening and isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")
+            and #(vehicle.spec_baler.bales or {}) == 0 then return end
+    end
+    return superFunc(vehicle, opening, ...)
+end
+
+function M.dropCottonBaleFromPlatform(vehicle, superFunc, ...)
+    if getCottonModuleProfile(vehicle) ~= nil and not vehicle.spec_AdvancedDamageSystem.adsHarvestRestoringAnimation
+        and isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE") then return end
+    return superFunc(vehicle, ...)
+end
+
+function M.finishCottonBale(vehicle, superFunc, ...)
+    if getCottonModuleProfile(vehicle) ~= nil and not vehicle.spec_AdvancedDamageSystem.adsHarvestRestoringAnimation
+        and isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE") then
+        vehicle.spec_baler.createBaleNextFrame = true
+        return
+    end
+    return superFunc(vehicle, ...)
+end
+
+function M.updateCottonBaler(vehicle, superFunc, ...)
+    if getCottonModuleProfile(vehicle) == nil or not vehicle.spec_baler.createBaleNextFrame
+        or not isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE") then return superFunc(vehicle, ...) end
+    -- Preserve the native queued request until repair, including a full chamber loaded from disk.
+    local baler = vehicle.spec_baler
+    baler.createBaleNextFrame = nil
+    local results = {pcall(superFunc, vehicle, ...)}
+    baler.createBaleNextFrame = true
+    if not results[1] then error(results[2], 0) end
+    return unpack(results, 2)
+end
+
+-- Native Baler transfers and releases cotton every tick. Guard these irreversible
+-- transactions at their entry points; all fault values are already cached.
+function M.updateCottonBalerTick(vehicle, superFunc, ...)
+    if getCottonModuleProfile(vehicle) == nil then return superFunc(vehicle, ...) end
+    local forming = isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")
+    local unloading = isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE")
+    if not forming and not unloading then return superFunc(vehicle, ...) end
+    local baler = vehicle.spec_baler
+    local buffer = baler.buffer
+    local delay = buffer ~= nil and buffer.overloadingDelay or nil
+    if forming and buffer ~= nil then buffer.overloadingDelay = math.huge end
+    local bales = baler.bales or {}
+    -- Native tick clears chamber fill immediately after dropBale, even if a wrapper
+    -- rejected that drop. Hide held bales during the blocked release transaction instead.
+    if unloading then baler.bales = {} end
+    local results = {pcall(superFunc, vehicle, ...)}
+    if forming and buffer ~= nil then buffer.overloadingDelay = delay end
+    if unloading then
+        for _, bale in ipairs(baler.bales or {}) do bales[#bales + 1] = bale end
+        baler.bales = bales
+    end
+    if not results[1] then error(results[2], 0) end
+    return unpack(results, 2)
+end
+
+-- Tipping must advance with native physical animations every frame. Only their
+-- time step consumes the cached effects; no fleet/tool scans or new timer run here.
+-- Keep the native speed/direction and active animation so Trailer saves and joins
+-- restore the actual pose and a repaired mechanism resumes without teleporting.
+function M.updateHarvestTipperAnimationTime(vehicle, superFunc, animation, dt, stopTime)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+    local profile = caps ~= nil and caps.harvestProfile or nil
+    if profile ~= nil and profile.unloading == "tipper"
+        and (profile.tipperAnimations or {})[animation.name] == true and not spec.adsHarvestRestoringAnimation then
+        local failure = M.resolveEffect(vehicle, "HARVEST_TIPPER_FAILURE")
+        if failure ~= nil and (failure.value == true or (tonumber(failure.value) or 0) > 0) then
+            animation.previousTime = animation.currentTime
+            return 0, false
+        end
+        local speed = M.resolveEffect(vehicle, "HARVEST_TIPPER_SPEED_MODIFIER")
+        dt = dt * math.clamp(1 + (speed ~= nil and tonumber(speed.value) or 0), 0, 1)
+    elseif profile ~= nil and profile.cottonModule ~= nil and not spec.adsHarvestRestoringAnimation then
+        local module = profile.cottonModule
+        local unloading = module.unloadingAnimations[animation.name] == true
+        local forming = module.formingAnimations[animation.name] == true
+        if (unloading and isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE"))
+            or (forming and isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")) then
+            animation.previousTime = animation.currentTime
+            return 0, false
+        end
+        if unloading then
+            local speed = M.resolveEffect(vehicle, "COTTON_MODULE_UNLOADING_SPEED_MODIFIER")
+            dt = dt * math.clamp(1 + (speed ~= nil and tonumber(speed.value) or 0), 0, 1)
+        end
+    end
+    return superFunc(vehicle, animation, dt, stopTime)
+end
+
+local function restoreHarvestAnimation(vehicle, superFunc, ...)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local caps = spec ~= nil and spec.adsVehicleCapabilities or nil
+    local profile = caps ~= nil and caps.harvestProfile or nil
+    if profile == nil or (profile.unloading ~= "tipper" and profile.unloading ~= "module") then return superFunc(vehicle, ...) end
+    local previous = spec.adsHarvestRestoringAnimation
+    spec.adsHarvestRestoringAnimation = true
+    local results = {pcall(superFunc, vehicle, ...)}
+    spec.adsHarvestRestoringAnimation = previous
+    if not results[1] then error(results[2], 0) end
+    return unpack(results, 2)
+end
+
+function M.setRealHarvestAnimationTime(vehicle, superFunc, ...)
+    -- Savegame/network pose restoration is not a command to move the damaged ram.
+    return restoreHarvestAnimation(vehicle, superFunc, ...)
+end
+
+function M.updateHarvestAnimationByName(vehicle, superFunc, name, dt, fixedTimeUpdate)
+    if fixedTimeUpdate then return restoreHarvestAnimation(vehicle, superFunc, name, dt, fixedTimeUpdate) end
+    return superFunc(vehicle, name, dt, fixedTimeUpdate)
+end
+
+function M.updateHarvestAnimations(vehicle, superFunc, dt, fixedTimeUpdate)
+    if fixedTimeUpdate then return restoreHarvestAnimation(vehicle, superFunc, dt, fixedTimeUpdate) end
+    return superFunc(vehicle, dt, fixedTimeUpdate)
+end
+
+function M.readCottonBalerStream(vehicle, superFunc, ...)
+    return restoreHarvestAnimation(vehicle, superFunc, ...)
+end
+
+function M.loadCottonBalerFinished(vehicle, superFunc, ...)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec ~= nil and spec.cottonModuleState or nil
+    local results
+    if state ~= nil and state.moduleReady then
+        -- Native save stores full modules as chamber fill; rebuild that existing module.
+        results = {restoreHarvestAnimation(vehicle, superFunc, ...)}
+    else
+        results = {superFunc(vehicle, ...)}
+    end
+    if getCottonModuleProfile(vehicle) ~= nil then
+        M.restoreCottonModuleState(vehicle)
+        if isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")
+            and #(vehicle.spec_baler.bales or {}) == 0 and vehicle.getFillUnitFreeCapacity ~= nil
+            and vehicle:getFillUnitFreeCapacity(vehicle.spec_baler.fillUnitIndex) == 0 then
+            vehicle.spec_baler.createBaleNextFrame = true
+        end
+    end
+    return unpack(results)
+end
+
+if Utils ~= nil then
+    if Baler ~= nil then
+        for name, wrapper in pairs({setIsUnloadingBale = M.setCottonIsUnloadingBale,
+                dropBaleFromPlatform = M.dropCottonBaleFromPlatform, finishBale = M.finishCottonBale,
+                onUpdate = M.updateCottonBaler, onUpdateTick = M.updateCottonBalerTick,
+                onReadStream = M.readCottonBalerStream, onLoadFinished = M.loadCottonBalerFinished}) do
+            if Baler[name] ~= nil then Baler[name] = Utils.overwrittenFunction(Baler[name], wrapper) end
+        end
+    end
+    if VineCutter ~= nil then
+        for name, wrapper in pairs({getCanStartVineDetection = M.getCanStartHarvestVineDetection,
+                handleVinePlaceable = M.handleHarvestVinePlaceable}) do
+            if VineCutter[name] ~= nil then VineCutter[name] = Utils.overwrittenFunction(VineCutter[name], wrapper) end
+        end
+    end
+    if PlaceableVine ~= nil and PlaceableVine.harvestVine ~= nil then
+        PlaceableVine.harvestVine = Utils.overwrittenFunction(PlaceableVine.harvestVine, M.harvestVineOverwrite)
+    end
+    if AnimatedVehicle ~= nil then
+        for name, wrapper in pairs({updateAnimationCurrentTime = M.updateHarvestTipperAnimationTime,
+                setRealAnimationTime = M.setRealHarvestAnimationTime,
+                updateAnimationByName = M.updateHarvestAnimationByName, updateAnimations = M.updateHarvestAnimations}) do
+            if AnimatedVehicle[name] ~= nil then AnimatedVehicle[name] = Utils.overwrittenFunction(AnimatedVehicle[name], wrapper) end
+        end
+    end
+    -- Both standing-crop cutters and pickups remove material before Combine.
+    -- These frame-level guards consume cached faults, without scanning machinery.
+    if Cutter ~= nil then
+        if Cutter.processCutterArea ~= nil then
+            Cutter.processCutterArea = Utils.overwrittenFunction(Cutter.processCutterArea, M.processHarvestCutterArea)
+        end
+        if Cutter.processPickupCutterArea ~= nil then
+            Cutter.processPickupCutterArea = Utils.overwrittenFunction(Cutter.processPickupCutterArea, M.processHarvestCutterArea)
+        end
+    end
+    -- Integrated cane/potato preparers also mutate the field before processing.
+    -- Stop them in the same frame, rather than waiting for the periodic switch-off.
+    if FruitPreparer ~= nil and FruitPreparer.processFruitPreparerArea ~= nil then
+        FruitPreparer.processFruitPreparerArea = Utils.overwrittenFunction(
+            FruitPreparer.processFruitPreparerArea, M.processHarvestCutterArea)
+    end
+end
+
+M.EffectRegistry.HARVEST_PROCESSING_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler)
+        addFuncToActive(vehicle, "HARVEST_PROCESSING_FAILURE", function(v, dt)
+            if not v.isServer or not isHarvestProcessingBlocked(v) then return end
+            local function stopMechanism(object)
+                if object ~= nil and object.getIsTurnedOn ~= nil and object:getIsTurnedOn()
+                    and object.setIsTurnedOn ~= nil then
+                    object:setIsTurnedOn(false)
+                end
+            end
+            stopMechanism(v)
+            for cutter in pairs(v.spec_combine ~= nil and v.spec_combine.attachedCutters or {}) do
+                stopMechanism(cutter)
+            end
+        end)
+    end,
+    remove = function(vehicle, handler)
+        removeFuncFromActive(vehicle, "HARVEST_PROCESSING_FAILURE")
+    end
+}
+
+M.EffectRegistry.HARVEST_WORK_SPEED_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+M.EffectRegistry.FORAGE_DISCHARGE_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+for _, effectId in ipairs({"COTTON_MODULE_UNLOADING_SPEED_MODIFIER", "COTTON_MODULE_FORMING_FAILURE", "COTTON_MODULE_UNLOADING_FAILURE"}) do
+    M.EffectRegistry[effectId].handler = {
+        apply = function(vehicle, effectData, handler) end,
+        remove = function(vehicle, handler) end
+    }
+end
+
+M.EffectRegistry.HARVEST_TIPPER_SPEED_MODIFIER.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+M.EffectRegistry.HARVEST_TIPPER_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+M.EffectRegistry.HARVEST_CONVEYOR_FAILURE.handler = {
+    apply = function(vehicle, effectData, handler) end,
+    remove = function(vehicle, handler) end
+}
+
+function M.getCanBeTurnedOnOverwrite(vehicle, superFunc, ...)
+    if isHarvestProcessingBlocked(vehicle) then return false end
+    return superFunc(vehicle, ...)
+end
+
+function M.getHarvestWorkSpeedLimit(vehicle, speedLimit)
+    -- Apply once on the self-propelled combine, after native attachment limits
+    -- have been collected. Transport and header speed properties stay intact.
+    if vehicle.spec_combine == nil or vehicle.spec_motorized == nil
+        or vehicle.getIsTurnedOn == nil or not vehicle:getIsTurnedOn() then
+        return speedLimit
+    end
+    local effect = M.resolveEffect(vehicle, "HARVEST_WORK_SPEED_MODIFIER")
+    if effect ~= nil then
+        return speedLimit * math.clamp(1 + (tonumber(effect.value) or 0), 0, 1)
+    end
+    return speedLimit
+end
+
+function M.getSpeedLimitOverwrite(vehicle, superFunc, ...)
+    local speedLimit, doCheckSpeedLimit = superFunc(vehicle, ...)
+    return M.getHarvestWorkSpeedLimit(vehicle, speedLimit), doCheckSpeedLimit
 end
 
 -- ----------------------------------------------------------
@@ -8789,8 +9423,8 @@ end
 -- The electronic speed limits are always derived from the saved factory values
 -- in one place: the transmission tuning may lift the forward limit and
 -- MAX_SPEED_MODIFIER (failures and the field profile) may cut both limits.
--- getSpeedLimit() is never touched, so working-tool, cruise-control and AI
--- limits keep their own authority.
+-- getSpeedLimit() is never touched, so working-tool and AI limits keep their
+-- own authority. Cruise control exposes the full tuning lift separately.
 local function getMaxSpeedReduction(vehicle)
     local effect = M.resolveEffect(vehicle, "MAX_SPEED_MODIFIER")
     if effect == nil then
@@ -8836,9 +9470,58 @@ local function getTransmissionSpeedLift(vehicle, forwardOrigin)
     local effect = M.resolveEffect(vehicle, TRANSMISSION_RATIO_EFFECT_NAME)
     local liftMps = getTransmissionMaximumSpeedLift(forwardOrigin, effect)
     if liftMps <= 0.0 then
-        return 0.0
+        return 0.0, 0.0
     end
-    return liftMps * getTransmissionRatioFade(vehicle, effect)
+    return liftMps * getTransmissionRatioFade(vehicle, effect), liftMps
+end
+
+local function applyCruiseControlSpeedLift(vehicle, liftMps)
+    local drivableSpec = vehicle.spec_drivable
+    local cruiseControl = drivableSpec ~= nil and drivableSpec.cruiseControl or nil
+    if cruiseControl == nil then
+        return
+    end
+
+    -- Drivable swaps both ceilings when reversing the driving orientation.
+    -- Remove only our previous bonus to preserve XML/custom cruise ceilings.
+    local isReversed = (tonumber(cruiseControl.transmissionDirection) or 1) < 0
+    local maximumField = isReversed and "maxSpeedReverse" or "maxSpeed"
+    local speedField = isReversed and "speedReverse" or "speed"
+    local maximumSpeed = tonumber(cruiseControl[maximumField])
+    if maximumSpeed == nil then
+        return
+    end
+
+    local previousLift = tonumber(cruiseControl.adsMaxSpeedLiftKph) or 0
+    -- Use the full lift, not its current-speed fade: slowing down must not
+    -- erase a higher preset or prevent selecting it before accelerating.
+    -- Native cruise events use integer km/h. Round up so a fractional bonus
+    -- remains reachable; the electronic motor limit caps the actual speed.
+    local liftKph = math.ceil(liftMps * 3.6)
+    if previousLift == liftKph then
+        return
+    end
+    local maximumTarget = maximumSpeed - previousLift + liftKph
+    cruiseControl[maximumField] = maximumTarget
+    cruiseControl.adsMaxSpeedLiftKph = liftKph
+
+    -- Only the server clamps a preset after removal; the native event carries
+    -- that change. The ceiling itself is derived from synchronized effects.
+    if vehicle.isServer and (tonumber(cruiseControl[speedField]) or 0) > maximumTarget
+        and vehicle.setCruiseControlMaxSpeed ~= nil then
+        if isReversed then
+            vehicle:setCruiseControlMaxSpeed(nil, maximumTarget)
+        else
+            vehicle:setCruiseControlMaxSpeed(maximumTarget)
+        end
+        if g_server ~= nil then
+            g_server:broadcastEvent(SetCruiseControlSpeedEvent.new(
+                vehicle, cruiseControl.speed, cruiseControl.speedReverse
+            ), nil, nil, vehicle)
+            cruiseControl.speedSent = cruiseControl.speed
+            cruiseControl.speedReverseSent = cruiseControl.speedReverse
+        end
+    end
 end
 
 function M.applyElectronicMaxSpeedLimit(vehicle)
@@ -8860,7 +9543,10 @@ function M.applyElectronicMaxSpeedLimit(vehicle)
     local machineBackwardOrigin = isReversed and forwardOrigin or backwardOrigin
 
     local reduction = getMaxSpeedReduction(vehicle)
-    local liftMps = isReversed and 0.0 or getTransmissionSpeedLift(vehicle, forwardOrigin)
+    local liftMps, maximumLiftMps = getTransmissionSpeedLift(vehicle, forwardOrigin)
+    if isReversed then
+        liftMps, maximumLiftMps = 0.0, 0.0
+    end
 
     -- Everything derives from the factory values, so repeated updates cannot
     -- accumulate and removing one source restores the remaining profile.
@@ -8872,6 +9558,7 @@ function M.applyElectronicMaxSpeedLimit(vehicle)
     if tonumber(motor.maxBackwardSpeed) ~= backwardTarget then
         motor.maxBackwardSpeed = backwardTarget
     end
+    applyCruiseControlSpeedLift(vehicle, maximumLiftMps)
 end
 
 M.EffectRegistry.TRANSMISSION_RATIO_MODIFIER.handler = {
@@ -10448,7 +11135,7 @@ M.EffectRegistry.YIELD_REDUCTION_MODIFIER.handler = {
     end
 }
 
-function ADS_VehiclePerformance.addCutterAreaOverwrite(vehicle, superFunc, area, realArea, ...)
+function ADS_VehiclePerformance.addCutterAreaOverwrite(vehicle, superFunc, area, liters, ...)
     local spec_ads = vehicle.spec_AdvancedDamageSystem
     local workprocessDbg = spec_ads ~= nil and spec_ads.debugData ~= nil and spec_ads.debugData.workprocess or nil
     if workprocessDbg ~= nil then
@@ -10468,13 +11155,13 @@ function ADS_VehiclePerformance.addCutterAreaOverwrite(vehicle, superFunc, area,
                     workprocessDbg.currentHarvestPercent = currentHarvestRatio * 100
                 end
                 spec_combine.threshingScale = math.max(originalScale * currentHarvestRatio, 0)
-                local result = superFunc(vehicle, area, realArea, ...)
+                local result = superFunc(vehicle, area, liters, ...)
                 spec_combine.threshingScale = originalScale
                 return result
             end
         end
     end
-    return superFunc(vehicle, area, realArea, ...)
+    return superFunc(vehicle, area, liters, ...)
 end
 
 -- ----------------------------------------------------------
@@ -12683,6 +13370,8 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsDischargeNodeActive", M.getIsDischargeNodeActiveOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateConsumers", M.updateConsumersOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "controlVehicle", M.controlVehicleOverwrite)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeTurnedOn", M.getCanBeTurnedOnOverwrite)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSpeedLimit", M.getSpeedLimitOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "addCutterArea", M.addCutterAreaOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getDischargeNodeEmptyFactor", M.getDischargeNodeEmptyFactorOverwrite)
 end

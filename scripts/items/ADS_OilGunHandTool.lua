@@ -10,6 +10,9 @@ local M = ADS_OilGunHandTool
 -- "storable" specializations keep it on the trolley's hose; this one adds
 -- pouring the drum's fluid into ADS vehicles (hold the trigger). The rules and
 -- the server transfer live in ADS_OilBarrels (ADS_OilDispenser.lua).
+-- Clients smoothly lower the nozzle into a pour pose and add a small pump
+-- pulse while the server reports a pour. The pose is visual only: the trolley,
+-- fluid transfer, saved state and network protocol are unchanged.
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
 
@@ -41,6 +44,72 @@ end
 local function isLocalOwner(handTool)
     local player = handTool:getCarryingPlayer()
     return player ~= nil and g_localPlayer ~= nil and player == g_localPlayer
+end
+
+-- ----------------------------------------------------------
+--                       POUR ANIMATION
+-- ----------------------------------------------------------
+
+local function resetPourAnimation(handTool)
+    local animation = getSpec(handTool).pourAnimation
+    if animation == nil or animation.progress == 0 then
+        return
+    end
+
+    animation.progress = 0
+    animation.pulsePhase = 0
+    setRotation(animation.node, animation.rx, animation.ry, animation.rz)
+    setTranslation(animation.node, animation.x, animation.y, animation.z)
+end
+
+local function updatePourAnimation(handTool, dt)
+    local spec = getSpec(handTool)
+    local animation = spec.pourAnimation
+    if animation == nil then
+        return
+    end
+    if not handTool:getIsHeld() then
+        resetPourAnimation(handTool)
+        return
+    end
+    if not spec.isPouring and animation.progress == 0 then
+        return
+    end
+
+    local elapsed = math.max(dt or 0, 0)
+    local duration = spec.isPouring and animation.raiseDuration or animation.returnDuration
+    local step = elapsed / duration
+    if spec.isPouring then
+        animation.progress = math.min(animation.progress + step, 1)
+        animation.pulsePhase = (animation.pulsePhase + elapsed * 0.001 * animation.frequency * 2 * math.pi)
+            % (2 * math.pi)
+    elseif step >= animation.progress then
+        resetPourAnimation(handTool)
+        return
+    else
+        animation.progress = animation.progress - step
+    end
+
+    -- Per-frame work is limited to this smooth pose and pump pulse. On stop,
+    -- freeze the pulse phase and fade its last offset with the return pose so
+    -- stopping or restarting mid-transition cannot snap the nozzle.
+    local progress = animation.progress
+    local blend = progress * progress * (3 - 2 * progress)
+    local pulse = math.sin(animation.pulsePhase) * animation.pulse * blend
+    local player = handTool:getCarryingPlayer()
+    local firstPerson = player == g_localPlayer and player ~= nil
+        and player.camera ~= nil and player.camera.isFirstPerson
+    -- Camera-held tools can lift/reach; in third person keep the grip on the
+    -- character's hand, with only the millimetre-scale pump movement.
+    local lift = firstPerson and animation.lift * blend or 0
+    local reach = firstPerson and animation.reach * blend or 0
+    setRotation(animation.node, animation.rx + animation.workTilt * blend,
+        animation.ry + animation.workYaw * blend, animation.rz)
+    setTranslation(animation.node, animation.x, animation.y + lift, animation.z + reach + pulse)
+    if not spec.isPouring then
+        -- A remote gun must finish returning even after its sound loop stops.
+        handTool:raiseActive()
+    end
 end
 
 -- Keeps one looped sample in sync with the streamed pour state.
@@ -121,6 +190,28 @@ function M:onLoad(xmlFile, baseDirectory)
 
     spec.dirtyFlag = self:getNextDirtyFlag()
 
+    spec.pourAnimation = nil
+    if self.isClient and self.components ~= nil and self.i3dMappings ~= nil
+        and self.i3dMappings.pourPivot ~= nil then
+        local node = I3DUtil.indexToObject(self.components, "pourPivot", self.i3dMappings)
+        if node ~= nil and node ~= 0 then
+            local config = ADS_Config.HAND_TOOLS.OIL_GUN_POUR_ANIMATION
+            local rx, ry, rz = getRotation(node)
+            local x, y, z = getTranslation(node)
+            spec.pourAnimation = {
+                node = node, rx = rx, ry = ry, rz = rz,
+                x = x, y = y, z = z,
+                progress = 0, pulsePhase = 0,
+                raiseDuration = math.max(config.RAISE_DURATION_MS, 1),
+                returnDuration = math.max(config.RETURN_DURATION_MS, 1),
+                workTilt = math.rad(config.WORK_TILT_DEGREES),
+                workYaw = math.rad(config.WORK_YAW_DEGREES),
+                lift = config.LIFT_METERS, reach = config.REACH_METERS,
+                frequency = config.PULSE_FREQUENCY_HZ, pulse = config.PULSE_METERS
+            }
+        end
+    end
+
     if ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
         -- The gun pours like a canister (same fluid sounds) but also runs the
         -- dispenser pump loop, so it loads both tool kinds.
@@ -138,6 +229,7 @@ function M:onDelete()
     -- Flush the final material use before dropping the pour state.
     if self.isServer then ADS_OilBarrels.stopGunPourServer(self, nil) end
     spec.isPouring = false
+    resetPourAnimation(self)
     updatePourSound(self)
     if ADS_Audio ~= nil and ADS_Audio.releaseToolSamples ~= nil then
         ADS_Audio.releaseToolSamples(self)
@@ -155,6 +247,7 @@ end
 function M:onHeldEnd()
     -- Hung back on the trolley, snapped back by the hose, or the player entered a vehicle.
     getSpec(self).actionHintText = nil
+    resetPourAnimation(self)
     if isLocalOwner(self) then
         ADS_OilBarrels.requestGunPourStop(self)
     end
@@ -212,7 +305,7 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
     end
 
     updatePourSound(self)
-    if spec.isPouring then
+    if spec.isPouring or (spec.pourAnimation ~= nil and spec.pourAnimation.progress > 0) then
         self:raiseActive()
     end
 end
@@ -271,6 +364,7 @@ function M:onUpdate(dt)
     end
 
     updatePourSound(self)
+    updatePourAnimation(self, dt)
     if spec.isPouring then
         -- Keep the looped pour sample maintained every frame while it runs.
         self:raiseActive()

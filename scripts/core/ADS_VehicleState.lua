@@ -28,6 +28,8 @@
 -- the 200 ms group. Native Combine input includes vine and pickup harvesters;
 -- successful discharge events bridge frames without sampling tank deltas.
 -- These caches and their event timestamps have no save or network payload.
+-- Component wear follows mechanism engagement, independently of actual flow.
+-- Vineyard tipping uses the selected crop-hopper animations, not gravity flow.
 ADS_VehicleState = ADS_VehicleState or {}
 
 local M = ADS_VehicleState
@@ -76,7 +78,7 @@ function M.getIsSimulationInactive(vehicle)
     end
     if spec.isPtoActive then return false end
     if spec.isImplementOperating then return false end
-    if spec.harvestState ~= nil and spec.harvestState.isUnloading then return false end
+    if spec.harvestState ~= nil and (spec.harvestState.isUnloading or spec.harvestState.isUnloadingActive) then return false end
     if spec.externalPowerConnection ~= nil then return false end
     if vehicle.isUnderService ~= nil and vehicle:isUnderService() then return false end
     if runtime ~= nil and next(runtime.pendingEvents or {}) ~= nil then return false end
@@ -407,7 +409,7 @@ function M.initializeState(vehicle)
     spec.fuelState = createFuelState()
     spec.fuelReadings = createFuelReadings()
     spec.isHarvesting = false
-    spec.harvestState = {isDriveActive = false, isProcessing = false, isUnloading = false}
+    spec.harvestState = {isDriveActive = false, isProcessing = false, isUnloading = false, isUnloadingActive = false, isModuleFormingActive = false}
 
     spec._avgDynamicMotorLoadSamples = nil
     spec._avgSpeedSamples = nil
@@ -1504,6 +1506,8 @@ local function updateHarvestState(vehicle)
     local capabilities = spec.adsVehicleCapabilities
     local profile = capabilities ~= nil and capabilities.harvestProfile or nil
     state.isDriveActive, state.isProcessing, state.isUnloading = false, false, false
+    state.isUnloadingActive, state.isModuleFormingActive = false, false
+    state.cropLoad, state.groundWetness = 0, 0
     spec.isHarvesting = false
     if profile == nil then
         state.lastDischargeTime = nil
@@ -1521,19 +1525,52 @@ local function updateHarvestState(vehicle)
     state.isProcessing = state.isDriveActive and combine ~= nil
         and isRecentHarvestEvent(combine.lastCuttersAreaTime, now, window)
     spec.isHarvesting = state.isProcessing
+    if state.isProcessing then
+        -- Native load is ordinary cutter coverage/speed, not an overload signal.
+        state.cropLoad = math.clamp(tonumber(vehicle.getCombineLoadPercentage ~= nil
+            and vehicle:getCombineLoadPercentage() or 1) or 0, 0, 1)
+        local weather = g_currentMission ~= nil and g_currentMission.environment ~= nil
+            and g_currentMission.environment.weather or nil
+        -- Vanilla exposes ground wetness, used here as a crop-moisture proxy.
+        state.groundWetness = math.clamp(tonumber(weather ~= nil and weather.getGroundWetness ~= nil
+            and weather:getGroundWetness() or 0) or 0, 0, 1)
+    end
 
     if profile.unloading == "module" then
         local baler = vehicle.spec_baler
         if baler ~= nil then
+            state.isModuleFormingActive = state.isDriveActive
+                or (baler.buffer ~= nil and baler.buffer.unloadingStarted == true)
+                or (baler.compactingAnimation ~= nil and vehicle.getIsAnimationPlaying ~= nil
+                    and vehicle:getIsAnimationPlaying(baler.compactingAnimation))
             -- An open, stationary chamber is not an unloading operation.
             state.isUnloading = baler.isBaleUnloading == true or baler.platformDropInProgress == true
                 or (Baler ~= nil and Baler.UNLOADING_OPENING ~= nil
                     and baler.unloadingState == Baler.UNLOADING_OPENING)
                 or (Baler ~= nil and Baler.UNLOADING_CLOSING ~= nil
                     and baler.unloadingState == Baler.UNLOADING_CLOSING)
+            state.isUnloadingActive = state.isUnloading
+        end
+    elseif profile.unloading == "tipper" then
+        state.isUnloading = isRecentHarvestEvent(state.lastDischargeTime, now, window)
+        -- Commanded movement includes empty and fault-blocked tipping. A stationary
+        -- raised hopper and gravity discharge do not engage the hydraulic mechanism.
+        for name in pairs(profile.tipperAnimations or {}) do
+            if vehicle.getIsAnimationPlaying ~= nil and vehicle:getIsAnimationPlaying(name) then
+                state.isUnloadingActive = true
+                break
+            end
         end
     elseif profile.unloading ~= "none" then
         state.isUnloading = isRecentHarvestEvent(state.lastDischargeTime, now, window)
+        local dischargeable = vehicle.spec_dischargeable
+        -- Discharge state drives the native mechanism animations. Opening the
+        -- pipe alone does not engage it; an enabled mechanism remains active
+        -- even if material cannot currently reach a target.
+        state.isUnloadingActive = dischargeable ~= nil and Dischargeable ~= nil
+            and Dischargeable.DISCHARGE_STATE_OFF ~= nil
+            and dischargeable.currentDischargeState ~= nil
+            and dischargeable.currentDischargeState ~= Dischargeable.DISCHARGE_STATE_OFF
     end
 end
 

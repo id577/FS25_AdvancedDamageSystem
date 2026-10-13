@@ -535,7 +535,7 @@
         <text name="ads_ws_tool_hand" text="narzędzia ręczne"/>
         <text name="ads_ws_tool_jack" text="podnośnik i kobyłki"/>
         <text name="ads_ws_tool_lift" text="podnośnik lub kanał"/>
-        <text name="ads_ws_tool_lightCrane" text="lekki dźwig"/>
+        <text name="ads_ws_tool_lightCrane" text="lekki dźwig lub suwnica"/>
         <text name="ads_ws_tool_heavyCrane" text="suwnica"/>
         <text name="ads_ws_tool_scanner" text="skaner diagnostyczny"/>
         <text name="ads_ws_tool_bench" text="stanowisko probiercze"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Własny warsztat"/>
         <text name="ads_own_manage_hours" text="Godziny pracy"/>
         <text name="ads_own_manage_bays" text="Zajęte stanowiska"/>
+        <text name="ads_spec_system_harvest" text="Układ zbioru"/>
+        <text name="ads_component_assembly_harvest_drive" text="Napęd układu zbioru"/>
+        <text name="ads_component_assembly_harvest_processing" text="Przetwarzanie plonu"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Rozładunek"/>
+        <text name="ads_component_harvest_drive" text="Napęd roboczy"/>
+        <text name="ads_component_threshing_separation_unit" text="Zespół młócąco-separujący"/>
+        <text name="ads_component_unloading_auger" text="Ślimak rozładunkowy"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Wykryto usterkę napędu roboczego"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Wykryto usterkę zespołu młócąco-separującego"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Ślady ocierania ślimaka wyładowczego o obudowę"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Napęd roboczy uszkodzony; zbiór zatrzymany"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Zespół młócąco-separujący uszkodzony; zbiór zatrzymany"/>
+        <text name="ads_component_forage_chopping_unit" text="Zespół rozdrabniający"/>
+        <text name="ads_component_forage_discharge_unit" text="Zespół wyrzutu masy"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Rozdrabnianie zatrzymane"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Wyrzut masy zatrzymany; zbiór zatrzymany"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Uszkodzone krawędzie tnące noży sieczkarni"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Ślady ocierania wirnika o obudowę"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Zespół oczyszczania roślin okopowych"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Zespół zbioru i oczyszczania warzyw"/>
+        <text name="ads_component_unloading_conveyor" text="Przenośnik wyładowczy"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Zespół oczyszczania roślin okopowych: zbiór zatrzymany"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Zespół zbioru i oczyszczania warzyw: zbiór zatrzymany"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Przenośnik wyładowczy: wyładunek zatrzymany"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Przenośnik wyładowczy: zbiór i wyładunek zatrzymane"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Odkształcone pręty lub palce zespołu oczyszczania"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Ślady ocierania przenośnika o prowadnice"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Zespół cięcia i rozdrabniania trzciny cukrowej"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Awaria zespołu cięcia i rozdrabniania trzciny cukrowej; zbiór zatrzymany"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Uszkodzone krawędzie tnące noży zespołu trzciny cukrowej"/>
+        <text name="ads_component_vine_shaking_unit" text="Zespół otrząsania"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Mechanizm przechylania zbiornika"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Uszkodzone pręty otrząsające lub mocowania; zbiór zatrzymany"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Awaria mechanizmu przechylania; ruch zbiornika zablokowany"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Uszkodzone pręty otrząsające lub ich mocowania"/>
+        <text name="ads_component_cotton_picking_unit" text="Zespół zbioru bawełny"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Zespół formowania i rozładunku modułów"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Zespół zbioru uszkodzony; zbiór zatrzymany"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Podawanie i formowanie modułu uszkodzone; zbiór zatrzymany"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Rozładunek modułu uszkodzony; ruch zablokowany"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Uszkodzone wrzeciona zbierające lub zgarniacze"/>
     </texts>
 </l10n>
 

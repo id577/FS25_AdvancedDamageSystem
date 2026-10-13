@@ -3605,9 +3605,13 @@ function M.drawActiveVehicleHUD(self)
         addLine(implementLines, string.format("Harvest: %s (%s) | process: %s | unload: %s | integratedHeader: %s",
             harvestProfile.id, harvestProfile.source, harvestProfile.processing,
             harvestProfile.unloading, tostring(harvestProfile.hasIntegratedHeader)), {1, 1, 1, 1}, 0.95)
+        addLine(implementLines, string.format("Harvest hopper: finite: %s | direct discharge: %s",
+            tostring(harvestProfile.hasFiniteHopper == true), tostring(harvestProfile.isDirectDischarge == true)),
+            {1, 1, 1, 1}, 0.95)
         local harvestState = spec.harvestState or {}
-        local activity = vehicle.isServer and string.format("drive: %s | cropInput: %s | unloading: %s",
+        local activity = vehicle.isServer and string.format("drive: %s | cropInput: %s | unloadActive: %s | unloading: %s",
             tostring(harvestState.isDriveActive == true), tostring(harvestState.isProcessing == true),
+            tostring(harvestState.isUnloadingActive == true),
             tostring(harvestState.isUnloading == true)) or "activity cache: server only"
         addLine(implementLines, "Harvest " .. activity, {1, 1, 1, 1}, 0.95)
     end

@@ -30,11 +30,16 @@
     <TransformGroup name="oilGun" nodeId="12">
       <TransformGroup name="firstPersonNode" translation="0.199698 0.106779 -0.600163" nodeId="13"/>
       <TransformGroup name="graphics" nodeId="14">
-        <Shape name="gun_body" shapeId="1" clipDistance="50" nodeId="15" castsShadows="false" receiveShadows="true" materialIds="1"/>
-        <Shape name="gun_display" shapeId="2" clipDistance="50" nodeId="16" castsShadows="false" receiveShadows="true" materialIds="2"/>
-        <Shape name="gun_handle" shapeId="3" clipDistance="50" nodeId="17" castsShadows="false" receiveShadows="true" materialIds="3"/>
-        <Shape name="gun_label" shapeId="4" clipDistance="50" nodeId="18" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="4"/>
-        <Shape name="gun_radiator" shapeId="5" clipDistance="50" nodeId="19" castsShadows="false" receiveShadows="true" materialIds="5"/>
+        <!-- Animate at the grip; the inverse offset preserves the rest/holder pose. -->
+        <TransformGroup name="pourPivot" translation="-0.000301807 -0.0432205 -0.150163" nodeId="24">
+          <TransformGroup name="pourVisuals" translation="0.000301807 0.0432205 0.150163" nodeId="25">
+            <Shape name="gun_body" shapeId="1" clipDistance="50" nodeId="15" castsShadows="false" receiveShadows="true" materialIds="1"/>
+            <Shape name="gun_display" shapeId="2" clipDistance="50" nodeId="16" castsShadows="false" receiveShadows="true" materialIds="2"/>
+            <Shape name="gun_handle" shapeId="3" clipDistance="50" nodeId="17" castsShadows="false" receiveShadows="true" materialIds="3"/>
+            <Shape name="gun_label" shapeId="4" clipDistance="50" nodeId="18" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="4"/>
+            <Shape name="gun_radiator" shapeId="5" clipDistance="50" nodeId="19" castsShadows="false" receiveShadows="true" materialIds="5"/>
+          </TransformGroup>
+        </TransformGroup>
       </TransformGroup>
       <TransformGroup name="handNode" translation="-0.000301807 -0.0432205 -0.150163" rotation="-157.799 4.76101 94.67" nodeId="20"/>
       <TransformGroup name="holderNode" nodeId="21"/>

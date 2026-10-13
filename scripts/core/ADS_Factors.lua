@@ -417,6 +417,8 @@ local function buildContext(vehicle, dt)
         engineDepositLevel = getNestedNumber(spec, "consumables", "engineDeposits", "level", 0),
         isTurnedOn = vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true,
         isHarvesting = spec.isHarvesting == true,
+        harvestCropLoad = sanitizeNumber(spec.harvestState ~= nil and spec.harvestState.cropLoad, 0, 0, 1),
+        harvestGroundWetness = sanitizeNumber(spec.harvestState ~= nil and spec.harvestState.groundWetness, 0, 0, 1),
         weatherIntensity = getWeatherIntensity(spec),
         alternatorLoad = getAlternatorLoad(vehicle, rpmRatio),
         capabilities = capabilities
@@ -1417,26 +1419,28 @@ end
 -- ==========================================================
 
 local function evaluateWorkProcessFactors(frame, context)
-    if not context.isMotorStarted or context.isElectric or not context.isTurnedOn then
+    -- TODO(RH compatibility — harvest overload): Integrate RH's actual server-side
+    -- overload signal after verifying its API. Gate it by crop processing and
+    -- normalize it to 0..1; leave the factor at zero when RH is unavailable.
+    -- Vanilla cutter load describes ordinary work, not overload. Do not infer
+    -- overload from it or duplicate engine/PTO load penalties.
+    if not context.isMotorStarted or context.isElectric then
         return
     end
 
-    -- TODO(work-process component balance — wetCrop): Perform the initial balance only
-    -- after cutter, feeding, threshing, and cleaning components are added. Replace the
-    -- discrete weather-type input with actual crop/ground wetness combined with material
-    -- throughput or work load, and produce one final clamped 0..1 intensity. Apply it only
-    -- to affected work-unit components; avoid duplicating engine, transmission, or PTO load.
-    if context.isHarvesting and context.weatherIntensity > 0 then
-        setFactor(frame, "wetCrop", context.weatherIntensity)
+    local harvestProfile = context.capabilities.harvestProfile
+    -- Ground wetness is only the grain/rice wet-crop proxy. It cannot
+    -- describe abnormal loads for fresh forage, root crops or vegetables.
+    if context.isHarvesting and (harvestProfile == nil
+        or harvestProfile.id == "grain" or harvestProfile.id == "rice") then
+        setFactor(frame, "wetCrop", context.harvestGroundWetness * context.harvestCropLoad)
     end
 
-    -- TODO(work-process component balance — workUnitLubricationDeficit): Perform the
-    -- initial balance after lubricated work-unit components are defined. Keep lubrication
-    -- deficit separate from crop moisture and mechanical load, move the deficit threshold
-    -- and full-effect level to ADS_Config, and assign differentiated multipliers only to
-    -- bearings, chains, knife drives, and other components that depend on this lubricant.
+    -- Unloading can rotate independently of the main harvesting switch.
     if context.capabilities.workUnitLubricationEnabled == true then
-        setFactor(frame, "workUnitLubricationDeficit", linearBelow(context.workUnitLubricationLevel, 0.5, 0))
+        local config = ADS_Config.FACTORS.WORK_UNIT_LUBRICATION_DEFICIT
+        setFactor(frame, "workUnitLubricationDeficit", linearBelow(context.workUnitLubricationLevel,
+            config.LEVEL_THRESHOLD, config.FULL_EFFECT_LEVEL))
     end
 end
 

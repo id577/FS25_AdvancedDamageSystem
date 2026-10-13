@@ -718,13 +718,16 @@ function AdvancedDamageSystem.ConsoleCommands:harvestInfo()
     end
     print(string.format("Profile=%s (%s) | processing=%s | unloading=%s | integratedHeader=%s",
         profile.id, profile.source, profile.processing, profile.unloading, tostring(profile.hasIntegratedHeader)))
+    print(string.format("FiniteHopper=%s | directDischarge=%s",
+        tostring(profile.hasFiniteHopper == true), tostring(profile.isDirectDischarge == true)))
     if not vehicle.isServer then
         print("ADS Harvest: activity cache is server-only; check it on the host.")
         return
     end
     local state = spec.harvestState or {}
-    print(string.format("Drive=%s | cropInput=%s | unloading=%s | excluded=%s",
+    print(string.format("Drive=%s | cropInput=%s | unloadingActive=%s | unloading=%s | excluded=%s",
         tostring(state.isDriveActive == true), tostring(state.isProcessing == true),
+        tostring(state.isUnloadingActive == true),
         tostring(state.isUnloading == true), tostring(capabilities.isADSExcluded == true)))
 end
 

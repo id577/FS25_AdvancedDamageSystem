@@ -535,7 +535,7 @@
         <text name="ads_ws_tool_hand" text="käsityökalut"/>
         <text name="ads_ws_tool_jack" text="tunkki ja pukit"/>
         <text name="ads_ws_tool_lift" text="nostin tai monttu"/>
-        <text name="ads_ws_tool_lightCrane" text="kevyt nosturi"/>
+        <text name="ads_ws_tool_lightCrane" text="kevyt nosturi tai siltanosturi"/>
         <text name="ads_ws_tool_heavyCrane" text="siltanosturi"/>
         <text name="ads_ws_tool_scanner" text="diagnoosiskanneri"/>
         <text name="ads_ws_tool_bench" text="testipenkki"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Oma korjaamo"/>
         <text name="ads_own_manage_hours" text="Työajat"/>
         <text name="ads_own_manage_bays" text="Varatut huoltopaikat"/>
+        <text name="ads_spec_system_harvest" text="Sadonkorjuujärjestelmä"/>
+        <text name="ads_component_assembly_harvest_drive" text="Sadonkorjuun voimansiirto"/>
+        <text name="ads_component_assembly_harvest_processing" text="Sadon käsittely"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Tyhjennys"/>
+        <text name="ads_component_harvest_drive" text="Työkoneiston voimansiirto"/>
+        <text name="ads_component_threshing_separation_unit" text="Puinti- ja erotusyksikkö"/>
+        <text name="ads_component_unloading_auger" text="Tyhjennysruuvi"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Työkoneiston voimansiirron vika havaittu"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Puinti- ja erotusyksikön vika havaittu"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Tyhjennysruuvin koteloon osumisesta syntyneitä hankausjälkiä"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Työkoneiston voimansiirto rikkoutunut; sadonkorjuu pysähtynyt"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Puinti- ja erotusyksikkö rikkoutunut; sadonkorjuu pysähtynyt"/>
+        <text name="ads_component_forage_chopping_unit" text="Silppuriyksikkö"/>
+        <text name="ads_component_forage_discharge_unit" text="Rehumassan puhallusyksikkö"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Silppuaminen pysähtynyt"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Rehumassan puhallus pysähtynyt; sadonkorjuu pysähtynyt"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Silppurin terien leikkuusärmät ovat vaurioituneet"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Puhaltimen siipipyörän koteloon osumisesta syntyneitä hankausjälkiä"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Juurikasvien puhdistusyksikkö"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Vihannesten korjuu- ja puhdistusyksikkö"/>
+        <text name="ads_component_unloading_conveyor" text="Tyhjennyskuljetin"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Juurikasvien puhdistusyksikkö: korjuu pysäytetty"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Vihannesten korjuu- ja puhdistusyksikkö: korjuu pysäytetty"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Tyhjennyskuljetin: tyhjennys pysäytetty"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Tyhjennyskuljetin: korjuu ja tyhjennys pysäytetty"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Puhdistusyksikön tangot tai sormet ovat vääntyneet"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Kuljettimen ohjaimiin osumisesta syntyneitä hankausjälkiä"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Sokeriruo’on leikkuu- ja silppuriyksikkö"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Sokeriruo’on leikkuu- ja silppuriyksikkö vioittunut; korjuu pysäytetty"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Sokeriruokoyksikön terien leikkuusärmät ovat vaurioituneet"/>
+        <text name="ads_component_vine_shaking_unit" text="Ravistusyksikkö"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Säiliön kippausmekanismi"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Ravistustangot tai kiinnikkeet vaurioituneet; korjuu pysäytetty"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Kippausmekanismi rikki; säiliön liike estetty"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Vaurioituneet ravistustangot tai kiinnikkeet"/>
+        <text name="ads_component_cotton_picking_unit" text="Puuvillan keruuyksikkö"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Moduulin muodostus- ja purkuyksikkö"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Keruuyksikkö rikki; korjuu pysäytetty"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Moduulin syöttö ja muodostus rikki; korjuu pysäytetty"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Moduulin purku rikki; liike estetty"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Vaurioituneet keruukarat tai irrottimet"/>
     </texts>
 </l10n>
 

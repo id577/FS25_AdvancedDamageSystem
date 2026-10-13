@@ -2,7 +2,8 @@
 <handTool type="adsImpactWrench" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
     <!-- ADS: cordless 1/2" impact wrench of the tool box (i3d: 1_other_data/impactWrench/_claude/prep_impactWrench.py).
          Spawned by the box hand tool holder on the lid and tethered to the box (required for spawned holder tools);
-         never sold or saved on its own. No gameplay function yet. Grip/camera nodes copy the oil dispenser gun. -->
+         never sold or saved on its own. Opens and operates self-service work through ADS_PlayerWorkshop.
+         workPivot animates the body around the grip; grip/camera nodes copy the oil dispenser gun. -->
     <storeData>
         <name>$l10n_ads_impact_wrench_name</name>
         <image>images/icons/mod/icon_ads.dds</image>
@@ -35,7 +36,8 @@
         <i3dMapping id="impactWrench" node="0>"/>
         <i3dMapping id="firstPersonNode" node="0>0"/>
         <i3dMapping id="graphics" node="0>1"/>
-        <i3dMapping id="wrench_vis" node="0>1|0"/>
+        <i3dMapping id="workPivot" node="0>1|0"/>
+        <i3dMapping id="wrench_vis" node="0>1|0|0|0"/>
         <i3dMapping id="handNode" node="0>2"/>
         <i3dMapping id="holderNode" node="0>3"/>
         <i3dMapping id="raycast" node="0>4"/>

@@ -10,6 +10,9 @@ local M = adsCanisterHandTool
 -- vehicle itself stays alive (parked by ADS_Canisters); this tool only shows
 -- it in the hand and carries its fill state. It is never saved: on save or
 -- disconnect the canister simply returns to where it was taken.
+-- On clients the canister tilts smoothly around its grip while the server
+-- reports a pour, then returns to rest. This pose is purely visual; it does
+-- not move the parked vehicle or add saved/networked state.
 -- The same proxy also carries single fixed-size parts (battery, air filter;
 -- objects/<part>/<part>Hand.xml): they have no fill level and cannot pour,
 -- their grade and label come from ADS_ConsumablePack.
@@ -107,6 +110,58 @@ local function updateVisuals(handTool)
     local labelNode = spec.visualNodes[info.labelNode]
     if labelNode ~= nil then
         setVisibility(labelNode, true)
+    end
+end
+
+-- ----------------------------------------------------------
+--                       POUR ANIMATION
+-- ----------------------------------------------------------
+
+local function resetPourAnimation(handTool)
+    local animation = getSpec(handTool).pourAnimation
+    if animation == nil or animation.progress == 0 then
+        return
+    end
+
+    animation.progress = 0
+    setRotation(animation.node, animation.rx, animation.ry, animation.rz)
+end
+
+local function updatePourAnimation(handTool, dt)
+    local spec = getSpec(handTool)
+    local animation = spec.pourAnimation
+    if animation == nil then
+        return
+    end
+
+    if spec.isReleased or not handTool:getIsHeld() then
+        resetPourAnimation(handTool)
+        return
+    end
+
+    local target = spec.isPouring and 1 or 0
+    local progress = animation.progress
+    if progress == target then
+        return
+    end
+
+    local duration = spec.isPouring and animation.tiltDuration or animation.returnDuration
+    local step = math.max(dt, 0) / duration
+    if spec.isPouring then
+        progress = math.min(progress + step, 1)
+    else
+        progress = math.max(progress - step, 0)
+    end
+    animation.progress = progress
+
+    -- Only the smooth pose transition runs per frame. The pivot in the I3D
+    -- keeps the grip fixed and carries every fluid body and label together.
+    local blend = progress * progress * (3 - 2 * progress)
+    setRotation(animation.node, animation.rx + animation.tiltAngle * blend, animation.ry, animation.rz)
+    if progress ~= target then
+        -- Remote tools must keep updating through the return after the
+        -- server stops pouring and the looped sound no longer keeps them active.
+        handTool:raiseActive()
     end
 end
 
@@ -238,6 +293,23 @@ function M:onLoad(xmlFile, baseDirectory)
     -- part proxies (battery, air filter) just carry.
     spec.canPour = not spec.isToolProxy and next(spec.visualNodes) ~= nil
 
+    spec.pourAnimation = nil
+    if self.isClient and spec.canPour then
+        local node = resolveMappedNode(self, "pourPivot")
+        if node ~= nil and node ~= 0 then
+            local config = ADS_Config.HAND_TOOLS.CANISTER_POUR_ANIMATION
+            local rx, ry, rz = getRotation(node)
+            spec.pourAnimation = {
+                node = node,
+                rx = rx, ry = ry, rz = rz,
+                progress = 0,
+                tiltAngle = math.rad(config.TILT_DEGREES),
+                tiltDuration = math.max(config.TILT_DURATION_MS, 1),
+                returnDuration = math.max(config.RETURN_DURATION_MS, 1)
+            }
+        end
+    end
+
     updateVisuals(self)
 
     -- A tool proxy loads its own samples in adsHandTools.
@@ -255,6 +327,7 @@ function M:onDelete()
 
     if self.isServer then ADS_Canisters.stopPourServer(self, nil) end
     spec.isPouring = false
+    resetPourAnimation(self)
     updatePourSound(self)
     ADS_Canisters.cancelInstall(self, false)
     if ADS_Audio ~= nil and ADS_Audio.releaseToolSamples ~= nil then
@@ -361,7 +434,8 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
     -- Remote clients learn about the pour here, so the sound follows the
     -- streamed state even when this tool is not active on their machine.
     updatePourSound(self)
-    if getSpec(self).isPouring then
+    local spec = getSpec(self)
+    if spec.isPouring or (spec.pourAnimation ~= nil and spec.pourAnimation.progress > 0) then
         self:raiseActive()
     end
 end
@@ -372,6 +446,10 @@ end
 
 function M:onCarryingPlayerChanged(player, lastPlayer)
     local spec = getSpec(self)
+
+    if player == nil then
+        resetPourAnimation(self)
+    end
 
     if player ~= nil and g_localPlayer ~= nil and player == g_localPlayer and not spec.isReleased then
         -- Equip on the next update: the holder change is still in progress.
@@ -390,6 +468,7 @@ function M:onHeldEnd()
     local spec = getSpec(self)
     spec.actionHintText = nil
     spec.actionTargetTimer = 0
+    resetPourAnimation(self)
 
     if isLocalOwner(self) then
         ADS_Canisters.requestPourStop(self)
@@ -593,6 +672,8 @@ function M:onUpdate(dt)
             ADS_Canisters.deleteProxyDeferred(self)
         end
     end
+
+    updatePourAnimation(self, dt)
 end
 
 function M:onDraw()

@@ -10,6 +10,14 @@ local MOD_NAME = g_currentModName
 local SPEC_NAME = "spec_" .. MOD_NAME .. ".adsHandTools"
 local LEGACY_GREASE_GUN_FILENAME = string.lower(g_currentModDirectory .. "objects/greaseGun/greaseGun.xml"):gsub("\\", "/")
 
+-- The air blower uses the remote carrier's requested target on the server.
+-- Only a current local raycast supplies the dust hit distance; otherwise
+-- the emitter stays at the nozzle.
+
+-- The physical grease gun proxy animates its single-piece body around the
+-- grip for server-confirmed strokes. The local pose/short stroke queue is
+-- visual only; it does not affect grease use or saved/networked state.
+
 -- Refresh interval of the bottom hint line; every refresh costs a raycast.
 local ACTION_HINT_REFRESH_MS = 200
 
@@ -292,7 +300,14 @@ local function setDustEmitterDistance(handTool, distance)
         return
     end
 
-    local clampedDistance = math.max(tonumber(distance) or 0, 0.1)
+    local numericDistance = tonumber(distance)
+    if numericDistance == nil or numericDistance ~= numericDistance
+        or numericDistance == math.huge or numericDistance == -math.huge then
+        resetDustEmitterPosition(handTool)
+        return
+    end
+
+    local clampedDistance = math.max(numericDistance, 0.1)
 
     setTranslation(
         spec.dustEmitterRootNode,
@@ -574,6 +589,106 @@ local function initializeToolState(handTool, spec)
     -- activity bar stays up.
     spec.greasePointName = nil
     spec.greaseDisplayUntil = 0
+    spec.greaseAnimation = nil
+end
+
+-- ----------------------------------------------------------
+--                    GREASE GUN ANIMATION
+-- ----------------------------------------------------------
+
+local function initializeGreaseGunAnimation(handTool, spec)
+    if not handTool.isClient or spec.toolKind ~= "greaseGun" then
+        return
+    end
+    local node = resolveMappedNode(handTool, "pumpPivot")
+    if node == nil or node == 0 then
+        return
+    end
+
+    local config = ADS_Config.HAND_TOOLS.GREASE_STROKE_ANIMATION
+    local rx, ry, rz = getRotation(node)
+    local x, y, z = getTranslation(node)
+    spec.greaseAnimation = {
+        node = node, rx = rx, ry = ry, rz = rz,
+        x = x, y = y, z = z,
+        pumping = false, elapsed = 0, queuedStrokes = 0,
+        pressDuration = math.max(config.PRESS_DURATION_MS, 1),
+        returnDuration = math.max(config.RETURN_DURATION_MS, 1),
+        tiltAngle = math.rad(config.TILT_DEGREES),
+        forward = config.FORWARD_METERS,
+        maxQueuedStrokes = math.max(math.floor(config.MAX_QUEUED_STROKES), 0)
+    }
+end
+
+local function resetGreaseGunAnimation(handTool)
+    local animation = ensureSpec(handTool).greaseAnimation
+    if animation == nil or not animation.pumping then
+        return
+    end
+
+    animation.pumping = false
+    animation.elapsed = 0
+    animation.queuedStrokes = 0
+    setRotation(animation.node, animation.rx, animation.ry, animation.rz)
+    setTranslation(animation.node, animation.x, animation.y, animation.z)
+end
+
+local function startGreaseGunAnimation(handTool, strokeCount)
+    local animation = ensureSpec(handTool).greaseAnimation
+    if animation == nil or not handTool:getIsHeld() then
+        return
+    end
+
+    local count = strokeCount or 1
+    if not animation.pumping then
+        animation.pumping = true
+        animation.elapsed = 0
+        count = count - 1
+    end
+    animation.queuedStrokes = math.min(animation.queuedStrokes + count, animation.maxQueuedStrokes)
+    handTool:raiseActive()
+end
+
+local function updateGreaseGunAnimation(handTool, dt)
+    local animation = ensureSpec(handTool).greaseAnimation
+    if animation == nil or not animation.pumping then
+        return
+    end
+    if not handTool:getIsHeld() then
+        resetGreaseGunAnimation(handTool)
+        return
+    end
+
+    -- Only visual transforms run each frame. Carry the full elapsed time
+    -- across the bounded queue, including long frames that finish a stroke.
+    local duration = animation.pressDuration + animation.returnDuration
+    animation.elapsed = animation.elapsed + math.max(dt or 0, 0)
+    while animation.elapsed >= duration do
+        if animation.queuedStrokes == 0 then
+            resetGreaseGunAnimation(handTool)
+            return
+        end
+        animation.elapsed = animation.elapsed - duration
+        animation.queuedStrokes = animation.queuedStrokes - 1
+    end
+
+    local progress, pressure
+    if animation.elapsed < animation.pressDuration then
+        progress = animation.elapsed / animation.pressDuration
+        pressure = progress * progress * (3 - 2 * progress)
+    else
+        progress = (animation.elapsed - animation.pressDuration) / animation.returnDuration
+        pressure = 1 - progress * progress * (3 - 2 * progress)
+    end
+    local player = handTool:getCarryingPlayer()
+    local firstPerson = player ~= nil and player == g_localPlayer
+        and player.camera ~= nil and player.camera.isFirstPerson
+    -- This model faces local -Z in its camera pose. In third person the
+    -- pivot stays on the character's hand instead of sliding out of the grip.
+    local forward = firstPerson and animation.forward * pressure or 0
+    setRotation(animation.node, animation.rx + animation.tiltAngle * pressure, animation.ry, animation.rz)
+    setTranslation(animation.node, animation.x, animation.y, animation.z - forward)
+    handTool:raiseActive()
 end
 
 -- ----------------------------------------------------------
@@ -652,6 +767,7 @@ function M:onPostLoad(savegame)
 
     initializeToolState(self, spec)
     loadToolSamples(self, spec)
+    initializeGreaseGunAnimation(self, spec)
     initializeAirBlowerResources(self, spec)
     initializeJumperCablesResources(self, spec)
 
@@ -1173,8 +1289,9 @@ end
 
 --- Every client, once per stroke the server confirmed: the pump sound, and
 --- for the owner the activity bar and the message when the point is full.
-onGreaseStroke = function(handTool)
+onGreaseStroke = function(handTool, strokeCount)
     local spec = ensureSpec(handTool)
+    startGreaseGunAnimation(handTool, strokeCount)
     if ADS_Audio ~= nil and spec.samples ~= nil and spec.samples.greaseGun ~= nil then
         ADS_Audio.play(handTool, "tool.greaseGun")
     end
@@ -1636,6 +1753,7 @@ end
 
 function M:onHeldEnd()
     local spec = ensureSpec(self)
+    resetGreaseGunAnimation(self)
 
     if not self.isServer and spec.toolKind == "airBlower" and spec.lastSentNetworkState == "start" then
         sendHandToolStateToServer(self, "stop", true)
@@ -1858,6 +1976,7 @@ function M:onUpdate(dt)
 
     -- The rest of the update belongs to the air blower.
     if spec.toolKind == "greaseGun" then
+        updateGreaseGunAnimation(self, dt)
         if spec.isActive then
             updateReloadClient(self, dt)
         end
@@ -1889,10 +2008,15 @@ function M:onUpdate(dt)
     setToolSoundState(self, spec.toolKind == "airBlower")
 
     local vehicle = nil
-    if spec.toolKind == "airBlower" and self.isServer and not self.isClient then
+    local targetDistance = nil
+    -- isClient also holds on a listen server; its remote tool pose is not
+    -- the carrier's aiming pose. Use the target accepted from that carrier.
+    if spec.toolKind == "airBlower" and self.isServer
+        and (not self.isClient or not isLocalOwner(self)) then
         vehicle = normalizeConnectedVehicle(spec.serverTargetVehicle)
     else
         vehicle = getRaycastVehicle(self, getRaycastDistance())
+        targetDistance = spec.raycastVehicleDistance
     end
 
     if vehicle == nil then
@@ -1962,7 +2086,7 @@ function M:onUpdate(dt)
             local dustLifespan = math.clamp((currentAirIntakeClogging + currentRadiatorClogging) * 1200, 600, 1200)
 
             if spec.dustParticleSystem ~= nil and hasCleaningDust then
-                setDustEmitterDistance(self, spec.raycastVehicleDistance)
+                setDustEmitterDistance(self, targetDistance)
                 ParticleUtil.setEmitCountScale(spec.dustParticleSystem, dustScale)
                 ParticleUtil.setParticleLifespan(spec.dustParticleSystem, dustLifespan)
                 ParticleUtil.setEmittingState(spec.dustParticleSystem, true)
@@ -2021,8 +2145,9 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
             spec.gunGreaseKnown = true
         end
         if strokeCount ~= spec.greaseStrokeCount then
+            local strokeDelta = (strokeCount - (spec.greaseStrokeCount or 0)) % 256
             spec.greaseStrokeCount = strokeCount
-            onGreaseStroke(self)
+            onGreaseStroke(self, strokeDelta)
         end
         if reloadCount ~= spec.greaseReloadCount then
             spec.greaseReloadCount = reloadCount
@@ -2056,6 +2181,7 @@ end
 
 function M:onDelete()
     local spec = ensureSpec(self)
+    resetGreaseGunAnimation(self)
 
     if self.isServer and spec.isMobileChargerCables and spec.connectedVehicleA ~= nil then
         ADS_Electrical.clearMobileChargerConnection(spec.connectedVehicleA, getMobileChargerSource(self))

@@ -535,7 +535,7 @@
         <text name="ads_ws_tool_hand" text="수공구"/>
         <text name="ads_ws_tool_jack" text="잭과 스탠드"/>
         <text name="ads_ws_tool_lift" text="리프트 또는 피트"/>
-        <text name="ads_ws_tool_lightCrane" text="경량 크레인"/>
+        <text name="ads_ws_tool_lightCrane" text="경량 크레인 또는 천장 크레인"/>
         <text name="ads_ws_tool_heavyCrane" text="천장 크레인"/>
         <text name="ads_ws_tool_scanner" text="진단 스캐너"/>
         <text name="ads_ws_tool_bench" text="시험대"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="개인 정비소"/>
         <text name="ads_own_manage_hours" text="근무 시간"/>
         <text name="ads_own_manage_bays" text="사용 중인 작업대"/>
+        <text name="ads_spec_system_harvest" text="수확 시스템"/>
+        <text name="ads_component_assembly_harvest_drive" text="수확 구동부"/>
+        <text name="ads_component_assembly_harvest_processing" text="작물 처리"/>
+        <text name="ads_component_assembly_harvest_unloading" text="배출"/>
+        <text name="ads_component_harvest_drive" text="작업 구동부"/>
+        <text name="ads_component_threshing_separation_unit" text="탈곡 및 분리 장치"/>
+        <text name="ads_component_unloading_auger" text="배출 오거"/>
+        <text name="ads_inspection_finding_harvest_drive" text="작업 구동부 고장 감지"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="탈곡 및 분리 장치 고장 감지"/>
+        <text name="ads_inspection_finding_unloading_auger" text="배출 오거가 하우징에 닿아 생긴 마찰 흔적"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="작업 구동부 고장으로 수확 중단"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="탈곡 및 분리 장치 고장으로 수확 중단"/>
+        <text name="ads_component_forage_chopping_unit" text="사료 절단 장치"/>
+        <text name="ads_component_forage_discharge_unit" text="사료 배출 장치"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="절단 중단"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="사료 배출 중단; 수확 중단"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="사료 절단기 칼날의 절삭날 손상"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="임펠러가 하우징에 닿아 생긴 마찰 흔적"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="뿌리작물 세척 장치"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="채소 수확 및 세척 장치"/>
+        <text name="ads_component_unloading_conveyor" text="배출 컨베이어"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="뿌리작물 세척 장치: 수확 중지"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="채소 수확 및 세척 장치: 수확 중지"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="배출 컨베이어: 배출 중지"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="배출 컨베이어: 수확 및 배출 중지"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="세척 장치의 막대 또는 핑거 변형"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="컨베이어가 가이드에 닿아 생긴 마찰 흔적"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="사탕수수 절단 및 파쇄 장치"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="사탕수수 절단 및 파쇄 장치 고장; 수확 중지"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="사탕수수 장치 칼날의 절삭날 손상"/>
+        <text name="ads_component_vine_shaking_unit" text="진동 수확 장치"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="호퍼 기울임 장치"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="진동 봉 또는 지지대 손상으로 수확이 중단되었습니다"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="호퍼 기울임 장치 고장으로 호퍼 이동이 차단되었습니다"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="손상된 진동 봉 또는 지지대"/>
+        <text name="ads_component_cotton_picking_unit" text="목화 수확 장치"/>
+        <text name="ads_component_cotton_module_handling_unit" text="목화 모듈 성형 및 배출 장치"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="목화 수확 장치 고장으로 수확이 중단되었습니다"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="모듈 공급 및 성형 고장으로 수확이 중단되었습니다"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="모듈 배출 고장으로 장치 이동이 차단되었습니다"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="손상된 수확 스핀들 또는 분리 장치"/>
     </texts>
 </l10n>
 

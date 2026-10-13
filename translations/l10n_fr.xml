@@ -535,7 +535,7 @@
         <text name="ads_ws_tool_hand" text="outillage à main"/>
         <text name="ads_ws_tool_jack" text="cric et chandelles"/>
         <text name="ads_ws_tool_lift" text="pont élévateur ou fosse"/>
-        <text name="ads_ws_tool_lightCrane" text="grue légère"/>
+        <text name="ads_ws_tool_lightCrane" text="grue légère ou pont roulant"/>
         <text name="ads_ws_tool_heavyCrane" text="pont roulant"/>
         <text name="ads_ws_tool_scanner" text="scanner de diagnostic"/>
         <text name="ads_ws_tool_bench" text="banc d'essai"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Atelier personnel"/>
         <text name="ads_own_manage_hours" text="Horaires de travail"/>
         <text name="ads_own_manage_bays" text="Postes occupés"/>
+        <text name="ads_spec_system_harvest" text="Système de récolte"/>
+        <text name="ads_component_assembly_harvest_drive" text="Entraînement de récolte"/>
+        <text name="ads_component_assembly_harvest_processing" text="Traitement de la récolte"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Déchargement"/>
+        <text name="ads_component_harvest_drive" text="Entraînement de travail"/>
+        <text name="ads_component_threshing_separation_unit" text="Unité de battage et de séparation"/>
+        <text name="ads_component_unloading_auger" text="Vis de déchargement"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Défaillance de l’entraînement de travail détectée"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Défaillance de l’unité de battage et de séparation détectée"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Traces de frottement de la vis de déchargement contre son carter"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Entraînement de travail en panne ; récolte arrêtée"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Unité de battage et de séparation en panne ; récolte arrêtée"/>
+        <text name="ads_component_forage_chopping_unit" text="Unité de hachage"/>
+        <text name="ads_component_forage_discharge_unit" text="Unité d’éjection de récolte"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Hachage arrêté"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Éjection de récolte arrêtée ; récolte arrêtée"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Tranchants endommagés sur les couteaux du hacheur"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Traces de frottement de la turbine contre son carter"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Unité de nettoyage des cultures racines"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Unité de récolte et de nettoyage des légumes"/>
+        <text name="ads_component_unloading_conveyor" text="Convoyeur de déchargement"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Unité de nettoyage des cultures racines: récolte arrêtée"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Unité de récolte et de nettoyage des légumes: récolte arrêtée"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Convoyeur de déchargement: déchargement arrêté"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Convoyeur de déchargement: récolte et déchargement arrêtés"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Barreaux ou doigts déformés dans l’unité de nettoyage"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Traces de frottement du convoyeur contre ses guides"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Unité de coupe et de hachage de canne à sucre"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Unité de coupe et de hachage de canne à sucre en panne ; récolte arrêtée"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Tranchants endommagés sur les couteaux de l’unité de canne à sucre"/>
+        <text name="ads_component_vine_shaking_unit" text="Unité de secouage"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Mécanisme de basculement de la trémie"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Secoueurs ou fixations endommagés ; récolte arrêtée"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Mécanisme de basculement en panne ; mouvement de la trémie bloqué"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Secoueurs ou fixations endommagés"/>
+        <text name="ads_component_cotton_picking_unit" text="Unité de récolte du coton"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Unité de formation et déchargement des modules"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Unité de récolte du coton en panne ; récolte arrêtée"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Alimentation et formation du module en panne ; récolte arrêtée"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Déchargement du module en panne ; mouvement bloqué"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Broches de récolte ou doffers endommagés"/>
     </texts>
 </l10n>
 

@@ -11,6 +11,8 @@
 -- plan cart, and "Start plan" sends the cart to the server after a
 -- confirmation. The running and waiting items of the farm plan are listed
 -- under the cart.
+-- Both waiting and running plan rows keep their cancellation button; running
+-- rows show the activity spinner to its left.
 -- Remaining upgrade times use the same monotonic clock as the server plan.
 -- On-foot management supplies the farm and building explicitly, without a vehicle.
 
@@ -404,7 +406,7 @@ function W:buildManageData()
                 and format("ads_own_plan_left", "%s left", getRemainingText(item, now))
                 or text("ads_own_plan_waiting", "waiting"),
             price = "",
-            planId = not running and item.id or nil
+            planId = item.id
         }
     end
     self.planSections = {}
@@ -1081,10 +1083,6 @@ function W:populateManageCell(list, section, index, cell)
         cell:getAttribute("planName"):setText(row.name)
         cell:getAttribute("planStatus"):setText(row.status)
         cell:getAttribute("planPrice"):setText(row.price)
-        -- A running item takes the row up to the edge, with a spinner where
-        -- the remove button of the other rows sits.
-        helpers().setElementBoundsPx(cell:getAttribute("planRowSurface"), 0, 0,
-            row.running and 320 or 270, 40)
         -- The spinner slot marks where draw() renders the spinner.
         local spinner = cell:getAttribute("planSpinner")
         if spinner ~= nil then
@@ -1094,7 +1092,7 @@ function W:populateManageCell(list, section, index, cell)
         end
         local remove = cell:getAttribute("planRemove")
         local removable = row.cartIndex ~= nil or row.planId ~= nil
-        remove:setVisible(removable and not row.running)
+        remove:setVisible(removable)
         remove.adsPlanRow = row
         local removeIcon = cell:getAttribute("planRemoveIcon")
         if removeIcon ~= nil then

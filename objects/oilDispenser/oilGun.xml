@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <handTool type="adsOilGun" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
     <!-- ADS: dispensing gun of the oil dispenser trolley. Spawned by the trolley's hand tool holder,
-         tethered to it by the hose; never sold or saved on its own. -->
+         tethered to it by the hose; never sold or saved on its own.
+         pourPivot carries every visual part through the client pour animation. -->
     <storeData>
         <name>$l10n_ads_oil_gun_name</name>
         <image>images/icons/mod/icon_ads.dds</image>
@@ -34,11 +35,12 @@
         <i3dMapping id="oilGun" node="0>"/>
         <i3dMapping id="firstPersonNode" node="0>0"/>
         <i3dMapping id="graphics" node="0>1"/>
-        <i3dMapping id="gun_body" node="0>1|0"/>
-        <i3dMapping id="gun_display" node="0>1|1"/>
-        <i3dMapping id="gun_handle" node="0>1|2"/>
-        <i3dMapping id="gun_label" node="0>1|3"/>
-        <i3dMapping id="gun_radiator" node="0>1|4"/>
+        <i3dMapping id="pourPivot" node="0>1|0"/>
+        <i3dMapping id="gun_body" node="0>1|0|0|0"/>
+        <i3dMapping id="gun_display" node="0>1|0|0|1"/>
+        <i3dMapping id="gun_handle" node="0>1|0|0|2"/>
+        <i3dMapping id="gun_label" node="0>1|0|0|3"/>
+        <i3dMapping id="gun_radiator" node="0>1|0|0|4"/>
         <i3dMapping id="handNode" node="0>2"/>
         <i3dMapping id="holderNode" node="0>3"/>
         <i3dMapping id="leftHandRef" node="0>4"/>

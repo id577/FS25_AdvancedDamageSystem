@@ -535,7 +535,7 @@
         <text name="ads_ws_tool_hand" text="ferramentas manuais"/>
         <text name="ads_ws_tool_jack" text="macaco e cavaletes"/>
         <text name="ads_ws_tool_lift" text="elevador ou fosso"/>
-        <text name="ads_ws_tool_lightCrane" text="grua ligeira"/>
+        <text name="ads_ws_tool_lightCrane" text="grua ligeira ou ponte rolante"/>
         <text name="ads_ws_tool_heavyCrane" text="ponte rolante"/>
         <text name="ads_ws_tool_scanner" text="scanner de diagnóstico"/>
         <text name="ads_ws_tool_bench" text="banco de ensaio"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Oficina própria"/>
         <text name="ads_own_manage_hours" text="Horário de trabalho"/>
         <text name="ads_own_manage_bays" text="Postos ocupados"/>
+        <text name="ads_spec_system_harvest" text="Sistema de colheita"/>
+        <text name="ads_component_assembly_harvest_drive" text="Acionamento da colheita"/>
+        <text name="ads_component_assembly_harvest_processing" text="Processamento da colheita"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Descarga"/>
+        <text name="ads_component_harvest_drive" text="Acionamento de trabalho"/>
+        <text name="ads_component_threshing_separation_unit" text="Unidade de debulha e separação"/>
+        <text name="ads_component_unloading_auger" text="Sem-fim de descarga"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Falha detetada no acionamento de trabalho"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Falha detetada na unidade de debulha e separação"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Marcas de atrito da rosca de descarga contra a carcaça"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Acionamento de trabalho avariado; colheita parada"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Unidade de debulha e separação avariada; colheita parada"/>
+        <text name="ads_component_forage_chopping_unit" text="Unidade de corte de forragem"/>
+        <text name="ads_component_forage_discharge_unit" text="Unidade de expulsão de forragem"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Corte de forragem parado"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Expulsão de forragem parada; colheita parada"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Gumes danificados nas facas do picador"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Marcas de atrito do impulsor contra a carcaça"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Unidade de limpeza de raízes e tubérculos"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Unidade de colheita e limpeza de hortaliças"/>
+        <text name="ads_component_unloading_conveyor" text="Transportador de descarga"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Unidade de limpeza de raízes e tubérculos: colheita parada"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Unidade de colheita e limpeza de hortaliças: colheita parada"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Transportador de descarga: descarga parada"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Transportador de descarga: colheita e descarga paradas"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Barras ou dedos deformados na unidade de limpeza"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Marcas de atrito do transportador contra as guias"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Unidade de corte e picagem de cana-de-açúcar"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Falha na unidade de corte e picagem de cana-de-açúcar; colheita parada"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Gumes danificados nas facas da unidade de cana-de-açúcar"/>
+        <text name="ads_component_vine_shaking_unit" text="Unidade de agitação"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Mecanismo de basculamento do depósito"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Hastes de agitação ou suportes danificados; colheita parada"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Mecanismo de basculamento avariado; movimento do depósito bloqueado"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Hastes de agitação ou suportes danificados"/>
+        <text name="ads_component_cotton_picking_unit" text="Unidade de colheita de algodão"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Unidade de formação e descarga de módulos"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Unidade de colheita avariada; colheita parada"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Alimentação e formação do módulo avariadas; colheita parada"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Descarga do módulo avariada; movimento bloqueado"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Fusos de colheita ou desfibradores danificados"/>
     </texts>
 </l10n>
 

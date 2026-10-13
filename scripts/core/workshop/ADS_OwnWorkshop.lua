@@ -17,6 +17,8 @@ local M = ADS_OwnWorkshop
 --   - player actions put hires, trainings and equipment purchases on the
 --     plan (paid at once, done after their time, in parallel) and fire staff
 --     (with a severance pay) or sell equipment right away;
+--   - unfinished plan items can be cancelled with a full refund, together
+--     with the later trainings of the same profession;
 --   - a modifier provider turns staff and equipment into work times, work
 --     quality, working hours and price discounts; without them the workshop
 --     is a garage: slow, by day, one vehicle at a time;
@@ -730,8 +732,8 @@ ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {
     end
 })
 
--- Only a waiting item can be cancelled, with a full refund; the trainings
--- queued after it for the same profession are cancelled with it.
+-- Waiting and running items can be cancelled, with a full refund of their
+-- paid cost; the trainings queued after them are cancelled with them.
 ADS_WorkshopState.registerAction(M.ACTION_CANCEL_PLAN_ITEM, {
     permission = "farmManager",
     validate = function(context, payload)
@@ -739,9 +741,6 @@ ADS_WorkshopState.registerAction(M.ACTION_CANCEL_PLAN_ITEM, {
         local id = tonumber(payload ~= nil and payload.id)
         for _, item in ipairs(record.plan or {}) do
             if item.id == id then
-                if item.status ~= M.PLAN_STATUS.WAITING then
-                    return false, "ownPlanItemStarted"
-                end
                 return true
             end
         end
@@ -1511,9 +1510,28 @@ local function onManagementPointDelete(point)
     point.adsManagementPlayerInRange = false
 end
 
+local function onOpenWorkshopMenu(point, superFunc, ...)
+    if g_currentMission ~= nil and g_localPlayer ~= nil
+        and not g_localPlayer:getIsInVehicle() then
+        local farmId = g_currentMission:getFarmId()
+        local placeable = ADS_Workshop.getWorkshopSite(nil, point)
+        if M.canManageSite(placeable, point, farmId)
+            and #point:determineCurrentVehicles() == 0 then
+            -- The vanilla action may win selection over the extra management
+            -- action at the same trigger. Empty own workshops must still open
+            -- management through that ordinary entry, never an empty vehicle UI.
+            ADS_WorkshopDialog.showManagement(placeable, point, farmId)
+            return
+        end
+    end
+    return superFunc(point, ...)
+end
+
 -- Reuse the vanilla player's interaction trigger and its enter/leave lifecycle.
 -- The vehicle action remains available alongside the management action.
 if VehicleSellingPoint ~= nil then
+    VehicleSellingPoint.openMenu = Utils.overwrittenFunction(
+        VehicleSellingPoint.openMenu, onOpenWorkshopMenu)
     VehicleSellingPoint.triggerCallback = Utils.appendedFunction(
         VehicleSellingPoint.triggerCallback, onManagementTrigger)
     VehicleSellingPoint.delete = Utils.prependedFunction(

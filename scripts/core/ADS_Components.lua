@@ -4,6 +4,10 @@ local M = ADS_Components
 
 -- Self-propelled boom components share the loader-grease activity window.
 -- Track tensioners use cached belt motion, including stationary turns.
+-- Harvest work units follow engagement; hopper unloading is independent.
+-- Vineyard tippers wear during commanded motion, not stationary gravity flow.
+-- Direct-discharge conveyors rotate with the main drive. Engine-running idle allows vibration factors;
+-- outdoor passive wear never creates factor stress.
 -- Explicit parked steps preserve passive wear/recovery without replaying active work.
 -- Boxed parts retain their resource and stress at installation; unboxed
 -- replacements use the shared generator. Defects are rolled separately,
@@ -40,6 +44,10 @@ M.ACTIVITY_MODES = {
     PTO_ACTIVE = "ptoActive",
     HYDRAULICS_ACTIVE = "hydraulicsActive",
     WORK_EQUIPMENT_ACTIVE = "workEquipmentActive",
+    HARVEST_DRIVE_ACTIVE = "harvestDriveActive",
+    HARVEST_UNLOADING_ACTIVE = "harvestUnloadingActive",
+    HARVEST_MODULE_ACTIVE = "harvestModuleActive",
+    HARVEST_CONVEYOR_ACTIVE = "harvestConveyorActive",
     HITCH_ACTIVE = "hitchActive",
     BRAKING = "braking",
     STEERING_ACTIVE = "steeringActive"
@@ -64,6 +72,22 @@ M.APPLICABILITY = {
     PTO = "pto",
     HYDRAULICS = "hydraulics",
     WORK_EQUIPMENT = "workEquipment",
+    HARVEST_MACHINE = "harvestMachine",
+    THRESHING_HARVESTER = "threshingHarvester",
+    FORAGE_HARVESTER = "forageHarvester",
+    FORAGE_DISCHARGE = "forageDischarge",
+    HARVEST_AUGER = "harvestAuger",
+    ROOT_CROP_HARVESTER = "rootCropHarvester",
+    VEGETABLE_HARVESTER = "vegetableHarvester",
+    SUGARCANE_HARVESTER = "sugarcaneHarvester",
+    COTTON_HARVESTER = "cottonHarvester",
+    COTTON_MODULE = "cottonModule",
+    VINE_HARVESTER = "vineHarvester",
+    HARVEST_TIPPER = "harvestTipper",
+    HARVEST_CONVEYOR = "harvestConveyor",
+    FINITE_HARVEST_HOPPER = "finiteHarvestHopper",
+    DIRECT_HARVEST_CONVEYOR = "directHarvestConveyor",
+    HOPPER_HARVEST_CONVEYOR = "hopperHarvestConveyor",
     CRAWLERS = "crawlers",
     THREE_POINT_HITCH = "threePointHitch",
     BRAKES = "brakes",
@@ -455,6 +479,31 @@ M.ACTIVITY_RULES = {
     [M.ACTIVITY_MODES.WORK_EQUIPMENT_ACTIVE] = function(vehicle)
         return ADS_Consumables.isLoaderEquipmentActive(vehicle)
     end,
+    -- A turned-on mechanism is active even without crop or successful output.
+    -- ENGINE_RUNNING is the idle rule for these parts when they are switched off.
+    [M.ACTIVITY_MODES.HARVEST_DRIVE_ACTIVE] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local state = spec ~= nil and spec.harvestState or nil
+        return state ~= nil and state.isDriveActive == true
+    end,
+    [M.ACTIVITY_MODES.HARVEST_UNLOADING_ACTIVE] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local state = spec ~= nil and spec.harvestState or nil
+        return state ~= nil and state.isUnloadingActive == true
+    end,
+    [M.ACTIVITY_MODES.HARVEST_MODULE_ACTIVE] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local state = spec ~= nil and spec.harvestState or nil
+        return state ~= nil and (state.isModuleFormingActive == true or state.isUnloadingActive == true)
+    end,
+    [M.ACTIVITY_MODES.HARVEST_CONVEYOR_ACTIVE] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local profile = spec ~= nil and spec.adsVehicleCapabilities ~= nil
+            and spec.adsVehicleCapabilities.harvestProfile or nil
+        local mode = profile ~= nil and profile.isDirectDischarge
+            and M.ACTIVITY_MODES.HARVEST_DRIVE_ACTIVE or M.ACTIVITY_MODES.HARVEST_UNLOADING_ACTIVE
+        return M.ACTIVITY_RULES[mode](vehicle)
+    end,
     [M.ACTIVITY_MODES.HITCH_ACTIVE] = function(vehicle)
         if not isEngineRunning(vehicle) then
             return false
@@ -609,6 +658,77 @@ M.APPLICABILITY_RULES = {
     [M.APPLICABILITY.WORK_EQUIPMENT] = function(vehicle)
         return getCapabilities(vehicle).hasWorkEquipment == true
     end,
+    [M.APPLICABILITY.HARVEST_MACHINE] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and (profile.id == "grain" or profile.id == "rice" or profile.id == "forage"
+            or profile.id == "rootCrop" or profile.id == "vegetable" or profile.id == "sugarcane" or profile.id == "vine" or profile.id == "cotton")
+    end,
+    [M.APPLICABILITY.FORAGE_HARVESTER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.id == "forage"
+    end,
+    [M.APPLICABILITY.FORAGE_DISCHARGE] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.id == "forage" and profile.unloading == "blower"
+    end,
+    [M.APPLICABILITY.THRESHING_HARVESTER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and (profile.id == "grain" or profile.id == "rice")
+    end,
+    [M.APPLICABILITY.HARVEST_AUGER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and (profile.id == "grain" or profile.id == "rice")
+            and profile.unloading == "auger"
+    end,
+    [M.APPLICABILITY.ROOT_CROP_HARVESTER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.id == "rootCrop"
+    end,
+    [M.APPLICABILITY.VEGETABLE_HARVESTER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.id == "vegetable"
+    end,
+    [M.APPLICABILITY.SUGARCANE_HARVESTER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.id == "sugarcane"
+    end,
+    [M.APPLICABILITY.COTTON_HARVESTER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.id == "cotton"
+    end,
+    [M.APPLICABILITY.COTTON_MODULE] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.id == "cotton" and profile.unloading == "module"
+    end,
+    [M.APPLICABILITY.VINE_HARVESTER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.id == "vine"
+    end,
+    [M.APPLICABILITY.HARVEST_TIPPER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.id == "vine" and profile.unloading == "tipper"
+    end,
+    [M.APPLICABILITY.HARVEST_CONVEYOR] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and (profile.id == "rootCrop" or profile.id == "vegetable" or profile.id == "sugarcane" or profile.id == "vine")
+            and profile.unloading == "conveyor"
+    end,
+    [M.APPLICABILITY.FINITE_HARVEST_HOPPER] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.hasFiniteHopper == true
+    end,
+    [M.APPLICABILITY.HOPPER_HARVEST_CONVEYOR] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        -- Missing capacity evidence suppresses yield loss, but cannot make
+        -- an installed output conveyor immune to faults.
+        return profile ~= nil and profile.isDirectDischarge ~= true
+            and M.APPLICABILITY_RULES[M.APPLICABILITY.HARVEST_CONVEYOR](vehicle)
+    end,
+    [M.APPLICABILITY.DIRECT_HARVEST_CONVEYOR] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.isDirectDischarge == true
+            and M.APPLICABILITY_RULES[M.APPLICABILITY.HARVEST_CONVEYOR](vehicle)
+    end,
     [M.APPLICABILITY.CRAWLERS] = function(vehicle)
         return vehicle ~= nil and vehicle.spec_motorized ~= nil
             and AdvancedDamageSystem.getHasCrawlerTracks(vehicle)
@@ -650,6 +770,47 @@ local workEquipmentCylinderWear = workEquipmentConfig.HYDRAULIC_CYLINDERS.WEAR_E
 local workEquipmentPinsWear = workEquipmentConfig.PINS_BUSHINGS.WEAR_EFFECTS
 local trackTensionerConfig = ADS_Config.COMPONENTS.TRACK_TENSIONER
 local trackTensionerWear = trackTensionerConfig.WEAR_EFFECTS
+
+-- Harvesting units share service rules and quadratic wear effects;
+-- their balance and physical workshop requirements remain explicit per unit.
+local function harvestComponent(id, name, config, effectId, failureId, unloading, requires, applicability, options)
+    options = options or {}
+    local definition = component({
+        id = id, name = name,
+        applicability = applicability or (unloading and M.APPLICABILITY.HARVEST_AUGER or M.APPLICABILITY.THRESHING_HARVESTER),
+        activityMode = options.activityMode
+            or (unloading and M.ACTIVITY_MODES.HARVEST_UNLOADING_ACTIVE or M.ACTIVITY_MODES.HARVEST_DRIVE_ACTIVE),
+        idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+        idleWear = config.IDLE_WEAR, passiveWear = config.PASSIVE_WEAR,
+        nominalLife = config.NOMINAL_LIFE, stressMultiplier = config.STRESS_MULTIPLIER,
+        wearFactors = config.WEAR_FACTORS,
+        wearEffects = {{
+            id = effectId, startProgress = config.WEAR_EFFECT.START_PROGRESS, curve = "quadratic",
+            applicability = options.effectApplicability,
+            parameters = {value = {min = config.WEAR_EFFECT.MIN_VALUE, max = config.WEAR_EFFECT.MAX_VALUE}}
+        }},
+        primaryFailureId = failureId, failureModes = options.failureModes or {failureId},
+        workshop = {
+            requires = requires, repairAllowed = true, quickFixAllowed = config.QUICK_FIX_ALLOWED == true,
+            diagnosticDifficulty = config.DIAGNOSTIC_DIFFICULTY,
+            laborHours = {repair = config.REPAIR_HOURS, replacement = config.REPLACEMENT_HOURS},
+            priceRatio = config.PRICE_RATIO, usedPartAllowed = false,
+            serviceClass = config.EQUIPMENT_LEVEL == 1 and "field" or "shop",
+            requiredEquipmentLevel = {repair = config.EQUIPMENT_LEVEL, replacement = config.EQUIPMENT_LEVEL}
+        }
+    })
+    for _, effect in ipairs(options.extraWearEffects or {}) do
+        definition.wearEffects[#definition.wearEffects + 1] = effect
+    end
+    return definition
+end
+
+local function harvestYieldWearEffect(config)
+    local effect = config.YIELD_WEAR_EFFECT
+    return {id = "YIELD_REDUCTION_MODIFIER", startProgress = effect.START_PROGRESS,
+        applicability = M.APPLICABILITY.FINITE_HARVEST_HOPPER, curve = "quadratic",
+        parameters = {value = {min = effect.MIN_VALUE, max = effect.MAX_VALUE}}}
+end
 
 M.REGISTRY = {
     system("engine", "ads_spec_system_engine", M.APPLICABILITY.COMBUSTION_ENGINE, {
@@ -2427,7 +2588,7 @@ M.REGISTRY = {
                 failureModes = { "BRAKE_MECHANISMS_FAILURE" },
                 workshop = {
                     -- Tools the work physically needs (F1; hand tools everywhere).
-                    requires = {repair = {"jack", "lightCrane"}, replacement = {"jack", "lightCrane"}},
+                    requires = {repair = {"jack"}, replacement = {"jack"}},
                     repairAllowed = true,
                     diagnosticDifficulty = 0.20,
                     laborHours = {
@@ -2583,6 +2744,75 @@ M.REGISTRY = {
                     }
                 }
             })
+        })
+    }),
+    system("harvest", "ads_spec_system_harvest", M.APPLICABILITY.HARVEST_MACHINE, {
+        assembly("harvestDriveAssembly", "ads_component_assembly_harvest_drive", nil, {
+            harvestComponent("harvestDrive", "ads_component_harvest_drive", ADS_Config.COMPONENTS.HARVEST.DRIVE,
+                "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_DRIVE_FAILURE", false,
+                {repair = {}, replacement = {}}, M.APPLICABILITY.HARVEST_MACHINE)
+        }),
+        assembly("harvestProcessing", "ads_component_assembly_harvest_processing", nil, {
+            harvestComponent("threshingSeparationUnit", "ads_component_threshing_separation_unit", ADS_Config.COMPONENTS.HARVEST.THRESHING,
+                "YIELD_REDUCTION_MODIFIER", "HARVEST_PROCESSING_SYSTEM_WEAR", false,
+                {repair = {"machining", "heavyCrane"}, replacement = {"heavyCrane"}}),
+            harvestComponent("forageChoppingUnit", "ads_component_forage_chopping_unit", ADS_Config.COMPONENTS.HARVEST.FORAGE_CHOPPING,
+                "HARVEST_WORK_SPEED_MODIFIER", "FORAGE_CHOPPING_UNIT_FAILURE", false,
+                {repair = {"machining", "heavyCrane"}, replacement = {"heavyCrane"}}, M.APPLICABILITY.FORAGE_HARVESTER),
+            harvestComponent("rootCropCleaningUnit", "ads_component_root_crop_cleaning_unit", ADS_Config.COMPONENTS.HARVEST.ROOT_CROP,
+                "HARVEST_WORK_SPEED_MODIFIER", "ROOT_CROP_CLEANING_UNIT_FAILURE", false,
+                {repair = {"machining", "heavyCrane"}, replacement = {"heavyCrane"}}, M.APPLICABILITY.ROOT_CROP_HARVESTER,
+                {extraWearEffects = {harvestYieldWearEffect(ADS_Config.COMPONENTS.HARVEST.ROOT_CROP)}}),
+            harvestComponent("vegetableHarvestingUnit", "ads_component_vegetable_harvesting_unit", ADS_Config.COMPONENTS.HARVEST.VEGETABLE,
+                "HARVEST_WORK_SPEED_MODIFIER", "VEGETABLE_HARVESTING_UNIT_FAILURE", false,
+                {repair = {"machining", "heavyCrane"}, replacement = {"heavyCrane"}}, M.APPLICABILITY.VEGETABLE_HARVESTER,
+                {extraWearEffects = {harvestYieldWearEffect(ADS_Config.COMPONENTS.HARVEST.VEGETABLE)}}),
+            harvestComponent("sugarcaneChoppingUnit", "ads_component_sugarcane_chopping_unit", ADS_Config.COMPONENTS.HARVEST.SUGARCANE,
+                "HARVEST_WORK_SPEED_MODIFIER", "SUGARCANE_CHOPPING_UNIT_FAILURE", false,
+                {repair = {"machining", "heavyCrane"}, replacement = {"heavyCrane"}}, M.APPLICABILITY.SUGARCANE_HARVESTER,
+                {extraWearEffects = {harvestYieldWearEffect(ADS_Config.COMPONENTS.HARVEST.SUGARCANE)}}),
+            harvestComponent("vineShakingUnit", "ads_component_vine_shaking_unit", ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING,
+                "HARVEST_WORK_SPEED_MODIFIER", "VINE_SHAKING_UNIT_FAILURE", false,
+                {repair = {"machining", "lightCrane"}, replacement = {"heavyCrane"}}, M.APPLICABILITY.VINE_HARVESTER,
+                {extraWearEffects = {harvestYieldWearEffect(ADS_Config.COMPONENTS.HARVEST.VINE_SHAKING)}}),
+            harvestComponent("cottonPickingUnit", "ads_component_cotton_picking_unit", ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING,
+                "HARVEST_WORK_SPEED_MODIFIER", "COTTON_PICKING_UNIT_FAILURE", false,
+                {repair = {"machining", "heavyCrane"}, replacement = {"heavyCrane"}}, M.APPLICABILITY.COTTON_HARVESTER,
+                {failureModes = {"COTTON_PICKING_UNIT_FAILURE", "COTTON_PICKING_INTERNAL_FAILURE"},
+                    extraWearEffects = {harvestYieldWearEffect(ADS_Config.COMPONENTS.HARVEST.COTTON_PICKING)}})
+        }),
+        assembly("harvestUnloading", "ads_component_assembly_harvest_unloading", nil, {
+            harvestComponent("unloadingAuger", "ads_component_unloading_auger", ADS_Config.COMPONENTS.HARVEST.UNLOADING,
+                "UNLOADING_SPEED_MODIFIER", "UNLOADING_AUGER_MALFUNCTION", true,
+                {repair = {"lightCrane"}, replacement = {"heavyCrane"}}),
+            -- A forage blower rotates with the main work drive, including
+            -- running empty or without a trailer; discharge flow is separate.
+            harvestComponent("forageDischargeUnit", "ads_component_forage_discharge_unit", ADS_Config.COMPONENTS.HARVEST.FORAGE_DISCHARGE,
+                "HARVEST_WORK_SPEED_MODIFIER", "FORAGE_DISCHARGE_UNIT_FAILURE", false,
+                {repair = {"machining", "lightCrane"}, replacement = {"heavyCrane"}}, M.APPLICABILITY.FORAGE_DISCHARGE),
+            harvestComponent("hopperUnloadingMechanism", "ads_component_hopper_unloading_mechanism", ADS_Config.COMPONENTS.HARVEST.HOPPER_TIPPER,
+                "HARVEST_TIPPER_SPEED_MODIFIER", "HOPPER_UNLOADING_MECHANISM_FAILURE", true,
+                {repair = {"lightCrane"}, replacement = {"lightCrane"}}, M.APPLICABILITY.HARVEST_TIPPER),
+            harvestComponent("cottonModuleHandlingUnit", "ads_component_cotton_module_handling_unit", ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE,
+                "HARVEST_WORK_SPEED_MODIFIER", "COTTON_MODULE_HANDLING_UNIT_FAILURE", false,
+                {repair = {"machining", "lightCrane"}, replacement = {"heavyCrane"}}, M.APPLICABILITY.COTTON_MODULE,
+                {activityMode = M.ACTIVITY_MODES.HARVEST_MODULE_ACTIVE,
+                    failureModes = {"COTTON_MODULE_HANDLING_UNIT_FAILURE", "COTTON_MODULE_UNLOADING_MECHANISM_FAILURE"},
+                    extraWearEffects = {{id = "COTTON_MODULE_UNLOADING_SPEED_MODIFIER", curve = "quadratic",
+                        startProgress = ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.UNLOADING_WEAR_EFFECT.START_PROGRESS,
+                        parameters = {value = {min = ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.UNLOADING_WEAR_EFFECT.MIN_VALUE,
+                            max = ADS_Config.COMPONENTS.HARVEST.COTTON_MODULE.UNLOADING_WEAR_EFFECT.MAX_VALUE}}}}}),
+            harvestComponent("unloadingConveyor", "ads_component_unloading_conveyor", ADS_Config.COMPONENTS.HARVEST.CONVEYOR,
+                "UNLOADING_SPEED_MODIFIER", "UNLOADING_CONVEYOR_FAILURE", true,
+                {repair = {"lightCrane"}, replacement = {"heavyCrane"}}, M.APPLICABILITY.HARVEST_CONVEYOR,
+                {activityMode = M.ACTIVITY_MODES.HARVEST_CONVEYOR_ACTIVE,
+                    effectApplicability = M.APPLICABILITY.HOPPER_HARVEST_CONVEYOR,
+                    extraWearEffects = {{id = "HARVEST_WORK_SPEED_MODIFIER", curve = "quadratic",
+                        startProgress = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_WEAR_EFFECT.START_PROGRESS,
+                        applicability = M.APPLICABILITY.DIRECT_HARVEST_CONVEYOR,
+                        parameters = {value = {
+                            min = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_WEAR_EFFECT.MIN_VALUE,
+                            max = ADS_Config.COMPONENTS.HARVEST.CONVEYOR.DIRECT_WEAR_EFFECT.MAX_VALUE}}}}})
         })
     })
 }

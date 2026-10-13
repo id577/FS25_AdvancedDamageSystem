@@ -32,8 +32,10 @@ local M = ADS_PlayerWorkshop
 -- M.getWorkBlockText).
 -- The type accepts work orders (submittable = true): the start reserves the
 -- boxes (B4) after validation; draft progress checks never take boxes. The
--- order then waits for a work session ("playerWork" progress
--- rule). The session, the progress and the pause follow in the next stages.
+-- order then waits for a work session ("playerWork" progress rule). The
+-- server confirms the session; the client watches the worker, shows progress
+-- and pauses when needed. The held wrench rises into a work pose and reacts
+-- to the existing repair sound accents; its pose is transient client state.
 
 M.SELF_SERVICE_FEATURE = "selfService"
 M.PROVIDER_ID = "playerWorkshop"
@@ -1453,6 +1455,8 @@ end)
 --                        CLIENT SIDE
 -- ----------------------------------------------------------
 
+local updateImpactWrenchAnimation
+
 local function getLocalPlayer()
     if g_localPlayer ~= nil then
         return g_localPlayer
@@ -1522,6 +1526,11 @@ function M.requestSession(vehicle, start, reason)
     if vehicle == nil then
         return
     end
+    if not start and M.isLocalWorking(vehicle) then
+        -- Stop the local presentation immediately while the authoritative
+        -- session acknowledgement is still in transit.
+        localStopRequested = true
+    end
     if g_server ~= nil then
         M.onSessionRequest(vehicle, start, reason or "", nil)
     elseif ADS_PlayerWorkEvent ~= nil then
@@ -1588,6 +1597,7 @@ end
 --- and shows its progress.
 function M.updateClient(dt)
     M.updateWorkSounds(dt)
+    updateImpactWrenchAnimation(dt)
     updateMenuPause()
     local session = M.localSession
     if session == nil then
@@ -1789,6 +1799,111 @@ function M.updateWorkSounds(dt)
             soundStates[vehicle] = nil
         end
     end
+end
+
+-- ----------------------------------------------------------
+--                    IMPACT WRENCH POSE
+-- ----------------------------------------------------------
+
+-- Only the local worker has a confirmed session/held-tool association.
+-- Keep this presentation in the owning client cycle, without changing the
+-- work order, parked tool box, sound schedule or saved/networked state.
+local wrenchAnimation = nil
+
+local function resetImpactWrenchAnimation()
+    local animation = wrenchAnimation
+    if animation ~= nil and not animation.handTool.isDeleted then
+        setRotation(animation.node, animation.rx, animation.ry, animation.rz)
+        setTranslation(animation.node, animation.x, animation.y, animation.z)
+    end
+    wrenchAnimation = nil
+end
+
+local function createImpactWrenchAnimation(handTool)
+    if handTool.components == nil or handTool.i3dMappings == nil
+        or handTool.i3dMappings.workPivot == nil then
+        return nil
+    end
+
+    local node = I3DUtil.indexToObject(handTool.components, "workPivot", handTool.i3dMappings)
+    if node == nil or node == 0 then
+        return nil
+    end
+
+    local config = ADS_Config.HAND_TOOLS.IMPACT_WRENCH_ANIMATION
+    local rx, ry, rz = getRotation(node)
+    local x, y, z = getTranslation(node)
+    return {
+        handTool = handTool, node = node,
+        rx = rx, ry = ry, rz = rz,
+        x = x, y = y, z = z,
+        progress = 0, hadImpact = false,
+        raiseDuration = math.max(config.RAISE_DURATION_MS, 1),
+        returnDuration = math.max(config.RETURN_DURATION_MS, 1),
+        workTilt = math.rad(config.WORK_TILT_DEGREES),
+        workYaw = math.rad(config.WORK_YAW_DEGREES),
+        lift = config.LIFT_METERS, reach = config.REACH_METERS,
+        frequency = config.VIBRATION_FREQUENCY_HZ,
+        vibration = math.rad(config.VIBRATION_DEGREES),
+        recoil = config.RECOIL_METERS
+    }
+end
+
+updateImpactWrenchAnimation = function(dt)
+    local player = getLocalPlayer()
+    local handTool = player ~= nil and getHeldHandTool(player) or nil
+    local held = M.isImpactWrench(handTool)
+        and (player.getIsHoldingHandTool == nil or player:getIsHoldingHandTool())
+        and (handTool.getIsHeld == nil or handTool:getIsHeld())
+        and (player.getIsInVehicle == nil or not player:getIsInVehicle())
+    if wrenchAnimation ~= nil and (not held or wrenchAnimation.handTool ~= handTool) then
+        -- The native holder can show the tool on the box immediately; do not
+        -- leave a work offset on it when the player puts it away or switches tools.
+        resetImpactWrenchAnimation()
+    end
+
+    local session = M.localSession
+    local vehicle = session ~= nil and session.vehicle or nil
+    local order = vehicle ~= nil and M.getRunningSelfServiceOrder(vehicle) or nil
+    local working = held and order ~= nil and order.hold == nil
+        and not localStopRequested and not isGuiOpen()
+    if wrenchAnimation == nil then
+        if not working then
+            return
+        end
+        wrenchAnimation = createImpactWrenchAnimation(handTool)
+        if wrenchAnimation == nil then
+            return
+        end
+    end
+
+    local animation = wrenchAnimation
+    local progress = animation.progress
+    local duration = working and animation.raiseDuration or animation.returnDuration
+    local step = math.max(dt or 0, 0) / duration
+    local nextProgress = working and math.min(progress + step, 1) or math.max(progress - step, 0)
+    local sound = working and soundStates[vehicle] or nil
+    local impact = sound ~= nil and sound.playing ~= nil
+    if nextProgress == progress and not impact and not animation.hadImpact then
+        return
+    end
+    animation.progress = nextProgress
+    animation.hadImpact = impact
+
+    -- These small transforms need each frame for smooth presentation. The
+    -- sound accent clock supplies the burst/pause rhythm; no world scan or
+    -- extra gameplay timer is introduced into the frame path.
+    local blend = nextProgress * nextProgress * (3 - 2 * nextProgress)
+    local vibration, recoil = 0, 0
+    if impact then
+        local phase = (sound.playElapsed or 0) * 0.001 * animation.frequency * 2 * math.pi
+        vibration = math.sin(phase) * animation.vibration * blend
+        recoil = (0.5 + 0.5 * math.cos(phase)) ^ 6 * animation.recoil * blend
+    end
+    setRotation(animation.node, animation.rx + animation.workTilt * blend,
+        animation.ry + animation.workYaw * blend, animation.rz + vibration)
+    setTranslation(animation.node, animation.x, animation.y + animation.lift * blend,
+        animation.z + animation.reach * blend - recoil)
 end
 
 -- ----------------------------------------------------------

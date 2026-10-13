@@ -535,8 +535,8 @@
         <text name="ads_ws_tool_hand" text="el aletleri"/>
         <text name="ads_ws_tool_jack" text="kriko ve sehpa"/>
         <text name="ads_ws_tool_lift" text="lift veya kanal"/>
-        <text name="ads_ws_tool_lightCrane" text="hafif vinç"/>
-        <text name="ads_ws_tool_heavyCrane" text="tavan vinci"/>
+        <text name="ads_ws_tool_lightCrane" text="hafif vinç veya köprülü vinç"/>
+        <text name="ads_ws_tool_heavyCrane" text="köprülü vinç"/>
         <text name="ads_ws_tool_scanner" text="teşhis tarayıcısı"/>
         <text name="ads_ws_tool_bench" text="test tezgâhı"/>
         <text name="ads_ws_tool_machining" text="tezgâhlar ve pres"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Kendi atölyen"/>
         <text name="ads_own_manage_hours" text="Çalışma saatleri"/>
         <text name="ads_own_manage_bays" text="Dolu servis bölmeleri"/>
+        <text name="ads_spec_system_harvest" text="Hasat sistemi"/>
+        <text name="ads_component_assembly_harvest_drive" text="Hasat tahriki"/>
+        <text name="ads_component_assembly_harvest_processing" text="Ürün işleme"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Boşaltma"/>
+        <text name="ads_component_harvest_drive" text="Çalışma tahriki"/>
+        <text name="ads_component_threshing_separation_unit" text="Harmanlama ve ayırma ünitesi"/>
+        <text name="ads_component_unloading_auger" text="Boşaltma helezonu"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Çalışma tahriki arızası tespit edildi"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Harmanlama ve ayırma ünitesi arızası tespit edildi"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Boşaltma helezonunun muhafazaya sürtünme izleri"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Çalışma tahriki arızalandı; hasat durdu"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Harmanlama ve ayırma ünitesi arızalandı; hasat durdu"/>
+        <text name="ads_component_forage_chopping_unit" text="Yem kıyma ünitesi"/>
+        <text name="ads_component_forage_discharge_unit" text="Yem fırlatma ünitesi"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Kıyma durdu"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Yem çıkışı durdu; hasat durdu"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Kıyıcı bıçaklarının kesici kenarları hasarlı"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Çarkın muhafazaya sürtünme izleri"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Kök bitki temizleme ünitesi"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Sebze hasat ve temizleme ünitesi"/>
+        <text name="ads_component_unloading_conveyor" text="Boşaltma konveyörü"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Kök bitki temizleme ünitesi: hasat durduruldu"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Sebze hasat ve temizleme ünitesi: hasat durduruldu"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Boşaltma konveyörü: boşaltma durduruldu"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Boşaltma konveyörü: hasat ve boşaltma durduruldu"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Temizleme ünitesinde deforme olmuş çubuklar veya parmaklar"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Konveyörün kılavuzlara sürtünme izleri"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Şeker kamışı kesme ve kıyma ünitesi"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Şeker kamışı kesme ve kıyma ünitesi arızalı; hasat durduruldu"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Şeker kamışı ünitesinin bıçaklarında kesici kenar hasarı"/>
+        <text name="ads_component_vine_shaking_unit" text="Silkeleme ünitesi"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Hazne devirme mekanizması"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Silkeleme çubukları veya bağlantıları hasarlı; hasat durdu"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Hazne devirme mekanizması arızalı; hazne hareketi engellendi"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Hasarlı silkeleme çubukları veya bağlantıları"/>
+        <text name="ads_component_cotton_picking_unit" text="Pamuk toplama ünitesi"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Modül oluşturma ve boşaltma ünitesi"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Toplama ünitesi arızalı; hasat durdu"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Modül besleme ve oluşturma arızalı; hasat durdu"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Modül boşaltma arızalı; hareket engellendi"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Hasarlı toplama iğleri veya sıyırıcılar"/>
     </texts>
 </l10n>
 

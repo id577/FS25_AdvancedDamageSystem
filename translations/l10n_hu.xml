@@ -535,8 +535,8 @@
         <text name="ads_ws_tool_hand" text="kéziszerszám"/>
         <text name="ads_ws_tool_jack" text="emelő és bak"/>
         <text name="ads_ws_tool_lift" text="emelő vagy szerelőakna"/>
-        <text name="ads_ws_tool_lightCrane" text="könnyű daru"/>
-        <text name="ads_ws_tool_heavyCrane" text="futódaru"/>
+        <text name="ads_ws_tool_lightCrane" text="könnyű daru vagy híddaru"/>
+        <text name="ads_ws_tool_heavyCrane" text="híddaru"/>
         <text name="ads_ws_tool_scanner" text="diagnosztikai szkenner"/>
         <text name="ads_ws_tool_bench" text="próbapad"/>
         <text name="ads_ws_tool_machining" text="szerszámgépek és prés"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Saját műhely"/>
         <text name="ads_own_manage_hours" text="Munkaidő"/>
         <text name="ads_own_manage_bays" text="Foglalt állások"/>
+        <text name="ads_spec_system_harvest" text="Betakarítórendszer"/>
+        <text name="ads_component_assembly_harvest_drive" text="Betakarító hajtás"/>
+        <text name="ads_component_assembly_harvest_processing" text="Terményfeldolgozás"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Ürítés"/>
+        <text name="ads_component_harvest_drive" text="Munkahajtás"/>
+        <text name="ads_component_threshing_separation_unit" text="Cséplő- és leválasztóegység"/>
+        <text name="ads_component_unloading_auger" text="Ürítőcsiga"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Munkahajtási hiba észlelve"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Cséplő- és leválasztóegység hibája észlelve"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Az ürítőcsiga burkolathoz érésének nyomai"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Munkahajtás meghibásodott; betakarítás leállítva"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Cséplő- és leválasztóegység meghibásodott; betakarítás leállítva"/>
+        <text name="ads_component_forage_chopping_unit" text="Aprítóegység"/>
+        <text name="ads_component_forage_discharge_unit" text="Terménykidobó egység"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Aprítás leállítva"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Terménykidobás leállítva; betakarítás leállítva"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Sérült vágóélek az aprító késein"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="A járókerék burkolathoz érésének nyomai"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Gyökérnövény-tisztító egység"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Zöldségbetakarító és tisztító egység"/>
+        <text name="ads_component_unloading_conveyor" text="Ürítő szállítószalag"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Gyökérnövény-tisztító egység: betakarítás leállítva"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Zöldségbetakarító és tisztító egység: betakarítás leállítva"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Ürítő szállítószalag: ürítés leállítva"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Ürítő szállítószalag: betakarítás és ürítés leállítva"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Deformálódott rudak vagy ujjak a tisztítóegységben"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="A szállítószalag vezetőkhöz érésének nyomai"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Cukornádvágó és aprító egység"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="A cukornádvágó és aprító egység meghibásodott; betakarítás leállítva"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Sérült vágóélek a cukornádegység késein"/>
+        <text name="ads_component_vine_shaking_unit" text="Rázóegység"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Tartálybillentő mechanizmus"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Sérült rázórudak vagy rögzítések; betakarítás leállítva"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Tartálybillentő meghibásodott; tartálymozgás blokkolva"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Sérült rázórudak vagy rögzítéseik"/>
+        <text name="ads_component_cotton_picking_unit" text="Gyapotbetakarító egység"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Modulképző és ürítő egység"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Betakarító egység meghibásodott; betakarítás leállítva"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Modulbetáplálás és képzés meghibásodott; betakarítás leállítva"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Modulürítés meghibásodott; mozgás blokkolva"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Sérült szedőorsók vagy leszedők"/>
     </texts>
 </l10n>
 

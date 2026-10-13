@@ -5,10 +5,20 @@ local M = ADS_VehicleProfile
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
 M.CONSUMABLE_GRADE_XML_KEY = "vehicle.advancedDamageSystem.consumableGrades"
+M.COTTON_SPINDLE_XML_KEY = "vehicle.advancedDamageSystem.harvest#spindlePicker"
+M.HARVEST_CONVEYOR_XML_KEY = "vehicle.advancedDamageSystem.harvest#unloadingConveyor"
+M.HARVEST_INSPECTION_XML_KEY = "vehicle.advancedDamageSystem.harvestInspectionAccess"
+
+local HARVEST_INSPECTION_COMPONENTS = {
+    "unloadingAuger", "forageChoppingUnit", "forageDischargeUnit", "rootCropCleaningUnit", "unloadingConveyor",
+    "sugarcaneChoppingUnit", "vineShakingUnit", "cottonPickingUnit"
+}
 
 -- Consumables sold as fixed-size parts; see ADS_Config.VEHICLE_PROFILE.CONSUMABLE_GRADES.
--- Harvest profiles describe this machine's processing and discharge mechanisms,
--- never those of attached tools. They are derived at post-load on every peer.
+-- Harvest profiles describe this machine's processing, discharge and routine
+-- inspection access, never attached tools. Derived at post-load on every peer.
+-- Selected crop-hopper tip animations and confirmed stoppage monitors are derived
+-- here as well; no extra persistent or networked fields describe this hardware.
 M.GRADED_CONSUMABLES = {"airFilter", "battery"}
 
 -- Calibrated against manufacturer service/refill data across compact and row-crop
@@ -536,6 +546,17 @@ function M.registerXMLPaths(schema)
         M.TURBOCHARGER_XML_KEY,
         "Force turbocharger applicability: true installs the component, false removes it"
     )
+    schema:register(XMLValueType.BOOL, M.COTTON_SPINDLE_XML_KEY,
+        "Confirm spindle picking apparatus on a custom cotton harvester")
+    schema:register(XMLValueType.BOOL, M.HARVEST_CONVEYOR_XML_KEY,
+        "Confirm a vine harvester unloading conveyor without the ConveyorBelt specialization")
+    for _, componentId in ipairs(HARVEST_INSPECTION_COMPONENTS) do
+        schema:register(
+            XMLValueType.BOOL,
+            M.HARVEST_INSPECTION_XML_KEY .. "#" .. componentId,
+            "Visible through routine service access without dismantling; false suppresses the pre-shift finding"
+        )
+    end
     for _, consumableKey in ipairs(M.GRADED_CONSUMABLES) do
         schema:register(
             XMLValueType.STRING,
@@ -868,7 +889,7 @@ end
 
 local HARVEST_PROFILES = {
     {id = "cotton", categories = {"cottonHarvesters"}, processing = "cottonPicking", unloading = "module"},
-    {id = "vine", categories = {"grapeHarvesters", "oliveHarvesters"}, processing = "vineShaking", unloading = "conveyor"},
+    {id = "vine", categories = {"grapeHarvesters", "oliveHarvesters"}, processing = "vineShaking", unloading = "unknown"},
     {id = "rice", categories = {"riceHarvesters"}, processing = "threshingSeparation", unloading = "auger"},
     {id = "forage", categories = {"forageHarvesters"}, processing = "forageChopping", unloading = "blower"},
     {id = "rootCrop", categories = {"beetHarvesters", "potatoHarvesting"}, processing = "rootCropCleaning", unloading = "conveyor"},
@@ -883,6 +904,74 @@ local function getHarvestDefinition(profileId)
         if definition.id == profileId then return definition end
     end
     return nil
+end
+
+-- Purpose profiles assume conventional service openings for these mechanisms.
+-- Their covers need not have a playable animation. Authors can explicitly disable
+-- access when a specific machine requires dismantling; generic machines default off.
+local function resolveHarvestInspectionAccess(vehicle, processing, unloading, spindlePicker)
+    local access = {
+        unloadingAuger = unloading == "auger",
+        forageChoppingUnit = processing == "forageChopping",
+        forageDischargeUnit = processing == "forageChopping" and unloading == "blower",
+        rootCropCleaningUnit = processing == "rootCropCleaning",
+        sugarcaneChoppingUnit = processing == "sugarcaneChopping",
+        vineShakingUnit = processing == "vineShaking",
+        cottonPickingUnit = processing == "cottonPicking" and spindlePicker == true,
+        unloadingConveyor = unloading == "conveyor"
+            and (processing == "rootCropCleaning" or processing == "vegetableHarvesting" or processing == "sugarcaneChopping" or processing == "vineShaking")
+    }
+    local xmlFile = vehicle.xmlFile
+    if xmlFile ~= nil and xmlFile.hasProperty ~= nil and xmlFile.getValue ~= nil then
+        for _, componentId in ipairs(HARVEST_INSPECTION_COMPONENTS) do
+            local key = M.HARVEST_INSPECTION_XML_KEY .. "#" .. componentId
+            if xmlFile:hasProperty(key) then
+                local value = xmlFile:getValue(key)
+                if type(value) == "string" then
+                    local lowered = string.lower(value)
+                    if lowered == "true" then value = true
+                    elseif lowered == "false" then value = false end
+                end
+                if type(value) == "boolean" then
+                    access[componentId] = access[componentId] and value
+                end
+            end
+        end
+    end
+    return access
+end
+
+-- Selected Trailer tip sides describe real hopper motion; doors alone do not.
+-- Cache only animations whose discharge node belongs to the main crop hopper.
+local function resolveHarvestTipperAnimations(vehicle)
+    local animations = {}
+    local trailer, dischargeable = vehicle.spec_trailer, vehicle.spec_dischargeable
+    local fillUnitIndex = vehicle.spec_combine.fillUnitIndex
+    for _, side in ipairs(trailer ~= nil and trailer.tipSides or {}) do
+        local node = dischargeable ~= nil and (dischargeable.dischargeNodes or {})[side.dischargeNodeIndex] or nil
+        local name = side.animation ~= nil and side.animation.name or nil
+        if name ~= nil and node ~= nil and fillUnitIndex ~= nil and node.fillUnitIndex == fillUnitIndex then
+            animations[name] = true
+        end
+    end
+    return animations
+end
+
+local function resolveCottonModuleProfile(vehicle)
+    local baler = vehicle.spec_baler
+    local profile = {unloadingAnimations = {}, formingAnimations = {}}
+    if baler == nil then return profile end
+    for _, baleType in ipairs(baler.baleTypes or {}) do
+        local name = baleType.animations ~= nil and baleType.animations.unloading or nil
+        if name ~= nil then profile.unloadingAnimations[name] = true end
+    end
+    for _, name in pairs({baler.baleCloseAnimationName, baler.platformAnimation}) do
+        profile.unloadingAnimations[name] = true
+    end
+    for _, name in pairs({baler.compactingAnimation, baler.buffer ~= nil and baler.buffer.overloadAnimation or nil}) do
+        profile.formingAnimations[name] = true
+    end
+    return profile
 end
 
 -- Combine alone also describes forage and root-crop machines. Only positive
@@ -927,12 +1016,57 @@ function M.detectHarvestProfile(vehicle, capabilities)
         unloading = definition ~= nil and definition.unloading or "unknown"
     end
 
+    local tipperAnimations = definition ~= nil and definition.id == "vine"
+        and resolveHarvestTipperAnimations(vehicle) or {}
+    if hasDischarge and next(tipperAnimations) ~= nil then
+        unloading = "tipper"
+    elseif hasDischarge and definition ~= nil and definition.id == "vine" then
+        -- A discharge node alone also represents a gravity outlet. Custom machines
+        -- without ConveyorBelt can positively declare their actual conveyor in XML.
+        local xmlFile = vehicle.xmlFile
+        local confirmed = xmlFile ~= nil and xmlFile.getValue ~= nil
+            and xmlFile:getValue(M.HARVEST_CONVEYOR_XML_KEY) or false
+        if vehicle.spec_conveyorBelt ~= nil or confirmed == true or confirmed == "true" then
+            unloading = "conveyor"
+        end
+    end
+
+    -- Native capacity is available after all onLoad handlers. Use the main crop
+    -- fill unit, not auxiliary processing/fuel units; buffer combines use infinity.
+    local combine = vehicle.spec_combine
+    local capacity = vehicle.getFillUnitCapacity ~= nil and combine.fillUnitIndex ~= nil
+        and vehicle:getFillUnitCapacity(combine.fillUnitIndex) or nil
+    local isDirectDischarge = capacity == math.huge
+        or (capacity == nil and combine.isBufferCombine == true)
+    local hasFiniteHopper = type(capacity) == "number" and capacity > 0 and capacity < math.huge
+        or (capacity == nil and combine.isBufferCombine == false)
+
+    local path = string.lower(tostring(vehicle.configFileName or "")):gsub("\\", "/")
+    local isCotton = definition ~= nil and definition.id == "cotton"
+    local isCP690 = isCotton and path:match("/johndeere/cp690/cp690%.xml$") ~= nil
+    local declaredSpindle = vehicle.xmlFile ~= nil and vehicle.xmlFile.getValue ~= nil
+        and vehicle.xmlFile:getValue(M.COTTON_SPINDLE_XML_KEY) or false
+    local spindlePicker = isCotton and (isCP690
+        or path:match("/caseih/moduleexpress635/moduleexpress635%.xml$") ~= nil
+        or declaredSpindle == true or declaredSpindle == "true")
     return {
         id = definition ~= nil and definition.id or "generic",
         source = source,
         processing = definition ~= nil and definition.processing or "unknown",
         unloading = unloading,
-        hasIntegratedHeader = vehicle.spec_cutter ~= nil or vehicle.spec_vineCutter ~= nil
+        isDirectDischarge = isDirectDischarge,
+        hasFiniteHopper = hasFiniteHopper,
+        tipperAnimations = tipperAnimations,
+        cottonModule = isCotton and resolveCottonModuleProfile(vehicle) or nil,
+        hasCottonFeedMonitor = isCP690,
+        isSpindlePicker = spindlePicker,
+        -- Only confirmed factory picking-unit monitoring enables this warning.
+        hasStoppageMonitor = definition ~= nil and definition.id == "vine"
+            and string.lower(tostring(vehicle.configFileName or "")):gsub("\\", "/")
+                :match("/ero/grapeliner7000/grapeliner7000%.xml$") ~= nil,
+        hasIntegratedHeader = vehicle.spec_cutter ~= nil or vehicle.spec_vineCutter ~= nil,
+        inspectionAccess = resolveHarvestInspectionAccess(vehicle,
+            definition ~= nil and definition.processing or "unknown", unloading, spindlePicker)
     }
 end
 

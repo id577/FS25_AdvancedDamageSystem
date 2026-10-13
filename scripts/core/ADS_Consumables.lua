@@ -3819,8 +3819,15 @@ local function calculateWorkUnitLubricationMultipliers(vehicle, spec, options)
     end
 
     local isTurnedOn, hasTree = getWorkUnitRunState(vehicle)
+    local harvestState = spec.harvestState
+    -- The unloading drive consumes the shared grease independently of the
+    -- main harvesting switch; an empty enabled auger uses the running rate.
+    if harvestState ~= nil then
+        isTurnedOn = isTurnedOn or harvestState.isDriveActive == true or harvestState.isUnloadingActive == true
+            or harvestState.isModuleFormingActive == true
+    end
     local isWorking = false
-    if spec.isHarvesting == true or hasTree then
+    if spec.isHarvesting == true or hasTree or (harvestState ~= nil and harvestState.isUnloading == true) then
         isWorking = true
     elseif isTurnedOn and not AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") then
         -- Mowers, balers, planters: driving on the field with the working

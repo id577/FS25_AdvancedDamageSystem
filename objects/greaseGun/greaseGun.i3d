@@ -25,7 +25,12 @@
   <Scene>
     <TransformGroup name="greaseGun" lockedgroup="true" nodeId="8">
       <TransformGroup name="graphics" nodeId="9">
-        <Shape name="body" translation="0.0880418 3.23752e-05 -5.95374e-06" rotation="-37.0022 -72.4608 35.7002" scale="1.5 1.5 1.5" shapeId="1" nodeId="10" castsShadows="true" receiveShadows="true" distanceBlending="false" materialIds="18"/>
+        <!-- Pump around the handNode grip; the inverse offset keeps the rest pose unchanged. -->
+        <TransformGroup name="pumpPivot" translation="-0.0117173 0.32997 -7.39185e-05" nodeId="14">
+          <TransformGroup name="pumpVisuals" translation="0.0117173 -0.32997 7.39185e-05" nodeId="15">
+            <Shape name="body" translation="0.0880418 3.23752e-05 -5.95374e-06" rotation="-37.0022 -72.4608 35.7002" scale="1.5 1.5 1.5" shapeId="1" nodeId="10" castsShadows="true" receiveShadows="true" distanceBlending="false" materialIds="18"/>
+          </TransformGroup>
+        </TransformGroup>
       </TransformGroup>
       <TransformGroup name="handNode" translation="-0.0117173 0.32997 -7.39185e-05" rotation="-49.3208 13.2875 91.924" nodeId="11">
         <TransformGroup name="raycastNode" translation="0.0728855 0.0142458 -0.0299484" rotation="49.8188 -8.69255 -9.74645" scale="1.01395 1.0149 1.0149" nodeId="12"/>

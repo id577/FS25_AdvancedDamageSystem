@@ -26,7 +26,12 @@
     <TransformGroup name="impactWrench" nodeId="4">
       <TransformGroup name="firstPersonNode" translation="0.200184 0.137743 -0.499549" nodeId="5"/>
       <TransformGroup name="graphics" nodeId="6">
-        <Shape name="wrench_vis" shapeId="1" collision="false" clipDistance="60" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <!-- The grip pivot and its inverse offset preserve the stored/rest pose. -->
+        <TransformGroup name="workPivot" translation="0.000184253 -0.0122568 -0.0495487" nodeId="11">
+          <TransformGroup name="workVisuals" translation="-0.000184253 0.0122568 0.0495487" nodeId="12">
+            <Shape name="wrench_vis" shapeId="1" collision="false" clipDistance="60" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+        </TransformGroup>
       </TransformGroup>
       <TransformGroup name="handNode" translation="0.000184253 -0.0122568 -0.0495487" rotation="-157.799 4.76101 94.67" nodeId="8"/>
       <TransformGroup name="holderNode" translation="0.000184252 -0.118687 -0.0377987" nodeId="9"/>

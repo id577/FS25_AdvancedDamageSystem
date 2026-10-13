@@ -535,8 +535,8 @@
         <text name="ads_ws_tool_hand" text="Handwerkzeug"/>
         <text name="ads_ws_tool_jack" text="Wagenheber und Böcke"/>
         <text name="ads_ws_tool_lift" text="Hebebühne oder Grube"/>
-        <text name="ads_ws_tool_lightCrane" text="leichter Kran"/>
-        <text name="ads_ws_tool_heavyCrane" text="Brückenkran"/>
+        <text name="ads_ws_tool_lightCrane" text="leichter Kran oder Hallenkran"/>
+        <text name="ads_ws_tool_heavyCrane" text="Hallenkran"/>
         <text name="ads_ws_tool_scanner" text="Diagnosescanner"/>
         <text name="ads_ws_tool_bench" text="Prüfstand"/>
         <text name="ads_ws_tool_machining" text="Werkzeugmaschinen und Presse"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Eigene Werkstatt"/>
         <text name="ads_own_manage_hours" text="Arbeitszeiten"/>
         <text name="ads_own_manage_bays" text="Belegte Arbeitsplätze"/>
+        <text name="ads_spec_system_harvest" text="Erntesystem"/>
+        <text name="ads_component_assembly_harvest_drive" text="Ernteantrieb"/>
+        <text name="ads_component_assembly_harvest_processing" text="Erntegutverarbeitung"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Entladung"/>
+        <text name="ads_component_harvest_drive" text="Arbeitsantrieb"/>
+        <text name="ads_component_threshing_separation_unit" text="Dresch- und Abscheideeinheit"/>
+        <text name="ads_component_unloading_auger" text="Entladeschnecke"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Störung am Arbeitsantrieb festgestellt"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Störung an der Dresch- und Abscheideeinheit festgestellt"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Schleifspuren durch Kontakt der Entladeschnecke mit dem Gehäuse"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Arbeitsantrieb ausgefallen; Ernte gestoppt"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Dresch- und Abscheideeinheit ausgefallen; Ernte gestoppt"/>
+        <text name="ads_component_forage_chopping_unit" text="Häckseleinheit"/>
+        <text name="ads_component_forage_discharge_unit" text="Erntegut-Auswurfeinheit"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Häckseln gestoppt"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Erntegutauswurf gestoppt; Ernte gestoppt"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Beschädigte Schneidkanten an den Häckslermessern"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Schleifspuren durch Kontakt des Flügelrads mit dem Gehäuse"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Hackfrucht-Reinigungseinheit"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Gemüse-Ernte- und Reinigungseinheit"/>
+        <text name="ads_component_unloading_conveyor" text="Entladeförderer"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Hackfrucht-Reinigungseinheit: Ernte gestoppt"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Gemüse-Ernte- und Reinigungseinheit: Ernte gestoppt"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Entladeförderer: Entladung gestoppt"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Entladeförderer: Ernte und Entladung gestoppt"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Verformte Stäbe oder Finger der Reinigungseinheit"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Schleifspuren durch Kontakt des Förderers mit den Führungen"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Zuckerrohr-Schneid- und Häckseleinheit"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Zuckerrohr-Schneid- und Häckseleinheit ausgefallen; Ernte gestoppt"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Beschädigte Schneidkanten an den Messern der Zuckerrohreinheit"/>
+        <text name="ads_component_vine_shaking_unit" text="Schütteleinheit"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Kippmechanismus des Erntebehälters"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Schüttelstäbe oder Halterungen defekt; Ernte gestoppt"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Kippmechanismus defekt; Behälterbewegung blockiert"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Beschädigte Schüttelstäbe oder Halterungen"/>
+        <text name="ads_component_cotton_picking_unit" text="Baumwollpflückeinheit"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Modulbildungs- und Entladeeinheit"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Baumwollpflückeinheit defekt; Ernte gestoppt"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Modulzufuhr und -bildung defekt; Ernte gestoppt"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Modulentladung defekt; Mechanismusbewegung blockiert"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Beschädigte Pflückspindeln oder Abstreifer"/>
     </texts>
 </l10n>
 

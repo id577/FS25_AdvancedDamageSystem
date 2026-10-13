@@ -535,7 +535,7 @@
         <text name="ads_ws_tool_hand" text="ручной инструмент"/>
         <text name="ads_ws_tool_jack" text="домкрат и подставки"/>
         <text name="ads_ws_tool_lift" text="подъёмник или смотровая яма"/>
-        <text name="ads_ws_tool_lightCrane" text="лёгкий кран"/>
+        <text name="ads_ws_tool_lightCrane" text="лёгкий кран или кран-балка"/>
         <text name="ads_ws_tool_heavyCrane" text="кран-балка"/>
         <text name="ads_ws_tool_scanner" text="диагностический сканер"/>
         <text name="ads_ws_tool_bench" text="испытательный стенд"/>
@@ -1537,6 +1537,47 @@
         <text name="ads_own_manage_subtitle" text="Собственная мастерская"/>
         <text name="ads_own_manage_hours" text="Режим работы"/>
         <text name="ads_own_manage_bays" text="Занято постов"/>
+        <text name="ads_spec_system_harvest" text="Уборочная система"/>
+        <text name="ads_component_assembly_harvest_drive" text="Привод уборочной системы"/>
+        <text name="ads_component_assembly_harvest_processing" text="Обработка урожая"/>
+        <text name="ads_component_assembly_harvest_unloading" text="Выгрузка"/>
+        <text name="ads_component_harvest_drive" text="Рабочий привод"/>
+        <text name="ads_component_threshing_separation_unit" text="Молотильно-сепарирующий узел"/>
+        <text name="ads_component_unloading_auger" text="Выгрузной шнек"/>
+        <text name="ads_inspection_finding_harvest_drive" text="Обнаружена неисправность рабочего привода"/>
+        <text name="ads_inspection_finding_threshing_separation_unit" text="Обнаружена неисправность молотильно-сепарирующего узла"/>
+        <text name="ads_inspection_finding_unloading_auger" text="Следы задевания шнека о кожух"/>
+        <text name="ads_breakdowns_harvest_drive_stage4_message" text="Рабочий привод отказал; уборка остановлена"/>
+        <text name="ads_breakdowns_harvest_processing_stopped" text="Молотильно-сепарирующий узел отказал; уборка остановлена"/>
+        <text name="ads_component_forage_chopping_unit" text="Измельчающий узел"/>
+        <text name="ads_component_forage_discharge_unit" text="Узел выброса массы"/>
+        <text name="ads_breakdowns_forage_chopping_stopped" text="Измельчение остановлено"/>
+        <text name="ads_breakdowns_forage_discharge_stopped" text="Выброс массы прекратился; уборка остановлена"/>
+        <text name="ads_inspection_finding_forage_chopping_unit" text="Повреждены режущие кромки ножей измельчителя"/>
+        <text name="ads_inspection_finding_forage_discharge_unit" text="Следы задевания крыльчатки о кожух"/>
+        <text name="ads_component_root_crop_cleaning_unit" text="Очистительный узел корнеплодов"/>
+        <text name="ads_component_vegetable_harvesting_unit" text="Уборочно-очистительный узел"/>
+        <text name="ads_component_unloading_conveyor" text="Выгрузной транспортёр"/>
+        <text name="ads_breakdowns_root_crop_cleaning_stopped" text="Очистительный узел корнеплодов: уборка остановлена"/>
+        <text name="ads_breakdowns_vegetable_harvesting_stopped" text="Уборочно-очистительный узел: уборка остановлена"/>
+        <text name="ads_breakdowns_unloading_conveyor_stopped" text="Выгрузной транспортёр: выгрузка остановлена"/>
+        <text name="ads_breakdowns_unloading_conveyor_processing_stopped" text="Выгрузной транспортёр: уборка и выгрузка остановлены"/>
+        <text name="ads_inspection_finding_root_crop_cleaning_unit" text="Деформированы прутки или пальцы очистительного узла"/>
+        <text name="ads_inspection_finding_unloading_conveyor" text="Следы задевания транспортёра о направляющие"/>
+        <text name="ads_component_sugarcane_chopping_unit" text="Режуще-измельчающий узел тростника"/>
+        <text name="ads_breakdowns_sugarcane_chopping_stopped" text="Режуще-измельчающий узел тростника отказал; уборка остановлена"/>
+        <text name="ads_inspection_finding_sugarcane_chopping_unit" text="Повреждены режущие кромки ножей тростникового узла"/>
+        <text name="ads_component_vine_shaking_unit" text="Встряхивающий узел"/>
+        <text name="ads_component_hopper_unloading_mechanism" text="Механизм выгрузки бункера"/>
+        <text name="ads_breakdowns_vine_shaking_stopped" text="Повреждены встряхивающие штанги или крепления; уборка остановлена"/>
+        <text name="ads_breakdowns_hopper_unloading_mechanism_stopped" text="Механизм выгрузки бункера отказал; движение бункера заблокировано"/>
+        <text name="ads_inspection_finding_vine_shaking_unit" text="Повреждены встряхивающие штанги или их крепления"/>
+        <text name="ads_component_cotton_picking_unit" text="Сборочный узел хлопка"/>
+        <text name="ads_component_cotton_module_handling_unit" text="Узел формирования и выгрузки хлопкового модуля"/>
+        <text name="ads_breakdowns_cotton_picking_stopped" text="Сборочный узел хлопка отказал; уборка остановлена"/>
+        <text name="ads_breakdowns_cotton_forming_stopped" text="Подача и формирование хлопкового модуля отказали; уборка остановлена"/>
+        <text name="ads_breakdowns_cotton_unloading_stopped" text="Выгрузка хлопкового модуля отказала; движение механизма заблокировано"/>
+        <text name="ads_inspection_finding_cotton_picking_unit" text="Повреждены сборочные шпиндели или съёмники"/>
     </texts>
 </l10n>
 

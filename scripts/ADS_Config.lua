@@ -251,6 +251,160 @@ ADS_Config = {
                 }
             }
         },
+        -- Harvesting units. Engagement is ACTIVE even without crop;
+        -- engine-running IDLE is slightly above outdoor, factor-free PASSIVE.
+        HARVEST = {
+            DRIVE = {
+                NOMINAL_LIFE = 0.70, IDLE_WEAR = 0.12, PASSIVE_WEAR = 0.10,
+                STRESS_MULTIPLIER = 20.0,
+                WEAR_FACTORS = { wetCrop = 0.30, workUnitLubricationDeficit = 6.0, vibration = 4.0 },
+                PRICE_RATIO = 0.010, REPAIR_HOURS = 1.5, REPLACEMENT_HOURS = 1.0,
+                DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 1, QUICK_FIX_ALLOWED = true,
+                WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.15 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.10, MAX_VALUE = -0.50 }
+            },
+            THRESHING = {
+                NOMINAL_LIFE = 1.10, IDLE_WEAR = 0.07, PASSIVE_WEAR = 0.05,
+                STRESS_MULTIPLIER = 16.0,
+                WEAR_FACTORS = { wetCrop = 0.50, workUnitLubricationDeficit = 8.0, vibration = 6.0 },
+                PRICE_RATIO = 0.040, REPAIR_HOURS = 4.0, REPLACEMENT_HOURS = 3.0,
+                DIAGNOSTIC_DIFFICULTY = 0.45, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
+                WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.12 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.05, MAX_VALUE = -0.28 },
+                MAX_YIELD_LOSS = 0.40,
+                WARNING_PROGRESS = 0.25, CRITICAL_PROGRESS = 0.75
+            },
+            UNLOADING = {
+                NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.07, PASSIVE_WEAR = 0.05,
+                STRESS_MULTIPLIER = 18.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 3.0 },
+                PRICE_RATIO = 0.015, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
+                DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
+                WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.20, MAX_VALUE = -0.80 },
+                INSPECTION_PROGRESS = 0.50
+            },
+            FORAGE_CHOPPING = {
+                NOMINAL_LIFE = 0.80, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
+                STRESS_MULTIPLIER = 22.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 8.0 },
+                PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
+                DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
+                WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.15, MAX_VALUE = -0.65 },
+                INSPECTION_PROGRESS = 0.35
+            },
+            FORAGE_DISCHARGE = {
+                NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.08, PASSIVE_WEAR = 0.06,
+                STRESS_MULTIPLIER = 18.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 5.0 },
+                PRICE_RATIO = 0.020, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
+                DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
+                WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.10, MAX_VALUE = -0.60 },
+                INSPECTION_PROGRESS = 0.65
+            },
+            ROOT_CROP = {
+                NOMINAL_LIFE = 0.90, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
+                STRESS_MULTIPLIER = 20.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 7.0 },
+                PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
+                DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
+                WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.15, MAX_VALUE = -0.55 },
+                YIELD_WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.10 },
+                YIELD_FAILURE_EFFECT = { MIN_VALUE = -0.05, MAX_VALUE = -0.20 },
+                MAX_YIELD_LOSS = 0.30, INSPECTION_PROGRESS = 0.50
+            },
+            VEGETABLE = {
+                NOMINAL_LIFE = 0.85, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
+                STRESS_MULTIPLIER = 20.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 6.0 },
+                PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
+                DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
+                WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.15, MAX_VALUE = -0.60 },
+                YIELD_WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.10 },
+                YIELD_FAILURE_EFFECT = { MIN_VALUE = -0.05, MAX_VALUE = -0.25 },
+                MAX_YIELD_LOSS = 0.35
+            },
+            SUGARCANE = {
+                NOMINAL_LIFE = 0.75, IDLE_WEAR = 0.12, PASSIVE_WEAR = 0.10,
+                STRESS_MULTIPLIER = 24.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 8.0 },
+                PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
+                DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
+                WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.15, MAX_VALUE = -0.65 },
+                -- Only a modded finite hopper receives this output loss.
+                YIELD_WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.10 },
+                YIELD_FAILURE_EFFECT = { MIN_VALUE = -0.05, MAX_VALUE = -0.20 },
+                MAX_YIELD_LOSS = 0.30, INSPECTION_PROGRESS = 0.35
+            },
+            VINE_SHAKING = {
+                NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
+                STRESS_MULTIPLIER = 22.0,
+                -- Grease protects joints and mounts, not the flexible rods themselves.
+                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 6.0 },
+                PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
+                DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
+                WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.15 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.10, MAX_VALUE = -0.45 },
+                YIELD_WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.10 },
+                YIELD_FAILURE_EFFECT = { MIN_VALUE = -0.05, MAX_VALUE = -0.25 },
+                MAX_YIELD_LOSS = 0.35, INSPECTION_PROGRESS = 0.40,
+                STOPPAGE_WARNING_PROGRESS = 1.00
+            },
+            HOPPER_TIPPER = {
+                NOMINAL_LIFE = 1.20, IDLE_WEAR = 0.08, PASSIVE_WEAR = 0.06,
+                STRESS_MULTIPLIER = 18.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
+                PRICE_RATIO = 0.020, REPAIR_HOURS = 2.0, REPLACEMENT_HOURS = 1.5,
+                DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
+                WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.20, MAX_VALUE = -0.75 }
+            },
+            COTTON_PICKING = {
+                NOMINAL_LIFE = 0.90, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
+                STRESS_MULTIPLIER = 22.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 10.0, vibration = 6.0 },
+                PRICE_RATIO = 0.040, REPAIR_HOURS = 4.0, REPLACEMENT_HOURS = 3.0,
+                DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
+                WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.15, MAX_VALUE = -0.55 },
+                YIELD_WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.10 },
+                YIELD_FAILURE_EFFECT = { MIN_VALUE = -0.05, MAX_VALUE = -0.25 },
+                MAX_YIELD_LOSS = 0.35, INSPECTION_PROGRESS = 0.40
+            },
+            COTTON_MODULE = {
+                NOMINAL_LIFE = 1.10, IDLE_WEAR = 0.09, PASSIVE_WEAR = 0.07,
+                STRESS_MULTIPLIER = 20.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
+                PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
+                DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
+                WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.15 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.10, MAX_VALUE = -0.40 },
+                UNLOADING_WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
+                UNLOADING_FAILURE_EFFECT = { MIN_VALUE = -0.20, MAX_VALUE = -0.75 },
+                FEED_WARNING_PROGRESS = 0.75
+            },
+            CONVEYOR = {
+                NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.09, PASSIVE_WEAR = 0.07,
+                STRESS_MULTIPLIER = 18.0,
+                WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 5.0 },
+                PRICE_RATIO = 0.020, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
+                DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
+                WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
+                FAILURE_EFFECT = { MIN_VALUE = -0.20, MAX_VALUE = -0.80 },
+                -- Direct discharge is limited at crop intake, preserving the native buffer.
+                DIRECT_WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
+                DIRECT_FAILURE_EFFECT = { MIN_VALUE = -0.10, MAX_VALUE = -0.60 },
+                INSPECTION_PROGRESS = 0.60
+            },
+            -- Presentation belongs to active faults: threshing warnings follow fault
+            -- progress; visual clues also require routine inspection access.
+            TERMINAL_PROGRESS = 1.00
+        },
         TRACK_TENSIONER = {
             NOMINAL_LIFE = 1.00,
             IDLE_WEAR = 0.05,
@@ -399,6 +553,10 @@ ADS_Config = {
 -- ==========================================================
 
     FACTORS = {
+        WORK_UNIT_LUBRICATION_DEFICIT = {
+            LEVEL_THRESHOLD = 0.50,
+            FULL_EFFECT_LEVEL = 0.00
+        },
         MAX_INTENSITY = 1.0,
 
         ENGINE_LUBRICATION_DEFICIT = {
@@ -2794,6 +2952,21 @@ ADS_Config = {
     HAND_TOOLS = {
         RAYCAST_DISTANCE = 2.0,
 
+        -- Self-service wrench pose (client visuals only): move toward the
+        -- work, then recoil/vibrate during the existing repair sound accents.
+        -- Distances are metres, angles degrees and transitions real ms.
+        IMPACT_WRENCH_ANIMATION = {
+            RAISE_DURATION_MS = 300,
+            RETURN_DURATION_MS = 350,
+            WORK_TILT_DEGREES = -10,
+            WORK_YAW_DEGREES = 15,
+            LIFT_METERS = 0.035,
+            REACH_METERS = 0.045,
+            VIBRATION_FREQUENCY_HZ = 14,
+            VIBRATION_DEGREES = 0.7,
+            RECOIL_METERS = 0.003
+        },
+
         -- Grease gun: the lubrication point follows the side of the vehicle
         -- under the crosshair (front: front axle and steering, rear: hitch,
         -- left or right: loader boom and work unit). Half-angle of the front
@@ -2806,6 +2979,17 @@ ADS_Config = {
         -- a stroke raises a point follows the point size
         -- (CONSUMABLES.GREASE_POINT_GRAMS): big machines take more clicks.
         GREASE_STROKE_GRAMS = 8,
+        -- One visual pump cycle per confirmed stroke: press/return in ms,
+        -- grip tilt in degrees and camera-only forward movement in metres.
+        -- Bound the queue so fast clicks or a batched stream cannot leave
+        -- the gun pumping long after the player finishes.
+        GREASE_STROKE_ANIMATION = {
+            PRESS_DURATION_MS = 180,
+            RETURN_DURATION_MS = 220,
+            TILT_DEGREES = 5,
+            FORWARD_METERS = 0.015,
+            MAX_QUEUED_STROKES = 2
+        },
         -- Reloading the gun with a cartridge: duration (ms) and how far the
         -- cartridge may be from the player's eyes (m).
         GREASE_RELOAD_DURATION_MS = 4000,
@@ -2833,6 +3017,14 @@ ADS_Config = {
         CANISTER_POUR_RAYCAST_DISTANCE = 2.5,
         CANISTER_POUR_MAX_VEHICLE_DISTANCE = 6.0,
 
+        -- Visual pour pose: tilt around the grip (local X, degrees), with
+        -- smooth transitions into and out of the server-confirmed pour (ms).
+        CANISTER_POUR_ANIMATION = {
+            TILT_DEGREES = 105,
+            TILT_DURATION_MS = 650,
+            RETURN_DURATION_MS = 450
+        },
+
         -- Installing a carried part (battery, air filter) takes this long (ms).
         PART_INSTALL_DURATION_MS = 6000,
 
@@ -2842,6 +3034,18 @@ ADS_Config = {
             motorOil = 1.5,
             transmissionHydraulicOil = 2.5,
             coolant = 2.5
+        },
+        -- Client pour pose: lower the nozzle around the grip (degrees),
+        -- lift/reach in first person (metres), with a subtle pump pulse.
+        OIL_GUN_POUR_ANIMATION = {
+            RAISE_DURATION_MS = 300,
+            RETURN_DURATION_MS = 350,
+            WORK_TILT_DEGREES = 8,
+            WORK_YAW_DEGREES = 10,
+            LIFT_METERS = 0.025,
+            REACH_METERS = 0.04,
+            PULSE_FREQUENCY_HZ = 4,
+            PULSE_METERS = 0.001
         }
     },
 
