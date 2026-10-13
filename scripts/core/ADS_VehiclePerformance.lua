@@ -11491,6 +11491,12 @@ M.EffectRegistry.DARK_EXHAUST_EFFECT.handler = {
 -- Native drag and the preset's predominantly upward force bend the slowing plume;
 -- particle positions are not polled in Lua, so the braking distance is approximate.
 -- Particles inherit outlet motion before drag, preserving the moving jet's inertia.
+-- Trial fix under test: an anchor stays linked to the outlet, while the emitter
+-- itself is a world-space node that copies the anchor's rendered pose every
+-- frame. This targets the hypothesis that the native particle update samples a
+-- linked emitter at a pose that differs from the rendered vehicle (for example
+-- a physics step ahead of the interpolated frame). FRAME_EMITTER_FOLLOW = false
+-- restores the linked emitter for a live comparison.
 local EXHAUST_SMOKE_TEST_EFFECT_NAME = "EXHAUST_SMOKE_TEST_EFFECT"
 
 local function hideExhaustSmokeTestStockEffects(state)
@@ -11557,6 +11563,7 @@ function M.releaseExhaustSmokeTest(vehicle)
             ParticleUtil.deleteParticleSystem(system.particleSystem)
         end
         if entityExists(system.emitter) then delete(system.emitter) end
+        if entityExists(system.anchor) then delete(system.anchor) end
     end
     for _, system in ipairs(state.systems) do
         g_i3DManager:releaseSharedI3DFile(system.sharedLoadRequestId)
@@ -11565,16 +11572,35 @@ function M.releaseExhaustSmokeTest(vehicle)
     removeFuncFromActive(vehicle, EXHAUST_SMOKE_TEST_EFFECT_NAME)
 end
 
+local function getExhaustSmokeTestComponentNode(vehicle, outlet)
+    local componentNodes = {}
+    for _, component in ipairs(vehicle.components or {}) do
+        componentNodes[component.node] = true
+    end
+    local node = outlet
+    while node ~= nil and node ~= 0 do
+        if componentNodes[node] then return node end
+        node = getParent(node)
+    end
+    return nil
+end
+
 local function loadExhaustSmokeTestSystem(root, outlet, configuration)
     local particleNode = getChildAt(root, 0)
     local emitter = getChildAt(particleNode, 0)
     local particleSystem = {}
     ParticleUtil.loadParticleSystemFromNode(particleNode, particleSystem, false, true, true)
-    -- Only the emitter follows the outlet; smoke stays in world space. Preserve
-    -- the native mesh's quarter turn so its normal still points up.
+    -- Only the emitter follows the outlet; smoke stays in world space. The
+    -- anchor carries the outlet offset and the native mesh's quarter turn so
+    -- the emitter normal still points up in either follow mode.
     link(getRootNode(), particleNode)
-    link(outlet, emitter)
-    setTranslation(emitter, 0, configuration.EMITTER_OFFSET, 0)
+    local anchor = createTransformGroup("ADS_exhaustSmokeAnchor")
+    link(outlet, anchor)
+    setTranslation(anchor, 0, configuration.EMITTER_OFFSET, 0)
+    setRotation(anchor, getRotation(emitter))
+    link(anchor, emitter)
+    setTranslation(emitter, 0, 0, 0)
+    setRotation(emitter, 0, 0, 0)
     ParticleUtil.setEmitterShape(particleSystem, emitter)
     local velocityScale = AdvancedDamageSystem.sanitizeNumber(configuration.EMITTER_VELOCITY_SCALE, 1, 0, 10)
     ParticleUtil.setParticleSystemVelocityScale(particleSystem, velocityScale)
@@ -11583,8 +11609,8 @@ local function loadExhaustSmokeTestSystem(root, outlet, configuration)
     ParticleUtil.setParticleSystemTangentSpeed(particleSystem, tangentSpeed)
     ParticleUtil.setParticleSystemSpeedRandom(particleSystem, configuration.SPEED_RANDOM_PER_MS)
     local playX, playY, playZ, playW = getShaderParameter(particleNode, "playScale")
-    return { node = particleNode, emitter = emitter, particleSystem = particleSystem,
-        emitting = false, velocityScale = velocityScale, tangentSpeed = tangentSpeed, animationScale = 1,
+    return { node = particleNode, emitter = emitter, anchor = anchor, particleSystem = particleSystem,
+        emitting = false, frameFollow = false, velocityScale = velocityScale, tangentSpeed = tangentSpeed, animationScale = 1,
         playScale = { playX, playY, playZ, playW } }
 end
 
@@ -11608,6 +11634,7 @@ local function loadExhaustSmokeTestSystems(vehicle, state, configuration)
 
             local system = loadExhaustSmokeTestSystem(root, outlet, configuration)
             system.sharedLoadRequestId = requestId
+            system.componentNode = getExhaustSmokeTestComponentNode(vehicle, outlet)
             delete(root)
             table.insert(state.systems, system)
         end
@@ -11658,24 +11685,74 @@ local function advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
     end
 end
 
+local function followExhaustSmokeTestOutlets(state, configuration)
+    local frameFollow = configuration.FRAME_EMITTER_FOLLOW ~= false
+    for _, system in ipairs(state.systems) do
+        if entityExists(system.emitter) and entityExists(system.anchor) then
+            if system.frameFollow ~= frameFollow then
+                link(frameFollow and getRootNode() or system.anchor, system.emitter)
+                if not frameFollow then
+                    setTranslation(system.emitter, 0, 0, 0)
+                    setRotation(system.emitter, 0, 0, 0)
+                end
+                system.frameFollow = frameFollow
+            end
+            if frameFollow then
+                -- The native particle update samples the emitter every frame,
+                -- so the copy must also run every frame: a periodic copy would
+                -- leave the emitter behind the outlet between updates.
+                setWorldTranslation(system.emitter, getWorldTranslation(system.anchor))
+                setWorldRotation(system.emitter, getWorldRotation(system.anchor))
+            end
+        end
+    end
+end
+
 local function traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
     if not configuration.TRACE_EMITTER_MOTION then
         state.motionTrace = nil
         return
     end
     local system = state.systems[1]
-    if system == nil or not state.pulseActive or not entityExists(system.emitter) then return end
-    -- Frame-by-frame pose reads are required to detect repeated transforms
-    -- hidden by render interpolation. Diagnostics never move either node.
-    local x, y, z = getWorldTranslation(system.emitter)
+    if system == nil or not state.pulseActive or not entityExists(system.anchor) then return end
+    -- Frame-by-frame pose reads are required to compare each rendered outlet
+    -- step with the physics velocity over the same frame. Diagnostics never
+    -- move any node; the anchor is the outlet pose in both follow modes.
+    local x, y, z = getWorldTranslation(system.anchor)
     local trace = state.motionTrace or { frames = 0, movingFrames = 0, comparisons = 0, elapsedMs = 0,
-        maxStepM = 0, maxFrameDtMs = 0 }
+        maxStepM = 0, maxFrameDtMs = 0, speedSum = 0, velocityFrames = 0, residualSqSum = 0,
+        maxResidualM = 0, physicsFrames = 0, physicsIdleFrames = 0, physicsDtMin = math.huge, physicsDtMax = 0 }
+    -- Physics velocity of the body that carries the outlet. A rendered pose
+    -- that advances in proportion to frame time leaves only a small residual
+    -- (rotation about the body center adds some while turning).
+    local vx, vy, vz
+    if system.componentNode ~= nil and getLinearVelocity ~= nil and entityExists(system.componentNode) then
+        vx, vy, vz = getLinearVelocity(system.componentNode)
+    end
     if trace.x ~= nil then
         trace.comparisons = trace.comparisons + 1
         local dx, dy, dz = x - trace.x, y - trace.y, z - trace.z
         local step = math.sqrt(dx * dx + dy * dy + dz * dz)
         if step > 0.000001 then trace.movingFrames = trace.movingFrames + 1 end
         trace.maxStepM = math.max(trace.maxStepM, step)
+        if vx ~= nil then
+            local seconds = dt / 1000
+            local rx, ry, rz = dx - vx * seconds, dy - vy * seconds, dz - vz * seconds
+            local residualSq = rx * rx + ry * ry + rz * rz
+            trace.residualSqSum = trace.residualSqSum + residualSq
+            trace.maxResidualM = math.max(trace.maxResidualM, math.sqrt(residualSq))
+            trace.speedSum = trace.speedSum + math.sqrt(vx * vx + vy * vy + vz * vz)
+            trace.velocityFrames = trace.velocityFrames + 1
+        end
+    end
+    -- Engine physics step of this frame, when the global is available. Zero
+    -- or uneven values show physics stepping out of phase with rendering.
+    local physicsDt = g_physicsDtNonInterpolated
+    if type(physicsDt) == "number" then
+        trace.physicsFrames = trace.physicsFrames + 1
+        if physicsDt <= 0 then trace.physicsIdleFrames = trace.physicsIdleFrames + 1 end
+        trace.physicsDtMin = math.min(trace.physicsDtMin, physicsDt)
+        trace.physicsDtMax = math.max(trace.physicsDtMax, physicsDt)
     end
     trace.x, trace.y, trace.z = x, y, z
     trace.frames = trace.frames + 1
@@ -11684,17 +11761,26 @@ local function traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
     state.motionTrace = trace
     local windowMs = AdvancedDamageSystem.sanitizeNumber(configuration.MOTION_TRACE_WINDOW_MS, 1000, 100, 10000)
     if trace.elapsedMs >= windowMs then
+        local velocityFrames = math.max(trace.velocityFrames, 1)
         local sample = { frameHz = trace.frames * 1000 / trace.elapsedMs,
             movingPoseHz = trace.movingFrames * 1000 / trace.elapsedMs,
             repeatedFrames = trace.comparisons - trace.movingFrames,
             maxStepM = trace.maxStepM, maxFrameDtMs = trace.maxFrameDtMs,
+            speedMps = trace.speedSum / velocityFrames,
+            residualRmsMm = math.sqrt(trace.residualSqSum / velocityFrames) * 1000,
+            residualMaxMm = trace.maxResidualM * 1000,
+            physicsIdleFrames = trace.physicsIdleFrames,
+            physicsDtMin = trace.physicsFrames > 0 and trace.physicsDtMin or -1,
+            physicsDtMax = trace.physicsFrames > 0 and trace.physicsDtMax or -1,
+            frameFollow = system.frameFollow,
             controlUpdateDelay = state.controlUpdateDelay, controlUpdateCount = state.controlUpdateCount }
         state.emitterMotionDiagnostics = sample
-        Logging.info("[ADS_SMOKE] outlet=%s frameHz=%.1f movingPoseHz=%.1f repeatedFrames=%d maxStepM=%.4f maxFrameDtMs=%.1f controlDelayMs=%.1f controlCount=%d",
-            tostring(system.emitter), sample.frameHz, sample.movingPoseHz, sample.repeatedFrames,
-            sample.maxStepM, sample.maxFrameDtMs, sample.controlUpdateDelay, sample.controlUpdateCount)
-        trace.frames, trace.movingFrames, trace.comparisons, trace.elapsedMs = 0, 0, 0, 0
-        trace.maxStepM, trace.maxFrameDtMs = 0, 0
+        Logging.info("[ADS_SMOKE] follow=%s frameHz=%.1f movingPoseHz=%.1f repeatedFrames=%d maxStepM=%.4f maxFrameDtMs=%.1f speedMps=%.2f residualRmsMm=%.1f residualMaxMm=%.1f physicsIdleFrames=%d physicsDtMs=%.2f..%.2f controlDelayMs=%.1f controlCount=%d",
+            sample.frameFollow and "frame" or "linked", sample.frameHz, sample.movingPoseHz, sample.repeatedFrames,
+            sample.maxStepM, sample.maxFrameDtMs, sample.speedMps, sample.residualRmsMm, sample.residualMaxMm,
+            sample.physicsIdleFrames, sample.physicsDtMin, sample.physicsDtMax,
+            sample.controlUpdateDelay or 0, sample.controlUpdateCount or 0)
+        state.motionTrace = nil
     end
 end
 
@@ -11710,11 +11796,14 @@ function M.updateExhaustSmokeTestPulse(vehicle, dt)
         advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
         if vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest ~= state then return end
     end
+    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
+    -- Keep the world-space emitter on the outlet even between emissions, so
+    -- the first particles after a pause do not see a jump in its position.
+    followExhaustSmokeTestOutlets(state, configuration)
     if not state.pulseActive then
         state.motionTrace = nil
         return
     end
-    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
     traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
 
     -- Average the wave over this frame: emission stays consistent across frame

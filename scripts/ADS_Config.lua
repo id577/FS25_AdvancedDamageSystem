@@ -1044,8 +1044,9 @@ ADS_Config = {
         -- existing behavior. Lifespan is in seconds, size/rate are multipliers.
         EXHAUST_SMOKE_TEST = {
             FILENAME = "effects/exhaust/exhaustSmokeTest.i3d",
-            -- Temporary timing comparison; 100 restores the specialization cycle.
-            UPDATE_DELAY = 20,
+            -- Control interval; below 100 ms it runs from the frame callback.
+            UPDATE_DELAY = 100,
+            MAX_UPDATE_DELAY = 10000,
             LIFESPAN = 3.5,
             SIZE = 1.0,
             RATE = 1.0,
@@ -1064,6 +1065,13 @@ ADS_Config = {
             TANGENT_SPEED = 0.18,
             -- Exhaust starts with the vehicle's velocity; drag then dissipates it.
             EMITTER_VELOCITY_SCALE = 1.0,
+            -- Trial fix: the emitter lives in world space and copies the rendered
+            -- outlet pose every frame instead of being linked under the outlet.
+            -- false restores the linked emitter for a live A/B comparison.
+            FRAME_EMITTER_FOLLOW = true,
+            -- Diagnostic log of the outlet pose against the physics velocity.
+            TRACE_EMITTER_MOTION = false,
+            MOTION_TRACE_WINDOW_MS = 1000,
             -- Diagnostic control: zero freezes atlas animation only.
             ANIMATION_SPEED_SCALE = 1.0,
             -- One fixed material and particle system for every engine regime.
