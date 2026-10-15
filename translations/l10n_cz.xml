@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Tukové kartuše, krabice 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 kartuší pro pákovou maznici. Maznice se plní přímo z krabice"/>
         <text name="ads_air_blower_name" text="Vzduchový kompresor"/>
-        <text name="ads_air_blower_function" text="Používá se k čištění chladičů a přívodů vzduchu"/>
+        <text name="ads_air_blower_function" text="Slouží k čištění chladičů, přívodů vzduchu a vyjmutých vzduchových filtrů"/>
         <text name="ads_jumper_cables_name" text="Startovací kabely"/>
         <text name="ads_jumper_cables_function" text="Používají se k propojení baterií vozidel a nastartování vybitých motorů"/>
         <text name="ads_canister_hand_name" text="Kanystr (v ruce)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="V dosahu čištění není žádné vozidlo"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s nevyžaduje čištění"/>
         <text name="ads_air_blower_already_clean" text="%s: chladič a přívod vzduchu jsou již čisté"/>
+        <text name="ads_air_filter_clean_action" text="Vyfoukat vzduchový filtr"/>
+        <text name="ads_air_filter_already_clean" text="%s: další čištění již stav filtru nezlepší"/>
         <text name="ads_jumper_cables_action" text="Připojit/odpojit startovací kabely"/>
         <text name="ads_jumper_cables_connected" text="Startovací kabely připojeny k %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Vozidlo není vhodné pro připojení startovacích kabelů"/>

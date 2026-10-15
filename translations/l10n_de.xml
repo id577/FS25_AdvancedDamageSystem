@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Fettkartuschen, Karton 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 Kartuschen für die Hebelfettpresse. Die Presse wird direkt aus dem Karton geladen"/>
         <text name="ads_air_blower_name" text="Druckluftgebläse"/>
-        <text name="ads_air_blower_function" text="Wird zum Reinigen von Kühlern und Lufteinlässen verwendet"/>
+        <text name="ads_air_blower_function" text="Zum Reinigen von Kühlern, Lufteinlässen und ausgebauten Luftfiltern"/>
         <text name="ads_jumper_cables_name" text="Starthilfekabel"/>
         <text name="ads_jumper_cables_function" text="Werden verwendet, um Fahrzeugbatterien zu verbinden und Motoren mit entladener Batterie per Starthilfe zu starten"/>
         <text name="ads_canister_hand_name" text="Kanister (in der Hand)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="Kein Fahrzeug in Reinigungsreichweite"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s benötigt keine Reinigung"/>
         <text name="ads_air_blower_already_clean" text="%s: Kühler und Lufteinlass sind bereits sauber"/>
+        <text name="ads_air_filter_clean_action" text="Luftfilter ausblasen"/>
+        <text name="ads_air_filter_already_clean" text="%s: Weiteres Reinigen verbessert diesen Filter nicht"/>
         <text name="ads_jumper_cables_action" text="Starthilfekabel anschließen/abklemmen"/>
         <text name="ads_jumper_cables_connected" text="Starthilfekabel mit %s verbunden"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Dieses Fahrzeug ist nicht für den Anschluss von Starthilfekabeln geeignet"/>

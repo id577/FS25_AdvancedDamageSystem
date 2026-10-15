@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="그리스 카트리지, 5개입 × 400 g"/>
         <text name="ads_grease_box5_function" text="레버식 그리스건용 카트리지 5개. 그리스건은 상자에서 바로 충전됩니다"/>
         <text name="ads_air_blower_name" text="에어 블로워"/>
-        <text name="ads_air_blower_function" text="라디에이터 및 흡기구 청소에 사용됩니다"/>
+        <text name="ads_air_blower_function" text="라디에이터, 공기 흡입구 및 분리한 에어 필터를 청소하는 데 사용"/>
         <text name="ads_jumper_cables_name" text="점프 케이블"/>
         <text name="ads_jumper_cables_function" text="차량 배터리를 연결하여 방전된 엔진의 시동을 거는 데 사용됩니다"/>
         <text name="ads_canister_hand_name" text="캐니스터 (손에 있음)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="청소 범위 내에 차량이 없습니다"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s은(는) 청소가 필요하지 않습니다"/>
         <text name="ads_air_blower_already_clean" text="%s: 라디에이터 및 흡기구가 이미 깨끗합니다"/>
+        <text name="ads_air_filter_clean_action" text="에어 필터 불어내기"/>
+        <text name="ads_air_filter_already_clean" text="%s: 더 청소해도 이 필터의 상태는 개선되지 않습니다"/>
         <text name="ads_jumper_cables_action" text="점프 케이블 연결/분리"/>
         <text name="ads_jumper_cables_connected" text="점프 케이블이 %s에 연결되었습니다"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="점프 케이블을 연결하기에 적합하지 않은 차량입니다"/>

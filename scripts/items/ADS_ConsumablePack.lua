@@ -25,14 +25,20 @@
 --  (R) like a canister: ADS_Canisters parks it and hands out the visual proxy
 --  <part>Hand.xml, whose grade and label follow this part (applyHandVisuals).
 --  A single part carries its own state (battery: condition and charge, air
---  filter: clogging); grade and quality come from the shop configurations
---  and are never stored on the part.
---  Air-filter clogging also drives shader dirt on the box and its hand proxy.
+--  filter: current and permanent clogging); grade and quality come from the
+--  shop configurations and are never stored on the part.
+--  Air-filter clogging also drives shader dirt on the box, bare element and
+--  their hand proxies. Clean material colors are defined in the shared I3D
+--  materials; shader dirt blends over them as clogging increases.
 --  Visual nodes are cached once; state changes update them without a timer
 --  or extra saved/networked state. Labels use a gentler dirt amount.
 --  A part dismantled from a vehicle (pre-shift inspection) or replaced by a
 --  part from the hands is spawned as a single part with the vehicle's grade,
 --  its quality and state and goes straight into the player's firm grip.
+--  New parts come boxed; a removed air filter is the bare element without
+--  its box (objects/airFilter/airFilter.xml, same specialization, no pallet).
+--  The air blower cleans a loose, ungripped filter down to permanent clogging;
+--  the existing state stream and condition visuals carry each server update.
 --  ADS_ServiceMaterial carries unallocated purchase cost from a pallet to
 --  each new part; a part taken out of a vehicle has no new purchase cost.
 -- ==========================================================
@@ -54,11 +60,16 @@ local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsCanisterHandTool"
 -- and stream order and must stay symmetrical.
 local STATE_FIELDS = {
     battery = { "health", "soc" },
-    airFilter = { "clogging" }
+    airFilter = { "clogging", "permanentClogging" }
 }
 
 function ADS_ConsumablePack.prerequisitesPresent(specializations)
     return true
+end
+
+function ADS_ConsumablePack.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "getAirFilterCleaningState", ADS_ConsumablePack.getAirFilterCleaningState)
+    SpecializationUtil.registerFunction(vehicleType, "cleanAirFilterServer", ADS_ConsumablePack.cleanAirFilterServer)
 end
 
 function ADS_ConsumablePack.initSpecialization()
@@ -91,6 +102,7 @@ function ADS_ConsumablePack.initSpecialization()
     Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#health", "Condition of the single part (battery)")
     Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#soc", "Charge of the single part (battery)")
     Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#clogging", "Clogging of the single part (air filter)")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#permanentClogging", "Permanent clogging of the single part (air filter)")
 end
 
 function ADS_ConsumablePack.registerEventListeners(vehicleType)
@@ -263,7 +275,7 @@ local function getMaxCount(spec)
 end
 
 --- Field names stored for this part kind (battery: health and soc, air
---- filter: clogging).
+--- filter: current and permanent clogging).
 local function getStateFields(spec)
     return STATE_FIELDS[spec.targetId] or {}
 end
@@ -317,8 +329,8 @@ local function applyConditionToNodes(visuals, spec, settings)
     local color = settings.DIRT_COLOR
     for _, entry in ipairs(visuals.nodes) do
         local dirt = entry.isLabel and amount * settings.LABEL_DIRT_SCALE or amount
-        -- Parameters belong to this shape instance, so other boxes stay clean.
-        -- Scratches, snow and wetness are unused by this cardboard material.
+        -- Parameters belong to this shape instance, so other filters stay clean.
+        -- Part condition drives dust only, without scratches, snow or wetness.
         setShaderParameter(entry.node, CONDITION_SHADER_PARAMETER, 0, dirt, 0, 0, false)
         setShaderParameter(entry.node, "dirtColor", color[1], color[2], color[3], nil, false)
     end
@@ -360,12 +372,15 @@ local function loadPartState(vehicle, xmlFile, key)
     spec.remainingCount = math.clamp(
         xmlFile:getValue(key .. "#remainingCount", spec.remainingCount), 0, getMaxCount(spec))
     for _, field in ipairs(getStateFields(spec)) do
-        spec.state[field] = sanitizeStateValue(xmlFile:getValue(key .. "#" .. field), newStateValue(field))
+        local fallback = field == "permanentClogging" and spec.state.clogging or newStateValue(field)
+        spec.state[field] = sanitizeStateValue(xmlFile:getValue(key .. "#" .. field), fallback)
     end
+    if spec.targetId == "airFilter" then ADS_Consumables.normalizeAirFilterState(spec.state) end
 end
 
 local function savePartState(vehicle, xmlFile, key)
     local spec = vehicle[SPEC]
+    if spec.targetId == "airFilter" then ADS_Consumables.normalizeAirFilterState(spec.state) end
     xmlFile:setValue(key .. "#remainingCount", spec.remainingCount)
     for _, field in ipairs(getStateFields(spec)) do
         xmlFile:setValue(key .. "#" .. field, spec.state[field])
@@ -374,6 +389,7 @@ end
 
 local function writeState(vehicle, streamId)
     local spec = vehicle[SPEC]
+    if spec.targetId == "airFilter" then ADS_Consumables.normalizeAirFilterState(spec.state) end
     streamWriteUIntN(streamId, spec.remainingCount, 4)
     for _, field in ipairs(getStateFields(spec)) do
         streamWriteFloat32(streamId, spec.state[field])
@@ -386,6 +402,7 @@ local function readState(vehicle, streamId)
     for _, field in ipairs(getStateFields(spec)) do
         spec.state[field] = sanitizeStateValue(streamReadFloat32(streamId), newStateValue(field))
     end
+    if spec.targetId == "airFilter" then ADS_Consumables.normalizeAirFilterState(spec.state) end
 end
 
 -- ==========================================================
@@ -562,8 +579,17 @@ function ADS_ConsumablePack.getHandToolFilename(vehicle)
     return ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC].handToolFilename or nil
 end
 
+--- Optional node of a hand proxy: a mapping the proxy does not define (the
+--- bare air filter has no labels) is nil instead of an "Index not found" error.
+local function getHandNode(handTool, mappingId)
+    if handTool.i3dMappings == nil or handTool.i3dMappings[mappingId] == nil then
+        return nil
+    end
+    return I3DUtil.indexToObject(handTool.components, mappingId, handTool.i3dMappings)
+end
+
 --- Shows the grade and quality label of the gripped part on its hand proxy
---- (i3dMappings "grade_<S|M|L>" and "grade_<S|M|L>_labels").
+--- (i3dMappings "grade_<S|M|L>" and optional "grade_<S|M|L>_labels").
 function ADS_ConsumablePack.applyHandVisuals(handTool, vehicle)
     if not ADS_ConsumablePack.isPack(vehicle) or handTool == nil or handTool.components == nil then
         return
@@ -573,9 +599,9 @@ function ADS_ConsumablePack.applyHandVisuals(handTool, vehicle)
     local tierSuffix = TIER_SUFFIXES[quality] or "original"
     for i, grade in ipairs(spec.grades) do
         local visible = i == gradeIndex
-        local node = I3DUtil.indexToObject(handTool.components, "grade_" .. grade.name, handTool.i3dMappings)
+        local node = getHandNode(handTool, "grade_" .. grade.name)
         setNodeVisibility(node, visible)
-        local labels = I3DUtil.indexToObject(handTool.components, "grade_" .. grade.name .. "_labels", handTool.i3dMappings)
+        local labels = getHandNode(handTool, "grade_" .. grade.name .. "_labels")
         setLabels(labels, tierSuffix, visible)
     end
     local settings = getConditionVisualSettings(spec)
@@ -584,8 +610,8 @@ function ADS_ConsumablePack.applyHandVisuals(handTool, vehicle)
         if handSpec.conditionVisuals == nil then
             handSpec.conditionVisuals = { nodes = {} }
             for _, grade in ipairs(spec.grades) do
-                local node = I3DUtil.indexToObject(handTool.components, "grade_" .. grade.name, handTool.i3dMappings)
-                local labels = I3DUtil.indexToObject(handTool.components, "grade_" .. grade.name .. "_labels", handTool.i3dMappings)
+                local node = getHandNode(handTool, "grade_" .. grade.name)
+                local labels = getHandNode(handTool, "grade_" .. grade.name .. "_labels")
                 collectConditionNodes(node, labels, handSpec.conditionVisuals.nodes)
             end
         end
@@ -825,10 +851,16 @@ end
 -- ==========================================================
 
 -- Part item of each dismantlable part kind (store XML, relative to the mod).
+-- New parts are delivered as these items (the air filter in its box).
 local MOD_DIRECTORY = g_currentModDirectory
 local PART_ITEM_FILENAMES = {
     battery = "objects/battery/battery.xml",
     airFilter = "objects/airFilterBox/airFilterBox.xml"
+}
+-- A part that comes out of a vehicle has no packaging: the air filter is
+-- the bare element. Kinds without an entry reuse PART_ITEM_FILENAMES.
+local REMOVED_PART_ITEM_FILENAMES = {
+    airFilter = "objects/airFilter/airFilter.xml"
 }
 
 -- Removals waiting for their part item to load: [vehicle][consumableKey].
@@ -970,8 +1002,8 @@ end
 --- otherwise the state of a part that already left the vehicle.
 local function loadPartItem(player, vehicle, consumableKey, snapshot, partState, connection)
     local feedbackCodes = ADS_Canisters.FEEDBACK
-    local filename = PART_ITEM_FILENAMES[consumableKey] ~= nil
-        and Utils.getFilename(PART_ITEM_FILENAMES[consumableKey], MOD_DIRECTORY) or nil
+    local itemFilename = REMOVED_PART_ITEM_FILENAMES[consumableKey] or PART_ITEM_FILENAMES[consumableKey]
+    local filename = itemFilename ~= nil and Utils.getFilename(itemFilename, MOD_DIRECTORY) or nil
     local configurations = filename ~= nil and snapshot ~= nil
         and getDismantledPartConfigurations(filename, snapshot) or nil
     if configurations == nil then
@@ -1112,9 +1144,37 @@ end
 --                         PART STATE
 -- ==========================================================
 
+--- A loose filter exposed to the blower. A gripped part is parked elsewhere
+--- behind its proxy and cannot be cleaned at that hidden physical position.
+function ADS_ConsumablePack.getAirFilterCleaningState(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    if spec == nil or spec.targetId ~= "airFilter" or spec.isPallet
+        or spec.remainingCount ~= 1
+        or (ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(vehicle)) then
+        return nil
+    end
+    return spec.state
+end
+
+--- Called only after the blower validates the carrier, access and reach.
+--- Preserve purchase cost: cleaning is not a part transfer or replacement.
+function ADS_ConsumablePack.cleanAirFilterServer(vehicle, dt)
+    local state = ADS_ConsumablePack.getAirFilterCleaningState(vehicle)
+    if state == nil or not vehicle.isServer then return false end
+    ADS_Consumables.normalizeAirFilterState(state)
+    local speed = math.max(tonumber(ADS_Config.CONSUMABLES.AIR_FILTER_CLEANING_SPEED) or 0, 0)
+    local clogging = math.max(state.permanentClogging,
+        state.clogging - speed * math.max(tonumber(dt) or 0, 0) / 1000)
+    if clogging >= state.clogging then return false end
+    state.clogging = clogging
+    vehicle:raiseDirtyFlags(vehicle[SPEC].dirtyFlag)
+    applyConditionVisuals(vehicle)
+    return true
+end
+
 --- State of the part carried by this item. Grade and quality come from the
 --- shop configurations; the stored values only cover the part kind itself
---- (battery: health and soc, air filter: clogging).
+--- (battery: health and soc, air filter: current and permanent clogging).
 function ADS_ConsumablePack.getPartState(vehicle)
     local spec = vehicle ~= nil and vehicle[SPEC] or nil
     if spec == nil then
@@ -1127,7 +1187,8 @@ function ADS_ConsumablePack.getPartState(vehicle)
         quality = quality,
         health = spec.state.health,
         soc = spec.state.soc,
-        clogging = spec.state.clogging
+        clogging = spec.state.clogging,
+        permanentClogging = spec.state.permanentClogging
     }
 end
 
@@ -1141,8 +1202,10 @@ function ADS_ConsumablePack.setPartState(vehicle, state)
         return false
     end
     for _, field in ipairs(getStateFields(spec)) do
-        spec.state[field] = sanitizeStateValue(state[field], spec.state[field])
+        local fallback = field == "permanentClogging" and state.clogging or spec.state[field]
+        spec.state[field] = sanitizeStateValue(state[field], fallback)
     end
+    if spec.targetId == "airFilter" then ADS_Consumables.normalizeAirFilterState(spec.state) end
     -- This item came out of a vehicle; its purchase was already allocated.
     ADS_ServiceMaterial.setCost(vehicle, 0)
     vehicle:raiseDirtyFlags(spec.dirtyFlag)
@@ -1195,6 +1258,7 @@ end
 
 --- Title/value lines of a loose part for the info box and the hand tool
 --- HUD. A loaded pallet holds only new parts, so there is nothing to show.
+--- Only current clogging is observable; the permanent floor is diagnostic state.
 function ADS_ConsumablePack.getInfoLines(vehicle)
     local state = ADS_ConsumablePack.getPartState(vehicle)
     if state == nil or vehicle[SPEC].isPallet then

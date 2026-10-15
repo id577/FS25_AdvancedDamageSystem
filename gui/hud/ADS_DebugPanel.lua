@@ -1491,17 +1491,19 @@ local function buildConsumableDebugView(vehicle, spec)
 
         if consumables.airFilter ~= nil then
             local filterClog = math.clamp(tonumber(consumables.airFilter.clogging) or 0, 0, 1)
+            local permanentClog = math.clamp(tonumber(consumables.airFilter.permanentClogging) or 0, 0, 1)
+            local permanentClogRate = perHourRate(airFilterDbg.permanentCloggingToAddPerInterval)
             registerEntry(section, {
                 id = "airFilter",
                 parentId = "airFilter",
-                name = "Air Filter",
+                name = "AF Current",
                 condition = 1.0 - filterClog,
                 ratePerHour = -airFilterClogRate,
                 warningThreshold = warnGeneral,
                 criticalThreshold = critGeneral,
                 threshold = critGeneral,
                 detailTitle = string.format(
-                    "AIR FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Supply: %.1f%% | Rate: +%.1f%%/h",
+                    "AIR FILTER CURRENT CLOGGING | Cleanliness: %.1f%% (Clog: %.1f%%) | Supply: %.1f%% | Rate: +%.1f%%/h",
                     (1.0 - filterClog) * 100,
                     filterClog * 100,
                     airSupplyLevel * 100,
@@ -1510,6 +1512,26 @@ local function buildConsumableDebugView(vehicle, spec)
                 detailLines = {
                     string.format("field: %s | dust: %s | debris: %s | mult: x%.2f", tostring(airFilterDbg.isOnField == true), tostring(airFilterDbg.hasDust == true), tostring(airFilterDbg.hasDebris == true), tonumber(airFilterDbg.totalMultiplier or 1) or 1),
                     "Clogged air filter restricts engine intake airflow, reducing torque and increasing fuel burn"
+                }
+            })
+
+            registerEntry(section, {
+                id = "airFilterPermanent",
+                parentId = "airFilterPermanent",
+                name = "AF Permanent",
+                condition = 1.0 - permanentClog,
+                ratePerHour = -permanentClogRate,
+                warningThreshold = warnGeneral,
+                criticalThreshold = critGeneral,
+                threshold = critGeneral,
+                detailTitle = string.format(
+                    "AIR FILTER PERMANENT CLOGGING | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.1f%%/h",
+                    (1.0 - permanentClog) * 100,
+                    permanentClog * 100,
+                    permanentClogRate * 100
+                ),
+                detailLines = {
+                    "Permanent contamination accumulates at the base rate and is reset by replacement"
                 }
             })
         end
@@ -3432,7 +3454,7 @@ function M.drawActiveVehicleHUD(self)
 
     local engineLubLines = {}
     addLine(engineLubLines, string.format(
-        "%.0f%% (base %.0f%% %+.0f%%) | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | fc: %.1f%% (+%.2f%%/h) | Engine Air Supply: %.1f%% | AI: %.2f%% (+%.2f%%/h) | AF: %.2f%% (+%.2f%%/h)",
+        "%.0f%% (base %.0f%% %+.0f%%) | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | fc: %.1f%% (+%.2f%%/h) | Engine Air Supply: %.1f%% | AI: %.2f%% (+%.2f%%/h) | AF current: %.2f%% (+%.2f%%/h)",
         (tonumber(spec.engineLubricationLevel) or 0) * 100,
         (tonumber(engineConsumablesDbg.engineLubricationBaseLevel) or 0) * 100,
         (tonumber(engineConsumablesDbg.engineLubricationModifier) or 0) * 100,
@@ -3447,6 +3469,11 @@ function M.drawActiveVehicleHUD(self)
         perHourPercent(airIntakeDbg.cloggingToAddPerInterval),
         (tonumber(consumables.airFilter.clogging) or 0) * 100,
         perHourPercent(airFilterDbg.cloggingToAddPerInterval)
+    ), {0.72, 0.95, 0.72, 1}, 0.95)
+    addLine(engineLubLines, string.format(
+        "Air filter permanent clogging: %.2f%% (+%.2f%%/h)",
+        (tonumber(consumables.airFilter.permanentClogging) or 0) * 100,
+        perHourPercent(airFilterDbg.permanentCloggingToAddPerInterval)
     ), {0.72, 0.95, 0.72, 1}, 0.95)
     addLine(engineLubLines, string.format(
         "Engine deposits: %.1f%% | mode: %s | delta: %+.2f%%/min | equivalent idle: %.1f min | oil quality loss: x%.2f",

@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Kartusze smaru, karton 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 kartuszy do smarownicy dźwigniowej. Smarownicę ładuje się prosto z kartonu"/>
         <text name="ads_air_blower_name" text="Urządzenie do przedmuchiwania powietrzem"/>
-        <text name="ads_air_blower_function" text="Służy do oczyszczania chłodnic i wlotów powietrza"/>
+        <text name="ads_air_blower_function" text="Do czyszczenia chłodnic, wlotów powietrza i wymontowanych filtrów powietrza"/>
         <text name="ads_jumper_cables_name" text="Przewody rozruchowe"/>
         <text name="ads_jumper_cables_function" text="Używane do łączenia akumulatorów pojazdów i uruchamiania silników z rozładowanym akumulatorem"/>
         <text name="ads_canister_hand_name" text="Kanister (w ręce)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="Nie wykryto pojazdu w strefie czyszczenia"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s nie potrzebuje czyszczenia"/>
         <text name="ads_air_blower_already_clean" text="%s: układ chłodzenia i wlot powietrza są już czyste"/>
+        <text name="ads_air_filter_clean_action" text="Przedmuchaj filtr powietrza"/>
+        <text name="ads_air_filter_already_clean" text="%s: dalsze czyszczenie nie poprawi stanu tego filtra"/>
         <text name="ads_jumper_cables_action" text="Podłącz/odłącz kable rozruchowe"/>
         <text name="ads_jumper_cables_connected" text="Kable rozruchowe podłączone do %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Brak możliwości użycia kabli rozruchowych w tym pojeździe"/>

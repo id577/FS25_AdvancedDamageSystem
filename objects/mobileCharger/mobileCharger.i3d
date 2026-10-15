@@ -101,11 +101,15 @@
         <TransformGroup name="raycast02" translation="0 0.757 -5.96046e-08" rotation="10 -0 0" nodeId="82"/>
       </TransformGroup>
       <TransformGroup name="wheels" nodeId="83">
-        <TransformGroup name="casterSteer" translation="0 0.1 0.225" nodeId="84">
+        <!-- Two hidden front casters (left / right), wide apart so the cart does not tip over in turns. -->
+        <TransformGroup name="casterSteer" translation="0.24 0.15 0.225" nodeId="84">
           <TransformGroup name="caster" nodeId="85"/>
         </TransformGroup>
         <Shape name="wheelLeft" translation="0.279341 0.131942 -0.173054" shapeId="25" clipDistance="150" nodeId="86" castsShadows="true" receiveShadows="true" materialIds="3"/>
         <Shape name="wheelRight" translation="-0.280303 0.131865 -0.173119" shapeId="26" clipDistance="150" nodeId="87" castsShadows="true" receiveShadows="true" materialIds="3"/>
+        <TransformGroup name="casterSteerRight" translation="-0.24 0.15 0.225" nodeId="89">
+          <TransformGroup name="casterRight" nodeId="90"/>
+        </TransformGroup>
       </TransformGroup>
       <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
       <ReferenceNode name="mobileChargerBeltHulls" referenceId="17" referenceRuntimeLoaded="true" nodeId="88"/>

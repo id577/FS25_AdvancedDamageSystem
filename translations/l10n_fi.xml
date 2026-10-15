@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Rasvapatruunat, laatikko 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 patruunaa rasvaprässiin. Prässi ladataan suoraan laatikosta"/>
         <text name="ads_air_blower_name" text="Paineilmapuhallin"/>
-        <text name="ads_air_blower_function" text="Käytetään jäähdyttimien ja ilmanottimen puhdistukseen"/>
+        <text name="ads_air_blower_function" text="Jäähdyttimien, ilmanottoaukkojen ja irrotettujen ilmansuodattimien puhdistamiseen"/>
         <text name="ads_jumper_cables_name" text="Käynnistyskaapelit"/>
         <text name="ads_jumper_cables_function" text="Käytetään ajoneuvojen akkujen yhdistämiseen ja tyhjän akun käynnistämiseen"/>
         <text name="ads_canister_hand_name" text="Kanisteri (kädessä)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="Ei ajoneuvoa puhdistusalueella"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s ei tarvitse puhdistusta"/>
         <text name="ads_air_blower_already_clean" text="%s: jäähdytin ja ilmanotto ovat jo puhtaat"/>
+        <text name="ads_air_filter_clean_action" text="Puhalla ilmansuodatin puhtaaksi"/>
+        <text name="ads_air_filter_already_clean" text="%s: lisäpuhdistus ei paranna tämän suodattimen kuntoa"/>
         <text name="ads_jumper_cables_action" text="Yhdistä/irrota käynnistyskaapelit"/>
         <text name="ads_jumper_cables_connected" text="Käynnistyskaapelit yhdistetty kohteeseen %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Ajoneuvo ei sovellu käynnistyskaapeleiden kytkemiseen"/>

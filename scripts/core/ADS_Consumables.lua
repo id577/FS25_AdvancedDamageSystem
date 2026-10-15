@@ -4,6 +4,8 @@
 -- system activity below the tolerated thresholds accumulates badMs;
 -- related-component exposure drives leasing and warranty immediately.
 -- Battery condition is excluded from maintenance violations and return charges.
+-- Parked vehicles use the simulation's inactivity rules immediately, including
+-- its physics deadzone, before the scheduler switches to slower updates.
 -- The tutorial shares current violation rules without periodic side notices.
 -- Servicing changes physical state only; personal tutorial progress is owned
 -- by the local tutorial and is never completed by servicing another vehicle.
@@ -11,6 +13,10 @@
 -- context prevents a newly active engine or equipment from rewriting past time.
 -- Initial ownership histories share service groups and the runtime tier/rate
 -- definitions; they preserve only physical state and replacement hours.
+-- Air-filter clogging uses the stronger field/harvest multiplier without stacking.
+-- permanentClogging retains the base rate; clogging grows at the removable rate
+-- and stays at least permanentClogging, so existing consumers see their maximum.
+-- Legacy filters adopt their saved clogging as permanent without changing condition.
 ADS_Consumables = ADS_Consumables or {}
 
 local M = ADS_Consumables
@@ -195,6 +201,19 @@ local function sanitizeNumber(value, fallback, minValue, maxValue)
     return sanitized
 end
 
+--- Shared by installed and loose air filters. Keep the existing clogging field
+--- as max(current, permanent), including legacy states with only that field.
+function M.normalizeAirFilterState(state)
+    local clogging = sanitizeNumber(state.clogging, M.DEFAULTS.CLOGGING, 0, 1)
+    state.permanentClogging = sanitizeNumber(state.permanentClogging, clogging, 0, 1)
+    state.clogging = math.max(clogging, state.permanentClogging)
+    return state
+end
+
+local function getAirFilterRemovableMultiplier()
+    return sanitizeNumber(ADS_Config.CONSUMABLES.AIR_FILTER_REMOVABLE_CLOGGING_MULTIPLIER, 2.0, 1.0)
+end
+
 local function canRaiseDirtyFlag(vehicle, spec)
     return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_consumables ~= nil
 end
@@ -303,6 +322,12 @@ local function createFilterState()
         lastReplacementDate = nil,
         lastReplacementOperatingHours = nil
     }
+end
+
+local function createAirFilterState()
+    local state = createFilterState()
+    state.permanentClogging = M.DEFAULTS.CLOGGING
+    return state
 end
 
 local function createBatteryState()
@@ -431,7 +456,7 @@ local function createConsumablesState()
         coolant = createCoolantState(),
         oilFilter = createFilterState(),
         transmissionHydraulicOilFilter = createFilterState(),
-        airFilter = createFilterState(),
+        airFilter = createAirFilterState(),
         fuelFilter = createFilterState(),
         battery = createBatteryState(),
         workUnitLubrication = createLubricationState("workUnitLubrication"),
@@ -585,6 +610,7 @@ end
 --- without an installed filter only the intake restricts it.
 local function updateEngineAirSupplyLevel(spec)
     local airFilter = spec.consumables ~= nil and spec.consumables.airFilter or nil
+    if airFilter ~= nil then M.normalizeAirFilterState(airFilter) end
     local effectiveFilterClogging = airFilter ~= nil and airFilter.installed ~= false
         and sanitizeNumber(airFilter.clogging, 0, 0, 1)
         or 0
@@ -804,6 +830,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOilFilter#clogging", "Transmission and hydraulic oil filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.transmissionHydraulicOilFilter#tier", "Transmission and hydraulic oil filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.airFilter#clogging", "Air filter clogging level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.airFilter#permanentClogging", "Permanent air filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.airFilter#tier", "Air filter tier")
     schemaSavegame:register(XMLValueType.BOOL, baseKey .. ".consumables.airFilter#installed", "Air filter installed on the vehicle")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.fuelFilter#clogging", "Fuel filter clogging level")
@@ -959,6 +986,7 @@ function M.initializeFromVanillaDamage(vehicle, damageAmount, randomAmplitude)
                 and math.clamp(wear, 0.0, 1.0)
                 or math.clamp(1.0 - wear, 0.0, 1.0)
             state[target.field] = value
+            if target.key == "airFilter" then state.permanentClogging = value end
 
             local baseRate = getBaseDegradationRate(target.rateKey)
             local consumed = target.inverted and value or (1.0 - value)
@@ -1024,6 +1052,10 @@ function M.initializeFromHistory(vehicle, history)
             local minimum = target.key == "battery" and config.MIN_BATTERY_HEALTH or config.MIN_CONSUMABLE_CONDITION
             consumed = math.clamp(consumed, 0, 1 - minimum)
             state[target.field] = target.inverted and consumed or 1 - consumed
+            if target.key == "airFilter" then
+                state.permanentClogging = consumed
+                state.clogging = math.min(consumed * getAirFilterRemovableMultiplier(), 1)
+            end
             -- Keep replacement time consistent with the final bounded state.
             local elapsed = rate > 0 and consumed * interval / rate or group.hours
             state.lastReplacementOperatingHours = math.max(history.operatingHours - elapsed, 0)
@@ -1084,7 +1116,7 @@ local function repairZeroReplacementHours(vehicle)
     for _, target in ipairs(INITIAL_DAMAGE_TARGETS) do
         local state = spec.consumables[target.key]
         if state ~= nil and state.lastReplacementOperatingHours == 0 then
-            local value = tonumber(state[target.field])
+            local value = tonumber(target.key == "airFilter" and state.permanentClogging or state[target.field])
             local consumed = target.inverted
                 and (value or 0)
                 or (value ~= nil and (1.0 - value) or 0)
@@ -1139,6 +1171,7 @@ function M.normalizeState(vehicle)
         end
     end
     spec.airIntakeClogging = sanitizeNumber(spec.airIntakeClogging, M.DEFAULTS.CLOGGING, 0)
+    M.normalizeAirFilterState(consumables.airFilter)
     spec.radiatorClogging = sanitizeNumber(spec.radiatorClogging, M.DEFAULTS.CLOGGING, 0)
     spec.engineAirSupplyLevel = sanitizeNumber(spec.engineAirSupplyLevel, M.DEFAULTS.LEVEL, 0, 1)
     spec.engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, M.DEFAULTS.LEVEL, 0.01, 1)
@@ -1151,6 +1184,7 @@ function M.normalizeState(vehicle)
     spec.fieldInspection = spec.fieldInspection or createFieldInspectionState()
     ensureDebugData(spec)
     updateDerivedOilState(vehicle)
+    updateEngineAirSupplyLevel(spec)
 end
 
 function M.finalizeLoadedState(vehicle)
@@ -1333,6 +1367,9 @@ end
 -- Share the current operating violation rules with the tutorial; historical
 -- counters alone must not report a violation after servicing or stopping.
 local function collectMaintenanceViolations(vehicle)
+    -- Fine component wear detects smaller motion than the parked deadzone.
+    -- Do not treat resting physics as misuse during the scheduler's idle delay.
+    if ADS_VehicleState.getIsSimulationInactive(vehicle) then return {}, {} end
     local dependencies = getMaintenanceDependencies(vehicle)
     local severities, badKeys = {}, {}
     for key in pairs(M.REPLACEABLE_KEYS) do
@@ -1579,6 +1616,7 @@ function M.replaceConsumable(vehicle, consumableKey, tier)
     end
     if state.quality ~= nil then state.quality = 1.0 end
     if state.clogging ~= nil then state.clogging = 0.0 end
+    if state.permanentClogging ~= nil then state.permanentClogging = 0.0 end
     if state.health ~= nil then state.health = 1.0 end
     if state.installed ~= nil then state.installed = true end
     if consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant" or consumableKey == "oilFilter" or consumableKey == "transmissionHydraulicOilFilter" or consumableKey == "airFilter" or consumableKey == "fuelFilter" or consumableKey == "battery" then
@@ -1589,7 +1627,9 @@ function M.replaceConsumable(vehicle, consumableKey, tier)
     recordReplacementTime(vehicle, state)
 
     updateDerivedOilState(vehicle)
-    if consumableKey == "battery"
+    if consumableKey == "airFilter" then
+        updateEngineAirSupplyLevel(vehicle.spec_AdvancedDamageSystem)
+    elseif consumableKey == "battery"
         and ADS_Electrical ~= nil and ADS_Electrical.rechargeBattery ~= nil then
         ADS_Electrical.rechargeBattery(vehicle)
     end
@@ -1833,13 +1873,16 @@ function M.extractPartState(vehicle, consumableKey)
         return nil
     end
 
+    if consumableKey == "airFilter" then M.normalizeAirFilterState(state) end
     local spec = vehicle.spec_AdvancedDamageSystem
     return {
         grade = getPartGrade(vehicle, consumableKey),
         quality = M.getStateTier(state),
         health = state.health ~= nil and sanitizeNumber(state.health, M.DEFAULTS.BATTERY_HEALTH, 0.0001, 1) or nil,
         soc = consumableKey == "battery" and math.clamp(tonumber(spec.batterySoc) or 0, 0, 1) or nil,
-        clogging = state.clogging ~= nil and sanitizeNumber(state.clogging, M.DEFAULTS.CLOGGING, 0, 1) or nil
+        clogging = state.clogging ~= nil and sanitizeNumber(state.clogging, M.DEFAULTS.CLOGGING, 0, 1) or nil,
+        permanentClogging = consumableKey == "airFilter"
+            and sanitizeNumber(state.permanentClogging, state.clogging, 0, 1) or nil
     }
 end
 
@@ -1867,6 +1910,10 @@ function M.installPart(vehicle, consumableKey, partState, player)
     end
     if state.clogging ~= nil and partState.clogging ~= nil then
         state.clogging = sanitizeNumber(partState.clogging, state.clogging, 0, 1)
+    end
+    if consumableKey == "airFilter" then
+        state.permanentClogging = sanitizeNumber(partState.permanentClogging, state.clogging, 0, 1)
+        M.normalizeAirFilterState(state)
     end
 
     if consumableKey == "battery" and ADS_Electrical ~= nil and ADS_Electrical.rechargeBattery ~= nil then
@@ -1935,7 +1982,7 @@ function M.restoreEngineConsumables(vehicle)
 
     spec.consumables.motorOil = createOilState()
     spec.consumables.oilFilter = createFilterState()
-    spec.consumables.airFilter = createFilterState()
+    spec.consumables.airFilter = createAirFilterState()
     spec.engineAirSupplyLevel = M.DEFAULTS.LEVEL
     updateDerivedOilState(vehicle)
     return true
@@ -2142,6 +2189,8 @@ function M.saveState(vehicle, xmlFile, key)
         consumables.transmissionHydraulicOilFilter.tier or "ORIGINAL"
     )
     xmlFile:setValue(consumablesKey .. ".airFilter#clogging", sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
+    xmlFile:setValue(consumablesKey .. ".airFilter#permanentClogging",
+        sanitizeNumber(consumables.airFilter.permanentClogging, consumables.airFilter.clogging, 0, 1))
     xmlFile:setValue(consumablesKey .. ".airFilter#tier", consumables.airFilter.tier or "ORIGINAL")
     xmlFile:setValue(consumablesKey .. ".airFilter#installed", consumables.airFilter.installed ~= false)
     xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
@@ -2298,6 +2347,11 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
+    consumables.airFilter.permanentClogging = sanitizeNumber(
+        xmlFile:getValue(consumablesKey .. ".airFilter#permanentClogging"),
+        consumables.airFilter.clogging, 0, 1
+    )
+    M.normalizeAirFilterState(consumables.airFilter)
     consumables.airFilter.tier = normalizeOilTier(
         xmlFile:getValue(consumablesKey .. ".airFilter#tier", consumables.airFilter.tier)
     )
@@ -2405,6 +2459,8 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.oilFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[consumables.oilFilter.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
+    streamWriteFloat32(streamId,
+        sanitizeNumber(consumables.airFilter.permanentClogging, consumables.airFilter.clogging, 0, 1))
     streamWriteUInt8(streamId, M.OIL_TIERS[consumables.airFilter.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.level, 1.0, 0.0, 1.0))
@@ -2457,6 +2513,8 @@ function M.readStream(vehicle, streamId)
     local oilFilterTierIndex = streamReadUInt8(streamId)
     consumables.oilFilter.tier = M.OIL_TIERS[oilFilterTierIndex] or "ORIGINAL"
     consumables.airFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    consumables.airFilter.permanentClogging = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
+    M.normalizeAirFilterState(consumables.airFilter)
     local airFilterTierIndex = streamReadUInt8(streamId)
     consumables.airFilter.tier = M.OIL_TIERS[airFilterTierIndex] or "ORIGINAL"
     spec.engineAirSupplyLevel = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
@@ -2543,6 +2601,7 @@ function M.initializeSyncState(vehicle)
     syncState.oilFilterClogging = consumables.oilFilter.clogging
     syncState.oilFilterTier = consumables.oilFilter.tier or "ORIGINAL"
     syncState.airFilterClogging = consumables.airFilter.clogging
+    syncState.airFilterPermanentClogging = consumables.airFilter.permanentClogging
     syncState.airFilterTier = consumables.airFilter.tier or "ORIGINAL"
     syncState.airFilterInstalled = consumables.airFilter.installed ~= false
     syncState.engineAirSupplyLevel = spec.engineAirSupplyLevel
@@ -2650,6 +2709,11 @@ function M.markDirty(vehicle)
         or syncFloatChanged(
             syncState.airFilterClogging,
             consumables.airFilter.clogging,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            syncState.airFilterPermanentClogging,
+            consumables.airFilter.permanentClogging,
             M.SYNC_EPSILON
         )
         or syncState.airFilterTier ~= consumables.airFilter.tier
@@ -3025,7 +3089,7 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     local safeDtMultiplier = math.max(tonumber(dtMultiplier) or 0, 0)
     local safeSpeed = math.max(tonumber(speed) or 0, 0)
     local airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0.0, 1.0)
-    local airFilter = spec.consumables.airFilter
+    local airFilter = M.normalizeAirFilterState(spec.consumables.airFilter)
     local airFilterInstalled = airFilter.installed ~= false
     local airFilterClogging = math.clamp(tonumber(airFilter.clogging) or 0, 0.0, 1.0)
     local dirtLevel = math.clamp(tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0, 0.0, 1.0)
@@ -3075,14 +3139,23 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     local tierConfig = tiersConfig[airFilterTierName] or tiersConfig.ORIGINAL or {}
     local tierCloggingMultiplier = sanitizeNumber(tierConfig.CLOGGING_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
 
-    local filterMultiplier = (1.0 + (hasDust and 1.0 or 0.0) + (hasDebris and 1.0 or 0.0)) * tierCloggingMultiplier
+    local environmentMultiplier = math.max(
+        1.0,
+        hasDust and C.AIR_FILTER_FIELD_CLOGGING_MULTIPLIER or 1.0,
+        hasDebris and C.AIR_FILTER_HARVEST_CLOGGING_MULTIPLIER or 1.0
+    )
+    local filterMultiplier = environmentMultiplier * tierCloggingMultiplier
     local filterCloggingToAdd = (C.AIR_FILTER_CLOGGING_RATE or 0) * filterMultiplier * safeDtMultiplier
+    local permanentCloggingToAdd = filterCloggingToAdd
+    filterCloggingToAdd = filterCloggingToAdd * getAirFilterRemovableMultiplier()
 
     if airFilterInstalled then
+        airFilter.permanentClogging = math.min(airFilter.permanentClogging + permanentCloggingToAdd, 1.0)
         airFilterClogging = math.min(airFilterClogging + filterCloggingToAdd, 1.0)
         airFilter.clogging = airFilterClogging
     else
         filterCloggingToAdd = 0
+        permanentCloggingToAdd = 0
     end
     spec.airIntakeClogging = airIntakeClogging
     updateEngineAirSupplyLevel(spec)
@@ -3097,6 +3170,9 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     filterDbg.cloggingToAdd = filterCloggingToAdd
     filterDbg.cloggingToAddPerInterval = safeDtMultiplier > 0 and filterCloggingToAdd / safeDtMultiplier or 0
     filterDbg.airFilterClogging = airFilterClogging
+    filterDbg.permanentClogging = airFilter.permanentClogging
+    filterDbg.permanentCloggingToAddPerInterval = safeDtMultiplier > 0
+        and permanentCloggingToAdd / safeDtMultiplier or 0
 end
 
 function M.updateEngineConsumables(self, dt)

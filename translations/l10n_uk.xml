@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Коробка картриджів мастила 5 × 400 г"/>
         <text name="ads_grease_box5_function" text="5 картриджів для важільного шприца. Шприц заряджається прямо з коробки"/>
         <text name="ads_air_blower_name" text="Повітродувка"/>
-        <text name="ads_air_blower_function" text="Використовується для чищення радіаторів та повітрозабірників"/>
+        <text name="ads_air_blower_function" text="Використовується для очищення радіаторів, повітрозабірників і знятих повітряних фільтрів"/>
         <text name="ads_jumper_cables_name" text="Пускові дроти"/>
         <text name="ads_jumper_cables_function" text="Використовуються для з'єднання акумуляторів та запуску двигуна від іншого засобу"/>
         <text name="ads_canister_hand_name" text="Каністра (в руці)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="У зоні доступу немає техніки для очищення"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s не потребує очищення"/>
         <text name="ads_air_blower_already_clean" text="%s: радіатор та повітрозабірник вже чисті"/>
+        <text name="ads_air_filter_clean_action" text="Продути повітряний фільтр"/>
+        <text name="ads_air_filter_already_clean" text="%s: подальше очищення фільтра не покращить його стан"/>
         <text name="ads_jumper_cables_action" text="Під'єднати/від'єднати дроти"/>
         <text name="ads_jumper_cables_connected" text="Пускові дроти під'єднано до %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Техніка не підходить для під'єднання пускових дротів"/>

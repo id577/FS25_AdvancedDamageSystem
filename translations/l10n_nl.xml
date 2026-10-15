@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Vetpatronen, doos van 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 patronen voor de hendelvetspuit. De spuit wordt direct uit de doos gevuld"/>
         <text name="ads_air_blower_name" text="Luchtblazer"/>
-        <text name="ads_air_blower_function" text="Gebruikt om radiateurs en luchtinlaten schoon te maken"/>
+        <text name="ads_air_blower_function" text="Voor het reinigen van radiatoren, luchtinlaten en verwijderde luchtfilters"/>
         <text name="ads_jumper_cables_name" text="Startkabels"/>
         <text name="ads_jumper_cables_function" text="Gebruikt om voertuigaccu's te verbinden en voertuigen met een lege accu te starten"/>
         <text name="ads_canister_hand_name" text="Jerrycan (in hand)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="Geen voertuig binnen schoonmaakbereik"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s hoeft niet schoongemaakt te worden"/>
         <text name="ads_air_blower_already_clean" text="%s: radiateur en luchtinlaat zijn al schoon"/>
+        <text name="ads_air_filter_clean_action" text="Luchtfilter uitblazen"/>
+        <text name="ads_air_filter_already_clean" text="%s: verder reinigen verbetert dit filter niet"/>
         <text name="ads_jumper_cables_action" text="Startkabels aansluiten/loskoppelen"/>
         <text name="ads_jumper_cables_connected" text="Startkabels aangesloten op %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Voertuig is niet geschikt om startkabels aan te sluiten"/>

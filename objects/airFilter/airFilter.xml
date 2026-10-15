@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsConsumablePack" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- ADS: bare air filter element, what comes out of a vehicle (dismantled or replaced).
+         New filters are sold and delivered boxed (objects/airFilterBox/airFilterBox.xml); this item is
+         never sold in the shop. Each grade fits inside its box: S 248 x 124 mm, M 300 x 150 mm, L 352 x 176 mm (about 2:1).
+         Configurations as on the box: design = size grade (S/M/L), design2 = quality tier, one part only.
+         Same specialization as the box (ADS_ConsumablePack): firm grip, install, clogging dirt.
+         Resale price = ADS_Maintenance.getGradedConsumablePrice(grade, quality) (ADS_Canisters). -->
+    <storeData>
+        <name>$l10n_ads_ws_consumable_air_filter</name>
+        <image>images/pictures/store/airFilterBox.dds</image>
+        <price>80</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <showInStore>false</showInStore>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>pallets</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_ws_consumable_air_filter</typeDesc>
+        <filename>objects/airFilter/airFilter.i3d</filename>
+        <size width="0.25" height="0.13" length="0.13"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <!-- mass and centre of mass are replaced by ADS_ConsumablePack (physical floor 12 kg) -->
+            <component centerOfMass="0 0.062 0" solverIterationCount="10" mass="1.2"/>
+        </components>
+    </base>
+
+    <designConfigurations title="$l10n_ads_shop_config_size">
+        <designConfiguration name="S" price="0" isDefault="true"/>
+        <designConfiguration name="M" price="0"/>
+        <designConfiguration name="L" price="0"/>
+    </designConfigurations>
+
+    <design2Configurations title="$l10n_ads_ws_detail_quality">
+        <design2Configuration name="$l10n_ads_ws_quality_lizard" price="0"/>
+        <design2Configuration name="$l10n_ads_ws_quality_original" price="0" isDefault="true"/>
+        <design2Configuration name="$l10n_ads_ws_quality_premium" price="0"/>
+    </design2Configurations>
+
+    <!-- Always one part: the name is the amount (ADS_ConsumablePack, dismantle spawn). -->
+    <multipleItemPurchaseAmountConfigurations>
+        <multipleItemPurchaseAmountConfiguration name="1" price="0" isDefault="true"/>
+    </multipleItemPurchaseAmountConfigurations>
+
+    <!-- The trigger shape is a unit cube; ADS_ConsumablePack scales it to the grade size. -->
+    <adsConsumablePack mountTriggerSize="1 1 1" targetId="airFilter" handTool="objects/airFilter/airFilterHand.xml">
+        <grade name="S" mass="1.2" size="0.248 0.124 0.124" single="single_S" singleCollision="colSingle_S" beltHulls="beltHulls_S"/>
+        <grade name="M" mass="1.8" size="0.3 0.15 0.15" single="single_M" singleCollision="colSingle_M" beltHulls="beltHulls_M"/>
+        <grade name="L" mass="2.5" size="0.352 0.176 0.176" single="single_L" singleCollision="colSingle_L" beltHulls="beltHulls_L"/>
+    </adsConsumablePack>
+
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.35" jointTransY="0.062" jointLimitToRotY="true"/>
+
+    <i3dMappings>
+        <i3dMapping id="airFilter" node="0>"/>
+        <i3dMapping id="beltHulls" node="0>0"/>
+        <i3dMapping id="beltHulls_L" node="0>0|0"/>
+        <i3dMapping id="beltHulls_M" node="0>0|1"/>
+        <i3dMapping id="beltHulls_S" node="0>0|2"/>
+        <i3dMapping id="collisions" node="0>1"/>
+        <i3dMapping id="colSingle" node="0>1|0"/>
+        <i3dMapping id="colSingle_L" node="0>1|0|0"/>
+        <i3dMapping id="colSingle_M" node="0>1|0|1"/>
+        <i3dMapping id="colSingle_S" node="0>1|0|2"/>
+        <i3dMapping id="triggers" node="0>2"/>
+        <i3dMapping id="dynamicMountTrigger" node="0>2|0"/>
+        <i3dMapping id="vis" node="0>3"/>
+        <i3dMapping id="single" node="0>3|0"/>
+        <i3dMapping id="single_L" node="0>3|0|0"/>
+        <i3dMapping id="single_M" node="0>3|0|1"/>
+        <i3dMapping id="single_S" node="0>3|0|2"/>
+    </i3dMappings>
+</vehicle>

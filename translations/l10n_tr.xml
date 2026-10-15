@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Gres Kartuşları, 5 × 400 g kutu"/>
         <text name="ads_grease_box5_function" text="Kollu gres tabancası için 5 kartuş. Tabanca doğrudan kutudan doldurulur"/>
         <text name="ads_air_blower_name" text="Hava Üfleyici"/>
-        <text name="ads_air_blower_function" text="Radyatörleri ve hava girişlerini temizlemek için kullanılır"/>
+        <text name="ads_air_blower_function" text="Radyatörleri, hava girişlerini ve sökülmüş hava filtrelerini temizlemek için kullanılır"/>
         <text name="ads_jumper_cables_name" text="Akü Kablosu"/>
         <text name="ads_jumper_cables_function" text="Araç akülerini bağlamak ve çalışmayan motorları çalıştırmak için kullanılır"/>
         <text name="ads_canister_hand_name" text="Bidon (elde)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="Temizlik alanında hiçbir araç yok"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s'nin temizlenmesi gerekmez"/>
         <text name="ads_air_blower_already_clean" text="%s: Radyatör ve hava girişi zaten temiz"/>
+        <text name="ads_air_filter_clean_action" text="Hava filtresini üfle"/>
+        <text name="ads_air_filter_already_clean" text="%s: daha fazla temizlik bu filtrenin durumunu iyileştirmez"/>
         <text name="ads_jumper_cables_action" text="Bağlantı kablolarını takın/çıkarın"/>
         <text name="ads_jumper_cables_connected" text="%s’ye bağlanan akü kablosu"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Araç, akü kablosu bağlamak için uygun değildir"/>

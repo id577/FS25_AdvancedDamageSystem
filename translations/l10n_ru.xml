@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Коробка картриджей смазки 5 × 400 г"/>
         <text name="ads_grease_box5_function" text="5 картриджей для рычажного шприца. Шприц заряжается прямо из коробки"/>
         <text name="ads_air_blower_name" text="Воздуходувка"/>
-        <text name="ads_air_blower_function" text="Используется для очистки радиаторов и воздухозаборников"/>
+        <text name="ads_air_blower_function" text="Используется для очистки радиаторов, воздухозаборников и снятых воздушных фильтров"/>
         <text name="ads_jumper_cables_name" text="Пусковые провода"/>
         <text name="ads_jumper_cables_function" text="Используются для соединения аккумуляторов техники и пуска двигателя при разряженной батарее"/>
         <text name="ads_canister_hand_name" text="Канистра (в руке)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="Нет техники в зоне очистки"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s не требует очистки"/>
         <text name="ads_air_blower_already_clean" text="%s: радиатор и воздухозаборник уже чистые"/>
+        <text name="ads_air_filter_clean_action" text="Продуть воздушный фильтр"/>
+        <text name="ads_air_filter_already_clean" text="%s: дальнейшая очистка фильтра не улучшит его состояние"/>
         <text name="ads_jumper_cables_action" text="Подключить/отключить пусковые провода"/>
         <text name="ads_jumper_cables_connected" text="Пусковые провода подключены к %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Данная техника не подходит для подключения пусковых проводов"/>

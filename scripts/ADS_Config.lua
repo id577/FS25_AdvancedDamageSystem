@@ -1382,15 +1382,20 @@ ADS_Config = {
             MOTOR_OIL_CONTAMINATION_RATE_MULTIPLIER = 10.0
         },
 
-        -- Clogging per interval on the road (no dust); field dust doubles it
-        -- and harvesting debris triples it. The air filter is renewed in the
-        -- basic service (every interval).
+        -- Clogging per interval on the road (no dust). Field dust and
+        -- harvesting use the stronger environment multiplier, without stacking.
+        -- The air filter is renewed in the basic service (every interval).
         AIR_FILTER_CLOGGING_RATE = 0.47,
+        -- Permanent clogging retains the base rate; removable clogging grows
+        -- this many times faster. Effective clogging cannot fall below permanent.
+        AIR_FILTER_REMOVABLE_CLOGGING_MULTIPLIER = 2.0,
+        -- Fraction of current clogging removed per second from a loose filter.
+        AIR_FILTER_CLEANING_SPEED = 0.05,
+        AIR_FILTER_FIELD_CLOGGING_MULTIPLIER = 1.5,
+        AIR_FILTER_HARVEST_CLOGGING_MULTIPLIER = 2.0,
         AIR_FILTER_DEFAULT_TIER = "ORIGINAL",
-        -- Air filter capacity per tier: each filter reaches ~47% clogging in
-        -- one 5 h basic interval of the work it is rated for (Lizard road and
-        -- transport, Original mixed field work, Premium field work in dust all
-        -- the time). Harvesting overloads every tier within the interval.
+        -- Permanent clogging over one 5 h basic interval: Lizard reaches 47%
+        -- on the road, Original ~49% in field dust, Premium 47% while harvesting.
         AIR_FILTER_TIERS = {
             LIZARD = {
                 CLOGGING_RATE_MULTIPLIER = 1.00
@@ -2874,7 +2879,7 @@ ADS_Config = {
 -- ==========================================================
 
     CONSUMABLE_PACK = {
-        -- Visual only: filter clogging drives cardboard and label dirt.
+        -- Visual only: filter clogging drives dirt on boxes, bare elements and hand proxies.
         AIR_FILTER_VISUALS = {
             ENABLED = true,
             DIRT_SCALE = 0.85,

@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Zsírpatronok, doboz 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 patron a karral működtetett zsírozóhoz. A zsírozó közvetlenül a dobozból tölthető"/>
         <text name="ads_air_blower_name" text="Légfúvó"/>
-        <text name="ads_air_blower_function" text="Hűtők és levegőbeömlők tisztítására használható"/>
+        <text name="ads_air_blower_function" text="Hűtők, légbeömlők és kiszerelt légszűrők tisztítására szolgál"/>
         <text name="ads_jumper_cables_name" text="Indítókábel"/>
         <text name="ads_jumper_cables_function" text="Járműakkumulátorok összekötésére és lemerült motorok bebikázására használható"/>
         <text name="ads_canister_hand_name" text="Kanna (kézben)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="Nincs jármű tisztítási hatótávban"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s nem igényel tisztítást"/>
         <text name="ads_air_blower_already_clean" text="%s: a hűtő és a levegőbeömlő már tiszta"/>
+        <text name="ads_air_filter_clean_action" text="Légszűrő kifúvatása"/>
+        <text name="ads_air_filter_already_clean" text="%s: a további tisztítás nem javítja a szűrő állapotát"/>
         <text name="ads_jumper_cables_action" text="Indítókábel csatlakoztatása/leválasztása"/>
         <text name="ads_jumper_cables_connected" text="Indítókábel csatlakoztatva ehhez: %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="A jármű nem alkalmas indítókábel csatlakoztatására"/>

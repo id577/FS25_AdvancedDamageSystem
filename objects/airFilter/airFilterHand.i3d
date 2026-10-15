@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='iso-8859-1'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="airFilterHand.i3d" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="GIANTS Editor 64bit" version="10.0.11" />
+  </Asset>
+  <Files>
+    <File fileId="1" filename="../../images/textures/airFilter/airFilter_diffuse.dds" />
+    <File fileId="2" filename="../../images/textures/airFilter/airFilter_specular.dds" />
+    <File fileId="3" filename="../../images/textures/airFilter/airFilterMesh_diffuse.dds" />
+    <File fileId="4" filename="../../images/textures/airFilter/airFilterMesh_specular.dds" />
+    <File fileId="50" filename="$data/shaders/vehicleShader.xml" />
+    <File fileId="53" filename="$data/shared/white_diffuse.png" />
+    <File fileId="54" filename="$data/shared/default_normal.png" />
+    <File fileId="55" filename="$data/shared/detailLibrary/nonMetallic/default_specular.png" />
+  </Files>
+  <Materials>
+    <Material name="mat_airFilter" materialId="2" customShaderId="50">
+      <Texture fileId="1" />
+      <Glossmap fileId="2" />
+      <CustomParameter name="colorScale" value="1.8 2.0 2.4" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+      <CustomParameter name="smoothnessScale" value="1" />
+      <CustomParameter name="metalnessScale" value="1" />
+      <CustomParameter name="porosity" value="0.5" />
+      <Custommap name="detailDiffuse" fileId="53" />
+      <Custommap name="detailNormal" fileId="54" />
+      <Custommap name="detailSpecular" fileId="55" />
+    </Material>
+    <Material name="mat_airFilterMesh" materialId="3" alphaBlending="true" customShaderId="50">
+      <Texture fileId="3" />
+      <Glossmap fileId="4" />
+      <CustomParameter name="colorScale" value="2.4 2.4 2.4" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+      <CustomParameter name="smoothnessScale" value="1" />
+      <CustomParameter name="metalnessScale" value="1" />
+      <CustomParameter name="porosity" value="0.2" />
+      <Custommap name="detailDiffuse" fileId="53" />
+      <Custommap name="detailNormal" fileId="54" />
+      <Custommap name="detailSpecular" fileId="55" />
+    </Material>
+  </Materials>
+  <Shapes externalShapesFile="airFilterHand.i3d.shapes">
+  </Shapes>
+  <Scene>
+    <TransformGroup name="airFilterHand" nodeId="1">
+      <TransformGroup name="firstPersonNode" translation="0.56 0.52 -0.5" rotation="0 -30 0" nodeId="2" />
+      <TransformGroup name="graphics" nodeId="3">
+        <TransformGroup name="grade_L" rotation="0 90 0" visibility="false" nodeId="4">
+          <Shape name="grade_L_body" shapeId="9" clipDistance="150" nodeId="5" castsShadows="true" receiveShadows="true" materialIds="2" collision="false" />
+          <Shape name="grade_L_mesh" shapeId="10" clipDistance="60" nodeId="6" castsShadows="false" receiveShadows="true" materialIds="3" collision="false" />
+        </TransformGroup>
+        <TransformGroup name="grade_M" rotation="0 90 0" visibility="false" nodeId="7">
+          <Shape name="grade_M_body" shapeId="11" clipDistance="150" nodeId="8" castsShadows="true" receiveShadows="true" materialIds="2" collision="false" />
+          <Shape name="grade_M_mesh" shapeId="12" clipDistance="60" nodeId="9" castsShadows="false" receiveShadows="true" materialIds="3" collision="false" />
+        </TransformGroup>
+        <TransformGroup name="grade_S" rotation="0 90 0" nodeId="10">
+          <Shape name="grade_S_body" shapeId="13" clipDistance="150" nodeId="11" castsShadows="true" receiveShadows="true" materialIds="2" collision="false" />
+          <Shape name="grade_S_mesh" shapeId="14" clipDistance="60" nodeId="12" castsShadows="false" receiveShadows="true" materialIds="3" collision="false" />
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="handNode" translation="0 0.3 0" rotation="0 0 -90" nodeId="13" />
+    </TransformGroup>
+  </Scene>
+</i3D>

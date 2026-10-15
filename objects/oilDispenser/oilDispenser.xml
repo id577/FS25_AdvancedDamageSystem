@@ -83,7 +83,7 @@
 
         <motorConfigurations>
             <motorConfiguration price="0" hp="1">
-                <motor torqueScale="0.03" minRpm="850" maxRpm="2200" maxForwardSpeed="6" maxBackwardSpeed="4" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="1.6" dampingRateScale="0.08">
+                <motor torqueScale="0.03" minRpm="850" maxRpm="2200" maxForwardSpeed="8" maxBackwardSpeed="4" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="1.6" dampingRateScale="0.08">
                     <torque normRpm="0.45" torque="0.9"/>
                     <torque normRpm="0.5" torque="0.97"/>
                     <torque normRpm="0.59" torque="1"/>

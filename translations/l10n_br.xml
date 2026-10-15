@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Cartuchos de graxa, caixa com 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartuchos para a pistola de graxa de alavanca. A pistola é carregada diretamente da caixa"/>
         <text name="ads_air_blower_name" text="Soprador de ar comprimido"/>
-        <text name="ads_air_blower_function" text="Usado para limpar radiadores e entradas de ar"/>
+        <text name="ads_air_blower_function" text="Usado para limpar radiadores, entradas de ar e filtros de ar removidos"/>
         <text name="ads_jumper_cables_name" text="Cabos de ligação"/>
         <text name="ads_jumper_cables_function" text="Usados para conectar as baterias dos veículos e auxiliar na partida de motores com bateria descarregada"/>
         <text name="ads_canister_hand_name" text="Galão (na mão)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="Nenhum veículo ao alcance da limpeza"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s não requer limpeza"/>
         <text name="ads_air_blower_already_clean" text="%s: o radiador e a entrada de ar já estão limpos"/>
+        <text name="ads_air_filter_clean_action" text="Limpar filtro de ar"/>
+        <text name="ads_air_filter_already_clean" text="%s: mais limpeza não melhorará este filtro"/>
         <text name="ads_jumper_cables_action" text="Conectar/desconectar os cabos de ligação"/>
         <text name="ads_jumper_cables_connected" text="Cabos de ligação conectados a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="O veículo não é adequado para conectar cabos de ligação"/>

@@ -61,6 +61,8 @@ FS22_*
 tests/*
 !tests/ADS_VehicleCatalogTest.lua
 !tests/ADS_TransmissionTuningTest.lua
+!tests/ADS_MaintenanceConditionTest.lua
+!tests/ADS_AirFilterTest.lua
 tmp/
 output/
 tools/

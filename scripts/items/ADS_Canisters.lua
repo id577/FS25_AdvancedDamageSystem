@@ -191,6 +191,8 @@ local SHOP_ITEMS = {
     -- Fixed-size parts: price per grade x quality from ADS_Maintenance.getGradedConsumablePrice.
     ["objects/battery/battery.xml"] = { gradedTargetId = "battery", isMultiPurchase = true },
     ["objects/airFilterBox/airFilterBox.xml"] = { gradedTargetId = "airFilter", isMultiPurchase = true },
+    -- Bare filter element taken out of a vehicle (not sold in the shop).
+    ["objects/airFilter/airFilter.xml"] = { gradedTargetId = "airFilter", isMultiPurchase = true },
     -- Grease cartridges: fixed price per quality tier (CONSUMABLE_PRICING.GREASE_CARTRIDGES) x
     -- cartridge count; boxes (more than one cartridge) get the GREASE_BOX_PRICE_MULTIPLIER
     -- discount. The shop entry is buy_greaseCartridge.xml (amount 1 / 5 / 10 = name of the

@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Grease Cartridges, box of 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
         <text name="ads_air_blower_name" text="Air Blower"/>
-        <text name="ads_air_blower_function" text="Used to clean radiators and air intakes"/>
+        <text name="ads_air_blower_function" text="Used to clean radiators, air intakes and removed air filters"/>
         <text name="ads_jumper_cables_name" text="Jumper Cables"/>
         <text name="ads_jumper_cables_function" text="Used to to connect vehicle batteries and jump-start dead engines"/>
         <text name="ads_canister_hand_name" text="Canister (in hand)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="No vehicle in cleaning range"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s does not require cleaning"/>
         <text name="ads_air_blower_already_clean" text="%s: radiator and air intake are already clean"/>
+        <text name="ads_air_filter_clean_action" text="Blow out air filter"/>
+        <text name="ads_air_filter_already_clean" text="%s: further cleaning will not improve this filter"/>
         <text name="ads_jumper_cables_action" text="Connect/disconnect jumper cables"/>
         <text name="ads_jumper_cables_connected" text="Jumper cables connected to %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Vehicle is not suitable for connecting jumper cables"/>

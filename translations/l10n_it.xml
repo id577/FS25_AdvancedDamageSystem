@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Cartucce di grasso, scatola da 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartucce per la grassatrice a leva. La grassatrice si carica direttamente dalla scatola"/>
         <text name="ads_air_blower_name" text="Soffiatore ad aria"/>
-        <text name="ads_air_blower_function" text="Utilizzato per pulire radiatori e prese d'aria"/>
+        <text name="ads_air_blower_function" text="Usato per pulire radiatori, prese d’aria e filtri aria rimossi"/>
         <text name="ads_jumper_cables_name" text="Cavi di avviamento"/>
         <text name="ads_jumper_cables_function" text="Utilizzati per collegare le batterie dei veicoli e avviare motori con batteria scarica"/>
         <text name="ads_canister_hand_name" text="Bidone (in mano)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="Nessun veicolo nel raggio di pulizia"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s non richiede pulizia"/>
         <text name="ads_air_blower_already_clean" text="%s: radiatore e presa d'aria sono gia puliti"/>
+        <text name="ads_air_filter_clean_action" text="Soffiare il filtro aria"/>
+        <text name="ads_air_filter_already_clean" text="%s: un’ulteriore pulizia non migliorerà questo filtro"/>
         <text name="ads_jumper_cables_action" text="Collega/scollega i cavi di avviamento"/>
         <text name="ads_jumper_cables_connected" text="Cavi di avviamento collegati a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Il veicolo non e adatto al collegamento dei cavi di avviamento"/>

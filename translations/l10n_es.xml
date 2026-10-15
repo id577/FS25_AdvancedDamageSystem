@@ -960,7 +960,7 @@
         <text name="ads_grease_box5_name" text="Cartuchos de grasa, caja de 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartuchos para la engrasadora de palanca. La engrasadora se carga directamente de la caja"/>
         <text name="ads_air_blower_name" text="Soplador de Aire"/>
-        <text name="ads_air_blower_function" text="Se utiliza para limpiar radiadores y tomas de aire"/>
+        <text name="ads_air_blower_function" text="Se usa para limpiar radiadores, entradas de aire y filtros de aire desmontados"/>
         <text name="ads_jumper_cables_name" text="Cables de Arranque"/>
         <text name="ads_jumper_cables_function" text="Se utilizan para conectar baterías de vehículos y arrancar motores descargados"/>
         <text name="ads_canister_hand_name" text="Bidón (en la mano)"/>
@@ -1044,6 +1044,8 @@
         <text name="ads_air_blower_no_vehicle" text="No hay vehículo en el rango de limpieza"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s no requiere limpieza"/>
         <text name="ads_air_blower_already_clean" text="%s: el radiador y la toma de aire ya están limpios"/>
+        <text name="ads_air_filter_clean_action" text="Soplar filtro de aire"/>
+        <text name="ads_air_filter_already_clean" text="%s: seguir limpiando no mejorará este filtro"/>
         <text name="ads_jumper_cables_action" text="Conectar/desconectar Cables de Arranque"/>
         <text name="ads_jumper_cables_connected" text="Cables de Arranque conectados a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="El vehículo no es adecuado para conectar Cables de Arranque"/>

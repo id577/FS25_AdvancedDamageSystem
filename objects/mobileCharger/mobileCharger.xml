@@ -2,8 +2,9 @@
 <vehicle type="adsPushableMobileCharger" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <!-- ADS: mobile battery charger / jump starter on two wheels (i3d: 1_other_data/ads_tools/prep_mobileCharger.py).
          Pushable cart (push it by the top handle like the oil dispenser); jumper cables can be taken from the front pocket.
-         The body stands on two wheels at the back and on feet at the front; a hidden small caster under the front
-         feet ("casterSteer") carries the front and steers.
+         The body stands on two wheels at the back and on feet at the front; two hidden casters under the front
+         feet ("casterSteer", "casterSteerRight") carry the front and steer. The casters were edited by hand in the
+         i3d: re-running prep_mobileCharger.py would bring back the single caster.
          Price: a wheeled 12/24 V charger with jump start function is about 0.6-1.5k EUR. -->
     <storeData>
         <name>$l10n_ads_mobile_charger_name</name>
@@ -24,7 +25,8 @@
         <filename>objects/mobileCharger/mobileCharger.i3d</filename>
         <size width="0.7" length="0.65" height="1.0"/>
         <components>
-            <component centerOfMass="0 0.4 0" solverIterationCount="10" mass="45"/>
+            <!-- low centre of mass: the battery and transformer sit at the bottom of the housing -->
+            <component centerOfMass="0 0.3 0" solverIterationCount="10" mass="45"/>
         </components>
         <mapHotspot type="TOOL"/>
     </base>
@@ -42,9 +44,15 @@
                         <physics rotSpeed="0" restLoad="0.05" radius="0.1315" width="0.099" mass="0.01" repr="wheelRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
-                    <!-- 3: hidden support caster under the front feet (steers); r=0.1 so it rolls over bumps instead of catching on them -->
+                    <!-- 3, 4: hidden support casters under the front feet, left and right (steer). Wide apart (x +-0.24,
+                         almost the track of the real wheels) so the cart does not tip over in turns; r=0.15 so they
+                         roll over bumps instead of catching on them. -->
+                    <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="1" restLoad="0.05" radius="0.15" width="0.06" mass="0.01" repr="casterSteer" driveNode="caster" forcePointRatio="0.5" initialCompression="10" suspTravel="0.02" spring="7" damper="10"/>
+                        <tire tireTrackAtlasIndex="4"/>
+                    </wheel>
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="1" restLoad="0.05" radius="0.1" width="0.05" mass="0.01" repr="casterSteer" driveNode="caster" forcePointRatio="0.5" initialCompression="10" suspTravel="0.02" spring="7" damper="10"/>
+                        <physics rotSpeed="1" restLoad="0.05" radius="0.15" width="0.06" mass="0.01" repr="casterSteerRight" driveNode="casterRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.02" spring="7" damper="10"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                 </wheels>
@@ -84,7 +92,7 @@
 
         <motorConfigurations>
             <motorConfiguration price="0" hp="1">
-                <motor torqueScale="0.03" minRpm="850" maxRpm="2200" maxForwardSpeed="6" maxBackwardSpeed="4" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="1.6" dampingRateScale="0.08">
+                <motor torqueScale="0.03" minRpm="850" maxRpm="2200" maxForwardSpeed="8" maxBackwardSpeed="4" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="1.6" dampingRateScale="0.08">
                     <torque normRpm="0.45" torque="0.9"/>
                     <torque normRpm="0.5" torque="0.97"/>
                     <torque normRpm="0.59" torque="1"/>
@@ -105,8 +113,8 @@
 
     <pushHandTool>
         <raycast node1="raycast01" node2="raycast02" playerNode="playerNode" positionSmoothnessFactor="0.4" positionSmoothnessFactorReverse="2" positionSmoothnessFactorSteering="0"/>
-        <!-- front = away from the player (hidden caster), back = next to the player (the real wheels) -->
-        <wheels front="3" back="1 2"/>
+        <!-- front = away from the player (hidden casters), back = next to the player (the real wheels) -->
+        <wheels front="3 4" back="1 2"/>
         <spine rotationForward="-20" rotationBackward="-20" rotationIdle="-5" ratio="0.6 0.2 0.2" speed="40"/>
 
         <ikChains>
@@ -218,6 +226,8 @@
         <i3dMapping id="caster" node="0>6|0|0"/>
         <i3dMapping id="wheelLeft" node="0>6|1"/>
         <i3dMapping id="wheelRight" node="0>6|2"/>
+        <i3dMapping id="casterSteerRight" node="0>6|3"/>
+        <i3dMapping id="casterRight" node="0>6|3|0"/>
         <i3dMapping id="beltBody" node="0>7|0|0"/>
         <i3dMapping id="beltWheelLeft" node="0>7|0|1"/>
         <i3dMapping id="beltWheelRight" node="0>7|0|2"/>
