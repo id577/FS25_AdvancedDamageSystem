@@ -25,7 +25,8 @@ dofile("scripts/core/ADS_Factors.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 dofile("scripts/core/ADS_Thermal.lua")
 dofile("scripts/core/ADS_Electrical.lua")
-ADS_VehicleProfile = {getTransmissionType = function() return "manual" end}
+dofile("scripts/core/ADS_VehicleProfile.lua")
+ADS_VehicleProfile.getTransmissionType = function() return "manual" end
 ADS_VehiclePerformance = {
     ConditionRegistry = {}, CONDITION_KINDS = {COMPONENT = "component"},
     beginEffectUpdateBatch = function() end, endEffectUpdateBatch = function() end,

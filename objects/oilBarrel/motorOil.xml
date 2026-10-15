@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsBarrelPallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <!-- ADS: pallet with 1-4 x 200 l drums of one service fluid.
+         Not listed in the shop: buy_motorOil.xml sells 1-2 drums on motorOilSmall.xml (one euro pallet) and 3-4 drums here.
          Quality tier = fillUnit configuration (1 Lizard, 2 Original, 3 Premium, as canisters).
          Number of drums = multipleItemPurchaseAmount configuration; ADS_BarrelPallet sets capacity and start
          fill level to drums x 200 l. The shop price is recalculated by ADS_Canisters (litres x workshop price
@@ -18,6 +19,7 @@
         <rotation>0</rotation>
         <brand>LIZARD</brand>
         <category>pallets</category>
+        <showInStore>false</showInStore>
         <financeCategory>OTHER</financeCategory>
         <storeIconRendering>
             <settings cameraXRot="-25" cameraYRot="35"/>

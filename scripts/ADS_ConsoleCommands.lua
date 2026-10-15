@@ -731,6 +731,31 @@ function AdvancedDamageSystem.ConsoleCommands:harvestInfo()
         tostring(state.isUnloading == true), tostring(capabilities.isADSExcluded == true)))
 end
 
+function AdvancedDamageSystem.ConsoleCommands:vehicleProfileInfo()
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local profile = spec ~= nil and spec.vehicleProfile or nil
+    if profile == nil then return end
+    print(string.format("ADS Profile: %s | key=%s | catalog=%s | variants=%s", vehicle:getFullName(),
+        tostring(profile.catalogKey or "unresolved"), tostring(profile.catalogMatched == true),
+        table.concat(profile.catalogVariants or {}, ",")))
+    local configurations = {}
+    for key, index in pairs(vehicle.configurations or {}) do
+        configurations[#configurations + 1] = tostring(key) .. "=" .. tostring(index)
+    end
+    table.sort(configurations)
+    print("Configurations: " .. table.concat(configurations, ", "))
+    local fields = {}
+    for path in pairs(profile.featureValues or {}) do fields[#fields + 1] = path end
+    table.sort(fields)
+    for _, path in ipairs(fields) do
+        print(string.format("  %s = %s [%s]", path, tostring(profile.featureValues[path]),
+            tostring(profile.featureSources[path] or "unknown")))
+    end
+    for _, warning in ipairs(profile.warnings or {}) do print("  Warning: " .. warning) end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     local args = parseArguments(rawArgs)
     local vehicle = self:getTargetVehicle()
@@ -2388,9 +2413,98 @@ function AdvancedDamageSystem.ConsoleCommands:clearPartsBoxPreviews()
 end
 
 -- ==========================================================
+--                  TENSION BELT DIAGNOSTICS
+-- ==========================================================
+
+-- g_currentModName exists only while the mod loads.
+local PACK_SPEC_NAME = "spec_" .. tostring(g_currentModName) .. ".adsConsumablePack"
+
+-- World bounds of a shape's vertices; nil when the engine cannot read them
+-- (no CPU mesh data).
+local function getShapeWorldBounds(node)
+    if getShapeVertexPositions == nil then
+        return nil
+    end
+    local ok, count, positions = pcall(getShapeVertexPositions, node)
+    if not ok or type(count) ~= "number" or count == 0 or type(positions) ~= "table" then
+        return nil
+    end
+    local lo, hi = {math.huge, math.huge, math.huge}, {-math.huge, -math.huge, -math.huge}
+    for i = 1, count do
+        local x, y, z = localToWorld(node, positions[i * 3 - 2], positions[i * 3 - 1], positions[i * 3])
+        local p = {x, y, z}
+        for a = 1, 3 do
+            lo[a] = math.min(lo[a], p[a])
+            hi[a] = math.max(hi[a], p[a])
+        end
+    end
+    return count, lo, hi
+end
+
+-- Lists the meshes each nearby object hands to tension belts, with the
+-- properties the belt geometry depends on.
+function AdvancedDamageSystem.ConsoleCommands:beltMeshInfo(rawArgs, ...)
+    local args = parseArguments(rawArgs, ...)
+    local radius = tonumber(args[1]) or 10
+    local player = g_localPlayer
+    if player == nil or player.getPosition == nil or g_currentMission == nil then
+        print("ADS: No local player.")
+        return
+    end
+    local px, py, pz = player:getPosition()
+    local found = 0
+    for _, object in pairs(g_currentMission.vehicleSystem.vehicles) do
+        if object.getMeshNodes ~= nil and object.rootNode ~= nil then
+            local ox, oy, oz = getWorldTranslation(object.rootNode)
+            if MathUtil.vector3Length(ox - px, oy - py, oz - pz) <= radius then
+                found = found + 1
+                local okNodes, nodes = pcall(object.getMeshNodes, object)
+                local packSpec = object[PACK_SPEC_NAME]
+                local mountedTo = object.dynamicMountObject
+                if mountedTo == nil and object.getDynamicMountObject ~= nil then
+                    mountedTo = object:getDynamicMountObject()
+                end
+                local supports = object.getSupportsTensionBelts ~= nil and object:getSupportsTensionBelts()
+                print(string.format("ADS belt: %s (%s) root y=%.3f pack=%s isPallet=%s nodes=%s supportsBelts=%s dynamicMountedTo=%s mountType=%s mass=%.1fkg",
+                    tostring(object.configFileName), tostring(object.typeName), oy, tostring(packSpec ~= nil),
+                    tostring(packSpec ~= nil and packSpec.isPallet), okNodes and tostring(#nodes) or ("error " .. tostring(nodes)),
+                    tostring(supports), mountedTo ~= nil and tostring(mountedTo.configFileName or mountedTo) or "-",
+                    tostring(object.dynamicMountType), (object.getTotalMass ~= nil and object:getTotalMass() or 0) * 1000))
+                local belts = object.spec_tensionBelts
+                if belts ~= nil then
+                    local jointed = 0
+                    for _, data in pairs(belts.objectsToJoint or {}) do
+                        jointed = jointed + 1
+                        print(string.format("  belted: %s", tostring(data.object ~= nil and data.object.configFileName or data.physics)))
+                    end
+                    print(string.format("  tension belts: %d objects held", jointed))
+                end
+                if okNodes then
+                    for i, node in ipairs(nodes) do
+                        local isShape = getHasClassId(node, ClassIds.SHAPE)
+                        local cpu = isShape and getShapeIsCPUMesh(node) or false
+                        local count, lo, hi = nil, nil, nil
+                        if isShape then
+                            count, lo, hi = getShapeWorldBounds(node)
+                        end
+                        print(string.format("  %d %s parent=%s shape=%s cpu=%s visible=%s verts=%s bounds=%s",
+                            i, getName(node), getName(getParent(node)), tostring(isShape), tostring(cpu),
+                            tostring(getEffectiveVisibility(node)), tostring(count),
+                            lo ~= nil and string.format("(%.3f %.3f %.3f)..(%.3f %.3f %.3f)",
+                                lo[1] - ox, lo[2] - oy, lo[3] - oz, hi[1] - ox, hi[2] - oy, hi[3] - oz) or "n/a"))
+                    end
+                end
+            end
+        end
+    end
+    print(string.format("ADS belt: %d objects within %.0f m.", found, radius))
+end
+
+-- ==========================================================
 --                        REGISTRATION
 -- ==========================================================
 
+addConsoleCommand("ads_beltMeshInfo", "Lists the meshes nearby objects hand to tension belts. Usage: ads_beltMeshInfo [radius]", "beltMeshInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_previewPartsBoxes", "Creates S/M/L preview boxes beside the current vehicle. Usage: ads_previewPartsBoxes [componentId] [OEM|AFTERMARKET|PREMIUM|USED]", "previewPartsBoxes", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_spawnPartsBox", "Creates a real spare part for the current vehicle (free; carries the list price). Usage: ads_spawnPartsBox [componentId] [OEM|AFTERMARKET|PREMIUM|USED] [cost]", "spawnPartsBox", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reservePartsBox", "Reserves the nearest parts box for a work order id of the nearest vehicle, or frees it. Usage: ads_reservePartsBox <orderId|clear>", "reservePartsBox", AdvancedDamageSystem.ConsoleCommands)
@@ -2408,6 +2522,7 @@ addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state v
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reinitializeVehicle", "Generates ownership history and resets the log. Usage: ads_reinitializeVehicle [random|normal|careful|economical|neglected] [seed]", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_vehicleProfileInfo", "Prints construction features, catalog identity, configurations and resolution sources.", "vehicleProfileInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_harvestInfo", "Prints harvest profile and cached drive/crop/unloading activity on the host.", "harvestInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setDirtAmount", "Sets vehicle dirt amount. Usage: ads_setDirtAmount [0.0-1.0]", "setDirtAmount", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setFuelLevel", "Sets vehicle fuel level. Usage: ads_setFuelLevel [0.0-1.0 or 0..100]", "setFuelLevel", AdvancedDamageSystem.ConsoleCommands)

@@ -11,11 +11,16 @@
 --  removal action (R), validated and deleted by the server.
 --  The i3d (objects/<part>/<part>_pack.i3d) holds every grade, slot and label;
 --  this specialization only shows the configured ones, switches the matching
---  colliders on and sets the component mass. The price is set by ADS_Canisters.
+--  colliders on and sets the component mass (a loose part gets a physical
+--  floor of 12 kg, its own size and its centre of mass at half its height).
+--  The price is set by ADS_Canisters.
 --  Pallets use the shared GIANTS euro pallet visual, floor collisions and fork
 --  trigger. Loose parts retain their own scaled trigger and no pallet physics.
---  Tension belts use cached CPU cargo meshes; cooked physical colliders and
---  labels are excluded from the belt outline.
+--  Tension belts use the box outlines of grade#beltHulls when present,
+--  otherwise cached CPU cargo meshes; cooked physical colliders and labels
+--  are excluded from the belt outline. The collider shapes are registered as
+--  node objects of the pack (the root is a compound TransformGroup), or belt
+--  overlaps would never find it.
 --  A single part can be picked up with the hands and taken into a firm grip
 --  (R) like a canister: ADS_Canisters parks it and hands out the visual proxy
 --  <part>Hand.xml, whose grade and label follow this part (applyHandVisuals).
@@ -37,6 +42,10 @@ ADS_ConsumablePack = {}
 local SPEC = "spec_" .. g_currentModName .. ".adsConsumablePack"
 local SAVE_KEY = g_currentModName .. ".adsConsumablePack"
 local PALLET_MASS_KG = 20
+-- Physical floor for a loose part, not its real weight: PhysX bodies under
+-- 10 kg wobble, freeze at an angle, slip out of the player's hands and get
+-- launched when pushed out of other geometry. 12 kg matches the canister.
+local LOOSE_PART_MIN_PHYSICS_MASS_KG = 12
 local TIER_SUFFIXES = { LIZARD = "lizard", ORIGINAL = "original", PREMIUM = "premium" }
 local CONDITION_SHADER_PARAMETER = "scratches_dirt_snow_wetness"
 local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsCanisterHandTool"
@@ -70,6 +79,8 @@ function ADS_ConsumablePack.initSpecialization()
     schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?)#singleLabels", "Parent of the loose part labels")
     schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?)#singleCollision", "Loose part collider")
     schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?)#stack", "Parent of the pallet slots of this grade")
+    schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?)#beltHulls",
+        "Tension belt outlines: child 0 the loose part, child i pallet slot i")
     schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?).slot(?)#node", "Slot root")
     schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?).slot(?)#labels", "Parent of the slot labels")
     schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?).slot(?)#collision", "Slot collider")
@@ -135,6 +146,43 @@ local function collectBeltMeshes(node, labelsNode, nodes)
         collectBeltMeshes(getChildAt(node, i), labelsNode, nodes)
     end
     return nodes
+end
+
+--- Simple belt outline (<part>BeltHulls.i3d) replacing the detailed meshes:
+--- child 0 serves the loose part, child i pallet slot i.
+local function getBeltHull(hullsNode, index)
+    if hullsNode == nil or hullsNode == 0 or index >= getNumOfChildren(hullsNode) then
+        return nil
+    end
+    return {getChildAt(hullsNode, index)}
+end
+
+--- The root is a compound TransformGroup, so physics queries report the
+--- collider shapes below it. Tension belts (and other overlap/raycast users)
+--- only recognise shapes registered as node objects, as the game does for
+--- component roots; without this the pack was never caught by a belt.
+local function registerColliderNodes(vehicle, spec)
+    spec.colliderNodeObjects = {}
+    local mission = g_currentMission
+    if mission == nil or mission.addNodeObject == nil then
+        return
+    end
+    local function add(entries)
+        for _, entry in ipairs(entries) do
+            local node = entry.collision
+            if node ~= nil and node ~= 0 and getHasClassId(node, ClassIds.SHAPE) then
+                mission:addNodeObject(node, vehicle)
+                table.insert(spec.colliderNodeObjects, node)
+            end
+        end
+    end
+    add(spec.palletCollisions)
+    for _, grade in ipairs(spec.grades) do
+        add(grade.singleCollisions)
+        for _, slot in ipairs(grade.slots) do
+            add(slot.collisions)
+        end
+    end
 end
 
 --- Compound membership can only change before the body is added to physics;
@@ -371,7 +419,8 @@ function ADS_ConsumablePack:onLoad(savegame)
             stack = xml:getValue(gradeKey .. "#stack", nil, self.components, self.i3dMappings),
             slots = {}
         }
-        grade.singleMeshNodes = collectBeltMeshes(grade.single, grade.singleLabels, {})
+        local beltHulls = xml:getValue(gradeKey .. "#beltHulls", nil, self.components, self.i3dMappings)
+        grade.singleMeshNodes = getBeltHull(beltHulls, 0) or collectBeltMeshes(grade.single, grade.singleLabels, {})
         for _, slotKey in xml:iterator(gradeKey .. ".slot") do
             local slot = {
                 node = xml:getValue(slotKey .. "#node", nil, self.components, self.i3dMappings),
@@ -379,11 +428,14 @@ function ADS_ConsumablePack:onLoad(savegame)
                 collisions = collectCollisions(
                     xml:getValue(slotKey .. "#collision", nil, self.components, self.i3dMappings), {})
             }
-            slot.meshNodes = collectBeltMeshes(slot.node, slot.labels, {})
+            slot.meshNodes = getBeltHull(beltHulls, #grade.slots + 1)
+                or collectBeltMeshes(slot.node, slot.labels, {})
             table.insert(grade.slots, slot)
         end
         table.insert(spec.grades, grade)
     end
+
+    registerColliderNodes(self, spec)
 
     local configuredAmount = getConfiguredAmount(self)
     spec.isPallet = configuredAmount > 1
@@ -436,6 +488,13 @@ end
 
 function ADS_ConsumablePack:onDelete()
     ADS_OilBarrels.unregister(ADS_OilBarrels.pallets, self)
+    local spec = self[SPEC]
+    if spec ~= nil and spec.colliderNodeObjects ~= nil and g_currentMission ~= nil then
+        for _, node in ipairs(spec.colliderNodeObjects) do
+            g_currentMission:removeNodeObject(node)
+        end
+        spec.colliderNodeObjects = nil
+    end
 end
 
 -- ==========================================================
@@ -591,6 +650,13 @@ function ADS_ConsumablePack.applyConfiguration(vehicle)
         mountable.dynamicMountJointTransY = grade.size ~= nil and grade.size[2] * 0.5 or 0.1
     end
     local massKg = grade.mass * math.min(amount, math.max(#grade.slots, 1)) + (onPallet and PALLET_MASS_KG or 0)
+    if not onPallet then
+        massKg = math.max(massKg, LOOSE_PART_MIN_PHYSICS_MASS_KG)
+        if grade.size ~= nil and vehicle.size ~= nil then
+            -- The shared XML size and centre of mass describe the pallet.
+            vehicle.size.width, vehicle.size.height, vehicle.size.length = grade.size[1], grade.size[2], grade.size[3]
+        end
+    end
     local component = vehicle.components ~= nil and vehicle.components[1] or nil
     if component ~= nil and component.node ~= nil and component.node ~= 0 then
         component.defaultMass = massKg / 1000
@@ -599,6 +665,13 @@ function ADS_ConsumablePack.applyConfiguration(vehicle)
             component.mrDefaultMass = component.defaultMass
         end
         setMass(component.node, component.defaultMass)
+        if not onPallet and grade.size ~= nil and vehicle.isServer then
+            -- The XML value (0.1 m, meant for the pallet) sits at 75 % of the
+            -- S filter's height: the part rocked and settled at an angle. The
+            -- part's origin is its bottom face, so the centre is half its height.
+            component.centerOfMass = { 0, grade.size[2] * 0.5, 0 }
+            setCenterOfMass(component.node, 0, grade.size[2] * 0.5, 0)
+        end
         if vehicle.setMassDirty ~= nil then
             vehicle:setMassDirty()
         end

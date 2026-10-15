@@ -36,7 +36,11 @@
         <supportsPickUp>true</supportsPickUp>
         <canBeReset>true</canBeReset>
         <components>
-            <component centerOfMass="0 0.0275 0" solverIterationCount="10" mass="0.45"/>
+            <!-- Physical mass, not the real weight (0.4-4.5 kg): PhysX bodies under
+                 10 kg wobble, slip out of the player's hands and get launched when
+                 pushed out of other geometry. 12 kg matches the canister, which behaves
+                 well; the grease does not add mass (updateMass="false"). -->
+            <component centerOfMass="0 0.0275 0" solverIterationCount="10" mass="12"/>
         </components>
     </base>
 

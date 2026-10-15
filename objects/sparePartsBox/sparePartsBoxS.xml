@@ -22,15 +22,19 @@
         <supportsPickUp>true</supportsPickUp>
         <canBeReset>false</canBeReset>
         <components>
-            <component centerOfMass="0 0.1 0" solverIterationCount="10" mass="2" />
+            <!-- Physical mass, not the real weight: PhysX bodies under 10 kg wobble,
+                 slip out of the player's hands and get launched when pushed out of
+                 other geometry. ADS_SparePartsBox never sets less than this value. -->
+            <component centerOfMass="0 0.1 0" solverIterationCount="10" mass="12" />
         </components>
     </base>
-    <adsSparePartsBox visualNode="visual" collisionNode="collision" panelTemplate="panelTemplate" logoTemplate="logoTemplate" sourceSize="0.4 0.1344 0.1708" physicalSize="0.25 0.2 0.18" />
+    <adsSparePartsBox visualNode="visual" collisionNode="collision" panelTemplate="panelTemplate" logoTemplate="logoTemplate" beltHullNode="beltHull" sourceSize="0.4 0.1344 0.1708" physicalSize="0.25 0.2 0.18" />
     <i3dMappings>
         <i3dMapping id="box" node="0>" />
         <i3dMapping id="collision" node="0>" />
         <i3dMapping id="visual" node="0>0" />
         <i3dMapping id="panelTemplate" node="0>1" />
         <i3dMapping id="logoTemplate" node="0>2" />
+        <i3dMapping id="beltHull" node="0>3" />
     </i3dMappings>
 </vehicle>

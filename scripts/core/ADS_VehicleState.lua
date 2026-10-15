@@ -12,6 +12,9 @@
 -- that average, active working width and current speed. No saved/wire fields.
 -- Turn-on tracking captures engine RPM before a command and groups nested
 -- harvester/header activation into one transient, server-side engagement.
+-- PTO activity, engagement and nominal load require a connected mechanical
+-- drive to this engine, or its own internal consumer. Hydraulic/electric tools
+-- may use the native PowerConsumer API without engaging the tractor's PTO.
 -- Work-equipment payload mass is derived live from boom attachments and held
 -- objects/wood, excluding hitch branches. Contact targets follow the same chain;
 -- both are derived data with no saved or networked fields.
@@ -19,6 +22,8 @@
 -- loads. Their own moving mechanisms still signal hydraulic activity.
 -- Hydraulic tool motion uses local transforms/animation time in the 500 ms
 -- attachment snapshot, excluding steering and passive suspension/bounce nodes.
+-- Physical component roots can be registered as tools for wheel updates;
+-- their world motion while towing is not an actuator stroke.
 -- Ground-adjustment probes and their dependent alignment geometry are passive;
 -- directly driven actuators still count, including automatic tool commands.
 -- Sound/dirty flags are not pump activity. Tool samples are transient and pruned
@@ -118,6 +123,92 @@ local function getSafeMissionTimeScale()
 end
 
 -- ==========================================================
+--                       PTO DRIVE STATE
+-- ==========================================================
+
+local function hasInternalPtoConsumer(vehicle)
+    local consumer = vehicle.spec_powerConsumer
+    if consumer == nil or AdvancedDamageSystem.sanitizeNumber(consumer.ptoRpm, 0, 0) <= 0 then return false end
+    if math.max(AdvancedDamageSystem.sanitizeNumber(consumer.neededMaxPtoPower, 0, 0),
+        AdvancedDamageSystem.sanitizeNumber(consumer.neededMinPtoPower, 0, 0)) > 0 then return true end
+    if vehicle.getConsumedPtoTorque ~= nil then
+        local ok, torque = pcall(vehicle.getConsumedPtoTorque, vehicle, nil, true)
+        return ok and AdvancedDamageSystem.sanitizeNumber(torque, 0, 0) > 0
+    end
+    return false
+end
+
+local function hasConnectedPtoDrive(vehicle, rootVehicle, visited)
+    if vehicle == rootVehicle then return true end
+    if vehicle == nil or visited[vehicle] or vehicle.getInputPowerTakeOffs == nil then return false end
+    visited[vehicle] = true
+    for _, input in pairs(vehicle:getInputPowerTakeOffs() or {}) do
+        if input.connectedOutput ~= nil
+            and hasConnectedPtoDrive(input.connectedVehicle, rootVehicle, visited) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Resolve this object's drive, never a different implement's connection or
+-- the 500 ms snapshot: turn-on commands can arrive immediately after attaching.
+local function getIsPtoDriven(vehicle, rootVehicle)
+    if vehicle == nil then return false end
+    local root = rootVehicle or (vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle())
+        or vehicle.rootVehicle or vehicle
+    if vehicle == root then return hasInternalPtoConsumer(vehicle) end
+    return hasConnectedPtoDrive(vehicle, root, {})
+end
+
+local function getIsPtoConsumerActive(vehicle, rootVehicle)
+    if not getIsPtoDriven(vehicle, rootVehicle) then return false end
+    if vehicle.getIsPowerTakeOffActive ~= nil and vehicle:getIsPowerTakeOffActive() then return true end
+    if vehicle.getDoConsumePtoPower ~= nil and vehicle:getDoConsumePtoPower() then return true end
+    if vehicle.getPtoRpm ~= nil and (tonumber(vehicle:getPtoRpm()) or 0) > 10 then return true end
+    if vehicle.spec_turnOnVehicle ~= nil and vehicle.spec_turnOnVehicle.isTurnedOn == true then return true end
+    if vehicle.getConsumedPtoTorque ~= nil then
+        local ok, torque = pcall(vehicle.getConsumedPtoTorque, vehicle, nil, true)
+        return ok and AdvancedDamageSystem.sanitizeNumber(torque, 0, 0) > 0.001
+    end
+    return false
+end
+
+-- Failure effects run in their existing timer and need the current chain.
+function M.getIsPtoActive(vehicle)
+    if vehicle == nil or vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then return false end
+    local visited = {}
+    local function walk(object)
+        if object == nil or visited[object] then return false end
+        visited[object] = true
+        if getIsPtoConsumerActive(object, vehicle) then return true end
+        for _, implement in pairs(object.getAttachedImplements ~= nil and object:getAttachedImplements() or {}) do
+            if walk(implement.object) then return true end
+        end
+        return false
+    end
+    return walk(vehicle)
+end
+
+function M.disengagePtoConsumers(vehicle)
+    local turnedOff, visited = false, {}
+    local function walk(object)
+        if object == nil or visited[object] then return end
+        visited[object] = true
+        if getIsPtoDriven(object, vehicle) and object.getIsTurnedOn ~= nil
+            and object:getIsTurnedOn() and object.setIsTurnedOn ~= nil then
+            object:setIsTurnedOn(false)
+            turnedOff = true
+        end
+        for _, implement in pairs(object.getAttachedImplements ~= nil and object:getAttachedImplements() or {}) do
+            walk(implement.object)
+        end
+    end
+    walk(vehicle)
+    return turnedOff
+end
+
+-- ==========================================================
 --                      PTO POWER DEMAND
 -- ==========================================================
 
@@ -126,7 +217,10 @@ local function getNominalPtoDemandPower(vehicle)
         local totalTorque, totalPower = 0, 0
         if object.getConsumedPtoTorque ~= nil then
             local torque = AdvancedDamageSystem.sanitizeNumber(object:getConsumedPtoTorque(nil, true), 0, 0)
-            if torque > 0 then
+            -- Keep all native demand in the modifier's denominator: power
+            -- from a hydraulic fan must not amplify a neighboring PTO load.
+            totalTorque = torque
+            if torque > 0 and getIsPtoDriven(object, vehicle) then
                 local consumer = object.spec_powerConsumer
                 local rpm = consumer ~= nil and consumer.ptoRpm
                     or (object.getPtoRpm ~= nil and object:getPtoRpm())
@@ -135,7 +229,7 @@ local function getNominalPtoDemandPower(vehicle)
                     return nil, nil
                 end
                 -- Each consumer defines torque at its own nominal shaft rpm.
-                totalTorque, totalPower = torque, torque * rpm * math.pi / 30
+                totalPower = torque * rpm * math.pi / 30
             end
         end
         if object.getAttachedImplements ~= nil then
@@ -238,18 +332,9 @@ function M.setIsTurnedOn(self, superFunc, isTurnedOn, noEventSend)
         if ownsCommand then spec.ptoEngagementCommand = nil end
         error(result)
     end
-    if self.spec_turnOnVehicle.isTurnedOn == true and self.getConsumedPtoTorque ~= nil then
-        local consumer = self.spec_powerConsumer
-        if consumer ~= nil and AdvancedDamageSystem.sanitizeNumber(consumer.ptoRpm, 0, 0) > 0
-            and AdvancedDamageSystem.sanitizeNumber(consumer.neededMaxPtoPower, 0, 0) > 0 then
-            -- A variable consumer may request zero working power while its
-            -- unloaded rotor is being started; it still engages the PTO drive.
-            command.hasConsumer = true
-        end
-        local torqueOk, torque = pcall(self.getConsumedPtoTorque, self, nil, true)
-        if torqueOk and AdvancedDamageSystem.sanitizeNumber(torque, 0, 0) > 0 then
-            command.hasConsumer = true
-        end
+    if self.spec_turnOnVehicle.isTurnedOn == true and getIsPtoConsumerActive(self, root) then
+        -- An unloaded, mechanically connected rotor still engages its drive.
+        command.hasConsumer = true
     end
     if ownsCommand then
         spec.ptoEngagementCommand = nil
@@ -1283,6 +1368,9 @@ local function getPassiveToolMotionNodes(vehicle)
     local function addNode(node)
         if node ~= nil and node ~= 0 then nodes[node] = true end
     end
+    -- A component root's transform follows the rigid body in world space.
+    -- Sample the actuator/animation that drives it, not the body's travel.
+    for _, component in ipairs(vehicle.components or {}) do addNode(component.node) end
     local attachable = vehicle.spec_attachable
     if attachable ~= nil then
         addNode(attachable.steeringAxleTargetNode)
@@ -1413,27 +1501,9 @@ local function updateImplementChainState(vehicle)
     local visited = {}
     local maxConnectedPtoAngleDeg = 0
     local hasConnectedPto = false
-    local isPtoActive = false
+    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
 
-    local function updatePtoActivityState(vehicleObj)
-        local ptoActive = vehicleObj.getIsPowerTakeOffActive ~= nil and vehicleObj:getIsPowerTakeOffActive() or false
-        local ptoConsuming = vehicleObj.getDoConsumePtoPower ~= nil and vehicleObj:getDoConsumePtoPower() or false
-        local ptoRpm = vehicleObj.getPtoRpm ~= nil and (tonumber(vehicleObj:getPtoRpm()) or 0) or 0
-
-        local ptoTorque = 0
-        if PowerConsumer ~= nil and PowerConsumer.getTotalConsumedPtoTorque ~= nil then
-            local ok, torqueValue = pcall(PowerConsumer.getTotalConsumedPtoTorque, vehicleObj, nil, nil, true)
-            if ok then
-                ptoTorque = tonumber(torqueValue) or 0
-            end
-        end
-
-        if ptoActive or ptoConsuming or ptoRpm > 10 or ptoTorque > 0.001 then
-            isPtoActive = true
-        end
-    end
-
-    local function updateConnectedPtoState(parentObj, childObj, jointDescIndex)
+    local function updateConnectedPtoState(parentObj, childObj, jointDescIndex, isActive)
         if parentObj ~= nil and parentObj.getOutputPowerTakeOffsByJointDescIndex ~= nil and jointDescIndex ~= nil then
             local outputs = parentObj:getOutputPowerTakeOffsByJointDescIndex(jointDescIndex) or {}
             for _, output in ipairs(outputs) do
@@ -1444,7 +1514,7 @@ local function updateImplementChainState(vehicle)
                     local outputNode = output.outputNode
                     local inputNode = inputPto ~= nil and inputPto.inputNode or nil
 
-                    if outputNode ~= nil and inputNode ~= nil then
+                    if isActive and outputNode ~= nil and inputNode ~= nil then
                         local outDirX, outDirY, outDirZ = localDirectionToWorld(outputNode, 0, 0, 1)
                         local inDirX, inDirY, inDirZ = localDirectionToWorld(inputNode, 0, 0, 1)
                         local angleDeg = nil
@@ -1486,7 +1556,7 @@ local function updateImplementChainState(vehicle)
         end
 
         visited[vehicleObj] = true
-        updatePtoActivityState(vehicleObj)
+        local isPtoActive = isMotorStarted and getIsPtoConsumerActive(vehicleObj, vehicle) or false
 
         local isMoving = false
         if isHead then
@@ -1498,7 +1568,6 @@ local function updateImplementChainState(vehicle)
         else
             local moveKey = string.format("%s:%s", tostring(vehicleObj), tostring(jointDescIndex or -1))
             isMoving = getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache)
-            updateConnectedPtoState(parentObj, vehicleObj, jointDescIndex)
         end
 
         local isFoldMoving, isPlowRotationMoving, isCylinderedMoving = getToolMotionFlags(
@@ -1533,13 +1602,18 @@ local function updateImplementChainState(vehicle)
                     if vehicleObj.spec_attacherJoints ~= nil and vehicleObj.spec_attacherJoints.attacherJoints ~= nil then
                         childJointDesc = vehicleObj.spec_attacherJoints.attacherJoints[implementData.jointDescIndex]
                     end
-                    collectImplementState(childObj, vehicleObj, childJointDesc, implementData.jointDescIndex, false)
+                    local childPtoActive = collectImplementState(childObj, vehicleObj, childJointDesc, implementData.jointDescIndex, false)
+                    isPtoActive = isPtoActive or childPtoActive == true
                 end
             end
         end
+        if not isHead then
+            updateConnectedPtoState(parentObj, vehicleObj, jointDescIndex, isPtoActive)
+        end
+        return isPtoActive
     end
 
-    collectImplementState(vehicle, nil, nil, nil, true)
+    local isPtoActive = collectImplementState(vehicle, nil, nil, nil, true)
 
     for _, impl in ipairs(implements) do
         local isTrailer = isTrailerJointType(impl.jointTypeId)

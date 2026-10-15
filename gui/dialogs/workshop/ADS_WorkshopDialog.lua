@@ -5965,7 +5965,7 @@ function ADS_WorkshopDialog:onClickStartWork()
                 and g_farmManager:getFarmById(self.vehicle:getOwnerFarmId()) or nil
             local balance = farm ~= nil
                 and (farm.getBalance ~= nil and farm:getBalance() or farm.money) or 0
-            if (tonumber(balance) or 0) < totalPrice then
+            if totalPrice > 0 and (tonumber(balance) or 0) < totalPrice then
                 InfoDialog.show(g_i18n:getText("shop_messageNotEnoughMoneyToBuy"))
                 return
             end

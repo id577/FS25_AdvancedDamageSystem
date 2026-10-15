@@ -140,4 +140,118 @@ vehicle.spec_drivable.cruiseControl.state = 0
 update(1)
 near(seenInput, 0.6, "motor without MR initialization retains early cap")
 equal(M.getMaxAllowedAcceleration(nil, true), 1, "missing ADS state remains supported")
+
+-- Adjust through the input module without a driving request, then check that
+-- both physics paths use the new limit on the next cruise update.
+dofile("scripts/input/ADS_ThrottleControl.lua")
+vehicle.isClient = true
+vehicle.getIsADSExcluded = function(self) return self.excluded == true end
+vehicle.getIsEnteredForInput = function(self) return self.entered ~= false end
+vehicle.spec_drivable.axisForward = 0
+vehicle.spec_drivable.cruiseControl.state = 1
+vehicle.motor.mrMinRot = 800 * math.pi / 30
+local guiVisible, wheelDirection, sentLimit = false, 1, nil
+g_gui = {getIsGuiVisible = function() return guiVisible end}
+Input = {MOUSE_BUTTON_WHEEL_UP = 1, MOUSE_BUTTON_WHEEL_DOWN = -1,
+    isMouseButtonPressed = function(button) return wheelDirection == button end}
+local hintVisibility, hintChanges = {}, 0
+spec.throttleAdjustmentActionEventId = "modifier"
+g_inputBinding = {setActionEventTextVisibility = function(_, id, visible)
+    hintVisibility[id] = visible
+    hintChanges = hintChanges + 1
+end}
+ADS_AcceleratorPedalLimitEvent = {send = function(target, value)
+    equal(target, vehicle, "limit event targets the controlled vehicle")
+    sentLimit = value
+end}
+local zoomCalls = 0
+VehicleCamera = {zoomSmoothly = function() zoomCalls = zoomCalls + 1 end}
+Utils = {overwrittenFunction = function(original, replacement)
+    return function(self, ...) return replacement(self, original, ...) end
+end}
+ADS_ThrottleControl.installCameraHooks()
+ADS_ThrottleControl.update(vehicle)
+equal(hintVisibility.modifier, true, "F1 shows assigned modifier before adjustment")
+ADS_ThrottleControl.onAdjustmentAction(vehicle, nil, 1)
+equal(hintVisibility.modifier, true, "holding modifier keeps the F1 hint visible")
+local previousHintChanges = hintChanges
+ADS_ThrottleControl.update(vehicle)
+equal(hintChanges, previousHintChanges, "unchanged hints do not refresh every frame")
+near(spec.acceleratorPedalLimit, 0.65, "wheel adjusts with cruise and no W")
+near(sentLimit, 0.65, "new limit is sent for synchronization")
+equal(vehicle.spec_drivable.axisForward, 0, "adjustment generates no pedal input")
+equal(vehicle.spec_drivable.cruiseControl.state, 1, "adjustment keeps cruise engaged")
+for _, moreRealistic in ipairs({true, false}) do
+    g_modIsLoaded.MoreRealistic = moreRealistic
+    update(0)
+    if moreRealistic then
+        near(physics[1], 0.65, "MR cruise immediately uses the adjusted physical limit")
+    else
+        near(seenInput, 0.65, "vanilla cruise immediately uses the adjusted input limit")
+    end
+    equal(vehicle.spec_drivable.cruiseControl.state, 1, "adjusted cruise stays engaged")
+end
+VehicleCamera.zoomSmoothly({vehicle = vehicle})
+equal(zoomCalls, 0, "wheel adjustment blocks camera zoom without W")
+vehicle.spec_drivable.cruiseControl.state = 0
+wheelDirection = -1
+ADS_ThrottleControl.update(vehicle)
+near(spec.acceleratorPedalLimit, 0.6, "wheel adjusts while stationary")
+
+guiVisible = true
+ADS_ThrottleControl.update(vehicle)
+near(spec.acceleratorPedalLimit, 0.6, "open GUI blocks wheel adjustment")
+guiVisible = false
+vehicle.entered = false
+ADS_ThrottleControl.update(vehicle)
+equal(hintVisibility.modifier, false, "leaving the vehicle hides modifier hint")
+near(spec.acceleratorPedalLimit, 0.6, "inactive vehicle blocks adjustment")
+vehicle.entered = true
+vehicle.excluded = true
+ADS_ThrottleControl.update(vehicle)
+equal(hintVisibility.modifier, false, "excluded vehicle hides modifier hint")
+near(spec.acceleratorPedalLimit, 0.6, "excluded vehicle blocks adjustment")
+vehicle.excluded = false
+ADS_ThrottleControl.onAdjustmentAction(vehicle, nil, 0)
+ADS_ThrottleControl.update(vehicle)
+equal(hintVisibility.modifier, true, "release restores the assigned modifier hint")
+near(spec.acceleratorPedalLimit, 0.6, "released modifier blocks adjustment")
+equal(spec.throttleAdjustmentModeActive, false, "release ends the HUD adjustment mode")
+VehicleCamera.zoomSmoothly({vehicle = vehicle})
+equal(zoomCalls, 1, "camera zoom resumes after modifier release")
+
+-- F1 decoration adds the wheel label without altering shared native elements
+-- or registering another input action that could intercept wheel events.
+InputAction = {ADS_ADJUST_THROTTLE = "ADS_ADJUST_THROTTLE"}
+g_i18n = {getText = function(_, key)
+    equal(key, "ads_throttle_wheel_input", "wheel label uses localization")
+    return "MOUSE WHEEL"
+end}
+local renderedElement
+InputHelpDisplay = {drawInputHelpElement = function(_, x, y, element)
+    renderedElement = element
+    return y - 0.1
+end}
+ADS_ThrottleControl.installInputHelpHooks()
+ADS_ThrottleControl.installInputHelpHooks()
+local helpElement = {actionName = InputAction.ADS_ADJUST_THROTTLE,
+    keys = {"ALT"}, buttons = {}, text = "ADS: Throttle limit"}
+near(InputHelpDisplay.drawInputHelpElement({}, 0, 1, helpElement), 0.9,
+    "F1 renderer return value is preserved")
+equal(renderedElement.keys[1], "ALT + MOUSE WHEEL", "F1 shows the entire combination")
+equal(helpElement.keys[1], "ALT", "native key data remains untouched")
+equal(renderedElement.text, helpElement.text, "ADS caption is preserved")
+local cachedElement = renderedElement
+spec.throttleAdjustmentPressed = true
+InputHelpDisplay.drawInputHelpElement({}, 0, 1, helpElement)
+equal(renderedElement, cachedElement, "holding Alt preserves the static cached hint")
+helpElement.keys = {"CTRL", "G"}
+InputHelpDisplay.drawInputHelpElement({}, 0, 1, helpElement)
+equal(renderedElement.keys[1], "CTRL + G + MOUSE WHEEL", "F1 respects changed modifier bindings")
+local otherElement = {actionName = "CAMERA_SWITCH", keys = {"C"}}
+InputHelpDisplay.drawInputHelpElement({}, 0, 1, otherElement)
+equal(renderedElement, otherElement, "unrelated F1 rows are untouched")
+local gamepadElement = {actionName = InputAction.ADS_ADJUST_THROTTLE, keys = {}, buttons = {}}
+InputHelpDisplay.drawInputHelpElement({}, 0, 1, gamepadElement)
+equal(renderedElement, gamepadElement, "controller glyph rows are untouched")
 print("ADS_ThrottleControlTest: PASS")

@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Täysi kaasu"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Säädä kaasurajoitusta"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Kaasuraja"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Ota / laske kanisteri"/>
         <text name="input_ADS_ITEM_DESTROY" text="Tuhoa kädessä oleva esine"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Voimanoton kulma liian suuri"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Ole varovainen: voimanoton kulma koneen ja laitteen välillä on liian suuri. Nivelakseli alkaa toimia voimakkailla pulssaatioilla, tärinä lisääntyy ja kuluminen kasvaa nopeasti.&#10;&#10;Pidä kulma alle 30 asteen ja yritä irrottaa voimanotto teräskääntöjen ja pääkäännösten aikana."/>
         <text name="ads_tutorial_engine_overload_title" text="Moottorin ylikuormitus"/>
-        <text name="ads_tutorial_engine_overload_message" text="Moottori on valtavassa rasituksessa. Voi olla, että yrittämäsi tehtävä on yksinkertaisesti liikaa tälle koneelle, ja kannattaa harkita tehokkaamman yksikön käyttöä. Tai voi riittää hidastaa tai rajoittaa kaasua kaasurajoituksella (W + T).&#10;&#10;Joka tapauksessa pidä mielessä, että kuluminen kasvaa havaittavasti tämänkaltaisessa rasituksessa."/>
+        <text name="ads_tutorial_engine_overload_message" text="Moottori on valtavassa rasituksessa. Voi olla, että yrittämäsi tehtävä on yksinkertaisesti liikaa tälle koneelle, ja kannattaa harkita tehokkaamman yksikön käyttöä. Tai voi riittää hidastaa tai rajoittaa kaasua kaasurajoituksella (vasen Alt + hiiren rulla).&#10;&#10;Joka tapauksessa pidä mielessä, että kuluminen kasvaa havaittavasti tämänkaltaisessa rasituksessa."/>
         <text name="ads_tutorial_lugging_title" text="Moottorin lugging"/>
         <text name="ads_tutorial_lugging_message" text="Moottori, ja erityisesti vaihteisto, ei pidä luggingista: alhaisista kierroksista raskaassa moottorikuormituksessa. Olet ehkä kiinnittänyt jotain liian raskasta koneelle, tai valitset yksinkertaisesti huonoja vaihteita, jos vaihteisto on manuaalinen."/>
         <text name="ads_tutorial_wheel_slip_title" text="Pyörän luistaminen"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Heikko akku"/>
         <text name="ads_tutorial_battery_low_message" text="Näyttää siltä, että koneesi akku on lähes tyhjä. Syynä voi olla pitkä seisonta, kylmä sää, akun kuluminen tai sähkövika.&#10;&#10;Jos moottori ei käynnisty, käynnistä kone toisesta ajoneuvosta käynnistyskaapeleilla, käytä käynnistysavustinta tai vaihda akku."/>
         <text name="ads_tutorial_throttle_control_title" text="Kaasun hallinta"/>
-        <text name="ads_tutorial_throttle_control_message" text="Näppäimistöllä pelatessasi voit rajoittaa kaasua, jotta poljinta ei tarvitse pitää pohjassa ja moottorin rasitus vähenee voimakkaissa kiihdytyksissä. Pidä W + T painettuina ja aseta haluamasi raja hiiren rullalla. Tämän jälkeen W-näppäimen painaminen noudattaa valittua rajaa. Jos haluat hetkeksi antaa kunnolla kaasua ja painaa polkimen pohjaan, pidä vain W + Ctrl painettuina."/>
+        <text name="ads_tutorial_throttle_control_message" text="Näppäimistöllä pelatessasi voit rajoittaa kaasua ja vähentää moottorin rasitusta voimakkaissa kiihdytyksissä. Oletuksena pidä vasen Alt painettuna ja aseta haluamasi raja hiiren rullalla ilman W-näppäimen painamista. Voit säätää rajaa paikallaan, ajaessasi tai vakionopeudensäätimen ollessa käytössä. Uusi raja koskee heti sekä W-näppäintä että vakionopeudensäädintä, joka pysyy päällä. Jos haluat hetkeksi täyden kaasun ajaessasi käsin, pidä W + Ctrl painettuina."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Rasvaruisku"/>

@@ -153,6 +153,9 @@
         </playerConditionalAnimation>
     </pushHandTool>
 
+    <!-- Rolling sound (ADS_PushCart): heavy trolley, low and dense. -->
+    <adsPushCart soundId="tool.pushCart.oilDispenser" minSpeed="0.3" maxSpeed="5" minPitch="-0.15" maxPitch="0.05"/>
+
     <animations>
         <animation name="enterAnimation">
             <part node="playerCollision01" startTime="0" endTime="0.001" startTrans="0 0.55 0.75" endTrans="0 0.55 -0.05"/>
@@ -179,7 +182,7 @@
         </fillUnitConfigurations>
     </fillUnit>
 
-    <adsOilDispenser fillUnitIndex="1" barrelNode="barrel" labels="labels" collision="colDrum"/>
+    <adsOilDispenser fillUnitIndex="1" barrelNode="barrel" labels="labels" collision="colDrum" beltDrumHull="beltDrum"/>
 
     <handToolHolders>
         <handToolHolder>
@@ -192,6 +195,15 @@
 
     <wearable wearDuration="480" workMultiplier="5" fieldMultiplier="2"/>
     <washable dirtDuration="90" washDuration="1" workMultiplier="3" fieldMultiplier="2"/>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBase"/>
+            <meshNode node="beltHandle"/>
+            <meshNode node="beltWheelLeft"/>
+            <meshNode node="beltWheelRight"/>
+        </meshNodes>
+    </tensionBeltObject>
 
     <i3dMappings>
         <i3dMapping id="oilDispenser" node="0>"/>
@@ -247,5 +259,10 @@
         <i3dMapping id="wheelFrontRight" node="0>8|1"/>
         <i3dMapping id="wheelRearSteer" node="0>8|2"/>
         <i3dMapping id="wheelRear" node="0>8|2|0"/>
+        <i3dMapping id="beltBase" node="0>9|0|0"/>
+        <i3dMapping id="beltHandle" node="0>9|0|1"/>
+        <i3dMapping id="beltWheelLeft" node="0>9|0|2"/>
+        <i3dMapping id="beltWheelRight" node="0>9|0|3"/>
+        <i3dMapping id="beltDrum" node="0>9|0|4"/>
     </i3dMappings>
 </vehicle>

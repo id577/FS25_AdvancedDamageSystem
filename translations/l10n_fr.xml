@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Pleine accélération"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Régler la limite d'accélération"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Limite d’accélération"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Prendre / poser le bidon"/>
         <text name="input_ADS_ITEM_DESTROY" text="Détruire l&apos;objet tenu"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Angle de PDF trop important"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Attention : l'angle de la PDF entre votre machine et l'outil est trop important. L'arbre de transmission commence à travailler avec de fortes pulsations, les vibrations augmentent et l'usure s'accélère rapidement.&#10;&#10;Gardez l'angle sous 30 degrés et essayez de désengager la PDF lors des virages serrés et des manœuvres en bout de champ."/>
         <text name="ads_tutorial_engine_overload_title" text="Surcharge moteur"/>
-        <text name="ads_tutorial_engine_overload_message" text="Le moteur subit une contrainte énorme. Il se peut que la tâche que vous essayez d'effectuer soit tout simplement trop lourde pour cette machine et qu'il faille envisager un véhicule plus puissant. Ou bien il suffit peut-être de ralentir ou de limiter l'accélérateur avec la limite d'accélération (W + T).&#10;&#10;Dans tous les cas, gardez à l'esprit que l'usure augmente sensiblement sous ce type de contrainte."/>
+        <text name="ads_tutorial_engine_overload_message" text="Le moteur subit une contrainte énorme. Il se peut que la tâche que vous essayez d'effectuer soit tout simplement trop lourde pour cette machine et qu'il faille envisager un véhicule plus puissant. Ou bien il suffit peut-être de ralentir ou de limiter l'accélérateur avec la limite d'accélération (Alt gauche + molette).&#10;&#10;Dans tous les cas, gardez à l'esprit que l'usure augmente sensiblement sous ce type de contrainte."/>
         <text name="ads_tutorial_lugging_title" text="Moteur en sous-régime"/>
         <text name="ads_tutorial_lugging_message" text="Le moteur, et surtout la transmission, n'aiment pas travailler en sous-régime : bas régime sous forte charge moteur. Vous avez peut-être attelé quelque chose de trop lourd pour la machine, ou vous choisissez simplement mal vos rapports si la boîte est manuelle."/>
         <text name="ads_tutorial_wheel_slip_title" text="Patinage des roues"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Batterie faible"/>
         <text name="ads_tutorial_battery_low_message" text="La batterie de votre machine semble presque déchargée. Cela peut être dû à une longue immobilisation, au froid, à l'usure de la batterie ou à un défaut électrique.&#10;&#10;Si le moteur ne démarre pas, démarrez-le depuis un autre véhicule avec les Câbles de démarrage, utilisez un Démarreur d'appoint ou remplacez la batterie."/>
         <text name="ads_tutorial_throttle_control_title" text="Contrôle de l’accélérateur"/>
-        <text name="ads_tutorial_throttle_control_message" text="Lorsque vous jouez au clavier, vous pouvez limiter l’accélérateur afin de ne pas maintenir la pédale enfoncée à fond et de réduire les efforts subis par le moteur lors des fortes accélérations. Pour cela, maintenez W + T et utilisez la molette de la souris pour régler la limite souhaitée. Désormais, la limite choisie sera prise en compte lorsque vous appuierez sur W. Si vous souhaitez brièvement vous lâcher et enfoncer malgré tout la pédale à fond, maintenez simplement W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Lorsque vous jouez au clavier, vous pouvez limiter l’accélérateur pour réduire les efforts subis par le moteur lors des fortes accélérations. Par défaut, maintenez la touche Alt gauche et utilisez la molette de la souris pour régler la limite souhaitée, sans appuyer sur W. Vous pouvez la régler à l’arrêt, en roulant ou avec le régulateur de vitesse activé. La nouvelle limite s’applique immédiatement à W et au régulateur, qui reste activé. Pour accélérer temporairement à fond en conduite manuelle, maintenez W + Ctrl."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistolet à graisse"/>

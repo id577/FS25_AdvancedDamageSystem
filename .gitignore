@@ -59,6 +59,8 @@ FS25_*
 FS22_*
 1_other_data/
 tests/*
+!tests/ADS_VehicleCatalogTest.lua
+!tests/ADS_TransmissionTuningTest.lua
 tmp/
 output/
 tools/

@@ -16,6 +16,7 @@
     <File fileId="15" filename="../../images/textures/battery/battery_label_S_lizard.dds"/>
     <File fileId="16" filename="../../images/textures/battery/battery_label_S_original.dds"/>
     <File fileId="17" filename="../../images/textures/battery/battery_label_S_premium.dds"/>
+    <File fileId="19" filename="batteryBeltHulls.i3d"/>
     <File fileId="10" filename="../../images/textures/battery/battery_normal.dds"/>
     <File fileId="11" filename="../../images/textures/battery/battery_specular.dds"/>
     <File fileId="18" filename="../pallets/euroPalletBase.i3d"/>
@@ -66,7 +67,7 @@
   </Shapes>
 
   <Scene>
-    <TransformGroup name="battery_pack" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="72" staticFriction="1" dynamicFriction="1">
+    <Shape name="battery_pack" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="72" staticFriction="1" dynamicFriction="1" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
       <TransformGroup name="collisions" visibility="false" nodeId="73">
         <TransformGroup name="colPallet" nodeId="74">
           <Shape name="colPalletDeck" translation="0 0.133 -1.00412e-08" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="75" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1" staticFriction="1" dynamicFriction="1"/>
@@ -452,7 +453,9 @@
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>
-    </TransformGroup>
+      <!-- Box outlines for tension belts instead of the detailed battery meshes. -->
+      <ReferenceNode name="batteryBeltHulls" referenceId="19" referenceRuntimeLoaded="true" nodeId="366"/>
+    </Shape>
   </Scene>
 
 </i3D>

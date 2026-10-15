@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Aceleración máxima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Ajustar límite del acelerador"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Límite del acelerador"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Tomar / dejar bidón"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destruir objeto en mano"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Ángulo de la TDF demasiado pronunciado"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Cuidado: el ángulo de la TDF entre tu máquina y el implemento es demasiado grande. El eje cardán empieza a trabajar con pulsaciones fuertes, aumentan las vibraciones y el desgaste crece rápidamente.&#10;&#10;Mantén el ángulo por debajo de 30 grados e intenta desconectar la TDF en giros cerrados y maniobras en cabecera."/>
         <text name="ads_tutorial_engine_overload_title" text="Sobrecarga del motor"/>
-        <text name="ads_tutorial_engine_overload_message" text="El motor está sometido a un esfuerzo enorme. Puede que la tarea que intentas realizar sea simplemente demasiado para esta máquina y deberías pensar en usar una unidad más potente. O quizá baste con reducir la velocidad o limitar el acelerador con el límite del acelerador (W + T).&#10;&#10;En cualquier caso, ten presente que el desgaste aumenta de forma notable bajo este tipo de esfuerzo."/>
+        <text name="ads_tutorial_engine_overload_message" text="El motor está sometido a un esfuerzo enorme. Puede que la tarea que intentas realizar sea simplemente demasiado para esta máquina y deberías pensar en usar una unidad más potente. O quizá baste con reducir la velocidad o limitar el acelerador con el límite del acelerador (Alt izquierdo + rueda del ratón).&#10;&#10;En cualquier caso, ten presente que el desgaste aumenta de forma notable bajo este tipo de esfuerzo."/>
         <text name="ads_tutorial_lugging_title" text="Motor forzado a bajas revoluciones"/>
         <text name="ads_tutorial_lugging_message" text="Al motor, y sobre todo a la transmisión, no les gusta trabajar a bajas revoluciones bajo una gran carga. Puede que hayas enganchado algo demasiado pesado para la máquina o que simplemente estés eligiendo mal las marchas si la caja es manual."/>
         <text name="ads_tutorial_wheel_slip_title" text="Patinaje de ruedas"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Batería débil"/>
         <text name="ads_tutorial_battery_low_message" text="Parece que la batería de tu máquina está casi descargada. Esto puede deberse a un largo periodo parada, al frío, al desgaste de la batería o a un fallo eléctrico.&#10;&#10;Si el motor no arranca, arranca la máquina con los Cables de Arranque desde otro vehículo, usa un Arrancador auxiliar o sustituye la batería."/>
         <text name="ads_tutorial_throttle_control_title" text="Control del acelerador"/>
-        <text name="ads_tutorial_throttle_control_message" text="Si juegas con teclado, puedes limitar el acelerador para no tener que pisarlo a fondo y reducir el esfuerzo del motor durante las aceleraciones intensas. Para hacerlo, mantén W + T y usa la rueda del ratón para establecer el límite deseado. A partir de ahora, al pulsar W se respetará el límite seleccionado. Si quieres darle caña durante un momento y pisar el acelerador a fondo, simplemente mantén W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Si juegas con teclado, puedes limitar el acelerador para reducir el esfuerzo del motor durante las aceleraciones intensas. De forma predeterminada, mantén Alt izquierdo y usa la rueda del ratón para establecer el límite deseado, sin pulsar W. Puedes ajustarlo estando parado, conduciendo o con el control de crucero activado. El nuevo límite se aplica inmediatamente a W y al control de crucero, que permanece activado. Para acelerar temporalmente a fondo al conducir manualmente, mantén W + Ctrl."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Engrasadora"/>

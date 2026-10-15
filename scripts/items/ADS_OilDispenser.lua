@@ -903,7 +903,14 @@ function ADS_OilDispenser.initSpecialization()
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#barrelNode", "Drum + hose + labels, visible while filled")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#labels", "Parent of the label shapes (..._label_<fluid>_<tier>)")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#collision", "Drum collider, disabled while empty")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#beltDrumHull", "Drum outline for tension belts, used while the drum is shown")
     schema:setXMLSpecializationType()
+end
+
+function ADS_OilDispenser.registerOverwrittenFunctions(vehicleType)
+    if vehicleType.functions ~= nil and vehicleType.functions.getMeshNodes ~= nil then
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMeshNodes", ADS_OilDispenser.getMeshNodes)
+    end
 end
 
 function ADS_OilDispenser.registerEventListeners(vehicleType)
@@ -920,6 +927,7 @@ function ADS_OilDispenser:onLoad(savegame)
     spec.barrelNode = self.xmlFile:getValue(key .. "#barrelNode", nil, self.components, self.i3dMappings)
     spec.labelsNode = self.xmlFile:getValue(key .. "#labels", nil, self.components, self.i3dMappings)
     spec.collisionEntry = { collision = self.xmlFile:getValue(key .. "#collision", nil, self.components, self.i3dMappings) }
+    spec.beltDrumHull = self.xmlFile:getValue(key .. "#beltDrumHull", nil, self.components, self.i3dMappings)
     M.initCollision(spec.collisionEntry)
     ADS_OilDispenser.updateBarrel(self)
 end
@@ -940,6 +948,21 @@ function ADS_OilDispenser:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDel
     if spec ~= nil and fillUnitIndex == spec.fillUnitIndex then
         ADS_OilDispenser.updateBarrel(self)
     end
+end
+
+--- Frame outlines come from tensionBeltObject; the drum outline only while
+--- the drum is on the trolley (an empty drum disappears).
+function ADS_OilDispenser.getMeshNodes(self, superFunc)
+    local nodes = {}
+    for _, node in ipairs(superFunc(self) or {}) do
+        table.insert(nodes, node)
+    end
+    local spec = self[SPEC]
+    if spec ~= nil and spec.beltDrumHull ~= nil and spec.beltDrumHull ~= 0
+        and spec.barrelNode ~= nil and getVisibility(spec.barrelNode) then
+        table.insert(nodes, spec.beltDrumHull)
+    end
+    return nodes
 end
 
 function ADS_OilDispenser.updateBarrel(vehicle)

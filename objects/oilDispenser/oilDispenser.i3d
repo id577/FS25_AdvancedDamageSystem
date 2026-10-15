@@ -15,6 +15,8 @@
     <File fileId="12" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_lizard.dds"/>
     <File fileId="13" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_original.dds"/>
     <File fileId="14" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_premium.dds"/>
+    <File fileId="15" filename="oilDispenserBeltHulls.i3d"/>
+    <File fileId="16" filename="oilDispenserDrum.i3d"/>
   </Files>
 
 
@@ -98,23 +100,7 @@
         <Shape name="playerTrigger" visibility="false" translation="0 0.9 -0.0310001" shapeId="5" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="66" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
       </TransformGroup>
       <TransformGroup name="oilDispenser_vis" nodeId="67">
-        <TransformGroup name="barrel" nodeId="68">
-          <Shape name="hose" shapeId="6" clipDistance="300" nodeId="69" castsShadows="true" receiveShadows="true" materialIds="2"/>
-          <TransformGroup name="labels" nodeId="70">
-            <Shape name="barrel_label_coolant_lizard" visibility="false" shapeId="7" clipDistance="60" nodeId="71" castsShadows="true" receiveShadows="true" materialIds="3"/>
-            <Shape name="barrel_label_coolant_original" visibility="false" shapeId="7" clipDistance="60" nodeId="72" castsShadows="true" receiveShadows="true" materialIds="4"/>
-            <Shape name="barrel_label_coolant_premium" visibility="false" shapeId="7" clipDistance="60" nodeId="73" castsShadows="true" receiveShadows="true" materialIds="5"/>
-            <Shape name="barrel_label_motor_oil_lizard" visibility="false" shapeId="7" clipDistance="60" nodeId="74" castsShadows="true" receiveShadows="true" materialIds="6"/>
-            <Shape name="barrel_label_motor_oil_original" shapeId="7" clipDistance="60" nodeId="75" castsShadows="true" receiveShadows="true" materialIds="7"/>
-            <Shape name="barrel_label_motor_oil_premium" visibility="false" shapeId="7" clipDistance="60" nodeId="76" castsShadows="true" receiveShadows="true" materialIds="8"/>
-            <Shape name="barrel_label_transmission_oil_lizard" visibility="false" shapeId="7" clipDistance="60" nodeId="77" castsShadows="true" receiveShadows="true" materialIds="9"/>
-            <Shape name="barrel_label_transmission_oil_original" visibility="false" shapeId="7" clipDistance="60" nodeId="78" castsShadows="true" receiveShadows="true" materialIds="10"/>
-            <Shape name="barrel_label_transmission_oil_premium" visibility="false" shapeId="7" clipDistance="60" nodeId="79" castsShadows="true" receiveShadows="true" materialIds="11"/>
-            <Shape name="tr_drum_coolant" visibility="false" shapeId="8" clipDistance="300" nodeId="80" castsShadows="true" receiveShadows="true" materialIds="12"/>
-            <Shape name="tr_drum_motor_oil" shapeId="8" clipDistance="300" nodeId="81" castsShadows="true" receiveShadows="true" materialIds="13"/>
-            <Shape name="tr_drum_transmission_oil" visibility="false" shapeId="8" clipDistance="300" nodeId="82" castsShadows="true" receiveShadows="true" materialIds="14"/>
-          </TransformGroup>
-        </TransformGroup>
+        <ReferenceNode name="barrel" referenceId="16" referenceRuntimeLoaded="true" nodeId="101"/>
         <Shape name="body" shapeId="9" clipDistance="300" nodeId="83" castsShadows="true" receiveShadows="true" materialIds="15"/>
         <Shape name="gunHolster" shapeId="10" clipDistance="150" nodeId="84" castsShadows="true" receiveShadows="true" materialIds="15"/>
         <TransformGroup name="pump" nodeId="85">
@@ -139,6 +125,8 @@
           <Shape name="wheelRear" translation="0 2.98023e-08 0" shapeId="17" clipDistance="150" nodeId="99" castsShadows="true" receiveShadows="true" materialIds="18"/>
         </TransformGroup>
       </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="oilDispenserBeltHulls" referenceId="15" referenceRuntimeLoaded="true" nodeId="100"/>
     </Shape>
   </Scene>
 

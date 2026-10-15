@@ -2,6 +2,11 @@ ADS_VehicleProfile = ADS_VehicleProfile or {}
 
 local M = ADS_VehicleProfile
 
+-- Resolves construction once at load: catalog variant -> catalog vehicle ->
+-- existing ADS XML/game evidence/heuristics -> existing defaults. Runtime
+-- consumers reuse the profile; hardware references are always derived locally.
+-- The bundled catalog is identical on every peer, not persistent vehicle state.
+
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
 M.CONSUMABLE_GRADE_XML_KEY = "vehicle.advancedDamageSystem.consumableGrades"
@@ -81,10 +86,299 @@ local function getProfile(vehicle)
     return spec.vehicleProfile
 end
 
-local function cacheTransmissionType(vehicle, transmissionType)
+-- ==========================================================
+--                   CATALOG RESOLUTION
+-- ==========================================================
+
+local function enum(...)
+    local values = {}
+    for index = 1, select("#", ...) do
+        values[select(index, ...)] = true
+    end
+    return values
+end
+
+local FEATURE_RULES = {
+    year = {kind = "number", minimum = 1900, maximum = 2200, integer = true},
+    reliability = {kind = "number", minimum = 0, exclusiveMinimum = true},
+    maintainability = {kind = "number", minimum = 0, exclusiveMinimum = true},
+    ["engine.turbocharger"] = {kind = "boolean"},
+    ["engine.electronicControl"] = {kind = "boolean"},
+    ["transmission.type"] = {values = enum("manual", "manual_powershift", "powershift", "automatic", "variable", "unknown")},
+    ["cooling.thermostatType"] = {values = enum("mechanical", "electronic")},
+    ["harvest.id"] = {values = enum("grain", "rice", "forage", "rootCrop", "vegetable", "sugarcane", "vine", "cotton", "generic")},
+    ["harvest.unloading"] = {values = enum("auger", "blower", "conveyor", "tipper", "module", "none", "unknown")}
+}
+for _, key in ipairs({"motorOilLiters", "transmissionHydraulicOilLiters", "coolantLiters"}) do
+    FEATURE_RULES["fluidCapacities." .. key] = {kind = "number", minimum = 0, maximum = 2000, exclusiveMinimum = true}
+end
+for _, key in ipairs(M.GRADED_CONSUMABLES) do
+    FEATURE_RULES["consumableGrades." .. key] = {values = enum("S", "M", "L")}
+end
+for _, key in ipairs({"hasThreePointHitch", "hasWorkEquipment", "hasFrontDrivenAxle"}) do
+    FEATURE_RULES["equipment." .. key] = {kind = "boolean"}
+end
+for _, key in ipairs({"requiresBlowOut", "hydraulicsEnabled", "workProcessEnabled", "ptoSharpAngleWearEnabled",
+    "workUnitLubricationEnabled", "frontAxleSteeringLubricationEnabled", "loaderEquipmentLubricationEnabled", "hitchLubricationEnabled"}) do
+    FEATURE_RULES["capabilities." .. key] = {kind = "boolean"}
+end
+for _, key in ipairs({"isSpindlePicker", "hasCottonFeedMonitor", "hasStoppageMonitor"}) do
+    FEATURE_RULES["harvest." .. key] = {kind = "boolean"}
+end
+for _, componentId in ipairs(HARVEST_INSPECTION_COMPONENTS) do
+    FEATURE_RULES["harvest.inspectionAccess." .. componentId] = {kind = "boolean"}
+end
+
+local function normalizePath(path)
+    return tostring(path or ""):gsub("\\", "/"):gsub("/+", "/"):lower()
+end
+
+local function relativePath(path, root)
+    local normalizedRoot = normalizePath(root):gsub("/$", "")
+    if normalizedRoot ~= "" and path:sub(1, #normalizedRoot + 1) == normalizedRoot .. "/" then
+        return path:sub(#normalizedRoot + 2)
+    end
+    return nil
+end
+
+-- Never match by display name or by basename: unrelated mods may use both.
+function M.getCatalogKey(vehicle)
+    local path = normalizePath(vehicle ~= nil and vehicle.configFileName)
+    if path == "" or path:find("/../", 1, true) ~= nil then
+        return nil
+    end
+    local modPath = relativePath(path, g_modsDirectory)
+    if modPath ~= nil then
+        local modName, filename = modPath:match("^([^/]+)/(.+)$")
+        if modName ~= nil then
+            return modName:gsub("%.zip$", "") .. ":" .. filename
+        end
+    end
+    local environment = vehicle ~= nil and vehicle.customEnvironment or nil
+    if type(environment) == "string" and environment ~= "" then
+        local filename = relativePath(path, vehicle.baseDirectory)
+        if filename == nil and not path:match("^%a:/") and path:sub(1, 1) ~= "/" then
+            filename = path
+        end
+        if filename ~= nil then
+            return environment:lower() .. ":" .. filename
+        end
+        return nil
+    end
+    path = path:gsub("^%$data/", "data/")
+    if path:sub(1, 5) == "data/" then
+        return "basegame:" .. path
+    end
+    local gamePath = relativePath(path, g_baseDirectory)
+    if gamePath ~= nil and gamePath:sub(1, 5) == "data/" then
+        return "basegame:" .. gamePath
+    end
+    -- Absolute base-game XML filenames include the game data root. Mod roots
+    -- have already been resolved above; an unknown mod environment is rejected.
+    local dataPath = path:match("/(data/vehicles/.+)$")
+    return dataPath ~= nil and "basegame:" .. dataPath or nil
+end
+
+function M.addProfileWarning(vehicle, message)
+    local profile = getProfile(vehicle)
+    if profile == nil then return end
+    profile.warnings = profile.warnings or {}
+    profile.warningSet = profile.warningSet or {}
+    if profile.warningSet[message] then return end
+    profile.warningSet[message] = true
+    profile.warnings[#profile.warnings + 1] = message
+    local text = string.format("[ADS VehicleProfile] %s: %s", tostring(profile.catalogKey or vehicle.configFileName), message)
+    if Logging ~= nil and Logging.warning ~= nil then
+        Logging.warning("%s", text)
+    else
+        print(text)
+    end
+end
+
+local catalogTable, catalogIndex
+local function getCatalogEntry(vehicle, key)
+    local vehicles = ADS_VehicleCatalog ~= nil and ADS_VehicleCatalog.vehicles or nil
+    if type(vehicles) ~= "table" then return nil end
+    if catalogTable ~= vehicles then
+        catalogTable, catalogIndex = vehicles, {}
+        for identity, entry in pairs(vehicles) do
+            if type(identity) == "string" then
+                local normalized = normalizePath(identity)
+                if catalogIndex[normalized] ~= nil then
+                    catalogIndex[normalized] = false
+                else
+                    catalogIndex[normalized] = entry
+                end
+            end
+        end
+    end
+    local entry = catalogIndex[key]
+    if entry == false then
+        M.addProfileWarning(vehicle, "duplicate normalized catalog key")
+        return nil
+    end
+    if entry ~= nil and type(entry) ~= "table" then
+        M.addProfileWarning(vehicle, "catalog entry must be a table")
+        return nil
+    end
+    return entry
+end
+
+local function getFeatureRule(path)
+    local componentId = path:match("^components%.([^%.]+)$")
+    if componentId ~= nil and ADS_Components ~= nil and ADS_Components.COMPONENTS_BY_ID ~= nil
+        and ADS_Components.COMPONENTS_BY_ID[componentId] ~= nil then
+        return {kind = "boolean"}
+    end
+    return FEATURE_RULES[path]
+end
+
+local function validFeature(value, rule)
+    if rule.values ~= nil then return rule.values[value] == true end
+    if type(value) ~= rule.kind then return false end
+    if rule.kind ~= "number" then return true end
+    if value ~= value or value == math.huge or value == -math.huge then return false end
+    if rule.minimum ~= nil and (value < rule.minimum or rule.exclusiveMinimum and value == rule.minimum) then return false end
+    if rule.maximum ~= nil and value > rule.maximum then return false end
+    return not rule.integer or value == math.floor(value)
+end
+
+local function collectFeatures(vehicle, features, prefix, result)
+    if type(features) ~= "table" then
+        M.addProfileWarning(vehicle, "features must be a table")
+        return
+    end
+    for key, value in pairs(features) do
+        local path = prefix == "" and tostring(key) or prefix .. "." .. tostring(key)
+        local rule = getFeatureRule(path)
+        if rule ~= nil and validFeature(value, rule) then
+            result[path] = value
+        elseif rule == nil and type(value) == "table" then
+            local knownGroup = path == "components"
+            for field in pairs(FEATURE_RULES) do
+                if field:sub(1, #path + 1) == path .. "." then knownGroup = true; break end
+            end
+            if knownGroup then
+                collectFeatures(vehicle, value, path, result)
+            else
+                M.addProfileWarning(vehicle, "unknown feature group " .. path)
+            end
+        else
+            M.addProfileWarning(vehicle, "invalid or unknown feature " .. path)
+        end
+    end
+end
+
+local function matchVariant(vehicle, variant)
+    if type(variant) ~= "table" or type(variant.configurations) ~= "table" then
+        M.addProfileWarning(vehicle, "variant needs configurations and features tables")
+        return nil
+    end
+    local specificity, matches = 0, true
+    for key, index in pairs(variant.configurations) do
+        if type(key) ~= "string" or type(index) ~= "number" or index < 1 or index ~= math.floor(index) or index == math.huge then
+            M.addProfileWarning(vehicle, "invalid configuration selector")
+            return nil
+        end
+        specificity = specificity + 1
+        if vehicle.configurations == nil or vehicle.configurations[key] ~= index then matches = false end
+    end
+    if specificity == 0 then
+        M.addProfileWarning(vehicle, "empty variant selector; use vehicle features instead")
+        return nil
+    end
+    return matches and specificity or nil
+end
+
+function M.refreshCatalog(vehicle)
+    local profile = getProfile(vehicle)
+    if profile == nil then return end
+    profile.catalogKey = M.getCatalogKey(vehicle)
+    profile.catalogValues, profile.catalogSources = {}, {}
+    profile.featureValues, profile.featureSources = {}, {}
+    profile.warnings, profile.warningSet, profile.catalogVariants = {}, {}, {}
+    profile.transmissionType, profile.transmissionName, profile.thermostatType = nil, nil, nil
+    profile.isTransmissionNameResolved, profile.electronicEngineControl = false, nil
+    profile.catalogResolved, profile.catalogMatched = true, false
+    if profile.catalogKey == nil then return end
+    local entry = getCatalogEntry(vehicle, profile.catalogKey)
+    if entry == nil then return end
+    profile.catalogMatched = true
+    local layers = {[0] = {}}
+    if entry.features ~= nil then collectFeatures(vehicle, entry.features, "", layers[0]) end
+    for index, variant in ipairs(type(entry.variants) == "table" and entry.variants or {}) do
+        local specificity = matchVariant(vehicle, variant)
+        if specificity ~= nil then
+            local values = {}
+            collectFeatures(vehicle, variant.features, "", values)
+            profile.catalogVariants[#profile.catalogVariants + 1] = index
+            layers[specificity] = layers[specificity] or {}
+            for path, value in pairs(values) do
+                local previous = layers[specificity][path]
+                if previous ~= nil and previous ~= value then
+                    layers[specificity][path] = "__conflict"
+                    M.addProfileWarning(vehicle, "conflicting variants for " .. path .. " at specificity " .. specificity)
+                else
+                    layers[specificity][path] = value
+                end
+            end
+        end
+    end
+    if entry.variants ~= nil and type(entry.variants) ~= "table" then
+        M.addProfileWarning(vehicle, "variants must be a table")
+    end
+    local order = {}
+    for specificity in pairs(layers) do order[#order + 1] = specificity end
+    table.sort(order)
+    for _, specificity in ipairs(order) do
+        for path, value in pairs(layers[specificity]) do
+            if value ~= "__conflict" then
+                profile.catalogValues[path] = value
+                profile.catalogSources[path] = specificity == 0 and "catalog:vehicle" or "catalog:variant(" .. specificity .. ")"
+            end
+        end
+    end
+end
+
+function M.getCatalogValue(vehicle, path)
+    local profile = getProfile(vehicle)
+    if profile == nil then return nil end
+    if profile.catalogResolved ~= true then M.refreshCatalog(vehicle) end
+    return profile.catalogValues[path], profile.catalogSources[path]
+end
+
+function M.resolveFeature(vehicle, path, fallback, fallbackSource)
+    local value, source = M.getCatalogValue(vehicle, path)
+    if value == nil then value, source = fallback, fallbackSource or "default" end
+    local profile = getProfile(vehicle)
+    if profile ~= nil then
+        profile.featureValues[path], profile.featureSources[path] = value, source
+    end
+    return value, source
+end
+
+local function resolveHardwareFeature(vehicle, path, fallback, source, available)
+    local value, resolvedSource = M.resolveFeature(vehicle, path, fallback, source)
+    if value == true and available ~= true and resolvedSource:sub(1, 8) == "catalog:" then
+        M.addProfileWarning(vehicle, "declaration requires unavailable hardware: " .. path)
+        value, resolvedSource = false, "constraint:hardware"
+        local profile = getProfile(vehicle)
+        profile.featureValues[path], profile.featureSources[path] = value, resolvedSource
+    end
+    return value, resolvedSource
+end
+
+function M.resolveComponentPresence(vehicle, componentId, applicable)
+    if M.getCatalogValue(vehicle, "components." .. componentId) == nil then return applicable end
+    return resolveHardwareFeature(vehicle, "components." .. componentId, applicable, "construction", applicable)
+end
+
+local function cacheTransmissionType(vehicle, transmissionType, source)
     local profile = getProfile(vehicle)
     if profile ~= nil then
         profile.transmissionType = transmissionType
+        profile.featureValues["transmission.type"] = transmissionType
+        profile.featureSources["transmission.type"] = source or "heuristic:transmission"
     end
 
     return transmissionType
@@ -133,7 +427,7 @@ local function resolveVehicleYear(vehicle)
         year = storeYear
     end
 
-    return year
+    return M.resolveFeature(vehicle, "year", year, storeYear ~= nil and "store:year" or "default")
 end
 
 local function sanitizePositiveNumber(value)
@@ -379,7 +673,7 @@ end
 --                    RELIABILITY PROFILE
 -- ==========================================================
 
-function M.getBrandReliability(vehicle, storeItem)
+local function resolveBrandReliability(vehicle, storeItem, context)
     local year = 2005
     local brandName = 'LIZARD'
     local name = 'LIZARD'
@@ -388,7 +682,7 @@ function M.getBrandReliability(vehicle, storeItem)
         name = vehicle:getName()
         local brand = g_brandManager:getBrandByIndex(vehicle:getBrand())
         if not brand then
-            return 1.0, 1.0
+            return 1.0, 1.0, "default"
         end
 
         local newYear = getStoreItemYear(getVehicleStoreItem(vehicle))
@@ -406,6 +700,8 @@ function M.getBrandReliability(vehicle, storeItem)
         end
     end
 
+    local declaredYear = M.getCatalogValue(context or vehicle, "year")
+    if declaredYear ~= nil then year = declaredYear end
     local yearFactor = 0
     if year < ADS_Config.VEHICLE_PROFILE.RELIABILITY_YEAR_FACTOR_THRESHOLD then
         yearFactor = math.max(ADS_Config.VEHICLE_PROFILE.RELIABILITY_YEAR_FACTOR_THRESHOLD - year, 0)
@@ -415,16 +711,32 @@ function M.getBrandReliability(vehicle, storeItem)
     local modelData = ADS_Config.VEHICLE_PROFILE.BRANDS[name]
 
     if modelData ~= nil then
-        return modelData[1], modelData[2]
+        return modelData[1], modelData[2], "config:model"
     end
 
     local brandData = ADS_Config.VEHICLE_PROFILE.BRANDS[brandName]
 
     if brandData ~= nil then
-        return brandData[1], brandData[2] + yearFactor
+        return brandData[1], brandData[2] + yearFactor, "config:brand"
     else
-        return 1.0, 1.0
+        return 1.0, 1.0, "default"
     end
+end
+
+function M.getBrandReliability(vehicle, storeItem)
+    local context = vehicle
+    if context == nil and storeItem ~= nil then
+        context = {configFileName = storeItem.xmlFilename, spec_AdvancedDamageSystem = {}}
+    end
+    local reliability = M.getCatalogValue(context, "reliability")
+    local maintainability = M.getCatalogValue(context, "maintainability")
+    local fallbackReliability, fallbackMaintainability, fallbackSource
+    if reliability == nil or maintainability == nil then
+        fallbackReliability, fallbackMaintainability, fallbackSource = resolveBrandReliability(vehicle, storeItem, context)
+    end
+    reliability = M.resolveFeature(context, "reliability", fallbackReliability, fallbackSource)
+    maintainability = M.resolveFeature(context, "maintainability", fallbackMaintainability, fallbackSource)
+    return reliability, maintainability
 end
 
 -- ==========================================================
@@ -482,9 +794,13 @@ function M.getTransmissionType(vehicle)
         return profile.transmissionType
     end
 
+    local declared, declaredSource = M.getCatalogValue(vehicle, "transmission.type")
     local motor = vehicle:getMotor()
     if motor == nil then
-        return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN)
+        return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN, "constraint:noMotor")
+    end
+    if declared ~= nil then
+        return cacheTransmissionType(vehicle, declared, declaredSource)
     end
 
     local transmissionName = M.getTransmissionNameFromXML(vehicle)
@@ -493,39 +809,71 @@ function M.getTransmissionType(vehicle)
         if string.find(normalizedName, "manual", 1, true) ~= nil
             and (string.find(normalizedName, "powershift", 1, true) ~= nil
             or string.find(normalizedName, "power shift", 1, true) ~= nil) then
-            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL_POWERSHIFT)
+            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL_POWERSHIFT, "heuristic:transmissionName")
         elseif string.find(normalizedName, "powershift", 1, true) ~= nil
             or string.find(normalizedName, "power shift", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT)
+            return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT, "heuristic:transmissionName")
         elseif string.find(normalizedName, "variable", 1, true) ~= nil
             or string.find(normalizedName, "cvt", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE)
+            return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE, "heuristic:transmissionName")
         elseif string.find(normalizedName, "automatic", 1, true) ~= nil
             or string.find(normalizedName, "auto", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.AUTOMATIC)
+            return cacheTransmissionType(vehicle, transmissionTypes.AUTOMATIC, "heuristic:transmissionName")
         elseif string.find(normalizedName, "manual", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL)
+            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL, "heuristic:transmissionName")
         end
     end
 
     if motor.gearType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
         or motor.groupType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT then
         if motor.forwardGears ~= nil or motor.backwardGears ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL_POWERSHIFT)
+            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL_POWERSHIFT, "game:gearType")
         end
 
-        return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT)
+        return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT, "game:gearType")
     end
 
     if AdvancedDamageSystem.hasCVTTransmission(vehicle) then
-        return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE)
+        return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE, "game:gearRatio")
     end
 
     if motor.forwardGears ~= nil or motor.backwardGears ~= nil then
-        return cacheTransmissionType(vehicle, transmissionTypes.MANUAL)
+        return cacheTransmissionType(vehicle, transmissionTypes.MANUAL, "game:gears")
     end
 
-    return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN)
+    return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN, "default")
+end
+
+function M.getThermostatType(vehicle)
+    local profile = getProfile(vehicle)
+    if profile ~= nil and profile.thermostatType ~= nil then return profile.thermostatType end
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local year = tonumber(spec ~= nil and spec.year) or 2000
+    year = math.clamp(year, 1900, 2200)
+    local fallback = year < ADS_Config.THERMAL.ENGINE.THERMOSTAT_TYPE_YEAR_DIVIDER and "mechanical" or "electronic"
+    local value = M.resolveFeature(vehicle, "cooling.thermostatType", fallback, "heuristic:year")
+    if profile ~= nil then profile.thermostatType = value end
+    return value
+end
+
+function M.resolveElectronicEngineControl(vehicle, fallback, source)
+    local profile = getProfile(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
+    local available = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() ~= nil
+        and (capabilities == nil or capabilities.isElectricVehicle ~= true)
+    local value = resolveHardwareFeature(vehicle, "engine.electronicControl", fallback, source, available)
+    if profile ~= nil then profile.electronicEngineControl = value end
+    return value
+end
+
+function M.getHasElectronicEngineControl(vehicle)
+    -- The component owner keeps its existing year/legacy-override rule. Resolve
+    -- through that rule so there is one fallback and live overrides stay live.
+    if ADS_Components ~= nil and ADS_Components.isApplicable ~= nil then
+        return ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL)
+    end
+    return nil
 end
 
 -- ==========================================================
@@ -613,6 +961,17 @@ function M.resolveFluidCapacities(vehicle)
             or calculatedCapacities.transmissionHydraulicOilLiters,
         coolantLiters = overrides.coolantLiters or calculatedCapacities.coolantLiters
     }
+    local capacitySources = {}
+    for _, key in ipairs({"motorOilLiters", "transmissionHydraulicOilLiters", "coolantLiters"}) do
+        local value, source = M.resolveFeature(vehicle, "fluidCapacities." .. key,
+            spec.fluidCapacities[key], overrides[key] ~= nil and "xml" or "calculated")
+        if isElectric and (key == "motorOilLiters" or key == "coolantLiters") and source:sub(1, 8) == "catalog:" then
+            M.addProfileWarning(vehicle, "combustion fluid capacity ignored on electric vehicle: " .. key)
+            value, source = calculatedCapacities[key], "constraint:electric"
+            profile.featureValues["fluidCapacities." .. key], profile.featureSources["fluidCapacities." .. key] = value, source
+        end
+        spec.fluidCapacities[key], capacitySources[key] = value, source
+    end
     profile.fluidCapacities = spec.fluidCapacities
     profile.fluidCapacityCalculation = {
         family = family,
@@ -620,10 +979,9 @@ function M.resolveFluidCapacities(vehicle)
         horsepowerSource = horsepowerSource,
         ownMassTons = massTons,
         transmissionType = transmissionType,
-        motorOilSource = overrides.motorOilLiters ~= nil and "xml" or "calculated",
-        transmissionHydraulicOilSource = overrides.transmissionHydraulicOilLiters ~= nil
-            and "xml" or "calculated",
-        coolantSource = overrides.coolantLiters ~= nil and "xml" or "calculated"
+        motorOilSource = capacitySources.motorOilLiters,
+        transmissionHydraulicOilSource = capacitySources.transmissionHydraulicOilLiters,
+        coolantSource = capacitySources.coolantLiters
     }
 
     return spec.fluidCapacities
@@ -779,8 +1137,8 @@ function M.resolveConsumableGrades(vehicle)
     local sources = {}
     for _, consumableKey in ipairs(M.GRADED_CONSUMABLES) do
         local override = getConsumableGradeOverride(vehicle, consumableKey)
-        grades[consumableKey] = override or vehicleGrade
-        sources[consumableKey] = override ~= nil and "xml" or gradeSource
+        grades[consumableKey], sources[consumableKey] = M.resolveFeature(vehicle, "consumableGrades." .. consumableKey,
+            override or vehicleGrade, override ~= nil and "xml" or gradeSource)
     end
 
     spec.consumableGrades = grades
@@ -845,19 +1203,26 @@ end
 function M.detectHasTurbocharger(vehicle, capabilities)
     local config = ADS_Config.COMPONENTS.TURBOCHARGER
     if config == nil or config.ENABLED ~= true then
+        resolveHardwareFeature(vehicle, "engine.turbocharger", false, "disabled", false)
         return false, "disabled"
     end
 
+    local catalogValue = M.getCatalogValue(vehicle, "engine.turbocharger")
+    if catalogValue ~= nil then
+        local available = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() ~= nil
+            and (capabilities == nil or capabilities.isElectricVehicle ~= true)
+        return resolveHardwareFeature(vehicle, "engine.turbocharger", false, "default", available)
+    end
     local declared = getDeclaredTurbocharger(vehicle)
     if declared ~= nil then
-        return declared, "declared"
+        return M.resolveFeature(vehicle, "engine.turbocharger", declared, "declared")
     end
 
     if vehicle == nil or vehicle.getMotor == nil or vehicle:getMotor() == nil then
-        return false, "noCombustionEngine"
+        return M.resolveFeature(vehicle, "engine.turbocharger", false, "noCombustionEngine")
     end
     if capabilities ~= nil and capabilities.isElectricVehicle == true then
-        return false, "electric"
+        return M.resolveFeature(vehicle, "engine.turbocharger", false, "electric")
     end
 
     -- An authored blow-off valve sample is positive evidence; the game never
@@ -865,22 +1230,22 @@ function M.detectHasTurbocharger(vehicle, capabilities)
     local motorizedSpec = vehicle.spec_motorized
     if motorizedSpec ~= nil and motorizedSpec.samples ~= nil
             and motorizedSpec.samples.blowOffValve ~= nil then
-        return true, "blowOffValveSample"
+        return M.resolveFeature(vehicle, "engine.turbocharger", true, "blowOffValveSample")
     end
 
     local vehicleType = capabilities ~= nil
         and (capabilities.resolvedVehicleType or capabilities.baseVehicleType) or ""
     local allowedTypes = config.VEHICLE_TYPES or {}
     if allowedTypes[vehicleType] ~= true then
-        return false, "vehicleType"
+        return M.resolveFeature(vehicle, "engine.turbocharger", false, "vehicleType")
     end
 
     local horsepower = resolveHorsepower(vehicle)
     if horsepower == nil or horsepower < (tonumber(config.MIN_ENGINE_POWER_HP) or 0) then
-        return false, "power"
+        return M.resolveFeature(vehicle, "engine.turbocharger", false, "power")
     end
 
-    return true, "typeAndPower"
+    return M.resolveFeature(vehicle, "engine.turbocharger", true, "typeAndPower")
 end
 
 -- ==========================================================
@@ -921,6 +1286,8 @@ local function resolveHarvestInspectionAccess(vehicle, processing, unloading, sp
         unloadingConveyor = unloading == "conveyor"
             and (processing == "rootCropCleaning" or processing == "vegetableHarvesting" or processing == "sugarcaneChopping" or processing == "vineShaking")
     }
+    local installed = {}
+    for componentId, available in pairs(access) do installed[componentId] = available end
     local xmlFile = vehicle.xmlFile
     if xmlFile ~= nil and xmlFile.hasProperty ~= nil and xmlFile.getValue ~= nil then
         for _, componentId in ipairs(HARVEST_INSPECTION_COMPONENTS) do
@@ -937,6 +1304,10 @@ local function resolveHarvestInspectionAccess(vehicle, processing, unloading, sp
                 end
             end
         end
+    end
+    for _, componentId in ipairs(HARVEST_INSPECTION_COMPONENTS) do
+        access[componentId] = resolveHardwareFeature(vehicle, "harvest.inspectionAccess." .. componentId,
+            access[componentId], "xmlOrConstruction", installed[componentId])
     end
     return access
 end
@@ -1007,6 +1378,10 @@ function M.detectHarvestProfile(vehicle, capabilities)
         source = definition ~= nil and "vehicleType" or "combine"
     end
 
+    local purpose, purposeSource = M.resolveFeature(vehicle, "harvest.id",
+        definition ~= nil and definition.id or "generic", source)
+    definition, source = getHarvestDefinition(purpose), purposeSource
+
     local dischargeable = vehicle.spec_dischargeable
     local hasDischarge = dischargeable ~= nil and next(dischargeable.dischargeNodes or {}) ~= nil
     local unloading = "none"
@@ -1031,6 +1406,22 @@ function M.detectHarvestProfile(vehicle, capabilities)
         end
     end
 
+    local declaredUnloading, unloadingSource = M.resolveFeature(vehicle, "harvest.unloading", unloading, "xmlOrConstruction")
+    local allowedUnloading = declaredUnloading == "none" or declaredUnloading == "unknown"
+        or definition ~= nil and declaredUnloading == definition.unloading
+        or definition ~= nil and definition.id == "vine" and (declaredUnloading == "conveyor" or declaredUnloading == "tipper")
+    local availableUnloading = declaredUnloading == "none" or declaredUnloading == "unknown"
+        or declaredUnloading == "module" and vehicle.spec_baler ~= nil
+        or declaredUnloading ~= "module" and hasDischarge
+    if declaredUnloading == "tipper" then availableUnloading = next(tipperAnimations) ~= nil end
+    if unloadingSource:sub(1, 8) == "catalog:" and (not allowedUnloading or not availableUnloading) then
+        M.addProfileWarning(vehicle, "unloading declaration incompatible with purpose or hardware")
+        local profile = getProfile(vehicle)
+        profile.featureValues["harvest.unloading"], profile.featureSources["harvest.unloading"] = unloading, "constraint:hardware"
+    else
+        unloading = declaredUnloading
+    end
+
     -- Native capacity is available after all onLoad handlers. Use the main crop
     -- fill unit, not auxiliary processing/fuel units; buffer combines use infinity.
     local combine = vehicle.spec_combine
@@ -1049,6 +1440,12 @@ function M.detectHarvestProfile(vehicle, capabilities)
     local spindlePicker = isCotton and (isCP690
         or path:match("/caseih/moduleexpress635/moduleexpress635%.xml$") ~= nil
         or declaredSpindle == true or declaredSpindle == "true")
+    spindlePicker = resolveHardwareFeature(vehicle, "harvest.isSpindlePicker", spindlePicker, "xmlOrModel", isCotton)
+    local cottonFeedMonitor = resolveHardwareFeature(vehicle, "harvest.hasCottonFeedMonitor", isCP690, "model", isCotton)
+    local stoppageMonitor = definition ~= nil and definition.id == "vine"
+        and path:match("/ero/grapeliner7000/grapeliner7000%.xml$") ~= nil
+    stoppageMonitor = resolveHardwareFeature(vehicle, "harvest.hasStoppageMonitor", stoppageMonitor, "model",
+        definition ~= nil and definition.id == "vine")
     return {
         id = definition ~= nil and definition.id or "generic",
         source = source,
@@ -1058,12 +1455,10 @@ function M.detectHarvestProfile(vehicle, capabilities)
         hasFiniteHopper = hasFiniteHopper,
         tipperAnimations = tipperAnimations,
         cottonModule = isCotton and resolveCottonModuleProfile(vehicle) or nil,
-        hasCottonFeedMonitor = isCP690,
+        hasCottonFeedMonitor = cottonFeedMonitor,
         isSpindlePicker = spindlePicker,
         -- Only confirmed factory picking-unit monitoring enables this warning.
-        hasStoppageMonitor = definition ~= nil and definition.id == "vine"
-            and string.lower(tostring(vehicle.configFileName or "")):gsub("\\", "/")
-                :match("/ero/grapeliner7000/grapeliner7000%.xml$") ~= nil,
+        hasStoppageMonitor = stoppageMonitor,
         hasIntegratedHeader = vehicle.spec_cutter ~= nil or vehicle.spec_vineCutter ~= nil,
         inspectionAccess = resolveHarvestInspectionAccess(vehicle,
             definition ~= nil and definition.processing or "unknown", unloading, spindlePicker)
@@ -1083,15 +1478,15 @@ function M.detectHasThreePointHitch(vehicle)
     local joints = attacherSpec ~= nil and attacherSpec.attacherJoints or nil
     local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
     if type(joints) ~= "table" or implementType == nil then
-        return false
+        return resolveHardwareFeature(vehicle, "equipment.hasThreePointHitch", false, "noOutputJoints", false)
     end
 
     for _, joint in ipairs(joints) do
         if joint.jointType == implementType then
-            return true
+            return resolveHardwareFeature(vehicle, "equipment.hasThreePointHitch", true, "outputJoint", true)
         end
     end
-    return false
+    return resolveHardwareFeature(vehicle, "equipment.hasThreePointHitch", false, "noImplementJoint", false)
 end
 
 -- ==========================================================
@@ -1102,29 +1497,62 @@ end
 -- type/category rules. Attachment capabilities never install these parts.
 function M.detectHasWorkEquipment(vehicle, capabilities)
     if vehicle == nil or vehicle.spec_motorized == nil then
-        return false, "notMotorized"
+        return resolveHardwareFeature(vehicle, "equipment.hasWorkEquipment", false, "notMotorized", false)
     end
     local cylindered = vehicle.spec_cylindered
     if cylindered == nil or next(cylindered.movingTools or {}) == nil then
-        return false, "noMovingTools"
+        return resolveHardwareFeature(vehicle, "equipment.hasWorkEquipment", false, "noMovingTools", false)
     end
 
     capabilities = capabilities or {}
+    local catalogValue = M.getCatalogValue(vehicle, "equipment.hasWorkEquipment")
+    if catalogValue ~= nil then
+        return resolveHardwareFeature(vehicle, "equipment.hasWorkEquipment", false, "default", true)
+    end
     if AdvancedDamageSystem.hasStoreCategory(capabilities, "forklifts") then
-        return false, "forkliftMast"
+        return M.resolveFeature(vehicle, "equipment.hasWorkEquipment", false, "forkliftMast")
     end
 
     local config = ADS_Config.COMPONENTS.WORK_EQUIPMENT
     local vehicleType = capabilities.resolvedVehicleType or capabilities.baseVehicleType or ""
     if config.VEHICLE_TYPES[vehicleType] == true then
-        return true, "vehicleType"
+        return M.resolveFeature(vehicle, "equipment.hasWorkEquipment", true, "vehicleType")
     end
     for _, category in ipairs(config.VEHICLE_TYPE_CATEGORIES[vehicleType] or {}) do
         if AdvancedDamageSystem.hasStoreCategory(capabilities, category) then
-            return true, "typeAndCategory"
+            return M.resolveFeature(vehicle, "equipment.hasWorkEquipment", true, "typeAndCategory")
         end
     end
-    return false, "outsideScope"
+    return M.resolveFeature(vehicle, "equipment.hasWorkEquipment", false, "outsideScope")
+end
+
+-- Resolve declarative service roles after ordinary capabilities, before derived
+-- aggregates. Never invent a hitch, moving tool, steered axle or work unit.
+function M.resolveCapabilityFeatures(vehicle, capabilities)
+    if capabilities.hasWorkEquipment ~= true and M.getCatalogValue(vehicle, "equipment.hasWorkEquipment") == false then
+        capabilities.loaderEquipmentLubricationEnabled = false
+    end
+    local hasWorkUnit = capabilities.hasHarvestProcessingSystem == true or capabilities.workProcessEnabled == true
+        or capabilities.workUnitLubricationEnabled == true
+    local available = {
+        requiresBlowOut = true,
+        hydraulicsEnabled = true,
+        workProcessEnabled = hasWorkUnit,
+        ptoSharpAngleWearEnabled = true,
+        workUnitLubricationEnabled = hasWorkUnit,
+        frontAxleSteeringLubricationEnabled = capabilities.hasWheels == true and capabilities.hasCrawlerTracks ~= true,
+        loaderEquipmentLubricationEnabled = capabilities.hasWorkEquipment == true,
+        hitchLubricationEnabled = capabilities.hasThreePointHitch == true
+    }
+    for key, hardware in pairs(available) do
+        capabilities[key] = resolveHardwareFeature(vehicle, "capabilities." .. key,
+            capabilities[key], "typeAndConstruction", hardware)
+    end
+    local frontAxle = M.getCatalogValue(vehicle, "equipment.hasFrontDrivenAxle")
+    if frontAxle ~= nil then
+        capabilities.hasFrontDrivenAxle = resolveHardwareFeature(vehicle, "equipment.hasFrontDrivenAxle", false, "default",
+            capabilities.hasWheels == true)
+    end
 end
 
 -- Derived tool roles for local hydraulic effects. Actual IMPLEMENT hitch nodes
@@ -1263,10 +1691,13 @@ function M.refresh(vehicle, resolveTransmission)
         return
     end
 
+    if profile.catalogResolved ~= true then M.refreshCatalog(vehicle) end
     profile.year = resolveVehicleYear(vehicle)
     profile.reliability, profile.maintainability = M.getBrandReliability(vehicle)
     profile.transmissionName = nil
     profile.transmissionType = nil
+    profile.thermostatType = nil
+    profile.electronicEngineControl = nil
     profile.isTransmissionNameResolved = false
 
     spec.year = profile.year
@@ -1274,6 +1705,8 @@ function M.refresh(vehicle, resolveTransmission)
     spec.maintainability = profile.maintainability
     if resolveTransmission == true then
         M.getTransmissionType(vehicle)
+        M.getThermostatType(vehicle)
+        M.getHasElectronicEngineControl(vehicle)
     end
 end
 
@@ -1298,6 +1731,23 @@ function M.finalizeLoadedState(vehicle)
     M.refresh(vehicle, true)
     M.resolveFluidCapacities(vehicle)
     M.resolveConsumableGrades(vehicle)
+    -- Validate explicitly requested parts even when their parent is skipped by
+    -- the ordinary registry traversal. This happens once, not in simulation.
+    local profile = getProfile(vehicle)
+    if profile ~= nil and ADS_Components ~= nil then
+        for path in pairs(profile.catalogValues) do
+            local componentId = path:match("^components%.(.+)$")
+            local definition = componentId ~= nil and ADS_Components.COMPONENTS_BY_ID[componentId] or nil
+            if definition ~= nil then
+                local system = ADS_Components.SYSTEMS_BY_ID[definition.systemId]
+                local assembly = ADS_Components.ASSEMBLIES_BY_ID[definition.assemblyId]
+                local applicable = ADS_Components.isApplicable(vehicle, system.applicability)
+                    and ADS_Components.isApplicable(vehicle, assembly.applicability)
+                    and ADS_Components.isApplicable(vehicle, definition.applicability)
+                M.resolveComponentPresence(vehicle, componentId, applicable)
+            end
+        end
+    end
 end
 
 -- ==========================================================

@@ -220,7 +220,7 @@ function M.initSpecialization()
     local schema = Vehicle.xmlSchema
     local key = "vehicle.adsSparePartsBox"
     schema:setXMLSpecializationType("ADS_SparePartsBox")
-    for _, field in ipairs({"visualNode", "collisionNode", "panelTemplate", "logoTemplate"}) do
+    for _, field in ipairs({"visualNode", "collisionNode", "panelTemplate", "logoTemplate", "beltHullNode"}) do
         schema:register(XMLValueType.NODE_INDEX, key .. "#" .. field, "Box " .. field)
     end
     schema:register(XMLValueType.VECTOR_3, key .. "#sourceSize", "Source mesh width, height and length [m]")
@@ -268,7 +268,12 @@ local function applyGeometry(vehicle)
     state.width, state.height, state.length = unpack(spec.physicalSize)
     setScale(spec.visualNode, state.width / source[1], state.height / source[2], state.length / source[3])
     setTranslation(spec.visualNode, 0, 0, 0)
-    component.defaultMass = state.mass / 1000
+    -- The baked XML mass is the physical floor of this size: boxes saved
+    -- with the former 2 / 8 kg were too light for stable physics.
+    if spec.minPhysicsMass == nil then
+        spec.minPhysicsMass = component.defaultMass or 0
+    end
+    component.defaultMass = math.max(state.mass / 1000, spec.minPhysicsMass)
     if component.mrDefaultMass ~= nil then
         component.mrDefaultMass = component.defaultMass
     end
@@ -511,7 +516,7 @@ end
 
 function M:onLoad(savegame)
     local spec = self[SPEC]
-    for _, field in ipairs({"visualNode", "collisionNode", "panelTemplate", "logoTemplate"}) do
+    for _, field in ipairs({"visualNode", "collisionNode", "panelTemplate", "logoTemplate", "beltHullNode"}) do
         spec[field] = self.xmlFile:getValue("vehicle.adsSparePartsBox#" .. field, nil, self.components, self.i3dMappings)
     end
     -- XML VECTOR_3 values are returned as three numbers, not as a table.
@@ -645,8 +650,11 @@ function M:showInfo(superFunc, box)
     end
 end
 
+--- Tension belts need CPU mesh data, which a cooked collider no longer has
+--- in the game: each size ships a box outline (<size>BeltHull.i3d).
 function M:getMeshNodes(superFunc)
-    return {self[SPEC].collisionNode}
+    local spec = self[SPEC]
+    return {spec.beltHullNode or spec.collisionNode}
 end
 
 --- A reserved box belongs to a running work order: reporting it in use makes

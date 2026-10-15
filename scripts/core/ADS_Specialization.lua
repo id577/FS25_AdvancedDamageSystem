@@ -214,7 +214,23 @@ end
 function AdvancedDamageSystem.getHasCrawlerTracks(vehicle)
     local crawlerSpec = vehicle ~= nil and vehicle.spec_crawlers or nil
     local crawlerUnits = crawlerSpec ~= nil and crawlerSpec.crawlers or nil
-    return type(crawlerUnits) == "table" and next(crawlerUnits) ~= nil
+    if type(crawlerUnits) == "table" and next(crawlerUnits) ~= nil then
+        return true
+    end
+
+    -- Crawler models load asynchronously and may still be missing at onPostLoad.
+    -- Resolve the selected hardware before saved components are reconciled, using
+    -- the same wheel configuration and default as Crawlers:onLoad.
+    local xmlFile = vehicle ~= nil and vehicle.xmlFile or nil
+    if xmlFile == nil or xmlFile.hasProperty == nil then
+        return false
+    end
+    local wheelConfigId = vehicle.configurations ~= nil and vehicle.configurations.wheel or 1
+    local crawlerKey = string.format(
+        "vehicle.wheels.wheelConfigurations.wheelConfiguration(%d).crawlers.crawler(0)",
+        wheelConfigId - 1
+    )
+    return xmlFile:hasProperty(crawlerKey)
 end
 
 function AdvancedDamageSystem.getHasWheels(vehicle)
@@ -550,6 +566,7 @@ function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
         return nil
     end
 
+    ADS_VehicleProfile.refreshCatalog(vehicle)
     local capabilities = AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
     AdvancedDamageSystem.fillResolvedVehicleType(capabilities)
     capabilities.harvestProfile = ADS_VehicleProfile.detectHarvestProfile(vehicle, capabilities)
@@ -572,6 +589,7 @@ function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
         capabilities.hydraulicsEnabled = true
         AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
     end
+    ADS_VehicleProfile.resolveCapabilityFeatures(vehicle, capabilities)
     capabilities.requiresLubrication = capabilities.workUnitLubricationEnabled == true
         or capabilities.frontAxleSteeringLubricationEnabled == true
         or capabilities.loaderEquipmentLubricationEnabled == true
@@ -631,6 +649,7 @@ source(g_currentModDirectory .. "scripts/core/workshop/ADS_Workshop.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_WorkshopState.lua")
 ADS_Consumables.registerMaintenanceState()
 source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_VehicleCatalog.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
@@ -1203,6 +1222,8 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
 
     self:clearActionEventsTable(spec.startButtonActionEvents)
     self:clearActionEventsTable(spec.throttleControlActionEvents)
+    spec.throttleAdjustmentActionEventId = nil
+    spec.throttleHelpVisible = nil
 
     if not isActiveForInputIgnoreSelection then
         if spec.fullThrottleOverridePressed then
@@ -1250,7 +1271,11 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
         )
 
         if actionEventId ~= nil and actionEventId ~= "" then
-            g_inputBinding:setActionEventTextVisibility(actionEventId, false)
+            spec.throttleAdjustmentActionEventId = actionEventId
+            g_inputBinding:setActionEventText(actionEventId, g_i18n:getText("ads_throttle_adjust_hint"))
+            g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_NORMAL)
+            g_inputBinding:setActionEventTextVisibility(actionEventId,
+                self.spec_drivable ~= nil and not self:getIsADSExcluded())
         end
     end
 
@@ -1467,6 +1492,7 @@ end
 
 function AdvancedDamageSystem:onUpdate(dt, ...)
     local spec = self.spec_AdvancedDamageSystem
+    ADS_ThrottleControl.update(self)
     if self:getIsADSExcluded() then
         return
     end
@@ -1475,7 +1501,6 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     ADS_Thermal.syncVanillaMotorTemperature(self)
     ADS_Consumables.updatePreShiftInspectionCache(self)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
-    ADS_ThrottleControl.update(self)
     -- A 5-24 Hz exhaust rhythm needs frame sampling. The prototype also uses
     -- this callback for its temporary finer control interval; inactive tests
     -- return early and other effects retain the specialization timer.

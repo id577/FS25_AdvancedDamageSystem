@@ -1065,11 +1065,15 @@ ADS_Config = {
             TANGENT_SPEED = 0.18,
             -- Exhaust starts with the vehicle's velocity; drag then dissipates it.
             EMITTER_VELOCITY_SCALE = 1.0,
-            -- Trial fix: the emitter lives in world space and copies the rendered
-            -- outlet pose every frame instead of being linked under the outlet.
-            -- false restores the linked emitter for a live A/B comparison.
-            FRAME_EMITTER_FOLLOW = true,
-            -- Diagnostic log of the outlet pose against the physics velocity.
+            -- Trial fix: particles share the vehicle's frame-to-frame pose
+            -- deviation from its smoothed physics trajectory. Read at load:
+            -- remove the effect, wait for the fade, then add it again.
+            POSE_NOISE_COMPENSATION = true,
+            POSE_SMOOTHING_MS = 250,
+            -- Live diagnostic multiplier of the offset (1 = exact compensation).
+            POSE_COMPENSATION_GAIN = 1.0,
+            MAX_POSE_CORRECTION_M = 0.5,
+            -- Diagnostic log of the outlet motion and the applied offset.
             TRACE_EMITTER_MOTION = false,
             MOTION_TRACE_WINDOW_MS = 1000,
             -- Diagnostic control: zero freezes atlas animation only.
@@ -2902,9 +2906,12 @@ ADS_Config = {
         MIN_MASS_KG = 0.1,
         MAX_MASS_KG = 200,
         -- Size profiles of both the preview samples and the real parts boxes.
+        -- Mass is physical, not the real weight: lighter PhysX bodies wobble
+        -- and get launched. The component mass in each baked XML is a floor
+        -- that also covers boxes saved with the former 2 / 8 kg.
         PREVIEW_SIZES = {
-            S = {width = 0.25, height = 0.20, length = 0.18, mass = 2},
-            M = {width = 0.45, height = 0.35, length = 0.30, mass = 8},
+            S = {width = 0.25, height = 0.20, length = 0.18, mass = 12},
+            M = {width = 0.45, height = 0.35, length = 0.30, mass = 15},
             L = {width = 0.80, height = 0.60, length = 0.50, mass = 20}
         },
         -- Box size of a real part per component; components without an
@@ -3014,11 +3021,19 @@ ADS_Config = {
         MOBILE_CHARGER_MAX_CONNECTION_DISTANCE = 5.0,
 
         -- Firm canister grip: server-side reach checks and where a released
-        -- canister is placed relative to the player's view.
+        -- canister is placed relative to the player's view. The item is set
+        -- down on the surface below the release point (searched downwards up
+        -- to SURFACE_SEARCH m, placed SURFACE_GAP m above it) and kept
+        -- WALL_CLEARANCE m away from an obstacle in front, but no closer to
+        -- the player than MIN_FORWARD m.
         CANISTER_GRIP_MAX_DISTANCE = 3.0,
         CANISTER_RELEASE_MAX_DISTANCE = 2.5,
         CANISTER_RELEASE_FORWARD_OFFSET = 0.7,
         CANISTER_RELEASE_DROP_HEIGHT = 0.3,
+        CANISTER_RELEASE_MIN_FORWARD = 0.15,
+        CANISTER_RELEASE_WALL_CLEARANCE = 0.05,
+        CANISTER_RELEASE_SURFACE_SEARCH = 3.0,
+        CANISTER_RELEASE_SURFACE_GAP = 0.02,
 
         -- Manual refill from a held canister: pour rate per fluid (l/s), how
         -- far the crosshair reaches a vehicle, and the server-side

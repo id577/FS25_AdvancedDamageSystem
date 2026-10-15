@@ -117,6 +117,9 @@ for _, jointType in ipairs({AttacherJoints.JOINTTYPE_TRAILER, AttacherJoints.JOI
         equal(vehicle.spec_AdvancedDamageSystem.implements[2].mass, 30,
             "trailer remains in the attachment snapshot with its full mass")
         trailer.getIsPowerTakeOffActive = function() return true end
+        trailer.getInputPowerTakeOffs = function()
+            return {{connectedOutput = {}, connectedVehicle = vehicle}}
+        end
         sampleImplements(vehicle)
         equal(vehicle.spec_AdvancedDamageSystem.isPtoActive, true, "trailer PTO activity is retained")
     end
@@ -225,6 +228,28 @@ for _, tool in ipairs({steering, suspension, bounce, bounceChild}) do
     tool.node.translation[1] = 0.3
 end
 checkMovement(false, "steering/suspension/bounce movement")
+
+-- SM72/SM82 register physical side frames as movingTools for wheel updates.
+-- Their root transforms move in world space even with all hydraulics idle.
+local leftBody = {node = {translation = {0, 0, 0}, rotation = {0, 0, 0}}, wheels = {{}, {}}}
+local rightBody = {node = {translation = {0, 0, 0}, rotation = {0, 0, 0}}, wheels = {{}, {}}}
+local wheelCarrier = {node = {translation = {0, 0, 0}, rotation = {0, 0, 0}}, wheels = {{}, {}}}
+sprayer.components = {{node = {}}, {node = leftBody.node}, {node = rightBody.node}}
+for _, tool in ipairs({leftBody, rightBody, wheelCarrier}) do
+    table.insert(sprayer.spec_cylindered.movingTools, tool)
+end
+checkMovement(false, "physical component baseline")
+for index = 1, 3 do
+    for _, body in ipairs({leftBody, rightBody}) do
+        body.node.translation[1] = index * 10
+        body.node.translation[2] = index * 0.1
+        body.node.rotation[2] = index * 0.2
+    end
+    checkMovement(false, "physical frames move while towing in any implement position")
+end
+wheelCarrier.node.rotation[1] = 0.2
+checkMovement(true, "local wheel carrier actuator is retained")
+checkMovement(false, "wheel carrier actuator stopped")
 
 -- Unfolded sprayer probes are adjusted to terrain (with native noise), then
 -- dependent Cylindered parts align the arms. These passive parts may share

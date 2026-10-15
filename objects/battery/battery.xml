@@ -64,7 +64,7 @@
     <pallet linkNode="palletVis"/>
 
     <adsConsumablePack palletMountTrigger="palletMountTrigger" mountTriggerSize="1.3 1 0.9" targetId="battery" handTool="objects/battery/batteryHand.xml" palletNode="palletVis" palletCollision="colPallet" stacksNode="stacks">
-        <grade name="S" mass="26" size="0.353 0.1909 0.1771" single="single_S" singleLabels="single_S_labels" singleCollision="colSingle_S" stack="stack_S">
+        <grade name="S" mass="26" size="0.353 0.1909 0.1771" single="single_S" singleLabels="single_S_labels" singleCollision="colSingle_S" stack="stack_S" beltHulls="beltHulls_S">
             <slot node="slotS_01" labels="slotS_01_labels" collision="colSlotS_01"/>
             <slot node="slotS_02" labels="slotS_02_labels" collision="colSlotS_02"/>
             <slot node="slotS_03" labels="slotS_03_labels" collision="colSlotS_03"/>
@@ -78,7 +78,7 @@
             <slot node="slotS_11" labels="slotS_11_labels" collision="colSlotS_11"/>
             <slot node="slotS_12" labels="slotS_12_labels" collision="colSlotS_12"/>
         </grade>
-        <grade name="M" mass="38" size="0.4236 0.2291 0.2125" single="single_M" singleLabels="single_M_labels" singleCollision="colSingle_M" stack="stack_M">
+        <grade name="M" mass="38" size="0.4236 0.2291 0.2125" single="single_M" singleLabels="single_M_labels" singleCollision="colSingle_M" stack="stack_M" beltHulls="beltHulls_M">
             <slot node="slotM_01" labels="slotM_01_labels" collision="colSlotM_01"/>
             <slot node="slotM_02" labels="slotM_02_labels" collision="colSlotM_02"/>
             <slot node="slotM_03" labels="slotM_03_labels" collision="colSlotM_03"/>
@@ -92,7 +92,7 @@
             <slot node="slotM_11" labels="slotM_11_labels" collision="colSlotM_11"/>
             <slot node="slotM_12" labels="slotM_12_labels" collision="colSlotM_12"/>
         </grade>
-        <grade name="L" mass="58" size="0.4942 0.2673 0.2479" single="single_L" singleLabels="single_L_labels" singleCollision="colSingle_L" stack="stack_L">
+        <grade name="L" mass="58" size="0.4942 0.2673 0.2479" single="single_L" singleLabels="single_L_labels" singleCollision="colSingle_L" stack="stack_L" beltHulls="beltHulls_L">
             <slot node="slotL_01" labels="slotL_01_labels" collision="colSlotL_01"/>
             <slot node="slotL_02" labels="slotL_02_labels" collision="colSlotL_02"/>
             <slot node="slotL_03" labels="slotL_03_labels" collision="colSlotL_03"/>
@@ -250,5 +250,9 @@
         <i3dMapping id="slotS_11_labels" node="0>2|2|2|10|0"/>
         <i3dMapping id="slotS_12" node="0>2|2|2|11"/>
         <i3dMapping id="slotS_12_labels" node="0>2|2|2|11|0"/>
+        <i3dMapping id="beltHulls" node="0>3"/>
+        <i3dMapping id="beltHulls_S" node="0>3|0"/>
+        <i3dMapping id="beltHulls_M" node="0>3|1"/>
+        <i3dMapping id="beltHulls_L" node="0>3|2"/>
     </i3dMappings>
 </vehicle>

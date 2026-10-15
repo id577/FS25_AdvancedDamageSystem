@@ -177,6 +177,14 @@ local SHOP_ITEMS = {
     ["objects/canister/multipurchase/buy_uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true },
     ["objects/canister/multipurchase/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true },
     -- Barrel pallets (ADS_BarrelPallet): 200 l per drum, drum count = multipleItemPurchaseAmount.
+    -- The shop entry is buy_<fluid>.xml (ADS_GreasePurchase): 1-2 drums spawn the euro pallet
+    -- <fluid>Small.xml, 3-4 drums the double pallet <fluid>.xml; the item files price the spawned items.
+    ["objects/oilBarrel/buy_motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/buy_uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/motorOilSmall.xml"] = { consumableKey = "motorOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/uttoOilSmall.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/coolantSmall.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 },
@@ -1133,10 +1141,76 @@ function M.requestGrip(player, vehicle)
     end
 end
 
---- Client: release position in front of the player's view.
-function M.getReleasePose(player)
+-- ----------------------------------------------------------
+--                   RELEASE PLACEMENT PROBES
+-- ----------------------------------------------------------
+
+-- Two raycasts per release (not per frame). The rays start inside the
+-- player's capsule: hits on the player and start overlaps are skipped.
+local RELEASE_PROBE_MIN_DISTANCE = 0.01
+local RELEASE_DEFAULT_RADIUS = 0.2
+local releaseProbe = { distance = math.huge, ignoreNode = nil }
+
+local function isNodeInside(node, ancestor)
+    while node ~= nil and node ~= 0 do
+        if node == ancestor then
+            return true
+        end
+        node = getParent(node)
+    end
+    return false
+end
+
+function M.onReleaseProbeRaycast(_, hitActorId, x, y, z, distance, nx, ny, nz, subShapeIndex, hitShapeId)
+    if distance < RELEASE_PROBE_MIN_DISTANCE then
+        return true
+    end
+
+    local ignore = releaseProbe.ignoreNode
+    if ignore ~= nil and (isNodeInside(hitActorId, ignore) or isNodeInside(hitShapeId, ignore)) then
+        return true
+    end
+
+    if distance < releaseProbe.distance then
+        releaseProbe.distance = distance
+    end
+    return true
+end
+
+--- Distance to the closest solid hit along the ray, or nil.
+local function probeRelease(x, y, z, dx, dy, dz, maxDistance, ignoreNode)
+    releaseProbe.distance = math.huge
+    releaseProbe.ignoreNode = ignoreNode
+    raycastAll(x, y, z, dx, dy, dz, maxDistance, "onReleaseProbeRaycast", M, nil, false, true)
+    releaseProbe.ignoreNode = nil
+    if releaseProbe.distance == math.huge then
+        return nil
+    end
+    return releaseProbe.distance
+end
+
+--- Horizontal half-extent of the released item, so it does not end up in a wall.
+local function getReleaseRadius(vehicle)
+    local size = vehicle ~= nil and vehicle.size or nil
+    if size == nil or size.width == nil or size.length == nil then
+        return RELEASE_DEFAULT_RADIUS
+    end
+    return math.max(size.width, size.length) * 0.5
+end
+
+--- Client: release position in front of the player's view. The item is set
+--- down on the first surface below that point (floor, shelf, trailer bed)
+--- instead of being dropped from chest height, and is pulled back from a
+--- wall or shelf in front of the player: a light body spawned inside other
+--- geometry is pushed out by PhysX at high speed and flies away.
+--- vehicle (optional): the released item, for its footprint.
+function M.getReleasePose(player, vehicle)
     local forward = getSetting("CANISTER_RELEASE_FORWARD_OFFSET", 0.7)
     local dropHeight = getSetting("CANISTER_RELEASE_DROP_HEIGHT", 0.3)
+    local minForward = getSetting("CANISTER_RELEASE_MIN_FORWARD", 0.15)
+    local wallClearance = getSetting("CANISTER_RELEASE_WALL_CLEARANCE", 0.05)
+    local surfaceSearch = getSetting("CANISTER_RELEASE_SURFACE_SEARCH", 3.0)
+    local surfaceGap = getSetting("CANISTER_RELEASE_SURFACE_GAP", 0.02)
 
     local x, y, z, dx, dy, dz = nil, nil, nil, nil, nil, nil
     if player.targeter ~= nil then
@@ -1149,8 +1223,25 @@ function M.getReleasePose(player)
 
     local hx, hz = MathUtil.vector2Normalize(dx, dz)
     local rotY = MathUtil.getYRotationFromDirection(hx, hz)
+    local playerNode = player.rootNode
+    local radius = getReleaseRadius(vehicle)
+    local carryY = y - dropHeight
 
-    return x + hx * forward, y - dropHeight, z + hz * forward, rotY
+    local wallDistance = probeRelease(x, carryY, z, hx, 0, hz, forward + radius + wallClearance, playerNode)
+    if wallDistance ~= nil then
+        forward = math.max(wallDistance - radius - wallClearance, minForward)
+    end
+
+    local rx, rz = x + hx * forward, z + hz * forward
+    -- Start a little above the carry height so a shelf board at that height is found.
+    local searchY = carryY + 0.1
+    local ry = carryY
+    local surfaceDistance = probeRelease(rx, searchY, rz, 0, -1, 0, surfaceSearch, playerNode)
+    if surfaceDistance ~= nil then
+        ry = searchY - surfaceDistance + surfaceGap
+    end
+
+    return rx, ry, rz, rotY
 end
 
 --- pose (optional): { x, y, z, rotY } captured earlier, e.g. at the moment
@@ -1171,7 +1262,7 @@ function M.requestRelease(handTool, pose)
     if pose ~= nil then
         x, y, z, rotY = pose[1], pose[2], pose[3], pose[4]
     elseif player ~= nil then
-        x, y, z, rotY = M.getReleasePose(player)
+        x, y, z, rotY = M.getReleasePose(player, spec.vehicle)
     end
 
     if g_server ~= nil then

@@ -155,6 +155,9 @@
         </playerConditionalAnimation>
     </pushHandTool>
 
+    <!-- Rolling sound (ADS_PushCart): light two-wheel cart. -->
+    <adsPushCart soundId="tool.pushCart.mobileCharger" minSpeed="0.3" maxSpeed="5" minPitch="-0.1" maxPitch="0.1"/>
+
     <animations>
         <animation name="enterAnimation">
             <part node="playerCollision01" startTime="0" endTime="0.001" startTrans="0 0.55 0.75" endTrans="0 0.55 -0.05"/>
@@ -178,6 +181,14 @@
 
     <wearable wearDuration="480" workMultiplier="5" fieldMultiplier="2"/>
     <washable dirtDuration="90" washDuration="1" workMultiplier="3" fieldMultiplier="2"/>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBody"/>
+            <meshNode node="beltWheelLeft"/>
+            <meshNode node="beltWheelRight"/>
+        </meshNodes>
+    </tensionBeltObject>
 
     <i3dMappings>
         <i3dMapping id="mobileCharger" node="0>"/>
@@ -207,5 +218,8 @@
         <i3dMapping id="caster" node="0>6|0|0"/>
         <i3dMapping id="wheelLeft" node="0>6|1"/>
         <i3dMapping id="wheelRight" node="0>6|2"/>
+        <i3dMapping id="beltBody" node="0>7|0|0"/>
+        <i3dMapping id="beltWheelLeft" node="0>7|0|1"/>
+        <i3dMapping id="beltWheelRight" node="0>7|0|2"/>
     </i3dMappings>
 </vehicle>

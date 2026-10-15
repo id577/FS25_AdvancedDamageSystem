@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Pełny gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regulacja ograniczenia gazu"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Ograniczenie gazu"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Podnieś / odłóż kanister"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zniszcz trzymany przedmiot"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Zbyt duży kąt WOM"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Uważaj: kąt WOM między Twoją maszyną a osprzętem jest zbyt duży. Wał napędowy zaczyna pracować z mocnymi pulsacjami, rosną drgania i szybko narasta zużycie.&#10;&#10;Utrzymuj kąt poniżej 30 stopni i staraj się wyłączać WOM podczas ostrych skrętów oraz nawrotów na uwrociach."/>
         <text name="ads_tutorial_engine_overload_title" text="Przeciążenie silnika"/>
-        <text name="ads_tutorial_engine_overload_message" text="Silnik pracuje pod ogromnym obciążeniem. Być może zadanie, które próbujesz wykonać, jest po prostu zbyt wymagające dla tej maszyny i warto pomyśleć o mocniejszym sprzęcie. A może wystarczy zwolnić lub ograniczyć gaz za pomocą ograniczenia gazu (W + T).&#10;&#10;W każdym razie pamiętaj, że przy takim obciążeniu zużycie wyraźnie wzrasta."/>
+        <text name="ads_tutorial_engine_overload_message" text="Silnik pracuje pod ogromnym obciążeniem. Być może zadanie, które próbujesz wykonać, jest po prostu zbyt wymagające dla tej maszyny i warto pomyśleć o mocniejszym sprzęcie. A może wystarczy zwolnić lub ograniczyć gaz za pomocą ograniczenia gazu (lewy Alt + kółko myszy).&#10;&#10;W każdym razie pamiętaj, że przy takim obciążeniu zużycie wyraźnie wzrasta."/>
         <text name="ads_tutorial_lugging_title" text="Dławienie silnika na niskich obrotach"/>
         <text name="ads_tutorial_lugging_message" text="Silnik, a zwłaszcza przekładnia, nie lubią pracy na niskich obrotach pod dużym obciążeniem. Być może podpiąłeś do maszyny coś zbyt ciężkiego, albo po prostu źle dobierasz biegi, jeśli skrzynia jest manualna."/>
         <text name="ads_tutorial_wheel_slip_title" text="Poślizg kół"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Słaby akumulator"/>
         <text name="ads_tutorial_battery_low_message" text="Wygląda na to, że akumulator maszyny jest prawie rozładowany. Może to być spowodowane długim postojem, zimną pogodą, zużyciem akumulatora lub usterką elektryczną.&#10;&#10;Jeśli silnik nie uruchomi się, odpal maszynę z innego pojazdu przy pomocy przewodów rozruchowych, użyj prostownika rozruchowego albo wymień akumulator."/>
         <text name="ads_tutorial_throttle_control_title" text="Sterowanie gazem"/>
-        <text name="ads_tutorial_throttle_control_message" text="Grając na klawiaturze, możesz ograniczyć gaz, aby nie trzymać pedału wciśniętego do końca i zmniejszyć obciążenie silnika podczas intensywnego przyspieszania. W tym celu przytrzymaj W + T i ustaw odpowiedni limit kółkiem myszy. Od tej pory naciśnięcie W będzie uwzględniać wybrane ograniczenie. Jeśli chcesz na chwilę dać pełny gaz i mimo wszystko wcisnąć pedał do końca, po prostu przytrzymaj W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Grając na klawiaturze, możesz ograniczyć gaz, aby zmniejszyć obciążenie silnika podczas intensywnego przyspieszania. Domyślnie przytrzymaj lewy Alt i ustaw odpowiedni limit kółkiem myszy, bez naciskania W. Możesz go regulować na postoju, podczas jazdy oraz przy włączonym tempomacie. Nowy limit od razu obowiązuje dla W i tempomatu, który pozostaje włączony. Aby chwilowo dać pełny gaz podczas ręcznego prowadzenia, przytrzymaj W + Ctrl."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Ręczna smarownica"/>

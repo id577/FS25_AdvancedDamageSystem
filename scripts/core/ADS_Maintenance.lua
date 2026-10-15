@@ -5806,7 +5806,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     local paymentReason = nil
     if farm == nil then
         paymentReason = "farmNotFound"
-    elseif getFarmBalance(farm) < workOrder.totalPrice then
+    elseif workOrder.totalPrice > 0 and getFarmBalance(farm) < workOrder.totalPrice then
         paymentReason = "insufficientFunds"
     elseif not changeWorkOrderBalance(vehicle, -workOrder.totalPrice) then
         paymentReason = "paymentFailed"

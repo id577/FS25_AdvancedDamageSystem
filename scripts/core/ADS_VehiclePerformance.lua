@@ -16,6 +16,11 @@ local modDirectory = g_currentModDirectory or ""
 -- its full bonus is available at rest while the motor keeps its speed fade.
 -- Native saved presets are restored after effects load, avoiding factory-cap
 -- clamping by Drivable:onLoad before the tuning is available.
+-- Transmission tuning also covers grouped starting gears. Physical clutch
+-- feedback is converted back to factory ratios before the next physics call,
+-- so a slipping clutch cannot accumulate the tuning multiplier.
+-- PTO failures share the live mechanical-drive checks in ADS_VehicleState;
+-- tools powered without a shaft are not disabled by the tractor's PTO faults.
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -7085,46 +7090,12 @@ M.EffectRegistry.PTO_FAILURE.handler = {
         log_dbg("Applying PTO_FAILURE effect.")
         local effectName = handler.getEffectName()
 
-        local function forceDisablePtoConsumers(rootVehicle)
-            local turnedOff = false
-            local visited = {}
-
-            local function walk(vehicleObj)
-                if vehicleObj == nil or visited[vehicleObj] then
-                    return
-                end
-                visited[vehicleObj] = true
-
-                local ptoCapable = vehicleObj.getDoConsumePtoPower ~= nil
-                    or vehicleObj.getIsPowerTakeOffActive ~= nil
-                    or vehicleObj.getPtoRpm ~= nil
-
-                local isTurnedOn = vehicleObj.getIsTurnedOn ~= nil and vehicleObj:getIsTurnedOn() or false
-                if ptoCapable and isTurnedOn and vehicleObj.setIsTurnedOn ~= nil then
-                    vehicleObj:setIsTurnedOn(false)
-                    turnedOff = true
-                end
-
-                if vehicleObj.getAttachedImplements ~= nil then
-                    local implements = vehicleObj:getAttachedImplements() or {}
-                    for _, implement in pairs(implements) do
-                        if implement ~= nil and implement.object ~= nil then
-                            walk(implement.object)
-                        end
-                    end
-                end
-            end
-
-            walk(rootVehicle)
-            return turnedOff
-        end
-
         local activeFunc = function(v, dt)
             local effect = getEffectState(v, effectName)
             if effect == nil or (tonumber(effect.value) or 0) <= 0 then
                 return
             end
-            forceDisablePtoConsumers(v)
+            ADS_VehicleState.disengagePtoConsumers(v)
         end
 
         addFuncToActive(vehicle, effectName, activeFunc)
@@ -8593,6 +8564,14 @@ function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpee
         end
     end
 
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if motor ~= nil then
+        -- Transient feedback provenance, not saved/networked vehicle state.
+        -- Neutral/reverse calls reset the factor for their physics feedback.
+        motor.adsTransmissionRatioPhysicsFactor = (tonumber(maxGearRatio) or 0) > 0
+            and ratioFactor or 1.0
+    end
+
     return superFunc(vehicle, acceleratorPedal, maxSpeed, maxAcceleration,
         minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
         maxClutchTorque, neededPtoTorque)
@@ -9237,6 +9216,7 @@ end
 
 local TRANSMISSION_RATIO_EFFECT_NAME = "TRANSMISSION_RATIO_MODIFIER"
 local TRANSMISSION_RATIO_SELECTION_FIELD = "adsTransmissionRatioSelectionFactor"
+local TRANSMISSION_RATIO_START_FIELD = "adsTransmissionRatioStartFactor"
 
 local function getTransmissionRatioConfiguration()
     return ADS_Config.VEHICLE_PERFORMANCE or {}
@@ -9279,7 +9259,7 @@ end
 
 function M.getTransmissionRatioFactor(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
+    if spec == nil or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
         return 1.0
     end
 
@@ -9307,12 +9287,71 @@ function M.getTransmissionRatioFactor(vehicle)
     )
 end
 
+-- VehicleMotor caches the physical ratio while the starting clutch slips.
+-- Keep the factor from that capture: the profile can fade or be removed while
+-- the cached ratio is still being blended into the factory gear ratios.
+if VehicleMotor ~= nil and VehicleMotor.update ~= nil then
+    VehicleMotor.update = Utils.overwrittenFunction(VehicleMotor.update, function(self, superFunc, dt)
+        superFunc(self, dt)
+        if self.gearShiftMode ~= VehicleMotor.SHIFT_MODE_MANUAL_CLUTCH
+            and (self.backwardGears ~= nil or self.forwardGears ~= nil)
+            and self.gearRatio ~= 0 and self.maxGearRatio ~= 0
+            and self.lastAcceleratorPedal ~= 0
+            and self.clutchSlippingTimer == self.clutchSlippingTime then
+            self.adsTransmissionClutchRatioFactor = self.adsTransmissionRatioPhysicsFactor or 1.0
+        end
+    end)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getMinMaxGearRatio ~= nil then
+    VehicleMotor.getMinMaxGearRatio = Utils.overwrittenFunction(
+        VehicleMotor.getMinMaxGearRatio,
+        function(self, superFunc)
+            local factor = self.adsTransmissionClutchRatioFactor or 1.0
+            local physicalRatio = self.clutchSlippingGearRatio
+            if factor == 1.0 or physicalRatio == nil or physicalRatio <= 0
+                or (self.clutchSlippingTimer or 0) <= 0 then
+                return superFunc(self)
+            end
+
+            self.clutchSlippingGearRatio = physicalRatio / factor
+            local minRatio, maxRatio = superFunc(self)
+            self.clutchSlippingGearRatio = physicalRatio
+            return minRatio, maxRatio
+        end
+    )
+end
+
 local function getTransmissionRatioSelectionFactor(motor, vehicle)
     if motor == nil or vehicle == nil
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
         return 1.0
     end
     return M.getTransmissionRatioFactor(vehicle)
+end
+
+local function getTunedBestStartGear(self, superFunc, gears)
+    local previous = self[TRANSMISSION_RATIO_START_FIELD]
+    self[TRANSMISSION_RATIO_START_FIELD] = getTransmissionRatioSelectionFactor(self, self.vehicle)
+    local selectedGear, selectedGroup = superFunc(self, gears)
+    self[TRANSMISSION_RATIO_START_FIELD] = previous
+    return selectedGear, selectedGroup
+end
+
+-- Grouped gearboxes read group.ratio directly, bypassing the multiplier getter.
+-- Tune the completed candidate ratio here for both grouped and plain starts;
+-- prediction already supplies effective ratios and is outside this scope.
+if VehicleMotor ~= nil and VehicleMotor.getStartInGearFactor ~= nil then
+    VehicleMotor.getStartInGearFactor = Utils.overwrittenFunction(
+        VehicleMotor.getStartInGearFactor,
+        function(self, superFunc, ratio)
+            local factor = self[TRANSMISSION_RATIO_START_FIELD]
+            if factor ~= nil and ratio > 0 then
+                ratio = ratio * factor
+            end
+            return superFunc(self, ratio)
+        end
+    )
 end
 
 local function pushTransmissionRatioSelectionFactor(motor, vehicle)
@@ -9358,12 +9397,7 @@ end
 if VehicleMotor ~= nil and VehicleMotor.getBestStartGear ~= nil then
     VehicleMotor.getBestStartGear = Utils.overwrittenFunction(
         VehicleMotor.getBestStartGear,
-        function(self, superFunc, gears)
-            local previous = pushTransmissionRatioSelectionFactor(self, self.vehicle)
-            local selectedGear, selectedGroup = superFunc(self, gears)
-            popTransmissionRatioSelectionFactor(self, previous)
-            return selectedGear, selectedGroup
-        end
+        getTunedBestStartGear
     )
 end
 
@@ -9398,10 +9432,7 @@ local function installMrTransmissionRatioHooks()
         and type(VehicleMotor.mrGetBestStartGear) == "function" then
         local originalStartGear = VehicleMotor.mrGetBestStartGear
         VehicleMotor.mrGetBestStartGear = function(self, gears)
-            local previous = pushTransmissionRatioSelectionFactor(self, self.vehicle)
-            local selectedGear, selectedGroup = originalStartGear(self, gears)
-            popTransmissionRatioSelectionFactor(self, previous)
-            return selectedGear, selectedGroup
+            return getTunedBestStartGear(self, originalStartGear, gears)
         end
         M._mrStartGearRatioHookInstalled = true
     end
@@ -11491,12 +11522,12 @@ M.EffectRegistry.DARK_EXHAUST_EFFECT.handler = {
 -- Native drag and the preset's predominantly upward force bend the slowing plume;
 -- particle positions are not polled in Lua, so the braking distance is approximate.
 -- Particles inherit outlet motion before drag, preserving the moving jet's inertia.
--- Trial fix under test: an anchor stays linked to the outlet, while the emitter
--- itself is a world-space node that copies the anchor's rendered pose every
--- frame. This targets the hypothesis that the native particle update samples a
--- linked emitter at a pose that differs from the rendered vehicle (for example
--- a physics step ahead of the interpolated frame). FRAME_EMITTER_FOLLOW = false
--- restores the linked emitter for a live comparison.
+-- Trial fix under test: the trace measured the rendered vehicle step deviating
+-- from physics velocity x frame time by ~1-2 cm per frame, and the whole plume
+-- shifts rigidly against the outlet. With POSE_NOISE_COMPENSATION the particles
+-- are simulated in the local space of a world-level frame node that is offset
+-- each frame by the body's deviation from its smoothed trajectory, so every
+-- particle shares the vehicle's pose noise. The mode is chosen at load.
 local EXHAUST_SMOKE_TEST_EFFECT_NAME = "EXHAUST_SMOKE_TEST_EFFECT"
 
 local function hideExhaustSmokeTestStockEffects(state)
@@ -11563,11 +11594,11 @@ function M.releaseExhaustSmokeTest(vehicle)
             ParticleUtil.deleteParticleSystem(system.particleSystem)
         end
         if entityExists(system.emitter) then delete(system.emitter) end
-        if entityExists(system.anchor) then delete(system.anchor) end
     end
     for _, system in ipairs(state.systems) do
         g_i3DManager:releaseSharedI3DFile(system.sharedLoadRequestId)
     end
+    if state.frameNode ~= nil and entityExists(state.frameNode) then delete(state.frameNode) end
     spec.exhaustSmokeTest = nil
     removeFuncFromActive(vehicle, EXHAUST_SMOKE_TEST_EFFECT_NAME)
 end
@@ -11585,22 +11616,19 @@ local function getExhaustSmokeTestComponentNode(vehicle, outlet)
     return nil
 end
 
-local function loadExhaustSmokeTestSystem(root, outlet, configuration)
+local function loadExhaustSmokeTestSystem(root, outlet, configuration, parentNode)
     local particleNode = getChildAt(root, 0)
     local emitter = getChildAt(particleNode, 0)
     local particleSystem = {}
-    ParticleUtil.loadParticleSystemFromNode(particleNode, particleSystem, false, true, true)
-    -- Only the emitter follows the outlet; smoke stays in world space. The
-    -- anchor carries the outlet offset and the native mesh's quarter turn so
-    -- the emitter normal still points up in either follow mode.
-    link(getRootNode(), particleNode)
-    local anchor = createTransformGroup("ADS_exhaustSmokeAnchor")
-    link(outlet, anchor)
-    setTranslation(anchor, 0, configuration.EMITTER_OFFSET, 0)
-    setRotation(anchor, getRotation(emitter))
-    link(anchor, emitter)
-    setTranslation(emitter, 0, 0, 0)
-    setRotation(emitter, 0, 0, 0)
+    -- A compensated system lives in its frame node's space; the node itself
+    -- stays at the world origin apart from the small per-frame pose offset.
+    local worldSpace = parentNode == getRootNode()
+    ParticleUtil.loadParticleSystemFromNode(particleNode, particleSystem, false, worldSpace, true)
+    -- Only the emitter follows the outlet; smoke stays in world space. Preserve
+    -- the native mesh's quarter turn so its normal still points up.
+    link(parentNode, particleNode)
+    link(outlet, emitter)
+    setTranslation(emitter, 0, configuration.EMITTER_OFFSET, 0)
     ParticleUtil.setEmitterShape(particleSystem, emitter)
     local velocityScale = AdvancedDamageSystem.sanitizeNumber(configuration.EMITTER_VELOCITY_SCALE, 1, 0, 10)
     ParticleUtil.setParticleSystemVelocityScale(particleSystem, velocityScale)
@@ -11609,8 +11637,8 @@ local function loadExhaustSmokeTestSystem(root, outlet, configuration)
     ParticleUtil.setParticleSystemTangentSpeed(particleSystem, tangentSpeed)
     ParticleUtil.setParticleSystemSpeedRandom(particleSystem, configuration.SPEED_RANDOM_PER_MS)
     local playX, playY, playZ, playW = getShaderParameter(particleNode, "playScale")
-    return { node = particleNode, emitter = emitter, anchor = anchor, particleSystem = particleSystem,
-        emitting = false, frameFollow = false, velocityScale = velocityScale, tangentSpeed = tangentSpeed, animationScale = 1,
+    return { node = particleNode, emitter = emitter, particleSystem = particleSystem,
+        emitting = false, velocityScale = velocityScale, tangentSpeed = tangentSpeed, animationScale = 1,
         playScale = { playX, playY, playZ, playW } }
 end
 
@@ -11618,6 +11646,19 @@ local function loadExhaustSmokeTestSystems(vehicle, state, configuration)
     local motorized = vehicle.spec_motorized
     if motorized == nil or motorized.exhaustEffects == nil then return end
     local seenNodes = {}
+    local parentNode = getRootNode()
+    if configuration.POSE_NOISE_COMPENSATION and vehicle.isServer and getLinearVelocity ~= nil then
+        local exhaust = motorized.exhaustEffects[1]
+        local poseNode = exhaust ~= nil and exhaust.node ~= nil and exhaust.node ~= 0
+            and getExhaustSmokeTestComponentNode(vehicle, exhaust.node) or nil
+        if poseNode ~= nil then
+            state.poseNode = poseNode
+            state.frameNode = createTransformGroup("ADS_exhaustSmokeFrame")
+            link(getRootNode(), state.frameNode)
+            parentNode = state.frameNode
+        end
+    end
+    Logging.info("[ADS_SMOKE] pose compensation %s", tostring(state.frameNode ~= nil))
     for _, exhaust in ipairs(motorized.exhaustEffects) do
         local outlet = exhaust.node
         if outlet ~= nil and outlet ~= 0 and entityExists(outlet) and not seenNodes[outlet] then
@@ -11632,9 +11673,8 @@ local function loadExhaustSmokeTestSystems(vehicle, state, configuration)
                 return
             end
 
-            local system = loadExhaustSmokeTestSystem(root, outlet, configuration)
+            local system = loadExhaustSmokeTestSystem(root, outlet, configuration, parentNode)
             system.sharedLoadRequestId = requestId
-            system.componentNode = getExhaustSmokeTestComponentNode(vehicle, outlet)
             delete(root)
             table.insert(state.systems, system)
         end
@@ -11685,27 +11725,37 @@ local function advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
     end
 end
 
-local function followExhaustSmokeTestOutlets(state, configuration)
-    local frameFollow = configuration.FRAME_EMITTER_FOLLOW ~= false
-    for _, system in ipairs(state.systems) do
-        if entityExists(system.emitter) and entityExists(system.anchor) then
-            if system.frameFollow ~= frameFollow then
-                link(frameFollow and getRootNode() or system.anchor, system.emitter)
-                if not frameFollow then
-                    setTranslation(system.emitter, 0, 0, 0)
-                    setRotation(system.emitter, 0, 0, 0)
-                end
-                system.frameFollow = frameFollow
-            end
-            if frameFollow then
-                -- The native particle update samples the emitter every frame,
-                -- so the copy must also run every frame: a periodic copy would
-                -- leave the emitter behind the outlet between updates.
-                setWorldTranslation(system.emitter, getWorldTranslation(system.anchor))
-                setWorldRotation(system.emitter, getWorldRotation(system.anchor))
-            end
+local function updateExhaustSmokeTestPoseCompensation(state, configuration, dt)
+    local frameNode, poseNode = state.frameNode, state.poseNode
+    if frameNode == nil or not entityExists(frameNode) or poseNode == nil or not entityExists(poseNode) then return end
+    -- Per frame by necessity: the offset cancels the vehicle's pose deviation in
+    -- the very frame it is drawn. Smoothed trajectory: integrate the physics
+    -- velocity with the frame time and leak toward the drawn pose so slow
+    -- drift never accumulates; frame-to-frame deviation passes through.
+    local x, y, z = getWorldTranslation(poseNode)
+    local sx, sy, sz = state.smoothX, state.smoothY, state.smoothZ
+    local offset = 0
+    if sx ~= nil and dt > 0 then
+        local vx, vy, vz = getLinearVelocity(poseNode)
+        local seconds = dt / 1000
+        local blend = 1 - math.exp(-dt / math.max(configuration.POSE_SMOOTHING_MS or 250, 1))
+        sx, sy, sz = sx + vx * seconds, sy + vy * seconds, sz + vz * seconds
+        sx, sy, sz = sx + (x - sx) * blend, sy + (y - sy) * blend, sz + (z - sz) * blend
+        local ex, ey, ez = x - sx, y - sy, z - sz
+        offset = math.sqrt(ex * ex + ey * ey + ez * ez)
+        -- Teleports, resets or hitches beyond the bound restart the trajectory.
+        if offset > (configuration.MAX_POSE_CORRECTION_M or 0.5) then
+            sx, sy, sz, offset = x, y, z, 0
         end
+    else
+        sx, sy, sz = x, y, z
     end
+    state.smoothX, state.smoothY, state.smoothZ = sx, sy, sz
+    state.poseOffsetM = offset
+    -- Diagnostic gain, read live: 1 matches the pose deviation, 0 disables
+    -- the offset without reloading, -1 doubles the slip and 2 inverts it.
+    local gain = AdvancedDamageSystem.sanitizeNumber(configuration.POSE_COMPENSATION_GAIN, 1, -5, 5)
+    setTranslation(frameNode, (x - sx) * gain, (y - sy) * gain, (z - sz) * gain)
 end
 
 local function traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
@@ -11714,46 +11764,22 @@ local function traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
         return
     end
     local system = state.systems[1]
-    if system == nil or not state.pulseActive or not entityExists(system.anchor) then return end
-    -- Frame-by-frame pose reads are required to compare each rendered outlet
-    -- step with the physics velocity over the same frame. Diagnostics never
-    -- move any node; the anchor is the outlet pose in both follow modes.
-    local x, y, z = getWorldTranslation(system.anchor)
+    if system == nil or not state.pulseActive or not entityExists(system.emitter) then return end
+    -- Frame-by-frame pose reads are required to detect repeated transforms
+    -- hidden by render interpolation. Diagnostics never move either node.
+    local x, y, z = getWorldTranslation(system.emitter)
     local trace = state.motionTrace or { frames = 0, movingFrames = 0, comparisons = 0, elapsedMs = 0,
-        maxStepM = 0, maxFrameDtMs = 0, speedSum = 0, velocityFrames = 0, residualSqSum = 0,
-        maxResidualM = 0, physicsFrames = 0, physicsIdleFrames = 0, physicsDtMin = math.huge, physicsDtMax = 0 }
-    -- Physics velocity of the body that carries the outlet. A rendered pose
-    -- that advances in proportion to frame time leaves only a small residual
-    -- (rotation about the body center adds some while turning).
-    local vx, vy, vz
-    if system.componentNode ~= nil and getLinearVelocity ~= nil and entityExists(system.componentNode) then
-        vx, vy, vz = getLinearVelocity(system.componentNode)
-    end
+        maxStepM = 0, maxFrameDtMs = 0, offsetSqSum = 0, maxOffsetM = 0 }
     if trace.x ~= nil then
         trace.comparisons = trace.comparisons + 1
         local dx, dy, dz = x - trace.x, y - trace.y, z - trace.z
         local step = math.sqrt(dx * dx + dy * dy + dz * dz)
         if step > 0.000001 then trace.movingFrames = trace.movingFrames + 1 end
         trace.maxStepM = math.max(trace.maxStepM, step)
-        if vx ~= nil then
-            local seconds = dt / 1000
-            local rx, ry, rz = dx - vx * seconds, dy - vy * seconds, dz - vz * seconds
-            local residualSq = rx * rx + ry * ry + rz * rz
-            trace.residualSqSum = trace.residualSqSum + residualSq
-            trace.maxResidualM = math.max(trace.maxResidualM, math.sqrt(residualSq))
-            trace.speedSum = trace.speedSum + math.sqrt(vx * vx + vy * vy + vz * vz)
-            trace.velocityFrames = trace.velocityFrames + 1
-        end
     end
-    -- Engine physics step of this frame, when the global is available. Zero
-    -- or uneven values show physics stepping out of phase with rendering.
-    local physicsDt = g_physicsDtNonInterpolated
-    if type(physicsDt) == "number" then
-        trace.physicsFrames = trace.physicsFrames + 1
-        if physicsDt <= 0 then trace.physicsIdleFrames = trace.physicsIdleFrames + 1 end
-        trace.physicsDtMin = math.min(trace.physicsDtMin, physicsDt)
-        trace.physicsDtMax = math.max(trace.physicsDtMax, physicsDt)
-    end
+    local offset = state.poseOffsetM or 0
+    trace.offsetSqSum = trace.offsetSqSum + offset * offset
+    trace.maxOffsetM = math.max(trace.maxOffsetM, offset)
     trace.x, trace.y, trace.z = x, y, z
     trace.frames = trace.frames + 1
     trace.elapsedMs = trace.elapsedMs + dt
@@ -11761,26 +11787,19 @@ local function traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
     state.motionTrace = trace
     local windowMs = AdvancedDamageSystem.sanitizeNumber(configuration.MOTION_TRACE_WINDOW_MS, 1000, 100, 10000)
     if trace.elapsedMs >= windowMs then
-        local velocityFrames = math.max(trace.velocityFrames, 1)
         local sample = { frameHz = trace.frames * 1000 / trace.elapsedMs,
             movingPoseHz = trace.movingFrames * 1000 / trace.elapsedMs,
             repeatedFrames = trace.comparisons - trace.movingFrames,
             maxStepM = trace.maxStepM, maxFrameDtMs = trace.maxFrameDtMs,
-            speedMps = trace.speedSum / velocityFrames,
-            residualRmsMm = math.sqrt(trace.residualSqSum / velocityFrames) * 1000,
-            residualMaxMm = trace.maxResidualM * 1000,
-            physicsIdleFrames = trace.physicsIdleFrames,
-            physicsDtMin = trace.physicsFrames > 0 and trace.physicsDtMin or -1,
-            physicsDtMax = trace.physicsFrames > 0 and trace.physicsDtMax or -1,
-            frameFollow = system.frameFollow,
+            poseOffsetRmsMm = math.sqrt(trace.offsetSqSum / trace.frames) * 1000,
+            poseOffsetMaxMm = trace.maxOffsetM * 1000,
             controlUpdateDelay = state.controlUpdateDelay, controlUpdateCount = state.controlUpdateCount }
         state.emitterMotionDiagnostics = sample
-        Logging.info("[ADS_SMOKE] follow=%s frameHz=%.1f movingPoseHz=%.1f repeatedFrames=%d maxStepM=%.4f maxFrameDtMs=%.1f speedMps=%.2f residualRmsMm=%.1f residualMaxMm=%.1f physicsIdleFrames=%d physicsDtMs=%.2f..%.2f controlDelayMs=%.1f controlCount=%d",
-            sample.frameFollow and "frame" or "linked", sample.frameHz, sample.movingPoseHz, sample.repeatedFrames,
-            sample.maxStepM, sample.maxFrameDtMs, sample.speedMps, sample.residualRmsMm, sample.residualMaxMm,
-            sample.physicsIdleFrames, sample.physicsDtMin, sample.physicsDtMax,
-            sample.controlUpdateDelay or 0, sample.controlUpdateCount or 0)
-        state.motionTrace = nil
+        Logging.info("[ADS_SMOKE] compensation=%s frameHz=%.1f movingPoseHz=%.1f repeatedFrames=%d maxStepM=%.4f maxFrameDtMs=%.1f poseOffsetRmsMm=%.1f poseOffsetMaxMm=%.1f controlDelayMs=%.1f controlCount=%d",
+            tostring(state.frameNode ~= nil), sample.frameHz, sample.movingPoseHz, sample.repeatedFrames,
+            sample.maxStepM, sample.maxFrameDtMs, sample.poseOffsetRmsMm, sample.poseOffsetMaxMm, sample.controlUpdateDelay, sample.controlUpdateCount)
+        trace.frames, trace.movingFrames, trace.comparisons, trace.elapsedMs = 0, 0, 0, 0
+        trace.maxStepM, trace.maxFrameDtMs, trace.offsetSqSum, trace.maxOffsetM = 0, 0, 0, 0
     end
 end
 
@@ -11796,14 +11815,12 @@ function M.updateExhaustSmokeTestPulse(vehicle, dt)
         advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
         if vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest ~= state then return end
     end
-    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
-    -- Keep the world-space emitter on the outlet even between emissions, so
-    -- the first particles after a pause do not see a jump in its position.
-    followExhaustSmokeTestOutlets(state, configuration)
+    updateExhaustSmokeTestPoseCompensation(state, ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST, dt)
     if not state.pulseActive then
         state.motionTrace = nil
         return
     end
+    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
     traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
 
     -- Average the wave over this frame: emission stays consistent across frame
@@ -12422,56 +12439,6 @@ M.EffectRegistry.PTO_AUTO_DISENGAGE_CHANCE.handler = {
         log_dbg("Applying PTO_AUTO_DISENGAGE_CHANCE effect.")
         local effectName = handler.getEffectName()
 
-        local function hasActivePtoLoad(rootVehicle)
-            if rootVehicle == nil then
-                return false
-            end
-
-            local ptoActive = rootVehicle.getIsPowerTakeOffActive ~= nil and rootVehicle:getIsPowerTakeOffActive() or false
-            local ptoConsuming = rootVehicle.getDoConsumePtoPower ~= nil and rootVehicle:getDoConsumePtoPower() or false
-            local ptoRpm = rootVehicle.getPtoRpm ~= nil and (tonumber(rootVehicle:getPtoRpm()) or 0) or 0
-            local ptoTorque = 0
-
-            if PowerConsumer ~= nil and PowerConsumer.getTotalConsumedPtoTorque ~= nil then
-                local ok, torqueValue = pcall(PowerConsumer.getTotalConsumedPtoTorque, rootVehicle, nil, nil, true)
-                if ok then
-                    ptoTorque = tonumber(torqueValue) or 0
-                end
-            end
-
-            return ptoActive or ptoConsuming or ptoRpm > 10 or ptoTorque > 0.001
-        end
-
-        local function disengagePtoConsumers(rootVehicle)
-            local turnedOff = false
-            local visited = {}
-
-            local function walk(vehicleObj)
-                if vehicleObj == nil or visited[vehicleObj] then
-                    return
-                end
-                visited[vehicleObj] = true
-
-                local isTurnedOn = vehicleObj.getIsTurnedOn ~= nil and vehicleObj:getIsTurnedOn() or false
-                if isTurnedOn and vehicleObj.setIsTurnedOn ~= nil then
-                    vehicleObj:setIsTurnedOn(false)
-                    turnedOff = true
-                end
-
-                if vehicleObj.getAttachedImplements ~= nil then
-                    local implements = vehicleObj:getAttachedImplements() or {}
-                    for _, implement in pairs(implements) do
-                        if implement ~= nil and implement.object ~= nil then
-                            walk(implement.object)
-                        end
-                    end
-                end
-            end
-
-            walk(rootVehicle)
-            return turnedOff
-        end
-
         local activeFunc = function(v, dt)
 
             local effect = getEffectState(v, effectName)
@@ -12484,7 +12451,7 @@ M.EffectRegistry.PTO_AUTO_DISENGAGE_CHANCE.handler = {
             end
 
             if effect.extraData.status == "DISENGAGED" then
-                if disengagePtoConsumers(v) then
+                if ADS_VehicleState.disengagePtoConsumers(v) then
                     if AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
                         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_pto_auto_disengage_message"), 4000)
                     end
@@ -12497,7 +12464,7 @@ M.EffectRegistry.PTO_AUTO_DISENGAGE_CHANCE.handler = {
                 return
             end
 
-            if not hasActivePtoLoad(v) then
+            if not ADS_VehicleState.getIsPtoActive(v) then
                 return
             end
 

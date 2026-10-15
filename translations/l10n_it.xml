@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Chiudi"/>
         <text name="input_ADS_FULL_THROTTLE" text="Accelerazione massima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regola limite acceleratore"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Limite acceleratore"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Prendere / posare il bidone"/>
         <text name="input_ADS_ITEM_DESTROY" text="Distruggi l&apos;oggetto tenuto"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Angolo PDF troppo accentuato"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Attenzione: l'angolo della PDF tra la tua macchina e l'attrezzo è troppo grande. L'albero cardanico inizia a lavorare con forti pulsazioni, le vibrazioni aumentano e l'usura cresce rapidamente.&#10;&#10;Mantieni l'angolo sotto i 30 gradi e cerca di disinnestare la PDF durante le curve strette e le manovre di fine campo."/>
         <text name="ads_tutorial_engine_overload_title" text="Sovraccarico motore"/>
-        <text name="ads_tutorial_engine_overload_message" text="Il motore è sottoposto a uno sforzo enorme. Può darsi che il lavoro che stai cercando di svolgere sia semplicemente troppo per questa macchina e che dovresti pensare a un mezzo più potente. Oppure potrebbe bastare rallentare o limitare l'acceleratore con il limite acceleratore (W + T).&#10;&#10;In ogni caso, tieni presente che l'usura aumenta in modo evidente sotto questo tipo di sforzo."/>
+        <text name="ads_tutorial_engine_overload_message" text="Il motore è sottoposto a uno sforzo enorme. Può darsi che il lavoro che stai cercando di svolgere sia semplicemente troppo per questa macchina e che dovresti pensare a un mezzo più potente. Oppure potrebbe bastare rallentare o limitare l'acceleratore con il limite acceleratore (Alt sinistro + rotellina del mouse).&#10;&#10;In ogni caso, tieni presente che l'usura aumenta in modo evidente sotto questo tipo di sforzo."/>
         <text name="ads_tutorial_lugging_title" text="Motore sotto sforzo a basso regime"/>
         <text name="ads_tutorial_lugging_message" text="Il motore, e soprattutto la trasmissione, non gradiscono lavorare a basso regime sotto forte carico. Potresti aver agganciato qualcosa di troppo pesante per la macchina, oppure, se il cambio è manuale, potresti semplicemente scegliere male le marce."/>
         <text name="ads_tutorial_wheel_slip_title" text="Slittamento ruote"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Batteria debole"/>
         <text name="ads_tutorial_battery_low_message" text="Sembra che la batteria della tua macchina sia quasi scarica. Può dipendere da un lungo periodo di inattività, dal freddo, dall'usura della batteria o da un guasto elettrico.&#10;&#10;Se il motore non parte, avvialo da un altro veicolo con i Cavi di avviamento, usa un Avviatore d'emergenza o sostituisci la batteria."/>
         <text name="ads_tutorial_throttle_control_title" text="Controllo dell’acceleratore"/>
-        <text name="ads_tutorial_throttle_control_message" text="Se giochi con la tastiera, puoi limitare l’acceleratore per evitare di tenere il pedale sempre a fondo e ridurre lo sforzo del motore durante le accelerazioni intense. Per farlo, tieni premuti W + T e usa la rotellina del mouse per impostare il limite desiderato. Da quel momento, premendo W verrà rispettato il limite selezionato. Se invece vuoi scatenarti per un momento e affondare comunque il pedale, tieni semplicemente premuti W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Se giochi con la tastiera, puoi limitare l’acceleratore per ridurre lo sforzo del motore durante le accelerazioni intense. Per impostazione predefinita, tieni premuto Alt sinistro e usa la rotellina del mouse per impostare il limite desiderato, senza premere W. Puoi regolarlo da fermo, durante la guida o con il controllo della velocità attivo. Il nuovo limite si applica subito a W e al controllo della velocità, che rimane attivo. Per accelerare temporaneamente a fondo durante la guida manuale, tieni premuti W + Ctrl."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistola ingrassatrice"/>

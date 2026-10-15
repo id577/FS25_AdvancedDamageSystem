@@ -4,6 +4,7 @@ local M = ADS_Components
 
 -- Self-propelled boom components share the loader-grease activity window.
 -- Track tensioners use cached belt motion, including stationary turns.
+-- Tracked vehicles have no front driven axle unless explicitly declared.
 -- Harvest work units follow engagement; hopper unloading is independent.
 -- Vineyard tippers wear during commanded motion, not stationary gravity flow.
 -- Direct-discharge conveyors rotate with the main drive. Engine-running idle allows vibration factors;
@@ -20,6 +21,8 @@ local M = ADS_Components
 -- discount a share of a new OEM part, separately from lost residual value.
 -- Ownership histories estimate past use and rare replacements; new machines
 -- retain factory parts and parked handovers carry no transient load stress.
+-- Construction profiles select existing assemblies and parts. Catalog part
+-- exclusions never bypass parent applicability or create incompatible hardware.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -609,6 +612,10 @@ M.APPLICABILITY_RULES = {
             and vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() ~= nil
     end,
     [M.APPLICABILITY.TURBOCHARGED_ENGINE] = function(vehicle)
+        if ADS_VehicleProfile.getCatalogValue ~= nil
+            and ADS_VehicleProfile.getCatalogValue(vehicle, "engine.turbocharger") ~= nil then
+            return getCapabilities(vehicle).hasTurbocharger == true
+        end
         local override = getApplicabilityOverride(vehicle, M.APPLICABILITY.TURBOCHARGED_ENGINE)
         if override ~= nil then
             return override
@@ -617,11 +624,14 @@ M.APPLICABILITY_RULES = {
     end,
     [M.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL] = function(vehicle)
         local override = getApplicabilityOverride(vehicle, M.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL)
-        if override ~= nil then
-            return override
-        end
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-        return (tonumber(spec ~= nil and spec.year) or 2000) >= 1995
+        local fallback = override
+        if fallback == nil then fallback = (tonumber(spec ~= nil and spec.year) or 2000) >= 1995 end
+        if ADS_VehicleProfile.resolveElectronicEngineControl ~= nil then
+            return ADS_VehicleProfile.resolveElectronicEngineControl(vehicle, fallback,
+                override ~= nil and "applicabilityOverride" or "heuristic:year")
+        end
+        return fallback
     end,
     [M.APPLICABILITY.MANUAL_TRANSMISSION] = function(vehicle)
         return getTransmissionType(vehicle) == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL
@@ -744,6 +754,10 @@ M.APPLICABILITY_RULES = {
         return hasWheels(vehicle) and getCapabilities(vehicle).hasCrawlerTracks ~= true
     end,
     [M.APPLICABILITY.FRONT_DRIVEN_AXLE] = function(vehicle)
+        if ADS_VehicleProfile.getCatalogValue ~= nil
+            and ADS_VehicleProfile.getCatalogValue(vehicle, "equipment.hasFrontDrivenAxle") ~= nil then
+            return getCapabilities(vehicle).hasFrontDrivenAxle == true
+        end
         local override = getApplicabilityOverride(vehicle, M.APPLICABILITY.FRONT_DRIVEN_AXLE)
         if override ~= nil then
             return override
@@ -753,7 +767,7 @@ M.APPLICABILITY_RULES = {
             return capabilities.hasFrontDrivenAxle
         end
         local vehicleType = tostring(capabilities.resolvedVehicleType or "")
-        return hasWheels(vehicle) and (
+        return hasWheels(vehicle) and capabilities.hasCrawlerTracks ~= true and (
             vehicleType == "tractor"
             or vehicleType == "tractorReverseDriving"
             or vehicleType == "tractorForestry"
@@ -4719,9 +4733,11 @@ function M.getApplicableComponents(vehicle)
             for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
                 if M.isApplicable(vehicle, assemblyDefinition.applicability) then
                     for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
-                        if M.isApplicable(vehicle, componentDefinition.applicability) then
-                            table.insert(result, componentDefinition)
+                        local applicable = M.isApplicable(vehicle, componentDefinition.applicability)
+                        if ADS_VehicleProfile.resolveComponentPresence ~= nil then
+                            applicable = ADS_VehicleProfile.resolveComponentPresence(vehicle, componentDefinition.id, applicable)
                         end
+                        if applicable then table.insert(result, componentDefinition) end
                     end
                 end
             end

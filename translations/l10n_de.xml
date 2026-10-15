@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Vollgas"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gasbegrenzung einstellen"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Gasbegrenzung"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Kanister aufnehmen / abstellen"/>
         <text name="input_ADS_ITEM_DESTROY" text="Gehaltenen Gegenstand zerstören"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Zapfwellenwinkel zu groß"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Vorsicht: Der Zapfwellenwinkel zwischen Ihrer Maschine und dem Anbaugerät ist zu groß. Die Gelenkwelle läuft dann mit harten Impulsen, die Vibrationen nehmen zu und der Verschleiß steigt schnell an.&#10;&#10;Halten Sie den Winkel unter 30 Grad und schalten Sie die Zapfwelle bei scharfen Kurven und Wendemanövern möglichst aus."/>
         <text name="ads_tutorial_engine_overload_title" text="Motorüberlastung"/>
-        <text name="ads_tutorial_engine_overload_message" text="Der Motor steht unter enormer Belastung. Möglicherweise ist die aktuelle Arbeit einfach zu viel für diese Maschine, und Sie sollten über ein stärkeres Fahrzeug nachdenken. Vielleicht reicht es aber auch schon, langsamer zu fahren oder das Gas mit der Gasbegrenzung (W + T) zu drosseln.&#10;&#10;Behalten Sie in jedem Fall im Hinterkopf: Unter solcher Belastung steigt der Verschleiß deutlich an."/>
+        <text name="ads_tutorial_engine_overload_message" text="Der Motor steht unter enormer Belastung. Möglicherweise ist die aktuelle Arbeit einfach zu viel für diese Maschine, und Sie sollten über ein stärkeres Fahrzeug nachdenken. Vielleicht reicht es aber auch schon, langsamer zu fahren oder das Gas mit der Gasbegrenzung (linke Alt-Taste + Mausrad) zu drosseln.&#10;&#10;Behalten Sie in jedem Fall im Hinterkopf: Unter solcher Belastung steigt der Verschleiß deutlich an."/>
         <text name="ads_tutorial_lugging_title" text="Motor im unteren Drehzahlbereich quälen"/>
         <text name="ads_tutorial_lugging_message" text="Der Motor und besonders das Getriebe mögen es nicht, wenn die Maschine bei niedriger Drehzahl unter hoher Last gefahren wird. Vielleicht haben Sie etwas zu Schweres angehängt, oder Sie wählen bei einem Schaltgetriebe einfach die falschen Gänge."/>
         <text name="ads_tutorial_wheel_slip_title" text="Radschlupf"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Schwache Batterie"/>
         <text name="ads_tutorial_battery_low_message" text="Die Batterie Ihrer Maschine ist offenbar fast leer. Ursachen können eine lange Standzeit, kaltes Wetter, Batterieverschleiß oder ein elektrischer Defekt sein.&#10;&#10;Wenn der Motor nicht anspringt, überbrücken Sie die Maschine mit Starthilfekabeln von einem anderen Fahrzeug, verwenden Sie ein Mobiles Starthilfegerät oder tauschen Sie die Batterie aus."/>
         <text name="ads_tutorial_throttle_control_title" text="Gasbegrenzung"/>
-        <text name="ads_tutorial_throttle_control_message" text="Wenn Sie mit der Tastatur spielen, können Sie das Gas begrenzen, damit Sie das Pedal nicht ständig voll durchtreten müssen und der Motor bei starken Beschleunigungen weniger belastet wird. Halten Sie dazu W + T gedrückt und stellen Sie mit dem Mausrad den gewünschten Grenzwert ein. Beim Drücken von W wird nun die gewählte Begrenzung berücksichtigt. Wenn Sie kurzzeitig richtig Gas geben und das Pedal doch ganz durchtreten möchten, halten Sie einfach W + Ctrl gedrückt."/>
+        <text name="ads_tutorial_throttle_control_message" text="Beim Spielen mit der Tastatur können Sie das Gas begrenzen, um den Motor bei starken Beschleunigungen weniger zu belasten. Halten Sie standardmäßig die linke Alt-Taste gedrückt und stellen Sie mit dem Mausrad den gewünschten Grenzwert ein, ohne W zu drücken. Die Begrenzung lässt sich im Stand, während der Fahrt und bei aktiviertem Tempomat einstellen. Der neue Grenzwert gilt sofort für W und den Tempomaten, der dabei eingeschaltet bleibt. Für vorübergehendes Vollgas beim manuellen Fahren halten Sie W + Ctrl gedrückt."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Fettpresse"/>

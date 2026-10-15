@@ -24,6 +24,7 @@
     <File fileId="53" filename="$data/shared/white_diffuse.png"/>
     <File fileId="54" filename="$data/shared/default_normal.png"/>
     <File fileId="55" filename="$data/shared/detailLibrary/nonMetallic/default_specular.png"/>
+    <File fileId="56" filename="airFilterBoxBeltHulls.i3d"/>
   </Files>
 
 
@@ -160,7 +161,7 @@
   </Shapes>
 
   <Scene>
-    <TransformGroup name="airFilterBox_pack" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="81" staticFriction="1" dynamicFriction="1">
+    <Shape name="airFilterBox_pack" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="81" staticFriction="1" dynamicFriction="1" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
       <TransformGroup name="collisions" visibility="false" nodeId="82">
         <TransformGroup name="colPallet" nodeId="83">
           <Shape name="colPalletDeck" translation="0 0.133 -1.00412e-08" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="84" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1" staticFriction="1" dynamicFriction="1"/>
@@ -663,7 +664,9 @@
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>
-    </TransformGroup>
+      <!-- Box outlines for tension belts, one per loose part and pallet slot. -->
+      <ReferenceNode name="airFilterBoxBeltHulls" referenceId="56" referenceRuntimeLoaded="true" nodeId="492"/>
+    </Shape>
   </Scene>
 
 </i3D>

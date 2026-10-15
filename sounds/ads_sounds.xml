@@ -210,6 +210,21 @@
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </oilDispenserTool>
+    <!-- Rolling loops of the push carts (ADS_PushCart scales volume and pitch by speed). -->
+    <oilDispenserRollingTool file="sounds/oilDispenserRolling.ogg" linkNode="0" innerRadius="2.0" outerRadius="15.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </oilDispenserRollingTool>
+    <mobileChargerRollingTool file="sounds/mobileChargerRolling.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </mobileChargerRollingTool>
     <fluidDrain file="sounds/fluidDrain.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />

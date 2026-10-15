@@ -16,6 +16,7 @@
     <File fileId="15" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_original.dds"/>
     <File fileId="16" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_premium.dds"/>
     <File fileId="17" filename="../pallets/barrelPalletBase.i3d"/>
+    <File fileId="18" filename="oilBarrelDrum.i3d"/>
   </Files>
 
 
@@ -64,7 +65,9 @@
   </Shapes>
 
   <Scene>
-    <TransformGroup name="oilBarrelPallet" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="300" nodeId="38" staticFriction="1" dynamicFriction="1">
+    <!-- Root must be a shape: tension belts only accept shapes from their overlap.
+         A 6 x 2 x 6 cm anchor inside the deck centre, clear of the drums. -->
+    <Shape name="oilBarrelPallet" shapeId="13" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="300" nodeId="38" staticFriction="1" dynamicFriction="1" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
       <TransformGroup name="collisions" visibility="false" nodeId="39">
         <Shape name="colBarrel1" translation="-0.297 0.5994 0.297" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="40" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
         <Shape name="colBarrel2" translation="0.297 0.5994 0.297" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="41" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
@@ -83,68 +86,16 @@
       <TransformGroup name="vis" nodeId="49">
         <TransformGroup name="barrels" nodeId="50">
           <TransformGroup name="barrel1" translation="-0.297 0.144 0.297" nodeId="51">
-            <TransformGroup name="labels1" nodeId="52">
-              <Shape name="b1_drum_coolant" visibility="false" shapeId="10" clipDistance="250" nodeId="53" castsShadows="true" receiveShadows="true" materialIds="2"/>
-              <Shape name="b1_drum_motor_oil" visibility="false" shapeId="10" clipDistance="250" nodeId="54" castsShadows="true" receiveShadows="true" materialIds="3"/>
-              <Shape name="b1_drum_transmission_oil" visibility="false" shapeId="10" clipDistance="250" nodeId="55" castsShadows="true" receiveShadows="true" materialIds="4"/>
-              <Shape name="b1_label_coolant_lizard" visibility="false" shapeId="11" clipDistance="60" nodeId="56" castsShadows="true" receiveShadows="true" materialIds="5"/>
-              <Shape name="b1_label_coolant_original" visibility="false" shapeId="11" clipDistance="60" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="6"/>
-              <Shape name="b1_label_coolant_premium" visibility="false" shapeId="11" clipDistance="60" nodeId="58" castsShadows="true" receiveShadows="true" materialIds="7"/>
-              <Shape name="b1_label_motor_oil_lizard" visibility="false" shapeId="11" clipDistance="60" nodeId="59" castsShadows="true" receiveShadows="true" materialIds="8"/>
-              <Shape name="b1_label_motor_oil_original" visibility="false" shapeId="11" clipDistance="60" nodeId="60" castsShadows="true" receiveShadows="true" materialIds="9"/>
-              <Shape name="b1_label_motor_oil_premium" visibility="false" shapeId="11" clipDistance="60" nodeId="61" castsShadows="true" receiveShadows="true" materialIds="10"/>
-              <Shape name="b1_label_transmission_oil_lizard" visibility="false" shapeId="11" clipDistance="60" nodeId="62" castsShadows="true" receiveShadows="true" materialIds="11"/>
-              <Shape name="b1_label_transmission_oil_original" visibility="false" shapeId="11" clipDistance="60" nodeId="63" castsShadows="true" receiveShadows="true" materialIds="12"/>
-              <Shape name="b1_label_transmission_oil_premium" visibility="false" shapeId="11" clipDistance="60" nodeId="64" castsShadows="true" receiveShadows="true" materialIds="13"/>
-            </TransformGroup>
+            <ReferenceNode name="labels1" referenceId="18" referenceRuntimeLoaded="true" nodeId="111"/>
           </TransformGroup>
           <TransformGroup name="barrel2" translation="0.297 0.144 0.297" nodeId="65">
-            <TransformGroup name="labels2" nodeId="66">
-              <Shape name="b2_drum_coolant" visibility="false" shapeId="10" clipDistance="250" nodeId="67" castsShadows="true" receiveShadows="true" materialIds="2"/>
-              <Shape name="b2_drum_motor_oil" visibility="false" shapeId="10" clipDistance="250" nodeId="68" castsShadows="true" receiveShadows="true" materialIds="3"/>
-              <Shape name="b2_drum_transmission_oil" visibility="false" shapeId="10" clipDistance="250" nodeId="69" castsShadows="true" receiveShadows="true" materialIds="4"/>
-              <Shape name="b2_label_coolant_lizard" visibility="false" shapeId="11" clipDistance="60" nodeId="70" castsShadows="true" receiveShadows="true" materialIds="5"/>
-              <Shape name="b2_label_coolant_original" visibility="false" shapeId="11" clipDistance="60" nodeId="71" castsShadows="true" receiveShadows="true" materialIds="6"/>
-              <Shape name="b2_label_coolant_premium" visibility="false" shapeId="11" clipDistance="60" nodeId="72" castsShadows="true" receiveShadows="true" materialIds="7"/>
-              <Shape name="b2_label_motor_oil_lizard" visibility="false" shapeId="11" clipDistance="60" nodeId="73" castsShadows="true" receiveShadows="true" materialIds="8"/>
-              <Shape name="b2_label_motor_oil_original" visibility="false" shapeId="11" clipDistance="60" nodeId="74" castsShadows="true" receiveShadows="true" materialIds="9"/>
-              <Shape name="b2_label_motor_oil_premium" visibility="false" shapeId="11" clipDistance="60" nodeId="75" castsShadows="true" receiveShadows="true" materialIds="10"/>
-              <Shape name="b2_label_transmission_oil_lizard" visibility="false" shapeId="11" clipDistance="60" nodeId="76" castsShadows="true" receiveShadows="true" materialIds="11"/>
-              <Shape name="b2_label_transmission_oil_original" visibility="false" shapeId="11" clipDistance="60" nodeId="77" castsShadows="true" receiveShadows="true" materialIds="12"/>
-              <Shape name="b2_label_transmission_oil_premium" visibility="false" shapeId="11" clipDistance="60" nodeId="78" castsShadows="true" receiveShadows="true" materialIds="13"/>
-            </TransformGroup>
+            <ReferenceNode name="labels2" referenceId="18" referenceRuntimeLoaded="true" nodeId="112"/>
           </TransformGroup>
           <TransformGroup name="barrel3" translation="-0.297 0.144 -0.297" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="79">
-            <TransformGroup name="labels3" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="80">
-              <Shape name="b3_drum_coolant" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="10" clipDistance="250" nodeId="81" castsShadows="true" receiveShadows="true" materialIds="2"/>
-              <Shape name="b3_drum_motor_oil" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="10" clipDistance="250" nodeId="82" castsShadows="true" receiveShadows="true" materialIds="3"/>
-              <Shape name="b3_drum_transmission_oil" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="10" clipDistance="250" nodeId="83" castsShadows="true" receiveShadows="true" materialIds="4"/>
-              <Shape name="b3_label_coolant_lizard" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="84" castsShadows="true" receiveShadows="true" materialIds="5"/>
-              <Shape name="b3_label_coolant_original" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="85" castsShadows="true" receiveShadows="true" materialIds="6"/>
-              <Shape name="b3_label_coolant_premium" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="86" castsShadows="true" receiveShadows="true" materialIds="7"/>
-              <Shape name="b3_label_motor_oil_lizard" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="87" castsShadows="true" receiveShadows="true" materialIds="8"/>
-              <Shape name="b3_label_motor_oil_original" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="88" castsShadows="true" receiveShadows="true" materialIds="9"/>
-              <Shape name="b3_label_motor_oil_premium" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="89" castsShadows="true" receiveShadows="true" materialIds="10"/>
-              <Shape name="b3_label_transmission_oil_lizard" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="90" castsShadows="true" receiveShadows="true" materialIds="11"/>
-              <Shape name="b3_label_transmission_oil_original" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="91" castsShadows="true" receiveShadows="true" materialIds="12"/>
-              <Shape name="b3_label_transmission_oil_premium" visibility="false" translation="0 1.42272e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="92" castsShadows="true" receiveShadows="true" materialIds="13"/>
-            </TransformGroup>
+            <ReferenceNode name="labels3" referenceId="18" referenceRuntimeLoaded="true" nodeId="113"/>
           </TransformGroup>
           <TransformGroup name="barrel4" translation="0.297 0.144 -0.297" rotation="8.65142e-06 -180 -3.78166e-13" nodeId="93">
-            <TransformGroup name="labels4" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" nodeId="94">
-              <Shape name="b4_drum_coolant" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="10" clipDistance="250" nodeId="95" castsShadows="true" receiveShadows="true" materialIds="2"/>
-              <Shape name="b4_drum_motor_oil" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="10" clipDistance="250" nodeId="96" castsShadows="true" receiveShadows="true" materialIds="3"/>
-              <Shape name="b4_drum_transmission_oil" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="10" clipDistance="250" nodeId="97" castsShadows="true" receiveShadows="true" materialIds="4"/>
-              <Shape name="b4_label_coolant_lizard" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="98" castsShadows="true" receiveShadows="true" materialIds="5"/>
-              <Shape name="b4_label_coolant_original" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="99" castsShadows="true" receiveShadows="true" materialIds="6"/>
-              <Shape name="b4_label_coolant_premium" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="100" castsShadows="true" receiveShadows="true" materialIds="7"/>
-              <Shape name="b4_label_motor_oil_lizard" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="101" castsShadows="true" receiveShadows="true" materialIds="8"/>
-              <Shape name="b4_label_motor_oil_original" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="102" castsShadows="true" receiveShadows="true" materialIds="9"/>
-              <Shape name="b4_label_motor_oil_premium" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="103" castsShadows="true" receiveShadows="true" materialIds="10"/>
-              <Shape name="b4_label_transmission_oil_lizard" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="104" castsShadows="true" receiveShadows="true" materialIds="11"/>
-              <Shape name="b4_label_transmission_oil_original" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="105" castsShadows="true" receiveShadows="true" materialIds="12"/>
-              <Shape name="b4_label_transmission_oil_premium" visibility="false" translation="0 1.42265e-10 0" rotation="0 5.71014e-20 -2.42657e-20" shapeId="11" clipDistance="60" nodeId="106" castsShadows="true" receiveShadows="true" materialIds="13"/>
-            </TransformGroup>
+            <ReferenceNode name="labels4" referenceId="18" referenceRuntimeLoaded="true" nodeId="114"/>
           </TransformGroup>
         </TransformGroup>
         <TransformGroup name="palletVis" nodeId="107">
@@ -152,7 +103,7 @@
           <TransformGroup name="palletRight" translation="-0.404 0 0" rotation="0 90 0" nodeId="110"/>
         </TransformGroup>
       </TransformGroup>
-    </TransformGroup>
+    </Shape>
   </Scene>
 
 </i3D>

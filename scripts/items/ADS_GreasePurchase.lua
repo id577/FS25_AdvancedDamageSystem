@@ -1,14 +1,16 @@
 -- ==========================================================
---  ADS_GreasePurchase: one shop entry for grease cartridges
---  (objects/greaseCartridge/buy_greaseCartridge.xml).
+--  ADS_GreasePurchase: one shop entry whose amount picks the item file.
+--  Used by grease cartridges (objects/greaseCartridge/buy_greaseCartridge.xml)
+--  and drum pallets (objects/oilBarrel/buy_<fluid>.xml).
 --
 --  The vanilla multi-purchase item spawns its item once per amount
 --  configuration id. Here every amount configuration spawns exactly one item
 --  (one item position) and picks the item file instead: 1 = a loose
---  cartridge, 5 = a half box, 10 = a full box. The quality (fillUnit
---  configuration) is handed to the spawned item by the vanilla code, so all
---  item files keep the same quality order. The shop price is set by
---  ADS_Canisters (configuration name = cartridge count).
+--  cartridge, 5 = a half box, 10 = a full box; 1-2 drums = one euro pallet,
+--  3-4 drums = double pallet. The quality (fillUnit configuration) and the
+--  amount configuration are handed to the spawned item by the vanilla code,
+--  so all item files keep the same quality order. The shop price is set by
+--  ADS_Canisters (configuration name = cartridge / drum count).
 -- ==========================================================
 
 ADS_GreasePurchase = {}

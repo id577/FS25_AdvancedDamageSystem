@@ -5,6 +5,7 @@
         <File fileId="2" filename="../../images/textures/airFilterBox/airFilterBox_normal.dds" />
         <File fileId="4" filename="../../images/textures/sparePartsBox/blank.dds" />
         <File fileId="5" filename="../../images/textures/sparePartsBox/label_oem.dds" />
+        <File fileId="6" filename="sparePartsBoxBeltHull.i3d" />
         <File fileId="50" filename="$data/shaders/vehicleShader.xml" />
         <File fileId="51" filename="../../images/textures/airFilterBox/airFilterBox_vmask.dds" />
         <File fileId="52" filename="../../images/textures/airFilterBox/airFilterBox_label_vmask.dds" />
@@ -50,6 +51,8 @@
             <Shape name="visual" shapeId="2" clipDistance="100" nodeId="11" castsShadows="true" receiveShadows="true" materialIds="2" collision="false" scale="1.125 2.60417 1.75644" />
             <Shape name="panelTemplate" shapeId="2" collision="false" visibility="false" clipDistance="30" nodeId="30" materialIds="3" />
             <Shape name="logoTemplate" shapeId="2" collision="false" visibility="false" clipDistance="30" nodeId="31" materialIds="4" />
+            <!-- Box outline for tension belts: a cooked collider keeps no CPU mesh data at runtime. -->
+            <ReferenceNode name="sparePartsBoxBeltHull" referenceId="6" referenceRuntimeLoaded="true" nodeId="32" />
         </Shape>
     </Scene>
 </i3D>

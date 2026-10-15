@@ -9,6 +9,7 @@
     <File fileId="5" filename="../../images/textures/mobileCharger/mobileCharger_diffuse.dds"/>
     <File fileId="16" filename="../../images/textures/mobileCharger/mobileCharger_label.dds"/>
     <File fileId="13" filename="../../images/textures/mobileCharger/mobileCharger_lcd.dds"/>
+    <File fileId="17" filename="mobileChargerBeltHulls.i3d"/>
   </Files>
 
 
@@ -106,6 +107,8 @@
         <Shape name="wheelLeft" translation="0.279341 0.131942 -0.173054" shapeId="25" clipDistance="150" nodeId="86" castsShadows="true" receiveShadows="true" materialIds="3"/>
         <Shape name="wheelRight" translation="-0.280303 0.131865 -0.173119" shapeId="26" clipDistance="150" nodeId="87" castsShadows="true" receiveShadows="true" materialIds="3"/>
       </TransformGroup>
+      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <ReferenceNode name="mobileChargerBeltHulls" referenceId="17" referenceRuntimeLoaded="true" nodeId="88"/>
     </Shape>
   </Scene>
 

@@ -1,0 +1,54 @@
+ADS_VehicleCatalog = ADS_VehicleCatalog or {}
+
+local M = ADS_VehicleCatalog
+
+-- ==========================================================
+--                    VEHICLE CATALOG
+-- ==========================================================
+
+-- Construction declarations only. Resolution, validation and fallback rules
+-- belong to ADS_VehicleProfile. No real machines are entered in this stage.
+-- Keys are installation-independent, case-insensitive XML identities:
+--   basegame:data/vehicles/<brand>/<model>/<model>.xml
+--   FS25_<mod>:vehicles/<model>.xml  (path relative to that mod's root)
+--
+-- Each entry has features, optional variants and optional references (sources).
+-- A variant has configurations = {motor = 2, ...} and its own features.
+-- Configuration indices are the game's selected, one-based indices. Only
+-- supplied selectors must match; absent selections are NOT assumed to be 1.
+-- More specific matching variants override less specific ones per field.
+-- Conflicting values at equal specificity are ignored for that field, with a
+-- warning; the next less specific declaration or the ordinary fallback wins.
+-- Missing fields mean unknown. false and "none" are explicit declarations.
+--
+-- Supported features (all optional; no new gameplay systems):
+--   year = number; reliability = number; maintainability = number
+--   engine = {turbocharger = bool, electronicControl = bool}
+--   transmission = {type = "manual" | "manual_powershift" | "powershift"
+--       | "automatic" | "variable" | "unknown"}
+--   cooling = {thermostatType = "mechanical" | "electronic"}
+--   fluidCapacities = {motorOilLiters = number,
+--       transmissionHydraulicOilLiters = number, coolantLiters = number}
+--   consumableGrades = {airFilter = "S" | "M" | "L", battery = "S" | "M" | "L"}
+--   equipment = {hasThreePointHitch = bool, hasWorkEquipment = bool,
+--       hasFrontDrivenAxle = bool}
+--   capabilities = {requiresBlowOut = bool, hydraulicsEnabled = bool,
+--       workProcessEnabled = bool, ptoSharpAngleWearEnabled = bool,
+--       workUnitLubricationEnabled = bool, frontAxleSteeringLubricationEnabled = bool,
+--       loaderEquipmentLubricationEnabled = bool, hitchLubricationEnabled = bool}
+--   harvest = {id = "grain" | "rice" | "forage" | "rootCrop" | "vegetable"
+--       | "sugarcane" | "vine" | "cotton" | "generic",
+--       unloading = "auger" | "blower" | "conveyor" | "tipper" | "module"
+--       | "none" | "unknown", isSpindlePicker = bool,
+--       hasCottonFeedMonitor = bool, hasStoppageMonitor = bool,
+--       inspectionAccess = {<existing component id> = bool}}
+--   components = {<existing component id> = bool}
+--
+-- Hardware and disabled mod systems still constrain declarations. Component
+-- false suppresses a part; true retains it only in a compatible system/assembly
+-- and with satisfied construction rules. Prefer construction fields (e.g.
+-- transmission.type) to enumerating the components of an entire assembly.
+-- Fluid capacities are positive service-fill litres, not current fluid levels.
+-- References are documentation only and never affect gameplay.
+
+M.vehicles = M.vehicles or {}

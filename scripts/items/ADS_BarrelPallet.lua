@@ -1,13 +1,15 @@
 -- ==========================================================
---  ADS_BarrelPallet: pallet with 1-4 x 200 l drums of one ADS service fluid.
+--  ADS_BarrelPallet: pallet with 200 l drums of one ADS service fluid:
+--  one euro pallet (<fluid>Small.xml, 1-2 drums) or a double pallet
+--  (<fluid>.xml, 1-4 drums). Both are spawned by the shop entry buy_<fluid>.xml.
 --
---  * Number of drums = "multipleItemPurchaseAmount" configuration (1..4).
+--  * Number of drums = "multipleItemPurchaseAmount" configuration.
 --    onLoad sets the start fill level to drums x 200 l (a new pallet arrives
---    full, a saved one keeps its fill level) and the capacity to all 4 places,
+--    full, a saved one keeps its fill level) and the capacity to all places,
 --    so drums can be put back from the trolley.
 --  * Visible drums = ceil(fill level / 200). Hidden drums lose their collider.
 --  * Label per drum follows the fill type (fluid + quality).
---  * The base uses the vanilla two-euro-pallet visual, floor collisions and
+--  * The base uses the vanilla euro pallet visual(s), floor collisions and
 --    fork trigger. Tension belts use separate CPU meshes for occupied drums.
 --  * Drums are taken off / put on by ADS_OilBarrels (ADS_OilDispenser.lua). Every
 --    pallet supports all ADS drum fluids: an empty pallet stays in the world, takes

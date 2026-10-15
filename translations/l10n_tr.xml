@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Tamam"/>
         <text name="input_ADS_FULL_THROTTLE" text="Tam gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaz sınırını ayarla"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Gaz sınırı"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Bidonu al / bırak"/>
         <text name="input_ADS_ITEM_DESTROY" text="Tutulan eşyayı yok et"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Kuyruk Mili(PTO) Açısı Çok Keskin"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Dikkat edin: Makineniz ile ek ekipman arasındaki Kuyruk Mili(PTO) açısı çok geniş. Kuyruk mili sert titreşimlerle çalışmaya başlıyor, titreşim artıyor ve aşınma hızla artıyor.&#10;&#10;Açıyı 30 derecenin altında tutun ve keskin dönüşler ile tarla kenarı manevraları sırasında Kuyruk Mili(PTO)’ni devre dışı bırakmaya çalışın."/>
         <text name="ads_tutorial_engine_overload_title" text="Motor Aşırı Yüklemesi"/>
-        <text name="ads_tutorial_engine_overload_message" text="Motor çok büyük bir yük altında. Yapmaya çalıştığınız iş, bu makine için çok ağır olabilir; bu durumda daha güçlü bir ünite kullanmayı düşünmelisiniz. Ya da hızınızı düşürmek veya Gaz sınırı (W + T) ile gazı kısmak yeterli olabilir.&#10;&#10;Her halükarda, bu tür bir yük altında aşınmanın belirgin şekilde arttığını unutmayın."/>
+        <text name="ads_tutorial_engine_overload_message" text="Motor çok büyük bir yük altında. Yapmaya çalıştığınız iş, bu makine için çok ağır olabilir; bu durumda daha güçlü bir ünite kullanmayı düşünmelisiniz. Ya da hızınızı düşürmek veya Gaz sınırı (sol Alt + fare tekerleği) ile gazı kısmak yeterli olabilir.&#10;&#10;Her halükarda, bu tür bir yük altında aşınmanın belirgin şekilde arttığını unutmayın."/>
         <text name="ads_tutorial_lugging_title" text="Motorun Aşırı Yük Altında Çalışması"/>
         <text name="ads_tutorial_lugging_message" text="Motor ve özellikle şanzıman, ağır motor yükü altında düşük devirde çalışmaktan hoşlanmaz. Makineye ağırlığına göre fazla ağır bir yük takmış olabilirsiniz ya da şanzıman manuel ise sadece yanlış vites seçimi yapıyor olabilirsiniz."/>
         <text name="ads_tutorial_wheel_slip_title" text="Tekerlek Kayması"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Pil Zayıf"/>
         <text name="ads_tutorial_battery_low_message" text="Makinenizin aküsü neredeyse boşalmış görünüyor. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin."/>
         <text name="ads_tutorial_throttle_control_title" text="Gaz kontrolü"/>
-        <text name="ads_tutorial_throttle_control_message" text="Klavye ile oynarken gazı sınırlayabilir, böylece pedala sürekli sonuna kadar basmadan sert hızlanmalarda motorun üzerindeki yükü azaltabilirsiniz. Bunun için W + T tuşlarını basılı tutun ve fare tekerleğiyle istediğiniz sınırı ayarlayın. Bundan sonra W tuşuna bastığınızda seçtiğiniz sınır uygulanır. Kısa bir süreliğine tüm gücü kullanmak ve pedala sonuna kadar basmak isterseniz W + Ctrl tuşlarını basılı tutmanız yeterlidir."/>
+        <text name="ads_tutorial_throttle_control_message" text="Klavye ile oynarken gazı sınırlayarak sert hızlanmalarda motorun üzerindeki yükü azaltabilirsiniz. Varsayılan olarak sol Alt tuşunu basılı tutun ve W tuşuna basmadan fare tekerleğiyle istediğiniz sınırı ayarlayın. Sınırı araç dururken, sürüş sırasında veya hız sabitleyici açıkken değiştirebilirsiniz. Yeni sınır hem W tuşuna hem de hız sabitleyiciye hemen uygulanır; hız sabitleyici açık kalır. Manuel sürüş sırasında geçici olarak tam gaz vermek için W + Ctrl tuşlarını basılı tutun."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Gres Tabancası"/>

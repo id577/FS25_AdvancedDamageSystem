@@ -1,5 +1,7 @@
 -- An explicit inactive step cools the old parked interval even after a late wake-up.
 -- Running-engine catch-up uses nominal main steps to keep the controller stable.
+-- Thermostat construction comes from ADS_VehicleProfile; year still tunes the
+-- existing response model. Direct legacy calls retain their year-based fallback.
 ADS_Thermal = ADS_Thermal or {}
 
 local M = ADS_Thermal
@@ -1156,7 +1158,8 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
             spec.thermostatStuckedPosition,
             minimumOpening,
             maximumOpening,
-            dbg
+            dbg,
+            ADS_VehicleProfile.getThermostatType(vehicle)
         )
     else
         spec.thermostatState = minimumOpening
@@ -1745,7 +1748,7 @@ end
 --                       THERMOSTAT
 -- ==========================================================
 
-function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostatScale, year, stuckedPosition, minimumOpening, maximumOpening, debugData)
+function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostatScale, year, stuckedPosition, minimumOpening, maximumOpening, debugData, thermostatType)
     if stuckedPosition ~= nil then
         return sanitizeNumber(stuckedPosition, 0, 0, 1)
     end
@@ -1770,7 +1773,8 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
     pidData.lastError = sanitizeNumber(pidData.lastError, 0, -300, 300)
     pidData.mechPos = sanitizeNumber(pidData.mechPos, 0, 0, 1)
 
-    local isMechanical = year < C.THERMOSTAT_TYPE_YEAR_DIVIDER
+    local isMechanical = thermostatType == "mechanical"
+        or thermostatType ~= "electronic" and year < C.THERMOSTAT_TYPE_YEAR_DIVIDER
     local targetPos = 0
     local maxOpening = maximumOpening
 

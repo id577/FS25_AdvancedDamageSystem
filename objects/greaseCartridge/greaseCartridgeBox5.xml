@@ -38,7 +38,11 @@
         <supportsPickUp>true</supportsPickUp>
         <canBeReset>true</canBeReset>
         <components>
-            <component centerOfMass="0 0.03 0" solverIterationCount="10" mass="0.2"/>
+            <!-- Physical mass, not the real weight (0.4-4.5 kg): PhysX bodies under
+                 10 kg wobble, slip out of the player's hands and get launched when
+                 pushed out of other geometry. 12 kg matches the canister, which behaves
+                 well; the grease does not add mass (updateMass="false"). -->
+            <component centerOfMass="0 0.03 0" solverIterationCount="10" mass="12"/>
         </components>
     </base>
 
@@ -46,21 +50,21 @@
         <fillUnitConfigurations title="$l10n_ads_grease_type_title">
             <fillUnitConfiguration name="$l10n_ads_grease_type_lizard" price="0">
                 <fillUnits removeVehicleIfEmpty="false">
-                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_LIZARD" capacity="2000" startFillType="ADS_GREASE_LIZARD" startFillLevel="2000" updateMass="true">
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_LIZARD" capacity="2000" startFillType="ADS_GREASE_LIZARD" startFillLevel="2000" updateMass="false">
                         <fillRootNode node="greaseCartridgeBox5"/>
                     </fillUnit>
                 </fillUnits>
             </fillUnitConfiguration>
             <fillUnitConfiguration name="$l10n_ads_grease_type_original" price="0" isDefault="true">
                 <fillUnits removeVehicleIfEmpty="false">
-                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_ORIGINAL" capacity="2000" startFillType="ADS_GREASE_ORIGINAL" startFillLevel="2000" updateMass="true">
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_ORIGINAL" capacity="2000" startFillType="ADS_GREASE_ORIGINAL" startFillLevel="2000" updateMass="false">
                         <fillRootNode node="greaseCartridgeBox5"/>
                     </fillUnit>
                 </fillUnits>
             </fillUnitConfiguration>
             <fillUnitConfiguration name="$l10n_ads_grease_type_premium" price="0">
                 <fillUnits removeVehicleIfEmpty="false">
-                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_PREMIUM" capacity="2000" startFillType="ADS_GREASE_PREMIUM" startFillLevel="2000" updateMass="true">
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_PREMIUM" capacity="2000" startFillType="ADS_GREASE_PREMIUM" startFillLevel="2000" updateMass="false">
                         <fillRootNode node="greaseCartridgeBox5"/>
                     </fillUnit>
                 </fillUnits>
@@ -78,7 +82,7 @@
 
     <tensionBeltObject>
         <meshNodes>
-            <meshNode node="tray"/>
+            <meshNode node="beltHull"/>
         </meshNodes>
     </tensionBeltObject>
 
@@ -92,5 +96,6 @@
         <i3dMapping id="tubesOriginal" node="0&gt;1|2"/>
         <i3dMapping id="tubesPremium" node="0&gt;1|3"/>
         <i3dMapping id="caps" node="0&gt;1|4"/>
+        <i3dMapping id="beltHull" node="0&gt;2"/>
     </i3dMappings>
 </vehicle>

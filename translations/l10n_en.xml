@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Full throttle override"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Adjust throttle limit"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Throttle limit"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Take / put down canister"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destroy held item"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="PTO Angle Too Sharp"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Be careful: the PTO angle between your machine and the implement is too large. The driveshaft starts working with harsh pulsations, vibration increases, and wear builds up quickly.&#10;&#10;Keep the angle below 30 degrees and try to disengage the PTO during sharp turns and headland maneuvers."/>
         <text name="ads_tutorial_engine_overload_title" text="Engine Overload"/>
-        <text name="ads_tutorial_engine_overload_message" text="The engine is under enormous strain. The task you are trying to do may simply be too much for this machine, so consider using a more powerful one. Or it may be enough to slow down or reduce the throttle using Throttle Control (W + T).&#10;&#10;In any case, keep in mind that wear rises noticeably under this kind of stress."/>
+        <text name="ads_tutorial_engine_overload_message" text="The engine is under enormous strain. The task you are trying to do may simply be too much for this machine, so consider using a more powerful one. Or it may be enough to slow down or reduce the throttle using Throttle Control (Left Alt + mouse wheel).&#10;&#10;In any case, keep in mind that wear rises noticeably under this kind of stress."/>
         <text name="ads_tutorial_lugging_title" text="Engine Lugging"/>
         <text name="ads_tutorial_lugging_message" text="The engine, and especially the transmission, do not like lugging: low RPM under heavy engine load. You may have attached something too heavy for the machine, or you may simply be choosing poor gears if the gearbox is manual."/>
         <text name="ads_tutorial_wheel_slip_title" text="Wheel Slip"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Weak Battery"/>
         <text name="ads_tutorial_battery_low_message" text="It looks like your machine's battery is almost discharged. This may be caused by a long period of standing, cold weather, battery wear, or an electrical fault.&#10;&#10;If the engine will not start, jump-start it from another vehicle using Jumper Cables, use a Mobile Jump Starter, or replace the battery."/>
         <text name="ads_tutorial_throttle_control_title" text="Throttle Control"/>
-        <text name="ads_tutorial_throttle_control_message" text="When playing with a keyboard, you can limit the throttle so you do not have to keep the pedal floored and can reduce engine strain during hard acceleration. To do this, hold W + T and use the mouse wheel to set the desired limit. From then on, pressing W will respect the selected limit. If you want to let it rip for a moment and floor the pedal after all, simply hold W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="When playing with a keyboard, you can limit the throttle to reduce engine strain during hard acceleration. By default, hold Left Alt and use the mouse wheel to set the desired limit, without pressing W. You can adjust it while stationary, driving or using cruise control. The limit applies immediately to both W and cruise control, which stays engaged. To temporarily use full throttle while driving manually, hold W + Ctrl."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Grease Gun"/>

@@ -482,7 +482,7 @@ function M:onHeldEnd()
     -- hand tool loops.
     if isLocalOwner(self) and not spec.isReleased and not spec.releaseRequested
         and spec.deferredReleasePose == nil then
-        local x, y, z, rotY = ADS_Canisters.getReleasePose(self:getCarryingPlayer())
+        local x, y, z, rotY = ADS_Canisters.getReleasePose(self:getCarryingPlayer(), spec.vehicle)
         spec.deferredReleasePose = { x, y, z, rotY }
         self:raiseActive()
     end

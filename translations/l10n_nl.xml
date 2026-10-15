@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Volgas forceren"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaslimiet aanpassen"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Gaslimiet"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Jerrycan oppakken / neerzetten"/>
         <text name="input_ADS_ITEM_DESTROY" text="Vastgehouden voorwerp vernietigen"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Aftakashoek te scherp"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Pas op: de aftakashoek tussen je machine en het werktuig is te groot. De aandrijfas gaat met harde pulsaties werken, trillingen nemen toe en slijtage loopt snel op.&#10;&#10;Houd de hoek onder de 30 graden en schakel de aftakas bij voorkeur uit in scherpe bochten en op de kopakker."/>
         <text name="ads_tutorial_engine_overload_title" text="Motoroverbelasting"/>
-        <text name="ads_tutorial_engine_overload_message" text="De motor staat onder enorme druk. De taak die je probeert uit te voeren is misschien gewoon te zwaar voor deze machine, dus overweeg een krachtigere te gebruiken. Of het is al genoeg om langzamer te rijden of het gas te beperken met Gascontrole (W + T).&#10;&#10;Houd er in elk geval rekening mee dat de slijtage bij zo'n belasting flink toeneemt."/>
+        <text name="ads_tutorial_engine_overload_message" text="De motor staat onder enorme druk. De taak die je probeert uit te voeren is misschien gewoon te zwaar voor deze machine, dus overweeg een krachtigere te gebruiken. Of het is al genoeg om langzamer te rijden of het gas te beperken met Gascontrole (linker Alt + muiswiel).&#10;&#10;Houd er in elk geval rekening mee dat de slijtage bij zo'n belasting flink toeneemt."/>
         <text name="ads_tutorial_lugging_title" text="Motor wordt afgeknepen"/>
         <text name="ads_tutorial_lugging_message" text="De motor, en vooral de transmissie, houden niet van lage toerentallen onder zware motorbelasting. Misschien heb je iets te zwaars aangekoppeld, of kies je gewoon verkeerde versnellingen als de versnellingsbak handgeschakeld is."/>
         <text name="ads_tutorial_wheel_slip_title" text="Wielslip"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Zwakke accu"/>
         <text name="ads_tutorial_battery_low_message" text="Het lijkt erop dat de accu van je machine bijna leeg is. Dit kan komen door lang stilstaan, koud weer, accuslijtage of een elektrische storing.&#10;&#10;Als de motor niet start, start hem dan met Startkabels vanaf een ander voertuig, gebruik een Mobiele starthulp of vervang de accu."/>
         <text name="ads_tutorial_throttle_control_title" text="Gascontrole"/>
-        <text name="ads_tutorial_throttle_control_message" text="Als je met een toetsenbord speelt, kun je het gas begrenzen zodat je het pedaal niet steeds volledig hoeft in te trappen en de motor minder belast bij hard optrekken. Houd hiervoor W + T ingedrukt en stel met het muiswiel de gewenste limiet in. Daarna houdt W rekening met de gekozen limiet. Wil je toch even volgas geven, houd dan gewoon W + Ctrl ingedrukt."/>
+        <text name="ads_tutorial_throttle_control_message" text="Als je met een toetsenbord speelt, kun je het gas begrenzen om de motor minder te belasten bij hard optrekken. Houd standaard de linker Alt-toets ingedrukt en stel met het muiswiel de gewenste limiet in, zonder W in te drukken. Je kunt de limiet aanpassen bij stilstand, tijdens het rijden en met ingeschakelde cruisecontrol. De nieuwe limiet geldt direct voor W en de cruisecontrol, die ingeschakeld blijft. Houd W + Ctrl ingedrukt om bij handmatig rijden tijdelijk volgas te geven."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Vetspuit"/>

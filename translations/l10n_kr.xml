@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="확인"/>
         <text name="input_ADS_FULL_THROTTLE" text="최대 가속"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="가속 제한 조정"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: 스로틀 제한"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="캐니스터 들기 / 내려놓기"/>
         <text name="input_ADS_ITEM_DESTROY" text="들고 있는 물건 파괴"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="PTO 각도 과다"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="주의하세요. 차량과 작업기 사이의 PTO 각도가 너무 큽니다. 프로펠러 샤프트가 강한 맥동과 함께 작동하기 시작하고, 진동이 증가하며 마모가 빠르게 쌓입니다.&#10;&#10;각도를 30도 이하로 유지하고, 급회전이나 두렁 끝 선회 시에는 가능하면 PTO를 해제하세요."/>
         <text name="ads_tutorial_engine_overload_title" text="엔진 과부하"/>
-        <text name="ads_tutorial_engine_overload_message" text="엔진이 엄청난 부담을 받고 있습니다. 지금 하고 있는 작업이 이 기계에게는 너무 벅찰 수도 있으니 더 강한 장비를 고려해야 할 수도 있습니다. 혹은 속도를 줄이거나 가속 제한(W + T)으로 가속을 제한하는 것만으로도 충분할 수 있습니다.&#10;&#10;어쨌든 이런 부담 아래에서는 마모가 눈에 띄게 증가한다는 점을 꼭 기억하세요."/>
+        <text name="ads_tutorial_engine_overload_message" text="엔진이 엄청난 부담을 받고 있습니다. 지금 하고 있는 작업이 이 기계에게는 너무 벅찰 수도 있으니 더 강한 장비를 고려해야 할 수도 있습니다. 혹은 속도를 줄이거나 가속 제한(왼쪽 Alt + 마우스 휠)으로 가속을 제한하는 것만으로도 충분할 수 있습니다.&#10;&#10;어쨌든 이런 부담 아래에서는 마모가 눈에 띄게 증가한다는 점을 꼭 기억하세요."/>
         <text name="ads_tutorial_lugging_title" text="저회전 고부하 운전"/>
         <text name="ads_tutorial_lugging_message" text="엔진, 특히 변속기는 저회전에서 높은 부하로 운행되는 것을 좋아하지 않습니다. 차량에 너무 무거운 장비를 연결했거나, 수동 변속기라면 단순히 기어 선택이 좋지 않을 수도 있습니다."/>
         <text name="ads_tutorial_wheel_slip_title" text="휠 슬립"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="배터리 약함"/>
         <text name="ads_tutorial_battery_low_message" text="차량 배터리가 거의 방전된 것 같습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요."/>
         <text name="ads_tutorial_throttle_control_title" text="스로틀 제어"/>
-        <text name="ads_tutorial_throttle_control_message" text="키보드로 플레이할 때 스로틀을 제한하면 가속 페달을 끝까지 밟지 않아도 되어 강하게 가속할 때 엔진의 부담을 줄일 수 있습니다. W + T를 누른 상태에서 마우스 휠로 원하는 제한값을 설정하세요. 이제 W를 누르면 선택한 제한값이 적용됩니다. 잠시 최대한 힘껏 가속하고 페달을 끝까지 밟고 싶다면 W + Ctrl을 누르고 있으면 됩니다."/>
+        <text name="ads_tutorial_throttle_control_message" text="키보드로 플레이할 때 스로틀을 제한하여 강한 가속 시 엔진의 부담을 줄일 수 있습니다. 기본 설정에서는 왼쪽 Alt를 누른 상태에서 마우스 휠로 원하는 제한값을 설정하며, W를 누를 필요는 없습니다. 정차 중, 주행 중 또는 크루즈 컨트롤이 켜진 상태에서도 조절할 수 있습니다. 새 제한값은 W를 눌렀을 때와 크루즈 컨트롤에 즉시 적용되며, 크루즈 컨트롤은 계속 켜져 있습니다. 수동 운전 중 잠시 최대 가속을 사용하려면 W + Ctrl을 누르고 있으면 됩니다."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="그리스 건"/>

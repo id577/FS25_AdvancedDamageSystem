@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Maximální plyn"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Nastavit omezení plynu"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Omezení plynu"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Vzít / položit kanystr"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zničit držený předmět"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Příliš ostrý úhel hřídele"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Pozor: úhel kloubového hřídele (PTO) mezi strojem a nářadím je příliš velký. Hřídel začíná pracovat s rázy, zvyšují se vibrace a opotřebení rapidně roste.&#10;&#10;Snažte se držet úhel pod 30 stupňů a při ostrém zatáčení na souvratích náhon raději vypínejte."/>
         <text name="ads_tutorial_engine_overload_title" text="Přetížení motoru"/>
-        <text name="ads_tutorial_engine_overload_message" text="Motor je pod enormním tlakem. Je možné, že úkol, který se snažíte splnit, je pro tento stroj prostě příliš a měli byste zvážit silnější jednotku. Nebo možná stačí jen zpomalit nebo omezit plyn pomocí omezení plynu (W + T).&#10;&#10;V každém případě mějte na paměti, že při takovém stresu opotřebení roste raketovým tempem."/>
+        <text name="ads_tutorial_engine_overload_message" text="Motor je pod enormním tlakem. Je možné, že úkol, který se snažíte splnit, je pro tento stroj prostě příliš a měli byste zvážit silnější jednotku. Nebo možná stačí jen zpomalit nebo omezit plyn pomocí omezení plynu (levý Alt + kolečko myši).&#10;&#10;V každém případě mějte na paměti, že při takovém stresu opotřebení roste raketovým tempem."/>
         <text name="ads_tutorial_lugging_title" text="Podtáčení motoru"/>
         <text name="ads_tutorial_lugging_message" text="Motor a zejména převodovka nemají rádi podtáčení (lugging): nízké otáčky při vysokém zatížení motoru. Možná jste připojili něco příliš těžkého, nebo u manuální převodovky volíte nevhodné rychlostní stupně."/>
         <text name="ads_tutorial_wheel_slip_title" text="Prokluz kol"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Slabá baterie"/>
         <text name="ads_tutorial_battery_low_message" text="Zdá se, že baterie vašeho stroje je téměř vybitá. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte."/>
         <text name="ads_tutorial_throttle_control_title" text="Ovládání plynu"/>
-        <text name="ads_tutorial_throttle_control_message" text="Při hraní na klávesnici můžete omezit plyn, abyste nemuseli držet pedál sešlápnutý až na podlahu a snížili zatížení motoru při prudkém zrychlování. Podržte W + T a kolečkem myši nastavte požadovaný limit. Od této chvíle bude při stisknutí W zvolený limit zohledněn. Pokud chcete na chvíli pořádně zabrat a přece jen sešlápnout pedál až na podlahu, jednoduše podržte W + Ctrl."/>
+        <text name="ads_tutorial_throttle_control_message" text="Při hraní na klávesnici můžete omezit plyn a snížit zatížení motoru při prudkém zrychlování. Ve výchozím nastavení podržte levý Alt a kolečkem myši nastavte požadovaný limit, bez stisknutí W. Limit lze upravovat při stání, za jízdy i se zapnutým tempomatem. Nový limit se ihned projeví při stisknutí W i při použití tempomatu, který zůstane zapnutý. Pro dočasný plný plyn při ručním řízení podržte W + Ctrl."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Mazací pistole"/>

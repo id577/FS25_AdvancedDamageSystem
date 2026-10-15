@@ -384,6 +384,13 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
         <storeItem xmlFilename="objects/toolBox/toolBox.xml"/>
         <storeItem xmlFilename="objects/toolBox/impactWrench.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/buy_motorOil.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/buy_uttoOil.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/buy_coolant.xml"/>
+        <!-- Barrel pallets spawned by buy_*.xml (hidden): one euro pallet for 1-2 drums, double pallet for 3-4. -->
+        <storeItem xmlFilename="objects/oilBarrel/motorOilSmall.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/uttoOilSmall.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/coolantSmall.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/motorOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/uttoOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/coolant.xml"/>
@@ -416,6 +423,7 @@ Changelog 0.9.0.0:
         <specialization name="adsServiceMaterial" className="ADS_ServiceMaterial" filename="scripts/items/ADS_Canisters.lua"/>
         <specialization name="adsOilDispenser" className="ADS_OilDispenser" filename="scripts/items/ADS_OilDispenser.lua"/>
         <specialization name="adsBarrelPallet" className="ADS_BarrelPallet" filename="scripts/items/ADS_BarrelPallet.lua"/>
+        <specialization name="adsPushCart" className="ADS_PushCart" filename="scripts/items/ADS_PushCart.lua"/>
         <specialization name="adsConsumablePack" className="ADS_ConsumablePack" filename="scripts/items/ADS_ConsumablePack.lua"/>
         <specialization name="adsGreaseBox" className="ADS_GreaseBox" filename="scripts/items/ADS_GreaseBox.lua"/>
         <specialization name="adsGreasePurchase" className="ADS_GreasePurchase" filename="scripts/items/ADS_GreasePurchase.lua"/>
@@ -432,12 +440,14 @@ Changelog 0.9.0.0:
         <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
         <type name="adsPushableOilDispenser" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
+            <specialization name="adsPushCart"/>
             <specialization name="adsOilDispenser"/>
             <specialization name="adsServiceMaterial"/>
         </type>
         <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
         <type name="adsPushableMobileCharger" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
+            <specialization name="adsPushCart"/>
         </type>
         <!-- tool box: pallet that holds the cordless impact wrench (hand tool holder on the lid) -->
         <type name="adsToolBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
@@ -490,7 +500,7 @@ Changelog 0.9.0.0:
             <binding device="KB_MOUSE_DEFAULT" input="KEY_lctrl"/>
         </actionBinding>
         <actionBinding action="ADS_ADJUST_THROTTLE">
-            <binding device="KB_MOUSE_DEFAULT" input="KEY_t"/>
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_lalt"/>
         </actionBinding>
     </inputBinding>
     <l10n filenamePrefix="translations/l10n"/>

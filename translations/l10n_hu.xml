@@ -125,6 +125,8 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Teljes gáz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gázkorlát beállítása"/>
+        <text name="ads_throttle_adjust_hint" text="ADS: Gázkorlát"/>
+        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Kanna felvétele / letétele"/>
         <text name="input_ADS_ITEM_DESTROY" text="Kézben lévő tárgy megsemmisítése"/>
 
@@ -922,7 +924,7 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Túl nagy TLT-szög"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Vigyázz: a géped és a munkagép közötti TLT-szög túl nagy. A kardántengely erős lüktetéssel kezd dolgozni, nő a vibráció, és gyorsan halmozódik a kopás.&#10;&#10;Tartsd a szöget 30 fok alatt, és próbáld kikapcsolni a TLT-t éles fordulókban és táblavégi manővereknél."/>
         <text name="ads_tutorial_engine_overload_title" text="Motor túlterhelése"/>
-        <text name="ads_tutorial_engine_overload_message" text="A motor hatalmas igénybevétel alatt van. Lehet, hogy az elvégzendő munka egyszerűen túl sok ennek a gépnek, és érdemes erősebb gépet használni. Vagy az is elég lehet, ha lassítasz, vagy a gázkorláttal (W + T) visszafogod a gázt.&#10;&#10;Mindenesetre tartsd észben, hogy ilyen terhelés mellett a kopás érezhetően megnő."/>
+        <text name="ads_tutorial_engine_overload_message" text="A motor hatalmas igénybevétel alatt van. Lehet, hogy az elvégzendő munka egyszerűen túl sok ennek a gépnek, és érdemes erősebb gépet használni. Vagy az is elég lehet, ha lassítasz, vagy a gázkorláttal (bal Alt + egérgörgő) visszafogod a gázt.&#10;&#10;Mindenesetre tartsd észben, hogy ilyen terhelés mellett a kopás érezhetően megnő."/>
         <text name="ads_tutorial_lugging_title" text="Motor erőltetése alacsony fordulaton"/>
         <text name="ads_tutorial_lugging_message" text="A motor, és különösen a váltó, nem szereti az alacsony fordulaton történő erőltetést: alacsony RPM nagy motorterhelés mellett. Lehet, hogy túl nehéz eszközt csatlakoztattál a géphez, vagy manuális váltónál egyszerűen rossz fokozatot választasz."/>
         <text name="ads_tutorial_wheel_slip_title" text="Kerékcsúszás"/>
@@ -930,7 +932,7 @@
         <text name="ads_tutorial_battery_low_title" text="Gyenge akkumulátor"/>
         <text name="ads_tutorial_battery_low_message" text="Úgy tűnik, a gép akkumulátora majdnem lemerült. Ezt okozhatja hosszú állásidő, hideg idő, az akkumulátor kopása vagy elektromos hiba.&#10;&#10;Ha a motor nem indul be, indítsd be egy másik járműről indítókábellel, használj indító-segédberendezést, vagy cseréld ki az akkumulátort."/>
         <text name="ads_tutorial_throttle_control_title" text="Gázpedál szabályozása"/>
-        <text name="ads_tutorial_throttle_control_message" text="Billentyűzettel játszva korlátozhatod a gázt, így nem kell mindig padlóig nyomnod a pedált, és csökkentheted a motor terhelését az intenzív gyorsítások során. Ehhez tartsd lenyomva a W + T billentyűket, és az egér görgőjével állítsd be a kívánt határértéket. Ettől kezdve a W megnyomásakor a kiválasztott korlátozás érvényesül. Ha egy rövid időre mégis teljes gázt szeretnél adni és padlóig nyomni a pedált, egyszerűen tartsd lenyomva a W + Ctrl billentyűket."/>
+        <text name="ads_tutorial_throttle_control_message" text="Billentyűzettel játszva korlátozhatod a gázt, így csökkentheted a motor terhelését az intenzív gyorsítások során. Alapértelmezés szerint tartsd lenyomva a bal Alt billentyűt, és az egér görgőjével állítsd be a kívánt határértéket, a W megnyomása nélkül. A korlátot álló helyzetben, vezetés közben és bekapcsolt tempomat mellett is módosíthatod. Az új korlát azonnal érvényesül a W megnyomásakor és a tempomatnál, amely bekapcsolva marad. Ha kézi vezetés közben átmenetileg teljes gázt szeretnél adni, tartsd lenyomva a W + Ctrl billentyűket."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Zsírzópisztoly"/>

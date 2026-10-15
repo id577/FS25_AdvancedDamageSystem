@@ -10,6 +10,7 @@
     <File fileId="2" filename="../../images/textures/greaseCartridge/greaseCartridge_label_original.dds"/>
     <File fileId="3" filename="../../images/textures/greaseCartridge/greaseCartridge_label_premium.dds"/>
     <File fileId="4" filename="../../images/textures/greaseCartridge/greaseCartridgeBox_diffuse.dds"/>
+    <File fileId="5" filename="greaseCartridgeBoxBeltHull.i3d"/>
   </Files>
 
 
@@ -124,6 +125,8 @@
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>
+      <!-- Box outline of tray and cartridges for tension belts: the tray mesh alone is lower than the cartridges. -->
+      <ReferenceNode name="greaseCartridgeBoxBeltHull" referenceId="5" referenceRuntimeLoaded="true" nodeId="70"/>
     </Shape>
   </Scene>
 

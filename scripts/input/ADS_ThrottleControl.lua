@@ -1,3 +1,6 @@
+-- Adjustment is independent of pedal input so cruise control stays engaged
+-- and the limit can also be set before moving.
+-- F1 adds the fixed wheel label only at rendering, independently of input handling.
 ADS_ThrottleControl = {}
 
 ADS_ThrottleControl.STEP = 0.05
@@ -10,7 +13,7 @@ function ADS_ThrottleControl.isAdjustmentModeActive(vehicle)
         return false
     end
 
-    if spec.throttleAdjustmentPressed ~= true or (tonumber(drivableSpec.axisForward) or 0) <= 0.01 then
+    if spec.throttleAdjustmentPressed ~= true then
         return false
     end
 
@@ -65,6 +68,15 @@ function ADS_ThrottleControl.update(vehicle)
 
     local isActive = ADS_ThrottleControl.isAdjustmentModeActive(vehicle)
     spec.throttleAdjustmentModeActive = isActive
+    local showHint = vehicle.spec_drivable ~= nil and not vehicle:getIsADSExcluded()
+        and vehicle.getIsEnteredForInput ~= nil and vehicle:getIsEnteredForInput()
+    if spec.throttleAdjustmentActionEventId ~= nil
+            and spec.throttleHelpVisible ~= showHint then
+        spec.throttleHelpVisible = showHint
+        g_inputBinding:setActionEventTextVisibility(spec.throttleAdjustmentActionEventId,
+            showHint)
+    end
+
     if not isActive then
         return
     end
@@ -107,4 +119,38 @@ function ADS_ThrottleControl.installCameraHooks()
     )
 
     ADS_ThrottleControl.cameraHooksInstalled = true
+end
+
+
+function ADS_ThrottleControl.installInputHelpHooks()
+    if ADS_ThrottleControl.inputHelpHooksInstalled or InputHelpDisplay == nil then
+        return
+    end
+
+    local cachedSource, cachedElement, cachedKeyText
+    InputHelpDisplay.drawInputHelpElement = Utils.overwrittenFunction(
+        InputHelpDisplay.drawInputHelpElement,
+        function(display, superFunc, posX, posY, helpElement, ...)
+            if helpElement.actionName ~= InputAction.ADS_ADJUST_THROTTLE
+                    or helpElement.keys == nil or #helpElement.keys == 0 then
+                return superFunc(display, posX, posY, helpElement, ...)
+            end
+
+            local keyText = table.concat(helpElement.keys, " + ")
+                .. " + " .. g_i18n:getText("ads_throttle_wheel_input")
+            if cachedSource ~= helpElement or cachedKeyText ~= keyText then
+                cachedSource, cachedKeyText = helpElement, keyText
+                cachedElement = {}
+                -- Display-manager elements are shared; decorate a private copy.
+                for key, value in pairs(helpElement) do
+                    cachedElement[key] = value
+                end
+                cachedElement.keys = {keyText}
+            end
+
+            return superFunc(display, posX, posY, cachedElement, ...)
+        end
+    )
+
+    ADS_ThrottleControl.inputHelpHooksInstalled = true
 end
