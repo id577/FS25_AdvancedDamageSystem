@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="диагност. стенд"/>
         <text name="ads_own_equipment_partsStorage" text="склад деталей"/>
         <text name="ads_own_equipment_paintBooth" text="покрасочная"/>
+        <text name="ads_own_management_disabled_title" text="Управление персоналом и оборудованием отключено"/>
+        <text name="ads_own_management_disabled_description" text="Все сотрудники и оборудование доступны без покупок и выплаты зарплат."/>
+        <text name="ads_own_management_disabled_hint" text="Включить можно в настройках мода: «%s»."/>
         <text name="ads_own_info_hours" text="Часы работы"/>
         <text name="ads_own_info_bays" text="Посты"/>
         <text name="ads_own_info_staff" text="Персонал"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: режим сервера недоступен"/>
         <text name="ads_debug_update_unregistered" text="ADS: вне основного цикла"/>
         <text name="ads_debug_update_interval" text="%s | %d мс"/>
+        <text name="ads_ownWorkshopManagement_label" text="Своя Мастерская: Персонал и Оборудование"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Управление персоналом и покупкой оборудования. При отключении весь персонал имеет максимальный уровень, всё оборудование доступно, зарплата не начисляется. В мастерской остаются только детали и материалы и склад. При включении прежний состав и прогресс улучшений восстанавливаются."/>
         <text name="ads_ownWorkshopSalary_label" text="Своя Мастерская: Зарплаты и Обучение"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Ежемесячные зарплаты и стоимость обучения с округлением до десятков. 100% — обычные суммы."/>
         <text name="ads_ownWorkshopSalary_zero" text="Без зарплаты и платы за обучение"/>

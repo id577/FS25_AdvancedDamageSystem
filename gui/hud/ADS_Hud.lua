@@ -1763,6 +1763,9 @@ local function installSpeedMeterExtension(speedMeter)
     hookBgLayer(speedMeter, speedMeter.speedBg, renderSpeedBgWithExtension)
     hookBgLayer(speedMeter, speedMeter.speedBgScale, renderVanillaBgLayer)
     hookBgLayer(speedMeter, speedMeter.speedBgRight, renderVanillaBgLayer)
+    -- DEF Mod Pack resets this panel's color on every draw. Hook its render
+    -- instead so it receives the same boost, regardless of mod load order.
+    hookBgLayer(speedMeter, speedMeter.extraBackgroundImage, renderVanillaBgLayer)
 end
 
 -- =====================================================================================

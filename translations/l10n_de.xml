@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="Diagnosestand"/>
         <text name="ads_own_equipment_partsStorage" text="Teilelager"/>
         <text name="ads_own_equipment_paintBooth" text="Lackierkabine"/>
+        <text name="ads_own_management_disabled_title" text="Personal- und Ausrüstungsverwaltung ist deaktiviert"/>
+        <text name="ads_own_management_disabled_description" text="Personal und Ausrüstung stehen ohne Käufe oder Löhne zur Verfügung."/>
+        <text name="ads_own_management_disabled_hint" text="In den Mod-Einstellungen aktivieren: %s."/>
         <text name="ads_own_info_hours" text="Zeiten"/>
         <text name="ads_own_info_bays" text="Arbeitsplätze"/>
         <text name="ads_own_info_staff" text="Personal"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Eigene Werkstatt: Personal und Ausrüstung"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Personal verwalten und Ausrüstung kaufen. Deaktiviert stehen voll ausgebildetes Personal und alle Geräte ohne Löhne bereit. Nur Teile und Materialien sowie das Lager bleiben sichtbar. Beim Aktivieren werden Personal, Ausrüstung und Ausbaufortschritt wiederhergestellt."/>
         <text name="ads_ownWorkshopSalary_label" text="Eigene Werkstatt: Gehälter und Schulung"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Monatliche Gehälter und Schulungskosten, auf Zehner gerundet. 100% entspricht den Standardkosten."/>
         <text name="ads_ownWorkshopSalary_zero" text="Ohne Gehalt und Schulungskosten"/>

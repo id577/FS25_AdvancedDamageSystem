@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsPushableMobileCharger" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <!-- ADS: mobile battery charger / jump starter on two wheels (i3d: 1_other_data/ads_tools/prep_mobileCharger.py).
-         Pushable cart (push it by the top handle like the oil dispenser); jumper cables can be taken from the front pocket.
+         Pushable cart (push it by the top handle like the oil dispenser), also supports hand pickup;
+         jumper cables can be taken from the front pocket.
          The body stands on two wheels at the back and on feet at the front; two hidden casters under the front
          feet ("casterSteer", "casterSteerRight") carry the front and steer. The casters were edited by hand in the
          i3d: re-running prep_mobileCharger.py would bring back the single caster.
@@ -24,6 +25,7 @@
         <typeDesc>$l10n_typeDesc_tool</typeDesc>
         <filename>objects/mobileCharger/mobileCharger.i3d</filename>
         <size width="0.7" length="0.65" height="1.0"/>
+        <supportsPickUp>true</supportsPickUp>
         <components>
             <!-- low centre of mass: the battery and transformer sit at the bottom of the housing -->
             <component centerOfMass="0 0.3 0" solverIterationCount="10" mass="45"/>

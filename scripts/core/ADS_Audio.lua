@@ -348,6 +348,9 @@ end
 for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "alarm", "warning", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot"}) do
     M.register({id = "vehicle." .. name, xmlKey = name, scope = "vehicle"})
 end
+for _, phase in ipairs({"Cycle", "Start", "Middle", "End"}) do
+    M.register({id = "vehicle.radiatorFan" .. phase, xmlKey = "radiatorFan" .. phase, scope = "vehicle"})
+end
 for _, entry in ipairs({
     {id = "tool.airBlower", xmlKey = "airBlowerTool", linkNode = 0, toolKind = "airBlower"},
     {id = "tool.airBlower.airResistance", xmlKey = "airBlowerAirResistanceTool", linkNode = 0, toolKind = "airBlower"},
@@ -372,7 +375,7 @@ M.register({id = "vehicle.brakes", scope = "vehicle", variants = {"brakes1", "br
 M.register({id = "vehicle.repair.background", xmlKey = "repairBackground", scope = "vehicle"})
 do
     local repairAccents = {}
-    for index = 1, 20 do
+    for index = 1, 25 do
         repairAccents[index] = "repair" .. index
     end
     M.register({id = "vehicle.repair.accent", scope = "vehicle", variants = repairAccents})

@@ -50,6 +50,7 @@ local SETTINGS_SCHEMA = {
     { "cloggingSpeed", "float", { "CONSUMABLES", "CLOGGING_SPEED" } },
     { "fieldInspectionDuration", "float", { "CONSUMABLES", "VISUAL_INSPECTION_DURATION" } },
     { "preShiftInspectionCache", "bool", { "CONSUMABLES", "PRESHIFT_INSPECTION_CACHE_ENABLED" } },
+    { "ownWorkshopManagement", "bool", { "MAINTENANCE", "OWN_WORKSHOP", "MANAGEMENT_ENABLED" } },
     { "ownWorkshopSalary", "float", { "MAINTENANCE", "OWN_WORKSHOP", "SALARY_MULTIPLIER" } },
     { "ownWorkshopEquipmentPrice", "float", { "MAINTENANCE", "OWN_WORKSHOP", "EQUIPMENT_PRICE_MULTIPLIER" } },
     { "ownWorkshopUpgradeDuration", "float", { "MAINTENANCE", "OWN_WORKSHOP", "UPGRADE_TIME_MULTIPLIER" } },
@@ -111,7 +112,7 @@ function ADS_SettingsSyncEvent.applyConfigValues(values)
 
     for _, definition in ipairs(SETTINGS_SCHEMA) do
         local value = values[definition[1]]
-        if definition[3][2] == "OWN_WORKSHOP" then
+        if definition[2] == "float" and definition[3][2] == "OWN_WORKSHOP" then
             value = tonumber(value) or 1
             if value ~= value then
                 value = 1

@@ -15,6 +15,8 @@
 -- rows show the activity spinner to its left.
 -- Remaining upgrade times use the same monotonic clock as the server plan.
 -- On-foot management supplies the farm and building explicitly, without a vehicle.
+-- With management disabled the summary becomes a warning above the parts-source
+-- setting and storage, pointing to the mod setting that restores management.
 
 local W = ADS_WorkshopDialog
 
@@ -361,6 +363,18 @@ end
 function W:buildManageData()
     local O = ADS_OwnWorkshop
     local record = O.getRecord(getFarmId(self))
+    if not O.isManagementEnabled() then
+        self.planCart = {}
+        self.planSections = {}
+        self.planPriced = {}
+        self.planSummary = {}
+        self.manageInfo = {}
+        self.manageSections = {self:buildSettingsSection(record)}
+        for _, section in ipairs(self:buildStorageSections()) do
+            self.manageSections[#self.manageSections + 1] = section
+        end
+        return
+    end
     self.planCart = sanitizeCart(record, self.planCart or {})
     local cart = self.planCart
     local _, _, _, priced, total, projection = O.priceItems(record, cart, true)
@@ -688,19 +702,23 @@ function W:buildSettingsSection(record)
                 text("ads_own_setting_parts_buy", "Buy new")},
             state = fromStorage and 1 or 2, disabled = not hasStorekeeper}
     }
+    if not O.isManagementEnabled() then
+        table.remove(settings, 1)
+    end
     local stateText = {}
     for _, setting in ipairs(settings) do
         stateText[#stateText + 1] = tostring(setting.state) .. tostring(setting.disabled)
     end
     -- The summary starts at the viewport's top; the settings block draws
     -- its own title, so this section needs no separate list header.
+    local rows = {{template = "settingsBlockTemplate",
+        name = text("ads_own_section_settings", "Workshop settings"),
+        amount = table.concat(stateText, ","), settings = settings}}
+    table.insert(rows, 1, {template = "infoBlockTemplate"})
     return {
         title = "",
         hideHeader = true,
-        rows = {{template = "infoBlockTemplate"},
-            {template = "settingsBlockTemplate",
-            name = text("ads_own_section_settings", "Workshop settings"),
-            amount = table.concat(stateText, ","), settings = settings}}
+        rows = rows
     }
 end
 
@@ -751,19 +769,26 @@ local function populateStorageRow(self, cell, row)
     end
     if row.template == "settingsBlockTemplate" then
         cell:getAttribute("settingsTitle"):setText(row.name or "")
-        for index, setting in ipairs(row.settings or {}) do
+        for index = 1, 2 do
+            local setting = (row.settings or {})[index]
             local label = cell:getAttribute("settingLabel" .. index)
             if label ~= nil then
-                label:setText(setting.label or "")
-                label:setDisabled(setting.disabled == true)
+                label:setVisible(setting ~= nil)
+                if setting ~= nil then
+                    label:setText(setting.label or "")
+                    label:setDisabled(setting.disabled == true)
+                end
             end
             local option = cell:getAttribute("settingOption" .. index)
             if option ~= nil then
-                option.adsSettingKey = setting.key
-                option:setTexts(setting.texts or {"-"})
-                -- No second argument: true would fire onClick while the list builds.
-                option:setState(setting.state or 1)
-                option:setDisabled(setting.disabled == true)
+                option:setVisible(setting ~= nil)
+                option.adsSettingKey = setting ~= nil and setting.key or nil
+                if setting ~= nil then
+                    option:setTexts(setting.texts or {"-"})
+                    -- No second argument: true would fire onClick while the list builds.
+                    option:setState(setting.state or 1)
+                    option:setDisabled(setting.disabled == true)
+                end
             end
         end
         return
@@ -874,17 +899,38 @@ local INFO_LABELS = {
 }
 
 local function populateManageInfo(self, cell)
+    local managementEnabled = ADS_OwnWorkshop.isManagementEnabled()
+    local warningIcon = cell:getAttribute("ownManagementWarningIcon")
+    warningIcon:setVisible(not managementEnabled)
+    warningIcon:setImageFilename(iconPath("workshop_status_attention.dds"))
+    local warningTexts = {
+        {"ownManagementWarningTitle", text("ads_own_management_disabled_title",
+            "Staff and equipment management is disabled")},
+        {"ownManagementWarningDescription", text("ads_own_management_disabled_description",
+            "All staff and equipment are available without purchases or wages.")},
+        {"ownManagementWarningHint", format("ads_own_management_disabled_hint",
+            "Enable it in the mod settings: %s.", text("ads_ownWorkshopManagement_label",
+                "Own Workshop: Staff and Equipment"))}
+    }
+    for _, entry in ipairs(warningTexts) do
+        local element = cell:getAttribute(entry[1])
+        element:setVisible(not managementEnabled)
+        element:setText(entry[2])
+    end
     for index = 1, #INFO_ICONS do
         local icon = cell:getAttribute("ownInfoIcon" .. index)
         if icon ~= nil then
+            icon:setVisible(managementEnabled)
             icon:setImageFilename(iconPath(INFO_ICONS[index]))
         end
         local label = cell:getAttribute("ownInfoLabel" .. index)
         if label ~= nil then
+            label:setVisible(managementEnabled)
             label:setText(text(INFO_LABELS[index][1], INFO_LABELS[index][2]))
         end
         local value = cell:getAttribute("ownInfoValue" .. index)
         if value ~= nil then
+            value:setVisible(managementEnabled)
             value:setText(self.manageInfo[index] or "-")
         end
     end
@@ -895,6 +941,9 @@ function W:refreshManagePage(force)
         return
     end
     self:buildManageData()
+    if self.planContainer ~= nil then
+        self.planContainer:setVisible(self.activePage == "manage" and ADS_OwnWorkshop.isManagementEnabled())
+    end
     local signature = getManageSignature(self)
     if not force and signature == self.manageSignature then
         return

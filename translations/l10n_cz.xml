@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="diagnostický stůl"/>
         <text name="ads_own_equipment_partsStorage" text="sklad dílů"/>
         <text name="ads_own_equipment_paintBooth" text="lakovna"/>
+        <text name="ads_own_management_disabled_title" text="Správa personálu a vybavení je vypnutá"/>
+        <text name="ads_own_management_disabled_description" text="Veškerý personál a vybavení jsou dostupné bez nákupů a vyplácení mezd."/>
+        <text name="ads_own_management_disabled_hint" text="Zapnout lze v nastavení modu: %s."/>
         <text name="ads_own_info_hours" text="Provozní doba"/>
         <text name="ads_own_info_bays" text="Stání"/>
         <text name="ads_own_info_staff" text="Personál"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Vlastní Dílna: Personál a Vybavení"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Správa personálu a nákup vybavení. Při vypnutí je veškerý personál na nejvyšší úrovni a všechno vybavení dostupné bez mezd. Zůstanou pouze díly a materiály a sklad. Zapnutí obnoví původní personál, vybavení a postup vylepšení."/>
         <text name="ads_ownWorkshopSalary_label" text="Vlastní Dílna: Mzdy a Školení"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Měsíční mzdy a náklady na školení zaokrouhlené na desítky. 100% jsou běžné částky."/>
         <text name="ads_ownWorkshopSalary_zero" text="Bez mzdy a poplatků za školení"/>

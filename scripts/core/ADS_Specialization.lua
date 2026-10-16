@@ -725,6 +725,9 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
     AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
 
     if self:getIsADSExcluded() then
+        if spec.radiatorFanReversal ~= nil then
+            ADS_Consumables.setRadiatorFanReversalMode(self, "off")
+        end
         ADS_VehiclePerformance.clearNotifications(self)
     end
 
@@ -1118,6 +1121,8 @@ function AdvancedDamageSystem:onDelete()
     local spec = self.spec_AdvancedDamageSystem
 
     ADS_VehiclePerformance.releaseExhaustSmokeTest(self)
+    ADS_Consumables.releaseRadiatorFanDust(self)
+    ADS_Consumables.releaseRadiatorFanAudio(self)
 
     if ADS_Audio ~= nil and ADS_Audio.releaseVehicleSamples ~= nil then
         ADS_Audio.releaseVehicleSamples(self)
@@ -1494,6 +1499,8 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     local spec = self.spec_AdvancedDamageSystem
     ADS_ThrottleControl.update(self)
     if self:getIsADSExcluded() then
+        if spec.radiatorFanDust ~= nil then ADS_Consumables.releaseRadiatorFanDust(self) end
+        if spec.radiatorFanAudio ~= nil then ADS_Consumables.releaseRadiatorFanAudio(self) end
         return
     end
 
@@ -1515,6 +1522,9 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
 
     spec.onUpdateTimer = spec.onUpdateTimer % updateDelay
     local updateDt = updateDelay
+
+    if spec.radiatorFanDust ~= nil then ADS_Consumables.updateRadiatorFanDust(self) end
+    if spec.radiatorFanAudio ~= nil then ADS_Consumables.updateRadiatorFanAudio(self) end
 
     registerVehicle(self)
 
@@ -1700,6 +1710,10 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
 
     self:updateThermalSystems(dt, inactive)
     self:updateBatterySystems(dt, inactive)
+
+    if spec.radiatorFanReversal ~= nil then
+        ADS_Consumables.updateRadiatorFanReversal(self, dt, options)
+    end
 
     if inactive then
         -- Open grease points still dry out or lose grease in wet weather.

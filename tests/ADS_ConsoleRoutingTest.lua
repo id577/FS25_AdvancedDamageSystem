@@ -83,7 +83,7 @@ for name in pairs(ADS_ConsoleCommandEvent.ALLOWED_COMMANDS) do
         end
     end
 end
-equal(routedCount, 27, "remote command count")
+equal(routedCount, 28, "remote command count")
 
 isServer = true
 requests = {}

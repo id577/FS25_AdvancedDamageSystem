@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="banco diagnosi"/>
         <text name="ads_own_equipment_partsStorage" text="magazzino ricambi"/>
         <text name="ads_own_equipment_paintBooth" text="cabina verniciatura"/>
+        <text name="ads_own_management_disabled_title" text="La gestione di personale e attrezzature è disattivata"/>
+        <text name="ads_own_management_disabled_description" text="Tutto il personale e le attrezzature sono disponibili senza acquisti né stipendi."/>
+        <text name="ads_own_management_disabled_hint" text="Attivala nelle impostazioni della mod: %s."/>
         <text name="ads_own_info_hours" text="Orari"/>
         <text name="ads_own_info_bays" text="Postazioni"/>
         <text name="ads_own_info_staff" text="Personale"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Officina Propria: Personale e Attrezzature"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Gestisci il personale e acquista attrezzature. Se disattivato, personale al livello massimo e tutte le attrezzature sono disponibili senza stipendi. Restano solo ricambi e materiali e magazzino. La riattivazione ripristina personale, attrezzature e progressi precedenti."/>
         <text name="ads_ownWorkshopSalary_label" text="Officina Propria: Stipendi e Formazione"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Stipendi mensili e costi di formazione, arrotondati alle decine. 100% corrisponde agli importi normali."/>
         <text name="ads_ownWorkshopSalary_zero" text="Senza stipendio né costi di formazione"/>

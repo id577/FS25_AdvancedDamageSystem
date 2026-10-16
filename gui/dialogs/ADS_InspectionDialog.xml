@@ -116,8 +116,8 @@
                                     <Text profile="ads_inspectionBarLimitCenter" position="262px 8px" size="24px 9px" text="MIN"/>
                                     <Text profile="ads_inspectionBarLimitCenter" position="346px 8px" size="24px 9px" text="MAX"/>
                                 </GuiElement>
-                                <RoundCorner profile="adsInspectionWsValuePill" position="1134px 5px" size="60px 22px" name="inspectionCapacity"/>
-                                <Text profile="adsInspectionWsPillText" position="1134px 11px" size="60px 22px" name="inspectionCapacityText" text="-"/>
+                                <RoundCorner profile="adsInspectionWsValuePill" position="1095px 5px" size="110px 22px" name="inspectionCapacity"/>
+                                <Text profile="adsInspectionWsPillText" position="1095px 11px" size="110px 22px" name="inspectionCapacityText" text="-"/>
                                 <Button profile="adsInspectionWsRowActionButton" name="inspectionDrainAction" text="$l10n_ads_inspection_action_drain" onClick="onClickDrain">
                                     <RoundCorner profile="adsInspectionWsRowActionSurface"/>
                                 </Button>

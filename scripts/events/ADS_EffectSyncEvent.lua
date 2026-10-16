@@ -106,6 +106,12 @@ EFFECT_HANDLERS.BREAKDOWN_SOUND = function(event, vehicle)
     end
 end
 
+-- Server-only presentation packets reuse this event's existing wire layout.
+-- Periodic snapshots also catch clients that began observing mid-cycle.
+EFFECT_HANDLERS.RADIATOR_FAN_DUST = function(event, vehicle)
+    ADS_Consumables.receiveRadiatorFanPresentation(vehicle, event.status, event.timer, event.extraInt, event.extraFloat)
+end
+
 
 EFFECT_HANDLERS.STARTER_ENGAGEMENT_FAILURE_EFFECT = function(event, vehicle, spec, runtime, isFromClient)
     if isFromClient and vehicle.isServer and event.status == "ATTEMPT" then

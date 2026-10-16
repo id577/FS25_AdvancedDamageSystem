@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="stół diagnostyczny"/>
         <text name="ads_own_equipment_partsStorage" text="magazyn części"/>
         <text name="ads_own_equipment_paintBooth" text="lakiernia"/>
+        <text name="ads_own_management_disabled_title" text="Zarządzanie personelem i wyposażeniem jest wyłączone"/>
+        <text name="ads_own_management_disabled_description" text="Cały personel i wyposażenie są dostępne bez zakupów i wypłacania pensji."/>
+        <text name="ads_own_management_disabled_hint" text="Włącz w ustawieniach moda: %s."/>
         <text name="ads_own_info_hours" text="Godziny"/>
         <text name="ads_own_info_bays" text="Stanowiska"/>
         <text name="ads_own_info_staff" text="Personel"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Własny Warsztat: Personel i Wyposażenie"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Zarządzaj personelem i kupuj wyposażenie. Po wyłączeniu cały personel ma maksymalny poziom, a sprzęt jest dostępny bez pensji. Pozostają tylko części i materiały oraz magazyn. Włączenie przywraca poprzedni personel, sprzęt i postęp ulepszeń."/>
         <text name="ads_ownWorkshopSalary_label" text="Własny Warsztat: Pensje i Szkolenia"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Miesięczne pensje i koszty szkoleń, zaokrąglone do dziesiątek. 100% oznacza standardowe kwoty."/>
         <text name="ads_ownWorkshopSalary_zero" text="Bez pensji i opłat za szkolenia"/>

@@ -699,5 +699,22 @@ equal(#removed.calls, removedCalls, "deleted vehicle no longer visited")
 local sameFrameCalls = #ADS_Main.vehicles[1].calls
 ADS_Main:update(250)
 equal(#ADS_Main.vehicles[1].calls, sameFrameCalls, "same-time catch-up cannot repeat simulation")
+
+-- Fan reversal belongs to the existing distributed simulation, including the
+-- passive/service contexts needed to interrupt a cycle without cleaning.
+local fanVehicle = makeVehicle(400)
+fanVehicle.spec_AdvancedDamageSystem.radiatorFanReversal = {enabled = true}
+local fanDt, fanOptions
+ADS_Consumables.updateRadiatorFanReversal = function(target, dt, options)
+    equal(target, fanVehicle, "fan update targets the scheduled vehicle")
+    fanDt, fanOptions = dt, options
+end
+AdvancedDamageSystem.adsUpdate(fanVehicle, 375)
+equal(fanDt, 375, "fan receives the full distributed active step")
+equal(fanOptions, nil, "fan receives active context")
+local passiveOptions = {inactive = true, isUnderRoof = true}
+AdvancedDamageSystem.adsUpdate(fanVehicle, 2000, passiveOptions)
+equal(fanDt, 2000, "fan receives the full passive step")
+equal(fanOptions, passiveOptions, "fan receives old passive context")
 print(string.format("ADS_InactiveSimulationTest: PASS (%d assertions; fleet active %.1f, parked %.1f calls)",
     assertions, activeCalls / 20, parkedCalls / 271))

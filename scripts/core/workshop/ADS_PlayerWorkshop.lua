@@ -35,7 +35,7 @@ local M = ADS_PlayerWorkshop
 -- order then waits for a work session ("playerWork" progress rule). The
 -- server confirms the session; the client watches the worker, shows progress
 -- and pauses when needed. The held wrench rises into a work pose and reacts
--- to the existing repair sound accents; its pose is transient client state.
+-- only to the impact wrench sound accents; its pose is transient client state.
 
 M.SELF_SERVICE_FEATURE = "selfService"
 M.PROVIDER_ID = "playerWorkshop"
@@ -1694,7 +1694,8 @@ end
 -- Every client hears the work at the vehicle while a player works on it (a
 -- running self-service order without a hold): a quiet background loop and
 -- short accents (impact wrench, ratchet, bolts) at random moments. Each
--- accent is picked at random, never one of the last few, with its own
+-- accent is picked at random (wrench weight is configured under HAND_TOOLS),
+-- never one of the last few, with its own
 -- volume and pitch; the XML adds a random muffling. Gaps between accents
 -- vary, and now and then a few accents follow each other quickly, the way
 -- real work comes in bursts.
@@ -1724,7 +1725,9 @@ local function isBeingWorked(vehicle)
     return order ~= nil and order.hold == nil
 end
 
-local function pickAccent(state, count)
+local function pickAccent(state, definition)
+    local count = #definition.variants
+    local wrenchConfig = ADS_Config.HAND_TOOLS.IMPACT_WRENCH_ANIMATION
     local blocked = {}
     for _, index in ipairs(state.recent) do
         blocked[index] = true
@@ -1732,7 +1735,11 @@ local function pickAccent(state, count)
     local candidates = {}
     for index = 1, count do
         if not blocked[index] then
-            candidates[#candidates + 1] = index
+            local weight = wrenchConfig.SOUND_TEMPLATES[definition.variants[index]]
+                and wrenchConfig.SOUND_SELECTION_WEIGHT or 1
+            for _ = 1, weight do
+                candidates[#candidates + 1] = index
+            end
         end
     end
     if #candidates == 0 then
@@ -1763,6 +1770,7 @@ function M.updateWorkSounds(dt)
     end
     local definition = ADS_Audio.getDefinition(SOUND_ACCENT)
     local count = definition ~= nil and definition.variants ~= nil and #definition.variants or 0
+    local wrenchSounds = ADS_Config.HAND_TOOLS.IMPACT_WRENCH_ANIMATION.SOUND_TEMPLATES
     for _, vehicle in pairs(ADS_Main.vehicles or {}) do
         local state = soundStates[vehicle]
         if isBeingWorked(vehicle) then
@@ -1781,7 +1789,7 @@ function M.updateWorkSounds(dt)
             elseif count > 0 then
                 state.timer = state.timer - (dt or 0)
                 if state.timer <= 0 then
-                    local variant = pickAccent(state, count)
+                    local variant = pickAccent(state, definition)
                     if ADS_Audio.play(vehicle, SOUND_ACCENT, {
                         variant = variant,
                         volume = randomIn(ACCENT_VOLUME_OFFSET),
@@ -1789,6 +1797,7 @@ function M.updateWorkSounds(dt)
                     }) then
                         state.playing = variant
                         state.playElapsed = 0
+                        state.isWrenchAccent = wrenchSounds[definition.variants[variant]] == true
                     else
                         scheduleNextAccent(state)
                     end
@@ -1883,7 +1892,7 @@ updateImpactWrenchAnimation = function(dt)
     local step = math.max(dt or 0, 0) / duration
     local nextProgress = working and math.min(progress + step, 1) or math.max(progress - step, 0)
     local sound = working and soundStates[vehicle] or nil
-    local impact = sound ~= nil and sound.playing ~= nil
+    local impact = sound ~= nil and sound.playing ~= nil and sound.isWrenchAccent == true
     if nextProgress == progress and not impact and not animation.hadImpact then
         return
     end

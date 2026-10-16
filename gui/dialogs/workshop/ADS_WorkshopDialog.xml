@@ -615,6 +615,10 @@
                             <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon5" position="618px 24px"/>
                             <Text profile="adsOwnInfoLabel" name="ownInfoLabel5" position="646px 36px"/>
                             <Text profile="adsOwnInfoValue" name="ownInfoValue5" position="646px 12px" text="-"/>
+                            <Bitmap profile="adsOwnManagementWarningIcon" name="ownManagementWarningIcon" visible="false"/>
+                            <Text profile="adsOwnManagementWarningTitle" name="ownManagementWarningTitle" visible="false"/>
+                            <Text profile="adsOwnManagementWarningText" name="ownManagementWarningDescription" position="60px 26px" visible="false"/>
+                            <Text profile="adsOwnManagementWarningText" name="ownManagementWarningHint" position="60px 8px" visible="false"/>
                         </RoundCorner>
                     </ListItem>
                     <ListItem profile="adsOwnCardRow" name="manageRowTemplate">
@@ -1245,6 +1249,9 @@
         <Profile name="adsOwnInfoIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsOwnInfoLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 16px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsOwnInfoValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 22px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsOwnManagementWarningIcon" extends="adsOwnInfoIcon"><position value="14px 18px"/><size value="32px 32px"/><imageColor value="0.95 0.78 0.02 1"/></Profile>
+        <Profile name="adsOwnManagementWarningTitle" extends="adsOwnInfoValue"><position value="60px 44px"/><size value="650px 16px"/><textSize value="12px"/><textColor value="0.95 0.78 0.02 1"/><textAlignment value="center"/><textLayoutMode value="resize"/></Profile>
+        <Profile name="adsOwnManagementWarningText" extends="adsOwnInfoValue"><size value="650px 14px"/><textSize value="10px"/><textBold value="false"/><textAlignment value="center"/><textLayoutMode value="resize"/></Profile>
         <!-- Keep the scrolling viewport below the title divider, matching
              the other workshop pages. -->
         <Profile name="adsOwnManageList" extends="adsWsServiceList"/>

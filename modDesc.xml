@@ -379,8 +379,10 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
         <storeItem xmlFilename="objects/canister/canisterHand.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilDispenser.xml"/>
+        <storeItem xmlFilename="objects/oilDispenser/oilDispenser_placeable.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilGun.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger.xml"/>
+        <storeItem xmlFilename="objects/mobileCharger/mobileCharger_placeable.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
         <storeItem xmlFilename="objects/toolBox/toolBox.xml"/>
         <storeItem xmlFilename="objects/toolBox/impactWrench.xml"/>

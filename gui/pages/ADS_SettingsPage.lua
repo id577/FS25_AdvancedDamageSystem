@@ -215,9 +215,10 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_maintenancePrice"},
     {"ads_maintenanceDuration"},
     {"ads_selfRepairDuration"},
-    {"ads_ownWorkshopSalary"},
-    {"ads_ownWorkshopEquipmentPrice"},
-    {"ads_ownWorkshopUpgradeDuration"},
+    {"ads_ownWorkshopManagement"},
+    {"ads_ownWorkshopSalary", "ownWorkshopManagement"},
+    {"ads_ownWorkshopEquipmentPrice", "ownWorkshopManagement"},
+    {"ads_ownWorkshopUpgradeDuration", "ownWorkshopManagement"},
     {"ads_dealerWorkshopAvailable"},
     {"ads_thermalSensitivity"},
     {"ads_temperatureChangeSpeed"},
@@ -240,6 +241,7 @@ local SETTINGS_ACCESS_RULES = {
 local function updateSettingsAccess(page, pending)
     local permitted = canChangeADSSettings()
     local availability = {
+        ownWorkshopManagement = pending.ownWorkshopManagement ~= false,
         aiControl = pending.aiOverloadControl == true,
         dealerSchedule = pending.dealerAlwaysAvailable ~= true
     }
@@ -380,6 +382,7 @@ function M.commitPendingConfig(current, pending)
 
     local batteryFactorChanged = valuesDiffer(pending.batteryUsableCapacityFactor, current.batteryUsableCapacityFactor)
     local workshopChanged =
+        valuesDiffer(pending.ownWorkshopManagement, current.ownWorkshopManagement) or
         valuesDiffer(pending.dealerAlwaysAvailable, current.dealerAlwaysAvailable) or
         valuesDiffer(pending.openHour, current.openHour) or
         valuesDiffer(pending.closeHour, current.closeHour)
@@ -576,6 +579,12 @@ function M:initializeSettingsPageControls(targetPage)
         M.steps.maintDuration.texts,
         g_i18n:getText("ads_maintenanceDuration_label"),
         g_i18n:getText("ads_maintenanceDuration_tooltip")
+    )
+
+    page.ads_ownWorkshopManagement = M:addBinaryOption(
+        page, "onOwnWorkshopManagementChanged",
+        g_i18n:getText("ads_ownWorkshopManagement_label"),
+        g_i18n:getText("ads_ownWorkshopManagement_tooltip")
     )
 
     page.ads_ownWorkshopSalary = M:addMultiTextOption(
@@ -916,6 +925,9 @@ function M:updateADSSettings(currentPage)
         tutorialOption:setIsChecked(ADS_Config.TUTORIAL.MODE == true, false, false)
     end
     currentPage.ads_instantInspection:setIsChecked(pending.instantInspection, false, false)
+    if currentPage.ads_ownWorkshopManagement ~= nil then
+        currentPage.ads_ownWorkshopManagement:setIsChecked(pending.ownWorkshopManagement ~= false, false, false)
+    end
     currentPage.ads_parkVehicle:setIsChecked(pending.parkVehicle, false, false)
     currentPage.ads_passiveWear:setIsChecked(pending.passiveWearEnabled, false, false)
     currentPage.ads_warningMessages:setIsChecked(pending.enableWarningMessages, false, false)
@@ -1058,6 +1070,10 @@ end
 
 function M:onParkVehicleChanged(state)
     setPendingValue("parkVehicle", (state == BinaryOptionElement.STATE_RIGHT))
+end
+
+function M:onOwnWorkshopManagementChanged(state)
+    setPendingValue("ownWorkshopManagement", state == BinaryOptionElement.STATE_RIGHT)
 end
 
 function M:onOwnWorkshopSalaryChanged(state)

@@ -36,6 +36,9 @@ local M = ADS_OwnWorkshop
 -- Plan deadlines use the monotonic game day, so changing days per month
 -- cannot extend or shorten an upgrade. Version 1 calendar deadlines are
 -- migrated once; inflated legacy waits are capped at one item's duration.
+-- With management disabled, effective staff/equipment are fully upgraded;
+-- the purchased composition stays untouched. Plans pause using the optional
+-- managementPausedAtHours in the shared save/network record; no wages accrue.
 
 M.FREE_LABOR_FEATURE = "freeLabor"
 M.UPGRADES_FEATURE = "workshopUpgrades"
@@ -97,6 +100,10 @@ end
 
 local function isEnabled()
     return getConfig().ENABLED ~= false
+end
+
+function M.isManagementEnabled()
+    return getConfig().MANAGEMENT_ENABLED ~= false
 end
 
 local function hasUpgrades(ctx)
@@ -269,11 +276,17 @@ local function getContextRecord(ctx)
 end
 
 function M.getStaffLevel(record, role)
+    if not M.isManagementEnabled() and M.getRoleConfig(role) ~= nil then
+        return M.MAX_LEVEL
+    end
     return math.clamp(math.floor(tonumber(record ~= nil and record.staff ~= nil
         and record.staff[role]) or 0), 0, M.MAX_LEVEL)
 end
 
 function M.hasEquipment(record, equipmentId)
+    if not M.isManagementEnabled() and M.getEquipmentConfig(equipmentId) ~= nil then
+        return true
+    end
     return record ~= nil and record.equipment ~= nil
         and record.equipment[equipmentId] == true
 end
@@ -290,6 +303,9 @@ end
 
 --- Monthly salary of all hired staff.
 function M.getMonthlySalary(record)
+    if not M.isManagementEnabled() then
+        return 0
+    end
     local total = 0
     for _, role in ipairs(M.getRoles()) do
         total = total + M.getSalary(role, M.getStaffLevel(record, role))
@@ -503,6 +519,9 @@ end
 --- the plan and the items are done. allowEmpty accepts an empty item list
 --- (the window prices its plan cart with it).
 function M.priceItems(record, items, allowEmpty)
+    if not M.isManagementEnabled() then
+        return false, "ownPlanInvalid"
+    end
     if type(items) ~= "table" or (#items == 0 and allowEmpty ~= true) then
         return false, "ownPlanEmpty"
     end
@@ -673,7 +692,7 @@ end
 ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {
     permission = "farmManager",
     validate = function(context, payload)
-        if not isEnabled() then
+        if not isEnabled() or not M.isManagementEnabled() then
             return false, "ownPlanInvalid"
         end
         local ok, reason, reasonArgs, _, total = M.priceItems(
@@ -737,6 +756,9 @@ ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {
 ADS_WorkshopState.registerAction(M.ACTION_CANCEL_PLAN_ITEM, {
     permission = "farmManager",
     validate = function(context, payload)
+        if not M.isManagementEnabled() then
+            return false, "ownPlanInvalid"
+        end
         local record = M.getRecord(context.farmId)
         local id = tonumber(payload ~= nil and payload.id)
         for _, item in ipairs(record.plan or {}) do
@@ -841,6 +863,31 @@ end
 -- Completes due plan items, starts the trainings that may start now and
 -- pays the salaries of the months that changed since the last payment.
 local function processFarm(farmId, record, now, month)
+    if not M.isManagementEnabled() then
+        if record.managementPausedAtHours == nil or record.paidMonth ~= month then
+            updateRecord(farmId, function(data)
+                data.managementPausedAtHours = data.managementPausedAtHours or now
+                data.paidMonth = month
+            end)
+        end
+        return
+    end
+    if record.managementPausedAtHours ~= nil then
+        local updated = updateRecord(farmId, function(data)
+            local pausedHours = math.max(now - data.managementPausedAtHours, 0)
+            for _, item in ipairs(data.plan) do
+                if item.status == M.PLAN_STATUS.RUNNING then
+                    item.untilHours = (tonumber(item.untilHours) or now) + pausedHours
+                end
+            end
+            data.managementPausedAtHours = nil
+            data.paidMonth = month
+        end)
+        if not updated then
+            return
+        end
+        record = M.getRecord(farmId)
+    end
     local due = false
     for _, item in ipairs(record.plan or {}) do
         if item.status == M.PLAN_STATUS.RUNNING
@@ -1074,6 +1121,17 @@ function M.processServer()
     end
 end
 
+local managementEnabled = M.isManagementEnabled()
+
+-- Capture the toggle time immediately, including changes between server scans.
+function M.onConfigChanged()
+    local enabled = M.isManagementEnabled()
+    if enabled ~= managementEnabled then
+        managementEnabled = enabled
+        M.processServer()
+    end
+end
+
 local scanner = {elapsed = 0}
 
 function scanner:loadMap()
@@ -1122,7 +1180,7 @@ ADS_Workshop.registerBadge("ownFreeLabor", {
 ADS_Workshop.registerBadge("ownStaff", {
     priority = 11,
     getBadge = function(ctx, vehicle)
-        if not hasUpgrades(ctx) then
+        if not hasUpgrades(ctx) or not M.isManagementEnabled() then
             return nil
         end
         local record = getContextRecord(ctx)
@@ -1141,7 +1199,7 @@ ADS_Workshop.registerBadge("ownStaff", {
 ADS_Workshop.registerBadge("ownBays", {
     priority = 12,
     getBadge = function(ctx, vehicle)
-        if not hasUpgrades(ctx) then
+        if not hasUpgrades(ctx) or not M.isManagementEnabled() then
             return nil
         end
         local record = getContextRecord(ctx)

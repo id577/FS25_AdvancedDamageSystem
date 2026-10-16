@@ -1786,6 +1786,73 @@ ADS_Config = {
 
         CLOGGING_SPEED = 1.0,
         CLEANING_SPEED = 0.05,
+        -- Simulation milliseconds; cooldown is measured from cycle start.
+        -- Global availability does not enable the test mode on any vehicle.
+        RADIATOR_FAN_REVERSAL = {
+            ENABLED = true,
+            DURATION = 8000,
+            COOLDOWN = 60000,
+            AUTOMATIC_INTERVAL = 5 * 60 * 1000,
+            RESIDUAL_CLOGGING = 0.20,
+            REMOVAL_SHARE = 0.80,
+            BLOWOUT = {
+                START_DELAY = -500, -- Signed offset from the end of the fan's audible spin-up [ms].
+                BURST_DURATION = 1000,
+                BURST_SHARE = 0.65
+            },
+            AUDIO = {
+                ENABLED = true,
+                START_DURATION = 1500,
+                END_DURATION = 1500
+            },
+            DUST = {
+                ENABLED = true,
+                SYNC_INTERVAL = 500,
+                FILENAME = "effects/radiatorFan/radiatorFanDust.i3d",
+                EMITTER_SCALE = {0.70, 0.50, 1},
+                COLOR = {0.45, 0.36, 0.25, 0.75}, -- Muted dry soil; shader values are linear RGB + opacity.
+                AUTO = {
+                    MAX_SCAN_NODES = 1800,
+                    MIN_MATCH_SCORE = 60,
+                    SURFACE_CLEARANCE = 0.15,
+                    DEFAULT_WIDTH = 2.8,
+                    DEFAULT_HEIGHT = 3.2,
+                    DEFAULT_LENGTH = 6.0,
+                    -- Fractions of vehicle width/height/length, in component space.
+                    front = {offset = {0, 0.58, 0.42}, direction = {0, 0.03, 1}},
+                    rear = {offset = {0, 0.58, -0.42}, direction = {0, 0.03, -1}},
+                    side = {offset = {-0.48, 0.72, -0.22}, direction = {-1, 0.03, 0}}
+                },
+                LIFESPAN = 1200,
+                REFERENCE_REMOVAL_PER_SECOND = 0.42,
+                MAX_EMISSION_SCALE = 0.45,
+                -- The first puff fades back to the normal settings over BURST_DURATION.
+                INITIAL_DENSITY_MULTIPLIER = 2.0,
+                INITIAL_SPEED_MULTIPLIER = 2.0,
+                -- A short outward puff loses its momentum near the grille;
+                -- growth/fading then disperse the cloud instead of extending a jet.
+                SPEED = 0.00075, -- Metres per millisecond, along the outlet's +Z normal.
+                SPEED_RANDOM = 0.0000375,
+                TANGENT_SPEED = 0.20,
+                DAMPING = 0.05,
+                SPRITE_SCALE = 0.25,
+                SPRITE_GROWTH = 0.0025,
+                -- Optional location hints; meshes are never particle emitters.
+                -- Strings select a cooling reference and infer its exterior outlet.
+                -- Exact overrides: {node="0>...", offset={x,y,z}, direction={x,y,z}, scale={x,y,z}}.
+                EMITTERS = {
+                    ["basegame:data/vehicles/fendt/vario700/vario700.xml"] = {"0>0|10|3"},
+                    ["basegame:data/vehicles/fendt/katana/katana.xml"] = {"0>0|12|12"},
+                    ["basegame:data/vehicles/johnDeere/seriesX9/seriesX9.xml"] = {"0>0|5|7"},
+                    ["basegame:data/vehicles/johnDeere/series9RX830/series9RX830.xml"] = {"0>0|8|3"},
+                    ["basegame:data/vehicles/johnDeere/series6R/series6RLarge.xml"] = {"0>0|10|5"},
+                    ["basegame:data/vehicles/johnDeere/series6R/series6RExtraLarge.xml"] = {"0>0|9|5"},
+                    ["basegame:data/vehicles/caseIH/vestrum130/vestrum130.xml"] = {"0>0|9|1"},
+                    ["basegame:data/vehicles/jcb/wheelLoader435S/wheelLoader435S.xml"] = {"0>0|9|2"},
+                    ["basegame:data/vehicles/jcb/series547/series547.xml"] = {"0>0|14|6"}
+                }
+            }
+        },
         VISUAL_INSPECTION_DURATION = 6000,
 
         -- A completed field inspection is cached per vehicle on the client.
@@ -2281,6 +2348,7 @@ ADS_Config = {
         -- Tables indexed by level hold the values for level 0 (no one hired)
         -- to level 3 in this order.
         OWN_WORKSHOP = {
+            MANAGEMENT_ENABLED = true, -- Off: full staff/equipment without changing the farm's purchases.
             -- Management UI refresh, including on-foot building access.
             MANAGEMENT_UPDATE_DELAY = 1000,
             -- Adjustable costs and plan durations; 0 disables the cost or wait.
@@ -2979,9 +3047,16 @@ ADS_Config = {
         RAYCAST_DISTANCE = 2.0,
 
         -- Self-service wrench pose (client visuals only): move toward the
-        -- work, then recoil/vibrate during the existing repair sound accents.
+        -- work, then recoil/vibrate only during the impact wrench accents.
         -- Distances are metres, angles degrees and transitions real ms.
         IMPACT_WRENCH_ANIMATION = {
+            -- Relative selection weight; other repair accents have weight 1.
+            SOUND_SELECTION_WEIGHT = 2,
+            -- Sound XML template names, independent of variant order.
+            SOUND_TEMPLATES = {
+                repair1 = true, repair2 = true, repair7 = true, repair8 = true, repair9 = true,
+                repair21 = true, repair22 = true, repair23 = true, repair24 = true, repair25 = true
+            },
             RAISE_DURATION_MS = 300,
             RETURN_DURATION_MS = 350,
             WORK_TILT_DEGREES = -10,
@@ -3351,6 +3426,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "PARK_VEHICLE", valueType = "bool", configPath = "MAINTENANCE.PARK_VEHICLE" },
     { xmlKey = "PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER" },
     { xmlKey = "TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER" },
+    { xmlKey = "OWN_WORKSHOP_MANAGEMENT_ENABLED", valueType = "bool", configPath = "MAINTENANCE.OWN_WORKSHOP.MANAGEMENT_ENABLED" },
     { xmlKey = "OWN_WORKSHOP_SALARY_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.SALARY_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },
     { xmlKey = "OWN_WORKSHOP_EQUIPMENT_PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.EQUIPMENT_PRICE_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },
     { xmlKey = "OWN_WORKSHOP_UPGRADE_TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.UPGRADE_TIME_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },
@@ -3465,6 +3541,9 @@ end
 --- Dependent caches (the resolved workshop contexts) invalidate exactly once
 --- per change.
 function ADS_Config.notifyConfigValuesChanged()
+    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.onConfigChanged ~= nil then
+        ADS_OwnWorkshop.onConfigChanged()
+    end
     if ADS_Workshop ~= nil and ADS_Workshop.invalidateContexts ~= nil then
         ADS_Workshop.invalidateContexts()
     end

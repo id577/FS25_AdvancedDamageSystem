@@ -63,6 +63,9 @@ tests/*
 !tests/ADS_TransmissionTuningTest.lua
 !tests/ADS_MaintenanceConditionTest.lua
 !tests/ADS_AirFilterTest.lua
+!tests/ADS_RadiatorFanReversalTest.lua
+!tests/ADS_RadiatorFanDustTest.lua
+!tests/ADS_RadiatorFanAudioTest.lua
 tmp/
 output/
 tools/

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsPushableOilDispenser" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <!-- ADS: mobile oil dispenser (200 l drum on a push trolley) with a tethered dispensing gun.
-         Pushable; gun can be taken / stored; a drum is put on / back from an ADS barrel pallet; the gun pours
+         Pushable, also supports hand pickup within the game's weight limit; gun can be taken / stored;
+         a drum is put on / back from an ADS barrel pallet; the gun pours
          the drum's fluid into ADS vehicles (ADS_OilDispenser.lua, ADS_OilGunHandTool.lua).
          Price: a 200 l drum trolley with electric pump, hose and digital meter gun (about 1.5-2.5k EUR). -->
     <storeData>
@@ -22,6 +23,7 @@
         <typeDesc>$l10n_typeDesc_tool</typeDesc>
         <filename>objects/oilDispenser/oilDispenser.i3d</filename>
         <size width="0.8" length="1.0" height="1.2"/>
+        <supportsPickUp>true</supportsPickUp>
         <components>
             <component centerOfMass="0 0.45 0.05" solverIterationCount="10" mass="70"/>
         </components>

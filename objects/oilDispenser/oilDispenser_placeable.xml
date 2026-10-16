@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<placeable type="placeableVehicle" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/placeable.xsd">
+    <!-- Construction entry spawns the existing push cart, like the base-game pressure washer. -->
+    <storeData>
+        <name>$l10n_ads_oil_dispenser_name</name>
+        <functions>
+            <function>$l10n_ads_oil_dispenser_function</function>
+        </functions>
+        <image>images/pictures/store/oilDispenser.dds</image>
+        <price>1900</price>
+        <lifetime>600</lifetime>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <species>PLACEABLE</species>
+        <category>placeableMisc</category>
+        <brush>
+            <type>placeable</type>
+            <category>buildings</category>
+            <tab>tools</tab>
+        </brush>
+    </storeData>
+
+    <base>
+        <filename>objects/oilDispenser/oilDispenser_placeable.i3d</filename>
+    </base>
+
+    <placement useRandomYRotation="false" useManualYRotation="true">
+        <testAreas>
+            <testArea startNode="testAreaStart01" endNode="testAreaEnd01"/>
+        </testAreas>
+        <sounds>
+            <place template="smallImp" pitchScale="1.6"/>
+        </sounds>
+    </placement>
+
+    <clearAreas/>
+    <leveling/>
+    <indoorAreas/>
+    <tipOcclusionUpdateAreas/>
+    <ai>
+        <updateAreas/>
+    </ai>
+
+    <placeableVehicle>
+        <vehicle xmlFilename="objects/oilDispenser/oilDispenser.xml" linkNode="linkNode"/>
+    </placeableVehicle>
+
+    <i3dMappings>
+        <i3dMapping id="linkNode" node="0>0"/>
+        <i3dMapping id="testAreaStart01" node="0>1"/>
+        <i3dMapping id="testAreaEnd01" node="0>1|0"/>
+    </i3dMappings>
+</placeable>

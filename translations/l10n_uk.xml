@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="діагност. стенд"/>
         <text name="ads_own_equipment_partsStorage" text="склад деталей"/>
         <text name="ads_own_equipment_paintBooth" text="фарбувальна"/>
+        <text name="ads_own_management_disabled_title" text="Керування персоналом та обладнанням вимкнено"/>
+        <text name="ads_own_management_disabled_description" text="Усі працівники й обладнання доступні без покупок і виплати зарплат."/>
+        <text name="ads_own_management_disabled_hint" text="Увімкнути можна в налаштуваннях мода: «%s»."/>
         <text name="ads_own_info_hours" text="Години"/>
         <text name="ads_own_info_bays" text="Пости"/>
         <text name="ads_own_info_staff" text="Персонал"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: режим сервера недоступний"/>
         <text name="ads_debug_update_unregistered" text="ADS: поза основним циклом"/>
         <text name="ads_debug_update_interval" text="%s | %d мс"/>
+        <text name="ads_ownWorkshopManagement_label" text="Власна Майстерня: Персонал та Обладнання"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Керування персоналом і придбанням обладнання. Якщо вимкнено, персонал має максимальний рівень, усе обладнання доступне без зарплат. Залишаються лише деталі та матеріали й склад. Після ввімкнення попередній склад і прогрес поліпшень відновлюються."/>
         <text name="ads_ownWorkshopSalary_label" text="Власна Майстерня: Зарплати й Навчання"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Щомісячні зарплати й вартість навчання з округленням до десятків. 100% — звичайні суми."/>
         <text name="ads_ownWorkshopSalary_zero" text="Без зарплати й плати за навчання"/>

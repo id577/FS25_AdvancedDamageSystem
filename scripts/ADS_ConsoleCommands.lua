@@ -245,6 +245,47 @@ end
 --                     CORE COMMANDS
 -- ----------------------------------------------------------
 
+function AdvancedDamageSystem.ConsoleCommands:reverseFan(rawArgs)
+    if forwardRemoteCommand(self, "reverseFan", rawArgs) then return end
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local args = parseArguments(rawArgs)
+    local action = string.lower(args[1] or "start")
+    if #args > 1 or (action ~= "start" and action ~= "auto" and action ~= "manual"
+        and action ~= "off" and action ~= "status") then
+        print("ADS: Usage: ads_reverseFan [start|auto|manual|off|status]")
+        return
+    end
+    if action ~= "status" then
+        local success, reason
+        if action == "start" then
+            local state = vehicle.spec_AdvancedDamageSystem.radiatorFanReversal
+            success = true
+            if state == nil or not state.enabled then
+                success, reason = ADS_Consumables.setRadiatorFanReversalMode(vehicle, "manual")
+            end
+            if success then success, reason = ADS_Consumables.startRadiatorFanReversal(vehicle) end
+        else
+            success, reason = ADS_Consumables.setRadiatorFanReversalMode(vehicle, action)
+        end
+        if not success then print("ADS: Fan reversal: " .. tostring(reason) .. ".") end
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec.radiatorFanReversal or {}
+    local mode = state.enabled and (state.automatic and "auto" or "manual") or "off"
+    print(string.format("ADS fan reversal: mode=%s | active=%s | cycle=%.1f/%.1f s | cooldown=%.1f s | auto elapsed=%.1f s | radiator=%.1f%% | removed=%.1f pp | completed=%d (session only)",
+        mode, tostring(state.active == true), (state.elapsed or 0) / 1000, (state.duration or 0) / 1000,
+        (state.cooldownRemaining or 0) / 1000, (state.automaticElapsed or 0) / 1000,
+        (spec.radiatorClogging or 0) * 100, (state.lastRemoved or 0) * 100, state.completedCycles or 0))
+    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getRadiatorFanDustEmitters ~= nil then
+        local emitters, source = ADS_VehicleProfile.getRadiatorFanDustEmitters(vehicle)
+        local dust = spec.radiatorFanDust
+        print(string.format("ADS fan dust: %d outlet(s), source=%s | particles=%d | emitting=%s | vehicle=%s | error=%s",
+            #emitters, tostring(source), dust ~= nil and #dust.systems or 0,
+            tostring(dust ~= nil and dust.emitting == true), tostring(vehicle.configFileName), tostring(spec.radiatorFanDustError)))
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:setConfigVar(rawArgs, rawValue)
     if forwardRemoteCommand(self, "setConfigVar", rawArgs, rawValue) then
         return
@@ -2511,6 +2552,7 @@ addConsoleCommand("ads_reservePartsBox", "Reserves the nearest parts box for a w
 addConsoleCommand("ads_clearPartsBoxPreviews", "Removes only this farm's spare parts preview boxes.", "clearPartsBoxPreviews", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_reverseFan", "Tests radiator fan reversal for this session. Usage: ads_reverseFan [start|auto|manual|off|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentDefect", "Marks the installed part of a component as defective. Usage: ads_setComponentDefect [componentId] [true|false]", "setComponentDefect", AdvancedDamageSystem.ConsoleCommands)

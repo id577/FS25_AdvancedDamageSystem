@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="진단 벤치"/>
         <text name="ads_own_equipment_partsStorage" text="부품 창고"/>
         <text name="ads_own_equipment_paintBooth" text="도장 부스"/>
+        <text name="ads_own_management_disabled_title" text="직원 및 장비 관리가 꺼져 있습니다"/>
+        <text name="ads_own_management_disabled_description" text="모든 직원과 장비를 구매 및 급여 지급 없이 사용할 수 있습니다."/>
+        <text name="ads_own_management_disabled_hint" text="모드 설정에서 켤 수 있습니다: %s."/>
         <text name="ads_own_info_hours" text="운영 시간"/>
         <text name="ads_own_info_bays" text="작업 공간"/>
         <text name="ads_own_info_staff" text="직원"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="자체 정비소: 직원 및 장비"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="직원을 관리하고 장비를 구매합니다. 끄면 모든 직원이 최고 레벨이 되고 모든 장비를 급여 없이 사용할 수 있습니다. 부품 및 재료와 창고만 표시됩니다. 다시 켜면 이전 직원, 장비 및 업그레이드 진행 상황이 복원됩니다."/>
         <text name="ads_ownWorkshopSalary_label" text="자체 정비소: 급여 및 교육"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="월급과 교육 비용을 10 단위로 반올림합니다. 100%는 기본 금액입니다."/>
         <text name="ads_ownWorkshopSalary_zero" text="급여 및 교육비 없음"/>

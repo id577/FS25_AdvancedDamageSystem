@@ -265,13 +265,9 @@ local function getStatusColor(statusKey, fallbackValue)
     return getBarColor(clamp01(fallbackValue, 1), true, true)
 end
 
-local function getFluidCapacityText(vehicle, fluidKey)
-    local capacity = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getFluidCapacity ~= nil
-        and ADS_VehicleProfile.getFluidCapacity(vehicle, fluidKey)
-        or 0
-    capacity = math.floor(math.max(tonumber(capacity) or 0, 0) * 10 + 0.5) / 10
-    local capacityText = capacity % 1 == 0 and string.format("%d", capacity) or string.format("%.1f", capacity)
-    return string.format("%s %s", capacityText, g_i18n:getText("ads_ws_liters_unit"))
+local function getFluidVolumeText(vehicle, fluidKey)
+    local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, fluidKey)
+    return string.format("%.1f / %.1f %s", capacity * level, capacity, g_i18n:getText("ads_ws_liters_unit"))
 end
 
 local function getReplacementHoursText(vehicle, consumable)
@@ -751,7 +747,7 @@ function ADS_InspectionDialog:updateScreen()
                 "ads_inspection_status_oil_degraded"
             ),
             replacement = getReplacementHoursText(vehicle, motorOil),
-            capacity = getFluidCapacityText(vehicle, "motorOil"),
+            capacity = getFluidVolumeText(vehicle, "motorOil"),
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "motorOil"),
             higherIsBetter = true,
             barMode = "dipstick",
@@ -771,7 +767,7 @@ function ADS_InspectionDialog:updateScreen()
                 "ads_inspection_status_hydraulic_fluid_contaminated"
             ),
             replacement = getReplacementHoursText(vehicle, hydraulicOil),
-            capacity = getFluidCapacityText(vehicle, "transmissionHydraulicOil"),
+            capacity = getFluidVolumeText(vehicle, "transmissionHydraulicOil"),
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil"),
             higherIsBetter = true,
             barMode = "dipstick",
@@ -791,7 +787,7 @@ function ADS_InspectionDialog:updateScreen()
                 "ads_inspection_status_coolant_depleted"
             ),
             replacement = getReplacementHoursText(vehicle, coolant),
-            capacity = getFluidCapacityText(vehicle, "coolant"),
+            capacity = getFluidVolumeText(vehicle, "coolant"),
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "coolant"),
             higherIsBetter = true,
             barMode = "dipstick",

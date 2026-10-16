@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="diagnosztikai pad"/>
         <text name="ads_own_equipment_partsStorage" text="alkatrészraktár"/>
         <text name="ads_own_equipment_paintBooth" text="fényezőkamra"/>
+        <text name="ads_own_management_disabled_title" text="A személyzet és a felszerelés kezelése ki van kapcsolva"/>
+        <text name="ads_own_management_disabled_description" text="Minden dolgozó és felszerelés vásárlás és bérfizetés nélkül elérhető."/>
+        <text name="ads_own_management_disabled_hint" text="Bekapcsolás a mod beállításaiban: %s."/>
         <text name="ads_own_info_hours" text="Nyitvatartás"/>
         <text name="ads_own_info_bays" text="Helyek"/>
         <text name="ads_own_info_staff" text="Személyzet"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Saját Műhely: Személyzet és Felszerelés"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Személyzet kezelése és felszerelés vásárlása. Kikapcsolva minden dolgozó maximális szintű, minden felszerelés elérhető bérek nélkül. Csak az alkatrészek és anyagok, valamint a raktár marad látható. Bekapcsoláskor visszaáll a korábbi személyzet, felszerelés és fejlesztési állapot."/>
         <text name="ads_ownWorkshopSalary_label" text="Saját Műhely: Fizetések és Képzés"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Havi fizetések és képzési költségek tízesekre kerekítve. 100% a szokásos összeg."/>
         <text name="ads_ownWorkshopSalary_zero" text="Fizetés és képzési díj nélkül"/>

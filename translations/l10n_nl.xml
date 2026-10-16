@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="diagnosebank"/>
         <text name="ads_own_equipment_partsStorage" text="onderdelenmagazijn"/>
         <text name="ads_own_equipment_paintBooth" text="spuitcabine"/>
+        <text name="ads_own_management_disabled_title" text="Personeels- en uitrustingsbeheer is uitgeschakeld"/>
+        <text name="ads_own_management_disabled_description" text="Al het personeel en alle uitrusting zijn beschikbaar zonder aankopen of lonen."/>
+        <text name="ads_own_management_disabled_hint" text="Inschakelen in de modinstellingen: %s."/>
         <text name="ads_own_info_hours" text="Openingstijden"/>
         <text name="ads_own_info_bays" text="Werkplekken"/>
         <text name="ads_own_info_staff" text="Personeel"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Eigen Werkplaats: Personeel en Uitrusting"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Beheer personeel en koop uitrusting. Uitgeschakeld zijn volledig opgeleid personeel en alle uitrusting beschikbaar zonder lonen. Alleen onderdelen en materialen en opslag blijven zichtbaar. Inschakelen herstelt het vorige personeel, de uitrusting en de voortgang."/>
         <text name="ads_ownWorkshopSalary_label" text="Eigen Werkplaats: Salarissen en Opleiding"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Maandsalarissen en opleidingskosten, afgerond op tientallen. 100% zijn de standaard bedragen."/>
         <text name="ads_ownWorkshopSalary_zero" text="Geen salaris of opleidingskosten"/>

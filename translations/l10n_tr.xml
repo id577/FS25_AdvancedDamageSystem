@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="teşhis tezgâhı"/>
         <text name="ads_own_equipment_partsStorage" text="parça deposu"/>
         <text name="ads_own_equipment_paintBooth" text="boya kabini"/>
+        <text name="ads_own_management_disabled_title" text="Personel ve ekipman yönetimi kapalı"/>
+        <text name="ads_own_management_disabled_description" text="Tüm personel ve ekipman, satın alma veya maaş ödemesi olmadan kullanılabilir."/>
+        <text name="ads_own_management_disabled_hint" text="Mod ayarlarından açabilirsiniz: %s."/>
         <text name="ads_own_info_hours" text="Çalışma saatleri"/>
         <text name="ads_own_info_bays" text="İstasyonlar"/>
         <text name="ads_own_info_staff" text="Personel"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Kendi Atölyesi: Personel ve Ekipman"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Personeli yönetin ve ekipman satın alın. Kapatıldığında tüm personel en yüksek seviyede ve tüm ekipman maaş ödemeden kullanılabilir. Yalnızca parça ve malzemeler ile depo görünür. Açıldığında önceki personel, ekipman ve geliştirme ilerlemesi geri gelir."/>
         <text name="ads_ownWorkshopSalary_label" text="Kendi Atölyesi: Maaşlar ve Eğitim"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Aylık maaşlar ve eğitim maliyetleri en yakın onluğa yuvarlanır. 100% normal tutarlardır."/>
         <text name="ads_ownWorkshopSalary_zero" text="Maaş ve eğitim ücreti yok"/>

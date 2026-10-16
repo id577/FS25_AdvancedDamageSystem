@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="diag. bench"/>
         <text name="ads_own_equipment_partsStorage" text="parts store"/>
         <text name="ads_own_equipment_paintBooth" text="paint booth"/>
+        <text name="ads_own_management_disabled_title" text="Staff and equipment management is disabled"/>
+        <text name="ads_own_management_disabled_description" text="All staff and equipment are available without purchases or wages."/>
+        <text name="ads_own_management_disabled_hint" text="Enable it in the mod settings: %s."/>
         <text name="ads_own_info_hours" text="Hours"/>
         <text name="ads_own_info_bays" text="Bays"/>
         <text name="ads_own_info_staff" text="Staff"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Own Workshop: Staff and Equipment"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Manage staff and buy equipment. When disabled, all staff are fully trained and all equipment is available without wages. The workshop shows only parts and materials and storage. Your previous staff, equipment and upgrade progress return when enabled."/>
         <text name="ads_ownWorkshopSalary_label" text="Own Workshop: Salaries and Training"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Monthly staff salaries and training costs, rounded to tens. 100% is the standard cost."/>
         <text name="ads_ownWorkshopSalary_zero" text="No salary or training fee"/>

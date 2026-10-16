@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="banco de diagnóstico"/>
         <text name="ads_own_equipment_partsStorage" text="armazém de peças"/>
         <text name="ads_own_equipment_paintBooth" text="cabine de pintura"/>
+        <text name="ads_own_management_disabled_title" text="A gestão de pessoal e equipamento está desativada"/>
+        <text name="ads_own_management_disabled_description" text="Todo o pessoal e equipamento estão disponíveis sem compras nem salários."/>
+        <text name="ads_own_management_disabled_hint" text="Ativar nas definições do mod: %s."/>
         <text name="ads_own_info_hours" text="Horário"/>
         <text name="ads_own_info_bays" text="Postos"/>
         <text name="ads_own_info_staff" text="Pessoal"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Oficina Própria: Pessoal e Equipamento"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Gerir pessoal e comprar equipamento. Quando desativado, todo o pessoal tem nível máximo e todo o equipamento está disponível sem salários. Restam apenas peças e materiais e armazém. Ao ativar, o pessoal, equipamento e progresso anteriores são restaurados."/>
         <text name="ads_ownWorkshopSalary_label" text="Oficina Própria: Salários e Formação"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Salários mensais e custos de formação, arredondados às dezenas. 100% corresponde aos valores normais."/>
         <text name="ads_ownWorkshopSalary_zero" text="Sem salário nem custo de formação"/>

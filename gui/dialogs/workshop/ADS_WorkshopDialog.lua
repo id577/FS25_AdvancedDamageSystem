@@ -4652,7 +4652,7 @@ function ADS_WorkshopDialog:setActivePage(pageName)
     -- The upgrade plan replaces the work order while the management page is
     -- open; the work order selection stays as it is.
     if self.planContainer ~= nil and self.orderContainer ~= nil then
-        self.planContainer:setVisible(pageName == "manage")
+        self.planContainer:setVisible(pageName == "manage" and ADS_OwnWorkshop.isManagementEnabled())
         self.orderContainer:setVisible(pageName ~= "manage")
     end
     if pageName == "manage" then

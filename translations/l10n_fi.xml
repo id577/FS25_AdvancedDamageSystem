@@ -485,6 +485,9 @@
         <text name="ads_own_equipment_diagnosticBench" text="diagnostiikkapenkki"/>
         <text name="ads_own_equipment_partsStorage" text="varaosavarasto"/>
         <text name="ads_own_equipment_paintBooth" text="maalauskammio"/>
+        <text name="ads_own_management_disabled_title" text="Henkilöstön ja laitteiden hallinta on pois käytöstä"/>
+        <text name="ads_own_management_disabled_description" text="Kaikki työntekijät ja laitteet ovat käytettävissä ilman ostoja tai palkkoja."/>
+        <text name="ads_own_management_disabled_hint" text="Ota käyttöön modin asetuksista: %s."/>
         <text name="ads_own_info_hours" text="Aukiolo"/>
         <text name="ads_own_info_bays" text="Paikat"/>
         <text name="ads_own_info_staff" text="Henkilökunta"/>
@@ -1528,6 +1531,8 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
+        <text name="ads_ownWorkshopManagement_label" text="Oma Korjaamo: Henkilöstö ja Laitteet"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Hallitse henkilöstöä ja osta laitteita. Kun pois käytöstä, henkilöstö on täysin koulutettu ja kaikki laitteet käytettävissä ilman palkkoja. Vain osat ja materiaalit sekä varasto näkyvät. Käyttöönotto palauttaa aiemman henkilöstön, laitteet ja kehityksen."/>
         <text name="ads_ownWorkshopSalary_label" text="Oma Korjaamo: Palkat ja Koulutus"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Kuukausipalkat ja koulutuskulut pyöristettyinä kymmeniin. 100% tarkoittaa normaaleja summia."/>
         <text name="ads_ownWorkshopSalary_zero" text="Ei palkkaa eikä koulutusmaksua"/>
