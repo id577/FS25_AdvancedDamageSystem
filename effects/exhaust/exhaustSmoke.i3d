@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<i3D name="ADS_ExhaustSmoke" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files>
+    <File fileId="1" filename="$data/effects/smoke/smoke6x6_diffuse.dds"/>
+    <File fileId="2" filename="$data/effects/smoke/smoke6x6_normal.dds"/>
+    <File fileId="3" filename="$data/shaders/psSubUVShader.xml"/>
+  </Files>
+  <Materials>
+    <Material name="ADS_puffEmitter" materialId="1" diffuseColor="1 1 1 1"/>
+    <Material name="ADS_puffSprite" materialId="2" alphaBlending="true" customShaderId="3" customShaderVariation="subUV" shadingRate="1x1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <CustomParameter name="colorAlpha" value="0.025 0.025 0.028 0.18"/>
+      <CustomParameter name="playScale" value="0 0 0 0"/>
+    </Material>
+  </Materials>
+  <!-- Reuse ADS's existing native train emitter geometry. -->
+  <Shapes externalShapesFile="exhaustSmoke.i3d.shapes"/>
+  <Dynamics>
+    <!-- One stationary local sprite. ADS controls its motion, growth and fading. -->
+    <ParticleSystem name="ADS_puff" dynamicId="1" type="sprite" rate="1" lifespan="10000" maxCount="1" speed="0" speedRandom="0" tangentSpeed="0" normalSpeed="0" damping="0" spriteScaleX="1" spriteScaleY="1" spriteScaleXGain="0" spriteScaleYGain="0" blendFactor="1" blendInFactor="0" blendOutFactor="0" depthSort="false" randomInitRotation="true" deltaRotateMin="0" deltaRotateMax="0" textureAtlasSizeX="6" textureAtlasSizeY="6">
+      <Gravity force="0 0 0"/>
+    </ParticleSystem>
+  </Dynamics>
+  <Scene>
+    <Dynamic name="ADS_puff" dynamicId="1" emitterShapeNodeId="2" nodeId="1" clipDistance="150" castsShadows="false" receiveShadows="false" distanceBlending="false" materialIds="2">
+      <Shape name="ADS_puffPoint" shapeId="2" nodeId="2" rotation="90 0 0" scale="0.0001 0.0001 0.0001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+    </Dynamic>
+  </Scene>
+</i3D>

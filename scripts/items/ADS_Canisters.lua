@@ -1,3 +1,6 @@
+-- Physical service containers, material pricing and shop availability.
+-- Required fill types and per-item dependencies come from their XML files;
+-- failed registrations block only purchases that need the missing material.
 ADS_Canisters = ADS_Canisters or {}
 
 local M = ADS_Canisters
@@ -668,9 +671,164 @@ local function prepareToolMaterialSlots(vehicle, configItem)
     end
 end
 
+-- ==========================================================
+--                     SHOP AVAILABILITY
+-- ==========================================================
+
+local shopFillRequirements = {}
+local pendingFillTypeWarning = false
+
+local function isFillTypeRegistered(name)
+    local index = g_fillTypeManager:getFillTypeIndexByName(name)
+    return index ~= nil and index ~= FillType.UNKNOWN
+end
+
+--- Called after mission loading, when the map and all mods registered types.
+function M.validateRequiredFillTypes()
+    shopFillRequirements = {}
+    pendingFillTypeWarning = false
+    local missing = {}
+    local xmlFile = XMLFile.load("adsRequiredFillTypes", MOD_DIRECTORY .. "objects/canister/ads_fillTypes.xml")
+    if xmlFile ~= nil then
+        for _, key in xmlFile:iterator("map.fillTypes.fillType") do
+            local name = xmlFile:getString(key .. "#name")
+            if name ~= nil and not isFillTypeRegistered(name) then
+                missing[#missing + 1] = name
+            end
+        end
+        xmlFile:delete()
+    end
+    if #missing > 0 then
+        pendingFillTypeWarning = missing
+        Logging.warning("[ADS] Required fill types were not registered: %s. Purchases requiring these materials are blocked. Check the fill type limit and mods adding fill types.",
+            table.concat(missing, ", "))
+    end
+    return missing
+end
+
+--- Wait for gameplay so loading screens or another dialog cannot hide it.
+function M.updateFillTypeWarning()
+    if not pendingFillTypeWarning or g_localPlayer == nil or g_currentMission == nil
+        or not g_currentMission:getIsClient() or g_gui == nil or g_gui:getIsGuiVisible()
+        or InfoDialog.INSTANCE == nil then
+        return
+    end
+    local unavailable = false
+    for _, name in ipairs(pendingFillTypeWarning) do
+        unavailable = unavailable or not isFillTypeRegistered(name)
+    end
+    pendingFillTypeWarning = false
+    if unavailable then
+        InfoDialog.show(g_i18n:getText("ads_missing_fill_types_warning"))
+    end
+end
+
+function M.resetFillTypeAvailability()
+    shopFillRequirements = {}
+    pendingFillTypeWarning = false
+end
+
+local function getShopFillRequirements(storeItem)
+    if storeItem == nil or storeItem.xmlFilename == nil then
+        return nil
+    end
+    local filename = string.lower(string.gsub(storeItem.xmlFilename, "\\", "/"))
+    local directory = string.lower(string.gsub(MOD_DIRECTORY, "\\", "/"))
+    if string.sub(filename, 1, #directory) ~= directory then
+        return nil
+    end
+    if shopFillRequirements[filename] ~= nil then
+        return shopFillRequirements[filename]
+    end
+
+    local configurations = {}
+    local xmlFile = XMLFile.load("adsShopFillTypes", storeItem.xmlFilename)
+    if xmlFile ~= nil then
+        configurations.itemFilename = xmlFile:getString("vehicle.multipleItemPurchase#filename")
+        configurations.itemFilenames = {}
+        for index, key in xmlFile:iterator("vehicle.adsGreasePurchase.item") do
+            configurations.itemFilenames[index] = xmlFile:getString(key .. "#filename")
+        end
+        for index, key in xmlFile:iterator("vehicle.fillUnit.fillUnitConfigurations.fillUnitConfiguration") do
+            local units = {}
+            for _, unitKey in xmlFile:iterator(key .. ".fillUnits.fillUnit") do
+                local startType = xmlFile:getString(unitKey .. "#startFillType")
+                local names = startType or xmlFile:getString(unitKey .. "#fillTypes", "")
+                local alternatives = {}
+                for name in string.gmatch(names, "%S+") do
+                    -- An empty tool needs any supported material; a filled
+                    -- container must have its particular starting material.
+                    if string.sub(name, 1, 4) == "ADS_" then
+                        alternatives[#alternatives + 1] = name
+                    end
+                end
+                if #alternatives > 0 then
+                    units[#units + 1] = alternatives
+                end
+            end
+            configurations[index] = units
+        end
+        xmlFile:delete()
+    end
+    shopFillRequirements[filename] = configurations
+    return configurations
+end
+
+--- Nil when purchasable; otherwise the unavailable materials of this choice.
+-- Keep the XML requirements cached, but read the live registry on each check
+-- so a compatible fill type extender can register materials later as well.
+function M.getMissingShopFillTypes(storeItem, configurations)
+    local requirements = getShopFillRequirements(storeItem)
+    if requirements == nil then
+        return nil
+    end
+    local configId = getSelectedConfigId(storeItem, configurations, "fillUnit") or 1
+    local amountId = getSelectedConfigId(storeItem, configurations, "multipleItemPurchaseAmount") or 1
+    local itemFilename = requirements.itemFilenames ~= nil and requirements.itemFilenames[amountId]
+        or requirements.itemFilename
+    if itemFilename ~= nil then
+        -- A multipurchase preview can accept every fluid even though the
+        -- spawned pallet starts with one particular material and quality.
+        return M.getMissingShopFillTypes({xmlFilename = Utils.getFilename(itemFilename, MOD_DIRECTORY)},
+            {fillUnit = configId, multipleItemPurchaseAmount = amountId})
+    end
+    local missing, seen = {}, {}
+    for _, alternatives in ipairs(requirements[configId] or requirements[1] or {}) do
+        local available = false
+        for _, name in ipairs(alternatives) do
+            available = available or isFillTypeRegistered(name)
+        end
+        if not available then
+            for _, name in ipairs(alternatives) do
+                if not seen[name] then
+                    seen[name] = true
+                    missing[#missing + 1] = name
+                end
+            end
+        end
+    end
+    return #missing > 0 and missing or nil
+end
+
+function M.onShopBuy(screen, superFunc, ...)
+    if screen.vehicle == nil and M.getMissingShopFillTypes(screen.storeItem, screen.configurations) ~= nil then
+        InfoDialog.show(g_i18n:getText("ads_shop_missing_fill_types"))
+        return
+    end
+    return superFunc(screen, ...)
+end
+
+--- Shared purchase validation also runs on the server before buying/loading.
+function M.isPurchaseValid(data, superFunc, ...)
+    return superFunc(data, ...) and M.getMissingShopFillTypes(data.storeItem, data.configurations) == nil
+end
+
 function M.installShopHooks()
     StoreItemUtil.getCosts = Utils.overwrittenFunction(StoreItemUtil.getCosts, M.getCosts)
     EconomyManager.getBuyPrice = Utils.overwrittenFunction(EconomyManager.getBuyPrice, M.getBuyPrice)
+    ShopConfigScreen.onClickOk = Utils.overwrittenFunction(ShopConfigScreen.onClickOk, M.onShopBuy)
+    ShopConfigScreen.onYesNoBuy = Utils.overwrittenFunction(ShopConfigScreen.onYesNoBuy, M.onShopBuy)
+    BuyVehicleData.isValid = Utils.overwrittenFunction(BuyVehicleData.isValid, M.isPurchaseValid)
     if VehicleConfigurationDataMaterial ~= nil then
         VehicleConfigurationDataMaterial.onLoadFinished = Utils.prependedFunction(
             VehicleConfigurationDataMaterial.onLoadFinished, prepareToolMaterialSlots)

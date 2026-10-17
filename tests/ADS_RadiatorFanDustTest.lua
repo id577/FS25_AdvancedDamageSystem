@@ -383,13 +383,13 @@ M.initializeState(v)
 v.spec_AdvancedDamageSystem.radiatorClogging = 1
 v.spec_AdvancedDamageSystem.adsDirtyFlag_consumables = 1
 function v:raiseDirtyFlags() end
+function v:hasBreakdown(id) return id == "REVERSIBLE_COOLING_FAN" end
 local packets = {}
 ADS_EffectSyncEvent = {send = function(target, id, status, timer, _, demand)
     equal(target, v, "presentation packet targets the cleaning vehicle")
     equal(id, "RADIATOR_FAN_DUST", "uses existing effect event channel")
     packets[#packets + 1] = {status = status, timer = timer, demand = demand}
 end}
-assert(M.setRadiatorFanReversalMode(v, "manual"))
 assert(M.startRadiatorFanReversal(v))
 equal(#packets, 1, "cycle start is sent before cleaning so audio can begin immediately")
 equal(packets[1].demand, 0, "start packet does not invent removed dirt")

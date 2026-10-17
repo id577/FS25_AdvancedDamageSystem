@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="ADS nie zdołał wczytać niektórych materiałów serwisowych. Zakupy wymagające tych materiałów są zablokowane. Być może osiągnięto limit typów napełnienia. Wyłącz mody dodające materiały lub użyj zgodnego moda zwiększającego limit, a następnie uruchom grę ponownie. Szczegóły w dzienniku."/>
+        <text name="ads_shop_missing_fill_types" text="Nie można kupić tego produktu ADS, ponieważ jego typ materiału jest niedostępny. Wyłącz mody dodające materiały lub użyj zgodnego moda zwiększającego limit typów napełnienia, a następnie uruchom grę ponownie."/>
         <text name="ads_debug_sale_prices_format" text="Cena sprzedaży: ADS %s | gra podstawowa %s"/>
         <text name="ads_tool_color_graphite" text="Grafitowy"/>
         <text name="ads_tool_color_navy" text="Ciemnoniebieski"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Pełny gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regulacja ograniczenia gazu"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Przedmuch chłodnicy (przytrzymaj)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Ograniczenie gazu"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Przedmuch chłodnicy (przytrzymaj)"/>
+        <text name="ads_fan_reversal_unavailable" text="Przedmuch chłodnicy jest niedostępny w tym pojeździe"/>
+        <text name="ads_fan_reversal_notInstalled" text="Brak zamontowanego wentylatora rewersyjnego"/>
+        <text name="ads_fan_reversal_underService" text="Przedmuch chłodnicy jest niedostępny podczas serwisu"/>
+        <text name="ads_fan_reversal_engineStopped" text="Uruchom silnik, aby przedmuchać chłodnicę"/>
+        <text name="ads_fan_reversal_active" text="Przedmuch chłodnicy już trwa"/>
+        <text name="ads_fan_reversal_coolingDown" text="Wentylator nie jest jeszcze gotowy, spróbuj za minutę"/>
+        <text name="ads_fan_reversal_clean" text="Chłodnica jest już wystarczająco czysta"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Podnieś / odłóż kanister"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zniszcz trzymany przedmiot"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="do %s"/>
         <text name="ads_ws_header_status_opens_at" text="otwiera o %s"/>
         <text name="ads_ws_workshop_type_overline" text="Rodzaj warsztatu"/>
+        <text name="ads_ws_equipment_overline" text="Dostępne narzędzia i wyposażenie:"/>
         <text name="ads_ws_start_work" text="Rozpocznij pracę"/>
         <text name="ads_ws_cancel_work" text="Anuluj pracę"/>
         <text name="ads_ws_liters_unit" text="L"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="Peilna wymiana części na nową o wybranej jakości"/>
         <text name="ads_ws_detail_quick_fix" text="Szybka naprawa"/>
         <text name="ads_ws_detail_quick_fix_description" text="Szybka prowizoryczna naprawa, aby dotrzeć do warsztatu na własnych kołach"/>
+        <text name="ads_ws_detail_no_faults" text="Brak wykrytych usterek"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Peilna wymiana części na nową o wybranej jakości"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Peilna wymiana części na nową o wybranej jakości"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Peilna wymiana części na nową o wybranej jakości"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="Strojenie skrzyni"/>
         <text name="ads_ws_additional_section_body" text="Prace nadwoziowe"/>
         <text name="ads_ws_additional_section_other" text="Pozostałe prace"/>
+        <text name="ads_ws_additional_section_upgrades" text="Ulepszenia"/>
         <text name="ads_ws_additional_add" text="Dodaj do zlecenia"/>
         <text name="ads_ws_additional_remove" text="Usuń ze zlecenia"/>
         <text name="ads_ws_additional_installed" text="Zainstalowano"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Ustawienie do pracy w polu i ciężkiego ciągnięcia przy niskiej prędkości. Siła uciągu przy niskiej prędkości +12%, prędkość maksymalna -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Tryb «Transport»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Ustawienie do transportu drogowego i ciągnięcia. Efektywne przełożenie -8% powyżej 20 km/h, prędkość maksymalna +8% (maks. +5 km/h)."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="Wentylator rewersyjny"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Wymienia napęd wentylatora chłodnicy na nowy wentylator rewersyjny. Przytrzymaj R w kabinie przy pracującym silniku, aby wydmuchać kurz z chłodnicy."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Ustawienia fabryczne"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Fabryczna strategia zmiany biegów producenta. Oryginalna trakcja przy niskiej prędkości i prędkość maksymalna."/>
         <text name="ads_own_status_hired" text="Hired"/>

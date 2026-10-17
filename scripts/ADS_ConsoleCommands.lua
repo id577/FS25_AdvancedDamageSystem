@@ -251,31 +251,21 @@ function AdvancedDamageSystem.ConsoleCommands:reverseFan(rawArgs)
     if vehicle == nil then return end
     local args = parseArguments(rawArgs)
     local action = string.lower(args[1] or "start")
-    if #args > 1 or (action ~= "start" and action ~= "auto" and action ~= "manual"
-        and action ~= "off" and action ~= "status") then
-        print("ADS: Usage: ads_reverseFan [start|auto|manual|off|status]")
+    if #args > 1 or (action ~= "start" and action ~= "stop" and action ~= "status") then
+        print("ADS: Usage: ads_reverseFan [start|stop|status] (needs the installed REVERSIBLE_COOLING_FAN upgrade)")
         return
     end
-    if action ~= "status" then
-        local success, reason
-        if action == "start" then
-            local state = vehicle.spec_AdvancedDamageSystem.radiatorFanReversal
-            success = true
-            if state == nil or not state.enabled then
-                success, reason = ADS_Consumables.setRadiatorFanReversalMode(vehicle, "manual")
-            end
-            if success then success, reason = ADS_Consumables.startRadiatorFanReversal(vehicle) end
-        else
-            success, reason = ADS_Consumables.setRadiatorFanReversalMode(vehicle, action)
-        end
+    if action == "start" then
+        local success, reason = ADS_Consumables.startRadiatorFanReversal(vehicle)
         if not success then print("ADS: Fan reversal: " .. tostring(reason) .. ".") end
+    elseif action == "stop" then
+        ADS_Consumables.stopRadiatorFanReversal(vehicle)
     end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.radiatorFanReversal or {}
-    local mode = state.enabled and (state.automatic and "auto" or "manual") or "off"
-    print(string.format("ADS fan reversal: mode=%s | active=%s | cycle=%.1f/%.1f s | cooldown=%.1f s | auto elapsed=%.1f s | radiator=%.1f%% | removed=%.1f pp | completed=%d (session only)",
-        mode, tostring(state.active == true), (state.elapsed or 0) / 1000, (state.duration or 0) / 1000,
-        (state.cooldownRemaining or 0) / 1000, (state.automaticElapsed or 0) / 1000,
+    print(string.format("ADS fan reversal: installed=%s | active=%s | cycle=%.1f/%.1f s | cooldown=%.1f s | radiator=%.1f%% | removed=%.1f pp | completed=%d (session only)",
+        tostring(ADS_Consumables.hasReversibleFan(vehicle)), tostring(state.active == true),
+        (state.elapsed or 0) / 1000, (state.duration or 0) / 1000, (state.cooldownRemaining or 0) / 1000,
         (spec.radiatorClogging or 0) * 100, (state.lastRemoved or 0) * 100, state.completedCycles or 0))
     if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getRadiatorFanDustEmitters ~= nil then
         local emitters, source = ADS_VehicleProfile.getRadiatorFanDustEmitters(vehicle)
@@ -1529,12 +1519,17 @@ local function printEffectUsage(effectName, schema)
         return
     end
 
-    local positionalNames = table.concat(schema.positional, " ")
+    local positionalNames = {}
     local namedParameters = {}
     for _, parameterName in ipairs(schema.positional) do
-        table.insert(namedParameters, parameterName .. "=<number>")
+        local isOptional = schema.optional[parameterName] == true
+        local valueHint = effectName == "EXHAUST_SMOKE_EFFECT" and parameterName == "profile"
+            and "<dark|blue|white>" or "<number>"
+        table.insert(positionalNames, isOptional and ("[" .. parameterName .. "]") or ("<" .. parameterName .. ">"))
+        local named = parameterName .. "=" .. valueHint
+        table.insert(namedParameters, isOptional and ("[" .. named .. "]") or named)
     end
-    print(string.format("ADS: Usage: ads_addEffect %s <%s>", effectName, positionalNames))
+    print(string.format("ADS: Usage: ads_addEffect %s %s", effectName, table.concat(positionalNames, " ")))
     print(string.format("ADS: Named form: ads_addEffect %s %s", effectName, table.concat(namedParameters, " ")))
 end
 
@@ -1592,6 +1587,14 @@ function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
             return
         end
         local numericValue = tonumber(rawValue)
+        if effectName == "EXHAUST_SMOKE_EFFECT" and parameterName == "profile" then
+            local profile, id = ADS_ExhaustPuffs.getProfile(rawValue)
+            if profile == nil then
+                print("ADS Error: Unknown smoke profile. Use dark, blue or white.")
+                return
+            end
+            numericValue = id
+        end
         if numericValue == nil then
             print(string.format("ADS Error: Parameter '%s' must be numeric.", parameterName))
             return
@@ -1600,7 +1603,7 @@ function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
     end
 
     for _, parameterName in ipairs(schema.positional) do
-        if parameters[parameterName] == nil then
+        if parameters[parameterName] == nil and not schema.optional[parameterName] then
             print(string.format("ADS Error: Effect parameter '%s' is required.", parameterName))
             printEffectUsage(effectName, schema)
             return
@@ -2552,7 +2555,7 @@ addConsoleCommand("ads_reservePartsBox", "Reserves the nearest parts box for a w
 addConsoleCommand("ads_clearPartsBoxPreviews", "Removes only this farm's spare parts preview boxes.", "clearPartsBoxPreviews", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_reverseFan", "Tests radiator fan reversal for this session. Usage: ads_reverseFan [start|auto|manual|off|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_reverseFan", "Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentDefect", "Marks the installed part of a component as defective. Usage: ads_setComponentDefect [componentId] [true|false]", "setComponentDefect", AdvancedDamageSystem.ConsoleCommands)

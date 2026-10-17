@@ -20,8 +20,9 @@
 -- Reversible-fan cleaning affects the radiator only, retaining a residual floor.
 -- Spin-up removes nothing; a short initial burst removes most releasable dirt,
 -- followed by a quadratic flow decay. Integration and client dust share one curve.
--- Fan modes and timers are transient, server-owned test state until tuning owns
--- installation. Only the existing radiator condition is saved and synchronized.
+-- The workshop upgrade state REVERSIBLE_COOLING_FAN owns installation; the
+-- driver starts each cycle manually. Cycle and cooldown timers are transient,
+-- server-owned state; only the radiator condition is saved and synchronized.
 -- Client dust uses its own CPU emitter and settling preset, never vehicle meshes.
 -- AirBlower-style soft dust fades/growth disperse the strongly damped short puff.
 -- The first puff has a brief speed/density boost which follows the burst phase;
@@ -952,7 +953,7 @@ end
 function M.initializeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
 
-    if spec.radiatorFanReversal ~= nil then M.setRadiatorFanReversalMode(vehicle, "off") end
+    if spec.radiatorFanReversal ~= nil then M.stopRadiatorFanReversal(vehicle) end
     if spec.radiatorFanDust ~= nil then M.releaseRadiatorFanDust(vehicle) end
     if spec.radiatorFanAudio ~= nil then M.releaseRadiatorFanAudio(vehicle) end
 
@@ -3781,67 +3782,70 @@ local function syncRadiatorFanPresentation(vehicle, scale, dt)
     end
 end
 
+M.REVERSIBLE_FAN_STATE_ID = "REVERSIBLE_COOLING_FAN"
+
+-- Reason codes of a refused cycle. The index is the network id of the code
+-- (ADS_RadiatorFanReversalEvent); the l10n key is "ads_fan_reversal_" .. code.
+M.FAN_REVERSAL_REASONS = {"unavailable", "notInstalled", "underService",
+    "engineStopped", "active", "coolingDown", "clean"}
+
+function M.hasReversibleFan(vehicle)
+    return vehicle ~= nil and vehicle.hasBreakdown ~= nil
+        and vehicle:hasBreakdown(M.REVERSIBLE_FAN_STATE_ID) == true
+end
+
 local function getFanReversalBlockReason(vehicle, requireMotor)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then return "no ADS vehicle" end
-    if not vehicle.isServer then return "server only" end
-    if ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.ENABLED ~= true then return "disabled in config" end
-    if vehicle:getIsADSExcluded() then return "vehicle excluded from ADS" end
+    if spec == nil or not vehicle.isServer
+        or ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.ENABLED ~= true
+        or vehicle:getIsADSExcluded() then
+        return "unavailable"
+    end
     if not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut")
         or AdvancedDamageSystem.getVehicleCapability(vehicle, "isElectricVehicle")
         or vehicle.getIsMotorStarted == nil then
-        return "vehicle has no supported engine cooling system"
+        return "unavailable"
     end
+    if not M.hasReversibleFan(vehicle) then return "notInstalled" end
     if vehicle.propertyState == 4
         or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)) then
-        return "vehicle is for sale"
+        return "unavailable"
     end
-    if vehicle:isUnderService() then return "vehicle is under service" end
-    if requireMotor and not vehicle:getIsMotorStarted() then return "engine is stopped" end
+    if vehicle:isUnderService() then return "underService" end
+    if requireMotor and not vehicle:getIsMotorStarted() then return "engineStopped" end
     return nil
 end
 
--- The mode is deliberately not an installed upgrade. Console testing may enable
--- any compatible ADS vehicle; future tuning must own persistent installation.
-function M.setRadiatorFanReversalMode(vehicle, mode)
-    if mode ~= "off" and mode ~= "manual" and mode ~= "auto" then return false, "invalid mode" end
+--- Aborts a running cycle without undoing the dirt already removed. The
+--- cooldown keeps running, so stopping cannot be used to skip it.
+function M.stopRadiatorFanReversal(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or not vehicle.isServer then return false, "server only" end
-    if mode ~= "off" then
-        local reason = getFanReversalBlockReason(vehicle, false)
-        if reason ~= nil then return false, reason end
-    end
-    local state = spec.radiatorFanReversal
-    if state == nil then
-        state = {enabled = false, automatic = false, active = false, elapsed = 0,
-            cooldownRemaining = 0, automaticElapsed = 0, lastRemoved = 0, completedCycles = 0}
-        spec.radiatorFanReversal = state
-    end
-    local automatic = mode == "auto"
-    if automatic ~= state.automatic or not state.enabled then state.automaticElapsed = 0 end
-    state.enabled = mode ~= "off"
-    state.automatic = automatic
-    if not state.enabled then
-        state.active = false
-        syncRadiatorFanPresentation(vehicle, 0)
-    end
+    local state = spec ~= nil and spec.radiatorFanReversal or nil
+    if state == nil or not vehicle.isServer then return false end
+    state.active = false
+    syncRadiatorFanPresentation(vehicle, 0)
     return true
 end
 
+--- Starts one manual blow-out cycle on the server. Returns false and a code
+--- of M.FAN_REVERSAL_REASONS when the cycle cannot start.
 function M.startRadiatorFanReversal(vehicle)
     local reason = getFanReversalBlockReason(vehicle, true)
     if reason ~= nil then return false, reason end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.radiatorFanReversal
-    if state == nil or not state.enabled then return false, "fan reversal is not enabled" end
-    if state.active then return false, "cycle already running" end
-    if state.cooldownRemaining > 0 then return false, "fan reversal is cooling down" end
+    if state ~= nil and state.active then return false, "active" end
+    if state ~= nil and state.cooldownRemaining > 0 then return false, "coolingDown" end
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL
     local clogging = sanitizeNumber(spec.radiatorClogging, 0, 0, 1)
     local floor = sanitizeNumber(config.RESIDUAL_CLOGGING, 0.20, 0, 1)
     local share = sanitizeNumber(config.REMOVAL_SHARE, 0.80, 0, 1)
     local removable = math.max(clogging - floor, 0) * share
-    if removable <= 0 then return false, "radiator is already clean enough" end
+    if removable <= 0 then return false, "clean" end
+    if state == nil then
+        state = {active = false, elapsed = 0, cooldownRemaining = 0, lastRemoved = 0, completedCycles = 0}
+        spec.radiatorFanReversal = state
+    end
     state.active = true
     state.elapsed = 0
     state.duration = sanitizeNumber(config.DURATION, 8000, 1)
@@ -3849,14 +3853,12 @@ function M.startRadiatorFanReversal(vehicle)
     state.targetClogging = clogging - removable
     state.lastRemoved = 0
     state.cooldownRemaining = sanitizeNumber(config.COOLDOWN, 60000, 0)
-    state.automaticElapsed = 0
     syncRadiatorFanPresentation(vehicle, 0)
     return true
 end
 
 -- Uses elapsed simulation time from the existing distributed vehicle cycle.
--- Splitting at cycle/automatic boundaries keeps large steps equivalent to small
--- ones, including the remainder after an automatic start or cycle completion.
+-- Splitting at the cycle end keeps large steps equivalent to small ones.
 function M.updateRadiatorFanReversal(vehicle, dt, options)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local state = spec ~= nil and spec.radiatorFanReversal or nil
@@ -3865,14 +3867,13 @@ function M.updateRadiatorFanReversal(vehicle, dt, options)
     local oldClogging = spec.radiatorClogging
     local blocked = getFanReversalBlockReason(vehicle, true) ~= nil
         or (options ~= nil and options.inactive == true)
-    if blocked or not state.enabled then
+    if blocked then
         state.active = false
         state.cooldownRemaining = math.max(state.cooldownRemaining - remaining, 0)
         syncRadiatorFanPresentation(vehicle, 0, remaining)
         return
     end
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL
-    local interval = sanitizeNumber(config.AUTOMATIC_INTERVAL, 300000, 1)
     while remaining > 0 do
         local step = remaining
         if state.active then
@@ -3890,18 +3891,9 @@ function M.updateRadiatorFanReversal(vehicle, dt, options)
                 state.active = false
                 state.completedCycles = state.completedCycles + 1
             end
-        elseif state.automatic then
-            step = math.min(step, math.max(interval - state.automaticElapsed, state.cooldownRemaining, 0))
         end
         state.cooldownRemaining = math.max(state.cooldownRemaining - step, 0)
-        if state.automatic then state.automaticElapsed = state.automaticElapsed + step end
         remaining = math.max(remaining - step, 0)
-        if state.automatic and not state.active and state.automaticElapsed >= interval
-            and state.cooldownRemaining <= 0 then
-            -- A clean radiator skips this interval rather than retrying every tick.
-            state.automaticElapsed = 0
-            M.startRadiatorFanReversal(vehicle)
-        end
     end
     local demand = 0
     if state.active and spec.radiatorClogging > state.targetClogging then

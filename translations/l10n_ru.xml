@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="ADS не удалось загрузить некоторые сервисные материалы. Покупка товаров, которым они нужны, заблокирована. Возможно, достигнут лимит типов содержимого. Отключите моды, добавляющие материалы, или используйте совместимый мод для увеличения лимита, затем перезапустите игру. Подробности в логе."/>
+        <text name="ads_shop_missing_fill_types" text="Покупка этого товара ADS недоступна: нужный тип материала не загружен. Отключите моды, добавляющие материалы, или используйте совместимый мод для увеличения лимита, затем перезапустите игру."/>
         <text name="ads_debug_sale_prices_format" text="Цена продажи: ADS %s | ваниль %s"/>
         <text name="ads_tool_color_graphite" text="Графитовый"/>
         <text name="ads_tool_color_navy" text="Тёмно-синий"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Полный газ"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Регулировка ограничения газа"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продувка радиатора (удерживать)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Ограничение газа"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Продувка радиатора (удерживать)"/>
+        <text name="ads_fan_reversal_unavailable" text="Продувка радиатора недоступна для этой техники"/>
+        <text name="ads_fan_reversal_notInstalled" text="Реверсивный вентилятор не установлен"/>
+        <text name="ads_fan_reversal_underService" text="Продувка радиатора недоступна во время обслуживания"/>
+        <text name="ads_fan_reversal_engineStopped" text="Заведите двигатель, чтобы продуть радиатор"/>
+        <text name="ads_fan_reversal_active" text="Продувка радиатора уже идёт"/>
+        <text name="ads_fan_reversal_coolingDown" text="Вентилятор ещё не готов, повторите через минуту"/>
+        <text name="ads_fan_reversal_clean" text="Радиатор и так достаточно чистый"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Взять / поставить канистру"/>
         <text name="input_ADS_ITEM_DESTROY" text="Уничтожить предмет в руках"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="до %s"/>
         <text name="ads_ws_header_status_opens_at" text="откроется в %s"/>
         <text name="ads_ws_workshop_type_overline" text="Тип мастерской"/>
+        <text name="ads_ws_equipment_overline" text="Доступные инструменты и оборудование:"/>
         <text name="ads_ws_start_work" text="Начать работу"/>
         <text name="ads_ws_cancel_work" text="Отменить работу"/>
         <text name="ads_ws_liters_unit" text="л"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="Полная замена детали на новую выбранного качества"/>
         <text name="ads_ws_detail_quick_fix" text="Быстрый ремонт"/>
         <text name="ads_ws_detail_quick_fix_description" text="Временное и быстрое решение: позволяет доехать до мастерской своим ходом"/>
+        <text name="ads_ws_detail_no_faults" text="Нет выявленных неисправностей"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Полная замена детали на новую выбранного качества"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Полная замена детали на новую выбранного качества"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Полная замена детали на новую выбранного качества"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="Настройка трансмиссии"/>
         <text name="ads_ws_additional_section_body" text="Кузовные работы"/>
         <text name="ads_ws_additional_section_other" text="Прочие работы"/>
+        <text name="ads_ws_additional_section_upgrades" text="Улучшения"/>
         <text name="ads_ws_additional_add" text="Добавить в заказ"/>
         <text name="ads_ws_additional_remove" text="Убрать из заказа"/>
         <text name="ads_ws_additional_installed" text="Установлено"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Настройка для полевых работ и тяги на малой скорости. Тяга на низких скоростях +12%, максимальная скорость -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Режим «Транспорт»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Настройка для дороги и перевозок. Передаточное отношение -8% выше 20 км/ч, максимальная скорость +8%, но не более +5 км/ч."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="Реверсивный вентилятор"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Замена привода вентилятора охлаждения на новый реверсивный. Удерживайте R в кабине при работающем двигателе, чтобы выдуть пыль из радиатора."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Штатные настройки"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводская стратегия переключений. Исходная тяга на малой скорости и максимальная скорость."/>
         <text name="ads_own_status_hired" text="Нанят"/>

@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="O ADS não conseguiu carregar alguns materiais de manutenção. As compras que precisam deles estão bloqueadas. O limite de tipos de conteúdo pode ter sido atingido. Desative mods que adicionam materiais ou use um mod compatível para aumentar o limite e reinicie o jogo. Veja os detalhes no log."/>
+        <text name="ads_shop_missing_fill_types" text="Este produto ADS não pode ser comprado porque seu tipo de material está indisponível. Desative mods que adicionam materiais ou use um mod compatível para aumentar o limite de tipos de conteúdo e reinicie o jogo."/>
         <text name="ads_debug_sale_prices_format" text="Preço de venda: ADS %s | vanilla %s"/>
         <text name="ads_tool_color_graphite" text="Grafite"/>
         <text name="ads_tool_color_navy" text="Azul-escuro"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Aceleração máxima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Ajustar limite do acelerador"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Sopro do radiador (segurar)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite do acelerador"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Sopro do radiador (segurar)"/>
+        <text name="ads_fan_reversal_unavailable" text="O sopro do radiador não está disponível neste veículo"/>
+        <text name="ads_fan_reversal_notInstalled" text="Nenhum ventilador reversível instalado"/>
+        <text name="ads_fan_reversal_underService" text="O sopro do radiador não está disponível durante a manutenção"/>
+        <text name="ads_fan_reversal_engineStopped" text="Ligue o motor para soprar o radiador"/>
+        <text name="ads_fan_reversal_active" text="O sopro do radiador já está em andamento"/>
+        <text name="ads_fan_reversal_coolingDown" text="O ventilador ainda não está pronto, tente de novo em um minuto"/>
+        <text name="ads_fan_reversal_clean" text="O radiador já está limpo o suficiente"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Pegar / largar galão"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destruir item na mão"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="até %s"/>
         <text name="ads_ws_header_status_opens_at" text="abre às %s"/>
         <text name="ads_ws_workshop_type_overline" text="Tipo de oficina"/>
+        <text name="ads_ws_equipment_overline" text="Ferramentas e equipamentos disponíveis:"/>
         <text name="ads_ws_start_work" text="Iniciar trabalho"/>
         <text name="ads_ws_cancel_work" text="Cancelar trabalho"/>
         <text name="ads_ws_liters_unit" text="L"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="Substituição completa da peça por uma nova da qualidade selecionada"/>
         <text name="ads_ws_detail_quick_fix" text="Reparo rápido"/>
         <text name="ads_ws_detail_quick_fix_description" text="Um conserto temporário rápido para chegar à oficina por conta própria"/>
+        <text name="ads_ws_detail_no_faults" text="Nenhuma falha detectada"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Substituição completa da peça por uma nova da qualidade selecionada"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Substituição completa da peça por uma nova da qualidade selecionada"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Substituição completa da peça por uma nova da qualidade selecionada"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="Ajuste da transmissão"/>
         <text name="ads_ws_additional_section_body" text="Trabalhos de carroceria"/>
         <text name="ads_ws_additional_section_other" text="Outros trabalhos"/>
+        <text name="ads_ws_additional_section_upgrades" text="Melhorias"/>
         <text name="ads_ws_additional_add" text="Adicionar ao pedido"/>
         <text name="ads_ws_additional_remove" text="Remover do pedido"/>
         <text name="ads_ws_additional_installed" text="Instalado"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Ajuste para trabalho de campo e tração pesada em baixa velocidade. Força de tração em baixa velocidade +12%, velocidade máxima -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Modo «Transporte»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Ajuste para transporte rodoviário e reboque. Relação de transmissão efetiva -8% acima de 20 km/h, velocidade máxima +8% (limitada a +5 km/h)."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventilador reversível"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Substitui o acionamento do ventilador por um ventilador reversível novo. Segure R na cabine com o motor ligado para expulsar a poeira do radiador."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Ajustes originais"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Estratégia de troca de fábrica do fabricante. Tração em baixa velocidade e velocidade máxima originais."/>
         <text name="ads_own_status_hired" text="Hired"/>

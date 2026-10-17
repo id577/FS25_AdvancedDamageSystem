@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="ADS non ha caricato alcuni materiali di manutenzione. Gli acquisti che li richiedono sono bloccati. Potrebbe essere stato raggiunto il limite dei tipi di riempimento. Disattiva mod che aggiungono materiali o usa una mod compatibile che aumenti il limite, quindi riavvia il gioco. Dettagli nel registro."/>
+        <text name="ads_shop_missing_fill_types" text="Questo prodotto ADS non può essere acquistato perché il suo tipo di materiale non è disponibile. Disattiva mod che aggiungono materiali o usa una mod compatibile che aumenti il limite dei tipi di riempimento, quindi riavvia il gioco."/>
         <text name="ads_debug_sale_prices_format" text="Prezzo di vendita: ADS %s | gioco base %s"/>
         <text name="ads_tool_color_graphite" text="Grafite"/>
         <text name="ads_tool_color_navy" text="Blu scuro"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Chiudi"/>
         <text name="input_ADS_FULL_THROTTLE" text="Accelerazione massima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regola limite acceleratore"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Soffiaggio radiatore (tenere premuto)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite acceleratore"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Soffiaggio radiatore (tenere premuto)"/>
+        <text name="ads_fan_reversal_unavailable" text="Il soffiaggio del radiatore non è disponibile su questo veicolo"/>
+        <text name="ads_fan_reversal_notInstalled" text="Nessuna ventola reversibile installata"/>
+        <text name="ads_fan_reversal_underService" text="Il soffiaggio del radiatore non è disponibile durante la manutenzione"/>
+        <text name="ads_fan_reversal_engineStopped" text="Avvia il motore per soffiare il radiatore"/>
+        <text name="ads_fan_reversal_active" text="Il soffiaggio del radiatore è già in corso"/>
+        <text name="ads_fan_reversal_coolingDown" text="La ventola non è ancora pronta, riprova tra un minuto"/>
+        <text name="ads_fan_reversal_clean" text="Il radiatore è già abbastanza pulito"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Prendere / posare il bidone"/>
         <text name="input_ADS_ITEM_DESTROY" text="Distruggi l&apos;oggetto tenuto"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="fino alle %s"/>
         <text name="ads_ws_header_status_opens_at" text="apre alle %s"/>
         <text name="ads_ws_workshop_type_overline" text="Tipo di officina"/>
+        <text name="ads_ws_equipment_overline" text="Strumenti e attrezzature disponibili:"/>
         <text name="ads_ws_start_work" text="Avvia lavoro"/>
         <text name="ads_ws_cancel_work" text="Annulla lavoro"/>
         <text name="ads_ws_liters_unit" text="L"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="Sostituzione completa del componente con uno nuovo della qualità selezionata"/>
         <text name="ads_ws_detail_quick_fix" text="Riparazione rapida"/>
         <text name="ads_ws_detail_quick_fix_description" text="Intervento temporaneo rapido per raggiungere un&apos;officina con i propri mezzi"/>
+        <text name="ads_ws_detail_no_faults" text="Nessun guasto rilevato"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Sostituzione completa del componente con uno nuovo della qualità selezionata"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Sostituzione completa del componente con uno nuovo della qualità selezionata"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Sostituzione completa del componente con uno nuovo della qualità selezionata"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="Regolazione trasmissione"/>
         <text name="ads_ws_additional_section_body" text="Interventi carrozzeria"/>
         <text name="ads_ws_additional_section_other" text="Altri lavori"/>
+        <text name="ads_ws_additional_section_upgrades" text="Migliorie"/>
         <text name="ads_ws_additional_add" text="Aggiungi all'ordine"/>
         <text name="ads_ws_additional_remove" text="Rimuovi dall'ordine"/>
         <text name="ads_ws_additional_installed" text="Installato"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Configurazione per lavori nei campi e traino pesante a bassa velocità. Forza di trazione a bassa velocità +12%, velocità massima -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Modalità «Trasporto»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Configurazione per trasporto stradale e traino. Rapporto effettivo -8% oltre 20 km/h, velocità massima +8% (limitata a +5 km/h)."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventola reversibile"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Sostituisce il comando della ventola con una nuova ventola reversibile. Tieni premuto R in cabina a motore acceso per espellere la polvere dal radiatore."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Impostazioni di serie"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Strategia di cambiata originale del costruttore. Trazione a bassa velocità e velocità massima originali."/>
         <text name="ads_own_status_hired" text="Hired"/>

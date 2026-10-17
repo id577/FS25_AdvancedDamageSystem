@@ -2226,6 +2226,22 @@ local function getAdditionalWorkStateIds(definition)
     return stateIds
 end
 
+--- Part price multiplier of an installed upgrade work that replaced the
+--- component (replacesComponent), so replacing that part again buys the
+--- upgraded one. Plain price sources carry no installed upgrades.
+function M.getInstalledUpgradePartMultiplier(target, componentId)
+    if type(target) ~= "table" or target.hasBreakdown == nil then
+        return 1
+    end
+    for _, definition in ipairs(M.getAdditionalWorkDefinitions()) do
+        if definition.replacesComponent == componentId and definition.stateId ~= nil
+            and target:hasBreakdown(definition.stateId) == true then
+            return math.max(tonumber(definition.partPriceMultiplier) or 1, 0)
+        end
+    end
+    return 1
+end
+
 -- Firmware and tuning alternatives are single-choice: the installed variant
 -- is marked as active, and the factory variant is active while no alternative
 -- state is installed. Works without alternatives stay repeatable.
@@ -2258,6 +2274,11 @@ function M.isAdditionalWorkApplicable(vehicle, targetId)
     end
     if definition.repaintsVehicle == true then
         return vehicle.spec_wearable ~= nil
+    end
+    if definition.replacesComponent ~= nil and (ADS_Components == nil
+        or ADS_Components.getComponentState == nil
+        or ADS_Components.getComponentState(vehicle, definition.replacesComponent) == nil) then
+        return false
     end
     local stateIds = getAdditionalWorkStateIds(definition)
     if #stateIds == 0 then
@@ -2302,7 +2323,9 @@ end
 -- Installing a work removes the states of its alternatives first, then adds
 -- its own state. The factory choice only removes, which restores the stock
 -- behaviour without any extra state. The repaint work resets the paint wear.
-function M.applyAdditionalWork(vehicle, targetId)
+-- A work that replaces a component installs a new part first, with the
+-- installation quality of the workshop context.
+function M.applyAdditionalWork(vehicle, targetId, ctx)
     local definition = M.getAdditionalWorkDefinition(targetId)
     if definition == nil then
         return false, "additionalWorkNotFound"
@@ -2319,6 +2342,19 @@ function M.applyAdditionalWork(vehicle, targetId)
     end
     if #removalIds > 0 then
         vehicle:removeBreakdown(unpack(removalIds))
+    end
+
+    if definition.replacesComponent ~= nil then
+        if vehicle.replaceADSComponent == nil then
+            return false, "invalidVehicle"
+        end
+        local defectMultiplier = ctx ~= nil and ADS_Workshop.getInstallDefectMultiplier ~= nil
+            and ADS_Workshop.getInstallDefectMultiplier(ctx, ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT)
+            or nil
+        if vehicle:replaceADSComponent(definition.replacesComponent,
+            AdvancedDamageSystem.PART_TYPES.OEM, {defectMultiplier = defectMultiplier}) ~= true then
+            return false, "additionalWorkInstallFailed"
+        end
     end
 
     if definition.stateId ~= nil
@@ -2373,6 +2409,29 @@ function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
         workshopType or vehicle.spec_AdvancedDamageSystem.workshopType,
         vehicle
     )
+    if definition.replacesComponent ~= nil then
+        -- Priced as a replacement of the stock component with a dearer part
+        -- and longer labor, so it always exceeds the regular replacement.
+        if ADS_Components.getComponentState(vehicle, definition.replacesComponent) == nil then
+            return nil, "additionalWorkNotApplicable"
+        end
+        local quote = M.getComponentReplacementQuote(vehicle, definition.replacesComponent,
+            AdvancedDamageSystem.PART_TYPES.OEM, ctx, {
+                listPart = true,
+                partMultiplier = definition.partPriceMultiplier,
+                laborMultiplier = definition.laborMultiplier
+            })
+        local total = math.ceil(quote.price / 10) * 10
+        return {
+            price = total,
+            duration = quote.duration,
+            hours = quote.laborHours,
+            materialPrice = 0,
+            partPrice = quote.partPrice,
+            laborPrice = total - quote.partPrice
+        }
+    end
+
     local workshopMultiplier = ADS_Workshop.getPriceMultiplier(ctx, categories.ADDITIONAL_WORK)
     local price
     if definition.repaintPrice ~= nil then
@@ -3562,10 +3621,12 @@ end
 --- AdvancedDamageSystem.PART_TYPES value. A workshop context (type id or
 --- resolved ctx) applies its part price multiplier (a storekeeper discount);
 --- without one the price is the list price. Returns 0 for a component
---- without workshop data.
+--- without workshop data. An installed upgrade that replaced the component
+--- (M.getInstalledUpgradePartMultiplier) prices the upgraded part.
 function M.getPartPrice(target, componentId, partType, workshopTypeOrCtx)
     local pricing = getComponentPricingData(target, componentId)
     local price = pricing.componentBasePrice * getPartMultiplier(partType)
+        * M.getInstalledUpgradePartMultiplier(target, componentId)
     if workshopTypeOrCtx ~= nil then
         -- A plain source has no vehicle identity: it resolves the type
         -- context instead of caching a context per source table.
@@ -3593,6 +3654,40 @@ function M.getComponentLaborPrice(vehicle, componentId, operation, ctx, breakdow
     local multiplier = ctx ~= nil and ADS_Workshop.getLaborMultiplier(ctx, category) or 1
     return pricing.componentBasePrice * pricing.laborPriceRatio * hours * scope * multiplier
         / pricing.maintainability, hours / pricing.maintainability
+end
+
+--- Quote of a component replacement: the shared part price plus the
+--- replacement labor. options.partMultiplier and options.laborMultiplier
+--- scale the part and the labor share (an upgrade that replaces the
+--- component, priced against the part it replaces); options.listPart prices
+--- the stock part, ignoring an installed upgrade.
+function M.getComponentReplacementQuote(vehicle, componentId, partType, ctx, options)
+    options = type(options) == "table" and options or {}
+    local pricing = getComponentPricingData(vehicle, componentId)
+    local category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+    local laborFactor = math.max(tonumber(options.laborMultiplier) or 1, 0)
+    local replacementLaborHours = math.max(tonumber(
+        pricing.laborHours ~= nil and pricing.laborHours.replacement
+    ) or pricing.minimumLaborHours, pricing.minimumLaborHours) * laborFactor
+    local partPrice = M.getPartPrice(vehicle, componentId, partType, ctx)
+    if options.listPart == true then
+        local installed = M.getInstalledUpgradePartMultiplier(vehicle, componentId)
+        partPrice = installed > 0 and partPrice / installed or 0
+    end
+    partPrice = partPrice * math.max(tonumber(options.partMultiplier) or 1, 0)
+    local laborPrice = M.getComponentLaborPrice(vehicle, componentId, "replacement", ctx) * laborFactor
+    return {
+        price = partPrice + laborPrice,
+        materialPrice = 0,
+        partPrice = partPrice,
+        laborPrice = laborPrice,
+        laborHours = replacementLaborHours / pricing.maintainability,
+        duration = math.max(
+            replacementLaborHours * 3600000 / pricing.maintainability
+                * ADS_Workshop.getDurationMultiplier(ctx, category),
+            1000
+        )
+    }
 end
 
 --- Equipment level a component procedure needs. Definitions may carry an
@@ -3745,9 +3840,14 @@ end
 local function getAdditionalWorkTrade(definition)
     if definition ~= nil and definition.section == "body" then
         return ADS_Workshop.TRADES.BODY
+    elseif definition ~= nil and definition.replacesComponent ~= nil then
+        -- Fitting a replacement part is mechanical work, not a calibration.
+        return ADS_Workshop.TRADES.MECHANICAL
     end
     return ADS_Workshop.TRADES.DIAGNOSTICS
 end
+
+M.getAdditionalWorkTrade = getAdditionalWorkTrade
 
 --- Equipment level an inspection level needs (ADS_Workshop rules).
 local function getInspectionRequiredEquipmentLevel(inspectionLevel)
@@ -4011,33 +4111,10 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
         }
     end,
     quote = function(vehicle, procedure, ctx)
-        local pricing = getComponentPricingData(vehicle, procedure.targetId)
-        local category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
-        local replacementLaborHours = math.max(tonumber(
-            pricing.laborHours ~= nil and pricing.laborHours.replacement
-        ) or pricing.minimumLaborHours, pricing.minimumLaborHours)
         -- The replacement splits into the part and the labor share; the part
         -- share is the shared part price (M.getPartPrice) of the requested
         -- part type in this workshop.
-        local partPrice = M.getPartPrice(
-            vehicle,
-            procedure.targetId,
-            procedure.partType,
-            ctx
-        )
-        local laborPrice = M.getComponentLaborPrice(vehicle, procedure.targetId, "replacement", ctx)
-        return {
-            price = partPrice + laborPrice,
-            materialPrice = 0,
-            partPrice = partPrice,
-            laborPrice = laborPrice,
-            laborHours = replacementLaborHours / pricing.maintainability,
-            duration = math.max(
-                replacementLaborHours * 3600000 / pricing.maintainability
-                    * ADS_Workshop.getDurationMultiplier(ctx, category),
-                1000
-            )
-        }
+        return M.getComponentReplacementQuote(vehicle, procedure.targetId, procedure.partType, ctx)
     end,
     apply = function(vehicle, workOrder, procedure, ctx)
         local partState
@@ -4269,14 +4346,14 @@ M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
         return {
             price = quote.price,
             materialPrice = quote.materialPrice,
-            partPrice = 0,
+            partPrice = quote.partPrice or 0,
             laborPrice = quote.laborPrice,
             laborHours = quote.hours,
             duration = quote.duration
         }
     end,
-    apply = function(vehicle, workOrder, procedure)
-        return M.applyAdditionalWork(vehicle, procedure.targetId)
+    apply = function(vehicle, workOrder, procedure, ctx)
+        return M.applyAdditionalWork(vehicle, procedure.targetId, ctx)
     end,
     getLogServiceType = function(procedure)
         return AdvancedDamageSystem.STATUS.MAINTENANCE

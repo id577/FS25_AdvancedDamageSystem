@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="ADS bazı bakım malzemelerini yükleyemedi. Bu malzemeleri gerektiren satın alımlar engellendi. Dolum türü sınırına ulaşılmış olabilir. Malzeme ekleyen modları devre dışı bırakın veya sınırı artıran uyumlu bir mod kullanın, ardından oyunu yeniden başlatın. Ayrıntılar günlük dosyasındadır."/>
+        <text name="ads_shop_missing_fill_types" text="Malzeme türü kullanılamadığı için bu ADS ürünü satın alınamaz. Malzeme ekleyen modları devre dışı bırakın veya dolum türü sınırını artıran uyumlu bir mod kullanın, ardından oyunu yeniden başlatın."/>
         <text name="ads_debug_sale_prices_format" text="Satış fiyatı: ADS %s | temel oyun %s"/>
         <text name="ads_tool_color_graphite" text="Grafit"/>
         <text name="ads_tool_color_navy" text="Koyu mavi"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Tamam"/>
         <text name="input_ADS_FULL_THROTTLE" text="Tam gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaz sınırını ayarla"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radyatör üfleme (basılı tut)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gaz sınırı"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Radyatör üfleme (basılı tut)"/>
+        <text name="ads_fan_reversal_unavailable" text="Bu araçta radyatör üfleme kullanılamaz"/>
+        <text name="ads_fan_reversal_notInstalled" text="Ters dönebilen fan takılı değil"/>
+        <text name="ads_fan_reversal_underService" text="Servis sırasında radyatör üfleme kullanılamaz"/>
+        <text name="ads_fan_reversal_engineStopped" text="Radyatörü üflemek için motoru çalıştırın"/>
+        <text name="ads_fan_reversal_active" text="Radyatör üfleme zaten çalışıyor"/>
+        <text name="ads_fan_reversal_coolingDown" text="Fan henüz hazır değil, bir dakika sonra tekrar deneyin"/>
+        <text name="ads_fan_reversal_clean" text="Radyatör zaten yeterince temiz"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Bidonu al / bırak"/>
         <text name="input_ADS_ITEM_DESTROY" text="Tutulan eşyayı yok et"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="%s kadar"/>
         <text name="ads_ws_header_status_opens_at" text="%s&apos;da açılır"/>
         <text name="ads_ws_workshop_type_overline" text="Servis Türü"/>
+        <text name="ads_ws_equipment_overline" text="Mevcut aletler ve ekipman:"/>
         <text name="ads_ws_start_work" text="İşi başlat"/>
         <text name="ads_ws_cancel_work" text="İşi iptal et"/>
         <text name="ads_ws_liters_unit" text="L"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="Parçanın seçilen kalitede yeni bir parçayla tam değişimi"/>
         <text name="ads_ws_detail_quick_fix" text="Hızlı onarım"/>
         <text name="ads_ws_detail_quick_fix_description" text="Servise kendi imkanlarıyla varmak için hızlı geçici çözüm"/>
+        <text name="ads_ws_detail_no_faults" text="Tespit edilmiş arıza yok"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Parçanın seçilen kalitede yeni bir parçayla tam değişimi"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Parçanın seçilen kalitede yeni bir parçayla tam değişimi"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Parçanın seçilen kalitede yeni bir parçayla tam değişimi"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="Şanzıman ayarı"/>
         <text name="ads_ws_additional_section_body" text="Kaporta işleri"/>
         <text name="ads_ws_additional_section_other" text="Diğer işler"/>
+        <text name="ads_ws_additional_section_upgrades" text="Yükseltmeler"/>
         <text name="ads_ws_additional_add" text="Siparişe ekle"/>
         <text name="ads_ws_additional_remove" text="Siparişten çıkar"/>
         <text name="ads_ws_additional_installed" text="Kurulu"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Düşük hızda tarla işleri ve ağır çekim için ayar. Düşük hız çekiş gücü +12%, maksimum hız -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Taşıma modu"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Karayolu taşımacılığı ve çekme için ayar. 20 km/sa üzerinde etkin dişli oranı -8%, maksimum hız +8% (en fazla +5 km/sa)."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ters dönebilen soğutma fanı"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Soğutma fanı tahrikini yeni, ters dönebilen bir fanla değiştirir. Radyatördeki tozu üflemek için motor çalışırken kabinde R tuşunu basılı tutun."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Standart ayarlar"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Üreticinin fabrika vites stratejisi. Orijinal düşük hız çekişi ve maksimum hız."/>
         <text name="ads_own_status_hired" text="Hired"/>

@@ -485,9 +485,9 @@ equal(vehicle.spec_AdvancedDamageSystem.adsUpdateSchedule.updating, false, "erro
 
 -- Native motor-state changes and the network start button use real pre-action hooks.
 text = source("scripts/core/ADS_VehiclePerformance.lua")
-start = assert(text:find("local function setMotorStateWithExhaustSmokeTest", 1, true))
-finish = assert(text:find("function M.releaseExhaustSmokeTest", start, true))
-local motorHook = assert(loadstring(text:sub(start, finish - 1) .. "\nreturn setMotorStateWithExhaustSmokeTest"))()
+start = assert(text:find("local function setMotorStateWithExhaust", 1, true))
+finish = assert(text:find("\n-- ----------------------------------------------------------", start, true))
+local motorHook = assert(loadstring(text:sub(start, finish - 1) .. "\nreturn setMotorStateWithExhaust"))()
 vehicle = makeVehicle(11)
 park(vehicle)
 tick(vehicle, 250)
@@ -626,6 +626,7 @@ assert(title.x + getTextWidth(title.size, title.value) <= badge.x - 0.01 + 1e-10
     "long localized badge never overlaps the vehicle title")
 
 -- Exercise the actual distributed main traversal with 291 mixed vehicles.
+ADS_Canisters = {updateFillTypeWarning = function() end}
 ADS_Compat = {tryInstallAll = function() end}
 ADS_WorkshopState = nil
 ADS_Main = {vehicles = {}, numVehicles = 291, updateAlphaTimer = 0,

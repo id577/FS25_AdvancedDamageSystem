@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.10.0.3</version>
+    <version>0.10.0.4</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -486,6 +486,7 @@ Changelog 0.9.0.0:
         <action name="ADS_ITEM_DESTROY" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_FULL_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_ADJUST_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
+        <action name="ADS_RADIATOR_FAN_REVERSAL" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
     </actions>
     <inputBinding>
         <actionBinding action="ADS_FIELD_INSPECTION">
@@ -506,6 +507,9 @@ Changelog 0.9.0.0:
         </actionBinding>
         <actionBinding action="ADS_ADJUST_THROTTLE">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_lalt"/>
+        </actionBinding>
+        <actionBinding action="ADS_RADIATOR_FAN_REVERSAL">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_r"/>
         </actionBinding>
     </inputBinding>
     <l10n filenamePrefix="translations/l10n"/>

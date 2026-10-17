@@ -21,6 +21,10 @@ local modDirectory = g_currentModDirectory or ""
 -- so a slipping clutch cannot accumulate the tuning multiplier.
 -- PTO failures share the live mechanical-drive checks in ADS_VehicleState;
 -- tools powered without a shaft are not disabled by the tractor's PTO faults.
+-- ENGINE_WARMUP is a general dynamic condition driven by engine temperature;
+-- its effect list currently supplies automatic white exhaust during warm-up.
+-- Cylinder/piston, cylinder-head, turbo and injector failures carry explicit
+-- smoke profiles starting at 0.1, with maxima above their own wear smoke.
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -150,6 +154,17 @@ local function deserializeDebugEffects(serialized)
             end
         end
     end
+    -- Older saves used separate visual prototypes. Keep their selected profile
+    -- and parameters as one regular debug contribution to the production effect.
+    local smoke = debugEffects.EXHAUST_SMOKE_EFFECT
+    for _, retiredName in ipairs({"EXHAUST_PUFF_TEST_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT", "DARK_EXHAUST_EFFECT"}) do
+        if smoke == nil and debugEffects[retiredName] ~= nil then
+            smoke = debugEffects[retiredName]
+            smoke.profile = smoke.profile or 1
+        end
+        debugEffects[retiredName] = nil
+    end
+    debugEffects.EXHAUST_SMOKE_EFFECT = smoke
     return debugEffects
 end
 
@@ -284,7 +299,7 @@ end
 
 function M.initializeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
-    M.releaseExhaustSmokeTest(vehicle)
+    if ADS_ExhaustPuffs ~= nil then ADS_ExhaustPuffs.release(vehicle) end
     spec.debugData = {}
     spec.activeBreakdowns = {}
     spec.debugEffects = {}
@@ -821,9 +836,7 @@ M.EffectRegistry = {
         extraHeat = 0.0,
         upperSlipActive = false
     }),
-    DARK_EXHAUST_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
-    -- Manual visual prototype only: no condition or component activates it.
-    EXHAUST_SMOKE_TEST_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    EXHAUST_SMOKE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ELECTRICAL_CONTACT_RESISTANCE_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 10, { timer = 0, status = "IDLE" }),
     EMPTY_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ENGINE_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1, { status = "IDLE" }),
@@ -1024,7 +1037,7 @@ M.EffectRegistry = {
 local EFFECT_REGISTRY_NAMES = {
     "ALTERNATOR_CHARGE_DROPOUT_EFFECT", "ALTERNATOR_OUTPUT_MODIFIER", "BRAKE_FORCE_MODIFIER",
     "BREAKDOWN_PROBABILITIES_MODIFIER", "COOLANT_LEAK_RATE_MODIFIER", "CVT_MAX_RATIO_MODIFIER",
-    "CVT_PRESSURE_DROP_CHANCE", "CVT_SLIP_EFFECT", "DARK_EXHAUST_EFFECT",
+    "CVT_PRESSURE_DROP_CHANCE", "CVT_SLIP_EFFECT", false, -- retired ID 109
     "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", "EMPTY_EFFECT", "ENGINE_FAILURE",
     "ENGINE_HARD_START_MODIFIER", "ENGINE_MAX_HEAT_MODIFIER", "ENGINE_HESITATION_CHANCE",
     "ENGINE_KNOCKING_NOISE_EFFECT", "ENGINE_LUBRICATION_LEVEL_MODIFIER", "ENGINE_LIMP_EFFECT",
@@ -1053,10 +1066,11 @@ local EFFECT_REGISTRY_NAMES = {
     "LIGHTS_BROWNOUT_EFFECT", "ELECTRICAL_CONSUMER_LOAD_MODIFIER",
     "WORK_EQUIPMENT_SPEED_MODIFIER", "HITCH_SPEED_MODIFIER",
     "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT", "WORK_EQUIPMENT_BACKLASH_EFFECT",
-    "WORK_EQUIPMENT_STICKING_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT",
+    "WORK_EQUIPMENT_STICKING_EFFECT", false, -- retired ID 181
     "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE", "FORAGE_DISCHARGE_FAILURE",
     "HARVEST_CONVEYOR_FAILURE", "HARVEST_TIPPER_SPEED_MODIFIER", "HARVEST_TIPPER_FAILURE", "COTTON_MODULE_UNLOADING_SPEED_MODIFIER",
-    "COTTON_MODULE_FORMING_FAILURE", "COTTON_MODULE_UNLOADING_FAILURE"
+    "COTTON_MODULE_FORMING_FAILURE", "COTTON_MODULE_UNLOADING_FAILURE",
+    false, "EXHAUST_SMOKE_EFFECT" -- retired ID 191; production exhaust remains 192
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -1509,6 +1523,43 @@ M.ConditionRegistry = {
         }
     },
 
+    ENGINE_WARMUP = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {{
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0,
+            curve = "linear",
+            continuous = true,
+            parameters = {value = {min = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.MIN_INTENSITY,
+                max = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.MAX_INTENSITY}},
+            metadata = {
+                profile = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.PROFILE,
+                lifespan = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.LIFESPAN,
+                size = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.SIZE,
+                rate = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.RATE
+            }
+        }},
+        indicators = {},
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return vehicle.spec_motorized ~= nil
+                    and AdvancedDamageSystem.getVehicleCapability(vehicle, "isElectricVehicle") ~= true
+            end,
+            calculateProgress = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                if spec == nil then return 0 end
+                local temperature = AdvancedDamageSystem.sanitizeNumber(
+                    spec.rawEngineTemperature or spec.engineTemperature, -99, -99, 160)
+                if temperature <= -90 then return 0 end
+                local cfg = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP
+                return math.clamp((cfg.END_TEMPERATURE - temperature)
+                    / math.max(cfg.END_TEMPERATURE - cfg.FULL_EFFECT_TEMPERATURE, 0.001), 0, 1)
+            end
+        }
+    },
+
     DEAD_BATTERY ={
         kind = M.CONDITION_KINDS.STATE,
         description = "ads_log_repair_desc_generic",
@@ -1837,6 +1888,20 @@ M.ConditionRegistry = {
         kind = M.CONDITION_KINDS.STATE,
         description = "ads_log_repair_desc_generic",
         effects = {
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            continuous = true,
+            parameters = {value = {min = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.MIN_INTENSITY,
+                max = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.MAX_INTENSITY}},
+            metadata = {
+                profile = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.PROFILE,
+                lifespan = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.LIFESPAN,
+                size = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.SIZE,
+                rate = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.RATE
+            }
+        },
         {
             id = "ENGINE_TORQUE_MODIFIER",
             startProgress = 0.00,
@@ -2457,6 +2522,37 @@ M.ConditionRegistry = {
         }
     },
 
+    -- Reversible cooling fan installed by the workshop upgrade. The stored
+    -- entry is the installation mark and enables the driver-started radiator
+    -- blow-out (ADS_Consumables, reversible fan); it has no passive effects.
+    -- A vehicle that loses its engine cooling capability drops the upgrade.
+    REVERSIBLE_COOLING_FAN = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {},
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return vehicle ~= nil
+                    and AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") == true
+                    and AdvancedDamageSystem.getVehicleCapability(vehicle, "isElectricVehicle") ~= true
+                    and ADS_Components ~= nil
+                    and ADS_Components.getComponentState(vehicle, "coolingFanDrive") ~= nil
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.REVERSIBLE_COOLING_FAN
+                    or nil
+                return breakdown ~= nil
+            end
+        }
+    },
+
 -- ----------------------------------------------------------
 --                 SELECTABLE: ELECTRICAL
 -- ----------------------------------------------------------
@@ -2793,12 +2889,22 @@ M.ConditionRegistry = {
             },
         },
         {
-            id = "DARK_EXHAUST_EFFECT",
-            startProgress = 0.25,
-            curve = "quadratic",
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            continuous = true,
             parameters = {
-                value = { min = 0.35, max = 0.90 },
+                value = {
+                    min = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.MIN_INTENSITY,
+                    max = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.MAX_INTENSITY
+                }
             },
+            metadata = {
+                profile = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.PROFILE,
+                lifespan = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.LIFESPAN,
+                size = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.SIZE,
+                rate = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.RATE
+            }
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -2886,6 +2992,24 @@ M.ConditionRegistry = {
     CYLINDER_PISTON_CRANKTRAIN_FAILURE ={
         description = "ads_log_repair_desc_generic",
         effects = {
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            continuous = true,
+            parameters = {
+                value = {
+                    min = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.MIN_INTENSITY,
+                    max = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.MAX_INTENSITY
+                }
+            },
+            metadata = {
+                profile = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.PROFILE,
+                lifespan = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.LIFESPAN,
+                size = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.SIZE,
+                rate = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.RATE
+            }
+        },
         {
             id = "ENGINE_TORQUE_MODIFIER",
             startProgress = 0.00,
@@ -2990,6 +3114,24 @@ M.ConditionRegistry = {
     CYLINDER_HEAD_VALVE_TRAIN_FAILURE ={
         description = "ads_log_repair_desc_generic",
         effects = {
+        {
+            id = "EXHAUST_SMOKE_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            continuous = true,
+            parameters = {
+                value = {
+                    min = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.MIN_INTENSITY,
+                    max = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.MAX_INTENSITY
+                }
+            },
+            metadata = {
+                profile = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.PROFILE,
+                lifespan = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.LIFESPAN,
+                size = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.SIZE,
+                rate = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.RATE
+            }
+        },
         {
             id = "ENGINE_TORQUE_MODIFIER",
             startProgress = 0.00,
@@ -4239,14 +4381,6 @@ STEERING_MECHANISM_FAILURE = {
             },
         },
         {
-            id = "DARK_EXHAUST_EFFECT",
-            startProgress = 0.50,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.05, max = 0.25 },
-            },
-        },
-        {
             id = "ENGINE_FAILURE",
             startProgress = 1.00,
             activationProgress = 1.00,
@@ -4299,12 +4433,22 @@ STEERING_MECHANISM_FAILURE = {
             },
         },
         {
-            id = "DARK_EXHAUST_EFFECT",
+            id = "EXHAUST_SMOKE_EFFECT",
             startProgress = 0.00,
-            curve = "quadratic",
+            curve = "linear",
+            continuous = true,
             parameters = {
-                value = { min = 0.03, max = 0.45 },
+                value = {
+                    min = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.MIN_INTENSITY,
+                    max = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.MAX_INTENSITY
+                }
             },
+            metadata = {
+                profile = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.PROFILE,
+                lifespan = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.LIFESPAN,
+                size = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.SIZE,
+                rate = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.RATE
+            }
         },
         {
             id = "ENGINE_HESITATION_CHANCE",
@@ -4749,7 +4893,9 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     "TRANSPORT_TRANSMISSION_TUNING", "ENGINE_POWER_FIRMWARE",
     "ENGINE_ECONOMY_FIRMWARE", "LIGHTS_UNDERVOLTAGE", "CAB_CLIMATE_UNDERVOLTAGE",
     "ECU_UNDERVOLTAGE", "FUEL_SOLENOID_UNDERVOLTAGE", "TCU_UNDERVOLTAGE",
-    "VALVES_UNDERVOLTAGE", "STARTER_UNDERVOLTAGE"
+    "VALVES_UNDERVOLTAGE", "STARTER_UNDERVOLTAGE",
+    -- Append only: registry ids are part of the network protocol.
+    "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}
@@ -4809,13 +4955,17 @@ end
 
 local EFFECT_POSITIONAL_PARAMETERS = {
     -- lifespan=seconds; size/rate=multipliers of the configured particle preset.
-    EXHAUST_SMOKE_TEST_EFFECT = { "value", "lifespan", "size", "rate" },
+    EXHAUST_SMOKE_EFFECT = { "value", "lifespan", "size", "rate", "profile" },
     ENGINE_HESITATION_CHANCE = { "value", "duration", "amplitude", "motorLoad" },
     DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
     FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
     -- value=ratio change, speed=km/h threshold, above=1 above / 0 below,
     -- span=km/h transition, maxSpeed=optional fraction, maxSpeedLimit=km/h cap.
     TRANSMISSION_RATIO_MODIFIER = { "value", "speed", "above", "span", "maxSpeed", "maxSpeedLimit" }
+}
+
+local EFFECT_OPTIONAL_PARAMETERS = {
+    EXHAUST_SMOKE_EFFECT = { profile = true }
 }
 
 function M.getEffectParameterSchema(effectName)
@@ -4868,7 +5018,8 @@ function M.getEffectParameterSchema(effectName)
     return {
         parameterNames = parameterNames,
         canonicalByLowerName = canonicalByLowerName,
-        positional = positional
+        positional = positional,
+        optional = EFFECT_OPTIONAL_PARAMETERS[effectName] or {}
     }
 end
 
@@ -5427,6 +5578,14 @@ local function interpolateParameter(parameter, progress)
     return minimum + (maximum - minimum) * progress
 end
 
+local function getEffectSeverity(effectDefinition, progress)
+    local severity = getEffectStrength(progress, effectDefinition.startProgress, effectDefinition.curve)
+    -- Temperature-driven presentation must not jump in the normal 5% effect
+    -- buckets. Use the same policy for resolution and cache invalidation.
+    if severity == nil or effectDefinition.continuous == true then return severity end
+    return quantizeSeverity(severity)
+end
+
 local function createCalculatedEffect(vehicle, effectDefinition, progress, source)
     if not M.isEntryApplicable(vehicle, effectDefinition) then
         return nil
@@ -5442,15 +5601,10 @@ local function createCalculatedEffect(vehicle, effectDefinition, progress, sourc
         return nil
     end
 
-    local effectStrength = getEffectStrength(
-        progress,
-        effectDefinition.startProgress,
-        effectDefinition.curve
-    )
+    local effectStrength = getEffectSeverity(effectDefinition, progress)
     if effectStrength == nil then
         return nil
     end
-    effectStrength = quantizeSeverity(effectStrength)
 
     -- Contributions keep the raw candidates so debugging does not lose inputs
     -- when a min/max policy selects only one of them.
@@ -5963,18 +6117,14 @@ local function getEffectResolutionState(vehicle, effectDefinition, breakdownProg
         return false, nil, false
     end
 
-    local severity = getEffectStrength(
-        breakdownProgress,
-        effectDefinition.startProgress,
-        effectDefinition.curve
-    )
+    local severity = getEffectSeverity(effectDefinition, breakdownProgress)
     if severity == nil then
         return false, nil, false
     end
 
     local metadataProgress = tonumber(effectDefinition.metadataProgress)
     local hasMetadata = metadataProgress == nil or breakdownProgress >= metadataProgress
-    return true, quantizeSeverity(severity), hasMetadata
+    return true, severity, hasMetadata
 end
 
 function M.didResolvedEffectBucketChange(vehicle, definition, oldProgress, newProgress)
@@ -11423,590 +11573,23 @@ M.EffectRegistry.IDLE_HUNTING_EFFECT.handler = {
 }
 
 -- ----------------------------------------------------------
---                  DARK_EXHAUST_EFFECT
+--                 EXHAUST MOTOR STATE HOOK
 -- ----------------------------------------------------------
 
-M.EffectRegistry.DARK_EXHAUST_EFFECT.handler = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying DARK_EXHAUST_EFFECT effect")
-        local originalMinRpmColorName = "exhaustEffectsMinRpmColor"
-        local originalMaxRpmColorName = "exhaustEffectsMaxRpmColor"
-        local effect = vehicle.spec_motorized.exhaustEffects[#vehicle.spec_motorized.exhaustEffects]
-
-        if effect == nil or effect.minRpmColor == nil or effect.maxRpmColor == nil then
-            return
-        end
-
-        if vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMinRpmColorName] == nil then
-            vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMinRpmColorName] = {
-                effect.minRpmColor[1],
-                effect.minRpmColor[2],
-                effect.minRpmColor[3],
-                effect.minRpmColor[4]
-            }
-        end
-        if vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMaxRpmColorName] == nil then
-            vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMaxRpmColorName] = {
-                effect.maxRpmColor[1],
-                effect.maxRpmColor[2],
-                effect.maxRpmColor[3],
-                effect.maxRpmColor[4]
-            }
-        end
-
-        local originalMinRpmColorValue = vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMinRpmColorName]
-        local originalMaxRpmColorValue = vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMaxRpmColorName]
-
-	    if effect ~= nil then
-		    local effectName = "DARK_EXHAUST_EFFECT"
-		    addFuncToActive(vehicle, effectName, function(v, dt)
-		        local currentEffect = M.resolveEffect(v, effectName)
-		        local currentExhaust = v.spec_motorized.exhaustEffects[#v.spec_motorized.exhaustEffects]
-		        local currentSpec = v.spec_AdvancedDamageSystem
-		        local minColor = currentSpec.originalFunctions[originalMinRpmColorName]
-		        local maxColor = currentSpec.originalFunctions[originalMaxRpmColorName]
-		        if currentEffect ~= nil and currentExhaust ~= nil and minColor ~= nil and maxColor ~= nil then
-		            currentExhaust.minRpmColor = {0.015, 0.015, 0.02, minColor[4] * currentEffect.value * 6}
-		            currentExhaust.maxRpmColor = {0.015, 0.015, 0.02, maxColor[4] * currentEffect.value * 12}
-		        end
-		    end)
-	    end
-
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing DARK_EXHAUST_EFFECT effect")
-        local originalMinRpmColorName = "exhaustEffectsMinRpmColor"
-        local originalMaxRpmColorName = "exhaustEffectsMaxRpmColor"
-        local originalMinRpmColorValue = vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMinRpmColorName]
-        local originalMaxRpmColorValue = vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMaxRpmColorName]
-        local effect = vehicle.spec_motorized.exhaustEffects[#vehicle.spec_motorized.exhaustEffects]
-        if originalMinRpmColorValue ~= nil then
-            effect.minRpmColor[1] = originalMinRpmColorValue[1]
-            effect.minRpmColor[2] = originalMinRpmColorValue[2]
-            effect.minRpmColor[3] = originalMinRpmColorValue[3]
-            effect.minRpmColor[4] = originalMinRpmColorValue[4]
-            vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMinRpmColorName] = nil
-        end
-        if originalMaxRpmColorValue ~= nil then
-            effect.maxRpmColor[1] = originalMaxRpmColorValue[1]
-            effect.maxRpmColor[2] = originalMaxRpmColorValue[2]
-            effect.maxRpmColor[3] = originalMaxRpmColorValue[3]
-            effect.maxRpmColor[4] = originalMaxRpmColorValue[4]
-            vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMaxRpmColorName] = nil
-        end
-        removeFuncFromActive(vehicle, "DARK_EXHAUST_EFFECT")
-    end
-}
-
--- ----------------------------------------------------------
---                 EXHAUST_SMOKE_TEST_EFFECT
--- ----------------------------------------------------------
-
--- Console-only world-space particles. The emitter follows each exhaust outlet,
--- while emitted smoke keeps its own position and fades through the I3D preset.
--- Visual resources stay out of effectRuntime: that table is reconciled/reset
--- independently, and removal must let existing particles finish their lifespan.
--- The effect registry owns the lifecycle. A configurable faster test interval
--- evaluates demand through the existing frame presentation callback; 100 ms
--- restores the normal specialization cycle; larger intervals accumulate in it.
--- Particle motion stays engine-owned; counters expose actual control evaluation.
--- Rpm-linked emission pulses need frame sampling to avoid the 100 ms alias.
--- Density and a modest launch-speed boost follow throttle, with a decaying
--- density burst on a pedal jab. Rpm controls pulse frequency. Stock exhaust
--- is hidden after particles load and restored immediately on removal without
--- editing its colors or geometry.
--- One particle system and one fixed material serve idle and acceleration.
--- The baseline and pedal pulses change particle count only, never opacity,
--- color, size or lifetime when the pedal changes.
--- Native drag and the preset's predominantly upward force bend the slowing plume;
--- particle positions are not polled in Lua, so the braking distance is approximate.
--- Particles inherit outlet motion before drag, preserving the moving jet's inertia.
--- Trial fix under test: the trace measured the rendered vehicle step deviating
--- from physics velocity x frame time by ~1-2 cm per frame, and the whole plume
--- shifts rigidly against the outlet. With POSE_NOISE_COMPENSATION the particles
--- are simulated in the local space of a world-level frame node that is offset
--- each frame by the body's deviation from its smoothed trajectory, so every
--- particle shares the vehicle's pose noise. The mode is chosen at load.
-local EXHAUST_SMOKE_TEST_EFFECT_NAME = "EXHAUST_SMOKE_TEST_EFFECT"
-
-local function hideExhaustSmokeTestStockEffects(state)
-    for node in pairs(state.stockExhaustNodes or {}) do
-        if entityExists(node) then setVisibility(node, false) end
-    end
-    for _, ps in ipairs(state.stockParticleSystems or {}) do
-        ParticleUtil.setEmittingState(ps, false)
-    end
-end
-
-local function setExhaustSmokeTestStockSuppression(vehicle, state, suppressed)
-    if state.stockSuppressed == suppressed then return end
-    if suppressed then
-        state.stockExhaustNodes = {}
-        for _, exhaust in ipairs(vehicle.spec_motorized.exhaustEffects or {}) do
-            if exhaust.effectNode ~= nil and exhaust.effectNode ~= 0 then
-                state.stockExhaustNodes[exhaust.effectNode] = true
-            end
-        end
-        state.stockParticleSystems = vehicle.spec_motorized.exhaustParticleSystems or {}
-        hideExhaustSmokeTestStockEffects(state)
-    elseif state.stockSuppressed then
-        -- Motorized normally shows exhaust while starting/running. Use the
-        -- current engine state so stopping/restarting during a test restores
-        -- the right visibility rather than a stale pre-test snapshot.
-        local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
-        local emitting = vehicle:getIsMotorStarted()
-            or (MotorState ~= nil and motorState == MotorState.STARTING)
-        for node in pairs(state.stockExhaustNodes or {}) do
-            if entityExists(node) then setVisibility(node, emitting) end
-        end
-        for _, ps in ipairs(state.stockParticleSystems or {}) do
-            ParticleUtil.setEmittingState(ps, emitting)
-        end
-        state.stockExhaustNodes, state.stockParticleSystems = nil, nil
-    end
-    state.stockSuppressed = suppressed
-end
-
-local function setMotorStateWithExhaustSmokeTest(vehicle, superFunc, ...)
+local function setMotorStateWithExhaust(vehicle, superFunc, ...)
     local motorState = select(1, ...)
+    local previousState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
     if AdvancedDamageSystem.flushInactiveSimulation ~= nil
-        and (motorState == nil or vehicle.getMotorState == nil or vehicle:getMotorState() ~= motorState) then
+        and (motorState == nil or vehicle.getMotorState == nil or previousState ~= motorState) then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
     local result = superFunc(vehicle, ...)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local state = spec ~= nil and spec.exhaustSmokeTest or nil
-    -- Native visibility is changed on engine state transitions. Suppress it
-    -- after that event instead of adding a per-frame visibility override.
-    if state ~= nil and state.stockSuppressed then hideExhaustSmokeTestStockEffects(state) end
+    if ADS_ExhaustPuffs ~= nil then
+        local currentState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or motorState
+        ADS_ExhaustPuffs.onMotorStateChanged(vehicle, previousState, currentState)
+    end
     return result
 end
-
-function M.releaseExhaustSmokeTest(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local state = spec ~= nil and spec.exhaustSmokeTest or nil
-    if state == nil then return end
-
-    setExhaustSmokeTestStockSuppression(vehicle, state, false)
-    for _, system in ipairs(state.systems) do
-        if entityExists(system.node) then
-            ParticleUtil.deleteParticleSystem(system.particleSystem)
-        end
-        if entityExists(system.emitter) then delete(system.emitter) end
-    end
-    for _, system in ipairs(state.systems) do
-        g_i3DManager:releaseSharedI3DFile(system.sharedLoadRequestId)
-    end
-    if state.frameNode ~= nil and entityExists(state.frameNode) then delete(state.frameNode) end
-    spec.exhaustSmokeTest = nil
-    removeFuncFromActive(vehicle, EXHAUST_SMOKE_TEST_EFFECT_NAME)
-end
-
-local function getExhaustSmokeTestComponentNode(vehicle, outlet)
-    local componentNodes = {}
-    for _, component in ipairs(vehicle.components or {}) do
-        componentNodes[component.node] = true
-    end
-    local node = outlet
-    while node ~= nil and node ~= 0 do
-        if componentNodes[node] then return node end
-        node = getParent(node)
-    end
-    return nil
-end
-
-local function loadExhaustSmokeTestSystem(root, outlet, configuration, parentNode)
-    local particleNode = getChildAt(root, 0)
-    local emitter = getChildAt(particleNode, 0)
-    local particleSystem = {}
-    -- A compensated system lives in its frame node's space; the node itself
-    -- stays at the world origin apart from the small per-frame pose offset.
-    local worldSpace = parentNode == getRootNode()
-    ParticleUtil.loadParticleSystemFromNode(particleNode, particleSystem, false, worldSpace, true)
-    -- Only the emitter follows the outlet; smoke stays in world space. Preserve
-    -- the native mesh's quarter turn so its normal still points up.
-    link(parentNode, particleNode)
-    link(outlet, emitter)
-    setTranslation(emitter, 0, configuration.EMITTER_OFFSET, 0)
-    ParticleUtil.setEmitterShape(particleSystem, emitter)
-    local velocityScale = AdvancedDamageSystem.sanitizeNumber(configuration.EMITTER_VELOCITY_SCALE, 1, 0, 10)
-    ParticleUtil.setParticleSystemVelocityScale(particleSystem, velocityScale)
-    setParticleSystemDamping(getGeometry(particleNode), configuration.DAMPING)
-    local tangentSpeed = AdvancedDamageSystem.sanitizeNumber(configuration.TANGENT_SPEED, 0.18, 0, 1)
-    ParticleUtil.setParticleSystemTangentSpeed(particleSystem, tangentSpeed)
-    ParticleUtil.setParticleSystemSpeedRandom(particleSystem, configuration.SPEED_RANDOM_PER_MS)
-    local playX, playY, playZ, playW = getShaderParameter(particleNode, "playScale")
-    return { node = particleNode, emitter = emitter, particleSystem = particleSystem,
-        emitting = false, velocityScale = velocityScale, tangentSpeed = tangentSpeed, animationScale = 1,
-        playScale = { playX, playY, playZ, playW } }
-end
-
-local function loadExhaustSmokeTestSystems(vehicle, state, configuration)
-    local motorized = vehicle.spec_motorized
-    if motorized == nil or motorized.exhaustEffects == nil then return end
-    local seenNodes = {}
-    local parentNode = getRootNode()
-    if configuration.POSE_NOISE_COMPENSATION and vehicle.isServer and getLinearVelocity ~= nil then
-        local exhaust = motorized.exhaustEffects[1]
-        local poseNode = exhaust ~= nil and exhaust.node ~= nil and exhaust.node ~= 0
-            and getExhaustSmokeTestComponentNode(vehicle, exhaust.node) or nil
-        if poseNode ~= nil then
-            state.poseNode = poseNode
-            state.frameNode = createTransformGroup("ADS_exhaustSmokeFrame")
-            link(getRootNode(), state.frameNode)
-            parentNode = state.frameNode
-        end
-    end
-    Logging.info("[ADS_SMOKE] pose compensation %s", tostring(state.frameNode ~= nil))
-    for _, exhaust in ipairs(motorized.exhaustEffects) do
-        local outlet = exhaust.node
-        if outlet ~= nil and outlet ~= 0 and entityExists(outlet) and not seenNodes[outlet] then
-            seenNodes[outlet] = true
-            local root, requestId = g_i3DManager:loadSharedI3DFile(
-                modDirectory .. configuration.FILENAME, false, false
-            )
-            if root == nil or root == 0 then
-                if requestId ~= nil then g_i3DManager:releaseSharedI3DFile(requestId) end
-                state.loadFailed = true
-                Logging.warning("[ADS] Unable to load exhaust smoke test particle preset")
-                return
-            end
-
-            local system = loadExhaustSmokeTestSystem(root, outlet, configuration, parentNode)
-            system.sharedLoadRequestId = requestId
-            delete(root)
-            table.insert(state.systems, system)
-        end
-    end
-end
-
-local function setExhaustSmokeTestEmitting(state, emitting)
-    if not emitting then state.pulseActive = false end
-    for _, system in ipairs(state.systems) do
-        if entityExists(system.node) and system.emitting ~= emitting then
-            ParticleUtil.setEmittingState(system.particleSystem, emitting)
-            system.emitting = emitting
-        end
-    end
-end
-
-local updateExhaustSmokeTest
-
-local function getExhaustSmokeTestUpdateDelay()
-    local normalDelay = ADS_Config.SPECIALIZATION.UPDATE_DELAY
-    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
-    local maximumDelay = AdvancedDamageSystem.sanitizeNumber(
-        configuration.MAX_UPDATE_DELAY, 10000, normalDelay
-    )
-    return AdvancedDamageSystem.sanitizeNumber(
-        configuration.UPDATE_DELAY, normalDelay, math.min(10, normalDelay), maximumDelay
-    )
-end
-
-local function advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
-    if state.controlUpdateDelay ~= updateDelay then
-        state.controlUpdateDelay = updateDelay
-        state.updateTimer, state.updateElapsedMs = 0, 0
-    end
-    state.updateTimer = (state.updateTimer or 0) + dt
-    state.updateElapsedMs = (state.updateElapsedMs or 0) + dt
-    local running = vehicle:getIsMotorStarted()
-    local motorChanged = state.controlMotorRunning ~= running
-    state.controlMotorRunning = running
-    -- Long diagnostic intervals must not delay engine gating or fade cleanup.
-    if state.updateTimer >= updateDelay or motorChanged or state.fadeUntil ~= nil then
-        local updateDt = state.updateElapsedMs
-        state.updateTimer = state.updateTimer % updateDelay
-        state.updateElapsedMs = 0
-        state.controlUpdateCount = (state.controlUpdateCount or 0) + 1
-        state.controlLastDtMs = updateDt
-        updateExhaustSmokeTest(vehicle, updateDt)
-    end
-end
-
-local function updateExhaustSmokeTestPoseCompensation(state, configuration, dt)
-    local frameNode, poseNode = state.frameNode, state.poseNode
-    if frameNode == nil or not entityExists(frameNode) or poseNode == nil or not entityExists(poseNode) then return end
-    -- Per frame by necessity: the offset cancels the vehicle's pose deviation in
-    -- the very frame it is drawn. Smoothed trajectory: integrate the physics
-    -- velocity with the frame time and leak toward the drawn pose so slow
-    -- drift never accumulates; frame-to-frame deviation passes through.
-    local x, y, z = getWorldTranslation(poseNode)
-    local sx, sy, sz = state.smoothX, state.smoothY, state.smoothZ
-    local offset = 0
-    if sx ~= nil and dt > 0 then
-        local vx, vy, vz = getLinearVelocity(poseNode)
-        local seconds = dt / 1000
-        local blend = 1 - math.exp(-dt / math.max(configuration.POSE_SMOOTHING_MS or 250, 1))
-        sx, sy, sz = sx + vx * seconds, sy + vy * seconds, sz + vz * seconds
-        sx, sy, sz = sx + (x - sx) * blend, sy + (y - sy) * blend, sz + (z - sz) * blend
-        local ex, ey, ez = x - sx, y - sy, z - sz
-        offset = math.sqrt(ex * ex + ey * ey + ez * ez)
-        -- Teleports, resets or hitches beyond the bound restart the trajectory.
-        if offset > (configuration.MAX_POSE_CORRECTION_M or 0.5) then
-            sx, sy, sz, offset = x, y, z, 0
-        end
-    else
-        sx, sy, sz = x, y, z
-    end
-    state.smoothX, state.smoothY, state.smoothZ = sx, sy, sz
-    state.poseOffsetM = offset
-    -- Diagnostic gain, read live: 1 matches the pose deviation, 0 disables
-    -- the offset without reloading, -1 doubles the slip and 2 inverts it.
-    local gain = AdvancedDamageSystem.sanitizeNumber(configuration.POSE_COMPENSATION_GAIN, 1, -5, 5)
-    setTranslation(frameNode, (x - sx) * gain, (y - sy) * gain, (z - sz) * gain)
-end
-
-local function traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
-    if not configuration.TRACE_EMITTER_MOTION then
-        state.motionTrace = nil
-        return
-    end
-    local system = state.systems[1]
-    if system == nil or not state.pulseActive or not entityExists(system.emitter) then return end
-    -- Frame-by-frame pose reads are required to detect repeated transforms
-    -- hidden by render interpolation. Diagnostics never move either node.
-    local x, y, z = getWorldTranslation(system.emitter)
-    local trace = state.motionTrace or { frames = 0, movingFrames = 0, comparisons = 0, elapsedMs = 0,
-        maxStepM = 0, maxFrameDtMs = 0, offsetSqSum = 0, maxOffsetM = 0 }
-    if trace.x ~= nil then
-        trace.comparisons = trace.comparisons + 1
-        local dx, dy, dz = x - trace.x, y - trace.y, z - trace.z
-        local step = math.sqrt(dx * dx + dy * dy + dz * dz)
-        if step > 0.000001 then trace.movingFrames = trace.movingFrames + 1 end
-        trace.maxStepM = math.max(trace.maxStepM, step)
-    end
-    local offset = state.poseOffsetM or 0
-    trace.offsetSqSum = trace.offsetSqSum + offset * offset
-    trace.maxOffsetM = math.max(trace.maxOffsetM, offset)
-    trace.x, trace.y, trace.z = x, y, z
-    trace.frames = trace.frames + 1
-    trace.elapsedMs = trace.elapsedMs + dt
-    trace.maxFrameDtMs = math.max(trace.maxFrameDtMs, dt)
-    state.motionTrace = trace
-    local windowMs = AdvancedDamageSystem.sanitizeNumber(configuration.MOTION_TRACE_WINDOW_MS, 1000, 100, 10000)
-    if trace.elapsedMs >= windowMs then
-        local sample = { frameHz = trace.frames * 1000 / trace.elapsedMs,
-            movingPoseHz = trace.movingFrames * 1000 / trace.elapsedMs,
-            repeatedFrames = trace.comparisons - trace.movingFrames,
-            maxStepM = trace.maxStepM, maxFrameDtMs = trace.maxFrameDtMs,
-            poseOffsetRmsMm = math.sqrt(trace.offsetSqSum / trace.frames) * 1000,
-            poseOffsetMaxMm = trace.maxOffsetM * 1000,
-            controlUpdateDelay = state.controlUpdateDelay, controlUpdateCount = state.controlUpdateCount }
-        state.emitterMotionDiagnostics = sample
-        Logging.info("[ADS_SMOKE] compensation=%s frameHz=%.1f movingPoseHz=%.1f repeatedFrames=%d maxStepM=%.4f maxFrameDtMs=%.1f poseOffsetRmsMm=%.1f poseOffsetMaxMm=%.1f controlDelayMs=%.1f controlCount=%d",
-            tostring(state.frameNode ~= nil), sample.frameHz, sample.movingPoseHz, sample.repeatedFrames,
-            sample.maxStepM, sample.maxFrameDtMs, sample.poseOffsetRmsMm, sample.poseOffsetMaxMm, sample.controlUpdateDelay, sample.controlUpdateCount)
-        trace.frames, trace.movingFrames, trace.comparisons, trace.elapsedMs = 0, 0, 0, 0
-        trace.maxStepM, trace.maxFrameDtMs, trace.offsetSqSum, trace.maxOffsetM = 0, 0, 0, 0
-    end
-end
-
-function M.updateExhaustSmokeTestPulse(vehicle, dt)
-    local state = vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest
-    if state == nil or dt <= 0 then return end
-
-    local updateDelay = getExhaustSmokeTestUpdateDelay()
-    if updateDelay < ADS_Config.SPECIALIZATION.UPDATE_DELAY then
-        -- This temporary comparison needs finer timing than the owning 100 ms
-        -- cycle. Reuse the frame callback only for active prototype resources;
-        -- preserve the timer remainder and pass real elapsed time, not frame dt.
-        advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
-        if vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest ~= state then return end
-    end
-    updateExhaustSmokeTestPoseCompensation(state, ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST, dt)
-    if not state.pulseActive then
-        state.motionTrace = nil
-        return
-    end
-    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
-    traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
-
-    -- Average the wave over this frame: emission stays consistent across frame
-    -- rates and hitches. Only cached systems are touched; no effect/outlet scans.
-    local phase = state.phase
-    local step = dt * state.pulseFrequencyHz * math.pi * 2 / 1000
-    local nextPhase = phase + step
-    local sine = (math.cos(phase) - math.cos(nextPhase)) / step
-    local doubleCosine = (math.sin(nextPhase * 2) - math.sin(phase * 2)) / (step * 2)
-    state.phase = nextPhase % (math.pi * 2)
-    local puff = configuration.PUFF_MIN_EMISSION
-        + (1 - configuration.PUFF_MIN_EMISSION) * (0.375 + 0.5 * sine - 0.125 * doubleCosine)
-    local pulseDepth = AdvancedDamageSystem.sanitizeNumber(configuration.PULSE_DEPTH_SCALE, 1, 0, 1)
-    local meanPuff = configuration.PUFF_MIN_EMISSION + (1 - configuration.PUFF_MIN_EMISSION) * 0.375
-    puff = meanPuff + (puff - meanPuff) * pulseDepth
-    local idlePulse = 1 + configuration.IDLE_PULSE_DEPTH * sine * pulseDepth
-    local emission = state.idleEmission * idlePulse + state.mainEmission * puff
-    for _, system in ipairs(state.systems) do
-        if entityExists(system.node) then
-            ParticleUtil.setEmitCountScale(system.particleSystem, emission)
-            local emitting = emission > 0
-            if system.emitting ~= emitting then
-                ParticleUtil.setEmittingState(system.particleSystem, emitting)
-                system.emitting = emitting
-            end
-        end
-    end
-end
-
-local function getExhaustSmokeTestEmission(vehicle, state, configuration, dt)
-    local motor = vehicle.spec_motorized.motor
-    local throttle = math.abs(AdvancedDamageSystem.sanitizeNumber(motor.lastAcceleratorPedal, 0, -1, 1))
-    if vehicle.getAccelerationAxis ~= nil then
-        throttle = math.max(throttle, math.abs(AdvancedDamageSystem.sanitizeNumber(
-            vehicle:getAccelerationAxis(), 0, -1, 1
-        )))
-    end
-    throttle = math.clamp((throttle - configuration.THROTTLE_DEADZONE)
-        / (1 - configuration.THROTTLE_DEADZONE), 0, 1)
-    local dtMs = math.max(dt, 1)
-    local burst = (state.burst or 0) * math.exp(-dtMs / configuration.BURST_DECAY_MS)
-    if state.lastThrottle ~= nil then
-        local rise = math.max(throttle - state.lastThrottle, 0)
-        burst = math.max(burst, math.clamp(rise * 1000 / dtMs / configuration.BURST_RISE_PER_SECOND, 0, 1))
-    end
-    state.lastThrottle, state.burst = throttle, burst
-    local target = configuration.THROTTLE_EMISSION * throttle ^ configuration.THROTTLE_EMISSION_EXPONENT
-        + configuration.BURST_EMISSION * burst * throttle
-    local previous = state.emissionDemand or target
-    local smoothingMs = target > previous and configuration.EMISSION_RISE_MS or configuration.EMISSION_FALL_MS
-    state.emissionDemand = target + (previous - target) * math.exp(-dtMs / smoothingMs)
-    if target == 0 and state.emissionDemand < 0.0001 then state.emissionDemand = 0 end
-    return state.emissionDemand
-end
-
-updateExhaustSmokeTest = function(vehicle, dt)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local state = spec.exhaustSmokeTest
-    if state == nil then return end
-    if state.fadeUntil ~= nil then
-        if g_time >= state.fadeUntil then
-            M.releaseExhaustSmokeTest(vehicle)
-        elseif vehicle.raiseActive ~= nil then
-            vehicle:raiseActive()
-        end
-        return
-    end
-
-    local effect = M.resolveEffect(vehicle, EXHAUST_SMOKE_TEST_EFFECT_NAME)
-    local running = vehicle:getIsMotorStarted()
-    if effect == nil or not running or effect.value <= 0 then
-        setExhaustSmokeTestEmitting(state, false)
-        state.lastThrottle, state.burst, state.emissionDemand = nil, 0, nil
-        if effect == nil or effect.value <= 0 then setExhaustSmokeTestStockSuppression(vehicle, state, false) end
-        return
-    end
-
-    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
-    if #state.systems == 0 and not state.loadFailed and g_time >= state.nextLoadTime then
-        state.nextLoadTime = g_time + configuration.LOAD_RETRY_MS
-        loadExhaustSmokeTestSystems(vehicle, state, configuration)
-    end
-    if #state.systems == 0 then return end
-
-    local metadata = effect.metadata or {}
-    local lifespanMs = AdvancedDamageSystem.sanitizeNumber(
-        metadata.lifespan, configuration.LIFESPAN, 0.5, configuration.MAX_LIFESPAN
-    ) * 1000
-    local size = AdvancedDamageSystem.sanitizeNumber(metadata.size, configuration.SIZE, 0.1, configuration.MAX_SIZE)
-    local rate = AdvancedDamageSystem.sanitizeNumber(metadata.rate, configuration.RATE, 0, configuration.MAX_RATE)
-    local strength = math.clamp(effect.value, 0, 1)
-    local rpm = vehicle:getMotorRpmReal()
-    local demand = getExhaustSmokeTestEmission(vehicle, state, configuration, dt)
-    local speedScale = 1 + configuration.THROTTLE_SPEED_GAIN * state.lastThrottle
-    local launchSpeed = configuration.SPEED_PER_MS * speedScale
-    local velocityScale = AdvancedDamageSystem.sanitizeNumber(configuration.EMITTER_VELOCITY_SCALE, 1, 0, 10)
-    local tangentSpeed = AdvancedDamageSystem.sanitizeNumber(configuration.TANGENT_SPEED, 0.18, 0, 1)
-    local animationScale = AdvancedDamageSystem.sanitizeNumber(configuration.ANIMATION_SPEED_SCALE, 1, 0, 4)
-    state.pulseFrequencyHz = math.clamp(rpm * configuration.PULSE_HZ_PER_RPM,
-        configuration.PULSE_MIN_HZ, configuration.PULSE_MAX_HZ)
-    -- Compensate the faster jet with matching particle flux so acceleration
-    -- does not spread the same particles farther apart right at the outlet.
-    state.mainEmission = rate * strength * demand * speedScale
-    state.idleEmission = rate * strength * configuration.IDLE_EMISSION * speedScale
-    state.pulseActive = rate > 0
-    setExhaustSmokeTestStockSuppression(vehicle, state, rate > 0)
-    state.maxLifespanMs = math.max(state.maxLifespanMs, lifespanMs)
-
-    for _, system in ipairs(state.systems) do
-        if entityExists(system.node) then
-            local ps = system.particleSystem
-            -- Allow live isolation of native motion inheritance without
-            -- reloading/reparenting the particles or changing their material.
-            if system.velocityScale ~= velocityScale then
-                ParticleUtil.setParticleSystemVelocityScale(ps, velocityScale)
-                system.velocityScale = velocityScale
-            end
-            -- Isolate the launch's lateral spread from inherited motion and
-            -- later buoyancy. Zero follows the emitter's normal without spread.
-            if system.tangentSpeed ~= tangentSpeed then
-                ParticleUtil.setParticleSystemTangentSpeed(ps, tangentSpeed)
-                system.tangentSpeed = tangentSpeed
-            end
-            -- Freeze texture evolution independently of emission and physics.
-            -- Keep the preset's timing and fixed color; do not edit a shared
-            -- material or recreate particles for this live diagnostic toggle.
-            if system.animationScale ~= animationScale then
-                local play = system.playScale
-                setShaderParameter(system.node, "playScale", play[1] * animationScale,
-                    play[2] * animationScale, play[3], play[4], false)
-                system.animationScale = animationScale
-            end
-            if system.lifespanMs ~= lifespanMs or system.size ~= size then
-                ParticleUtil.setParticleLifespan(ps, lifespanMs)
-                ParticleUtil.setParticleSystemSpriteScaleX(ps, configuration.INITIAL_SIZE * size)
-                ParticleUtil.setParticleSystemSpriteScaleY(ps, configuration.INITIAL_SIZE * size)
-                ParticleUtil.setParticleSystemSpriteScaleXGain(ps, configuration.SIZE_GAIN_PER_MS * size)
-                ParticleUtil.setParticleSystemSpriteScaleYGain(ps, configuration.SIZE_GAIN_PER_MS * size)
-                system.lifespanMs, system.size = lifespanMs, size
-            end
-            -- This changes the initial velocity of new particles; existing
-            -- clouds continue through the engine's drag/force simulation.
-            if system.launchSpeed ~= launchSpeed then
-                ParticleUtil.setParticleSystemSpeed(ps, launchSpeed)
-                system.launchSpeed = launchSpeed
-            end
-        end
-    end
-    if not state.pulseActive then setExhaustSmokeTestEmitting(state, false) end
-end
-
-local function updateExhaustSmokeTestPeriodic(vehicle, dt)
-    -- Exactly one cycle evaluates demand: skip the specialization callback
-    -- while the finer test interval is driven by the presentation callback.
-    local updateDelay = getExhaustSmokeTestUpdateDelay()
-    if updateDelay < ADS_Config.SPECIALIZATION.UPDATE_DELAY then return end
-    local state = vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest
-    if state ~= nil and dt > 0 then
-        advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
-    end
-end
-
-M.EffectRegistry.EXHAUST_SMOKE_TEST_EFFECT.handler = {
-    apply = function(vehicle, effectData, handler)
-        if not vehicle.isClient or vehicle.spec_motorized == nil then return end
-        local spec = vehicle.spec_AdvancedDamageSystem
-        spec.exhaustSmokeTest = spec.exhaustSmokeTest or {
-            systems = {}, phase = 0, nextLoadTime = 0, maxLifespanMs = 0
-        }
-        spec.exhaustSmokeTest.fadeUntil = nil
-        addFuncToActive(vehicle, EXHAUST_SMOKE_TEST_EFFECT_NAME, updateExhaustSmokeTestPeriodic)
-    end,
-
-    remove = function(vehicle, handler)
-        local state = vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest
-        if state == nil then return end
-        setExhaustSmokeTestStockSuppression(vehicle, state, false)
-        if vehicle:getIsADSExcluded() or #state.systems == 0 then
-            M.releaseExhaustSmokeTest(vehicle)
-            return
-        end
-        setExhaustSmokeTestEmitting(state, false)
-        state.fadeUntil = g_time + state.maxLifespanMs + ADS_Config.SPECIALIZATION.UPDATE_DELAY
-        if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
-    end
-}
 
 -- ----------------------------------------------------------
 --          ELECTRICAL_CONTACT_RESISTANCE_EFFECT
@@ -12245,7 +11828,8 @@ local function createEngineNoiseEffectApplicator(effectName, sampleName, gateMod
                 if ADS_Audio ~= nil then
                     ADS_Audio.updateLoop(v, "vehicle." .. sampleName, {
                         active = true,
-                        volumeScale = baseVolumeScale,
+                        volumeScale = baseVolumeScale * (sampleName == "turboWhistle"
+                            and ADS_Config.VEHICLE_PERFORMANCE.TURBO_WHISTLE_VOLUME_SCALE or 1),
                         loops = 0,
                         pitch = pitchOffset
                     })
@@ -13439,7 +13023,7 @@ end
 -- ----------------------------------------------------------
 
 function M.registerOverwrittenFunctions(vehicleType)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "setMotorState", setMotorStateWithExhaustSmokeTest)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "setMotorState", setMotorStateWithExhaust)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanMotorRun", M.getCanMotorRun)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "startMotor", M.startMotor)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "setLightsTypesMask", M.setLightsTypesMask)

@@ -643,6 +643,7 @@ end
 source(g_currentModDirectory .. "scripts/core/ADS_Thermal.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Electrical.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehiclePerformance.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_ExhaustPuffs.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Consumables.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_Workshop.lua")
@@ -726,7 +727,7 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
 
     if self:getIsADSExcluded() then
         if spec.radiatorFanReversal ~= nil then
-            ADS_Consumables.setRadiatorFanReversalMode(self, "off")
+            ADS_Consumables.stopRadiatorFanReversal(self)
         end
         ADS_VehiclePerformance.clearNotifications(self)
     end
@@ -795,6 +796,7 @@ function AdvancedDamageSystem.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onLeaveVehicle", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onUpdate", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onPostUpdate", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onWriteStream", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onReadStream", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onWriteUpdateStream", AdvancedDamageSystem)
@@ -1000,6 +1002,8 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.startButtonHeld = false
     spec.startButtonUp = false
     spec.throttleControlActionEvents = {}
+    spec.fanReversalActionEvents = {}
+    spec.fanReversalHoldStart = nil
     spec.fullThrottleOverridePressed = false
     spec.throttleAdjustmentPressed = false
     spec.throttleAdjustmentModeActive = false
@@ -1120,7 +1124,7 @@ function AdvancedDamageSystem:onDelete()
     log_dbg("onDelete called for vehicle:", self:getFullName(), "ID:", self.uniqueId)
     local spec = self.spec_AdvancedDamageSystem
 
-    ADS_VehiclePerformance.releaseExhaustSmokeTest(self)
+    ADS_ExhaustPuffs.release(self)
     ADS_Consumables.releaseRadiatorFanDust(self)
     ADS_Consumables.releaseRadiatorFanAudio(self)
 
@@ -1169,6 +1173,7 @@ function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
 
     spec.throttleAdjustmentPressed = false
     spec.throttleAdjustmentModeActive = false
+    spec.fanReversalHoldStart = nil
 end
 
 function AdvancedDamageSystem.updateStartButtonActionEvents(self)
@@ -1227,8 +1232,10 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
 
     self:clearActionEventsTable(spec.startButtonActionEvents)
     self:clearActionEventsTable(spec.throttleControlActionEvents)
+    self:clearActionEventsTable(spec.fanReversalActionEvents)
     spec.throttleAdjustmentActionEventId = nil
     spec.throttleHelpVisible = nil
+    spec.fanReversalHoldStart = nil
 
     if not isActiveForInputIgnoreSelection then
         if spec.fullThrottleOverridePressed then
@@ -1284,6 +1291,29 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
         end
     end
 
+    -- Only an installed reversible fan claims the key, so it stays free on
+    -- other vehicles. Entering the vehicle registers the events again.
+    if InputAction.ADS_RADIATOR_FAN_REVERSAL ~= nil and ADS_Consumables.hasReversibleFan(self)
+        and not self:getIsADSExcluded() then
+        local _, actionEventId = self:addActionEvent(
+            spec.fanReversalActionEvents,
+            InputAction.ADS_RADIATOR_FAN_REVERSAL,
+            self,
+            AdvancedDamageSystem.onRadiatorFanReversalAction,
+            true,
+            true,
+            true,
+            true,
+            nil
+        )
+
+        if actionEventId ~= nil and actionEventId ~= "" then
+            g_inputBinding:setActionEventText(actionEventId, g_i18n:getText("ads_fan_reversal_hint"))
+            g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_NORMAL)
+            g_inputBinding:setActionEventTextVisibility(actionEventId, true)
+        end
+    end
+
     local startInputActions = {
         InputAction.TOGGLE_MOTOR_STATE,
         InputAction.MOTOR_STATE_ON or "MOTOR_STATE_ON"
@@ -1332,6 +1362,32 @@ function AdvancedDamageSystem.onFullThrottleAction(self, actionName, inputValue,
     if spec.fullThrottleOverridePressed ~= fullThrottleOverridePressed then
         spec.fullThrottleOverridePressed = fullThrottleOverridePressed
         ADS_FullThrottleEvent.send(self, fullThrottleOverridePressed)
+    end
+end
+
+-- Hold-to-start radiator blow-out. The event also fires every frame while the
+-- key is held (triggerAlways): holding is a real-time input gesture, so it is
+-- measured with g_time here, and only one request is sent per hold.
+function AdvancedDamageSystem.onRadiatorFanReversalAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
+    local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local isPressed = (binding ~= nil and binding.isPressed == true) or (tonumber(inputValue) or 0) > 0.5
+    if not isPressed then
+        spec.fanReversalHoldStart = nil
+        return
+    end
+    local now = g_time or 0
+    if spec.fanReversalHoldStart == nil then
+        spec.fanReversalHoldStart = now
+        spec.fanReversalHoldSent = false
+    end
+    local holdDuration = tonumber(ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.HOLD_DURATION) or 1000
+    if not spec.fanReversalHoldSent and now - spec.fanReversalHoldStart >= holdDuration then
+        spec.fanReversalHoldSent = true
+        ADS_RadiatorFanReversalEvent.request(self)
     end
 end
 
@@ -1508,10 +1564,6 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     ADS_Thermal.syncVanillaMotorTemperature(self)
     ADS_Consumables.updatePreShiftInspectionCache(self)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
-    -- A 5-24 Hz exhaust rhythm needs frame sampling. The prototype also uses
-    -- this callback for its temporary finer control interval; inactive tests
-    -- return early and other effects retain the specialization timer.
-    ADS_VehiclePerformance.updateExhaustSmokeTestPulse(self, dt)
 
     local updateDelay = ADS_Config.SPECIALIZATION.UPDATE_DELAY
     spec.onUpdateTimer = spec.onUpdateTimer + dt
@@ -1553,6 +1605,13 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     end
 
     ADS_VehiclePerformance.updateActiveFunctions(self, updateDt)
+end
+
+function AdvancedDamageSystem:onPostUpdate(dt)
+    -- Independent puff positions must follow each rendered frame, after all
+    -- vehicle specializations finish updating their transforms. Controls retain
+    -- the normal specialization interval; inactive exhaust returns at once.
+    ADS_ExhaustPuffs.update(self, dt)
 end
 
 -- ==========================================================

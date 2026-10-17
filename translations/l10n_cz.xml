@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="ADS nemohl načíst některé servisní materiály. Nákupy, které je vyžadují, jsou zablokovány. Možná byl dosažen limit typů náplní. Vypněte mody přidávající materiály nebo použijte kompatibilní mod pro zvýšení limitu a restartujte hru. Podrobnosti jsou v protokolu."/>
+        <text name="ads_shop_missing_fill_types" text="Tento produkt ADS nelze koupit, protože jeho typ materiálu není dostupný. Vypněte mody přidávající materiály nebo použijte kompatibilní mod pro zvýšení limitu typů náplní a restartujte hru."/>
         <text name="ads_debug_sale_prices_format" text="Prodejní cena: ADS %s | původní hra %s"/>
         <text name="ads_tool_color_graphite" text="Grafitová"/>
         <text name="ads_tool_color_navy" text="Tmavě modrá"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Maximální plyn"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Nastavit omezení plynu"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Profouknutí chladiče (podržet)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Omezení plynu"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Profouknutí chladiče (podržet)"/>
+        <text name="ads_fan_reversal_unavailable" text="Profouknutí chladiče není u tohoto vozidla dostupné"/>
+        <text name="ads_fan_reversal_notInstalled" text="Není namontován reverzní ventilátor"/>
+        <text name="ads_fan_reversal_underService" text="Profouknutí chladiče není během servisu dostupné"/>
+        <text name="ads_fan_reversal_engineStopped" text="Pro profouknutí chladiče nastartujte motor"/>
+        <text name="ads_fan_reversal_active" text="Profouknutí chladiče už probíhá"/>
+        <text name="ads_fan_reversal_coolingDown" text="Ventilátor ještě není připraven, zkuste to za minutu"/>
+        <text name="ads_fan_reversal_clean" text="Chladič je už dostatečně čistý"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Vzít / položit kanystr"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zničit držený předmět"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="do %s"/>
         <text name="ads_ws_header_status_opens_at" text="otevírá v %s"/>
         <text name="ads_ws_workshop_type_overline" text="Typ dílny"/>
+        <text name="ads_ws_equipment_overline" text="Dostupné nářadí a vybavení:"/>
         <text name="ads_ws_start_work" text="Zahájit práci"/>
         <text name="ads_ws_cancel_work" text="Zrušit práci"/>
         <text name="ads_ws_liters_unit" text="l"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="Úplná výměna dílu novým ve zvolené kvalitě"/>
         <text name="ads_ws_detail_quick_fix" text="Rychlá oprava"/>
         <text name="ads_ws_detail_quick_fix_description" text="Rychlé dočasné provizorium pro dojezd do dílny po vlastní ose"/>
+        <text name="ads_ws_detail_no_faults" text="Žádné zjištěné závady"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Úplná výměna dílu novým ve zvolené kvalitě"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Úplná výměna dílu novým ve zvolené kvalitě"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Úplná výměna dílu novým ve zvolené kvalitě"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="Ladění převodovky"/>
         <text name="ads_ws_additional_section_body" text="Karosářské práce"/>
         <text name="ads_ws_additional_section_other" text="Ostatní práce"/>
+        <text name="ads_ws_additional_section_upgrades" text="Vylepšení"/>
         <text name="ads_ws_additional_add" text="Přidat do objednávky"/>
         <text name="ads_ws_additional_remove" text="Odebrat z objednávky"/>
         <text name="ads_ws_additional_installed" text="Nainstalováno"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Nastavení pro práci na poli a těžkou trakci v nízké rychlosti. Tažná síla v nízké rychlosti +12%, maximální rychlost -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Režim «Přeprava»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Nastavení pro silniční dopravu a tahání. Efektivní převod -8% nad 20 km/h, maximální rychlost +8% (max. +5 km/h)."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="Reverzní ventilátor"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Nahradí pohon chladicího ventilátoru novým reverzním. Podržte R v kabině při běžícím motoru a vyfoukejte prach z chladiče."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Sériové nastavení"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Tovární řadicí strategie výrobce. Původní trakce v nízké rychlosti a maximální rychlost."/>
         <text name="ads_own_status_hired" text="Hired"/>

@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="ADS konnte einige Wartungsmaterialien nicht laden. Käufe, die diese benötigen, sind gesperrt. Möglicherweise wurde das Fülltypenlimit erreicht. Deaktiviere Mods, die Materialien hinzufügen, oder verwende eine kompatible Erweiterung des Fülltypenlimits und starte das Spiel neu. Details stehen im Log."/>
+        <text name="ads_shop_missing_fill_types" text="Dieses ADS-Produkt kann nicht gekauft werden, weil sein Materialtyp nicht verfügbar ist. Deaktiviere Mods, die Materialien hinzufügen, oder verwende eine kompatible Erweiterung des Fülltypenlimits und starte das Spiel neu."/>
         <text name="ads_debug_sale_prices_format" text="Verkaufspreis: ADS %s | Basisspiel %s"/>
         <text name="ads_tool_color_graphite" text="Graphit"/>
         <text name="ads_tool_color_navy" text="Dunkelblau"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Vollgas"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gasbegrenzung einstellen"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Kühler ausblasen (halten)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gasbegrenzung"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Kühler ausblasen (halten)"/>
+        <text name="ads_fan_reversal_unavailable" text="Kühler ausblasen ist bei diesem Fahrzeug nicht verfügbar"/>
+        <text name="ads_fan_reversal_notInstalled" text="Kein Umkehrlüfter eingebaut"/>
+        <text name="ads_fan_reversal_underService" text="Kühler ausblasen ist während der Wartung nicht verfügbar"/>
+        <text name="ads_fan_reversal_engineStopped" text="Motor starten, um den Kühler auszublasen"/>
+        <text name="ads_fan_reversal_active" text="Der Kühler wird bereits ausgeblasen"/>
+        <text name="ads_fan_reversal_coolingDown" text="Der Lüfter ist noch nicht bereit, in einer Minute erneut versuchen"/>
+        <text name="ads_fan_reversal_clean" text="Der Kühler ist bereits sauber genug"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Kanister aufnehmen / abstellen"/>
         <text name="input_ADS_ITEM_DESTROY" text="Gehaltenen Gegenstand zerstören"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="bis %s"/>
         <text name="ads_ws_header_status_opens_at" text="öffnet um %s"/>
         <text name="ads_ws_workshop_type_overline" text="Werkstatttyp"/>
+        <text name="ads_ws_equipment_overline" text="Verfügbare Werkzeuge und Ausrüstung:"/>
         <text name="ads_ws_start_work" text="Arbeit starten"/>
         <text name="ads_ws_cancel_work" text="Arbeit abbrechen"/>
         <text name="ads_ws_liters_unit" text="l"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="Vollständiger Austausch des Teils durch ein neues in der gewählten Qualität"/>
         <text name="ads_ws_detail_quick_fix" text="Schnellreparatur"/>
         <text name="ads_ws_detail_quick_fix_description" text="Schnelle Notlösung, um unter eigener Kraft eine Werkstatt zu erreichen"/>
+        <text name="ads_ws_detail_no_faults" text="Keine festgestellten Störungen"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Vollständiger Austausch des Teils durch ein neues in der gewählten Qualität"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Vollständiger Austausch des Teils durch ein neues in der gewählten Qualität"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Vollständiger Austausch des Teils durch ein neues in der gewählten Qualität"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="Getriebe-Abstimmung"/>
         <text name="ads_ws_additional_section_body" text="Karosseriearbeiten"/>
         <text name="ads_ws_additional_section_other" text="Sonstige Arbeiten"/>
+        <text name="ads_ws_additional_section_upgrades" text="Nachrüstungen"/>
         <text name="ads_ws_additional_add" text="Zur Bestellung hinzufügen"/>
         <text name="ads_ws_additional_remove" text="Aus Bestellung entfernen"/>
         <text name="ads_ws_additional_installed" text="Installiert"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Einstellung für Feldarbeit und schwere Zugarbeit bei niedriger Geschwindigkeit. Zugkraft bei niedriger Geschwindigkeit +12%, Höchstgeschwindigkeit -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transportmodus"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Einstellung für Straßentransport und Zugarbeit. Effektive Übersetzung -8% über 20 km/h, Höchstgeschwindigkeit +8% (begrenzt auf +5 km/h)."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="Umkehrlüfter"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Ersetzt den Lüfterantrieb durch einen neuen Umkehrlüfter. Bei laufendem Motor in der Kabine R halten, um Staub aus dem Kühler zu blasen."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Serieneinstellungen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Werks-Schaltstrategie des Herstellers. Originale Traktion bei niedriger Geschwindigkeit und Höchstgeschwindigkeit."/>
         <text name="ads_own_status_hired" text="Hired"/>

@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="Az ADS nem tudott betölteni néhány karbantartási anyagot. Az ezeket igénylő vásárlások le vannak tiltva. Lehet, hogy elérte a töltettípusok korlátját. Kapcsoljon ki anyagokat hozzáadó modokat, vagy használjon kompatibilis korlátnövelő modot, majd indítsa újra a játékot. Részletek a naplóban."/>
+        <text name="ads_shop_missing_fill_types" text="Ez az ADS-termék nem vásárolható meg, mert az anyagtípusa nem érhető el. Kapcsoljon ki anyagokat hozzáadó modokat, vagy használjon kompatibilis modot a töltettípusok korlátjának növelésére, majd indítsa újra a játékot."/>
         <text name="ads_debug_sale_prices_format" text="Eladási ár: ADS %s | alapjáték %s"/>
         <text name="ads_tool_color_graphite" text="Grafit"/>
         <text name="ads_tool_color_navy" text="Sötétkék"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Teljes gáz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gázkorlát beállítása"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Hűtő kifúvása (nyomva tartás)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gázkorlát"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Hűtő kifúvása (nyomva tartás)"/>
+        <text name="ads_fan_reversal_unavailable" text="A hűtő kifúvása ennél a járműnél nem érhető el"/>
+        <text name="ads_fan_reversal_notInstalled" text="Nincs beszerelve irányváltós ventilátor"/>
+        <text name="ads_fan_reversal_underService" text="A hűtő kifúvása szerviz közben nem érhető el"/>
+        <text name="ads_fan_reversal_engineStopped" text="Indítsd be a motort a hűtő kifúvásához"/>
+        <text name="ads_fan_reversal_active" text="A hűtő kifúvása már folyamatban van"/>
+        <text name="ads_fan_reversal_coolingDown" text="A ventilátor még nem áll készen, próbáld újra egy perc múlva"/>
+        <text name="ads_fan_reversal_clean" text="A hűtő már elég tiszta"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Kanna felvétele / letétele"/>
         <text name="input_ADS_ITEM_DESTROY" text="Kézben lévő tárgy megsemmisítése"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="eddig: %s"/>
         <text name="ads_ws_header_status_opens_at" text="nyitás: %s"/>
         <text name="ads_ws_workshop_type_overline" text="Műhely típusa"/>
+        <text name="ads_ws_equipment_overline" text="Elérhető szerszámok és felszerelések:"/>
         <text name="ads_ws_start_work" text="Munka indítása"/>
         <text name="ads_ws_cancel_work" text="Munka megszakítása"/>
         <text name="ads_ws_liters_unit" text="l"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="Az alkatrész teljes cseréje újra, a kiválasztott minőségben"/>
         <text name="ads_ws_detail_quick_fix" text="Gyorsjavítás"/>
         <text name="ads_ws_detail_quick_fix_description" text="Gyors ideiglenes megoldás, hogy a műhely saját erőből elérhető legyen"/>
+        <text name="ads_ws_detail_no_faults" text="Nincs észlelt hiba"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Az alkatrész teljes cseréje újra, a kiválasztott minőségben"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Az alkatrész teljes cseréje újra, a kiválasztott minőségben"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Az alkatrész teljes cseréje újra, a kiválasztott minőségben"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="Váltó hangolása"/>
         <text name="ads_ws_additional_section_body" text="Karosszériamunkák"/>
         <text name="ads_ws_additional_section_other" text="Egyéb munkák"/>
+        <text name="ads_ws_additional_section_upgrades" text="Fejlesztések"/>
         <text name="ads_ws_additional_add" text="Hozzáadás a rendeléshez"/>
         <text name="ads_ws_additional_remove" text="Eltávolítás a rendelésből"/>
         <text name="ads_ws_additional_installed" text="Telepítve"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Beállítás táblai munkához és nehéz vontatáshoz alacsony sebességen. Vonóerő alacsony sebességen +12%, végsebesség -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Szállítási mód"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Beállítás közúti szállításhoz és vontatáshoz. Effektív áttétel -8% 20 km/h felett, végsebesség +8% (legfeljebb +5 km/h)."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="Irányváltós ventilátor"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="A hűtőventilátor hajtását új, irányváltós ventilátorra cseréli. Járó motornál tartsd nyomva az R-t a fülkében, hogy kifújd a port a hűtőből."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Gyári beállítások"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Gyári váltási stratégia. Eredeti vonóerő alacsony sebességen és végsebesség."/>
         <text name="ads_own_status_hired" text="Hired"/>

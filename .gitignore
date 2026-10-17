@@ -59,6 +59,7 @@ FS25_*
 FS22_*
 1_other_data/
 tests/*
+!tests/ADS_FillTypeAvailabilityTest.py
 !tests/ADS_VehicleCatalogTest.lua
 !tests/ADS_TransmissionTuningTest.lua
 !tests/ADS_MaintenanceConditionTest.lua
@@ -66,6 +67,7 @@ tests/*
 !tests/ADS_RadiatorFanReversalTest.lua
 !tests/ADS_RadiatorFanDustTest.lua
 !tests/ADS_RadiatorFanAudioTest.lua
+!tests/ADS_ExhaustPuffsTest.lua
 tmp/
 output/
 tools/

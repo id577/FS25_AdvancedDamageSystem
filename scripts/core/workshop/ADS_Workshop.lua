@@ -1211,18 +1211,28 @@ function M.typeKitHasTool(typeOrKey, tool)
     return false
 end
 
-M.registerRule("tools", {priority = 10, check = function(ctx, vehicle, procedure, requirements)
-    local tools = requirements ~= nil and requirements.tools or nil
+--- The refusal of a tool list at this vehicle: reason, args naming the
+--- missing tools; nil when the context has them all.
+function M.getMissingToolsReason(ctx, vehicle, tools)
     if tools == nil or #tools == 0 then
-        return true
+        return nil
     end
     local missing = M.getMissingTools(ctx, vehicle, tools)
-    if #missing > 0 then
-        local names = {}
-        for index, tool in ipairs(missing) do
-            names[index] = "$l10n_ads_ws_tool_" .. tool
-        end
-        return false, "workshopToolMissing", {table.concat(names, ", ")}
+    if #missing == 0 then
+        return nil
+    end
+    local names = {}
+    for index, tool in ipairs(missing) do
+        names[index] = "$l10n_ads_ws_tool_" .. tool
+    end
+    return "workshopToolMissing", {table.concat(names, ", ")}
+end
+
+M.registerRule("tools", {priority = 10, check = function(ctx, vehicle, procedure, requirements)
+    local reason, args = M.getMissingToolsReason(ctx, vehicle,
+        requirements ~= nil and requirements.tools or nil)
+    if reason ~= nil then
+        return false, reason, args
     end
     return true
 end})

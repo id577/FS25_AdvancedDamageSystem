@@ -1,0 +1,912 @@
+-- Independent puff integration: age-based motion, subframe births, bounded
+-- renderers, immutable birth data, lifecycle and existing effect serialization.
+local checks = 0
+local function check(value, message)
+    checks = checks + 1
+    assert(value, message)
+end
+local function near(a, b, tolerance, message)
+    check(math.abs(a - b) <= tolerance, message .. ": " .. tostring(a) .. " vs " .. tostring(b))
+end
+math.clamp = function(x, a, b) return math.min(math.max(x, a), b) end
+AdvancedDamageSystem = { sanitizeNumber = function(x, fallback, a, b)
+    x = tonumber(x)
+    if x == nil or x ~= x or x == math.huge or x == -math.huge then x = fallback end
+    if a ~= nil then x = math.max(x, a) end
+    if b ~= nil then x = math.min(x, b) end
+    return x
+end }
+g_currentModDirectory, g_time = "mod/", 0
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_VehiclePerformance.lua")
+dofile("scripts/core/ADS_ExhaustPuffs.lua")
+local P, V = ADS_ExhaustPuffs, ADS_VehiclePerformance
+local name = "EXHAUST_SMOKE_EFFECT"
+local handler = V.EffectRegistry[name].handler
+local cfg = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE
+local nodes = { [1] = { children = {} }, [10] = { children = {}, position = {0, 0, 0} },
+    [20] = { children = {}, position = {0, 0, 0} }, [30] = { children = {}, visible = true } }
+local nextNode, loads, releases, warnings, births, recycled = 100, 0, 0, 0, 0, 0
+local failedLoad = false
+local function newNode(parent)
+    nextNode = nextNode + 1
+    nodes[nextNode] = { parent = parent, children = {}, visible = true }
+    if parent ~= nil then table.insert(nodes[parent].children, nextNode) end
+    return nextNode
+end
+function entityExists(node) return nodes[node] ~= nil end
+function getRootNode() return 1 end
+function getChildAt(node, i) return assert(nodes[node].children[i + 1]) end
+function getGeometry(node) return node + 10000 end
+function link(parent, node)
+    local previous = nodes[node].parent
+    if previous ~= nil then
+        for i, child in ipairs(nodes[previous].children) do
+            if child == node then table.remove(nodes[previous].children, i); break end
+        end
+    end
+    nodes[node].parent = parent
+    table.insert(nodes[parent].children, node)
+end
+function delete(node)
+    check(nodes[node] ~= nil, "nodes are not deleted twice")
+    while #nodes[node].children > 0 do delete(nodes[node].children[1]) end
+    local parent = nodes[node].parent
+    if parent ~= nil then
+        for i, child in ipairs(nodes[parent].children) do
+            if child == node then table.remove(nodes[parent].children, i); break end
+        end
+    end
+    nodes[node] = nil
+end
+function getWorldTranslation(node) return unpack(nodes[node].position or {0, 0, 0}) end
+function getParent(node) return node == 10 and 20 or (nodes[node].parent or 0) end
+function getLinearVelocity(node) return unpack(nodes[node].velocity or {0, 0, 0}) end
+function localDirectionToWorld() return 0, 1, 0 end
+function setWorldTranslation(node, x, y, z)
+    check(x == x and y == y and z == z, "renderer positions stay finite")
+    nodes[node].position = { x, y, z }
+end
+function setVisibility(node, visible) nodes[node].visible = visible end
+function setShaderParameter(node, parameter, r, g, b, a, shared)
+    check(parameter == "colorAlpha" and shared == false, "each puff has its own opacity and material")
+    nodes[node].color = {r, g, b, a}
+end
+Logging = { warning = function() warnings = warnings + 1 end }
+g_i3DManager = {
+    loadSharedI3DFile = function(_, path)
+        loads = loads + 1
+        check(path == "mod/" .. cfg.FILENAME, "only the ADS puff asset is loaded")
+        if failedLoad then return 0, loads end
+        local root = newNode(1)
+        local particle = newNode(root)
+        newNode(particle)
+        return root, loads
+    end,
+    releaseSharedI3DFile = function(_, request)
+        check(request ~= nil, "shared renderer loads have release tokens")
+        releases = releases + 1
+    end
+}
+ParticleUtil = {
+    loadParticleSystemFromNode = function(node, ps, emitting, worldSpace, fullLife)
+        check(not emitting and not worldSpace and fullLife, "one stationary local sprite is used")
+        ps.shape = node
+        nodes[node].ps = ps
+    end,
+    setEmitterShape = function(ps, node) ps.emitter = node end,
+    setParticleSystemVelocityScale = function(ps, value) ps.velocityScale = value end,
+    setParticleLifespan = function(ps, value) ps.lifespan = value end,
+    setParticleSystemSpriteScaleX = function(ps, value) ps.sizeX = value end,
+    setParticleSystemSpriteScaleY = function(ps, value) ps.sizeY = value end,
+    setParticleSystemSpriteScaleXGain = function(ps, value) ps.growthX = value end,
+    setParticleSystemSpriteScaleYGain = function(ps, value) ps.growthY = value end,
+    setEmittingState = function(ps, value) ps.emitting = value end,
+    resetNumOfEmittedParticles = function(ps) ps.count = 0 end,
+    deleteParticleSystem = function(ps) delete(ps.shape) end
+}
+function addParticleSystemSimulationTime(geometry, dt)
+    local ps = assert(nodes[geometry - 10000].ps)
+    if ps.emitting then
+        check(dt == 1 and (ps.count or 0) == 0, "a birth seeds exactly one sprite")
+        ps.count = 1
+        births = births + 1
+    elseif dt > ps.lifespan then
+        ps.count = 0
+        recycled = recycled + 1
+    end
+end
+
+local function vehicle(client)
+    nodes[10].position = {0, 0, 0}
+    nodes[20].velocity = {0, 0, 0}
+    nodes[30].visible = true
+    return {
+        isClient = client, isServer = true, running = true, rpm = 800, excluded = false,
+        components = {{node=20}},
+        spec_motorized = { motor = { lastAcceleratorPedal = 0 },
+            exhaustEffects = { {node=10, effectNode=30}, {node=10}, {node=0} },
+            exhaustParticleSystems = {} },
+        spec_AdvancedDamageSystem = { activeFunctions = {} },
+        getIsMotorStarted = function(self) return self.running end,
+        getMotorRpmReal = function(self) return self.rpm end,
+        getIsADSExcluded = function(self) return self.excluded end,
+        raiseActive = function(self) self.raised = true end,
+        getFullName = function() return "Analytical exhaust test" end
+    }
+end
+local effect = { value = 1, metadata = {} }
+local actualResolve = V.resolveEffect
+V.resolveEffect = function(_, id)
+    check(id == name, "renderer resolves the sole production exhaust effect")
+    if id == name then return effect end
+end
+local function frame(v, dt, velocity)
+    g_time = g_time + dt
+    nodes[20].velocity = {velocity or 0, 0, 0}
+    nodes[10].position[1] = nodes[10].position[1] + (velocity or 0) * dt / 1000
+    v.controlTimer = (v.controlTimer or 0) + dt
+    if v.controlTimer >= 100 then
+        local fn = v.spec_AdvancedDamageSystem.activeFunctions[name]
+        if fn ~= nil then fn(v, v.controlTimer) end
+        v.controlTimer = 0
+    end
+    P.update(v, dt)
+end
+local function drive(v, ms, step, velocity)
+    while ms > 0 do
+        local dt = math.min(ms, step)
+        frame(v, dt, velocity)
+        ms = ms - dt
+    end
+end
+
+check(V.EffectRegistry[name].registryId == 192, "production exhaust ID stays stable")
+for _, retiredId in ipairs({109, 181, 191}) do
+    check(V.getEffectNameByRegistryId(retiredId) == nil, "retired exhaust IDs remain empty without shifting other effects")
+end
+for _, retiredName in ipairs({"DARK_EXHAUST_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT", "EXHAUST_PUFF_TEST_EFFECT"}) do
+    check(V.EffectRegistry[retiredName] == nil, "retired exhaust implementations are absent")
+end
+check(table.concat(V.getEffectParameterSchema(name).positional, ",") == "value,lifespan,size,rate,profile"
+    and V.getEffectParameterSchema(name).optional.profile, "profile extends the console schema without changing required arguments")
+local server = vehicle(false)
+handler.apply(server)
+check(server.spec_AdvancedDamageSystem.exhaustSmoke == nil and loads == 0, "dedicated server creates no visual resources")
+
+local v = vehicle(true)
+v.running = false
+handler.apply(v)
+drive(v, 200, 16)
+check(loads == 0 and nodes[30].visible, "stopped engine preserves stock exhaust and allocates nothing")
+v.running = true
+local before = births
+drive(v, 1000, 10)
+local idleBirths = births - before
+local state = v.spec_AdvancedDamageSystem.exhaustSmoke
+check(idleBirths >= cfg.IDLE_RATE - 2 and idleBirths <= cfg.IDLE_RATE + 1, "idle is a continuous overlapping stream")
+check(#state.outlets == 1 and not nodes[30].visible, "outlets are deduplicated and stock exhaust is suppressed")
+local overrides = {}
+SpecializationUtil = { registerOverwrittenFunction = function(_, id, fn) overrides[id] = fn end }
+V.registerOverwrittenFunctions({})
+check(overrides.setMotorState(v, function()
+    nodes[30].visible = true
+    return "native result"
+end) == "native result" and not nodes[30].visible, "native engine transitions cannot reveal stock exhaust during the new test")
+local idleFrequency = state.frequency
+v.rpm = 1600
+handler.apply(v)
+near(state.frequency, idleFrequency * 2, 0.000001, "doubling rpm doubles pulse frequency within its bounds")
+v.rpm = 800
+handler.apply(v)
+for _, slot in ipairs(state.active) do
+    check(nodes[slot.node].parent == 1 and slot.ps.velocityScale == 0, "every puff has an independent world anchor and no native motion inheritance")
+end
+local original = state.active[1]
+local originalPuff = original.puff
+local originX, originalRed, originalSize = originalPuff.originX, originalPuff.red, originalPuff.startSize
+local originalOpacity, originalHold = originalPuff.opacity, originalPuff.jetHoldSeconds
+v.spec_motorized.motor.lastAcceleratorPedal = 1
+before = births
+drive(v, 1200, 10)
+check(births - before > idleBirths * 2, "pedal alone makes the plume much denser")
+check(original.puff == originalPuff and originalPuff.red == originalRed and originalPuff.startSize == originalSize,
+    "pedal changes never recolor, resize or replace already emitted puffs")
+check(originalPuff.opacity == originalOpacity and originalPuff.jetHoldSeconds == originalHold,
+    "stronger pedal demand never changes opacity or trajectory of existing smoke")
+local slowest, fastest, lowest, highest = math.huge, -math.huge, math.huge, -math.huge
+local loadedCount = 0
+for _, slot in ipairs(state.active) do
+    local puff = slot.puff
+    if puff.bornMs > state.clockMs - 300 then
+        loadedCount = loadedCount + 1
+        check(puff.jetY > originalPuff.jetY * 1.5 and puff.opacity > originalOpacity * 1.8,
+            "fresh full-throttle puffs have both stronger launch and higher concentration")
+        check(puff.startSize > originalSize * 1.25 and puff.jetHoldSeconds > originalHold * 3,
+            "full throttle thickens the coherent near-pipe jet")
+        slowest, fastest = math.min(slowest, puff.jetTau), math.max(fastest, puff.jetTau)
+        local _, height = P.getPuffPose(puff, 2000)
+        lowest, highest = math.min(lowest, height), math.max(highest, height)
+        for _, boundary in ipairs({puff.jetHoldSeconds * 1000, puff.curlStartSeconds * 1000}) do
+            local x0, y0, z0 = P.getPuffPose(puff, boundary - 0.01)
+            local x1, y1, z1 = P.getPuffPose(puff, boundary)
+            local x2, y2, z2 = P.getPuffPose(puff, boundary + 0.01)
+            check(math.abs(x2 - 2*x1 + x0) + math.abs(y2 - 2*y1 + y0) + math.abs(z2 - 2*z1 + z0) < 0.000001,
+                "drag and eddy onset introduce no position or velocity jump")
+        end
+    end
+end
+check(loadedCount > 10 and fastest / slowest > 1.5 and highest - lowest > 1,
+    "strong puffs penetrate higher while other puffs have already slowed")
+nodes[10].position[1] = 10000
+frame(v, 16)
+check(originalPuff.originX == originX and math.abs(nodes[original.node].position[1]) < 5,
+    "moving the vehicle cannot translate the already emitted plume")
+local color = cfg.COLOR
+cfg.COLOR = {1, 0, 0}
+drive(v, 100, 10)
+check(nodes[original.node].color[1] == originalRed, "new puff material changes cannot recolor old puff renderers")
+cfg.COLOR = color
+for _, profileId in ipairs({2, 3}) do
+    effect.metadata = {profile=profileId}
+    handler.apply(v)
+    local switchedAt = state.clockMs
+    drive(v, 100, 10)
+    local fresh = 0
+    for _, slot in ipairs(state.active) do
+        if slot.puff.bornMs > switchedAt then
+            fresh = fresh + 1
+            near(slot.puff.red, cfg.PROFILES[profileId].COLOR[1], 0, "new puffs receive the selected profile")
+            near(nodes[slot.node].color[3], cfg.PROFILES[profileId].COLOR[3], 0, "renderer receives the profile's blue component")
+        end
+    end
+    check(fresh > 0 and nodes[original.node].color[1] == originalRed,
+        "switching profiles emits new colors while leaving old smoke unchanged")
+end
+effect.metadata = {}
+handler.apply(v)
+handler.remove(v)
+check(nodes[30].visible and #state.active > 0, "removal restores stock exhaust and lets puffs finish")
+local beforeReapply = loads
+handler.apply(v)
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == state and loads == beforeReapply and not state.draining,
+    "reapplying during fade-out reuses the existing pool and tails")
+frame(v, 16)
+check(not nodes[30].visible, "reapplying restores stock suppression")
+handler.remove(v)
+drive(v, 4000, 100)
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == nil, "drained prototype releases its update callback and state")
+check(loads == releases, "every successful renderer load is released")
+
+-- Compare complete birth schedules and rendered positions, not just the formula.
+local function snapshot(pattern, throttle, speed, intensity)
+    local machine = vehicle(true)
+    machine.spec_motorized.motor.lastAcceleratorPedal = throttle or 0
+    effect.value = intensity or 1
+    handler.apply(machine)
+    machine.spec_AdvancedDamageSystem.exhaustSmoke.randomSeed = 321
+    local elapsed, index = 0, 1
+    while elapsed < 1000 do
+        local dt = math.min(pattern[(index - 1) % #pattern + 1], 1000 - elapsed)
+        frame(machine, dt, speed)
+        elapsed, index = elapsed + dt, index + 1
+    end
+    local result = {}
+    for _, slot in ipairs(machine.spec_AdvancedDamageSystem.exhaustSmoke.active) do
+        local position = nodes[slot.node].position
+        result[#result + 1] = { slot.puff.bornMs, position[1], position[2], position[3],
+            nodes[slot.node].color[4], slot.puff.opacity }
+    end
+    P.release(machine)
+    effect.value = 1
+    return result
+end
+for _, throttle in ipairs({0, 1}) do
+    local a, b = snapshot({10}, throttle, 20), snapshot({16,17,17}, throttle, 20)
+    check(#a == #b, "different frame partitions produce the same number of births")
+    for i = 1, #a do
+        near(a[i][1], b[i][1], 0.1, "subframe birth time is stable at 60 and 100 fps")
+        for axis = 2, 4 do near(a[i][axis], b[i][axis], 0.001, "moving idle and full-throttle trajectories stay stable across frame rates") end
+    end
+end
+
+local full = snapshot({10}, 1, 20, 1)
+for _, reference in ipairs({{0.1, 0.05}, {0.5, 0.2}, {1, 1}}) do
+    local calibrated = snapshot({10}, 1, 20, reference[1])
+    check(#full == #calibrated and #full > 0, "calibrating intensity leaves the emitted puff count unchanged")
+    for i = 1, #full do
+        for field = 1, 4 do near(full[i][field], calibrated[i][field], 0.000001, "calibration leaves birth timing and motion unchanged") end
+        near(calibrated[i][5], full[i][5] * reference[2], cfg.ALPHA_EPSILON * 1.5,
+            "rendered opacity matches the user's chosen reference level")
+        near(calibrated[i][6], full[i][6] * reference[2], 0.000001,
+            "weak, medium and strong map to the previous 0.05, 0.2 and 1 opacity multipliers")
+    end
+end
+
+v = vehicle(true)
+v.spec_motorized.motor.lastAcceleratorPedal = 1
+handler.apply(v)
+frame(v, 1)
+frame(v, 100, 10)
+state = v.spec_AdvancedDamageSystem.exhaustSmoke
+local minimum, maximum = math.huge, -math.huge
+for _, slot in ipairs(state.active) do
+    minimum, maximum = math.min(minimum, slot.puff.originX), math.max(maximum, slot.puff.originX)
+    near(slot.puff.motionX, 10, 0.000001, "new puffs inherit measured pipe velocity")
+    local x, yEarly = P.getPuffPose(slot.puff, 100)
+    local uncarried = {}
+    for key, value in pairs(slot.puff) do uncarried[key] = value end
+    uncarried.motionX = 0
+    local uncarriedX = P.getPuffPose(uncarried, 100)
+    near(x - uncarriedX, 1, 0.01, "fresh loaded jet retains vehicle motion independently of launch spread")
+    local _, yEarlyNext = P.getPuffPose(slot.puff, 150)
+    local _, yLate = P.getPuffPose(slot.puff, 1800)
+    local _, yLateNext = P.getPuffPose(slot.puff, 1850)
+    check(yLateNext - yLate < (yEarlyNext - yEarly) * 0.6, "loaded puffs slow down beyond their coherent jet")
+end
+check(#state.active >= 3 and minimum >= 0 and maximum <= 1 and maximum - minimum > 0.2,
+    "births during one frame are distributed along the actual pipe path within the cold allocation budget")
+local allocationBeforeHitch = loads
+frame(v, 1000, 10)
+check(loads == allocationBeforeHitch, "long hitches do not allocate a catch-up burst")
+P.release(v)
+
+-- A render pose step must never become a long-lived launch velocity. Exercise
+-- both authoritative body physics and the pose-only network-client fallback.
+for _, authoritative in ipairs({true, false}) do
+    v = vehicle(true)
+    v.isServer = authoritative
+    v.spec_motorized.motor.lastAcceleratorPedal = 1
+    handler.apply(v)
+    drive(v, 1500, 10, 10)
+    state = v.spec_AdvancedDamageSystem.exhaustSmoke
+    local retained = state.active[1].puff
+    local retainedMotionX = retained.motionX
+    for _, sign in ipairs({1, -1}) do
+        local beforeStep = state.clockMs
+        nodes[10].position[1] = nodes[10].position[1] + sign * 0.6
+        nodes[10].position[2] = nodes[10].position[2] + sign * 0.4
+        nodes[10].position[3] = nodes[10].position[3] - sign * 0.5
+        frame(v, 16, 10)
+        local fresh = 0
+        for _, slot in ipairs(state.active) do
+            local puff = slot.puff
+            if puff.bornMs > beforeStep then
+                fresh = fresh + 1
+                local error = math.sqrt((puff.motionX - 10)^2 + puff.motionY^2 + puff.motionZ^2)
+                check(error <= cfg.MAX_MOTION_ACCEL_MPS2 * 0.016 + 0.000001,
+                    "an outlet pose jump cannot fling a puff ahead or sideways")
+                if authoritative then near(error, 0, 0.000001, "body physics ignores render-pose velocity spikes") end
+                local x = P.getPuffPose(puff, 1000)
+                check(x < puff.originX + 10, "smoke cannot gain a forward lead from a one-frame pose jump")
+            end
+        end
+        check(fresh > 0 and retained.motionX == retainedMotionX,
+            "pose-spike handling keeps emission running and leaves existing puffs independent")
+    end
+    P.release(v)
+end
+
+v = vehicle(true)
+v.isServer = false
+v.spec_motorized.motor.lastAcceleratorPedal = 1
+handler.apply(v)
+nodes[10].position[1] = 0.6
+frame(v, 16, 0)
+for _, slot in ipairs(v.spec_AdvancedDamageSystem.exhaustSmoke.active) do
+    check(math.abs(slot.puff.motionX) <= cfg.MAX_MOTION_ACCEL_MPS2 * 0.016,
+        "client startup also rejects a first-frame pose velocity spike")
+end
+P.release(v)
+
+local poolLimit = cfg.POOL_LIMIT
+cfg.POOL_LIMIT = 16
+effect.metadata = {lifespan=0.5, rate=3}
+v = vehicle(true)
+v.spec_motorized.motor.lastAcceleratorPedal = 1
+handler.apply(v)
+drive(v, 5000, 10)
+state = v.spec_AdvancedDamageSystem.exhaustSmoke
+check(#state.slots <= 16 and #state.active + #state.free == #state.slots, "pool ownership stays bounded under high demand")
+check(recycled > 0, "expired renderers are flushed and reused")
+local warmLoads = loads
+drive(v, 2000, 10)
+check(loads == warmLoads, "a warmed-up pool performs no new asset loads")
+v.running = false
+frame(v, 16)
+check(not nodes[30].visible and not state.stockSuppressed, "engine shutdown releases suppression and keeps stopped exhaust hidden")
+local shutdownBirths = births
+drive(v, 200, 10)
+check(births == shutdownBirths, "engine shutdown stops births immediately")
+v.excluded = true
+frame(v, 16)
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == nil, "exclusion releases client resources")
+cfg.POOL_LIMIT = poolLimit
+effect.metadata = {}
+
+failedLoad = true
+v = vehicle(true)
+handler.apply(v)
+local failedBefore = loads
+drive(v, 2000, 10)
+check(loads == failedBefore + 1 and warnings == 1, "asset failure is reported once without repeated loading")
+check(nodes[30].visible, "asset failure keeps native exhaust visible")
+P.release(v)
+failedLoad = false
+check(loads == releases, "failure and exclusion release all shared resource tokens")
+
+-- A native STARTING edge must emit before the much later ON flag. Exercise
+-- the real motor-state wrapper, including repeated packets and cancellation.
+MotorState = { OFF=0, IGNITION=2, STARTING=3, ON=4 }
+local function setMotorState(subject, target)
+    return overrides.setMotorState(subject, function(self, value)
+        self.motorState = value
+        self.running = value == MotorState.ON
+        nodes[30].visible = value == MotorState.STARTING or self.running
+        return "native transition"
+    end, target)
+end
+local function startingVehicle()
+    local subject = vehicle(true)
+    subject.motorState, subject.running = MotorState.OFF, false
+    subject.getMotorState = function(self) return self.motorState end
+    handler.apply(subject)
+    return subject
+end
+effect.value, effect.metadata = 0.5, {profile=3}
+for _, remoteClient in ipairs({false, true}) do
+    v = startingVehicle()
+    v.isServer = not remoteClient
+    state = v.spec_AdvancedDamageSystem.exhaustSmoke
+    check(setMotorState(v, MotorState.STARTING) == "native transition", "start hook preserves native result")
+    local startupAt = state.startupBurstAtMs
+    drive(v, cfg.STARTUP_BURST_DELAY_MS - 10, 10)
+    check(state.visualThrottle == 0 and state.startupBurstAtMs == startupAt,
+        "startup waits for the configured delay without dropping the pending impulse")
+    setMotorState(v, MotorState.STARTING)
+    check(state.startupBurstAtMs == startupAt, "repeated STARTING cannot postpone a scheduled impulse")
+    drive(v, 10, 10)
+    before = births
+    drive(v, cfg.STARTUP_BURST_HOLD_MS, 10)
+    check(not v:getIsMotorStarted() and births - before > idleBirths * 2,
+        "startup emits dense smoke during STARTING before native ON, on host and remote client")
+    check(not nodes[30].visible, "startup puffs replace native exhaust immediately")
+    near(state.visualThrottle, 1, 0, "startup holds a full visual pedal")
+    check(state.lastThrottle == nil and v.spec_motorized.motor.lastAcceleratorPedal == 0,
+        "startup leaves engine input and real throttle history untouched")
+    local startupPuff
+    for _, slot in ipairs(state.active) do
+        if slot.puff.bornMs > startupAt + 20 then startupPuff = slot.puff; break end
+    end
+    check(startupPuff ~= nil, "delayed startup creates new full-pedal puffs after the idle interval")
+    local startupOpacity, startupJet = startupPuff.opacity, startupPuff.jetY
+    local white = P.getProfile("white").COLOR
+    near(startupPuff.red, white[1], 0, "startup retains the active color profile")
+    near(startupPuff.opacity, math.clamp(cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN), 0, 1) * 0.2,
+        1e-9, "startup retains calibrated effect intensity with full-pedal concentration")
+    check(startupPuff.jetY > cfg.EXIT_SPEED_MPS * (1 + cfg.JET_SPEED_VARIATION),
+        "startup reuses the strong full-pedal launch instead of the idle jet")
+    v.rpm = 1600
+    drive(v, cfg.STARTUP_BURST_FADE_MS / 2, 10)
+    near(state.visualThrottle, 0.5, 1e-9, "startup smoothly fades to half pedal")
+    near(state.frequency, math.clamp(v.rpm * cfg.PULSE_HZ_PER_RPM, cfg.PULSE_MIN_HZ, cfg.PULSE_MAX_HZ),
+        1e-9, "startup pulse frequency follows actual rpm")
+    setMotorState(v, MotorState.STARTING)
+    near(state.startupBurstAtMs, startupAt, 0, "repeated STARTING never retriggers the impulse")
+    drive(v, cfg.STARTUP_BURST_FADE_MS / 2, 10)
+    check(state.startupBurstAtMs == nil and state.visualThrottle == 0,
+        "startup impulse ends even when the native started flag stays false")
+    check(startupPuff.opacity == startupOpacity and startupPuff.jetY == startupJet,
+        "startup fade leaves previously emitted smoke unchanged")
+    before = births
+    drive(v, 1000, 10)
+    check(births - before >= cfg.IDLE_RATE - 2 and births - before <= cfg.IDLE_RATE + 1
+        and state.stockSuppressed, "long STARTING falls back to ADS idle smoke without exposing vanilla exhaust")
+    setMotorState(v, MotorState.ON)
+    before = births
+    drive(v, 1000, 10)
+    check(state.startupBurstAtMs == nil and births - before <= cfg.IDLE_RATE + 1,
+        "late ON transition does not replay the startup burst")
+    setMotorState(v, MotorState.OFF)
+    setMotorState(v, MotorState.IGNITION)
+    setMotorState(v, MotorState.STARTING)
+    check(state.startupBurstAtMs ~= nil, "a new ignition cycle arms a new impulse")
+    drive(v, 50, 10)
+    setMotorState(v, MotorState.OFF)
+    before = births
+    drive(v, 200, 10)
+    check(state.startupBurstAtMs == nil and births == before, "cancelled start immediately stops new births")
+    P.release(v)
+end
+
+for _, restoredState in ipairs({MotorState.ON, MotorState.STARTING}) do
+    v = vehicle(true)
+    v.motorState, v.running = restoredState, restoredState == MotorState.ON
+    v.getMotorState = function(self) return self.motorState end
+    handler.apply(v)
+    state = v.spec_AdvancedDamageSystem.exhaustSmoke
+    setMotorState(v, restoredState)
+    drive(v, 300, 10)
+    check(state.startupBurstAtMs == nil and state.visualThrottle == 0,
+        "applying smoke to an already running/starting engine never replays a start")
+    P.release(v)
+end
+v = startingVehicle()
+state = v.spec_AdvancedDamageSystem.exhaustSmoke
+setMotorState(v, MotorState.ON)
+check(state.startupBurstAtMs == nil, "restoring ON directly from OFF does not trigger a burst")
+P.release(v)
+
+local originalEffect = effect
+for _, inactiveEffect in ipairs({false, {value=0, metadata={}}, {value=1, metadata={rate=0}}}) do
+    effect = inactiveEffect or nil
+    v = startingVehicle()
+    before = births
+    local previousLoads = loads
+    setMotorState(v, MotorState.STARTING)
+    drive(v, 200, 10)
+    check(v.spec_AdvancedDamageSystem.exhaustSmoke.startupBurstAtMs == nil
+        and births == before and loads == previousLoads, "no active smoke means no startup impulse or render allocation")
+    P.release(v)
+end
+effect = originalEffect
+v = startingVehicle()
+state = v.spec_AdvancedDamageSystem.exhaustSmoke
+setMotorState(v, MotorState.STARTING)
+drive(v, 100, 10)
+local impulseAt = state.startupBurstAtMs
+setMotorState(v, MotorState.ON)
+drive(v, 100, 10)
+check(state.startupBurstAtMs == impulseAt and state.visualThrottle == 0,
+    "an early ON preserves the pending impulse without bypassing its delay")
+drive(v, cfg.STARTUP_BURST_DELAY_MS - 200 + 100, 10)
+check(state.startupBurstAtMs == impulseAt and state.visualThrottle == 1,
+    "scheduled startup fires even when the engine reached ON during the delay")
+drive(v, cfg.STARTUP_BURST_HOLD_MS + cfg.STARTUP_BURST_FADE_MS, 10)
+check(state.startupBurstAtMs == nil and state.visualThrottle == 0 and state.demand == 0,
+    "startup hands off to idle without adding a false real-pedal transient")
+P.release(v)
+v = startingVehicle()
+P.release(v)
+setMotorState(v, MotorState.STARTING)
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == nil, "starting cannot create a smoke effect on its own")
+v = startingVehicle()
+state = v.spec_AdvancedDamageSystem.exhaustSmoke
+setMotorState(v, MotorState.STARTING)
+drive(v, cfg.STARTUP_BURST_DELAY_MS + 100, 10)
+handler.remove(v)
+before = births
+drive(v, 100, 10)
+check(state.startupBurstAtMs == nil and births == before, "removing the active effect cancels its startup impulse")
+P.release(v)
+effect.value, effect.metadata = 1, {}
+check(loads == releases, "startup lifecycles release all shared resources")
+
+-- Use the production effect's normal debug contribution and serializers.
+V.resolveEffect = actualResolve
+v = vehicle(false)
+V.initializeState(v)
+check(V.setDebugEffect(v, name, {value=1, lifespan=4, size=1.2, rate=0.7, profile=3}), "production smoke can be selected through the console API")
+local saved
+local xml = { setValue=function(_, _, value) saved=value end, getValue=function() return saved end }
+V.saveState(v, xml, "vehicle")
+local restored = vehicle(false)
+V.initializeState(restored)
+V.loadState(restored, xml, "vehicle")
+near(restored.spec_AdvancedDamageSystem.debugEffects[name].lifespan, 4, 0, "new debug metadata survives save/load")
+near(restored.spec_AdvancedDamageSystem.debugEffects[name].profile, 3, 0, "selected profile survives save/load")
+local payload
+function streamWriteString(_, value) payload=value end
+function streamReadString() return payload end
+V.writeStream(v, 1)
+V.readStream(restored, 1)
+near(restored.spec_AdvancedDamageSystem.debugEffects[name].size, 1.2, 0, "new debug metadata survives network serialization")
+near(restored.spec_AdvancedDamageSystem.debugEffects[name].profile, 3, 0, "selected profile survives network serialization")
+check(restored.spec_AdvancedDamageSystem.exhaustSmoke == nil, "visual state never enters saved or network state")
+-- Compatibility is limited to deserialization; retired effects cannot run.
+for _, retiredName in ipairs({"DARK_EXHAUST_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT", "EXHAUST_PUFF_TEST_EFFECT"}) do
+    local oldRecord = "v5e," .. retiredName .. ",5,lifespan,3.5,profile,3,rate,1,size,1.5,value,0.7"
+    local migrationXml = {getValue=function() return oldRecord end}
+    local migrated = vehicle(false)
+    V.initializeState(migrated)
+    V.loadState(migrated, migrationXml, "vehicle")
+    near(V.resolveEffect(migrated, name).value, 0.7, 0, "saved trial intensity migrates to production smoke")
+    check(migrated.spec_AdvancedDamageSystem.debugEffects[retiredName] == nil, "save migration drops the retired name")
+    near(V.resolveEffect(migrated, name).metadata.profile, 3, 0, "save migration preserves color")
+    V.saveState(migrated, {setValue=function(_,_,text)
+        check(not text:find(retiredName,1,true) and text:find(name,1,true), "next save writes only production smoke")
+    end}, "vehicle")
+    payload = oldRecord
+    V.readStream(migrated, 1)
+    near(V.resolveEffect(migrated, name).metadata.size, 1.5, 0, "network migration retains shape parameters")
+    local added = V.setDebugEffect(migrated, retiredName, {value=1})
+    check(not added, "retired effects cannot be added through the runtime API")
+end
+
+-- Real console parsing: keep the old form, validate profiles before mutation,
+-- and forward text through the existing authoritative addEffect request.
+function addConsoleCommand() end
+g_currentMission = { getIsServer = function() return true end }
+v = vehicle(false)
+V.initializeState(v)
+g_localPlayer = { getCurrentVehicle = function() return v end }
+dofile("scripts/ADS_ConsoleCommands.lua")
+local commands = AdvancedDamageSystem.ConsoleCommands
+commands:addEffect("192 1 3.5 1 1 white")
+near(V.resolveEffect(v, name).metadata.profile, 3, 0, "positional profile name reaches handler metadata")
+commands:addEffect("192 profile=BLUE value=0.8 lifespan=4 size=1.2 rate=0.7")
+local parsed = V.resolveEffect(v, name)
+check(parsed.metadata.profile == 2 and parsed.metadata.size == 1.2 and parsed.value == 0.8,
+    "named profile and regular parameters can be mixed without losing settings")
+local unchanged = v.spec_AdvancedDamageSystem.debugEffects[name]
+commands:addEffect("192 1 3.5 1 1 purple")
+commands:addEffect("192 1 3.5 1 1 99")
+commands:addEffect("192 1 3.5 1 1 blue profile=white")
+commands:addEffect("192 value=1 profile=white")
+check(v.spec_AdvancedDamageSystem.debugEffects[name] == unchanged,
+    "invalid, duplicate and incomplete profile commands never change the active effect")
+commands:addEffect("192 1 3.5 1 1")
+check(V.resolveEffect(v, name).metadata.profile == nil and P.getProfile().NAME == "dark",
+    "the original four-parameter form keeps the dark profile")
+commands:addEffect("181 1 3.5 1 1 white")
+check(V.resolveEffect(v, name) ~= nil, "profiles cannot accidentally alter unrelated effects")
+local forwarded
+ADS_ConsoleCommandEvent = { sendToServer = function(command, args, _, target)
+    forwarded = {command=command, args=args, target=target}
+end }
+g_currentMission.getIsServer = function() return false end
+commands:addEffect("192", "1", "3.5", "1", "1", "white")
+check(forwarded.command == "addEffect" and forwarded.args == "192 1 3.5 1 1 white" and forwarded.target == v,
+    "client forwards the profile through the existing vehicle-scoped console event")
+g_currentMission.getIsServer = function() return true end
+commands:addEffect(forwarded.args)
+near(V.resolveEffect(v, name).metadata.profile, 3, 0, "server parses the forwarded profile")
+-- Use the real dynamic-state cycle, effect resolver and lifecycle together.
+local automaticName = name
+check(V.EffectRegistry[automaticName].registryId == 192, "automatic smoke appends its effect ID")
+check(V.ConditionRegistry.ENGINE_WARMUP.registryId == 223, "warm-up appends its state ID")
+check(V.ConditionRegistry.COLD_ENGINE.registryId == 201, "extreme-cold state ID stays stable")
+check(not V.isComponentBreakdown("ENGINE_WARMUP"), "warm-up is a runtime state rather than damage")
+local allRuntimeStates = V.RUNTIME_STATE_DEFINITIONS
+local warmupEntry
+for _, entry in ipairs(allRuntimeStates) do
+    if entry.id == "ENGINE_WARMUP" then warmupEntry = entry end
+end
+check(warmupEntry ~= nil, "warm-up participates in the existing runtime cycle")
+V.RUNTIME_STATE_DEFINITIONS = {warmupEntry}
+AdvancedDamageSystem.getVehicleCapability = function(subject, capability)
+    return capability == "isElectricVehicle" and subject.electric == true
+end
+local function warmVehicle(client)
+    local subject = vehicle(client)
+    V.initializeState(subject)
+    subject.getActiveBreakdowns = function(self) return self.spec_AdvancedDamageSystem.activeBreakdowns end
+    subject.hasBreakdown = V.hasBreakdown
+    subject.addBreakdown = V.addBreakdown
+    subject.removeBreakdown = V.removeBreakdown
+    subject.setBreakdownProgress = V.setBreakdownProgress
+    subject.reconcileEffectLifecycle = V.reconcileEffectLifecycle
+    subject.recalculateAndApplyIndicators = function() end
+    subject.raiseDirtyFlags = function(self) self.dirtyCalls = (self.dirtyCalls or 0) + 1 end
+    subject.spec_AdvancedDamageSystem.adsDirtyFlag_breakdowns = 1
+    return subject
+end
+v = warmVehicle(true)
+v.running = false
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 0
+local beforeWarmupLoads = loads
+V.syncRuntimeStates(v, 100)
+check(V.hasBreakdown(v, "ENGINE_WARMUP"), "cold engine acquires the general warm-up state")
+near(V.resolveEffect(v, automaticName).value, 0.5, 1e-9, "zero degrees gives the requested medium intensity")
+drive(v, 200, 10)
+check(loads == beforeWarmupLoads, "parked warm-up state allocates no native particles")
+v.running = true
+drive(v, 200, 10)
+local warmState = v.spec_AdvancedDamageSystem.exhaustSmoke
+check(#warmState.active > 0 and warmState.profile.NAME == "white", "running cold engine emits white smoke automatically")
+local firstWarmPuff = warmState.active[1].puff
+local birthOpacity = firstWarmPuff.opacity
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 25
+V.syncRuntimeStates(v, 100)
+near(V.resolveEffect(v, automaticName).value, 0.3, 1e-9, "halfway temperature interpolates toward the minimum smoke intensity")
+drive(v, 100, 10)
+near(firstWarmPuff.opacity, birthOpacity, 0, "warming never changes already emitted smoke")
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 37
+V.syncRuntimeStates(v, 100)
+near(V.resolveEffect(v, automaticName).value, 0.204, 1e-9, "temperature maps to a continuous effect")
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 37.1
+V.syncRuntimeStates(v, 100)
+near(V.resolveEffect(v, automaticName).value, 0.2032, 1e-9, "small temperature changes invalidate the resolved cache")
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 50
+V.syncRuntimeStates(v, 100)
+check(not V.hasBreakdown(v, "ENGINE_WARMUP") and V.resolveEffect(v, automaticName) == nil,
+    "warm-up state and its effects disappear at fifty degrees")
+check(warmState.draining and #warmState.active > 0, "remaining puffs dissipate after warm-up")
+local birthsAfterWarmup = births
+drive(v, 200, 10)
+check(births == birthsAfterWarmup and nodes[30].visible, "warm engine restores stock exhaust without new custom births")
+drive(v, 4000, 100)
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == nil, "finished warm-up releases its renderer")
+
+for _, sample in ipairs({{-15, 0.5}, {0, 0.5}, {10, 0.42}, {25, 0.3}, {49, 0.108}, {50, 0}, {70, 0}, {-99, 0}}) do
+    v.spec_AdvancedDamageSystem.rawEngineTemperature = sample[1]
+    V.syncRuntimeStates(v, 100)
+    local resolved = V.resolveEffect(v, automaticName)
+    near(resolved ~= nil and resolved.value or 0, sample[2], 1e-9, "warm-up temperature boundary " .. sample[1])
+    if resolved ~= nil then check(resolved.metadata.profile == 3, "automatic effect keeps the white profile") end
+end
+check((v.dirtyCalls or 0) > 0, "authoritative warm-up changes mark synchronized state dirty")
+v.electric = true
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 0
+V.syncRuntimeStates(v, 100)
+check(not V.hasBreakdown(v, "ENGINE_WARMUP"), "electric vehicles do not acquire combustion warm-up")
+v.electric = false
+V.syncRuntimeStates(v, 100)
+v.excluded = true
+V.syncRuntimeStates(v, 100)
+check(not V.hasBreakdown(v, "ENGINE_WARMUP") and v.spec_AdvancedDamageSystem.exhaustSmoke == nil,
+    "excluding a vehicle removes automatic state and client resources")
+
+v = warmVehicle(true)
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 0
+V.syncRuntimeStates(v, 100)
+drive(v, 200, 10)
+warmState = v.spec_AdvancedDamageSystem.exhaustSmoke
+V.setDebugEffect(v, name, {value=0.8, lifespan=3.5, size=1.5, rate=1, profile=1})
+drive(v, 100, 10)
+check(V.hasBreakdown(v, "ENGINE_WARMUP") and warmState.profile.NAME == "dark", "stronger debug contribution wins without deleting the physical state")
+V.removeDebugEffect(v, name)
+drive(v, 100, 10)
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == warmState and warmState.profile.NAME == "white" and not warmState.draining,
+    "removing the trial returns to automatic white smoke using the same pool")
+V.setDebugEffect(v, name, {value=1, lifespan=3.5, size=1.2, rate=1, profile=2})
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 50
+V.syncRuntimeStates(v, 100)
+drive(v, 100, 10)
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == warmState and warmState.profile.NAME == "blue" and not warmState.draining,
+    "finishing warm-up does not interrupt a manual trial")
+V.removeDebugEffect(v, name)
+drive(v, 4000, 100)
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == nil, "removing the final contributor releases the pool")
+
+v = warmVehicle(false)
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 25
+V.syncRuntimeStates(v, 100)
+check(V.hasBreakdown(v, "ENGINE_WARMUP") and v.spec_AdvancedDamageSystem.exhaustSmoke == nil,
+    "dedicated server calculates warm-up without simulating smoke")
+V.saveState(v, xml, "vehicle")
+restored = warmVehicle(false)
+V.loadState(restored, xml, "vehicle")
+near(V.resolveEffect(restored, automaticName).value, 0.3, 1e-9, "warm-up progress survives the existing save format")
+V.writeStream(v, 1)
+local remote = warmVehicle(true)
+remote.isServer = false
+V.readStream(remote, 1)
+-- The specialization reconciles presentation after its initial module stream.
+V.reconcileEffectLifecycle(remote)
+near(V.resolveEffect(remote, automaticName).value, 0.3, 1e-9, "warm-up progress survives existing network serialization")
+check(remote.spec_AdvancedDamageSystem.exhaustSmoke ~= nil, "receiving synchronized state installs client presentation")
+V.syncRuntimeStates(remote, 100)
+check(V.hasBreakdown(remote, "ENGINE_WARMUP"), "client does not overwrite authoritative progress from local temperature")
+local streamBoolean
+function streamReadBool() return streamBoolean end
+function bitAND(a, b) return a == b and a or 0 end
+-- The real update stream uses its boolean dirty marker before the same payload.
+function streamWriteBool(_, value) streamBoolean = value; return value end
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 37.1
+V.syncRuntimeStates(v, 100)
+V.writeUpdateStream(v, 1, 1)
+V.readUpdateStream(remote, 1)
+near(V.resolveEffect(remote, automaticName).value, 0.2032, 0.0001, "severity-only network updates preserve continuous intensity")
+drive(remote, 200, 10)
+check(#remote.spec_AdvancedDamageSystem.exhaustSmoke.active > 0, "client renders smoke after a severity-only update")
+V.initializeState(remote)
+check(remote.spec_AdvancedDamageSystem.exhaustSmoke == nil, "vehicle reinitialization releases automatic visual resources")
+
+-- Motorized loads its native exhaust asynchronously, after ADS onPostLoad can
+-- already restore an active effect. Replay that order with actual serializers.
+for _, source in ipairs({"manual", "ENGINE_WARMUP", "CYLINDER_PISTON_CRANKTRAIN_FAILURE", "CYLINDER_HEAD_VALVE_TRAIN_FAILURE", "TURBOCHARGER_FAILURE", "INJECTOR_SET_FAILURE"}) do
+    for _, initial in ipairs({"missing", "empty", "pendingNode"}) do
+        local savedVehicle = warmVehicle(false)
+        if source == "manual" then
+            V.setDebugEffect(savedVehicle, name, {value=0.5, lifespan=3.5, size=1.5, rate=1, profile=2})
+        else
+            savedVehicle.spec_AdvancedDamageSystem.activeBreakdowns[source] = {breakdownProgress=0.5}
+        end
+        V.saveState(savedVehicle, xml, "vehicle")
+        if initial == "pendingNode" then V.writeStream(savedVehicle, 1) end
+        local loaded = warmVehicle(true)
+        loaded.getMotor = function(self) return self.spec_motorized.motor end
+        local outlets = loaded.spec_motorized.exhaustEffects
+        if initial == "missing" then
+            loaded.spec_motorized.exhaustEffects = nil
+        elseif initial == "pendingNode" then
+            loaded.spec_motorized.exhaustEffects = {{node=0}}
+        else
+            loaded.spec_motorized.exhaustEffects = {}
+        end
+        loaded.running = false
+        if initial == "pendingNode" then
+            loaded.isServer = false
+            V.readStream(loaded, 1)
+        else
+            V.loadState(loaded, xml, "vehicle")
+        end
+        V.reconcileEffectLifecycle(loaded)
+        local beforeLoads, beforeBirths = loads, births
+        drive(loaded, 200, 10)
+        check(loads == beforeLoads and births == beforeBirths, "loading waits for exhaust without allocating native sprites")
+        loaded.running = true
+        drive(loaded, 200, 10)
+        check(births == beforeBirths and nodes[30].visible, "running without a ready outlet preserves stock visibility")
+        loaded.spec_motorized.exhaustEffects = outlets
+        drive(loaded, 300, 10)
+        local resumed = loaded.spec_AdvancedDamageSystem.exhaustSmoke
+        check(resumed ~= nil and #resumed.outlets == 1 and #resumed.active > 0 and births > beforeBirths,
+            source .. " resumes after delayed " .. initial .. " exhaust initialization")
+        check(not nodes[30].visible, "resumed effect owns stock exhaust visibility")
+        local expectedProfile = (source == "ENGINE_WARMUP" or source == "INJECTOR_SET_FAILURE") and "white" or "blue"
+        check(resumed.profile.NAME == expectedProfile, "save restoration preserves the selected smoke profile")
+        drive(loaded, 300, 10)
+        check(#resumed.outlets == 1, "retrying cannot duplicate exhaust outlets")
+        P.release(loaded)
+    end
+end
+V.RUNTIME_STATE_DEFINITIONS = allRuntimeStates
+check(loads == releases, "automatic and manual lifecycles release all renderer resources")
+
+-- Failure smoke starts at 0.1 without wear. With a worn component the same
+-- maximum policy selects its intensity/color; failure peaks remain stronger.
+dofile("scripts/core/ADS_Components.lua")
+for _, failure in ipairs({
+    {id="CYLINDER_PISTON_CRANKTRAIN_FAILURE", component="cylinderPistonCranktrain", profile=2, minimum=0.1, maximum=0.65},
+    {id="CYLINDER_HEAD_VALVE_TRAIN_FAILURE", component="cylinderHeadValveTrain", profile=2, minimum=0.1, maximum=0.45},
+    {id="TURBOCHARGER_FAILURE", component="turbocharger", profile=2, minimum=0.1, maximum=0.65},
+    {id="INJECTOR_SET_FAILURE", component="injectorSet", profile=3, minimum=0.1, maximum=0.55}
+}) do
+    local subject = warmVehicle(false)
+    local spec = subject.spec_AdvancedDamageSystem
+    spec.components = {[failure.component] = {resource=0}}
+    V.invalidateResolvedEffects(subject)
+    local wear = V.resolveEffect(subject, name)
+    check(wear ~= nil and wear.value < failure.maximum, "failure peak exceeds maximum wear smoke")
+    for _, progress in ipairs({0, 0.1, 0.5, 0.9, 1}) do
+        spec.components[failure.component].resource = 1
+        spec.activeBreakdowns[failure.id] = {breakdownProgress=progress, componentId=failure.component}
+        V.invalidateResolvedEffects(subject)
+        local resolved = V.resolveEffect(subject, name)
+        local strength = failure.minimum + (failure.maximum - failure.minimum) * progress
+        near(resolved.value, strength, 1e-9, failure.id .. " starts at 0.1 and scales continuously")
+        check(resolved.metadata.profile == failure.profile, "failure without wear keeps its smoke color")
+        spec.components[failure.component].resource = 0
+        V.invalidateResolvedEffects(subject)
+        resolved = V.resolveEffect(subject, name)
+        near(resolved.value, math.max(strength, wear.value), 1e-9, "simultaneous wear combines by maximum without addition")
+        local failureWins = strength >= wear.value
+        check(resolved.metadata.profile == (failureWins and failure.profile or wear.metadata.profile),
+            "the strongest contribution selects the resulting smoke color")
+        local winner = resolved.contributions[resolved.winnerContributionIndex]
+        check(winner.source.kind == (failureWins and "breakdown" or "wear"),
+            "the winner follows maximum intensity rather than a special failure priority")
+    end
+    V.saveState(subject, xml, "vehicle")
+    local loaded = warmVehicle(false)
+    loaded.spec_AdvancedDamageSystem.components = spec.components
+    V.loadState(loaded, xml, "vehicle")
+    local resolved = V.resolveEffect(loaded, name)
+    near(resolved.value, failure.maximum, 1e-9, "failure smoke survives save restoration")
+    check(resolved.metadata.profile == failure.profile, "saved failure keeps its smoke color")
+    V.writeStream(subject, 1)
+    local receiver = warmVehicle(false)
+    receiver.isServer = false
+    receiver.spec_AdvancedDamageSystem.components = spec.components
+    V.readStream(receiver, 1)
+    resolved = V.resolveEffect(receiver, name)
+    near(resolved.value, failure.maximum, 1e-9, "failure smoke survives network restoration")
+    check(resolved.metadata.profile == failure.profile, "networked failure keeps its smoke color")
+    spec.activeBreakdowns = {}
+    V.invalidateResolvedEffects(subject)
+    near(V.resolveEffect(subject, name).value, wear.value, 1e-9, "removing a failure returns to wear-only intensity")
+end
+print(string.format("ADS_ExhaustPuffsTest: %d checks passed", checks))

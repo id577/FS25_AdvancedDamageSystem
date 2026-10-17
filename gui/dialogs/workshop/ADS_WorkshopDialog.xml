@@ -158,9 +158,8 @@
             </GuiElement>
 
             <!-- Workshop type plate in the lower left corner. The type glyph and
-                 the type word take the color of the active workshop type. Up to
-                 three workshop badges (ADS_Workshop.registerBadge) list below the
-                 type; the plate grows upward only while badges are shown. -->
+                 the type word take the color of the active workshop type; the
+                 equipment row below them shows the tools of the place. -->
             <RoundCorner profile="adsWsTypeBox" id="workshopTypeBox">
                 <Bitmap profile="adsWsTypeIcon" id="workshopTypeIcon"/>
                 <Text profile="adsWsTypeOverline" id="workshopTypeOverline" text="$l10n_ads_ws_workshop_type_overline"/>
@@ -169,17 +168,20 @@
                     <RoundCorner profile="adsWsTypeEditSurface" id="workshopTypeEditSurface"/>
                     <Bitmap profile="adsWsTypeEditIcon" id="workshopTypeEditIcon"/>
                 </Button>
-                <GuiElement profile="adsWsTypeBadgeRow" id="workshopBadgeRow1" visible="false">
-                    <Bitmap profile="adsWsTypeBadgeDot" id="workshopBadgeDot1"/>
-                    <Text profile="adsWsTypeBadgeText" id="workshopBadgeText1"/>
-                </GuiElement>
-                <GuiElement profile="adsWsTypeBadgeRow" id="workshopBadgeRow2" visible="false">
-                    <Bitmap profile="adsWsTypeBadgeDot" id="workshopBadgeDot2"/>
-                    <Text profile="adsWsTypeBadgeText" id="workshopBadgeText2"/>
-                </GuiElement>
-                <GuiElement profile="adsWsTypeBadgeRow" id="workshopBadgeRow3" visible="false">
-                    <Bitmap profile="adsWsTypeBadgeDot" id="workshopBadgeDot3"/>
-                    <Text profile="adsWsTypeBadgeText" id="workshopBadgeText3"/>
+                <!-- Equipment of the place under the type word: one glyph per
+                     tool, green when the place has it, orange when not
+                     (ADS_WorkshopDialog:updateWorkshopEquipment). -->
+                <Text profile="adsWsTypeEquipmentLabel" id="workshopEquipmentLabel" text="$l10n_ads_ws_equipment_overline"/>
+                <GuiElement profile="adsWsTypeEquipmentRow" id="workshopEquipmentRow">
+                    <Bitmap profile="adsWsTypeEquipmentIcon" id="workshopEquipmentIcon1" position="0px 0px"/>
+                    <Bitmap profile="adsWsTypeEquipmentIcon" id="workshopEquipmentIcon2" position="20px 0px"/>
+                    <Bitmap profile="adsWsTypeEquipmentIcon" id="workshopEquipmentIcon3" position="40px 0px"/>
+                    <Bitmap profile="adsWsTypeEquipmentIcon" id="workshopEquipmentIcon4" position="60px 0px"/>
+                    <Bitmap profile="adsWsTypeEquipmentIcon" id="workshopEquipmentIcon5" position="80px 0px"/>
+                    <Bitmap profile="adsWsTypeEquipmentIcon" id="workshopEquipmentIcon6" position="100px 0px"/>
+                    <Bitmap profile="adsWsTypeEquipmentIcon" id="workshopEquipmentIcon7" position="120px 0px"/>
+                    <Bitmap profile="adsWsTypeEquipmentIcon" id="workshopEquipmentIcon8" position="140px 0px"/>
+                    <Bitmap profile="adsWsTypeEquipmentIcon" id="workshopEquipmentIcon9" position="160px 0px"/>
                 </GuiElement>
             </RoundCorner>
 
@@ -277,8 +279,8 @@
                         <Text profile="adsWsDataSourceValue" position="18px 12px" size="306px 22px" name="detailFooterValue"/>
                         <Text profile="adsWsRepairDetailHeading" position="350px 153px" size="400px 18px" name="availableActionsTitle" text="$l10n_ads_ws_detail_available_actions"/>
                         <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="primaryActionSurface"/><RoundCorner profile="adsWsRepairActionCardSurfaceRight" name="secondaryActionSurface"/>
-                        <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/><Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle"/><Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconLeft" name="primaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconLeft" name="primaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration"/><Button profile="adsWsRepairAddButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
-                        <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/><Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle"/><Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconRight" name="secondaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconRight" name="secondaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration"/>                        <Button profile="adsWsRepairAddButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/><Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle"/><Bitmap profile="adsWsRepairActionToolIcon" name="primaryActionToolIcon1" visible="false"/><Bitmap profile="adsWsRepairActionToolIcon" name="primaryActionToolIcon2" visible="false"/><Bitmap profile="adsWsRepairActionToolIcon" name="primaryActionToolIcon3" visible="false"/><Bitmap profile="adsWsRepairActionToolIcon" name="primaryActionToolIcon4" visible="false"/><Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconLeft" name="primaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconLeft" name="primaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration"/><Button profile="adsWsRepairAddButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/><Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle"/><Bitmap profile="adsWsRepairActionToolIcon" name="secondaryActionToolIcon1" visible="false"/><Bitmap profile="adsWsRepairActionToolIcon" name="secondaryActionToolIcon2" visible="false"/><Bitmap profile="adsWsRepairActionToolIcon" name="secondaryActionToolIcon3" visible="false"/><Bitmap profile="adsWsRepairActionToolIcon" name="secondaryActionToolIcon4" visible="false"/><Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconRight" name="secondaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconRight" name="secondaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration"/>                        <Button profile="adsWsRepairAddButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                         <!-- Third action card (the mobile quick fix); ADS_WorkshopDialog lays
                              the cards out for two or three actions. -->
                         <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="tertiaryActionSurface" visible="false"/>
@@ -477,6 +479,10 @@
                         <RoundCorner profile="adsWsRepairActionCardSurfaceRight" name="secondaryActionSurface"/>
                         <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/>
                         <Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle" text="$l10n_ads_ws_detail_repair"/>
+                        <Bitmap profile="adsWsRepairActionToolIcon" name="primaryActionToolIcon1" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionToolIcon" name="primaryActionToolIcon2" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionToolIcon" name="primaryActionToolIcon3" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionToolIcon" name="primaryActionToolIcon4" visible="false"/>
                         <Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription" text="$l10n_ads_ws_detail_repair_description"/>
                         <Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/>
                         <Bitmap profile="adsWsRepairActionPriceIconLeft" name="primaryActionPriceIcon"/>
@@ -487,6 +493,10 @@
 
                         <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/>
                         <Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle" text="$l10n_ads_ws_detail_replace"/>
+                        <Bitmap profile="adsWsRepairActionToolIcon" name="secondaryActionToolIcon1" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionToolIcon" name="secondaryActionToolIcon2" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionToolIcon" name="secondaryActionToolIcon3" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionToolIcon" name="secondaryActionToolIcon4" visible="false"/>
                         <Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription" text="$l10n_ads_ws_detail_replace_description"/>
                         <Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/>
                         <Bitmap profile="adsWsRepairActionPriceIconRight" name="secondaryActionPriceIcon"/>
@@ -1012,16 +1022,16 @@
 
         <!-- Workshop type plate in the lower left corner, matching the header
              time box: a type glyph next to the label and the type word. -->
-        <Profile name="adsWsTypeBox" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 0px"/><size value="200px 64px"/><color value="0.001 0.001 0.001 0.97"/><cornerSize value="0.5"/></Profile>
-        <Profile name="adsWsTypeIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 19px"/><size value="26px 26px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainHighlight"/></Profile>
-        <Profile name="adsWsTypeOverline" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 35px"/><size value="106px 10px"/><textSize value="8px"/><textBold value="true"/><textUpperCase value="true"/><textLayoutMode value="resize"/><textColor value="0.557 0.553 0.533 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWsTypeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 19px"/><size value="106px 16px"/><textSize value="14px"/><textBold value="true"/><textLayoutMode value="resize"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWsTypeEditButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="162px 18px"/><size value="28px 28px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsTypeBox" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 0px"/><size value="200px 100px"/><color value="0.001 0.001 0.001 0.97"/><cornerSize value="0.5"/></Profile>
+        <Profile name="adsWsTypeIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 55px"/><size value="26px 26px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsWsTypeOverline" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 71px"/><size value="106px 10px"/><textSize value="8px"/><textBold value="true"/><textUpperCase value="true"/><textLayoutMode value="resize"/><textColor value="0.557 0.553 0.533 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsTypeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 55px"/><size value="106px 16px"/><textSize value="14px"/><textBold value="true"/><textLayoutMode value="resize"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsTypeEditButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="162px 54px"/><size value="28px 28px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsTypeEditSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="24px 24px"/><color value="0 0 0 0"/><colorFocused value="0.6 0.6 0.58 0.14"/><colorHighlighted value="0.6 0.6 0.58 0.14"/><colorSelected value="0.6 0.6 0.58 0.20"/><colorDisabled value="0 0 0 0"/><cornerSize value="0.24"/></Profile>
         <Profile name="adsWsTypeEditIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="6px 6px"/><size value="16px 16px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.6 0.6 0.58 1"/><imageFocusedColor value="$preset_fs25_colorMainHighlight"/><imageHighlightedColor value="$preset_fs25_colorMainHighlight"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/><imageDisabledColor value="0.25 0.25 0.24 0.55"/></Profile>
-        <Profile name="adsWsTypeBadgeRow" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 12px"/><size value="176px 18px"/></Profile>
-        <Profile name="adsWsTypeBadgeDot" extends="ads_divider"><position value="2px 6px"/><size value="6px 6px"/><imageColor value="0.7 0.7 0.68 1"/></Profile>
-        <Profile name="adsWsTypeBadgeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 0px"/><size value="162px 18px"/><textSize value="11px"/><textLayoutMode value="resize"/><textColor value="0.85 0.85 0.82 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsTypeEquipmentLabel" extends="adsWsTypeOverline"><position value="14px 34px"/><size value="176px 10px"/></Profile>
+        <Profile name="adsWsTypeEquipmentRow" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 14px"/><size value="176px 16px"/></Profile>
+        <Profile name="adsWsTypeEquipmentIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="16px 16px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.6 0.6 0.58 1"/></Profile>
         <Profile name="adsWsNavigationContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="220px 580px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsTableContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="220px 0px"/><size value="810px 580px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsOrderContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1040px 0px"/><size value="360px 580px"/><imageColor value="0 0 0 0"/></Profile>
@@ -1179,6 +1189,9 @@
         <Profile name="adsWsRepairActionDescriptionRight" extends="adsWsRepairActionDescriptionLeft"><position value="567px 86px"/></Profile>
         <Profile name="adsWsRepairActionDividerLeft" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="362px 81px"/><size value="171px 1px"/></Profile>
         <Profile name="adsWsRepairActionDividerRight" extends="adsWsRepairActionDividerLeft"><position value="567px 81px"/></Profile>
+        <!-- Tool requirement glyphs right-aligned on the title line of a repair or
+             replacement card; ADS_WorkshopDialog places and tints them. -->
+        <Profile name="adsWsRepairActionToolIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="14px 14px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.6 0.6 0.58 1"/></Profile>
         <Profile name="adsWsRepairActionMetaIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="15px 15px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.88 0.88 0.88 1"/></Profile>
         <Profile name="adsWsRepairActionPriceIconLeft" extends="adsWsRepairActionMetaIcon"><position value="362px 61.5px"/></Profile>
         <Profile name="adsWsRepairActionPriceIconRight" extends="adsWsRepairActionPriceIconLeft"><position value="567px 61.5px"/></Profile>

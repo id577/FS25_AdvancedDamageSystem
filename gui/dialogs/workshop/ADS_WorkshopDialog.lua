@@ -57,6 +57,30 @@ local FOOTER_HALF_BUTTON_WIDTH_PX = 166
 local GLOBAL_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 80}
 local ORDER_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 104}
 
+-- Glyphs of the equipment row in display order: a tool of the workshop kit
+-- (ADS_Workshop.TOOLS, hand tools are everywhere and not shown) or a piece of
+-- own workshop equipment that gates work outside the kit (the paint booth).
+local EQUIPMENT_SYMBOLS = {
+    {tool = "jack", icon = "workshop_symbol_jack.dds"},
+    {tool = "lift", icon = "workshop_symbol_lift.dds"},
+    {tool = "lightCrane", icon = "workshop_symbol_light_crane.dds"},
+    {tool = "heavyCrane", icon = "workshop_symbol_heavy_crane.dds"},
+    {tool = "scanner", icon = "workshop_symbol_scanner.dds"},
+    {tool = "bench", icon = "workshop_symbol_bench.dds"},
+    {tool = "machining", icon = "workshop_symbol_machining.dds"},
+    {tool = "welding", icon = "workshop_symbol_welding.dds"},
+    {equipment = "paintBooth", icon = "workshop_symbol_paint_booth.dds"}
+}
+
+-- Glyph of each tool, shared by the equipment row and the requirement icons
+-- of the repair and replacement cards.
+local TOOL_SYMBOL_ICONS = {}
+for _, symbol in ipairs(EQUIPMENT_SYMBOLS) do
+    if symbol.tool ~= nil then
+        TOOL_SYMBOL_ICONS[symbol.tool] = symbol.icon
+    end
+end
+
 local CONSUMABLE_QUALITY_OPTIONS = {
     {value = "LIZARD", textKey = "ads_ws_quality_lizard", fallback = "Lizard"},
     {value = "ORIGINAL", textKey = "ads_ws_quality_original", fallback = "Original"},
@@ -1528,7 +1552,8 @@ end
 local ADDITIONAL_WORK_SECTIONS = {
     {id = "engine", titleKey = "ads_ws_additional_section_engine", fallback = "Engine tuning"},
     {id = "transmission", titleKey = "ads_ws_additional_section_transmission", fallback = "Transmission tuning"},
-    {id = "body", titleKey = "ads_ws_additional_section_body", fallback = "Body works"}
+    {id = "body", titleKey = "ads_ws_additional_section_body", fallback = "Body works"},
+    {id = "upgrades", titleKey = "ads_ws_additional_section_upgrades", fallback = "Upgrades"}
 }
 
 -- Provider items whose sectionId matches no dialog section share one common
@@ -1759,7 +1784,6 @@ function ADS_WorkshopDialog.register()
     g_gui:loadGui(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopDialog.xml", "ADS_WorkshopDialog", dialog)
     dialog:loadPrototypeIcons()
     dialog:loadWorkshopIcons()
-    dialog:captureTypePlateLayout()
     ADS_WorkshopDialog.INSTANCE = dialog
 end
 
@@ -2676,14 +2700,18 @@ function ADS_WorkshopDialog:buildServiceData()
                 break
             end
         end
-        local repairAllowed = repairQuote.allowed
-            and ((componentsWithConfirmedFaults[definition.id] == true
+        local hasRepairTarget = (componentsWithConfirmedFaults[definition.id] == true
                 and hasActiveComponentFault)
-                or ADS_Maintenance.hasRevealedStressFinding(
-                    self.vehicle,
-                    definition.id,
-                    inspectionReport
-                ))
+            or ADS_Maintenance.hasRevealedStressFinding(
+                self.vehicle,
+                definition.id,
+                inspectionReport
+            )
+        local repairAllowed = repairQuote.allowed and hasRepairTarget
+        -- Without a confirmed fault or a revealed load there is nothing to
+        -- repair; the card says so once the workshop and its tools would
+        -- allow the work (a hidden fault stays hidden).
+        local noFaultText = getLocalizedText("ads_ws_detail_no_faults", "No detected faults")
         registerOrderItem({
             id = repairId,
             name = formatOrderActionName(
@@ -2696,7 +2724,8 @@ function ADS_WorkshopDialog:buildServiceData()
             icon = "components/" .. definition.id .. ".dds",
             procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT,
             targetId = definition.id,
-            disabled = not repairAllowed
+            disabled = not repairAllowed,
+            blockedReasonText = not hasRepairTarget and noFaultText or nil
         })
         registerOrderItem({
             id = replaceId,
@@ -2715,8 +2744,8 @@ function ADS_WorkshopDialog:buildServiceData()
         })
         -- A workshop with the quick fix offers it on every component row, first
         -- in the row. It can be ordered for a confirmed, active fault only; a
-        -- component without one keeps the card with its plain description, so
-        -- a hidden fault is never revealed. A confirmed fault the quick fix
+        -- component without one says that no fault was detected, so a hidden
+        -- fault is never revealed. A confirmed fault the quick fix
         -- cannot take (already applied, terminal) shows the reason instead,
         -- and so does a component whose faults never take a quick fix.
         local quickFixId = nil
@@ -2737,6 +2766,8 @@ function ADS_WorkshopDialog:buildServiceData()
                     quickFixQuote.reason,
                     quickFixQuote.reasonArgs
                 )
+            elseif not hasConfirmedFault then
+                quickFixReason = noFaultText
             end
             registerOrderItem({
                 id = quickFixId,
@@ -3392,6 +3423,13 @@ local function getActionIconFilename(row, prefix)
     return presentation ~= nil and presentation.icon or "workshop_part_replacement.dds"
 end
 
+-- Requirement glyphs on the title line of a card: up to four tools (three
+-- from the registry plus the calibration scanner of a complex vehicle).
+local ACTION_TOOL_ICON_COUNT = 4
+local ACTION_TOOL_ICON_SIZE = 14
+local ACTION_TOOL_ICON_GAP = 4
+local ACTION_TOOL_ICON_Y = 121
+
 local function setActionCardVisible(cell, prefix, visible)
     for _, suffix in ipairs({
         "ActionSurface",
@@ -3406,6 +3444,11 @@ local function setActionCardVisible(cell, prefix, visible)
         "Action"
     }) do
         setCellAttributeVisible(cell, prefix .. suffix, visible)
+    end
+    if not visible then
+        for index = 1, ACTION_TOOL_ICON_COUNT do
+            setCellAttributeVisible(cell, prefix .. "ActionToolIcon" .. index, false)
+        end
     end
 end
 
@@ -3461,9 +3504,12 @@ local function layoutActionCards(cell, cardCount)
         setCellAttributePositionPx(cell, value.name, layout.valueX, value.y)
     end
 
+    cell.adsActionCards = {}
     for index, prefix in ipairs(layout.order) do
         local x = layout.x + (index - 1) * (layout.width + layout.gap)
         local left = x + layout.padding
+        cell.adsActionCards[prefix] = {x = x, width = layout.width,
+            padding = layout.padding, titleX = layout.titleX}
         local function place(suffix, px, py, width, height)
             setElementBoundsPx(cell:getAttribute(prefix .. suffix), px, py, width, height)
         end
@@ -3493,6 +3539,65 @@ local function layoutActionCards(cell, cardCount)
         end
     end
     setCellAttributePositionPx(cell, "availableActionsTitle", layout.x, 153)
+end
+
+-- Shows the tools a repair or replacement needs (quote.requirements.tools,
+-- the list the workshop tools rule checks) right-aligned on the card title
+-- line: green when the place has the tool at this vehicle, orange when not.
+-- The title gives up the width the glyphs take.
+local function populateActionTools(self, cell, prefix, quote)
+    local card = cell.adsActionCards ~= nil and cell.adsActionCards[prefix] or nil
+    if card == nil or cell:getAttribute(prefix .. "ActionToolIcon1") == nil then
+        return
+    end
+    local tools = {}
+    local required = quote ~= nil and quote.requirements ~= nil
+        and quote.requirements.tools or nil
+    for _, tool in ipairs(required or {}) do
+        if TOOL_SYMBOL_ICONS[tool] ~= nil and #tools < ACTION_TOOL_ICON_COUNT then
+            tools[#tools + 1] = tool
+        end
+    end
+    local count = #tools
+    local ctx = count > 0 and getWorkshopContext(self) or nil
+    local right = card.x + card.width - card.padding
+    for index = 1, ACTION_TOOL_ICON_COUNT do
+        local icon = cell:getAttribute(prefix .. "ActionToolIcon" .. index)
+        local tool = tools[index]
+        if icon ~= nil then
+            icon:setVisible(tool ~= nil)
+            if tool ~= nil then
+                local filename = TOOL_SYMBOL_ICONS[tool]
+                if icon.adsToolIcon ~= filename then
+                    icon.adsToolIcon = filename
+                    icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. filename)
+                end
+                local color = ADS_Workshop.hasToolAt(ctx, self.vehicle, tool)
+                    and ADS_Utils.COLOR_WORKSHOP_POSITIVE or ADS_Utils.COLOR_ORANGE
+                icon:setImageColor(nil, color[1], color[2], color[3], color[4])
+                local x = right - (count - index + 1) * ACTION_TOOL_ICON_SIZE
+                    - (count - index) * ACTION_TOOL_ICON_GAP
+                setElementBoundsPx(icon, x, ACTION_TOOL_ICON_Y,
+                    ACTION_TOOL_ICON_SIZE, ACTION_TOOL_ICON_SIZE)
+            end
+        end
+    end
+    local iconsWidth = count > 0
+        and count * (ACTION_TOOL_ICON_SIZE + ACTION_TOOL_ICON_GAP) or 0
+    setElementBoundsPx(cell:getAttribute(prefix .. "ActionTitle"), card.x + card.titleX,
+        ACTION_CARD_Y.title, card.width - card.titleX - card.padding - iconsWidth, 24)
+end
+
+-- A quote refused by the procedure itself (a repair with no confirmed fault)
+-- never reaches the workshop rules; the card still names the missing tools,
+-- as a replacement refused by the tools rule does.
+local function getMissingToolsText(self, quote)
+    if quote == nil or quote.allowed or quote.requirements == nil then
+        return nil
+    end
+    local reason, args = ADS_Workshop.getMissingToolsReason(getWorkshopContext(self),
+        self.vehicle, quote.requirements.tools)
+    return reason ~= nil and ADS_Workshop.formatReason(reason, args) or nil
 end
 
 local function populateServiceDetails(self, cell, row, masked)
@@ -3605,12 +3710,13 @@ local function populateServiceDetails(self, cell, row, masked)
             local quote = getOrderItemQuote(self, action.item,
                 getOrderItemQuality(self, action.item))
             local blockedReason = getWorkshopBlockReason(quote)
+                or getMissingToolsText(self, quote)
+            populateActionTools(self, cell, action.prefix, quote)
             local descriptionValue = getLocalizedText(descriptionKey, descriptionText)
-            if row[action.prefix .. "ActionKind"] == "quickFix" then
-                -- The quick fix explains why it is unavailable (already
-                -- applied to this fault, a fault it cannot patch).
-                blockedReason = blockedReason or action.item.blockedReasonText
-            end
+            -- After the workshop and tool refusals the item explains itself:
+            -- no detected fault to repair, a quick fix already applied or a
+            -- fault it cannot patch.
+            blockedReason = blockedReason or action.item.blockedReasonText
             setCellAttributeText(cell, action.prefix .. "ActionDescription",
                 blockedReason or descriptionValue)
             setCellAttributeTextColor(cell, action.prefix .. "ActionDescription",
@@ -4275,7 +4381,7 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
             surface.colorSelected = {color[1], color[2], color[3], 0.20}
         end
     end
-    self:updateWorkshopBadges()
+    self:updateWorkshopEquipment()
     if self.workshopTypeIcon == nil or self.workshopTypeIcon.setImageFilename == nil then
         return
     end
@@ -4287,131 +4393,49 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
     self.workshopTypeIcon:setImageColor(nil, color[1], color[2], color[3], color[4])
 end
 
--- Pixel metrics of the workshop type plate (ADS_WorkshopDialog.xml): the
--- plate is 64px high without badges, each badge row takes 20px and the rows
--- start 12px above the plate bottom.
-local TYPE_PLATE_HEIGHT_PX = 64
-local TYPE_BADGE_STEP_PX = 20
-local TYPE_BADGE_BOTTOM_PX = 12
-local TYPE_BADGE_BLOCK_GAP_PX = 2
+-- ----------------------------------------------------------
+--                   EQUIPMENT ROW
+-- ----------------------------------------------------------
 
-local BADGE_TONE_COLORS = nil
-
-local function getBadgeToneColor(tone)
-    if BADGE_TONE_COLORS == nil then
-        local tones = ADS_Workshop.BADGE_TONES
-        BADGE_TONE_COLORS = {
-            [tones.NEUTRAL] = {0.85, 0.85, 0.82, 1},
-            [tones.POSITIVE] = ADS_Utils.COLOR_WORKSHOP_POSITIVE,
-            [tones.NOTICE] = ADS_Utils.COLOR_YELLOW,
-            [tones.WARNING] = ADS_Utils.COLOR_ORANGE,
-            [tones.CRITICAL] = ADS_Utils.COLOR_RED
-        }
+-- The paint booth: the place does body works (additional works) and, in an
+-- own workshop with upgrades, has bought the booth.
+local function hasEquipmentSymbol(ctx, vehicle, symbol)
+    if symbol.tool ~= nil then
+        return ADS_Workshop.hasToolAt(ctx, vehicle, symbol.tool)
     end
-    return BADGE_TONE_COLORS[tone] or BADGE_TONE_COLORS[ADS_Workshop.BADGE_TONES.NEUTRAL]
+    if not ADS_Workshop.hasFeature(ctx, ADS_Maintenance.ADDITIONAL_WORKS_FEATURE) then
+        return false
+    end
+    return ADS_OwnWorkshop == nil or ADS_OwnWorkshop.contextHasEquipment == nil
+        or ADS_OwnWorkshop.contextHasEquipment(ctx, symbol.equipment)
 end
 
--- Remembers the loaded plate geometry in screen units; the plate grows
--- upward from its bottom edge, so the type header moves up by the badge block
--- and the badge rows fill the space below it.
-function ADS_WorkshopDialog:captureTypePlateLayout()
-    local box = self.workshopTypeBox
-    if box == nil or box.size == nil then
+-- Tints the equipment glyphs of the type plate by what the active place has
+-- at this vehicle. Runs with the type plate (header timer); the glyph colors
+-- are only touched when the set of present equipment changes.
+function ADS_WorkshopDialog:updateWorkshopEquipment()
+    if self.workshopEquipmentRow == nil
+        or (self.vehicle == nil and not self.managementOnly) then
         return
     end
-    local unitY = box.size[2] / TYPE_PLATE_HEIGHT_PX
-    local header = {}
-    for _, element in ipairs({
-        self.workshopTypeIcon,
-        self.workshopTypeOverline,
-        self.workshopTypeText,
-        self.workshopTypeEditButton
-    }) do
-        if element ~= nil and element.position ~= nil then
-            header[#header + 1] = {
-                element = element,
-                x = element.position[1],
-                y = element.position[2]
-            }
+    local ctx = getWorkshopContext(self)
+    local states = {}
+    for index, symbol in ipairs(EQUIPMENT_SYMBOLS) do
+        states[index] = hasEquipmentSymbol(ctx, self.vehicle, symbol) and "1" or "0"
+    end
+    local signature = table.concat(states)
+    if signature == self.appliedEquipmentSignature then
+        return
+    end
+    for index = 1, #EQUIPMENT_SYMBOLS do
+        local icon = self["workshopEquipmentIcon" .. index]
+        if icon ~= nil then
+            local color = states[index] == "1" and ADS_Utils.COLOR_WORKSHOP_POSITIVE
+                or ADS_Utils.COLOR_ORANGE
+            icon:setImageColor(nil, color[1], color[2], color[3], color[4])
         end
     end
-    local firstRow = self.workshopBadgeRow1
-    self.typePlateLayout = {
-        width = box.size[1],
-        height = box.size[2],
-        unitY = unitY,
-        header = header,
-        rowX = firstRow ~= nil and firstRow.position ~= nil
-            and firstRow.position[1] or 0,
-        rowY = firstRow ~= nil and firstRow.position ~= nil
-            and firstRow.position[2] or TYPE_BADGE_BOTTOM_PX * unitY
-    }
-    self.appliedBadgeCount = 0
-    self.appliedBadgeSignature = ""
-end
-
-function ADS_WorkshopDialog:layoutTypePlate(count)
-    local layout = self.typePlateLayout
-    if layout == nil or count == self.appliedBadgeCount then
-        return
-    end
-    local blockPx = count > 0
-        and (count * TYPE_BADGE_STEP_PX + TYPE_BADGE_BLOCK_GAP_PX) or 0
-    local offset = blockPx * layout.unitY
-    self.workshopTypeBox:setSize(layout.width, layout.height + offset)
-    for _, entry in ipairs(layout.header) do
-        entry.element:setPosition(entry.x, entry.y + offset)
-    end
-    for index = 1, ADS_Workshop.MAX_BADGES do
-        local row = self["workshopBadgeRow" .. index]
-        if row ~= nil then
-            row:setPosition(
-                layout.rowX,
-                layout.rowY + (count - index) * TYPE_BADGE_STEP_PX * layout.unitY
-            )
-        end
-    end
-    self.appliedBadgeCount = count
-end
-
--- Refreshes the badges of the workshop type plate. The plate is only
--- relaid out when the number of badges changes and the texts only when a
--- badge text or tone changes.
-function ADS_WorkshopDialog:updateWorkshopBadges()
-    if self.typePlateLayout == nil or (self.vehicle == nil and not self.managementOnly) then
-        return
-    end
-    local badges = ADS_Workshop.collectBadges(getWorkshopContext(self), self.vehicle)
-    local parts = {}
-    for _, badge in ipairs(badges) do
-        parts[#parts + 1] = tostring(badge.tone) .. ":" .. tostring(badge.text)
-    end
-    local signature = table.concat(parts, "|")
-    if signature == self.appliedBadgeSignature
-        and #badges == self.appliedBadgeCount then
-        return
-    end
-    self:layoutTypePlate(#badges)
-    for index = 1, ADS_Workshop.MAX_BADGES do
-        local row = self["workshopBadgeRow" .. index]
-        local badge = badges[index]
-        if row ~= nil then
-            row:setVisible(badge ~= nil)
-            if badge ~= nil then
-                local color = getBadgeToneColor(badge.tone)
-                local dot = self["workshopBadgeDot" .. index]
-                local text = self["workshopBadgeText" .. index]
-                if dot ~= nil then
-                    dot:setImageColor(nil, color[1], color[2], color[3], color[4])
-                end
-                if text ~= nil then
-                    text:setText(badge.text)
-                    text:setTextColor(color[1], color[2], color[3], color[4])
-                end
-            end
-        end
-    end
-    self.appliedBadgeSignature = signature
+    self.appliedEquipmentSignature = signature
 end
 
 function ADS_WorkshopDialog:onOpen()
@@ -4527,6 +4551,10 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         if definition ~= nil and definition.icon ~= nil then
             table.insert(icons, {self["servicePackageIcon" .. index], definition.icon})
         end
+    end
+
+    for index, symbol in ipairs(EQUIPMENT_SYMBOLS) do
+        table.insert(icons, {self["workshopEquipmentIcon" .. index], symbol.icon})
     end
 
     for _, entry in ipairs(icons) do

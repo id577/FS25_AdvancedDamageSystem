@@ -291,6 +291,15 @@ function M.hasEquipment(record, equipmentId)
         and record.equipment[equipmentId] == true
 end
 
+--- Whether the own workshop of the context has a piece of equipment; true
+--- outside an own workshop with upgrades, where the place brings its own.
+function M.contextHasEquipment(ctx, equipmentId)
+    if not hasUpgrades(ctx) then
+        return true
+    end
+    return M.hasEquipment(getContextRecord(ctx), equipmentId)
+end
+
 --- The profession hired only with this equipment, or nil (F2).
 function M.getRoleRequiringEquipment(equipmentId)
     for _, role in ipairs(M.getRoles()) do
@@ -434,6 +443,9 @@ local function getWorkNeed(vehicle, procedure, requirements)
         end
         return {role = roles.BODYWORKER, level = 1}
     end
+    if serviceClass == "additionalWork" and trade == TRADES.MECHANICAL then
+        return {role = roles.MECHANIC, level = 1}
+    end
     if serviceClass == "additionalWork" then
         return {role = roles.DIAGNOSTICIAN, level = 1, equipment = M.EQUIPMENT.DIAGNOSTIC_BENCH}
     end
@@ -447,12 +459,13 @@ M.getWorkNeed = getWorkNeed
 
 --- Whether the own workshop of the context has the staff and equipment for
 --- an additional work (tuning: diagnostician and test bench; body works:
---- bodyworker, a repaint also the paint booth); true outside it.
+--- bodyworker, a repaint also the paint booth; part upgrades: mechanic);
+--- true outside it.
 function M.isAdditionalWorkAvailable(ctx, definition)
     if not hasUpgrades(ctx) or definition == nil then
         return true
     end
-    local trade = definition.section == "body" and TRADES.BODY or nil
+    local trade = ADS_Maintenance.getAdditionalWorkTrade(definition)
     local need = getWorkNeed(nil, {targetId = definition.id},
         {serviceClass = "additionalWork", trade = trade})
     local record = getContextRecord(ctx)

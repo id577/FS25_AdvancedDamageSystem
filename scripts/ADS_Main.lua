@@ -85,6 +85,7 @@ source(modDirectory .. "scripts/events/ADS_VehicleExclusionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_UEYItemSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_StartButtonEvent.lua")
 source(modDirectory .. "scripts/events/ADS_FullThrottleEvent.lua")
+source(modDirectory .. "scripts/events/ADS_RadiatorFanReversalEvent.lua")
 source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
@@ -318,6 +319,7 @@ end
 -- ==========================================================
 
 function M:onStartMission()
+    ADS_Canisters.validateRequiredFillTypes()
     ADS_Config.loadTutorialSettings()
     M.loadGuiProfiles()
     ADS_ThrottleControl.installCameraHooks()
@@ -1012,6 +1014,7 @@ end
 -- ==========================================================
 
 function M:update(dt)
+    ADS_Canisters.updateFillTypeWarning()
     -- Workshop state changes of the previous frame travel as one batch.
     if ADS_WorkshopState ~= nil then
         ADS_WorkshopState.flushPendingSync()
@@ -1130,6 +1133,7 @@ function M:loadMap()
 end
 
 function M:deleteMap()
+    ADS_Canisters.resetFillTypeAvailability()
     ADS_Config.unloadTutorialSettings()
     M.hud = nil
     workshopUpdateElapsed = nil

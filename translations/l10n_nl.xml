@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="ADS kon enkele onderhoudsmaterialen niet laden. Aankopen die deze vereisen zijn geblokkeerd. Mogelijk is de limiet voor vultypen bereikt. Schakel mods uit die materialen toevoegen of gebruik een compatibele mod die de limiet verhoogt en herstart het spel. Details staan in het logbestand."/>
+        <text name="ads_shop_missing_fill_types" text="Dit ADS-product kan niet worden gekocht omdat het materiaaltype niet beschikbaar is. Schakel mods uit die materialen toevoegen of gebruik een compatibele mod die de limiet voor vultypen verhoogt en herstart het spel."/>
         <text name="ads_debug_sale_prices_format" text="Verkoopprijs: ADS %s | basisspel %s"/>
         <text name="ads_tool_color_graphite" text="Grafiet"/>
         <text name="ads_tool_color_navy" text="Donkerblauw"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
         <text name="input_ADS_FULL_THROTTLE" text="Volgas forceren"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaslimiet aanpassen"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiateur uitblazen (ingedrukt houden)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gaslimiet"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Radiateur uitblazen (ingedrukt houden)"/>
+        <text name="ads_fan_reversal_unavailable" text="Radiateur uitblazen is niet beschikbaar voor dit voertuig"/>
+        <text name="ads_fan_reversal_notInstalled" text="Geen omkeerbare ventilator gemonteerd"/>
+        <text name="ads_fan_reversal_underService" text="Radiateur uitblazen is niet beschikbaar tijdens onderhoud"/>
+        <text name="ads_fan_reversal_engineStopped" text="Start de motor om de radiateur uit te blazen"/>
+        <text name="ads_fan_reversal_active" text="De radiateur wordt al uitgeblazen"/>
+        <text name="ads_fan_reversal_coolingDown" text="De ventilator is nog niet klaar, probeer het over een minuut opnieuw"/>
+        <text name="ads_fan_reversal_clean" text="De radiateur is al schoon genoeg"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Jerrycan oppakken / neerzetten"/>
         <text name="input_ADS_ITEM_DESTROY" text="Vastgehouden voorwerp vernietigen"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="tot %s"/>
         <text name="ads_ws_header_status_opens_at" text="opent om %s"/>
         <text name="ads_ws_workshop_type_overline" text="Type werkplaats"/>
+        <text name="ads_ws_equipment_overline" text="Beschikbaar gereedschap en uitrusting:"/>
         <text name="ads_ws_start_work" text="Werk starten"/>
         <text name="ads_ws_cancel_work" text="Werk annuleren"/>
         <text name="ads_ws_liters_unit" text="L"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="Volledige vervanging van het onderdeel door een nieuw exemplaar van de gekozen kwaliteit"/>
         <text name="ads_ws_detail_quick_fix" text="Noodreparatie"/>
         <text name="ads_ws_detail_quick_fix_description" text="Een snelle tijdelijke oplossing om op eigen kracht een werkplaats te bereiken"/>
+        <text name="ads_ws_detail_no_faults" text="Geen vastgestelde storingen"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Volledige vervanging van het onderdeel door een nieuw exemplaar van de gekozen kwaliteit"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Volledige vervanging van het onderdeel door een nieuw exemplaar van de gekozen kwaliteit"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Volledige vervanging van het onderdeel door een nieuw exemplaar van de gekozen kwaliteit"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="Transmissietuning"/>
         <text name="ads_ws_additional_section_body" text="Carrosseriewerk"/>
         <text name="ads_ws_additional_section_other" text="Overig werk"/>
+        <text name="ads_ws_additional_section_upgrades" text="Upgrades"/>
         <text name="ads_ws_additional_add" text="Aan order toevoegen"/>
         <text name="ads_ws_additional_remove" text="Uit order verwijderen"/>
         <text name="ads_ws_additional_installed" text="Geïnstalleerd"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="Afstelling voor veldwerk en zwaar trekwerk bij lage snelheid. Trekkracht bij lage snelheid +12%, topsnelheid -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transportmodus"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afstelling voor wegtransport en vervoer. Effectieve overbrenging -8% boven 20 km/u, topsnelheid +8% (maximaal +5 km/u)."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="Omkeerbare koelventilator"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vervangt de ventilatoraandrijving door een nieuwe omkeerbare ventilator. Houd R ingedrukt in de cabine met draaiende motor om stof uit de radiateur te blazen."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Standaardinstellingen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Originele schakelstrategie van de fabrikant. Oorspronkelijke tractie bij lage snelheid en topsnelheid."/>
         <text name="ads_own_status_hired" text="Hired"/>

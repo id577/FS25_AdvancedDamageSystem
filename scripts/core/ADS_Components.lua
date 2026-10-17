@@ -23,6 +23,12 @@ local M = ADS_Components
 -- retain factory parts and parked handovers carry no transient load stress.
 -- Construction profiles select existing assemblies and parts. Catalog part
 -- exclusions never bypass parent applicability or create incompatible hardware.
+-- Cylinder/piston and cylinder-head wear add blue-gray exhaust alongside their
+-- oil consumption; the corresponding failures select their own smoke profiles.
+-- Turbo wear contributes oil-burning and boost-loss smoke through the shared
+-- maximum-intensity policy, replacing its legacy native exhaust recoloring.
+-- Injector wear likewise uses the shared dark-smoke renderer from its existing
+-- wear threshold; poor-ignition white smoke requires a separate modeled cause.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -849,6 +855,24 @@ M.REGISTRY = {
                 },
                 wearEffects = {
                     {
+                        id = "EXHAUST_SMOKE_EFFECT",
+                        startProgress = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.START_PROGRESS,
+                        curve = "linear",
+                        continuous = true,
+                        parameters = {
+                            value = {
+                                min = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
+                                max = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.MAX_INTENSITY
+                            }
+                        },
+                        metadata = {
+                            profile = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.PROFILE,
+                            lifespan = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.LIFESPAN,
+                            size = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.SIZE,
+                            rate = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.RATE
+                        }
+                    },
+                    {
                         id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
                         startProgress = 0.60,
                         curve = "quadratic",
@@ -902,6 +926,24 @@ M.REGISTRY = {
                     engineOverheat = 100.00
                 },
                 wearEffects = {
+                    {
+                        id = "EXHAUST_SMOKE_EFFECT",
+                        startProgress = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.START_PROGRESS,
+                        curve = "linear",
+                        continuous = true,
+                        parameters = {
+                            value = {
+                                min = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
+                                max = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.MAX_INTENSITY
+                            }
+                        },
+                        metadata = {
+                            profile = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.PROFILE,
+                            lifespan = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.LIFESPAN,
+                            size = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.SIZE,
+                            rate = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.RATE
+                        }
+                    },
                     {
                         id = "VALVE_TRAIN_NOISE_EFFECT",
                         startProgress = 0.60,
@@ -993,11 +1035,39 @@ M.REGISTRY = {
                         }
                     },
                     {
-                        id = "DARK_EXHAUST_EFFECT",
-                        startProgress = 0.70,
-                        curve = "quadratic",
+                        id = "EXHAUST_SMOKE_EFFECT",
+                        startProgress = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.START_PROGRESS,
+                        curve = "linear",
+                        continuous = true,
                         parameters = {
-                            value = { min = 0.08, max = 0.35 }
+                            value = {
+                                min = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
+                                max = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.MAX_INTENSITY
+                            }
+                        },
+                        metadata = {
+                            profile = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.PROFILE,
+                            lifespan = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.LIFESPAN,
+                            size = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.SIZE,
+                            rate = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.RATE
+                        }
+                    },
+                    {
+                        id = "EXHAUST_SMOKE_EFFECT",
+                        startProgress = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.START_PROGRESS,
+                        curve = "linear",
+                        continuous = true,
+                        parameters = {
+                            value = {
+                                min = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
+                                max = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.MAX_INTENSITY
+                            }
+                        },
+                        metadata = {
+                            profile = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.PROFILE,
+                            lifespan = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.LIFESPAN,
+                            size = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.SIZE,
+                            rate = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.RATE
                         }
                     }
                 },
@@ -1185,11 +1255,21 @@ M.REGISTRY = {
                         }
                     },
                     {
-                        id = "DARK_EXHAUST_EFFECT",
-                        startProgress = 0.70,
-                        curve = "quadratic",
+                        id = "EXHAUST_SMOKE_EFFECT",
+                        startProgress = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.START_PROGRESS,
+                        curve = "linear",
+                        continuous = true,
                         parameters = {
-                            value = { min = 0.05, max = 0.25 }
+                            value = {
+                                min = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
+                                max = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.MAX_INTENSITY
+                            }
+                        },
+                        metadata = {
+                            profile = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.PROFILE,
+                            lifespan = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.LIFESPAN,
+                            size = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.SIZE,
+                            rate = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.RATE
                         }
                     },
                     {

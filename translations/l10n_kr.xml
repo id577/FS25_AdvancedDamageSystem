@@ -1,5 +1,7 @@
 <l10n>
     <texts>
+        <text name="ads_missing_fill_types_warning" text="ADS가 일부 정비 자재를 불러오지 못했습니다. 해당 자재가 필요한 상품은 구매할 수 없습니다. 충전 유형 수 제한에 도달했을 수 있습니다. 자재를 추가하는 모드를 비활성화하거나 제한을 늘리는 호환 모드를 사용한 후 게임을 다시 시작하세요. 자세한 내용은 로그를 확인하세요."/>
+        <text name="ads_shop_missing_fill_types" text="자재 유형을 사용할 수 없어 이 ADS 상품을 구매할 수 없습니다. 자재를 추가하는 모드를 비활성화하거나 충전 유형 수 제한을 늘리는 호환 모드를 사용한 후 게임을 다시 시작하세요."/>
         <text name="ads_debug_sale_prices_format" text="판매 가격: ADS %s | 기본 게임 %s"/>
         <text name="ads_tool_color_graphite" text="흑연색"/>
         <text name="ads_tool_color_navy" text="짙은 남색"/>
@@ -125,7 +127,16 @@
         <text name="input_ADS_CLOSE_NOTIFICATION" text="확인"/>
         <text name="input_ADS_FULL_THROTTLE" text="최대 가속"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="가속 제한 조정"/>
+        <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="라디에이터 역송풍 (길게 누르기)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: 스로틀 제한"/>
+        <text name="ads_fan_reversal_hint" text="ADS: 라디에이터 역송풍 (길게 누르기)"/>
+        <text name="ads_fan_reversal_unavailable" text="이 차량에서는 라디에이터 역송풍을 사용할 수 없습니다"/>
+        <text name="ads_fan_reversal_notInstalled" text="역회전 냉각 팬이 장착되어 있지 않습니다"/>
+        <text name="ads_fan_reversal_underService" text="정비 중에는 라디에이터 역송풍을 사용할 수 없습니다"/>
+        <text name="ads_fan_reversal_engineStopped" text="라디에이터를 청소하려면 엔진을 켜세요"/>
+        <text name="ads_fan_reversal_active" text="라디에이터 역송풍이 이미 진행 중입니다"/>
+        <text name="ads_fan_reversal_coolingDown" text="팬이 아직 준비되지 않았습니다. 1분 후 다시 시도하세요"/>
+        <text name="ads_fan_reversal_clean" text="라디에이터가 이미 충분히 깨끗합니다"/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="캐니스터 들기 / 내려놓기"/>
         <text name="input_ADS_ITEM_DESTROY" text="들고 있는 물건 파괴"/>
@@ -301,6 +312,7 @@
         <text name="ads_ws_header_status_until" text="%s까지"/>
         <text name="ads_ws_header_status_opens_at" text="%s에 열림"/>
         <text name="ads_ws_workshop_type_overline" text="작업장 유형"/>
+        <text name="ads_ws_equipment_overline" text="사용 가능한 공구 및 장비:"/>
         <text name="ads_ws_start_work" text="작업 시작"/>
         <text name="ads_ws_cancel_work" text="작업 취소"/>
         <text name="ads_ws_liters_unit" text="L"/>
@@ -389,6 +401,7 @@
         <text name="ads_ws_detail_replace_description" text="선택한 품질의 새 부품으로 완전 교체"/>
         <text name="ads_ws_detail_quick_fix" text="임시 수리"/>
         <text name="ads_ws_detail_quick_fix_description" text="작업장까지 스스로 이동할 수 있도록 하는 빠른 임시 조치"/>
+        <text name="ads_ws_detail_no_faults" text="확인된 고장 없음"/>
         <text name="ads_ws_detail_replace_component_used_description" text="선택한 품질의 새 부품으로 완전 교체"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="선택한 품질의 새 부품으로 완전 교체"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="선택한 품질의 새 부품으로 완전 교체"/>
@@ -466,6 +479,7 @@
         <text name="ads_ws_additional_section_transmission" text="변속기 튜닝"/>
         <text name="ads_ws_additional_section_body" text="차체 작업"/>
         <text name="ads_ws_additional_section_other" text="기타 작업"/>
+        <text name="ads_ws_additional_section_upgrades" text="업그레이드"/>
         <text name="ads_ws_additional_add" text="주문에 추가"/>
         <text name="ads_ws_additional_remove" text="주문에서 제거"/>
         <text name="ads_ws_additional_installed" text="설치됨"/>
@@ -1504,6 +1518,8 @@
         <text name="ads_ws_additional_transmission_field_tuning_description" text="저속에서의 필드 작업과 무거운 견인을 위한 설정. 저속 견인력 +12%, 최고 속도 -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="운송 모드"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="도로 수송과 견인을 위한 설정. 20 km/h 초과 시 실효 기어비 -8%, 최고 속도 +8% (최대 +5 km/h)."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_name" text="역회전 냉각 팬"/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="냉각 팬 구동부를 새 역회전 팬으로 교체합니다. 엔진이 켜진 상태에서 캐빈 안에서 R을 길게 눌러 라디에이터의 먼지를 불어냅니다."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="기본 설정"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="제조사 공장 변속 전략. 원래 저속 견인력과 최고 속도."/>
         <text name="ads_own_status_hired" text="Hired"/>
