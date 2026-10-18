@@ -28,7 +28,7 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Impacto ao engatar a TDF"/>
         <text name="ads_debug_event_impact_format" text="%s [evento: -%.3f p.p. de vida útil / +%.3f p.p. de esforço; I=%.2f]"/>
-        <text name="ads_factor_cooling_fan_speed" text="Rotação do ventilador de arrefecimento"/>
+        <text name="ads_factor_cooling_fan_speed" text="Rotação da ventoinha de arrefecimento"/>
         <text name="ads_factor_pto_load" text="Carga da TDF"/>
         <text name="ads_debug_dt_pto_load" text="Carga da TDF"/>
         <text name="ads_debug_dt_pto_reference_power" text="Referência da TDF"/>
@@ -138,8 +138,8 @@
         <text name="ads_fan_reversal_active" text="O sopro do radiador já está em curso"/>
         <text name="ads_fan_reversal_coolingDown" text="A ventoinha ainda não está pronta, tente daqui a um minuto"/>
         <text name="ads_fan_reversal_clean" text="O radiador já está suficientemente limpo"/>
-        <text name="ads_fan_reversal_fanBroken" text="O ventilador de arrefecimento está totalmente avariado. Repare-o antes da limpeza."/>
-        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
+        <text name="ads_fan_reversal_fanBroken" text="A ventoinha de arrefecimento está totalmente avariada. Repare-a antes da limpeza."/>
+        <text name="ads_throttle_wheel_input" text="RODA DO RATO"/>
         <text name="input_ADS_CANISTER_GRIP" text="Tomar / largar bidão"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destruir objeto na mão"/>
 
