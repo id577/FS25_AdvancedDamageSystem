@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Equipe"/>
         <text name="ads_own_section_settings" text="Configurações da oficina"/>
         <text name="ads_own_setting_overtime" text="Hora extra"/>
+        <text name="ads_own_setting_not_implemented" text="ainda não implementado"/>
+        <text name="ads_own_setting_requires_storekeeper" text="requer um almoxarife"/>
         <text name="ads_own_setting_off" text="Não"/>
         <text name="ads_own_setting_on" text="Sim"/>
         <text name="ads_own_setting_parts_source" text="Peças e materiais"/>
         <text name="ads_own_setting_parts_storage" text="Do estoque"/>
         <text name="ads_own_setting_parts_buy" text="Comprar novas"/>
+        <text name="ads_own_setting_removed_parts" text="Peças removidas"/>
+        <text name="ads_own_setting_parts_keep" text="Guardar"/>
+        <text name="ads_own_setting_parts_sell" text="Vender imediatamente"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Vender imediatamente (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Equipamento"/>
         <text name="ads_own_section_storage" text="Estoque"/>
         <text name="ads_own_section_storage_fluids" text="Estoque: fluidos e graxa"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organiza o trabalho em dois postos&#10;Ajuda os mecânicos a manter o foco"/>
         <text name="ads_own_staff_receptionist_level2" text="Coordena o trabalho em três postos&#10;Define uma sequência clara de trabalho"/>
         <text name="ads_own_staff_receptionist_level3" text="Mantém quatro postos sob controle&#10;Faz toda a oficina trabalhar em sintonia"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Encomenda pelo catálogo as peças que faltam&#10;Entrega ele mesmo os fluidos usados após o serviço da oficina"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negocia descontos nas peças com os fornecedores&#10;Consegue preço melhor pelo óleo usado e paga menos pelo descarte do fluido de arrefecimento"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Consegue preços melhores graças aos seus contatos&#10;Consegue o melhor preço pelo óleo usado e descarta o fluido de arrefecimento de graça"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Encomenda pelo catálogo as peças que faltam&#10;Entrega ele mesmo os fluidos usados após o serviço da oficina&#10;Pode vender automaticamente as peças removidas"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negocia descontos nas peças com os fornecedores&#10;Consegue preço melhor pelo óleo usado e paga menos pelo descarte do fluido de arrefecimento&#10;Vende peças removidas por mais 5%"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Consegue preços melhores graças aos seus contatos&#10;Consegue o melhor preço pelo óleo usado e descarta o fluido de arrefecimento de graça&#10;Vende peças removidas por mais 10%"/>
         <text name="ads_own_staff_bodyworker_level1" text="Faz serviços de carroceria e pintura&#10;Aplica tratamentos de proteção&#10;Trabalha devagar enquanto aprende o ofício"/>
         <text name="ads_own_staff_bodyworker_level2" text="Faz serviços de carroceria com confiança&#10;Trabalha no ritmo de um profissional experiente&#10;Pinta por muito menos que a concessionária"/>
         <text name="ads_own_staff_bodyworker_level3" text="Faz serviços de carroceria e pintura com rapidez&#10;Pinta por uma pequena parte do preço da concessionária"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Sem espaço para um tambor"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Não há espaço livre para um tambor de fluidos usados perto do veículo (5 m). Drenar mesmo assim? O fluido será perdido!"/>
         <text name="ads_used_fluids_pickup_action" text="Chamar a concessionária para recolher os fluidos usados"/>
-        <text name="ads_used_fluids_deliver_action" text="Entregar os fluidos usados à concessionária"/>
+        <text name="ads_used_fluids_deliver_action" text="Vender peças e entregar fluidos usados"/>
         <text name="ads_used_fluids_pickup_title" text="Recolha pela concessionária"/>
         <text name="ads_used_fluids_pickup_question" text="A concessionária vem buscar este palete. Nada é pago pelo óleo; o deslocamento e o descarte do fluido de arrefecimento são cobrados."/>
         <text name="ads_used_fluids_pickup_confirm" text="Chamar a concessionária"/>
         <text name="ads_used_fluids_deliver_title" text="Entrega à concessionária"/>
-        <text name="ads_used_fluids_deliver_question" text="Todos os seus paletes de fluidos usados na zona da concessionária são entregues. Ela compra o óleo; o descarte do fluido de arrefecimento é cobrado."/>
+        <text name="ads_used_fluids_selected_items" text="ITENS SELECIONADOS"/>
+        <text name="ads_used_fluids_deliver_question" text="Apenas os itens da lista são entregues. A lixeira vermelha exclui uma linha; os itens continuam sendo seus. O óleo é comprado; o descarte do fluido de arrefecimento é cobrado."/>
+        <text name="ads_parts_dispose_action" text="Descartar peça de graça"/>
+        <text name="ads_parts_dispose_title" text="Descartar peça"/>
+        <text name="ads_parts_dispose_question" text="Destruir %s de graça? A peça será removida permanentemente sem pagamento."/>
         <text name="ads_used_fluids_deliver_confirm" text="Entregar"/>
         <text name="ads_used_fluids_call_fee" text="Deslocamento da concessionária"/>
         <text name="ads_used_fluids_pallet_count" text="(paletes: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Reparo próprio (segurar)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Peça de outra qualidade"/>
         <text name="ads_self_repair_part_available" text="Peça disponível"/>
+        <text name="ads_self_repair_part_used" text="Peça usada"/>
         <text name="ads_self_repair_part_missing" text="Sem peça"/>
         <text name="ads_self_repair_preparing" text="Preparando o reparo"/>
         <text name="ads_self_repair_hint" text="Segure R — reparo por conta própria"/>

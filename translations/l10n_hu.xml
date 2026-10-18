@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Személyzet"/>
         <text name="ads_own_section_settings" text="Műhelybeállítások"/>
         <text name="ads_own_setting_overtime" text="Túlóra"/>
+        <text name="ads_own_setting_not_implemented" text="még nincs megvalósítva"/>
+        <text name="ads_own_setting_requires_storekeeper" text="raktáros szükséges"/>
         <text name="ads_own_setting_off" text="Nem"/>
         <text name="ads_own_setting_on" text="Igen"/>
         <text name="ads_own_setting_parts_source" text="Alkatrészek és anyagok"/>
         <text name="ads_own_setting_parts_storage" text="A raktárból"/>
         <text name="ads_own_setting_parts_buy" text="Újat vásárol"/>
+        <text name="ads_own_setting_removed_parts" text="Kiszerelt alkatrészek"/>
+        <text name="ads_own_setting_parts_keep" text="Megtartás"/>
+        <text name="ads_own_setting_parts_sell" text="Azonnali eladás"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Azonnali eladás (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Felszerelés"/>
         <text name="ads_own_section_storage" text="Raktár"/>
         <text name="ads_own_section_storage_fluids" text="Raktár: folyadékok és zsír"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Két munkaállás munkáját szervezi&#10;Segít a szerelőknek a munkára figyelni"/>
         <text name="ads_own_staff_receptionist_level2" text="Három munkaállás munkáját hangolja össze&#10;Világos munkarendet alakít ki"/>
         <text name="ads_own_staff_receptionist_level3" text="Négy munkaállást tart kézben&#10;Összehangolja az egész műhely munkáját"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Katalógusból rendeli meg a hiányzó alkatrészeket&#10;A műhely saját szervize után maga adja le a fáradt folyadékokat"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Alkatrészkedvezményeket alkud ki a beszállítóknál&#10;Jobb árat kap a fáradt olajért, és kevesebbet fizet a hűtőfolyadékért"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Kapcsolatai révén jobb áron szerzi be az alkatrészeket&#10;A legjobb árat kapja a fáradt olajért, a hűtőfolyadékot ingyen ártalmatlanítja"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Katalógusból rendeli meg a hiányzó alkatrészeket&#10;A műhely saját szervize után maga adja le a fáradt folyadékokat&#10;Automatikusan eladhatja a kiszerelt alkatrészeket"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Alkatrészkedvezményeket alkud ki a beszállítóknál&#10;Jobb árat kap a fáradt olajért, és kevesebbet fizet a hűtőfolyadékért&#10;5%-kal drágábban adja el a kiszerelt alkatrészeket"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Kapcsolatai révén jobb áron szerzi be az alkatrészeket&#10;A legjobb árat kapja a fáradt olajért, a hűtőfolyadékot ingyen ártalmatlanítja&#10;10%-kal drágábban adja el a kiszerelt alkatrészeket"/>
         <text name="ads_own_staff_bodyworker_level1" text="Karosszériajavítást és fényezést végez&#10;Védőbevonatot visz fel&#10;Lassan dolgozik, még tanulja a szakmát"/>
         <text name="ads_own_staff_bodyworker_level2" text="Magabiztosan végzi a karosszériamunkákat&#10;Tapasztalt szakember tempójában dolgozik&#10;A kereskedőnél jóval olcsóbban fényez"/>
         <text name="ads_own_staff_bodyworker_level3" text="Gyorsan javítja és fényezi a karosszériát&#10;A kereskedő árának töredékéért fényez"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Nincs hely a hordónak"/>
         <text name="ads_used_fluids_no_spot_confirm" text="A jármű közelében (5 m) nincs szabad hely a fáradt folyadékos hordónak. Mégis leereszti? A folyadék elvész!"/>
         <text name="ads_used_fluids_pickup_action" text="Kereskedő hívása a fáradt folyadékok elszállítására"/>
-        <text name="ads_used_fluids_deliver_action" text="Fáradt folyadékok átadása a kereskedőnek"/>
+        <text name="ads_used_fluids_deliver_action" text="Alkatrészek eladása és használt folyadékok leadása"/>
         <text name="ads_used_fluids_pickup_title" text="Elszállítás a kereskedővel"/>
         <text name="ads_used_fluids_pickup_question" text="A kereskedő eljön és elviszi ezt a raklapot. Az olajért nem fizet; a kiszállás és a hűtőfolyadék ártalmatlanítása díjköteles."/>
         <text name="ads_used_fluids_pickup_confirm" text="Kereskedő hívása"/>
-        <text name="ads_used_fluids_deliver_title" text="Átadás a kereskedőnek"/>
-        <text name="ads_used_fluids_deliver_question" text="A kereskedő zónájában lévő összes fáradt folyadékos raklapja átadásra kerül. Az olajat megveszi; a hűtőfolyadék ártalmatlanítása fizetős."/>
+        <text name="ads_used_fluids_deliver_title" text="Leadás a kereskedőnél"/>
+        <text name="ads_used_fluids_selected_items" text="KIVÁLASZTOTT TÁRGYAK"/>
+        <text name="ads_used_fluids_deliver_question" text="Csak a felsorolt tárgyak kerülnek átadásra. A piros kuka kizár egy sort; a tárgyak nálad maradnak. Az olajat megveszik; a hűtőfolyadék ártalmatlanítása fizetős."/>
+        <text name="ads_parts_dispose_action" text="Alkatrész ingyenes megsemmisítése"/>
+        <text name="ads_parts_dispose_title" text="Alkatrész megsemmisítése"/>
+        <text name="ads_parts_dispose_question" text="Ingyen megsemmisíted: %s? Az alkatrész végleg törlődik, pénz nem jár érte."/>
         <text name="ads_used_fluids_deliver_confirm" text="Átadás"/>
         <text name="ads_used_fluids_call_fee" text="Kereskedő kiszállása"/>
         <text name="ads_used_fluids_pallet_count" text="(raklap: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Saját javítás (nyomva tartás)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Más minőségű pótalkatrész"/>
         <text name="ads_self_repair_part_available" text="Alkatrész rendelkezésre áll"/>
+        <text name="ads_self_repair_part_used" text="Használt alkatrész"/>
         <text name="ads_self_repair_part_missing" text="Nincs alkatrész"/>
         <text name="ads_self_repair_preparing" text="Javítás előkészítése"/>
         <text name="ads_self_repair_hint" text="Tartsd lenyomva az R-t — saját javítás"/>

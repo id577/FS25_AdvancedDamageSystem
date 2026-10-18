@@ -825,12 +825,17 @@
                          block of the inspection setup (title, divider, label and
                          a 350x30 switch per line). -->
                     <ListItem profile="adsOwnSettingsItem" name="settingsBlockTemplate">
-                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 84px"/>
-                        <Bitmap profile="adsOwnSettingsDivider" position="4px 78px"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 41px"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="416px 40px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 4px"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 121px"/>
+                        <Bitmap profile="adsOwnSettingsDivider" position="4px 115px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 78px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="4px 89px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="416px 77px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 41px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="4px 52px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="416px 40px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="4px 4px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason3" position="4px 15px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
                     <ListItem profile="adsWsServiceListItem" name="storageRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
@@ -1285,10 +1290,11 @@
         <!-- Keep the scrolling viewport below the title divider, matching
              the other workshop pages. -->
         <Profile name="adsOwnManageList" extends="adsWsServiceList"/>
-        <Profile name="adsOwnSettingsItem" extends="adsWsServiceListItem"><height value="110px"/></Profile>
+        <Profile name="adsOwnSettingsItem" extends="adsWsServiceListItem"><height value="147px"/></Profile>
         <Profile name="adsOwnSettingsTitle" extends="adsWsServiceSectionTitle"/>
         <Profile name="adsOwnSettingsDivider" extends="adsWsServiceSectionDivider"/>
         <Profile name="adsOwnSettingsLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsOwnSettingsReason" extends="adsOwnSettingsLabel"><size value="220px 14px"/><textSize value="10px"/><textMinSize value="8px"/><textLayoutMode value="resize"/><textColor value="0.85 0.5 0.15 1"/><textDisabledColor value="0.85 0.5 0.15 1"/></Profile>
         <Profile name="adsOwnSettingsOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="350px 30px"/><defaultProfileText value="adsOwnSettingsOptionText"/></Profile>
         <Profile name="adsOwnSettingsOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsOwnStorageAmount" extends="adsWsCell"><position value="470px 0px"/><size value="170px 37px"/><textAlignment value="right"/><textBold value="true"/></Profile>

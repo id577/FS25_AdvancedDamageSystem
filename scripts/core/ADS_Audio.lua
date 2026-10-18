@@ -2,6 +2,8 @@
 --                  ADVANCED DAMAGE SYSTEM
 --                         AUDIO API
 -- ==========================================================
+-- Fan layers load with ADS-only gain and source settings; vehicle sound XML
+-- and model volume factors cannot alter their common playback profile.
 
 ADS_Audio = ADS_Audio or {}
 local M = ADS_Audio
@@ -106,12 +108,19 @@ local function loadSamples(owner, scope, audioGroup)
                 if definition.is2D then
                     sample = g_soundManager:loadSample2DFromXML(xmlFile, "sounds", name, definition.baseDirectory or baseDirectory, 1, audioGroup or definition.audioGroup or AudioGroup.GUI)
                 else
-                    sample = g_soundManager:loadSampleFromXML(xmlFile, "sounds", name, definition.baseDirectory or baseDirectory, rootNode, definition.linkNode or 1, audioGroup or definition.audioGroup or AudioGroup.VEHICLE, owner.i3dMappings, owner)
+                    local modifierTarget = owner
+                    if definition.useVehicleVolumeFactor == false then
+                        -- Isolate creation too, rather than correcting only the
+                        -- gain after model-specific settings have been loaded.
+                        modifierTarget = nil
+                    end
+                    sample = g_soundManager:loadSampleFromXML(xmlFile, "sounds", name, definition.baseDirectory or baseDirectory, rootNode, definition.linkNode or 1, audioGroup or definition.audioGroup or AudioGroup.VEHICLE, owner.i3dMappings, modifierTarget)
                 end
                 if sample ~= nil then
                     if definition.useVehicleVolumeFactor == false then
-                        -- SoundManager applies the model's soundVolumeFactor on load.
-                        -- ADS-controlled layers need the XML gain regardless of that mix.
+                        -- Preserve runtime ownership without inheriting the
+                        -- vehicle's external sound definitions or volume gain.
+                        sample.modifierTargetObject = owner
                         sample.volumeScale = getXMLFloat(xmlFile, "sounds." .. name .. "#volumeScale") or 1
                     end
                     -- Samples are keyed by XML name to preserve the legacy API.

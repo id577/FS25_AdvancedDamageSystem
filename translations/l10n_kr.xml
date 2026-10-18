@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="직원"/>
         <text name="ads_own_section_settings" text="작업장 설정"/>
         <text name="ads_own_setting_overtime" text="초과 근무"/>
+        <text name="ads_own_setting_not_implemented" text="아직 구현되지 않음"/>
+        <text name="ads_own_setting_requires_storekeeper" text="창고 직원 필요"/>
         <text name="ads_own_setting_off" text="끔"/>
         <text name="ads_own_setting_on" text="켬"/>
         <text name="ads_own_setting_parts_source" text="부품 및 재료"/>
         <text name="ads_own_setting_parts_storage" text="창고에서"/>
         <text name="ads_own_setting_parts_buy" text="새로 구매"/>
+        <text name="ads_own_setting_removed_parts" text="탈거한 부품"/>
+        <text name="ads_own_setting_parts_keep" text="보관"/>
+        <text name="ads_own_setting_parts_sell" text="즉시 판매"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="즉시 판매 (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="장비"/>
         <text name="ads_own_section_storage" text="창고"/>
         <text name="ads_own_section_storage_fluids" text="창고: 유체 및 그리스"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="두 작업 구역의 일을 정리합니다&#10;정비사들이 작업에 집중하도록 돕습니다"/>
         <text name="ads_own_staff_receptionist_level2" text="세 작업 구역의 일을 조율합니다&#10;명확한 작업 순서를 마련합니다"/>
         <text name="ads_own_staff_receptionist_level3" text="네 작업 구역을 관리합니다&#10;정비소 전체가 손발을 맞춰 일하게 합니다"/>
-        <text name="ads_own_staff_storekeeper_level1" text="부족한 부품을 카탈로그에서 주문합니다&#10;정비소 자체 정비 후 폐유체를 직접 처리합니다"/>
-        <text name="ads_own_staff_storekeeper_level2" text="공급업체와 협상해 부품 할인을 받습니다&#10;폐유를 더 비싸게 팔고 냉각수 처리비를 덜 냅니다"/>
-        <text name="ads_own_staff_storekeeper_level3" text="인맥을 활용해 부품을 더 좋은 가격에 구입합니다&#10;폐유를 최고가에 팔고 냉각수를 무료로 처리합니다"/>
+        <text name="ads_own_staff_storekeeper_level1" text="부족한 부품을 카탈로그에서 주문합니다&#10;정비소 자체 정비 후 폐유체를 직접 처리합니다&#10;탈거한 부품 자동 판매 가능"/>
+        <text name="ads_own_staff_storekeeper_level2" text="공급업체와 협상해 부품 할인을 받습니다&#10;폐유를 더 비싸게 팔고 냉각수 처리비를 덜 냅니다&#10;탈거한 부품 판매가 5% 증가"/>
+        <text name="ads_own_staff_storekeeper_level3" text="인맥을 활용해 부품을 더 좋은 가격에 구입합니다&#10;폐유를 최고가에 팔고 냉각수를 무료로 처리합니다&#10;탈거한 부품 판매가 10% 증가"/>
         <text name="ads_own_staff_bodyworker_level1" text="차체 작업과 도색을 수행합니다&#10;보호 코팅을 입힙니다&#10;기술을 익히는 중이라 작업 속도가 느립니다"/>
         <text name="ads_own_staff_bodyworker_level2" text="차체 작업을 자신 있게 해냅니다&#10;숙련된 기술자다운 속도로 작업합니다&#10;대리점보다 훨씬 저렴하게 도색합니다"/>
         <text name="ads_own_staff_bodyworker_level3" text="차체 작업과 도색을 빠르게 처리합니다&#10;대리점 가격의 일부만으로 도색합니다"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="드럼을 놓을 자리 없음"/>
         <text name="ads_used_fluids_no_spot_confirm" text="차량 근처(5 m)에 폐유체 드럼을 놓을 빈 자리가 없습니다. 그래도 배출하시겠습니까? 유체가 손실됩니다!"/>
         <text name="ads_used_fluids_pickup_action" text="딜러를 불러 폐유체 수거"/>
-        <text name="ads_used_fluids_deliver_action" text="딜러에게 폐유체 인도"/>
+        <text name="ads_used_fluids_deliver_action" text="부품 판매 및 폐액 인계"/>
         <text name="ads_used_fluids_pickup_title" text="딜러 수거"/>
         <text name="ads_used_fluids_pickup_question" text="딜러가 와서 이 팔레트를 가져갑니다. 오일 대금은 없으며 출장비와 냉각수 처리비가 청구됩니다."/>
         <text name="ads_used_fluids_pickup_confirm" text="딜러 호출"/>
-        <text name="ads_used_fluids_deliver_title" text="딜러에게 인도"/>
-        <text name="ads_used_fluids_deliver_question" text="딜러 구역에 있는 모든 폐유체 팔레트를 인도합니다. 딜러가 오일을 구매하고 냉각수 처리비는 청구됩니다."/>
+        <text name="ads_used_fluids_deliver_title" text="대리점 인계"/>
+        <text name="ads_used_fluids_selected_items" text="선택한 물품"/>
+        <text name="ads_used_fluids_deliver_question" text="목록에 있는 물품만 인계합니다. 빨간 휴지통으로 행을 제외하면 해당 물품은 소유한 상태로 남습니다. 폐유는 매입하며 냉각수 처리는 유료입니다."/>
+        <text name="ads_parts_dispose_action" text="부품 무료 폐기"/>
+        <text name="ads_parts_dispose_title" text="부품 폐기"/>
+        <text name="ads_parts_dispose_question" text="%s을(를) 무료로 폐기하시겠습니까? 부품이 영구 삭제되며 대금은 지급되지 않습니다."/>
         <text name="ads_used_fluids_deliver_confirm" text="인도"/>
         <text name="ads_used_fluids_call_fee" text="딜러 출장비"/>
         <text name="ads_used_fluids_pallet_count" text="(팔레트: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="직접 수리 (길게 누르기)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="품질이 다른 예비 부품"/>
         <text name="ads_self_repair_part_available" text="부품 있음"/>
+        <text name="ads_self_repair_part_used" text="중고 부품"/>
         <text name="ads_self_repair_part_missing" text="부품 없음"/>
         <text name="ads_self_repair_preparing" text="수리 준비 중"/>
         <text name="ads_self_repair_hint" text="R 길게 누르기 — 직접 수리"/>

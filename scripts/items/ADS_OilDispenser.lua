@@ -20,6 +20,8 @@
 --  ADS_Canisters.getPourBlockReason.
 --  ADS_ServiceMaterial transfers unspent drum cost with the fluid; manual
 --  pouring uses the canister history path and the same daily grouping.
+--  The same periodic activatable scan includes parts: dealer handover with
+--  used fluids, or free local destruction (ADS_UsedFluids).
 --  Used fluids pallets (ADS_UsedFluids) are barrel pallets too, but never pair
 --  with a trolley: the trolley's fill unit does not accept ADS_USED_OIL or
 --  ADS_USED_COOLANT, and the used fluids pallets accept nothing else.
@@ -46,6 +48,7 @@ M.MODE_LOAD = 1   -- pallet -> empty trolley
 M.MODE_UNLOAD = 2 -- trolley -> empty pallet, or one with the same fluid and a free place
 M.MODE_REMOVE = 3 -- empty part pallet, or drum pallet with no trolley nearby, is removed
 M.MODE_USED_FLUIDS = 4 -- filled used fluids pallet: dealer pickup or delivery (ADS_UsedFluids)
+M.MODE_PART = 5 -- part: dealer handover or free local disposal
 
 -- fill type prefix -> label key prefix (label nodes are named "..._label_<key>")
 -- Waste drums have no quality tier: the key carries "_waste" as one, so
@@ -315,6 +318,19 @@ function M.unregister(list, vehicle)
     end
 end
 
+local function hasFreeHands(player)
+    return not (player.getAreHandsHoldingObject ~= nil and player:getAreHandsHoldingObject())
+        and not (player.getIsHoldingHandTool ~= nil and player:getIsHoldingHandTool())
+end
+
+--- Cached arbitration of R with the firm-grip and inspection actions. Zone
+--- detection stays in the periodic scan, not the player's per-frame input.
+function M.hasPartAction(player, object)
+    return player ~= nil and hasFreeHands(player) and M.candidateMode == M.MODE_PART
+        and M.candidatePartAction ~= nil and isValidVehicle(M.candidatePallet)
+        and (object == nil or object == M.candidatePallet)
+end
+
 --- Finds a nearby pallet action: drum transfer, or removal of an empty base.
 --- Trolleys only affect barrel pallets; empty part pallets can always be removed.
 function M.findCandidate()
@@ -366,6 +382,8 @@ function M.findCandidate()
                                 mode = M.MODE_REMOVE
                             end
                         end
+                    elseif hasFreeHands(player) and ADS_UsedFluids ~= nil and ADS_UsedFluids.getPartAction(pallet) ~= nil then
+                        mode = M.MODE_PART
                     elseif M.isEmptyPallet(pallet) then
                         mode = M.MODE_REMOVE
                     end
@@ -411,6 +429,7 @@ function M:update(dt)
     -- The prompt text of a used fluids pallet reads this every frame; the
     -- dealer zone lookup behind it runs only with the scan.
     M.candidateUsedFluidsAction = mode == M.MODE_USED_FLUIDS and ADS_UsedFluids.getPalletAction(pallet) or nil
+    M.candidatePartAction = mode == M.MODE_PART and ADS_UsedFluids.getPartAction(pallet) or nil
 end
 
 -- activatable shown by the vanilla activatable system ("press R to ...")
@@ -429,8 +448,13 @@ local USED_FLUIDS_TEXT_KEYS = {
     deliver = "ads_used_fluids_deliver_action"
 }
 
+local PART_TEXT_KEYS = {
+    deliver = "ads_used_fluids_deliver_action",
+    dispose = "ads_parts_dispose_action"
+}
+
 local function isTrolleyFreeMode(mode)
-    return mode == M.MODE_REMOVE or mode == M.MODE_USED_FLUIDS
+    return mode == M.MODE_REMOVE or mode == M.MODE_USED_FLUIDS or mode == M.MODE_PART
 end
 
 local function isCandidateValid()
@@ -443,10 +467,14 @@ end
 
 function M.activatable:getIsActivatable()
     local ok = isCandidateValid()
+    if ok and M.candidateMode == M.MODE_PART then ok = M.hasPartAction(g_localPlayer) end
     if ok then
         local key = ACTIVATE_TEXT_KEYS[M.candidateMode]
         if M.candidateMode == M.MODE_USED_FLUIDS then
             key = USED_FLUIDS_TEXT_KEYS[M.candidateUsedFluidsAction]
+            ok = key ~= nil
+        elseif M.candidateMode == M.MODE_PART then
+            key = PART_TEXT_KEYS[M.candidatePartAction]
             ok = key ~= nil
         end
         if ok then
@@ -470,7 +498,8 @@ function M.activatable:run()
     if not isCandidateValid() then
         return
     end
-    if M.candidateMode == M.MODE_USED_FLUIDS then
+    if M.candidateMode == M.MODE_PART and not M.hasPartAction(g_localPlayer) then return end
+    if M.candidateMode == M.MODE_USED_FLUIDS or M.candidateMode == M.MODE_PART then
         ADS_UsedFluids.showActionDialog(M.candidatePallet)
     elseif M.candidateMode == M.MODE_REMOVE then
         if g_server ~= nil then

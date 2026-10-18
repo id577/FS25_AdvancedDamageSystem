@@ -36,6 +36,8 @@ end
 -- list and the optional completed list the same way. Lists grow with their
 -- rows up to a maximum and scroll beyond it, and the dialog height follows
 -- the content.
+-- Dealer handover optionally supplies a row-removal callback. Excluding a
+-- row re-quotes the selection and totals without deleting physical objects.
 local LAYOUT = {
     -- The XML height of the start list, the reference for the screen unit.
     START_LIST_XML_HEIGHT = 231,
@@ -303,11 +305,14 @@ function ADS_WorkOrderConfirmationDialog.show(data)
     dialog.confirmCallback = data.callback
     dialog.vehicle = data.vehicle
     dialog.requoteCallback = data.requote
+    dialog.removeProcedureCallback = data.removeProcedure
 
     local isCancel = dialog.mode == "cancel"
     dialog.startDialog:setVisible(not isCancel)
     dialog.cancelDialog:setVisible(isCancel)
     dialog.confirmButton:setText(data.confirmText or g_i18n:getText("button_confirm"))
+    dialog.canConfirm = data.canConfirm ~= false
+    dialog.confirmButton:setDisabled(not dialog.canConfirm)
 
     if isCancel then
         dialog.completedProcedureData = data.completedProcedures or {}
@@ -325,6 +330,7 @@ function ADS_WorkOrderConfirmationDialog.show(data)
         dialog.startProcedureData = data.procedures or {}
         dialog.startTitleElement:setText(data.title or "")
         dialog.startQuestionText:setText(data.question or "")
+        dialog.startSectionTitle:setText(data.sectionTitle or g_i18n:getText("ads_ws_confirm_selected_work"))
         -- Orders without a service (an inspection) hide the service interval
         -- question.
         local showResetServiceInterval = data.showResetServiceInterval ~= false
@@ -401,6 +407,28 @@ function ADS_WorkOrderConfirmationDialog.show(data)
     g_gui:showDialog("ADS_WorkOrderConfirmationDialog")
 end
 
+local function refreshStartQuote(dialog, result)
+    if result == nil then return end
+    dialog.startProcedureData = result.procedures or dialog.startProcedureData
+    local summary = result.summary or {}
+    dialog.startTotalValue:setText(summary.total or "-")
+    dialog.startDurationValue:setText(summary.duration or "-")
+    dialog.startFinishValue:setText(summary.finish or "-")
+    dialog.showWaitRow = summary.wait ~= nil
+    if dialog.startWaitValue ~= nil then dialog.startWaitValue:setText(summary.wait or "-") end
+    dialog.canConfirm = result.canConfirm ~= false
+    dialog.confirmButton:setDisabled(not dialog.canConfirm)
+    dialog:layoutStartPage(dialog:getVisibleToggleRows())
+    setupList(dialog.startProcedureList, dialog)
+end
+
+function ADS_WorkOrderConfirmationDialog:onClickRemoveProcedure(button)
+    local index = button ~= nil and button.adsProcedureIndex or nil
+    if self.mode ~= "start" or self.removeProcedureCallback == nil or index == nil
+        or self.startProcedureData[index] == nil then return end
+    refreshStartQuote(self, self.removeProcedureCallback(index))
+end
+
 function ADS_WorkOrderConfirmationDialog:onClickOrderOption(index)
     local button = self["orderOptionSwitch" .. index]
     if button == nil or button.adsOptionId == nil then
@@ -418,22 +446,7 @@ function ADS_WorkOrderConfirmationDialog:onClickOrderOption(index)
         end
     end
     if self.requoteCallback ~= nil then
-        local result = self.requoteCallback(selected)
-        if result ~= nil then
-            self.startProcedureData = result.procedures or self.startProcedureData
-            local summary = result.summary or {}
-            self.startTotalValue:setText(summary.total or "-")
-            self.startDurationValue:setText(summary.duration or "-")
-            self.startFinishValue:setText(summary.finish or "-")
-            self.showWaitRow = summary.wait ~= nil
-            if self.startWaitValue ~= nil then
-                self.startWaitValue:setText(summary.wait or "-")
-            end
-            -- A re-quote can add or remove rows (option surcharges), so the
-            -- page follows the new row count.
-            self:layoutStartPage(self:getVisibleToggleRows())
-            setupList(self.startProcedureList, self)
-        end
+        refreshStartQuote(self, self.requoteCallback(selected))
     end
 end
 
@@ -460,6 +473,13 @@ function ADS_WorkOrderConfirmationDialog:getNumberOfItemsInSection(list, section
     return 0
 end
 
+local function setProcedureColumn(element, x, width)
+    local position = GuiUtils.getNormalizedScreenValues(string.format("%dpx 0px", x))
+    local size = GuiUtils.getNormalizedScreenValues(string.format("%dpx 41px", width))
+    element:setPosition(position[1], position[2])
+    element:setSize(size[1], size[2])
+end
+
 function ADS_WorkOrderConfirmationDialog:populateCellForItemInSection(list, section, index, cell)
     if list == self.startProcedureList then
         local procedure = self.startProcedureData[index]
@@ -477,6 +497,18 @@ function ADS_WorkOrderConfirmationDialog:populateCellForItemInSection(list, sect
         cell:getAttribute("procedureName"):setText(procedure.name or "-")
         cell:getAttribute("procedureDuration"):setText(procedure.duration or "-")
         cell:getAttribute("procedurePrice"):setText(procedure.price or "-")
+        local removable = self.removeProcedureCallback ~= nil
+        local removeButton = cell:getAttribute("removeProcedure")
+        if removeButton ~= nil then
+            removeButton:setVisible(removable)
+            removeButton.adsProcedureIndex = removable and index or nil
+            removeButton:setDisabled(not removable)
+        end
+        setImageFilename(cell:getAttribute("removeProcedureIcon"), workshopIconDirectory .. "workshop_cart.dds")
+        -- Restore the full columns on reused work-order cells.
+        setProcedureColumn(cell:getAttribute("procedureName"), 45, removable and 235 or 250)
+        setProcedureColumn(cell:getAttribute("procedureDuration"), removable and 290 or 300, removable and 102 or 140)
+        setProcedureColumn(cell:getAttribute("procedurePrice"), removable and 402 or 450, 80)
         return
     end
 
@@ -514,6 +546,7 @@ function ADS_WorkOrderConfirmationDialog:onOpen()
 end
 
 function ADS_WorkOrderConfirmationDialog:onClickConfirm()
+    if self.canConfirm == false then return end
     local callback = self.confirmCallback
     local shouldResetServiceInterval = self.mode == "start"
         and self.resetServiceInterval == true
@@ -547,5 +580,6 @@ function ADS_WorkOrderConfirmationDialog:onClose(superFunc)
     self.orderOptions = {}
     self.selectedOrderOptions = {}
     self.requoteCallback = nil
+    self.removeProcedureCallback = nil
     ADS_WorkOrderConfirmationDialog:superClass().onClose(self)
 end

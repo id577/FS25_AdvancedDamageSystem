@@ -50,6 +50,8 @@ function setShaderParameter(node, key, r, g, b, a, shared)
 end
 function entityExists(node) return nodes[node] ~= nil end
 function getHasClassId(node) return nodes[node] == true end
+function getShapeBoundingSphere(node) return unpack(data[node].bounds or {0, 0, 0, 0}) end
+function getVisibility(node) return data[node].visible ~= false end
 function getName(node) nameCalls = nameCalls + 1; return data[node].name end
 function getParent(node) return data[node].parent or 0 end
 function getNumOfChildren(node) return #data[node].children end
@@ -253,6 +255,47 @@ equal(nameCalls, scanCalls, "automatic scan is cached rather than repeated per p
 delete(cabin)
 delete(processing)
 delete(cooling)
+
+-- SAME Virtus 115/125/135 inherits the Deutz 6C scene. Prefer its active,
+-- stationary grille over fanEngine and the other brand's hidden design.
+local shared = attach("series6C_vis", {0, 0.993384, -1.139054})
+local moving = attach("movingParts", {0, -0.993384, 1.139054}, shared)
+attach("fanEngine", {0, 1.301495, 1.148783}, moving)
+local designs = attach("configurations", {0, -0.993384, 1.139054}, shared)
+local hidden = attach("deutz", {0, 0, 0}, designs)
+data[hidden].visible = false
+attach("grille", {0, 1.55, 2.2}, hidden)
+local same = attach("same", {0, 0, 0}, designs)
+attach("grid1", {0, 1.55432, 1.175063}, same)
+attach("grid2", {0, 1.43786, 1.369804}, same)
+local frontGrid = attach("grid4", {0.002751, 1.31182, 1.534776}, same)
+nodes[frontGrid] = true
+data[frontGrid].bounds = {0, 0.12, 0.08, 0.3}
+local hitch = attach("attacherJoints", {0, 0, 0}, shared)
+attach("radiatorGrille", {0, 2, 3}, hitch)
+local rearGrid = attach("engineGrille", {0, 1.4, -1.5})
+local virtus = vehicle("$data/vehicles/same/virtus135RVShift/virtus135RVShift.xml")
+virtus.size = {width = 2.45, height = 2.95, length = 4.2}
+local refs, _, outlets = ADS_VehicleProfile.getRadiatorFanDustEmitters(virtus)
+equal(#outlets, 1, "shared tractor scene resolves one radiator outlet")
+equal(refs[1], frontGrid, "active front grille wins over fan pivot, hidden designs and hitch branches")
+near(outlets[1].offset[2], 1.43182, "outlet uses grille geometry height")
+near(outlets[1].offset[3], 1.764776, "outlet sits just outside the front grille")
+assert(outlets[1].direction[3] > 0, "front-engine tractor never blows out through the rear hitch")
+delete(shared)
+delete(rearGrid)
+
+-- Modded meshes can have their pivot at the hitch while the grille geometry
+-- is at the hood. Rotation of unrelated internal fans must not matter.
+local displaced = attach("engineGrille", {0, 0, -2})
+nodes[displaced] = true
+data[displaced].bounds = {0, 1.6, 4, 0.4}
+local shifted = vehicle("C:/mods/FS25_Shifted/tractor.xml")
+refs, _, outlets = ADS_VehicleProfile.getRadiatorFanDustEmitters(shifted)
+equal(refs[1], displaced, "valid grille geometry survives a misplaced mesh pivot")
+near(outlets[1].offset[2], 1.6, "mesh pivot cannot pull dust down to the hitch")
+near(outlets[1].offset[3], 2.15, "mesh pivot cannot pull dust behind the tractor")
+delete(displaced)
 
 for _, example in ipairs({{"wheelLoader", "rear"}, {"telehandler", "side"}, {"tractor", "front"}}) do
     local target = vehicle("$data/vehicles/unknown/" .. example[1] .. ".xml")
@@ -509,6 +552,61 @@ for index, weak in ipairs(weakPuffs) do
     near(weak.opacity * 10, strong.opacity, "ten times less removed dust is ten times more transparent")
 end
 equal(next(outstanding), nil, "moving layers release every renderer request")
+
+-- Slow travel retains the original jet; faster travel splits new dust around
+-- the hood. Side radiators already clear the body and retain their own direction.
+local function speedBirths(kph, sideOutlet)
+    g_time = 0
+    g_currentMission = nil
+    local velocity = kph / 3.6
+    data[1].position, data[1].velocity = {0, 0, 0}, {0, 0, velocity}
+    local target = vehicle()
+    target.isServer = true
+    target.size = {width = 2.8}
+    customXml(target, {10})
+    local original = target.xmlFile.getValue
+    target.xmlFile.getValue = function(self, key)
+        if key:find("#offset", 1, true) then return {0, 1.5, 2} end
+        if key:find("#direction", 1, true) then return sideOutlet and {1, 0, 0} or {0, 0, 1} end
+        return original(self, key)
+    end
+    M.receiveRadiatorFanDust(target, "ACTIVE", 8000, 0.4)
+    data[1].position[3] = velocity * 0.1
+    frame(target, 100)
+    local result = {}
+    for _, slot in ipairs(target.spec_AdvancedDamageSystem.radiatorFanDust.active) do
+        local puff = slot.puff
+        result[#result + 1] = {x = puff.originX, y = puff.originY,
+            z = puff.originZ - velocity * puff.bornMs / 1000,
+            jetX = puff.jetX, jetY = puff.jetY, jetZ = puff.jetZ, opacity = puff.opacity}
+    end
+    M.releaseRadiatorFanDust(target)
+    return result
+end
+local parked, slow = speedBirths(0), speedBirths(10)
+local medium, fast = speedBirths(25), speedBirths(40)
+local left, right = false, false
+equal(#parked, #fast, "speed changes neither cloud density nor particle count")
+for index, still in ipairs(parked) do
+    local low, mid, high = slow[index], medium[index], fast[index]
+    for _, field in ipairs({"x", "y", "z", "jetX", "jetY", "jetZ", "opacity"}) do
+        near(still[field], low[field], "up to 10 km/h preserves birth geometry and jet: " .. field)
+    end
+    assert(math.abs(mid.x) > math.abs(low.x) and math.abs(high.x) > math.abs(mid.x),
+        "increasing speed progressively moves births toward grille edges")
+    assert(math.abs(high.jetX) > math.abs(mid.jetX) and math.abs(mid.jetX) > math.abs(low.jetX),
+        "increasing speed progressively strengthens the lateral jet")
+    assert(high.x * high.jetX > 0, "each high-speed jet blows away from the hood center")
+    near(high.opacity, still.opacity, "speed does not invent additional cleaning dust")
+    left, right = left or high.jetX < 0, right or high.jetX > 0
+end
+assert(left and right, "fast front outlet splits dust to both sides")
+local sideParked, sideFast = speedBirths(0, true), speedBirths(40, true)
+for index, still in ipairs(sideParked) do
+    for _, field in ipairs({"x", "y", "z", "jetX", "jetY", "jetZ"}) do
+        near(still[field], sideFast[index][field], "side radiator keeps its outward geometry: " .. field)
+    end
+end
 
 -- Only the initial puff gets extra density/velocity; snapshots retain its age.
 local preparation = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.AUDIO.PREPARATION_DURATION

@@ -32,6 +32,8 @@
 -- Client dust reuses the independent exhaust renderer, never vehicle meshes.
 -- Each birth captures world position, vehicle motion and weather wind; short
 -- launch/momentum decay gives way to air drift, growth and fading at speed.
+-- Front/rear outlets progressively split toward the hood edges above 10 km/h,
+-- so new dust clears the moving body before its momentum decays.
 -- Dust keeps a fixed birth rate and cloud geometry; actual cleaning demand
 -- controls birth opacity, including the denser initial burst.
 -- The first puff has a brief speed/density boost which follows the burst phase;
@@ -4284,6 +4286,11 @@ function M.receiveRadiatorFanDust(vehicle, status, remaining, demand, elapsed)
         for _, placement in ipairs(placements) do
             local outlet = ADS_ExhaustPuffs.createPuffOutlet(vehicle, placement.node, placement.offset, placement.direction)
             outlet.width, outlet.height = placement.scale[1], placement.scale[2]
+            -- Side radiators already blow clear of the body. Only front/rear
+            -- outlets need to split around the hood as travel speed increases.
+            outlet.deflectAtSpeed = math.abs(placement.direction[3]) > math.abs(placement.direction[1])
+            local width = tonumber(vehicle.size ~= nil and vehicle.size.width) or config.AUTO.DEFAULT_WIDTH
+            outlet.sideClearance = math.max(width * config.SIDE_DEFLECTION_WIDTH_RATIO - outlet.width * 0.5, 0)
             state.outlets[#state.outlets + 1] = outlet
             ADS_ExhaustPuffs.readOutlet(outlet, 1, vehicle, config)
         end
@@ -4344,6 +4351,25 @@ local function emitFanDustPuff(state, outlet, dt, birthSeconds, ax, ay, az, bx, 
     local tx, ty, tz = dy * uz - dz * uy, dz * ux - dx * uz, dx * uy - dy * ux
     local angle, radius = random(state) * math.pi * 2, math.sqrt(random(state)) * 0.5
     local u, v = math.cos(angle) * radius * outlet.width, math.sin(angle) * radius * outlet.height
+    if outlet.deflectAtSpeed then
+        local travelKph = math.sqrt(vx * vx + vz * vz) * 3.6
+        local blend = math.clamp((travelKph - config.SIDE_DEFLECTION_START_KPH)
+            / math.max(config.SIDE_DEFLECTION_FULL_KPH - config.SIDE_DEFLECTION_START_KPH, 0.001), 0, 1)
+        blend = blend * blend * (3 - 2 * blend)
+        if blend > 0 then
+            -- Keep both jets on their own side of the grille. Capture the
+            -- adjustment at birth; old dust still follows its world trajectory.
+            local side = u >= 0 and 1 or -1
+            local turn = blend * config.SIDE_DEFLECTION_ANGLE_DEGREES * math.pi / 180
+            local forward, sideways = math.cos(turn), math.sin(turn) * side
+            jetX, jetY, jetZ = jetX * forward + ux * sideways,
+                jetY * forward + uy * sideways, jetZ * forward + uz * sideways
+            local jetLength = math.sqrt(jetX * jetX + jetY * jetY + jetZ * jetZ)
+            jetX, jetY, jetZ = jetX / jetLength, jetY / jetLength, jetZ / jetLength
+            speed = speed + blend * config.SIDE_DEFLECTION_EXTRA_SPEED_MPS
+            u = u + side * blend * outlet.sideClearance
+        end
+    end
     local puff = {
         bornMs = state.clockMs - dt + birthSeconds * 1000,
         lifespanMs = state.lifespan / (1 + math.min(airflow * config.AIRFLOW_FADE_GAIN, 1)),

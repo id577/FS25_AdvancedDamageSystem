@@ -26,6 +26,12 @@
 -- box (vehicle uniqueId + work order id), set and cleared by the server and
 -- synchronized through the update stream. A reserved box reports itself in
 -- use, so it cannot be sold.
+-- Removed parts can supply their existing resource/stress at creation,
+-- reusing the same saved/networked condition fields as purchased parts.
+-- isUsed records removal even at full condition; legacy boxes also infer
+-- usage from their USED tier or carried wear/stress.
+-- Resale delegates to the shared parts price/resource curve. The existing
+-- pallet activatable scan offers dealer handover or free local disposal.
 -- No ordering, installation or repair rules belong to this physical item.
 -- ads_previewPartsBoxes creates free samples for visual checks.
 
@@ -66,7 +72,8 @@ local STATE_FIELDS = {
     {name = "vehicleModel", type = "STRING", default = ""},
     -- -1 marks missing condition, initialized only by the server after load.
     {name = "resource", type = "FLOAT", default = -1},
-    {name = "stress", type = "FLOAT", default = -1}
+    {name = "stress", type = "FLOAT", default = -1},
+    {name = "isUsed", type = "BOOL", default = false}
 }
 local RESERVED_VEHICLE_KEY = "#reservedVehicle"
 local RESERVED_ORDER_KEY = "#reservedOrder"
@@ -243,7 +250,7 @@ function M.initSpecialization()
 end
 
 function M.registerEventListeners(vehicleType)
-    for _, name in ipairs({"onLoad", "onLoadFinished", "onUpdate", "saveToXMLFile", "onWriteStream", "onReadStream",
+    for _, name in ipairs({"onLoad", "onLoadFinished", "onDelete", "onUpdate", "saveToXMLFile", "onWriteStream", "onReadStream",
         "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(vehicleType, name, M)
     end
@@ -552,6 +559,13 @@ end
 
 function M:onLoadFinished(savegame)
     self[SPEC].labelsPending = not buildLabels(self)
+    if ADS_OilBarrels ~= nil and not self[SPEC].state.isPreview then
+        ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
+    end
+end
+
+function M:onDelete()
+    if ADS_OilBarrels ~= nil then ADS_OilBarrels.unregister(ADS_OilBarrels.pallets, self) end
 end
 
 -- Only runs while the deferred labels wait for the font material; the
@@ -666,15 +680,10 @@ function M:getIsInUse(superFunc, connection)
     return superFunc(self, connection)
 end
 
---- An unused part sells back for a share of its remaining purchase cost; a
---- preview sample has no value.
+--- The dealer and vanilla sale use the same resource-based residual value.
 function M:getSellPrice(superFunc)
-    local state = self[SPEC].state
-    if state.isPreview or ADS_ServiceMaterial == nil then
-        return 0
-    end
-    local ratio = math.clamp(tonumber(getConfig().SELL_PRICE_RATIO) or 0, 0, 1)
-    return ADS_ServiceMaterial.getCost(self) * ratio
+    local info = ADS_PartsShop ~= nil and ADS_PartsShop.getResaleInfo ~= nil and ADS_PartsShop.getResaleInfo(self) or nil
+    return info ~= nil and info.value or 0
 end
 
 -- ==========================================================
@@ -710,6 +719,17 @@ end
 --- The returned table is shared and must not be changed.
 function M.getState(box)
     return M.isBox(box) and box[SPEC].state or nil
+end
+
+--- Usage is independent of OEM/AFTERMARKET/PREMIUM quality. Older boxes
+--- lack the flag, but their carried condition still identifies worn parts.
+function M.isUsed(box)
+    local state = M.getState(box)
+    if state == nil then return false end
+    local resource, stress = tonumber(state.resource), tonumber(state.stress)
+    return state.isUsed == true or state.tier == "USED"
+        or (resource ~= nil and resource >= 0 and resource < 1)
+        or (stress ~= nil and stress > 0)
 end
 
 --- Whether a real box holds a part of the component for this vehicle's
@@ -853,7 +873,7 @@ local function loadBox(state, sizeName, farmId, position, cost, callback, atStor
     data:load(onBoxLoaded, M, {sizeName = sizeName, vehicleName = state.vehicleName, callback = callback})
 end
 
---- Server only: creates the box of one new part of a component for the
+--- Server only: creates the box of one part of a component for the
 --- vehicle's model; vehicle may be a shop target of ADS_PartsShop (a model
 --- without an instance, which then needs options.position). options: cost (purchase cost carried by the box, default
 --- 0), farmId (default: the vehicle owner), atStore (deliver to a free shop
@@ -861,6 +881,8 @@ end
 --- position {x, y, z} (default: beside the vehicle), offset (along the
 --- vehicle for the default position), callback(box or nil) once loaded. The caller charges the farm; the box
 --- only carries the cost so installing it never bills the part again.
+--- partState {resource, stress} keeps a removed part's existing condition.
+--- isUsed marks a removed part independently of its tier and condition.
 function M.spawnBox(vehicle, componentId, tier, options)
     if g_server == nil or vehicle == nil or vehicle.isDeleted then
         return false, "A parts box requires a server and a vehicle."
@@ -873,6 +895,21 @@ function M.spawnBox(vehicle, componentId, tier, options)
     end
     if state.vehicleModel == "" then
         return false, "The vehicle has no model file."
+    end
+    state.isUsed = options.isUsed == true
+    -- Removed parts keep their actual condition instead of rolling a new
+    -- USED part. The existing state fields carry it through saves and MP.
+    if options.partState ~= nil then
+        if type(options.partState) ~= "table" then
+            return false, "Invalid removed part condition."
+        end
+        for _, field in ipairs({"resource", "stress"}) do
+            local value = options.partState[field]
+            if type(value) ~= "number" or value ~= value or value < 0 or value > 1 then
+                return false, "Invalid removed part condition."
+            end
+            state[field] = value
+        end
     end
     local position = options.position
     if position == nil and vehicle.isShopTarget then

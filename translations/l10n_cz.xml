@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Personál"/>
         <text name="ads_own_section_settings" text="Nastavení dílny"/>
         <text name="ads_own_setting_overtime" text="Práce přesčas"/>
+        <text name="ads_own_setting_not_implemented" text="zatím není implementováno"/>
+        <text name="ads_own_setting_requires_storekeeper" text="vyžaduje skladníka"/>
         <text name="ads_own_setting_off" text="Ne"/>
         <text name="ads_own_setting_on" text="Ano"/>
         <text name="ads_own_setting_parts_source" text="Díly a materiál"/>
         <text name="ads_own_setting_parts_storage" text="Ze skladu"/>
         <text name="ads_own_setting_parts_buy" text="Kupovat nové"/>
+        <text name="ads_own_setting_removed_parts" text="Demontované díly"/>
+        <text name="ads_own_setting_parts_keep" text="Ponechat"/>
+        <text name="ads_own_setting_parts_sell" text="Ihned prodat"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Ihned prodat (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Vybavení"/>
         <text name="ads_own_section_storage" text="Sklad"/>
         <text name="ads_own_section_storage_fluids" text="Sklad: kapaliny a mazivo"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organizuje práci na dvou stanovištích&#10;Pomáhá mechanikům soustředit se na práci"/>
         <text name="ads_own_staff_receptionist_level2" text="Koordinuje práci na třech stanovištích&#10;Zavádí jasný pracovní postup"/>
         <text name="ads_own_staff_receptionist_level3" text="Dohlíží na čtyři stanoviště&#10;Zajišťuje sehranou práci celé dílny"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Objednává chybějící díly z katalogu&#10;Sám odevzdává upotřebené kapaliny po servisu dílny"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Vyjednává s dodavateli slevy na díly&#10;Dostane za olej víc a platí méně za likvidaci chladicí kapaliny"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Díky svým kontaktům nakupuje díly výhodněji&#10;Dostane za olej nejlepší cenu a chladicí kapalinu likviduje zdarma"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Objednává chybějící díly z katalogu&#10;Sám odevzdává upotřebené kapaliny po servisu dílny&#10;Může automaticky prodávat demontované díly"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Vyjednává s dodavateli slevy na díly&#10;Dostane za olej víc a platí méně za likvidaci chladicí kapaliny&#10;Prodává demontované díly o 5% dráže"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Díky svým kontaktům nakupuje díly výhodněji&#10;Dostane za olej nejlepší cenu a chladicí kapalinu likviduje zdarma&#10;Prodává demontované díly o 10% dráže"/>
         <text name="ads_own_staff_bodyworker_level1" text="Provádí karosářské práce a lakování&#10;Nanáší ochranné povlaky&#10;Pracuje pomalu, zatím se učí řemeslu"/>
         <text name="ads_own_staff_bodyworker_level2" text="Karosářské práce zvládá s jistotou&#10;Pracuje tempem zkušeného řemeslníka&#10;Lakuje výrazně levněji než prodejce"/>
         <text name="ads_own_staff_bodyworker_level3" text="Karosářské práce a lakování zvládá rychle&#10;Lakuje za zlomek ceny prodejce"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Není místo pro sud"/>
         <text name="ads_used_fluids_no_spot_confirm" text="U vozidla (5 m) není volné místo pro sud s upotřebenými kapalinami. Přesto vypustit? Kapalina bude ztracena!"/>
         <text name="ads_used_fluids_pickup_action" text="Zavolat prodejce pro odvoz upotřebených kapalin"/>
-        <text name="ads_used_fluids_deliver_action" text="Odevzdat upotřebené kapaliny prodejci"/>
+        <text name="ads_used_fluids_deliver_action" text="Prodat díly a odevzdat použité kapaliny"/>
         <text name="ads_used_fluids_pickup_title" text="Odvoz prodejcem"/>
         <text name="ads_used_fluids_pickup_question" text="Prodejce přijede a odveze tuto paletu. Za olej se nic neplatí; výjezd a likvidace chladicí kapaliny se účtují."/>
         <text name="ads_used_fluids_pickup_confirm" text="Zavolat prodejce"/>
-        <text name="ads_used_fluids_deliver_title" text="Odevzdání prodejci"/>
-        <text name="ads_used_fluids_deliver_question" text="Odevzdávají se všechny vaše palety s upotřebenými kapalinami v zóně prodejce. Prodejce olej vykoupí; likvidace chladicí kapaliny se platí."/>
+        <text name="ads_used_fluids_deliver_title" text="Předání prodejci"/>
+        <text name="ads_used_fluids_selected_items" text="VYBRANÉ PŘEDMĚTY"/>
+        <text name="ads_used_fluids_deliver_question" text="Předají se pouze předměty ze seznamu. Červený koš vyřadí řádek; předměty zůstanou vaše. Olej se vykupuje; likvidace chladiva je placená."/>
+        <text name="ads_parts_dispose_action" text="Zdarma zlikvidovat díl"/>
+        <text name="ads_parts_dispose_title" text="Likvidace dílu"/>
+        <text name="ads_parts_dispose_question" text="Zdarma zničit %s? Díl bude trvale odstraněn bez vyplacení peněz."/>
         <text name="ads_used_fluids_deliver_confirm" text="Odevzdat"/>
         <text name="ads_used_fluids_call_fee" text="Výjezd prodejce"/>
         <text name="ads_used_fluids_pallet_count" text="(palet: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Vlastní oprava (podržet)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Náhradní díl jiné kvality"/>
         <text name="ads_self_repair_part_available" text="Díl je k dispozici"/>
+        <text name="ads_self_repair_part_used" text="Použitý díl"/>
         <text name="ads_self_repair_part_missing" text="Chybí díl"/>
         <text name="ads_self_repair_preparing" text="Příprava opravy"/>
         <text name="ads_self_repair_hint" text="Podržte R — oprava svépomocí"/>

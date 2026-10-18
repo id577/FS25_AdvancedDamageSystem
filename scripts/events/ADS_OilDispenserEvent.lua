@@ -5,7 +5,8 @@ InitEventClass(ADS_OilDispenserEvent, "ADS_OilDispenserEvent")
 
 -- Client -> server: BARREL_TRANSFER (drum pallet <-> trolley), POUR_REQUEST (gun start/stop),
 -- PALLET_REMOVE (empty ADS drum or part pallet), USED_FLUIDS (dealer pickup
--- or delivery of used fluids pallets, ADS_UsedFluids).
+-- or joint dealer delivery of fluids/parts, or local part disposal,
+-- ADS_UsedFluids). The confirmed quote signature is checked by the server.
 -- Server -> client: FEEDBACK (requesting connection).
 ADS_OilDispenserEvent.ACTION = {
     BARREL_TRANSFER = 1,
@@ -55,6 +56,12 @@ function ADS_OilDispenserEvent:writeStream(streamId, connection)
     elseif self.action == ACTION.USED_FLUIDS then
         NetworkUtil.writeNodeObject(streamId, self.pallet)
         streamWriteBool(streamId, self.isDelivery == true)
+        streamWriteString(streamId, self.quoteSignature or "")
+        streamWriteBool(streamId, self.selection ~= nil)
+        if self.selection ~= nil then
+            streamWriteUIntN(streamId, #self.selection, 16)
+            for _, object in ipairs(self.selection) do NetworkUtil.writeNodeObject(streamId, object) end
+        end
     end
 end
 
@@ -83,6 +90,14 @@ function ADS_OilDispenserEvent:readStream(streamId, connection)
     elseif self.action == ACTION.USED_FLUIDS then
         self.pallet = NetworkUtil.readNodeObject(streamId)
         self.isDelivery = streamReadBool(streamId)
+        self.quoteSignature = streamReadString(streamId)
+        self.selection = nil
+        if streamReadBool(streamId) then
+            self.selection = {}
+            for index = 1, streamReadUIntN(streamId, 16) do
+                self.selection[index] = NetworkUtil.readNodeObject(streamId)
+            end
+        end
     end
 
     self:run(connection)
@@ -105,9 +120,11 @@ function ADS_OilDispenserEvent:run(connection)
             ADS_OilBarrels.removePalletServer(self.pallet, connection)
         elseif self.action == ACTION.USED_FLUIDS then
             if self.isDelivery then
-                ADS_UsedFluids.deliverServer(self.pallet, connection)
+                ADS_UsedFluids.deliverServer(self.pallet, connection, self.quoteSignature, self.selection)
+            elseif ADS_UsedFluids.isPart(self.pallet) then
+                ADS_UsedFluids.disposePartServer(self.pallet, connection)
             else
-                ADS_UsedFluids.pickupServer(self.pallet, connection)
+                ADS_UsedFluids.pickupServer(self.pallet, connection, self.quoteSignature)
             end
         elseif self.action == ACTION.POUR_REQUEST then
             if not ADS_OilBarrels.isGun(self.handTool) or self.handTool:getCarryingPlayer() ~= player then
@@ -152,8 +169,8 @@ function ADS_OilDispenserEvent.sendPalletRemove(pallet)
 end
 
 
---- isDelivery: sell the pallets in the dealer zone; false: dealer pickup.
-function ADS_OilDispenserEvent.sendUsedFluidsRequest(pallet, isDelivery)
+--- isDelivery: joint dealer handover; false: fluid pickup or part disposal.
+function ADS_OilDispenserEvent.sendUsedFluidsRequest(pallet, isDelivery, quoteSignature, selection)
     if g_client == nil then
         return
     end
@@ -161,6 +178,8 @@ function ADS_OilDispenserEvent.sendUsedFluidsRequest(pallet, isDelivery)
     local event = ADS_OilDispenserEvent.new(ACTION.USED_FLUIDS)
     event.pallet = pallet
     event.isDelivery = isDelivery
+    event.quoteSignature = quoteSignature
+    event.selection = selection
     g_client:getServerConnection():sendEvent(event)
 end
 

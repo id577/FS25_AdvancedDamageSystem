@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Персонал"/>
         <text name="ads_own_section_settings" text="Настройки мастерской"/>
         <text name="ads_own_setting_overtime" text="Работа сверхурочно"/>
+        <text name="ads_own_setting_not_implemented" text="пока не реализовано"/>
+        <text name="ads_own_setting_requires_storekeeper" text="нужен кладовщик"/>
         <text name="ads_own_setting_off" text="Нет"/>
         <text name="ads_own_setting_on" text="Да"/>
         <text name="ads_own_setting_parts_source" text="Запчасти и материалы"/>
         <text name="ads_own_setting_parts_storage" text="Со склада"/>
         <text name="ads_own_setting_parts_buy" text="Закупать новые"/>
+        <text name="ads_own_setting_removed_parts" text="Снятые запчасти"/>
+        <text name="ads_own_setting_parts_keep" text="Сохранять"/>
+        <text name="ads_own_setting_parts_sell" text="Сразу продавать"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Сразу продавать (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Оборудование"/>
         <text name="ads_own_section_storage" text="Склад"/>
         <text name="ads_own_section_storage_fluids" text="Склад: жидкости и смазка"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Организует работу двух постов&#10;Помогает мастерам меньше отвлекаться"/>
         <text name="ads_own_staff_receptionist_level2" text="Координирует работу трёх постов&#10;Выстраивает чёткий порядок работ"/>
         <text name="ads_own_staff_receptionist_level3" text="Держит под контролем четыре поста&#10;Добивается слаженной работы всей мастерской"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Заказывает недостающие детали по каталогу&#10;Сам сдаёт отработку после обслуживания в мастерской"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Договаривается с поставщиками о скидках на детали&#10;Сдаёт масло дороже и дешевле утилизирует антифриз"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Благодаря связям закупает детали по лучшим ценам&#10;Сдаёт масло по лучшей цене, антифриз утилизирует бесплатно"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Заказывает недостающие детали по каталогу&#10;Сам сдаёт отработку после обслуживания в мастерской&#10;Может автоматически продавать снятые запчасти"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Договаривается с поставщиками о скидках на детали&#10;Сдаёт масло дороже и дешевле утилизирует антифриз&#10;Продаёт снятые запчасти на 5% дороже"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Благодаря связям закупает детали по лучшим ценам&#10;Сдаёт масло по лучшей цене, антифриз утилизирует бесплатно&#10;Продаёт снятые запчасти на 10% дороже"/>
         <text name="ads_own_staff_bodyworker_level1" text="Выполняет кузовные работы и покраску&#10;Наносит защитное покрытие&#10;Работает медленно — пока набивает руку"/>
         <text name="ads_own_staff_bodyworker_level2" text="Уверенно справляется с кузовными работами&#10;Работает в темпе опытного мастера&#10;Красит технику заметно дешевле дилера"/>
         <text name="ads_own_staff_bodyworker_level3" text="Быстро выполняет кузовные работы и покраску&#10;Красит технику за небольшую часть дилерской цены"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Нет места для бочки"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Рядом с техникой (5 м) нет свободного места для бочки с отработкой. Всё равно слить? Жидкость будет утеряна!"/>
         <text name="ads_used_fluids_pickup_action" text="Вызвать дилера для вывоза отработки"/>
-        <text name="ads_used_fluids_deliver_action" text="Сдать отработку дилеру"/>
+        <text name="ads_used_fluids_deliver_action" text="Продать запчасти и сдать отработку"/>
         <text name="ads_used_fluids_pickup_title" text="Вывоз отработки дилером"/>
         <text name="ads_used_fluids_pickup_question" text="Дилер приедет и заберёт эту паллету. За масло ничего не платят, выезд и утилизация антифриза — за ваш счёт."/>
         <text name="ads_used_fluids_pickup_confirm" text="Вызвать дилера"/>
-        <text name="ads_used_fluids_deliver_title" text="Сдача отработки дилеру"/>
-        <text name="ads_used_fluids_deliver_question" text="Сдаются все ваши паллеты с отработкой в зоне дилера. Масло дилер покупает, за утилизацию антифриза нужно заплатить."/>
+        <text name="ads_used_fluids_deliver_title" text="Сдача дилеру"/>
+        <text name="ads_used_fluids_selected_items" text="ВЫБРАННЫЕ ПРЕДМЕТЫ"/>
+        <text name="ads_used_fluids_deliver_question" text="Дилеру передаются только предметы из списка. Красная корзина исключает строку из продажи — предметы остаются у вас. Масло дилер покупает, утилизация антифриза платная."/>
+        <text name="ads_parts_dispose_action" text="Бесплатно утилизировать запчасть"/>
+        <text name="ads_parts_dispose_title" text="Утилизация запчасти"/>
+        <text name="ads_parts_dispose_question" text="Бесплатно уничтожить %s? Запчасть будет удалена навсегда, деньги не выплачиваются."/>
         <text name="ads_used_fluids_deliver_confirm" text="Сдать"/>
         <text name="ads_used_fluids_call_fee" text="Выезд дилера"/>
         <text name="ads_used_fluids_pallet_count" text="(паллет: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Ремонт своими руками (удерживать)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Запчасть другого качества"/>
         <text name="ads_self_repair_part_available" text="Запчасть есть"/>
+        <text name="ads_self_repair_part_used" text="Запчасть Б/У"/>
         <text name="ads_self_repair_part_missing" text="Нет запчасти"/>
         <text name="ads_self_repair_preparing" text="Подготовка к ремонту"/>
         <text name="ads_self_repair_hint" text="Удерживайте R — ремонт своими руками"/>

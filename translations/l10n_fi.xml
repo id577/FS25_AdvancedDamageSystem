@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Henkilökunta"/>
         <text name="ads_own_section_settings" text="Korjaamon asetukset"/>
         <text name="ads_own_setting_overtime" text="Ylityöt"/>
+        <text name="ads_own_setting_not_implemented" text="ei vielä toteutettu"/>
+        <text name="ads_own_setting_requires_storekeeper" text="vaatii varastonhoitajan"/>
         <text name="ads_own_setting_off" text="Ei"/>
         <text name="ads_own_setting_on" text="Kyllä"/>
         <text name="ads_own_setting_parts_source" text="Osat ja materiaalit"/>
         <text name="ads_own_setting_parts_storage" text="Varastosta"/>
         <text name="ads_own_setting_parts_buy" text="Osta uusia"/>
+        <text name="ads_own_setting_removed_parts" text="Irrotetut varaosat"/>
+        <text name="ads_own_setting_parts_keep" text="Säilytä"/>
+        <text name="ads_own_setting_parts_sell" text="Myy heti"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Myy heti (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Välineet"/>
         <text name="ads_own_section_storage" text="Varasto"/>
         <text name="ads_own_section_storage_fluids" text="Varasto: nesteet ja rasva"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Järjestää kahden työpisteen työt&#10;Auttaa mekaanikkoja keskittymään työhön"/>
         <text name="ads_own_staff_receptionist_level2" text="Koordinoi kolmen työpisteen työt&#10;Luo selkeän työjärjestyksen"/>
         <text name="ads_own_staff_receptionist_level3" text="Pitää neljä työpistettä hallinnassa&#10;Saa koko korjaamon toimimaan yhtenä tiiminä"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Tilaa puuttuvat osat luettelosta&#10;Luovuttaa jätenesteet itse korjaamon oman huollon jälkeen"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Neuvottelee toimittajilta alennuksia osiin&#10;Saa jäteöljystä paremman hinnan ja maksaa vähemmän jäähdytysnesteen hävityksestä"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Hankkii osat edullisemmin yhteyksiensä avulla&#10;Saa jäteöljystä parhaan hinnan ja hävittää jäähdytysnesteen ilmaiseksi"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Tilaa puuttuvat osat luettelosta&#10;Luovuttaa jätenesteet itse korjaamon oman huollon jälkeen&#10;Voi myydä irrotetut osat automaattisesti"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Neuvottelee toimittajilta alennuksia osiin&#10;Saa jäteöljystä paremman hinnan ja maksaa vähemmän jäähdytysnesteen hävityksestä&#10;Myy irrotetut osat 5% kalliimmalla"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Hankkii osat edullisemmin yhteyksiensä avulla&#10;Saa jäteöljystä parhaan hinnan ja hävittää jäähdytysnesteen ilmaiseksi&#10;Myy irrotetut osat 10% kalliimmalla"/>
         <text name="ads_own_staff_bodyworker_level1" text="Tekee korityöt ja maalaukset&#10;Levittää suojapinnoitteet&#10;Työskentelee hitaasti ammattia opetellen"/>
         <text name="ads_own_staff_bodyworker_level2" text="Tekee korityöt varmasti&#10;Työskentelee kokeneen ammattilaisen tahdissa&#10;Maalaa koneet selvästi jälleenmyyjää halvemmalla"/>
         <text name="ads_own_staff_bodyworker_level3" text="Tekee korityöt ja maalaukset nopeasti&#10;Maalaa murto-osalla jälleenmyyjän hinnasta"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Ei tilaa tynnyrille"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Ajoneuvon lähellä (5 m) ei ole vapaata paikkaa jätenestetynnyrille. Lasketaanko silti? Neste menetetään!"/>
         <text name="ads_used_fluids_pickup_action" text="Kutsu jälleenmyyjä noutamaan jätenesteet"/>
-        <text name="ads_used_fluids_deliver_action" text="Luovuta jätenesteet jälleenmyyjälle"/>
+        <text name="ads_used_fluids_deliver_action" text="Myy osat ja luovuta käytetyt nesteet"/>
         <text name="ads_used_fluids_pickup_title" text="Jälleenmyyjän nouto"/>
         <text name="ads_used_fluids_pickup_question" text="Jälleenmyyjä hakee tämän lavan. Öljystä ei makseta; käynti ja jäähdytysnesteen hävitys veloitetaan."/>
         <text name="ads_used_fluids_pickup_confirm" text="Kutsu jälleenmyyjä"/>
         <text name="ads_used_fluids_deliver_title" text="Luovutus jälleenmyyjälle"/>
-        <text name="ads_used_fluids_deliver_question" text="Kaikki jälleenmyyjän alueella olevat jätenestelavasi luovutetaan. Jälleenmyyjä ostaa öljyn; jäähdytysnesteen hävitys maksaa."/>
+        <text name="ads_used_fluids_selected_items" text="VALITUT TAVARAT"/>
+        <text name="ads_used_fluids_deliver_question" text="Vain listan tavarat luovutetaan. Punainen roskakori poistaa rivin myynnistä; tavarat jäävät sinulle. Öljystä maksetaan; jäähdytysnesteen hävitys maksaa."/>
+        <text name="ads_parts_dispose_action" text="Hävitä osa ilmaiseksi"/>
+        <text name="ads_parts_dispose_title" text="Osan hävittäminen"/>
+        <text name="ads_parts_dispose_question" text="Tuhotaanko %s ilmaiseksi? Osa poistetaan pysyvästi ilman korvausta."/>
         <text name="ads_used_fluids_deliver_confirm" text="Luovuta"/>
         <text name="ads_used_fluids_call_fee" text="Jälleenmyyjän käynti"/>
         <text name="ads_used_fluids_pallet_count" text="(lavoja: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Oma korjaus (pidä pohjassa)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Varaosa on eri laatua"/>
         <text name="ads_self_repair_part_available" text="Varaosa saatavilla"/>
+        <text name="ads_self_repair_part_used" text="Käytetty varaosa"/>
         <text name="ads_self_repair_part_missing" text="Ei varaosaa"/>
         <text name="ads_self_repair_preparing" text="Korjauksen valmistelu"/>
         <text name="ads_self_repair_hint" text="Pidä R pohjassa — omatoiminen korjaus"/>

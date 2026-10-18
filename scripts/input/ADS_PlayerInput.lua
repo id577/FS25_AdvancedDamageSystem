@@ -239,7 +239,14 @@ local function adsUpdateCanisterAction(player)
         elseif not player:getIsHoldingHandTool() then
             adsCanisterTarget = ADS_Canisters.getTargetCanister(player)
             if adsCanisterTarget ~= nil then
-                text = ADS_Canisters.getTakeInHandText(adsCanisterTarget)
+                -- R confirms dealer handover/disposal with empty hands.
+                -- Picking the loose part up first keeps its firm-grip action.
+                if ADS_OilBarrels ~= nil and ADS_OilBarrels.hasPartAction ~= nil
+                    and ADS_OilBarrels.hasPartAction(player, adsCanisterTarget) then
+                    adsCanisterTarget = nil
+                else
+                    text = ADS_Canisters.getTakeInHandText(adsCanisterTarget)
+                end
             end
         end
     end
@@ -269,6 +276,8 @@ local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, ca
     if adsCanisterHeldTool ~= nil then
         ADS_Canisters.requestRelease(adsCanisterHeldTool)
     elseif adsCanisterTarget ~= nil then
+        if ADS_OilBarrels ~= nil and ADS_OilBarrels.hasPartAction ~= nil
+            and ADS_OilBarrels.hasPartAction(inputComponent.player, adsCanisterTarget) then return end
         ADS_Canisters.requestGrip(inputComponent.player, adsCanisterTarget)
     end
 end
@@ -597,7 +606,9 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         and ADS_UsedVehicles.isVehicleForSale(adsInspectionVehicle) and adsInspectionVehicle or nil
     adsSetWorkAction(workTarget or saleTarget)
 
-    local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil)
+    local hasPartAction = ADS_OilBarrels ~= nil and ADS_OilBarrels.hasPartAction ~= nil
+        and ADS_OilBarrels.hasPartAction(player)
+    local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil and not hasPartAction)
         or adsInspectionConsumeUntilRelease
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
 

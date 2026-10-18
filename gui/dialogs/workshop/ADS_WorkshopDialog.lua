@@ -4033,10 +4033,12 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
                             {quote.procedure}, self.partsInventory)
                         allocation = results[1]
                     end
-                    local available = allocation.allowed
-                    partStatus:setText(g_i18n:getText(available and "ads_self_repair_part_available"
-                        or "ads_self_repair_part_missing"))
-                    local color = available and {1, 1, 1, 1} or ADS_Utils.COLOR_ORANGE
+                    local textKey, color = "ads_self_repair_part_missing", ADS_Utils.COLOR_ORANGE
+                    if allocation.allowed then
+                        textKey = allocation.isUsed and "ads_self_repair_part_used" or "ads_self_repair_part_available"
+                        color = allocation.isUsed and ADS_Utils.COLOR_YELLOW or ADS_Utils.COLOR_GREEN
+                    end
+                    partStatus:setText(g_i18n:getText(textKey))
                     partStatus:setTextColor(color[1], color[2], color[3], color[4])
                 end
                 setElementBoundsPx(name, 44, 22, 158, 17)

@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Personeel"/>
         <text name="ads_own_section_settings" text="Werkplaatsinstellingen"/>
         <text name="ads_own_setting_overtime" text="Overuren"/>
+        <text name="ads_own_setting_not_implemented" text="nog niet beschikbaar"/>
+        <text name="ads_own_setting_requires_storekeeper" text="magazijnier vereist"/>
         <text name="ads_own_setting_off" text="Uit"/>
         <text name="ads_own_setting_on" text="Aan"/>
         <text name="ads_own_setting_parts_source" text="Onderdelen en materiaal"/>
         <text name="ads_own_setting_parts_storage" text="Uit het magazijn"/>
         <text name="ads_own_setting_parts_buy" text="Nieuw kopen"/>
+        <text name="ads_own_setting_removed_parts" text="Verwijderde onderdelen"/>
+        <text name="ads_own_setting_parts_keep" text="Bewaren"/>
+        <text name="ads_own_setting_parts_sell" text="Direct verkopen"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Direct verkopen (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Uitrusting"/>
         <text name="ads_own_section_storage" text="Opslag"/>
         <text name="ads_own_section_storage_fluids" text="Opslag: vloeistoffen en vet"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organiseert het werk op twee werkplekken&#10;Helpt monteurs hun aandacht bij het werk te houden"/>
         <text name="ads_own_staff_receptionist_level2" text="Coördineert het werk op drie werkplekken&#10;Zorgt voor een duidelijke werkvolgorde"/>
         <text name="ads_own_staff_receptionist_level3" text="Houdt vier werkplekken onder controle&#10;Laat de hele werkplaats als één team werken"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Bestelt ontbrekende onderdelen uit de catalogus&#10;Levert afgewerkte vloeistoffen na de eigen service zelf in"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Bedingt korting op onderdelen bij leveranciers&#10;Krijgt meer voor afgewerkte olie en betaalt minder voor afvoer van koelvloeistof"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Koopt voordeliger in dankzij zijn contacten&#10;Krijgt de beste prijs voor afgewerkte olie en voert koelvloeistof gratis af"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Bestelt ontbrekende onderdelen uit de catalogus&#10;Levert afgewerkte vloeistoffen na de eigen service zelf in&#10;Kan verwijderde onderdelen automatisch verkopen"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Bedingt korting op onderdelen bij leveranciers&#10;Krijgt meer voor afgewerkte olie en betaalt minder voor afvoer van koelvloeistof&#10;Verkoopt verwijderde onderdelen voor 5% meer"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Koopt voordeliger in dankzij zijn contacten&#10;Krijgt de beste prijs voor afgewerkte olie en voert koelvloeistof gratis af&#10;Verkoopt verwijderde onderdelen voor 10% meer"/>
         <text name="ads_own_staff_bodyworker_level1" text="Voert carrosseriewerk en spuitwerk uit&#10;Brengt beschermende coatings aan&#10;Werkt langzaam terwijl hij het vak leert"/>
         <text name="ads_own_staff_bodyworker_level2" text="Voert carrosseriewerk met vertrouwen uit&#10;Werkt in het tempo van een ervaren vakman&#10;Spuit machines veel goedkoper dan de dealer"/>
         <text name="ads_own_staff_bodyworker_level3" text="Voert carrosserie- en spuitwerk snel uit&#10;Spuit voor een fractie van de dealerprijs"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Geen plek voor een vat"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Geen vrije plek voor een vat afgewerkte vloeistoffen bij het voertuig (5 m). Toch aftappen? De vloeistof gaat verloren!"/>
         <text name="ads_used_fluids_pickup_action" text="Dealer bellen om afgewerkte vloeistoffen op te halen"/>
-        <text name="ads_used_fluids_deliver_action" text="Afgewerkte vloeistoffen bij de dealer inleveren"/>
+        <text name="ads_used_fluids_deliver_action" text="Onderdelen verkopen en gebruikte vloeistoffen inleveren"/>
         <text name="ads_used_fluids_pickup_title" text="Ophalen door de dealer"/>
         <text name="ads_used_fluids_pickup_question" text="De dealer komt deze pallet ophalen. Voor de olie wordt niets betaald; voorrijkosten en afvoer van koelvloeistof worden berekend."/>
         <text name="ads_used_fluids_pickup_confirm" text="Dealer bellen"/>
         <text name="ads_used_fluids_deliver_title" text="Inleveren bij de dealer"/>
-        <text name="ads_used_fluids_deliver_question" text="Al uw pallets met afgewerkte vloeistoffen in de dealerzone worden ingeleverd. De dealer koopt de olie; afvoer van koelvloeistof kost geld."/>
+        <text name="ads_used_fluids_selected_items" text="GESELECTEERDE VOORWERPEN"/>
+        <text name="ads_used_fluids_deliver_question" text="Alleen de vermelde voorwerpen worden ingeleverd. De rode prullenbak sluit een rij uit; de voorwerpen blijven van jou. Olie wordt ingekocht; koelmiddel afvoeren kost geld."/>
+        <text name="ads_parts_dispose_action" text="Onderdeel gratis afvoeren"/>
+        <text name="ads_parts_dispose_title" text="Onderdeel afvoeren"/>
+        <text name="ads_parts_dispose_question" text="%s gratis vernietigen? Het onderdeel wordt definitief verwijderd zonder betaling."/>
         <text name="ads_used_fluids_deliver_confirm" text="Inleveren"/>
         <text name="ads_used_fluids_call_fee" text="Voorrijkosten dealer"/>
         <text name="ads_used_fluids_pallet_count" text="(pallets: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Zelf repareren (ingedrukt houden)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Reserveonderdeel van een andere kwaliteit"/>
         <text name="ads_self_repair_part_available" text="Onderdeel beschikbaar"/>
+        <text name="ads_self_repair_part_used" text="Gebruikt onderdeel"/>
         <text name="ads_self_repair_part_missing" text="Geen onderdeel"/>
         <text name="ads_self_repair_preparing" text="Reparatie voorbereiden"/>
         <text name="ads_self_repair_hint" text="Houd R ingedrukt — zelf repareren"/>

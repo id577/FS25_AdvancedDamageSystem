@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Персонал"/>
         <text name="ads_own_section_settings" text="Налаштування майстерні"/>
         <text name="ads_own_setting_overtime" text="Понаднормова робота"/>
+        <text name="ads_own_setting_not_implemented" text="поки не реалізовано"/>
+        <text name="ads_own_setting_requires_storekeeper" text="потрібен комірник"/>
         <text name="ads_own_setting_off" text="Ні"/>
         <text name="ads_own_setting_on" text="Так"/>
         <text name="ads_own_setting_parts_source" text="Запчастини й матеріали"/>
         <text name="ads_own_setting_parts_storage" text="Зі складу"/>
         <text name="ads_own_setting_parts_buy" text="Купувати нові"/>
+        <text name="ads_own_setting_removed_parts" text="Зняті запчастини"/>
+        <text name="ads_own_setting_parts_keep" text="Зберігати"/>
+        <text name="ads_own_setting_parts_sell" text="Одразу продавати"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Одразу продавати (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Обладнання"/>
         <text name="ads_own_section_storage" text="Склад"/>
         <text name="ads_own_section_storage_fluids" text="Склад: рідини та мастило"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Організовує роботу двох постів&#10;Допомагає майстрам менше відволікатися"/>
         <text name="ads_own_staff_receptionist_level2" text="Координує роботу трьох постів&#10;Вибудовує чіткий порядок робіт"/>
         <text name="ads_own_staff_receptionist_level3" text="Тримає під контролем чотири пости&#10;Досягає злагодженої роботи всієї майстерні"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Замовляє відсутні деталі за каталогом&#10;Сам здає відпрацювання після обслуговування в майстерні"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Домовляється з постачальниками про знижки на деталі&#10;Здає масло дорожче й дешевше утилізує антифриз"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Завдяки зв&#x27;язкам купує деталі за кращими цінами&#10;Здає масло за найкращою ціною, антифриз утилізує безкоштовно"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Замовляє відсутні деталі за каталогом&#10;Сам здає відпрацювання після обслуговування в майстерні&#10;Може автоматично продавати зняті запчастини"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Домовляється з постачальниками про знижки на деталі&#10;Здає масло дорожче й дешевше утилізує антифриз&#10;Продає зняті запчастини на 5% дорожче"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Завдяки зв&#x27;язкам купує деталі за кращими цінами&#10;Здає масло за найкращою ціною, антифриз утилізує безкоштовно&#10;Продає зняті запчастини на 10% дорожче"/>
         <text name="ads_own_staff_bodyworker_level1" text="Виконує кузовні роботи й фарбування&#10;Наносить захисне покриття&#10;Працює повільно — поки набиває руку"/>
         <text name="ads_own_staff_bodyworker_level2" text="Упевнено справляється з кузовними роботами&#10;Працює в темпі досвідченого майстра&#10;Фарбує техніку помітно дешевше за дилера"/>
         <text name="ads_own_staff_bodyworker_level3" text="Швидко виконує кузовні роботи й фарбування&#10;Фарбує техніку за невелику частину дилерської ціни"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Немає місця для бочки"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Поруч із технікою (5 м) немає вільного місця для бочки з відпрацюванням. Усе одно злити? Рідина буде втрачена!"/>
         <text name="ads_used_fluids_pickup_action" text="Викликати дилера для вивезення відпрацювання"/>
-        <text name="ads_used_fluids_deliver_action" text="Здати відпрацювання дилеру"/>
+        <text name="ads_used_fluids_deliver_action" text="Продати запчастини та здати відпрацьовані рідини"/>
         <text name="ads_used_fluids_pickup_title" text="Вивезення відпрацювання дилером"/>
         <text name="ads_used_fluids_pickup_question" text="Дилер приїде й забере цю палету. За масло нічого не платять, виїзд і утилізація антифризу — за ваш рахунок."/>
         <text name="ads_used_fluids_pickup_confirm" text="Викликати дилера"/>
-        <text name="ads_used_fluids_deliver_title" text="Здача відпрацювання дилеру"/>
-        <text name="ads_used_fluids_deliver_question" text="Здаються всі ваші палети з відпрацюванням у зоні дилера. Масло дилер купує, за утилізацію антифризу треба заплатити."/>
+        <text name="ads_used_fluids_deliver_title" text="Передача дилеру"/>
+        <text name="ads_used_fluids_selected_items" text="ВИБРАНІ ПРЕДМЕТИ"/>
+        <text name="ads_used_fluids_deliver_question" text="Дилеру передаються лише предмети зі списку. Червоний кошик виключає рядок із продажу — предмети залишаються у вас. Оливу купують, утилізація антифризу платна."/>
+        <text name="ads_parts_dispose_action" text="Безкоштовно утилізувати запчастину"/>
+        <text name="ads_parts_dispose_title" text="Утилізація запчастини"/>
+        <text name="ads_parts_dispose_question" text="Безкоштовно знищити %s? Запчастину буде видалено назавжди без виплати грошей."/>
         <text name="ads_used_fluids_deliver_confirm" text="Здати"/>
         <text name="ads_used_fluids_call_fee" text="Виїзд дилера"/>
         <text name="ads_used_fluids_pallet_count" text="(палет: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Ремонт власноруч (утримувати)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Запчастина іншої якості"/>
         <text name="ads_self_repair_part_available" text="Запчастина є"/>
+        <text name="ads_self_repair_part_used" text="Запчастина Б/В"/>
         <text name="ads_self_repair_part_missing" text="Немає запчастини"/>
         <text name="ads_self_repair_preparing" text="Підготовка до ремонту"/>
         <text name="ads_self_repair_hint" text="Утримуйте R — ремонт власноруч"/>

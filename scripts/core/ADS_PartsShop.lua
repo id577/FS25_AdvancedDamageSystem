@@ -45,6 +45,8 @@ local M = ADS_PartsShop
 --
 -- Installing a bought part never bills it again: the box carries its
 -- purchase cost (ADS_ServiceMaterial).
+-- Resale uses the current new list price of the original model/tier and a
+-- resource curve; removed parts have value even with no unspent purchase cost.
 
 -- Tiers sold, in menu order; used parts are not sold.
 M.TIERS = {"OEM", "AFTERMARKET", "PREMIUM"}
@@ -231,6 +233,68 @@ function M.getUnitPrice(target, partId, tier, grade)
         return nil
     end
     return roundMoney(ADS_Maintenance.getPartPrice(target, partId, partType))
+end
+
+-- ----------------------------------------------------------
+--                       RESIDUAL VALUE
+-- ----------------------------------------------------------
+
+--- Shared by vanilla selling and dealer handover. Resource, not transient
+--- stress or battery charge, determines residual value. Round once per item.
+function M.getResidualValue(newPrice, resource, count)
+    local ratio = math.clamp(tonumber(getConfig().SELL_PRICE_RATIO) or 0.8, 0, 1)
+    local exponent = math.max(tonumber(getConfig().SELL_RESOURCE_EXPONENT) or 3, 1)
+    resource = math.clamp(tonumber(resource) or 0, 0, 1)
+    return roundMoney(math.max(tonumber(newPrice) or 0, 0) * ratio * resource ^ exponent
+        * math.max(math.floor(tonumber(count) or 1), 0))
+end
+
+--- The catalog-based valuation shared by physical items and parts removed
+--- directly into the storekeeper's sale, before a world object exists.
+function M.getPartResaleInfo(target, componentId, tier, resource, grade, count)
+    if tier == "USED" then tier = "OEM" end
+    local price = M.getUnitPrice(target, componentId, tier, grade)
+    if price == nil then return nil end
+    resource = math.clamp(tonumber(resource) or 0, 0, 1)
+    count = count or 1
+    return {componentId = componentId, tier = tier, resource = resource,
+        newPrice = price, count = count, value = M.getResidualValue(price, resource, count)}
+end
+
+--- Physical part valuation, independent of its unspent purchase cost. Old
+--- boxes whose model is no longer installed fall back to that cost safely.
+function M.getResaleInfo(object)
+    if object == nil or object.isDeleted then return nil end
+    local info
+    if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object) then
+        local state = ADS_SparePartsBox.getState(object)
+        if state.isPreview or ADS_SparePartsBox.isReserved(object) then return nil end
+        local filename = state.vehicleModel
+        if NetworkUtil ~= nil and NetworkUtil.convertFromNetworkFilename ~= nil then
+            filename = NetworkUtil.convertFromNetworkFilename(filename)
+        end
+        local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(filename) or nil
+        local target = M.createModelTarget(storeItem)
+        local tier = state.tier == "USED" and "OEM" or state.tier
+        info = target ~= nil and M.getPartResaleInfo(target, state.componentId, tier, state.resource) or nil
+        local price = info ~= nil and info.newPrice or nil
+        if price == nil and ADS_ServiceMaterial ~= nil then price = ADS_ServiceMaterial.getCost(object) end
+        info = info or {componentId = state.componentId, tier = tier, resource = state.resource,
+            newPrice = price or 0, count = 1}
+    elseif ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(object) then
+        if not ADS_ConsumablePack.isGrippable(object) and not ADS_ConsumablePack.isExtractablePallet(object) then return nil end
+        local state = ADS_ConsumablePack.getPartState(object)
+        if state == nil then return nil end
+        local _, _, count = ADS_ConsumablePack.getSelection(object)
+        local tier = ADS_Utils.getNameByValue(getConfig().CONSUMABLE_PART_QUALITIES, state.quality)
+        info = tier ~= nil and M.getPartResaleInfo(nil, state.targetId, tier,
+            state.health or (1 - (tonumber(state.clogging) or 0)), state.grade, count) or nil
+    end
+    if info ~= nil and info.value == nil then
+        info.resource = math.clamp(tonumber(info.resource) or 0, 0, 1)
+        info.value = M.getResidualValue(info.newPrice, info.resource, info.count)
+    end
+    return info
 end
 
 local function isConsumableApplicable(vehicle, partId)

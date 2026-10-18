@@ -915,7 +915,7 @@ M.EffectRegistry = {
     -- Protective body treatment level: value 1.0 slows paint wear down ten
     -- times, intermediate values scale the protection linearly.
     PAINT_WEAR_RATE_MODIFIER = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
-    TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE", backup = 0 }),
+    TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE" }),
     PTO_AUTO_DISENGAGE_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { status = "IDLE" }),
     PTO_FAILURE = defineEffect("max", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
     PTO_TORQUE_TRANSFER_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 1),
@@ -940,7 +940,7 @@ M.EffectRegistry = {
     TRANSMISSION_MAX_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 10),
     -- Fraction of the transmission heat added by mechanical issues such as bad lubrication.
     TRANSMISSION_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
-    CLUTCH_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { accumulatedMod = 0.0 }),
+    CLUTCH_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { slipFactor = 0.0 }),
     TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT = defineEffect(
         "max",
         handledValueDelivery,
@@ -1782,9 +1782,9 @@ M.ConditionRegistry = {
             curve = "linear",
             isApplicable = isHydraulicSteppedTransmission,
             parameters = {
-                -- Engagement delay, seconds.
+                -- value: chance per shift; duration: engagement delay, ms.
                 value = { min = 0.20, max = 0.90 },
-                duration = { min = 250, max = 700 },
+                duration = { min = 300, max = 1500 },
             },
         },
         {
@@ -3282,8 +3282,9 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
+                -- value: chance per shift; duration: engagement delay, ms.
                 value = { min = 0.20, max = 0.95 },
-                duration = { min = 250, max = 700 },
+                duration = { min = 300, max = 2500 },
             },
             metadata = {
                 disableAi = true,
@@ -5025,7 +5026,9 @@ local EFFECT_POSITIONAL_PARAMETERS = {
     FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
     -- value=ratio change, speed=km/h threshold, above=1 above / 0 below,
     -- span=km/h transition, maxSpeed=optional fraction, maxSpeedLimit=km/h cap.
-    TRANSMISSION_RATIO_MODIFIER = { "value", "speed", "above", "span", "maxSpeed", "maxSpeedLimit" }
+    TRANSMISSION_RATIO_MODIFIER = { "value", "speed", "above", "span", "maxSpeed", "maxSpeedLimit" },
+    -- value=chance per shift (>=1 refuses the shift), duration=delay in ms.
+    TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = { "value", "duration" }
 }
 
 local EFFECT_OPTIONAL_PARAMETERS = {
@@ -5378,7 +5381,7 @@ M.STARTER_ENGAGEMENT_FAILURE_FREE_SPIN_SHARE = 0.25
 -- Number of drivelineClunk sample variants (vehicle.drivelineClunk1..N).
 M.DRIVELINE_CLUNK_VARIANTS = 3
 -- A delayed engagement shorter than this (seconds) still bites softly: no clunk.
-M.DRIVELINE_CLUNK_MIN_ENGAGEMENT_LAG = 0.15
+M.DRIVELINE_CLUNK_MIN_ENGAGEMENT_LAG = 0.15 -- seconds of engagement delay
 
 -- A one-shot breakdown reaction (for example the engine seizure) must not ride
 -- the state stream, because then it would replay when a savegame is loaded or
@@ -8781,8 +8784,11 @@ function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpee
     -- ratio reaches exactly the same place as the clutch, CVT and final-drive
     -- failure ratios. Only positive (forward) ratios are scaled, neutral and
     -- reverse calls stay untouched.
+    -- Under MoreRealistic the tuning is applied in getAdsGearRatioLimits:
+    -- MR smooths each engagement from the ratio it last passed here, so a
+    -- factor applied at this point would feed back into itself every frame.
     local ratioFactor = M.getTransmissionRatioFactor(vehicle)
-    if ratioFactor ~= 1.0 then
+    if ratioFactor ~= 1.0 and M._mrGearRatioLimitsHookInstalled ~= true then
         if minGearRatio ~= nil and minGearRatio > 0 then
             minGearRatio = minGearRatio * ratioFactor
         end
@@ -8893,6 +8899,71 @@ end
 --                    CLUTCH_SLIP_EFFECT
 -- ----------------------------------------------------------
 
+-- Worn clutch pack: it holds (1 - value) of the engine torque. Above that the
+-- pack slips; the slip is expressed as a higher effective ratio, so the engine
+-- flares while the wheels lag behind. The target is sampled in the 100 ms
+-- effect timer; getMinMaxGearRatio only applies the cached factor.
+local CLUTCH_PACK_SLIP = {
+    MIN_CAPACITY = 0.05,
+    MAX_RATIO_GAIN = 1.00,   -- full overload: up to twice the engine speed
+    MAX_RPM_SHARE = 0.95,    -- stay below the pedal target (MR cuts throttle above)
+    MIN_PEDAL = 0.05,
+    ENGAGE_TAU_MS = 400,
+    RELEASE_TAU_MS = 300
+}
+
+local function getClutchPackSlipTarget(vehicle, motor, value)
+    if vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted()
+        or vehicle.getMotorLoadPercentage == nil then
+        return 0
+    end
+    local ratio = tonumber(motor.minGearRatio) or 0
+    if ratio == 0 or (tonumber(motor.gear) or 0) == 0
+        or (tonumber(motor.gearChangeTimer) or 0) > 0
+        or (tonumber(motor.groupChangeTimer) or 0) > 0 then
+        return 0
+    end
+    local pedal = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if pedal < CLUTCH_PACK_SLIP.MIN_PEDAL then
+        return 0
+    end
+
+    local capacity = math.max(1 - value, CLUTCH_PACK_SLIP.MIN_CAPACITY)
+    local load = math.clamp(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0, 1.5)
+    if load <= capacity then
+        return 0
+    end
+    local overload = math.clamp((load - capacity) / math.max(1 - capacity, CLUTCH_PACK_SLIP.MIN_CAPACITY), 0, 1)
+    local gain = overload * CLUTCH_PACK_SLIP.MAX_RATIO_GAIN
+
+    -- Keep the slipping engine below the speed the pedal asks for.
+    local maxRot
+    if motor.mrMinRot ~= nil and motor.mrMaxRot ~= nil then
+        maxRot = motor.mrMinRot + math.min(pedal, 1) * (motor.mrMaxRot - motor.mrMinRot)
+    else
+        maxRot = (tonumber(motor.maxRpm) or 0) * math.pi / 30
+    end
+    maxRot = maxRot * CLUTCH_PACK_SLIP.MAX_RPM_SHARE
+    local clutchRot = math.abs((tonumber(motor.differentialRotSpeed) or 0) * ratio)
+    if clutchRot > 0.1 and maxRot > 0 then
+        gain = math.min(gain, math.max(maxRot / clutchRot - 1, 0))
+    end
+    return gain
+end
+
+local function updateClutchPackSlip(vehicle, motor, effect, dt)
+    local value = math.clamp(tonumber(effect.value) or 0, 0, 1)
+    local target = value < 1 and getClutchPackSlipTarget(vehicle, motor, value) or 0
+    local current = tonumber(effect.extraData.slipFactor) or 0
+    local tau = target > current and CLUTCH_PACK_SLIP.ENGAGE_TAU_MS or CLUTCH_PACK_SLIP.RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / tau)
+    local slipFactor = current + (target - current) * alpha
+    if slipFactor < 0.001 then
+        slipFactor = 0
+    end
+    effect.extraData.slipFactor = slipFactor
+end
+
 M.EffectRegistry.CLUTCH_SLIP_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying CLUTCH_SLIP_EFFECT:", effectData.value)
@@ -8903,13 +8974,28 @@ M.EffectRegistry.CLUTCH_SLIP_EFFECT.handler = {
         if spec_ads._origClutchSlippingTime == nil then
             spec_ads._origClutchSlippingTime = motor.clutchSlippingTime
         end
+        -- MoreRealistic times the starting-clutch slip with its own field
+        -- (mrClutchSlippingTime, 4 s by default) and ignores clutchSlippingTime.
+        if motor.mrClutchSlippingTime ~= nil and spec_ads._origMrClutchSlippingTime == nil then
+            spec_ads._origMrClutchSlippingTime = motor.mrClutchSlippingTime
+        end
         local effectName = "CLUTCH_SLIP_EFFECT"
         addFuncToActive(vehicle, effectName, function(v, dt)
-            local effect = M.resolveEffect(v, effectName)
+            local effect = getEffectState(v, effectName)
             local currentMotor = v:getMotor()
             local currentSpec = v.spec_AdvancedDamageSystem
+            if effect ~= nil and currentMotor ~= nil then
+                updateClutchPackSlip(v, currentMotor, effect, dt)
+            end
             if effect ~= nil and currentMotor ~= nil and currentSpec._origClutchSlippingTime ~= nil then
                 currentMotor.clutchSlippingTime = currentSpec._origClutchSlippingTime * (1 + effect.value) ^ 3
+            end
+            -- Softer curve under MR: its base slip is already ~4x the vanilla one.
+            if effect ~= nil and currentMotor ~= nil and currentSpec._origMrClutchSlippingTime ~= nil then
+                local value = math.max(tonumber(effect.value) or 0, 0)
+                currentMotor.mrClutchSlippingTime = currentSpec._origMrClutchSlippingTime * (1 + value) ^ 2
+                -- Mirror for ads_printSpecVar: the motor is outside the spec path.
+                currentSpec._mrClutchSlippingTimeActive = currentMotor.mrClutchSlippingTime
             end
         end)
     end,
@@ -8923,6 +9009,15 @@ M.EffectRegistry.CLUTCH_SLIP_EFFECT.handler = {
         if spec_ads._origClutchSlippingTime ~= nil then
             motor.clutchSlippingTime = spec_ads._origClutchSlippingTime
             spec_ads._origClutchSlippingTime = nil
+        end
+        if spec_ads._origMrClutchSlippingTime ~= nil then
+            motor.mrClutchSlippingTime = spec_ads._origMrClutchSlippingTime
+            spec_ads._origMrClutchSlippingTime = nil
+            spec_ads._mrClutchSlippingTimeActive = nil
+        end
+        local runtime = M.getEffectRuntime(vehicle, "CLUTCH_SLIP_EFFECT")
+        if runtime ~= nil then
+            runtime.slipFactor = 0
         end
         removeFuncFromActive(vehicle, "CLUTCH_SLIP_EFFECT")
     end
@@ -8942,7 +9037,15 @@ M.EffectRegistry.CVT_MAX_RATIO_MODIFIER.handler = {
 }
 
 local function getAdsGearRatioLimits(self, superFunc)
+    -- With MoreRealistic this wrapper is installed twice (see
+    -- installMrTransmissionRatioHooks). The inner copy passes through so the
+    -- effects are never applied twice if MR ever starts calling superFunc.
+    if self.adsGearRatioLimitsActive == true then
+        return superFunc(self)
+    end
+    self.adsGearRatioLimitsActive = true
     local minRatio, maxRatio = superFunc(self)
+    self.adsGearRatioLimitsActive = nil
     local vehicle = self.vehicle
     if vehicle == nil then return minRatio, maxRatio end
 
@@ -8957,22 +9060,11 @@ local function getAdsGearRatioLimits(self, superFunc)
             return minRatio * 100, maxRatio * 100
         end
 
-        local speedFactor = math.min(self.vehicle:getLastSpeed() / (self:getMaximumForwardSpeed() * 3.6), 1.0)
-
-        if modifier > 0 and minRatio ~= 0 and speedFactor > 0.5 then
-            local motorAccel = self.motorRotAccelerationSmoothed
-            local accelerationFactor = math.min(math.max(0, motorAccel / self.motorRotationAccelerationLimit * 5), 1.0)
-
-            slipEffect.extraData.accumulatedMod = slipEffect.extraData.accumulatedMod or 0
-            if slipEffect.extraData.accumulatedMod < accelerationFactor then
-                slipEffect.extraData.accumulatedMod = math.min(slipEffect.extraData.accumulatedMod + 0.01 * (1 - math.min(speedFactor, 0.9)), 1.0)
-            else
-                slipEffect.extraData.accumulatedMod = math.max(slipEffect.extraData.accumulatedMod - 0.01 * (1 - math.min(speedFactor, 0.9)), 0.0)
-            end
-
-            local dynamicModifier = modifier * slipEffect.extraData.accumulatedMod
-            minRatio = minRatio * (1 + dynamicModifier)
-            maxRatio = maxRatio * (1 + dynamicModifier)
+        -- Cached by the 100 ms effect timer (updateClutchPackSlip).
+        local slipFactor = tonumber(slipEffect.extraData.slipFactor) or 0
+        if slipFactor > 0 and minRatio ~= 0 then
+            minRatio = minRatio * (1 + slipFactor)
+            maxRatio = maxRatio * (1 + slipFactor)
         end
     end
 
@@ -9025,6 +9117,20 @@ local function getAdsGearRatioLimits(self, superFunc)
         and pressureDropEffect.extraData.status == "PROGRESS"
         and (pressureDropEffect.extraData.timer or 0) > 0 then
         minRatio = minRatio * 1.5
+    end
+
+    -- MoreRealistic: transmission tuning goes in before MR's ratio smoothing
+    -- (controlVehicleOverwrite skips it then). Forward ratios only.
+    if M._mrGearRatioLimitsHookInstalled == true then
+        local ratioFactor = M.getTransmissionRatioFactor(vehicle)
+        if ratioFactor ~= 1.0 then
+            if minRatio > 0 then
+                minRatio = minRatio * ratioFactor
+            end
+            if maxRatio > 0 then
+                maxRatio = maxRatio * ratioFactor
+            end
+        end
     end
 
     return minRatio, maxRatio
@@ -9353,13 +9459,15 @@ if VehicleMotor ~= nil and VehicleMotor.setGear ~= nil then
     end)
 end
 
+local function resolveAdsGearStageOnApply(self, superFunc)
+    if self.vehicle ~= nil and self.vehicle.isServer then
+        self.targetGear = resolveGearStageRequest(self, self.targetGear, self.previousGear or self.gear)
+    end
+    return superFunc(self)
+end
+
 if VehicleMotor ~= nil and VehicleMotor.applyTargetGear ~= nil then
-    VehicleMotor.applyTargetGear = Utils.overwrittenFunction(VehicleMotor.applyTargetGear, function(self, superFunc)
-        if self.vehicle ~= nil and self.vehicle.isServer then
-            self.targetGear = resolveGearStageRequest(self, self.targetGear, self.previousGear or self.gear)
-        end
-        return superFunc(self)
-    end)
+    VehicleMotor.applyTargetGear = Utils.overwrittenFunction(VehicleMotor.applyTargetGear, resolveAdsGearStageOnApply)
 end
 
 if VehicleMotor ~= nil and VehicleMotor.getBestStartGear ~= nil then
@@ -9393,36 +9501,47 @@ if VehicleMotor ~= nil and VehicleMotor.findGearChangeTargetGearPrediction ~= ni
     )
 end
 
+-- Returns true when every stage is lost: the motor is held in neutral and
+-- the gear update has to be skipped. Shared by vanilla updateGear and MR.
+local function applyAdsGearStageBeforeUpdate(self)
+    local vehicle = self.vehicle
+    if vehicle == nil or not vehicle.isServer then
+        return false
+    end
+    local effect = getEffectState(vehicle, GEAR_STAGE_EFFECT_NAME)
+    local runtime = effect ~= nil and refreshGearStageRuntime(vehicle, self, effect.value) or nil
+    if runtime == nil or runtime.supported ~= true then
+        return false
+    end
+    local requestedStage = self.gear ~= nil and self.gear > 0
+        and self.gear
+        or self.targetGear
+    local selectedStage = resolveGearStageRequest(
+        self,
+        requestedStage,
+        self.previousGear or requestedStage
+    )
+    if selectedStage ~= requestedStage then
+        if selectedStage == 0 then
+            forceMotorToNeutral(self)
+        else
+            self:setGear(selectedStage)
+        end
+    end
+    if runtime.status == "FULL_FAILURE" then
+        if self.gear ~= 0 or self.targetGear ~= 0
+            or self.minGearRatio ~= 0 or self.maxGearRatio ~= 0 then
+            forceMotorToNeutral(self)
+        end
+        return true
+    end
+    return false
+end
+
 if VehicleMotor ~= nil and VehicleMotor.updateGear ~= nil then
     VehicleMotor.updateGear = Utils.overwrittenFunction(VehicleMotor.updateGear, function(self, superFunc, acceleratorPedal, brakePedal, dt)
-        local vehicle = self.vehicle
-        if vehicle ~= nil and vehicle.isServer then
-            local effect = getEffectState(vehicle, GEAR_STAGE_EFFECT_NAME)
-            local runtime = effect ~= nil and refreshGearStageRuntime(vehicle, self, effect.value) or nil
-            if runtime ~= nil and runtime.supported == true then
-                local requestedStage = self.gear ~= nil and self.gear > 0
-                    and self.gear
-                    or self.targetGear
-                local selectedStage = resolveGearStageRequest(
-                    self,
-                    requestedStage,
-                    self.previousGear or requestedStage
-                )
-                if selectedStage ~= requestedStage then
-                    if selectedStage == 0 then
-                        forceMotorToNeutral(self)
-                    else
-                        self:setGear(selectedStage)
-                    end
-                end
-                if runtime.status == "FULL_FAILURE" then
-                    if self.gear ~= 0 or self.targetGear ~= 0
-                        or self.minGearRatio ~= 0 or self.maxGearRatio ~= 0 then
-                        forceMotorToNeutral(self)
-                    end
-                    return 0, brakePedal
-                end
-            end
+        if applyAdsGearStageBeforeUpdate(self) then
+            return 0, brakePedal
         end
         return superFunc(self, acceleratorPedal, brakePedal, dt)
     end)
@@ -9568,16 +9687,18 @@ end
 -- Grouped gearboxes read group.ratio directly, bypassing the multiplier getter.
 -- Tune the completed candidate ratio here for both grouped and plain starts;
 -- prediction already supplies effective ratios and is outside this scope.
+local function getTunedStartInGearFactor(self, superFunc, ratio)
+    local factor = self[TRANSMISSION_RATIO_START_FIELD]
+    if factor ~= nil and ratio > 0 then
+        ratio = ratio * factor
+    end
+    return superFunc(self, ratio)
+end
+
 if VehicleMotor ~= nil and VehicleMotor.getStartInGearFactor ~= nil then
     VehicleMotor.getStartInGearFactor = Utils.overwrittenFunction(
         VehicleMotor.getStartInGearFactor,
-        function(self, superFunc, ratio)
-            local factor = self[TRANSMISSION_RATIO_START_FIELD]
-            if factor ~= nil and ratio > 0 then
-                ratio = ratio * factor
-            end
-            return superFunc(self, ratio)
-        end
+        getTunedStartInGearFactor
     )
 end
 
@@ -9628,6 +9749,12 @@ if VehicleMotor ~= nil and VehicleMotor.getBestStartGear ~= nil then
     )
 end
 
+-- Defined with TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT below.
+local applyAdsDelayedTargetGear
+-- Defined with GEAR_SHIFT_FAILURE_CHANCE below.
+local shiftAdsGear
+local rollAdsGearShiftFailure
+
 -- MoreRealistic bypasses VehicleMotor:updateGear through mrUpdateGear and uses
 -- its own prediction functions. These hooks are installed after all mods were
 -- loaded (see registerFunctions), so MR is wrapped regardless of load order.
@@ -9655,6 +9782,84 @@ local function installMrTransmissionRatioHooks()
         M._mrGearPredictionRatioHookInstalled = true
     end
 
+    -- MR replaces getMinMaxGearRatio without calling superFunc, so the
+    -- wrapper installed at load time never runs. MR physics reads the ratio
+    -- through this getter (WheelsUtil.mrUpdateWheelsPhysics), so wrapping it
+    -- again from outside brings the ratio effects back into MR physics.
+    if M._mrGearRatioLimitsHookInstalled ~= true
+        and type(VehicleMotor.mrGetMinMaxGearRatio) == "function" then
+        VehicleMotor.getMinMaxGearRatio = Utils.overwrittenFunction(
+            VehicleMotor.getMinMaxGearRatio,
+            getAdsGearRatioLimits
+        )
+        M._mrGearRatioLimitsHookInstalled = true
+    end
+
+    -- MR replaces applyTargetGear without calling superFunc. Wrap it again
+    -- from outside in the vanilla order: gear stage inside, engagement lag
+    -- outside. Inner copies stay unreachable; a second pass would be harmless
+    -- (the lag only intercepts IDLE, the stage resolution is idempotent).
+    if M._mrApplyTargetGearHooksInstalled ~= true
+        and type(VehicleMotor.mrApplyTargetGear) == "function" then
+        VehicleMotor.applyTargetGear = Utils.overwrittenFunction(
+            VehicleMotor.applyTargetGear,
+            resolveAdsGearStageOnApply
+        )
+        VehicleMotor.applyTargetGear = Utils.overwrittenFunction(
+            VehicleMotor.applyTargetGear,
+            function(self, superFunc)
+                return applyAdsDelayedTargetGear(self, superFunc)
+            end
+        )
+        M._mrApplyTargetGearHooksInstalled = true
+    end
+
+    -- MR never calls updateGear: WheelsUtil.mrUpdateWheelsPhysics calls
+    -- VehicleMotor.mrUpdateGear directly (looked up at call time). Wrap it
+    -- for the gear stage availability and the automatic shift failures.
+    if M._mrUpdateGearHookInstalled ~= true
+        and type(VehicleMotor.mrUpdateGear) == "function" then
+        local originalMrUpdateGear = VehicleMotor.mrUpdateGear
+        VehicleMotor.mrUpdateGear = function(self, acceleratorPedal, brakePedal, dt)
+            if applyAdsGearStageBeforeUpdate(self) then
+                return
+            end
+            -- MR starts a shift with gear = 0 and a pending targetGear; a
+            -- powershift has gearChangeTimer 0, so the timer is no signal.
+            local wasShifting = self.gear == 0 and (self.targetGear or 0) ~= 0
+            local result = originalMrUpdateGear(self, acceleratorPedal, brakePedal, dt)
+            if not wasShifting and self.gear == 0 and (self.targetGear or 0) ~= 0 then
+                rollAdsGearShiftFailure(self)
+            end
+            return result
+        end
+        M._mrUpdateGearHookInstalled = true
+    end
+
+    -- MR replaces shiftGear without calling superFunc; manual up/down shift
+    -- failures need the wrapper outside MR.
+    if M._mrShiftGearHookInstalled ~= true
+        and type(VehicleMotor.mrShiftGear) == "function" then
+        VehicleMotor.shiftGear = Utils.overwrittenFunction(
+            VehicleMotor.shiftGear,
+            function(self, superFunc, up)
+                return shiftAdsGear(self, superFunc, up)
+            end
+        )
+        M._mrShiftGearHookInstalled = true
+    end
+
+    -- MR replaces getStartInGearFactor without calling superFunc, so the tuned
+    -- start ratio has to be wrapped from outside as well.
+    if M._mrStartInGearFactorHookInstalled ~= true
+        and type(VehicleMotor.mrGetStartInGearFactor) == "function" then
+        VehicleMotor.getStartInGearFactor = Utils.overwrittenFunction(
+            VehicleMotor.getStartInGearFactor,
+            getTunedStartInGearFactor
+        )
+        M._mrStartInGearFactorHookInstalled = true
+    end
+
     if M._mrStartGearRatioHookInstalled ~= true
         and type(VehicleMotor.mrGetBestStartGear) == "function" then
         local originalStartGear = VehicleMotor.mrGetBestStartGear
@@ -9668,7 +9873,19 @@ local function installMrTransmissionRatioHooks()
         or type(VehicleMotor.mrFindGearChangeTargetGearPrediction) ~= "function"
     local mrStartGearHooked = M._mrStartGearRatioHookInstalled == true
         or type(VehicleMotor.mrGetBestStartGear) ~= "function"
-    return mrPredictionHooked and mrStartGearHooked
+    local mrGearRatioLimitsHooked = M._mrGearRatioLimitsHookInstalled == true
+        or type(VehicleMotor.mrGetMinMaxGearRatio) ~= "function"
+    local mrApplyTargetGearHooked = M._mrApplyTargetGearHooksInstalled == true
+        or type(VehicleMotor.mrApplyTargetGear) ~= "function"
+    local mrUpdateGearHooked = M._mrUpdateGearHookInstalled == true
+        or type(VehicleMotor.mrUpdateGear) ~= "function"
+    local mrShiftGearHooked = M._mrShiftGearHookInstalled == true
+        or type(VehicleMotor.mrShiftGear) ~= "function"
+    local mrStartInGearFactorHooked = M._mrStartInGearFactorHookInstalled == true
+        or type(VehicleMotor.mrGetStartInGearFactor) ~= "function"
+    return mrPredictionHooked and mrStartGearHooked and mrGearRatioLimitsHooked
+        and mrApplyTargetGearHooked and mrUpdateGearHooked and mrShiftGearHooked
+        and mrStartInGearFactorHooked
 end
 
 function M.installTransmissionRatioCompatibilityHooks()
@@ -9883,6 +10100,17 @@ end
 --       TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT
 -- ----------------------------------------------------------
 
+-- value: chance per shift (>= 1 refuses the shift), duration: delay in ms.
+M.ENGAGEMENT_LAG_DEFAULT_DELAY_MS = 800
+
+function M.getEngagementLagDelayMs(effect)
+    local duration = effect ~= nil and effect.extraData ~= nil and tonumber(effect.extraData.duration) or nil
+    if duration == nil or duration <= 0 then
+        return M.ENGAGEMENT_LAG_DEFAULT_DELAY_MS
+    end
+    return duration
+end
+
 M.EffectRegistry.TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
     getEffectName = function()
         return "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT"
@@ -9902,22 +10130,37 @@ M.EffectRegistry.TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
                         local motor = v:getMotor()
                         effect.extraData.timer = effect.extraData.timer + dt
 
-                        if effect.extraData.timer > effect.value * 1000 and effect.extraData.status == "DELAYED" then
+                        if effect.extraData.timer > M.getEngagementLagDelayMs(effect) and effect.extraData.status == "DELAYED" then
                             effect.extraData.timer = 0
+                            -- PASSED lets our own applyTargetGear through the hook.
                             effect.extraData.status = "PASSED"
                             -- The delayed gear bites at once: a harsh driveline clunk.
-                            if v.isServer and effect.value >= M.DRIVELINE_CLUNK_MIN_ENGAGEMENT_LAG then
+                            if v.isServer and M.getEngagementLagDelayMs(effect) >= M.DRIVELINE_CLUNK_MIN_ENGAGEMENT_LAG * 1000 then
                                 playBreakdownSound(v, "vehicle.drivelineClunk" .. math.random(1, M.DRIVELINE_CLUNK_VARIANTS))
                             end
-                            if effect.extraData.backup then
-                                effect.extraData.backup = motor.minGearRatio
-                                motor.minGearRatio = 999.9
-                            end
                             motor:applyTargetGear()
-                        elseif effect.extraData.timer > effect.extraData.duration and effect.extraData.status == "PASSED" then
-                            if effect.extraData.backup then
-                                motor.minGearRatio = effect.extraData.backup
+                            -- MR eases every engagement in (20 % of the ratio
+                            -- step per frame from mrLastMinGearRatioSet, which
+                            -- starts at the engine-matched ratio). Moving that
+                            -- start towards the target by the severity skips
+                            -- part of the smoothing: the gear bites harder.
+                            local motorized = v.spec_motorized
+                            local target = motor.minGearRatio
+                            if motorized ~= nil and motorized.mrLastMinGearRatioSet ~= nil
+                                and target ~= nil and target ~= 0 then
+                                local harshness = math.clamp(tonumber(effect.value) or 0, 0, 1)
+                                local diffRot = tonumber(motor.differentialRotSpeed) or 0
+                                local engineRot = tonumber(motor.mrLastMotorObjectRotSpeed) or 0
+                                local matched = math.abs(diffRot) > 0.5 and engineRot / diffRot or 0
+                                if matched ~= 0 and (matched > 0) == (target > 0) then
+                                    motorized.mrLastMinGearRatioSet = matched + (target - matched) * harshness
+                                else
+                                    motorized.mrLastMinGearRatioSet = target
+                                end
                             end
+                            -- Every following shift is delayed again. A window
+                            -- without delay (old "duration") swallowed most
+                            -- shifts, because MR shifts every ~0.7 s.
                             effect.extraData.status = "IDLE"
                         end
                     end
@@ -9933,10 +10176,24 @@ M.EffectRegistry.TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
         if vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] ~= nil then
             vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] = nil
         end
+
+        -- A pending engagement holds the driveline open; finish it so the
+        -- vehicle is not left in neutral when the effect goes away.
+        local runtime = M.getEffectRuntime(vehicle, effectName)
+        local wasDelayed = runtime ~= nil and runtime.status == "DELAYED"
+        if runtime ~= nil then
+            runtime.status = "IDLE"
+            runtime.timer = 0
+        end
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        if wasDelayed and motor ~= nil and motor.gear == 0
+            and motor.targetGear ~= nil and motor.targetGear ~= 0 then
+            motor:applyTargetGear()
+        end
     end
 }
 
-local function applyAdsDelayedTargetGear(self, superFunc)
+applyAdsDelayedTargetGear = function(self, superFunc)
     local vehicle = self.vehicle
     if vehicle ~= nil then
         local spec_ads = vehicle.spec_AdvancedDamageSystem
@@ -9944,9 +10201,21 @@ local function applyAdsDelayedTargetGear(self, superFunc)
             local effect = getEffectState(vehicle, "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
             if effect ~= nil and effect.value ~= nil and effect.extraData.status == "IDLE" then
                 if effect.value >= 1.0 then
-                    self.targetGear = self.previousGear
+                    -- Refuse the shift. A powershift group change keeps the
+                    -- current gear engaged (previousGear is stale then).
+                    self.targetGear = (self.gear ~= nil and self.gear ~= 0) and self.gear or self.previousGear
                     return superFunc(self)
                 end
+                -- value is the chance that this shift is delayed.
+                if math.random() >= effect.value then
+                    return superFunc(self)
+                end
+                -- Hold the driveline open until the delayed engagement.
+                -- Powershift steps and group changes keep the old ratio
+                -- while waiting, so without this the lag was not felt.
+                self.gear = 0
+                self.minGearRatio = 0
+                self.maxGearRatio = 0
                 effect.extraData.status = "DELAYED"
                 effect.extraData.timer = 0
                 return
@@ -12514,6 +12783,8 @@ end
 --               GEAR_SHIFT_FAILURE_CHANCE
 -- ----------------------------------------------------------
 
+M.GEAR_SHIFT_FAILURE_DEFAULT_DURATION_MS = 1500
+
 M.EffectRegistry.GEAR_SHIFT_FAILURE_CHANCE.handler = {
     getEffectName = function()
         return "GEAR_SHIFT_FAILURE_CHANCE"
@@ -12531,7 +12802,8 @@ M.EffectRegistry.GEAR_SHIFT_FAILURE_CHANCE.handler = {
                     local effect = getEffectState(v, "GEAR_SHIFT_FAILURE_CHANCE")
                     if effect and effect.value > 0 and effect.extraData.status == "FAILED" then
                         effect.extraData.timer = effect.extraData.timer + dt
-                        if effect.extraData.timer > effect.extraData.duration then
+                        local duration = tonumber(effect.extraData.duration) or M.GEAR_SHIFT_FAILURE_DEFAULT_DURATION_MS
+                        if effect.extraData.timer > duration then
                             effect.extraData.timer = 0
                             effect.extraData.status = "IDLE"
                         end
@@ -12551,7 +12823,7 @@ M.EffectRegistry.GEAR_SHIFT_FAILURE_CHANCE.handler = {
     end
 }
 
-local function shiftAdsGear(self, superFunc, up)
+shiftAdsGear = function(self, superFunc, up)
     local vehicle = self.vehicle
     if vehicle ~= nil then
         local spec_ads = vehicle.spec_AdvancedDamageSystem
@@ -12605,35 +12877,47 @@ if VehicleMotor ~= nil and VehicleMotor.selectGear ~= nil then
     VehicleMotor.selectGear = Utils.overwrittenFunction(VehicleMotor.selectGear, selectAdsGear)
 end
 
-local function updateAdsGearFailure(self, superFunc, acceleratorPedal, brakePedal, dt)
+-- Called once when an automatic shift has just started (gear = 0, target
+-- pending). A failed shift keeps the gear out for `duration` ms.
+rollAdsGearShiftFailure = function(self)
     local vehicle = self.vehicle
+    if vehicle == nil then
+        return
+    end
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    if spec_ads == nil then
+        return
+    end
+    local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
+    if effect == nil or effect.value == nil then
+        return
+    end
+    if vehicle.isServer and math.random() < effect.value then
+        local duration = tonumber(effect.extraData.duration) or M.GEAR_SHIFT_FAILURE_DEFAULT_DURATION_MS
+        effect.extraData.status = "FAILED"
+        effect.extraData.timer = 0
+
+        self.gearChangeTimer = duration
+        self.autoGearChangeTimer = duration
+
+        ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, duration)
+
+        if ADS_Audio ~= nil then
+            ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
+        end
+    end
+    if effect.value >= 1.0 then
+        self.targetGear = self.previousGear
+    end
+end
+
+local function updateAdsGearFailure(self, superFunc, acceleratorPedal, brakePedal, dt)
     local wasShifting = (self.gear == 0 and self.gearChangeTimer > 0)
     local adjAcceleratorPedal, adjBrakePedal = superFunc(self, acceleratorPedal, brakePedal, dt)
     local isShifting = (self.gear == 0 and self.gearChangeTimer > 0)
 
-    if vehicle ~= nil and isShifting and not wasShifting then
-        local spec_ads = vehicle.spec_AdvancedDamageSystem
-        if spec_ads ~= nil then
-            local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
-            if effect ~= nil and effect.value ~= nil then
-                if vehicle.isServer and math.random() < effect.value then
-                    effect.extraData.status = "FAILED"
-                    effect.extraData.timer = 0
-
-                    self.gearChangeTimer = effect.extraData.duration
-                    self.autoGearChangeTimer = effect.extraData.duration
-
-                    ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, effect.extraData.duration)
-
-                    if spec_ads and ADS_Audio ~= nil then
-                        ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
-                    end
-                end
-                if effect.value >= 1.0 then
-                    self.targetGear = self.previousGear
-                end
-            end
-        end
+    if isShifting and not wasShifting then
+        rollAdsGearShiftFailure(self)
     end
 
     return adjAcceleratorPedal, adjBrakePedal

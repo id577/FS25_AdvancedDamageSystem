@@ -1510,7 +1510,7 @@ local function syncBlinkingWarning(vehicle, dt)
 
             if spec.engineTemperature > -90 then
                 if spec.engineTemperature <= ADS_Config.FACTORS.COLD_ENGINE.TEMPERATURE_THRESHOLD
-                    and rpmLoad > ADS_Config.FACTORS.COLD_ENGINE.RPM_THRESHOLD then
+                    and rpmLoad > ADS_Config.FACTORS.COLD_ENGINE.WARNING_RPM_THRESHOLD then
                     candidateMessage = 'ads_spec_cold_engine_message'
                 elseif spec.engineTemperature >= ADS_Config.FACTORS.ENGINE_OVERHEAT.TEMPERATURE_THRESHOLD
                         + ADS_Config.FACTORS.ENGINE_OVERHEAT.WARNING_TEMPERATURE_OFFSET then

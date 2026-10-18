@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Personel"/>
         <text name="ads_own_section_settings" text="Ustawienia warsztatu"/>
         <text name="ads_own_setting_overtime" text="Nadgodziny"/>
+        <text name="ads_own_setting_not_implemented" text="jeszcze niedostępne"/>
+        <text name="ads_own_setting_requires_storekeeper" text="wymagany magazynier"/>
         <text name="ads_own_setting_off" text="Nie"/>
         <text name="ads_own_setting_on" text="Tak"/>
         <text name="ads_own_setting_parts_source" text="Części i materiały"/>
         <text name="ads_own_setting_parts_storage" text="Z magazynu"/>
         <text name="ads_own_setting_parts_buy" text="Kupuj nowe"/>
+        <text name="ads_own_setting_removed_parts" text="Wymontowane części"/>
+        <text name="ads_own_setting_parts_keep" text="Zachowaj"/>
+        <text name="ads_own_setting_parts_sell" text="Sprzedaj od razu"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Sprzedaj od razu (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Wyposażenie"/>
         <text name="ads_own_section_storage" text="Magazyn"/>
         <text name="ads_own_section_storage_fluids" text="Magazyn: płyny i smar"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organizuje pracę na dwóch stanowiskach&#10;Pomaga mechanikom skupić się na pracy"/>
         <text name="ads_own_staff_receptionist_level2" text="Koordynuje pracę na trzech stanowiskach&#10;Ustala sprawny porządek prac"/>
         <text name="ads_own_staff_receptionist_level3" text="Nadzoruje cztery stanowiska&#10;Zapewnia zgrane działanie całego warsztatu"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Zamawia brakujące części z katalogu&#10;Sam oddaje zużyte płyny po serwisie w warsztacie"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negocjuje z dostawcami rabaty na części&#10;Uzyskuje lepszą cenę za olej i płaci mniej za utylizację płynu chłodniczego"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Dzięki kontaktom kupuje części w lepszych cenach&#10;Uzyskuje najlepszą cenę za olej i utylizuje płyn chłodniczy za darmo"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Zamawia brakujące części z katalogu&#10;Sam oddaje zużyte płyny po serwisie w warsztacie&#10;Może automatycznie sprzedawać wymontowane części"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negocjuje z dostawcami rabaty na części&#10;Uzyskuje lepszą cenę za olej i płaci mniej za utylizację płynu chłodniczego&#10;Sprzedaje wymontowane części o 5% drożej"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Dzięki kontaktom kupuje części w lepszych cenach&#10;Uzyskuje najlepszą cenę za olej i utylizuje płyn chłodniczy za darmo&#10;Sprzedaje wymontowane części o 10% drożej"/>
         <text name="ads_own_staff_bodyworker_level1" text="Wykonuje prace blacharskie i lakiernicze&#10;Nakłada powłoki ochronne&#10;Pracuje powoli, bo dopiero uczy się fachu"/>
         <text name="ads_own_staff_bodyworker_level2" text="Pewnie wykonuje prace blacharskie&#10;Pracuje w tempie doświadczonego fachowca&#10;Lakieruje znacznie taniej niż dealer"/>
         <text name="ads_own_staff_bodyworker_level3" text="Szybko wykonuje prace blacharskie i lakiernicze&#10;Lakieruje za niewielką część ceny dealera"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Brak miejsca na beczkę"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Brak wolnego miejsca na beczkę zużytych płynów przy pojeździe (5 m). Spuścić mimo to? Płyn zostanie utracony!"/>
         <text name="ads_used_fluids_pickup_action" text="Wezwij dealera po zużyte płyny"/>
-        <text name="ads_used_fluids_deliver_action" text="Oddaj zużyte płyny dealerowi"/>
+        <text name="ads_used_fluids_deliver_action" text="Sprzedaj części i oddaj zużyte płyny"/>
         <text name="ads_used_fluids_pickup_title" text="Odbiór przez dealera"/>
         <text name="ads_used_fluids_pickup_question" text="Dealer przyjedzie i zabierze tę paletę. Za olej nic nie płaci; dojazd i utylizacja płynu chłodniczego są płatne."/>
         <text name="ads_used_fluids_pickup_confirm" text="Wezwij dealera"/>
-        <text name="ads_used_fluids_deliver_title" text="Oddanie dealerowi"/>
-        <text name="ads_used_fluids_deliver_question" text="Oddawane są wszystkie Twoje palety zużytych płynów w strefie dealera. Dealer kupuje olej; utylizacja płynu chłodniczego jest płatna."/>
+        <text name="ads_used_fluids_deliver_title" text="Przekazanie dealerowi"/>
+        <text name="ads_used_fluids_selected_items" text="WYBRANE PRZEDMIOTY"/>
+        <text name="ads_used_fluids_deliver_question" text="Przekazywane są tylko przedmioty z listy. Czerwony kosz wyklucza wiersz; przedmioty pozostają twoje. Olej jest kupowany; utylizacja chłodziwa jest płatna."/>
+        <text name="ads_parts_dispose_action" text="Zutylizuj część bezpłatnie"/>
+        <text name="ads_parts_dispose_title" text="Utylizacja części"/>
+        <text name="ads_parts_dispose_question" text="Bezpłatnie zniszczyć %s? Część zostanie trwale usunięta bez wypłaty pieniędzy."/>
         <text name="ads_used_fluids_deliver_confirm" text="Oddaj"/>
         <text name="ads_used_fluids_call_fee" text="Dojazd dealera"/>
         <text name="ads_used_fluids_pallet_count" text="(palety: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Samodzielna naprawa (przytrzymaj)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Część zamienna innej jakości"/>
         <text name="ads_self_repair_part_available" text="Część dostępna"/>
+        <text name="ads_self_repair_part_used" text="Część używana"/>
         <text name="ads_self_repair_part_missing" text="Brak części"/>
         <text name="ads_self_repair_preparing" text="Przygotowanie naprawy"/>
         <text name="ads_self_repair_hint" text="Przytrzymaj R — samodzielna naprawa"/>

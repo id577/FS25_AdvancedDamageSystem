@@ -71,6 +71,13 @@ tests/*
 !tests/ADS_ExhaustPuffsTest.lua
 !tests/ADS_SmokeSettingsTest.lua
 !tests/ADS_WorkshopEquipmentTooltipTest.lua
+!tests/ADS_RemovedPartsTest.lua
+!tests/ADS_PartsSelectionTest.lua
+!tests/ADS_PartsResaleTest.lua
+!tests/ADS_SparePartsBoxTest.lua
+!tests/ADS_PartDismantleTest.lua
+!tests/ADS_OwnWorkshopSettingsTest.lua
+!tests/ADS_OwnWorkshopPlanTimeTest.lua
 tmp/
 output/
 tools/

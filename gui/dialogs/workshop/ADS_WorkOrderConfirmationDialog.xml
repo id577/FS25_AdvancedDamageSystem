@@ -24,6 +24,10 @@
                         <Text profile="adsWorkOrderProcedureName" name="procedureName" textLayoutMode="scrolling"/>
                         <Text profile="adsWorkOrderProcedureDuration" name="procedureDuration"/>
                         <Text profile="adsWorkOrderProcedurePrice" name="procedurePrice"/>
+                        <Button profile="adsWorkOrderRemoveButton" name="removeProcedure" onClick="onClickRemoveProcedure" visible="false">
+                            <RoundCorner profile="adsWsRemoveButtonSurface"/>
+                            <Bitmap profile="adsWorkOrderRemoveIcon" name="removeProcedureIcon"/>
+                        </Button>
                         <Bitmap profile="adsWorkOrderRowDivider"/>
                     </ListItem>
                 </SmoothList>
@@ -157,6 +161,8 @@
         <Profile name="adsWorkOrderProcedureName" extends="adsWsCell"><position value="45px 0px"/><size value="250px 41px"/><textSize value="12px"/><textUpperCase value="false"/></Profile>
         <Profile name="adsWorkOrderProcedureDuration" extends="adsWorkOrderProcedureName"><position value="300px 0px"/><size value="140px 41px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="right"/></Profile>
         <Profile name="adsWorkOrderProcedurePrice" extends="adsWorkOrderProcedureDuration"><position value="450px 0px"/><size value="80px 41px"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/></Profile>
+        <Profile name="adsWorkOrderRemoveButton" extends="adsWsRemoveButton"><position value="490px 3px"/><size value="40px 35px"/></Profile>
+        <Profile name="adsWorkOrderRemoveIcon" extends="adsWsRemoveButtonIcon"><position value="11px 8px"/></Profile>
 
         <Profile name="adsWorkOrderStartSummarySurface" extends="adsWsMainPanelSurface"><position value="0px 0px"/><size value="540px 120px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
         <Profile name="adsWorkOrderSummaryRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="540px 31px"/><imageColor value="0 0 0 0"/></Profile>

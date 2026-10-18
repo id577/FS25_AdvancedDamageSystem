@@ -42,8 +42,9 @@ end
 delete = function() end
 g_soundManager = {
     loadSampleFromXML = function(_, _, _, _, _, _, _, _, _, owner)
-        return {volumeScale = (xmlVolumeScale or 1) * (owner.soundVolumeFactor or 1), loops = 1, playing = false,
-            modifierTargetObject = owner}
+        local initialGain = (xmlVolumeScale or 1) * (owner ~= nil and owner.soundVolumeFactor or 1)
+        return {volumeScale = initialGain, initialGain = initialGain, loops = 1, playing = false,
+            inheritedSoundXml = owner ~= nil and owner.externalSoundsFile or nil, modifierTargetObject = owner}
     end,
     getIsSamplePlaying = function(_, s) return s.playing end,
     playSample = function(_, s)
@@ -60,17 +61,26 @@ for _, factor in ipairs({0.2, 0.9, 0}) do
     for _, xmlGain in ipairs({false, 1.25}) do
         xmlVolumeScale = xmlGain or nil
         local expectedGain = xmlGain or 1
-        local owner = {isClient = true, soundVolumeFactor = factor, spec_AdvancedDamageSystem = {}}
+        local soundXml = {handle = 123}
+        local owner = {isClient = true, soundVolumeFactor = factor, externalSoundsFile = soundXml,
+            spec_AdvancedDamageSystem = {}}
         local loaded = ADS_Audio.loadVehicleSamples(owner)
         near(loaded.radiatorFan.volumeScale, expectedGain, "fan keeps its own gain on every model")
         near(loaded.radiatorFanPreparation.volumeScale, expectedGain, "preparation keeps its own gain on every model")
+        near(loaded.radiatorFan.initialGain, expectedGain, "fan is model independent from source creation")
+        near(loaded.radiatorFanPreparation.initialGain, expectedGain, "preparation is normalized before source creation")
+        equal(loaded.radiatorFan.inheritedSoundXml, nil, "fan cannot inherit model sound overrides")
+        equal(loaded.radiatorFanPreparation.inheritedSoundXml, nil, "preparation cannot inherit model sound overrides")
         near(loaded.starter.volumeScale, expectedGain * factor, "other sounds keep the model mix")
+        equal(loaded.starter.inheritedSoundXml, soundXml, "other sounds retain vehicle definitions")
         equal(loaded.radiatorFan.modifierTargetObject, owner, "fan retains vehicle cabin context")
+        equal(loaded.radiatorFanPreparation.modifierTargetObject, owner, "preparation retains runtime ownership")
         ADS_Audio.updateLoop(owner, "vehicle.radiatorFan", {volumeScale = config.VOLUME_SCALE})
         near(loaded.radiatorFan.volumeScale, expectedGain * config.VOLUME_SCALE, "configured boost is model independent")
         ADS_Audio.resetLoop(owner, "vehicle.radiatorFan")
         near(loaded.radiatorFan.volumeScale, expectedGain, "cleanup restores independent gain")
         near(owner.soundVolumeFactor, factor, "vehicle mix is never mutated")
+        equal(owner.externalSoundsFile, soundXml, "vehicle sound XML is never mutated")
     end
 end
 xmlVolumeScale = nil

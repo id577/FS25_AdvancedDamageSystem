@@ -17,8 +17,14 @@ local M = ADS_PlayerWorkshop
 --     (parameter realSecondsPerWorkHour, read by the workshop window);
 --   - names the field kit as the reason a work needs a workshop;
 --   - checks free compatible boxes for replacements and boxed filters;
+--     within the requested tier, prefers new parts, then greater resource,
+--     then lower stress (the same ranking for allocation and substitution);
 --   - supplies the actual reserved box's condition at part installation,
 --     including a substitute box or a box bound to a loaded older order;
+--   - returns removed parts at the consumed box or stock item's position,
+--     preserving their original tier and condition with no new purchase cost;
+--     staff catalog purchases return them beside the vehicle instead; the
+--     own workshop can settle their sale before a physical item is spawned;
 --   - tells the player where the work happens and who does it on the
 --     workshop type plate (badges).
 -- What the player services is plain type data as well: only the boxed
@@ -240,7 +246,8 @@ function M.scanParts(vehicle)
     local signature = {tostring(radius)}
     for _, box in ipairs(inventory.boxes) do
         local state = ADS_SparePartsBox.getState(box)
-        signature[#signature + 1] = table.concat({tostring(box), state.componentId, state.tier, state.vehicleModel}, ":")
+        signature[#signature + 1] = table.concat({tostring(box), state.componentId, state.tier, state.vehicleModel,
+            tostring(state.resource), tostring(state.stress), tostring(ADS_SparePartsBox.isUsed(box))}, ":")
     end
     for _, source in ipairs(inventory.stock) do
         signature[#signature + 1] = table.concat({tostring(source.object), source.kind, source.key,
@@ -254,6 +261,19 @@ end
 local function matchesPart(box, vehicle, componentId, tier)
     return not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
         and ADS_SparePartsBox.isCompatible(box, vehicle, componentId, tier)
+end
+
+-- Quality is chosen by the order. Rank the actual boxes within that quality
+-- consistently for the dialog, reservation and replacement of a lost box.
+local function isBetterPartsBox(a, b)
+    local aUsed, bUsed = ADS_SparePartsBox.isUsed(a), ADS_SparePartsBox.isUsed(b)
+    if aUsed ~= bUsed then return not aUsed end
+    local aState, bState = ADS_SparePartsBox.getState(a), ADS_SparePartsBox.getState(b)
+    local aResource, bResource = tonumber(aState.resource) or -1, tonumber(bState.resource) or -1
+    if aResource ~= bResource then return aResource > bResource end
+    local aStress, bStress = tonumber(aState.stress) or math.huge, tonumber(bState.stress) or math.huge
+    if aStress ~= bStress then return aStress < bStress end
+    return tostring(a.uniqueId or a) < tostring(b.uniqueId or b)
 end
 
 --- Quality values in the procedure's own domain (part types or filter
@@ -525,7 +545,8 @@ end
 
 --- Server: takes the material of a need out of the storage. Returns true,
 --- the purchase cost and, for a fixed-size part, its state; false when the
---- storage holds too little (nothing is taken then).
+--- storage holds too little (nothing is taken then). A fixed-size part also
+--- returns its source position for the removed item at completion.
 function M.takeStock(vehicle, need, inventory)
     if vehicle == nil or not vehicle.isServer or need == nil then
         return false
@@ -541,9 +562,19 @@ function M.takeStock(vehicle, need, inventory)
     end
     if need.kind == M.STOCK_KINDS.PACK then
         for _, source in ipairs(sources) do
+            local position
+            if source.object.rootNode ~= nil and source.object.rootNode ~= 0 then
+                -- A pallet remains in place: leave the removed part beside
+                -- it, clear of the parts still standing on the pallet.
+                if source.isPallet then
+                    position = {ADS_Utils.getDropPositionBesideVehicle(source.object)}
+                else
+                    position = {getWorldTranslation(source.object.rootNode)}
+                end
+            end
             local state, cost = ADS_ConsumablePack.takePartServer(source.object)
             if state ~= nil then
-                return true, tonumber(cost) or 0, state
+                return true, tonumber(cost) or 0, state, position
             end
         end
         return false
@@ -587,12 +618,13 @@ function M.takeProcedureStock(ctx, vehicle, procedure)
         end
         return true
     end
-    local taken, cost, partState = M.takeStock(vehicle, need)
+    local taken, cost, partState, partPosition = M.takeStock(vehicle, need)
     if not taken then
         return false
     end
     procedure.stockCost = cost or 0
     procedure.stockPartState = partState
+    procedure.stockPartPosition = partPosition
     return true
 end
 
@@ -663,22 +695,25 @@ function M.checkOrderParts(vehicle, procedures, inventory)
     local allowed, firstReason = true, nil
     for index, procedure in ipairs(procedures or {}) do
         local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
-        local result = {allowed = true, requirement = requirement, boxes = {}, procedure = procedure}
+        local result = {allowed = true, requirement = requirement, boxes = {}, procedure = procedure, isUsed = false}
         results[index] = result
         if requirement ~= nil then
-            local otherQuality = false
+            local otherQuality, candidates = false, {}
             for _, box in ipairs(inventory.boxes) do
                 if not used[box] and matchesPart(box, vehicle, requirement.componentId, nil) then
                     if requirement.tier ~= nil and matchesPart(box, vehicle, requirement.componentId, requirement.tier) then
-                        result.boxes[#result.boxes + 1] = box
-                        used[box] = true
-                        if #result.boxes >= requirement.quantity then
-                            break
-                        end
+                        candidates[#candidates + 1] = box
                     else
                         otherQuality = true
                     end
                 end
+            end
+            table.sort(candidates, isBetterPartsBox)
+            for index = 1, math.min(#candidates, requirement.quantity) do
+                local box = candidates[index]
+                result.boxes[#result.boxes + 1] = box
+                result.isUsed = result.isUsed or ADS_SparePartsBox.isUsed(box)
+                used[box] = true
             end
             if #result.boxes < requirement.quantity then
                 result.allowed = false
@@ -1118,14 +1153,16 @@ local function resolveProcedureBox(vehicle, workOrder, procedure)
             taken[other.partBoxId] = true
         end
     end
+    local best
     for _, candidate in ipairs(findPartsBoxes(vehicle, workOrder)) do
         if not taken[candidate.uniqueId]
-            and ADS_SparePartsBox.isCompatible(candidate, vehicle, requirement.componentId, requirement.tier) then
-            procedure.partBoxId = candidate.uniqueId
-            return candidate
+            and ADS_SparePartsBox.isCompatible(candidate, vehicle, requirement.componentId, requirement.tier)
+            and (best == nil or isBetterPartsBox(candidate, best)) then
+            best = candidate
         end
     end
-    return nil
+    if best ~= nil then procedure.partBoxId = best.uniqueId end
+    return best
 end
 
 --- Server: immutable state of the compatible box held by this procedure.
@@ -1151,6 +1188,73 @@ function M.getProcedurePartState(vehicle, workOrder, procedure)
     return ADS_SparePartsBox.getState(box)
 end
 
+--- Snapshot immediately before a replacement, while the installed state
+--- still belongs to the old part. A failed replacement produces no item.
+function M.getRemovedProcedurePart(ctx, vehicle, workOrder, procedure)
+    local ownStaff = ctx ~= nil and ctx.type == AdvancedDamageSystem.WORKSHOP.OWN
+    if vehicle == nil or not vehicle.isServer
+        or (not M.usesPhysicalParts(ctx, vehicle) and not ownStaff) then
+        return nil
+    end
+    local types = ADS_Maintenance.PROCEDURE_TYPES
+    if procedure.type ~= types.REPLACE_COMPONENT and procedure.type ~= types.REPLACE_CONSUMABLE then
+        return nil
+    end
+    local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
+    if requirement ~= nil then
+        local box = resolveProcedureBox(vehicle, workOrder, procedure)
+        if not ownStaff and (box == nil or box.isDeleted or box.rootNode == nil or box.rootNode == 0) then
+            return nil
+        end
+        local state, tier
+        if procedure.type == types.REPLACE_COMPONENT then
+            local installed = ADS_Components.getComponentState(vehicle, procedure.targetId)
+            if installed ~= nil then
+                state = {resource = installed.resource, stress = installed.stress}
+                tier = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, installed.partType) or "OEM"
+                -- Legacy USED state denotes an OEM part, not a quality of
+                -- every removed part. Its wear stays in resource/stress.
+                if tier == "USED" then tier = "OEM" end
+            end
+        else
+            local installed = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
+            if installed ~= nil then
+                state = {resource = 1 - math.clamp(tonumber(installed.clogging) or 0, 0, 1), stress = 0}
+                tier = ADS_Utils.getNameByValue(ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PART_QUALITIES,
+                    ADS_Consumables.getStateTier(installed)) or "OEM"
+            end
+        end
+        if state ~= nil then
+            local position = box ~= nil and not box.isDeleted and box.rootNode ~= nil and box.rootNode ~= 0
+                and {getWorldTranslation(box.rootNode)} or {ADS_Utils.getDropPositionBesideVehicle(vehicle)}
+            return {state = state, tier = tier, position = position, boxed = true}
+        end
+    elseif procedure.stockCost ~= nil or ownStaff then
+        local state = ADS_Consumables.extractPartState(vehicle, procedure.targetId)
+        if state ~= nil then
+            -- Older orders remember the consumed cost but not its source.
+            return {state = state, position = procedure.stockPartPosition
+                or {ADS_Utils.getDropPositionBesideVehicle(vehicle)}}
+        end
+    end
+    return nil
+end
+
+--- Server: return the snapshot only after the replacement succeeded. The
+--- completion listener consumes the reserved new box in the same tick.
+function M.returnRemovedProcedurePart(vehicle, procedure, removed)
+    if vehicle == nil or not vehicle.isServer or removed == nil then
+        return
+    end
+    if removed.boxed then
+        ADS_SparePartsBox.spawnBox(vehicle, procedure.targetId, removed.tier, {
+            position = removed.position, partState = removed.state, isUsed = true, cost = 0
+        })
+    else
+        ADS_ConsumablePack.spawnRemovedPartServer(vehicle, procedure.targetId, removed.state, removed.position)
+    end
+end
+
 local function isProcedureStarted(procedure)
     local duration = tonumber(procedure.duration) or 0
     local remaining = tonumber(procedure.remainingTime) or duration
@@ -1173,12 +1277,18 @@ local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox)
     if requirement == nil or vehicle.uniqueId == nil or ADS_SparePartsBox == nil then
         return nil
     end
+    local candidates = {}
     for _, candidate in pairs(getAllVehicles()) do
         if candidate ~= oldBox and not candidate.isDeleted and ADS_SparePartsBox.isBox(candidate)
             and not ADS_SparePartsBox.isReserved(candidate)
             and ADS_SparePartsBox.isCompatible(candidate, vehicle, requirement.componentId, requirement.tier)
-            and isBoxInRadius(vehicle, candidate)
-            and ADS_SparePartsBox.reserve(candidate, vehicle.uniqueId, workOrder.id) then
+            and isBoxInRadius(vehicle, candidate) then
+            candidates[#candidates + 1] = candidate
+        end
+    end
+    table.sort(candidates, isBetterPartsBox)
+    for _, candidate in ipairs(candidates) do
+        if ADS_SparePartsBox.reserve(candidate, vehicle.uniqueId, workOrder.id) then
             if oldBox ~= nil and not oldBox.isDeleted then
                 ADS_SparePartsBox.release(oldBox)
             end

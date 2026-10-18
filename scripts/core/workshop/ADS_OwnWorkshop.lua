@@ -39,6 +39,8 @@ local M = ADS_OwnWorkshop
 -- With management disabled, effective staff/equipment are fully upgraded;
 -- the purchased composition stays untouched. Plans pause using the optional
 -- managementPausedAtHours in the shared save/network record; no wages accrue.
+-- A hired storekeeper can sell removed parts immediately at their residual
+-- value, with a level bonus; otherwise successful replacements return them.
 
 M.FREE_LABOR_FEATURE = "freeLabor"
 M.UPGRADES_FEATURE = "workshopUpgrades"
@@ -52,8 +54,10 @@ M.ACTION_SET_SETTING = "ownWorkshopSetSetting"
 -- Workshop settings (management page). PARTS_SOURCE: whether the staff
 -- with a storekeeper uses the workshop storage first or buys new parts and
 -- materials; without a storekeeper the storage is always used.
-M.SETTINGS = {PARTS_SOURCE = "partsSource"}
+-- REMOVED_PARTS: keep the old items (default) or let the storekeeper sell them.
+M.SETTINGS = {PARTS_SOURCE = "partsSource", REMOVED_PARTS = "removedParts"}
 M.PARTS_SOURCES = {STORAGE = "storage", BUY = "buy"}
+M.REMOVED_PARTS = {KEEP = "keep", SELL = "sell"}
 
 M.PLAN_KINDS = {
     HIRE = "hire",
@@ -830,6 +834,11 @@ ADS_WorkshopState.registerAction(M.ACTION_SET_SETTING, {
             and (value == M.PARTS_SOURCES.STORAGE or value == M.PARTS_SOURCES.BUY) then
             return true
         end
+        if key == M.SETTINGS.REMOVED_PARTS
+            and (value == M.REMOVED_PARTS.KEEP or value == M.REMOVED_PARTS.SELL)
+            and M.getStaffLevel(M.getRecord(context.farmId), M.ROLES.STOREKEEPER) > 0 then
+            return true
+        end
         return false, "ownSettingInvalid"
     end,
     apply = function(context, payload)
@@ -1382,6 +1391,47 @@ function M.getPartsSource(record)
     local settings = record ~= nil and record.settings or nil
     return settings ~= nil and settings[M.SETTINGS.PARTS_SOURCE] == M.PARTS_SOURCES.BUY
         and M.PARTS_SOURCES.BUY or M.PARTS_SOURCES.STORAGE
+end
+
+-- ==========================================================
+--                       REMOVED PARTS
+-- ==========================================================
+
+--- Safe default for old saves and after dismissing the storekeeper. The
+--- preference stays saved so hiring him again restores the chosen mode.
+function M.getRemovedPartsMode(record)
+    local settings = record ~= nil and record.settings or nil
+    return M.getStaffLevel(record, M.ROLES.STOREKEEPER) > 0
+        and settings ~= nil and settings[M.SETTINGS.REMOVED_PARTS] == M.REMOVED_PARTS.SELL
+        and M.REMOVED_PARTS.SELL or M.REMOVED_PARTS.KEEP
+end
+
+function M.getPartsSaleBonus(record)
+    return math.max(tonumber(getLevelValue((M.getRoleConfig(M.ROLES.STOREKEEPER) or {}).PART_SALE_BONUS,
+        M.getStaffLevel(record, M.ROLES.STOREKEEPER), 0)) or 0, 0)
+end
+
+--- Server: sell only the old part of a successful staff replacement. A
+--- failed credit falls back to the physical return, never losing the part.
+function M.sellRemovedPartServer(ctx, vehicle, procedure, removed)
+    if g_server == nil or vehicle == nil or not vehicle.isServer or removed == nil
+        or not hasUpgrades(ctx) or ctx.type ~= AdvancedDamageSystem.WORKSHOP.OWN
+        or M.getRemovedPartsMode(getContextRecord(ctx)) ~= M.REMOVED_PARTS.SELL then
+        return false
+    end
+    local record = getContextRecord(ctx)
+    local state = removed.state
+    local tier = removed.tier or ADS_Utils.getNameByValue(
+        ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PART_QUALITIES, state.quality) or "OEM"
+    local resource = removed.boxed and state.resource
+        or state.health or (1 - (tonumber(state.clogging) or 0))
+    local target = ADS_PartsShop.getModelTarget(vehicle)
+    if removed.boxed and target == nil then return false end
+    local info = ADS_PartsShop.getPartResaleInfo(target, procedure.targetId, tier, resource, state.grade)
+    if info == nil then return false end
+    local amount = math.floor(info.value * (1 + M.getPartsSaleBonus(record)) + 0.5)
+    return amount == 0 or ADS_Workshop.changeFarmBalance(vehicle:getOwnerFarmId(), amount,
+        getMoneyType("partsSale")) == true
 end
 
 -- ==========================================================

@@ -15,8 +15,8 @@
 -- rows show the activity spinner to its left.
 -- Remaining upgrade times use the same monotonic clock as the server plan.
 -- On-foot management supplies the farm and building explicitly, without a vehicle.
--- With management disabled the summary becomes a warning above the parts-source
--- setting and storage, pointing to the mod setting that restores management.
+-- With management disabled the summary becomes a warning above the workshop
+-- settings and storage, pointing to the mod setting that restores management.
 
 local W = ADS_WorkshopDialog
 
@@ -688,19 +688,32 @@ end
 -- Overtime: shown, not available yet. Parts source: with a storekeeper the
 -- staff uses the storage (default) or buys new parts and materials; without
 -- one the switch is locked on the storage.
+-- Removed parts are kept by default; a hired storekeeper can sell them.
+-- Locked options explain their requirement in a small raised label.
 
 function W:buildSettingsSection(record)
     local O = ADS_OwnWorkshop
     local hasStorekeeper = O.getStaffLevel(record, O.ROLES.STOREKEEPER) > 0
     local fromStorage = O.getPartsSource(record) == O.PARTS_SOURCES.STORAGE
+    local saleText = text("ads_own_setting_parts_sell", "Sell immediately")
+    local bonus = O.getPartsSaleBonus(record)
+    if bonus > 0 then
+        saleText = format("ads_own_setting_parts_sell_bonus", "Sell immediately (+%.0f%%)", bonus * 100)
+    end
     local settings = {
         {key = "overtime", label = text("ads_own_setting_overtime", "Overtime work"),
             texts = {text("ads_own_setting_off", "Off"), text("ads_own_setting_on", "On")},
-            state = 1, disabled = true},
+            state = 1, disabled = true, disabledReason = text("ads_own_setting_not_implemented", "not implemented yet")},
         {key = O.SETTINGS.PARTS_SOURCE, label = text("ads_own_setting_parts_source", "Parts and materials"),
             texts = {text("ads_own_setting_parts_storage", "From the storage"),
                 text("ads_own_setting_parts_buy", "Buy new")},
-            state = fromStorage and 1 or 2, disabled = not hasStorekeeper}
+            state = fromStorage and 1 or 2, disabled = not hasStorekeeper,
+            disabledReason = not hasStorekeeper and text("ads_own_setting_requires_storekeeper", "requires a storekeeper") or nil},
+        {key = O.SETTINGS.REMOVED_PARTS, label = text("ads_own_setting_removed_parts", "Removed parts"),
+            texts = {text("ads_own_setting_parts_keep", "Keep"), saleText},
+            state = O.getRemovedPartsMode(record) == O.REMOVED_PARTS.SELL and 2 or 1,
+            disabled = not hasStorekeeper,
+            disabledReason = not hasStorekeeper and text("ads_own_setting_requires_storekeeper", "requires a storekeeper") or nil}
     }
     if not O.isManagementEnabled() then
         table.remove(settings, 1)
@@ -708,6 +721,7 @@ function W:buildSettingsSection(record)
     local stateText = {}
     for _, setting in ipairs(settings) do
         stateText[#stateText + 1] = tostring(setting.state) .. tostring(setting.disabled)
+            .. table.concat(setting.texts or {}, "|") .. (setting.disabledReason or "")
     end
     -- The summary starts at the viewport's top; the settings block draws
     -- its own title, so this section needs no separate list header.
@@ -725,11 +739,18 @@ end
 function W:onClickManageSetting(state, element)
     local key = element ~= nil and element.adsSettingKey or nil
     local O = ADS_OwnWorkshop
-    if key ~= O.SETTINGS.PARTS_SOURCE then
+    local record = O.getRecord(getFarmId(self))
+    local value, current
+    if key == O.SETTINGS.PARTS_SOURCE then
+        value = state == 2 and O.PARTS_SOURCES.BUY or O.PARTS_SOURCES.STORAGE
+        current = O.getPartsSource(record)
+    elseif key == O.SETTINGS.REMOVED_PARTS then
+        value = state == 2 and O.REMOVED_PARTS.SELL or O.REMOVED_PARTS.KEEP
+        current = O.getRemovedPartsMode(record)
+    else
         return
     end
-    local value = state == 2 and O.PARTS_SOURCES.BUY or O.PARTS_SOURCES.STORAGE
-    if value == O.getPartsSource(O.getRecord(getFarmId(self))) then
+    if value == current then
         return
     end
     -- The page picks the new state up on its next refresh (once per second);
@@ -769,7 +790,7 @@ local function populateStorageRow(self, cell, row)
     end
     if row.template == "settingsBlockTemplate" then
         cell:getAttribute("settingsTitle"):setText(row.name or "")
-        for index = 1, 2 do
+        for index = 1, 3 do
             local setting = (row.settings or {})[index]
             local label = cell:getAttribute("settingLabel" .. index)
             if label ~= nil then
@@ -777,6 +798,26 @@ local function populateStorageRow(self, cell, row)
                 if setting ~= nil then
                     label:setText(setting.label or "")
                     label:setDisabled(setting.disabled == true)
+                end
+            end
+            local reason = cell:getAttribute("settingReason" .. index)
+            if reason ~= nil and label ~= nil then
+                local visible = setting ~= nil and setting.disabled == true and setting.disabledReason ~= nil
+                reason:setVisible(visible)
+                local pixel = GuiUtils.getNormalizedScreenValues("1px 0px")[1]
+                -- SmoothList reuses cells: restore the full label width before
+                -- measuring, and leave room before the option for long locales.
+                label:setSize(370 * pixel, label.size[2])
+                if visible then
+                    reason:setText("* " .. setting.disabledReason)
+                    local right, gap = 410 * pixel, 5 * pixel
+                    local reasonWidth = math.min(reason:getTextWidth(false), 220 * pixel)
+                    local nameWidth = math.min(label:getTextWidth(false),
+                        math.max(right - label.position[1] - reasonWidth - gap, 0))
+                    label:setSize(nameWidth, label.size[2])
+                    local x = label.position[1] + nameWidth + gap
+                    reason:setPosition(x, reason.position[2])
+                    reason:setSize(math.max(right - x, 0), reason.size[2])
                 end
             end
             local option = cell:getAttribute("settingOption" .. index)

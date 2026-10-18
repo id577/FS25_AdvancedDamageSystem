@@ -37,10 +37,14 @@
 --  its quality and state and goes straight into the player's firm grip.
 --  New parts come boxed; a removed air filter is the bare element without
 --  its box (objects/airFilter/airFilter.xml, same specialization, no pallet).
+--  Workshop replacements return that same removed item at the stock source's
+--  position; no player grip is needed and its condition is preserved.
 --  The air blower cleans a loose, ungripped filter down to permanent clogging;
 --  the existing state stream and condition visuals carry each server update.
 --  ADS_ServiceMaterial carries unallocated purchase cost from a pallet to
 --  each new part; a part taken out of a vehicle has no new purchase cost.
+--  All remaining parts use the shared resale curve, including removed loose
+--  parts. The pallet activatable also offers their sale/local disposal.
 -- ==========================================================
 
 ADS_ConsumablePack = {}
@@ -498,7 +502,7 @@ function ADS_ConsumablePack:onLoadFinished(savegame)
     ADS_ConsumablePack.applyConfiguration(self)
     -- From here on the compound body is live in physics.
     self[SPEC].compoundLocked = true
-    if self[SPEC].isPallet and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
+    if self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
         ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
     end
 end
@@ -707,6 +711,10 @@ end
 
 --- Removed parts have their own resale value; the source only retains its stock.
 function ADS_ConsumablePack.getSellPrice(self, superFunc)
+    if ADS_PartsShop ~= nil and ADS_PartsShop.getResaleInfo ~= nil then
+        local info = ADS_PartsShop.getResaleInfo(self)
+        return info ~= nil and info.value or 0
+    end
     local price = superFunc(self)
     local spec = self[SPEC]
     if spec ~= nil and spec.isPallet then
@@ -1000,7 +1008,7 @@ end
 --- Server: loads the single part item matching snapshot (grade, quality)
 --- next to the player. partState nil = dismantle (taken out on load),
 --- otherwise the state of a part that already left the vehicle.
-local function loadPartItem(player, vehicle, consumableKey, snapshot, partState, connection)
+local function loadPartItem(player, vehicle, consumableKey, snapshot, partState, connection, position)
     local feedbackCodes = ADS_Canisters.FEEDBACK
     local itemFilename = REMOVED_PART_ITEM_FILENAMES[consumableKey] or PART_ITEM_FILENAMES[consumableKey]
     local filename = itemFilename ~= nil and Utils.getFilename(itemFilename, MOD_DIRECTORY) or nil
@@ -1010,7 +1018,12 @@ local function loadPartItem(player, vehicle, consumableKey, snapshot, partState,
         return feedbackCodes.INSTALL_BLOCK_BASE + ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE
     end
 
-    local spawnX, spawnY, spawnZ = getPartSpawnPosition(player)
+    local spawnX, spawnY, spawnZ
+    if position ~= nil then
+        spawnX, spawnY, spawnZ = position[1], position[2], position[3]
+    else
+        spawnX, spawnY, spawnZ = getPartSpawnPosition(player)
+    end
     if spawnX == nil then
         return feedbackCodes.PART_UNAVAILABLE
     end
@@ -1031,8 +1044,16 @@ local function loadPartItem(player, vehicle, consumableKey, snapshot, partState,
     return nil
 end
 
---- Server: takes the installed part out of the vehicle into the player's
---- firm grip. The part item carries the grade, quality and state.
+--- Server: returns an already replaced part at the consumed stock item's
+--- position (or beside a remaining pallet), without a player grip.
+function ADS_ConsumablePack.spawnRemovedPartServer(vehicle, consumableKey, partState, position)
+    if g_server == nil or vehicle == nil or not vehicle.isServer or partState == nil or position == nil then
+        return false
+    end
+    return loadPartItem(nil, vehicle, consumableKey, partState, partState, nil, position) == nil
+end
+
+--- Server: takes the installed part out into the player's hands.
 function ADS_ConsumablePack.dismantleToHandServer(player, vehicle, consumableKey, connection)
     if g_server == nil or player == nil then
         return false

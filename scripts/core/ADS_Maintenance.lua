@@ -8,6 +8,8 @@
 -- the client history only after every record has been read.
 -- Physical component replacements read condition from the reserved box at
 -- completion; workshop-supplied parts generate their condition normally.
+-- Successful physical replacements return the removed part through the
+-- player workshop API. Stock part condition and source position survive saves.
 -- History timestamps include completed legacy inspections without measured data.
 -- Finish forecasts use the clock sampled with the remaining service time.
 -- Historical reports reuse field confirmations within the selected visit,
@@ -613,6 +615,34 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, conditionKey .. "#components", "Components snapshot")
 end
 
+local STOCK_PART_STATE_FIELDS = {"grade", "quality", "health", "soc", "clogging", "permanentClogging"}
+
+local function serializeStockPartState(state)
+    local fields = {}
+    for _, field in ipairs(STOCK_PART_STATE_FIELDS) do
+        fields[#fields + 1] = tostring(state[field] or "")
+    end
+    return ADS_Utils.encodeDelimitedString(table.concat(fields, ":"))
+end
+
+local function deserializeStockPartState(serialized)
+    if serialized == nil or serialized == "" then
+        return nil
+    end
+    local state, index = {}, 0
+    for value in string.gmatch(ADS_Utils.decodeDelimitedString(serialized) .. ":", "(.-):") do
+        index = index + 1
+        local field = STOCK_PART_STATE_FIELDS[index]
+        if field == nil then return nil end
+        if field == "grade" or field == "quality" then
+            state[field] = value ~= "" and value or nil
+        else
+            state[field] = tonumber(value)
+        end
+    end
+    return index == #STOCK_PART_STATE_FIELDS and state or nil
+end
+
 local function serializeProcedure(procedure)
     local fields = {
         tostring(procedure.id or 0),
@@ -650,6 +680,14 @@ local function serializeProcedure(procedure)
         fields[16] = fields[16] or ""
         fields[17] = string.format("%.6f", math.max(tonumber(procedure.stockCost) or 0, 0))
     end
+    -- A loose stock part is consumed at the start. Keep its position for
+    -- the removed part at completion, and its condition for installation.
+    if procedure.stockPartPosition ~= nil or procedure.stockPartState ~= nil then
+        for index = 15, 17 do fields[index] = fields[index] or "" end
+        local position = procedure.stockPartPosition
+        fields[18] = position ~= nil and string.format("%.6f:%.6f:%.6f", position[1], position[2], position[3]) or ""
+        fields[19] = procedure.stockPartState ~= nil and serializeStockPartState(procedure.stockPartState) or ""
+    end
     return table.concat(fields, ",")
 end
 
@@ -658,10 +696,17 @@ local function deserializeProcedure(serialized)
     for field in string.gmatch(tostring(serialized or "") .. ",", "(.-),") do
         fields[#fields + 1] = field
     end
-    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 and #fields ~= 16 and #fields ~= 17 then
+    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 and #fields ~= 16 and #fields ~= 17 and #fields ~= 19 then
         return nil
     end
     local partBoxId = #fields >= 16 and ADS_Utils.decodeDelimitedString(fields[16]) or nil
+    local stockPartPosition
+    if #fields >= 19 and fields[18] ~= "" then
+        local x, y, z = string.match(fields[18], "^([^:]+):([^:]+):([^:]+)$")
+        if tonumber(x) ~= nil and tonumber(y) ~= nil and tonumber(z) ~= nil then
+            stockPartPosition = {tonumber(x), tonumber(y), tonumber(z)}
+        end
+    end
     return {
         id = math.max(math.floor(tonumber(fields[1]) or 0), 0),
         type = ADS_Utils.decodeDelimitedString(fields[2]),
@@ -682,7 +727,9 @@ local function deserializeProcedure(serialized)
             ADS_Utils.decodeDelimitedString(fields[15])
         ) or nil,
         partBoxId = partBoxId ~= "" and partBoxId or nil,
-        stockCost = #fields >= 17 and fields[17] ~= "" and math.max(tonumber(fields[17]) or 0, 0) or nil
+        stockCost = #fields >= 17 and fields[17] ~= "" and math.max(tonumber(fields[17]) or 0, 0) or nil,
+        stockPartPosition = stockPartPosition,
+        stockPartState = #fields >= 19 and deserializeStockPartState(fields[19]) or nil
     }
 end
 
@@ -5320,9 +5367,18 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
         workOrder.workshopType or vehicle.spec_AdvancedDamageSystem.workshopType,
         vehicle
     )
+    local removedPart = ADS_PlayerWorkshop ~= nil
+        and ADS_PlayerWorkshop.getRemovedProcedurePart(ctx, vehicle, workOrder, procedure) or nil
     local success, inspectionResult = handler.apply(vehicle, workOrder, procedure, ctx)
     if not success then
         return false
+    end
+    if removedPart ~= nil then
+        local sold = ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.sellRemovedPartServer ~= nil
+            and ADS_OwnWorkshop.sellRemovedPartServer(ctx, vehicle, procedure, removedPart)
+        if not sold then
+            ADS_PlayerWorkshop.returnRemovedProcedurePart(vehicle, procedure, removedPart)
+        end
     end
     vehicle:updateConditionLevel()
     vehicle:reconcileEffectLifecycle()

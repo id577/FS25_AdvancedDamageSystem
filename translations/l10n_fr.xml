@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Personnel"/>
         <text name="ads_own_section_settings" text="Réglages de l'atelier"/>
         <text name="ads_own_setting_overtime" text="Heures supplémentaires"/>
+        <text name="ads_own_setting_not_implemented" text="pas encore disponible"/>
+        <text name="ads_own_setting_requires_storekeeper" text="magasinier requis"/>
         <text name="ads_own_setting_off" text="Non"/>
         <text name="ads_own_setting_on" text="Oui"/>
         <text name="ads_own_setting_parts_source" text="Pièces et matériel"/>
         <text name="ads_own_setting_parts_storage" text="Depuis le stock"/>
         <text name="ads_own_setting_parts_buy" text="Acheter neuf"/>
+        <text name="ads_own_setting_removed_parts" text="Pièces démontées"/>
+        <text name="ads_own_setting_parts_keep" text="Conserver"/>
+        <text name="ads_own_setting_parts_sell" text="Vendre immédiatement"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Vendre immédiatement (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Équipement"/>
         <text name="ads_own_section_storage" text="Stock"/>
         <text name="ads_own_section_storage_fluids" text="Stock : fluides et graisse"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organise le travail sur deux postes&#10;Aide les mécaniciens à rester concentrés"/>
         <text name="ads_own_staff_receptionist_level2" text="Coordonne le travail sur trois postes&#10;Établit un déroulement clair des travaux"/>
         <text name="ads_own_staff_receptionist_level3" text="Supervise quatre postes de travail&#10;Fait travailler tout l&#x27;atelier en harmonie"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Commande les pièces manquantes sur catalogue&#10;Remet lui-même les fluides usagés après l'entretien de l'atelier"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Négocie des remises sur les pièces avec les fournisseurs&#10;Obtient un meilleur prix pour l'huile usagée et paie moins l'élimination du liquide de refroidissement"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Obtient de meilleurs prix grâce à ses contacts&#10;Obtient le meilleur prix pour l'huile usagée et élimine le liquide de refroidissement gratuitement"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Commande les pièces manquantes sur catalogue&#10;Remet lui-même les fluides usagés après l'entretien de l'atelier&#10;Peut vendre automatiquement les pièces démontées"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Négocie des remises sur les pièces avec les fournisseurs&#10;Obtient un meilleur prix pour l'huile usagée et paie moins l'élimination du liquide de refroidissement&#10;Vend les pièces démontées 5% plus cher"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Obtient de meilleurs prix grâce à ses contacts&#10;Obtient le meilleur prix pour l'huile usagée et élimine le liquide de refroidissement gratuitement&#10;Vend les pièces démontées 10% plus cher"/>
         <text name="ads_own_staff_bodyworker_level1" text="Réalise les travaux de carrosserie et de peinture&#10;Applique des traitements protecteurs&#10;Travaille lentement pour apprendre le métier"/>
         <text name="ads_own_staff_bodyworker_level2" text="Réalise les travaux de carrosserie avec assurance&#10;Travaille au rythme d&#x27;un artisan expérimenté&#10;Peint bien moins cher que le concessionnaire"/>
         <text name="ads_own_staff_bodyworker_level3" text="Réalise rapidement les travaux de carrosserie et de peinture&#10;Peint pour une fraction du prix du concessionnaire"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Pas de place pour un fût"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Aucune place libre pour un fût de fluides usagés près du véhicule (5 m). Vidanger quand même ? Le fluide sera perdu !"/>
         <text name="ads_used_fluids_pickup_action" text="Appeler le concessionnaire pour enlever les fluides usagés"/>
-        <text name="ads_used_fluids_deliver_action" text="Remettre les fluides usagés au concessionnaire"/>
+        <text name="ads_used_fluids_deliver_action" text="Vendre les pièces et remettre les fluides usagés"/>
         <text name="ads_used_fluids_pickup_title" text="Enlèvement par le concessionnaire"/>
         <text name="ads_used_fluids_pickup_question" text="Le concessionnaire vient chercher cette palette. L'huile n'est pas payée ; le déplacement et l'élimination du liquide de refroidissement sont facturés."/>
         <text name="ads_used_fluids_pickup_confirm" text="Appeler le concessionnaire"/>
         <text name="ads_used_fluids_deliver_title" text="Remise au concessionnaire"/>
-        <text name="ads_used_fluids_deliver_question" text="Toutes vos palettes de fluides usagés dans la zone du concessionnaire sont remises. Il achète l'huile ; l'élimination du liquide de refroidissement est payante."/>
+        <text name="ads_used_fluids_selected_items" text="OBJETS SÉLECTIONNÉS"/>
+        <text name="ads_used_fluids_deliver_question" text="Seuls les objets de la liste sont remis. La corbeille rouge exclut une ligne ; les objets restent à vous. L’huile est achetée ; l’élimination du liquide de refroidissement est payante."/>
+        <text name="ads_parts_dispose_action" text="Éliminer gratuitement la pièce"/>
+        <text name="ads_parts_dispose_title" text="Éliminer la pièce"/>
+        <text name="ads_parts_dispose_question" text="Détruire %s gratuitement ? La pièce sera supprimée définitivement sans paiement."/>
         <text name="ads_used_fluids_deliver_confirm" text="Remettre"/>
         <text name="ads_used_fluids_call_fee" text="Déplacement du concessionnaire"/>
         <text name="ads_used_fluids_pallet_count" text="(palettes : %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Réparer soi-même (maintenir)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Pièce de qualité différente"/>
         <text name="ads_self_repair_part_available" text="Pièce disponible"/>
+        <text name="ads_self_repair_part_used" text="Pièce usagée"/>
         <text name="ads_self_repair_part_missing" text="Pièce absente"/>
         <text name="ads_self_repair_preparing" text="Préparation de la réparation"/>
         <text name="ads_self_repair_hint" text="Maintenez R — réparer soi-même"/>

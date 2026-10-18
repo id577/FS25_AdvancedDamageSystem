@@ -8,6 +8,8 @@ local M = ADS_VehicleProfile
 -- The bundled catalog is identical on every peer, not persistent vehicle state.
 -- Reversible-fan outlets use XML/model hints, then a bounded cooling-node scan,
 -- then size/type estimates. Only local placement is cached, never GPU geometry.
+-- Automatic dust references exclude hitch/tool branches and hidden designs;
+-- visible grille geometry takes precedence over rotating fan pivots.
 
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
@@ -238,7 +240,18 @@ local function getFanDustGeometry(vehicle, profile)
 end
 
 local function getFanReferencePosition(node, root)
+    -- A mesh pivot may sit on the chassis or hitch, far from the actual grille.
+    -- The native bounding sphere supplies its geometry center in node space.
+    if getShapeBoundingSphere ~= nil and ClassIds ~= nil and getHasClassId(node, ClassIds.SHAPE) then
+        local x, y, z, radius = getShapeBoundingSphere(node)
+        if radius ~= nil and radius > 0 then return localToLocal(node, root, x, y, z) end
+    end
     return localToLocal(node, root, 0, 0, 0)
+end
+
+local function isFanSurfaceReference(node)
+    local name = tostring(getName(node) or ""):lower()
+    return name:find("grill", 1, true) ~= nil or name:find("grid", 1, true) ~= nil
 end
 
 local function getFanReferenceComponent(vehicle, node, fallback)
@@ -258,7 +271,7 @@ local function getAutomaticFanReference(vehicle, root, geometry)
         if component.node ~= nil then stack[#stack + 1] = {node = component.node, context = ""} end
     end
     if #stack == 0 then stack[1] = {node = root, context = ""} end
-    local best, bestScore, count = nil, config.MIN_MATCH_SCORE - 1, 0
+    local best, bestScore, bestSurfaceDistance, count = nil, config.MIN_MATCH_SCORE - 1, -math.huge, 0
     while #stack > 0 and count < config.MAX_SCAN_NODES do
         local entry = table.remove(stack)
         local node = entry.node
@@ -270,24 +283,37 @@ local function getAutomaticFanReference(vehicle, root, geometry)
                 or context:find("/cab/", 1, true) or context:find("cockpit", 1, true)
                 or context:find("thresh", 1, true) or context:find("separator", 1, true)
                 or context:find("cleaning", 1, true) or context:find("ads_", 1, true)
+                or context:find("attacher", 1, true) or context:find("trailer", 1, true)
+                or context:find("implement", 1, true) or context:find("/wheels", 1, true)
+                or (getVisibility ~= nil and not getVisibility(node))
             local score = 0
             if not excluded then
-                if name:find("radiator", 1, true) then score = 100
+                if name:find("grill", 1, true) or name:find("grid", 1, true) then score = 110
+                elseif name:find("radiator", 1, true) then score = 100
                 elseif name:find("cooling", 1, true) or name:find("cooler", 1, true) then score = 95
                 elseif name:find("airfiltercleaner", 1, true) then score = 90
-                elseif name:find("fanengine", 1, true) or name:find("enginefan", 1, true) then score = 85
-                elseif name:find("grill", 1, true) then score = 70
-                elseif name:find("grid", 1, true) and (context:find("hood", 1, true)
-                    or context:find("bonnet", 1, true) or context:find("engine", 1, true)) then score = 65 end
+                elseif name:find("fanengine", 1, true) or name:find("enginefan", 1, true) then score = 85 end
             end
+            local surfaceDistance = -math.huge
             if score >= config.MIN_MATCH_SCORE then
                 local x, y, z = getFanReferencePosition(node, root)
-                if y < 0.25 or y > geometry.height * 1.3 or math.abs(x) > geometry.width
+                surfaceDistance = geometry.layout == "side" and math.abs(x)
+                    or (geometry.layout == "rear" and -z or z)
+                if y < geometry.height * config.MIN_REFERENCE_HEIGHT_RATIO or y > geometry.height * 1.3 or math.abs(x) > geometry.width
                     or math.abs(z) > geometry.length then score = 0 end
+                -- A front-engine machine must not borrow a rear coupling's
+                -- cooling-like name, even if its pivot passes the height check.
+                if geometry.layout == "front" and z < -geometry.length * 0.05 then score = 0 end
             end
-            if score > bestScore then best, bestScore = node, score end
-            for index = getNumOfChildren(node) - 1, 0, -1 do
-                stack[#stack + 1] = {node = getChildAt(node, index), context = context:sub(-200)}
+            if score > bestScore or (score == bestScore and surfaceDistance > bestSurfaceDistance) then
+                best, bestScore, bestSurfaceDistance = node, score, surfaceDistance
+            end
+            -- Prune the whole branch: a hidden design's visible child flags
+            -- and an attached implement's radiator are not vehicle cooling.
+            if not excluded then
+                for index = getNumOfChildren(node) - 1, 0, -1 do
+                    stack[#stack + 1] = {node = getChildAt(node, index), context = context:sub(-200)}
+                end
             end
         end
     end
@@ -301,16 +327,20 @@ local function getInferredFanPlacement(reference, root, geometry)
         local x, y, z = getFanReferencePosition(reference, root)
         local clearance = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST.AUTO.SURFACE_CLEARANCE
         if y >= 0.25 and y <= geometry.height * 1.3 then offset[2] = y end
-        if geometry.layout == "side" or math.abs(x) > geometry.width * 0.3 then
+        if geometry.layout == "side" then
             local side = x > geometry.width * 0.15 and 1 or -1
             offset[1] = side * math.max(math.abs(x) + clearance, geometry.width * 0.48)
             offset[3] = math.abs(z) < geometry.length * 0.5 and z or offset[3]
             direction = fanVector(ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST.AUTO.side.direction, {-1, 0, 0})
             direction[1] = side * math.abs(direction[1])
         else
-            local side = z < -geometry.length * 0.12 and -1 or (geometry.layout == "rear" and -1 or 1)
+            local side = geometry.layout == "rear" and -1 or 1
             offset[1] = math.abs(x) < geometry.width * 0.5 and x or 0
-            offset[3] = side * math.max(math.abs(z) + clearance, geometry.length * 0.42)
+            if isFanSurfaceReference(reference) and side * z > 0 then
+                offset[3] = z + side * clearance
+            else
+                offset[3] = side * math.max(side * z + clearance, geometry.length * 0.42)
+            end
             local layout = side > 0 and "front" or "rear"
             direction = fanVector(ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST.AUTO[layout].direction, {0, 0, side})
         end

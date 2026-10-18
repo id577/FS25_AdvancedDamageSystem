@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Personal"/>
         <text name="ads_own_section_settings" text="Werkstatteinstellungen"/>
         <text name="ads_own_setting_overtime" text="Überstunden"/>
+        <text name="ads_own_setting_not_implemented" text="noch nicht umgesetzt"/>
+        <text name="ads_own_setting_requires_storekeeper" text="Lagerist erforderlich"/>
         <text name="ads_own_setting_off" text="Aus"/>
         <text name="ads_own_setting_on" text="An"/>
         <text name="ads_own_setting_parts_source" text="Teile und Material"/>
         <text name="ads_own_setting_parts_storage" text="Aus dem Lager"/>
         <text name="ads_own_setting_parts_buy" text="Neu kaufen"/>
+        <text name="ads_own_setting_removed_parts" text="Ausgebaute Ersatzteile"/>
+        <text name="ads_own_setting_parts_keep" text="Behalten"/>
+        <text name="ads_own_setting_parts_sell" text="Sofort verkaufen"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Sofort verkaufen (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Ausstattung"/>
         <text name="ads_own_section_storage" text="Lager"/>
         <text name="ads_own_section_storage_fluids" text="Lager: Flüssigkeiten und Fett"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organisiert die Arbeit an zwei Arbeitsplätzen&#10;Hilft den Mechanikern, konzentriert zu arbeiten"/>
         <text name="ads_own_staff_receptionist_level2" text="Koordiniert die Arbeit an drei Arbeitsplätzen&#10;Sorgt für einen klaren Arbeitsablauf"/>
         <text name="ads_own_staff_receptionist_level3" text="Behält vier Arbeitsplätze im Blick&#10;Sorgt für ein eingespieltes Werkstattteam"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Bestellt fehlende Teile aus dem Katalog&#10;Gibt Altflüssigkeiten nach dem eigenen Service selbst ab"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Handelt mit Lieferanten Rabatte auf Teile aus&#10;Erzielt mehr für Altöl und zahlt weniger für die Kühlmittelentsorgung"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Nutzt seine Kontakte für bessere Teilepreise&#10;Erzielt den besten Preis für Altöl und entsorgt Kühlmittel kostenlos"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Bestellt fehlende Teile aus dem Katalog&#10;Gibt Altflüssigkeiten nach dem eigenen Service selbst ab&#10;Kann ausgebaute Teile automatisch verkaufen"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Handelt mit Lieferanten Rabatte auf Teile aus&#10;Erzielt mehr für Altöl und zahlt weniger für die Kühlmittelentsorgung&#10;Verkauft ausgebaute Teile für 5% mehr"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Nutzt seine Kontakte für bessere Teilepreise&#10;Erzielt den besten Preis für Altöl und entsorgt Kühlmittel kostenlos&#10;Verkauft ausgebaute Teile für 10% mehr"/>
         <text name="ads_own_staff_bodyworker_level1" text="Übernimmt Karosseriearbeiten und Lackierung&#10;Trägt Schutzbeschichtungen auf&#10;Arbeitet langsam und übt noch sein Handwerk"/>
         <text name="ads_own_staff_bodyworker_level2" text="Erledigt Karosseriearbeiten sicher&#10;Arbeitet im Tempo eines erfahrenen Fachmanns&#10;Lackiert deutlich günstiger als der Händler"/>
         <text name="ads_own_staff_bodyworker_level3" text="Erledigt Karosseriearbeiten und Lackierung zügig&#10;Lackiert für einen Bruchteil des Händlerpreises"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Kein Platz für ein Fass"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Neben dem Fahrzeug (5 m) ist kein freier Platz für ein Altflüssigkeits-Fass. Trotzdem ablassen? Die Flüssigkeit geht verloren!"/>
         <text name="ads_used_fluids_pickup_action" text="Händler zur Abholung der Altflüssigkeiten rufen"/>
-        <text name="ads_used_fluids_deliver_action" text="Altflüssigkeiten beim Händler abgeben"/>
+        <text name="ads_used_fluids_deliver_action" text="Teile verkaufen und Altflüssigkeiten abgeben"/>
         <text name="ads_used_fluids_pickup_title" text="Abholung durch den Händler"/>
         <text name="ads_used_fluids_pickup_question" text="Der Händler holt diese Palette ab. Für das Öl gibt es nichts; Anfahrt und Kühlmittelentsorgung werden berechnet."/>
         <text name="ads_used_fluids_pickup_confirm" text="Händler rufen"/>
         <text name="ads_used_fluids_deliver_title" text="Abgabe beim Händler"/>
-        <text name="ads_used_fluids_deliver_question" text="Alle Ihre Altflüssigkeits-Paletten in der Händlerzone werden abgegeben. Der Händler kauft das Öl; die Kühlmittelentsorgung kostet."/>
+        <text name="ads_used_fluids_selected_items" text="AUSGEWÄHLTE GEGENSTÄNDE"/>
+        <text name="ads_used_fluids_deliver_question" text="Nur die aufgeführten Teile und Altflüssigkeiten werden abgegeben. Der rote Papierkorb schließt eine Zeile aus; die Gegenstände bleiben dein Eigentum. Öl wird angekauft; Kühlmittelentsorgung kostet Geld."/>
+        <text name="ads_parts_dispose_action" text="Teil kostenlos entsorgen"/>
+        <text name="ads_parts_dispose_title" text="Teil entsorgen"/>
+        <text name="ads_parts_dispose_question" text="%s kostenlos zerstören? Das Teil wird endgültig entfernt. Es gibt keine Auszahlung."/>
         <text name="ads_used_fluids_deliver_confirm" text="Abgeben"/>
         <text name="ads_used_fluids_call_fee" text="Anfahrt des Händlers"/>
         <text name="ads_used_fluids_pallet_count" text="(Paletten: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Selbst reparieren (halten)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Ersatzteil anderer Qualität"/>
         <text name="ads_self_repair_part_available" text="Ersatzteil vorhanden"/>
+        <text name="ads_self_repair_part_used" text="Gebrauchtteil"/>
         <text name="ads_self_repair_part_missing" text="Kein Ersatzteil"/>
         <text name="ads_self_repair_preparing" text="Reparatur wird vorbereitet"/>
         <text name="ads_self_repair_hint" text="R gedrückt halten — selbst reparieren"/>

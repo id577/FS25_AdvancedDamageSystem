@@ -530,11 +530,17 @@
         <text name="ads_own_section_staff" text="Personel"/>
         <text name="ads_own_section_settings" text="Atölye ayarları"/>
         <text name="ads_own_setting_overtime" text="Fazla mesai"/>
+        <text name="ads_own_setting_not_implemented" text="henüz uygulanmadı"/>
+        <text name="ads_own_setting_requires_storekeeper" text="depocu gerekli"/>
         <text name="ads_own_setting_off" text="Kapalı"/>
         <text name="ads_own_setting_on" text="Açık"/>
         <text name="ads_own_setting_parts_source" text="Parçalar ve malzemeler"/>
         <text name="ads_own_setting_parts_storage" text="Depodan"/>
         <text name="ads_own_setting_parts_buy" text="Yeni satın al"/>
+        <text name="ads_own_setting_removed_parts" text="Sökülen parçalar"/>
+        <text name="ads_own_setting_parts_keep" text="Sakla"/>
+        <text name="ads_own_setting_parts_sell" text="Hemen sat"/>
+        <text name="ads_own_setting_parts_sell_bonus" text="Hemen sat (+%.0f%%)"/>
         <text name="ads_own_section_equipment" text="Ekipman"/>
         <text name="ads_own_section_storage" text="Depo"/>
         <text name="ads_own_section_storage_fluids" text="Depo: sıvılar ve gres"/>
@@ -556,9 +562,9 @@
         <text name="ads_own_staff_receptionist_level1" text="İki çalışma alanındaki işleri düzenler&#10;Ustaların işlerine odaklanmasına yardımcı olur"/>
         <text name="ads_own_staff_receptionist_level2" text="Üç çalışma alanındaki işleri koordine eder&#10;Net bir iş düzeni kurar"/>
         <text name="ads_own_staff_receptionist_level3" text="Dört çalışma alanını kontrol altında tutar&#10;Tüm atölyenin uyum içinde çalışmasını sağlar"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Eksik parçaları katalogdan sipariş eder&#10;Atölyenin kendi bakımından sonra atık sıvıları kendisi teslim eder"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Tedarikçilerden parça indirimleri alır&#10;Atık yağı daha iyi fiyata verir, antifriz imhasına daha az öder"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Bağlantıları sayesinde parçaları daha ucuza alır&#10;Atık yağı en iyi fiyata verir, antifrizi ücretsiz imha eder"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Eksik parçaları katalogdan sipariş eder&#10;Atölyenin kendi bakımından sonra atık sıvıları kendisi teslim eder&#10;Sökülen parçaları otomatik satabilir"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Tedarikçilerden parça indirimleri alır&#10;Atık yağı daha iyi fiyata verir, antifriz imhasına daha az öder&#10;Sökülen parçaları %5 daha pahalı satar"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Bağlantıları sayesinde parçaları daha ucuza alır&#10;Atık yağı en iyi fiyata verir, antifrizi ücretsiz imha eder&#10;Sökülen parçaları %10 daha pahalı satar"/>
         <text name="ads_own_staff_bodyworker_level1" text="Kaporta işlerini ve boyamayı yapar&#10;Koruyucu kaplama uygular&#10;Mesleği öğrenirken yavaş çalışır"/>
         <text name="ads_own_staff_bodyworker_level2" text="Kaporta işlerini güvenle yapar&#10;Deneyimli bir ustanın temposunda çalışır&#10;Makineleri bayiden çok daha ucuza boyar"/>
         <text name="ads_own_staff_bodyworker_level3" text="Kaporta işlerini ve boyamayı hızla tamamlar&#10;Bayi fiyatının küçük bir kısmına boyar"/>
@@ -1022,12 +1028,16 @@
         <text name="ads_used_fluids_no_spot_title" text="Varil için yer yok"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Aracın yakınında (5 m) atık sıvı varili için boş yer yok. Yine de boşaltılsın mı? Sıvı kaybolacak!"/>
         <text name="ads_used_fluids_pickup_action" text="Atık sıvıları almak için bayiyi çağır"/>
-        <text name="ads_used_fluids_deliver_action" text="Atık sıvıları bayiye teslim et"/>
+        <text name="ads_used_fluids_deliver_action" text="Parçaları sat ve kullanılmış sıvıları teslim et"/>
         <text name="ads_used_fluids_pickup_title" text="Bayinin teslim alması"/>
         <text name="ads_used_fluids_pickup_question" text="Bayi gelip bu paleti alır. Yağ için ödeme yapılmaz; servis ücreti ve antifriz imhası ücretlidir."/>
         <text name="ads_used_fluids_pickup_confirm" text="Bayiyi çağır"/>
         <text name="ads_used_fluids_deliver_title" text="Bayiye teslim"/>
-        <text name="ads_used_fluids_deliver_question" text="Bayi bölgesindeki tüm atık sıvı paletleriniz teslim edilir. Bayi yağı satın alır; antifriz imhası ücretlidir."/>
+        <text name="ads_used_fluids_selected_items" text="SEÇİLEN EŞYALAR"/>
+        <text name="ads_used_fluids_deliver_question" text="Yalnızca listedeki eşyalar teslim edilir. Kırmızı çöp kutusu bir satırı hariç tutar; eşyalar sizde kalır. Yağ satın alınır; soğutma sıvısının bertarafı ücretlidir."/>
+        <text name="ads_parts_dispose_action" text="Parçayı ücretsiz imha et"/>
+        <text name="ads_parts_dispose_title" text="Parça imhası"/>
+        <text name="ads_parts_dispose_question" text="%s ücretsiz imha edilsin mi? Parça kalıcı olarak silinir ve ödeme yapılmaz."/>
         <text name="ads_used_fluids_deliver_confirm" text="Teslim et"/>
         <text name="ads_used_fluids_call_fee" text="Bayi servis ücreti"/>
         <text name="ads_used_fluids_pallet_count" text="(palet: %d)"/>
@@ -1167,6 +1177,7 @@
         <text name="ads_self_repair_hold_to_open" text="Kendin onar (basılı tut)"/>
         <text name="ads_ws_error_playerPartQualityMismatch" text="Farklı kalitede yedek parça"/>
         <text name="ads_self_repair_part_available" text="Yedek parça mevcut"/>
+        <text name="ads_self_repair_part_used" text="Kullanılmış parça"/>
         <text name="ads_self_repair_part_missing" text="Parça yok"/>
         <text name="ads_self_repair_preparing" text="Onarım hazırlanıyor"/>
         <text name="ads_self_repair_hint" text="R tuşunu basılı tut — kendin onar"/>

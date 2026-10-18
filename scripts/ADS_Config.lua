@@ -621,6 +621,7 @@ ADS_Config = {
 
         COLD_ENGINE = {
             RPM_THRESHOLD = 0.5,
+            WARNING_RPM_THRESHOLD = 0.75,
             TEMPERATURE_THRESHOLD = 50,
             FULL_EFFECT_TEMPERATURE = 0
         },
@@ -1944,7 +1945,7 @@ ADS_Config = {
                 NORMAL_SMOOTHING_TIME = 800,
                 PITCH_MIN = 0.65,
                 PITCH_MAX = 1.15,
-                VOLUME_SCALE = 1.4 -- Keep the fan audible over the engine at full speed.
+                VOLUME_SCALE = 1.0 -- Keep the fan audible over the engine at full speed.
             },
             DUST = {
                 ENABLED = true,
@@ -1955,6 +1956,7 @@ ADS_Config = {
                 AUTO = {
                     MAX_SCAN_NODES = 1800,
                     MIN_MATCH_SCORE = 60,
+                    MIN_REFERENCE_HEIGHT_RATIO = 0.30, -- Reject low chassis / hitch references.
                     SURFACE_CLEARANCE = 0.15,
                     DEFAULT_WIDTH = 2.8,
                     DEFAULT_HEIGHT = 3.2,
@@ -1984,6 +1986,11 @@ ADS_Config = {
                 -- at birth. Strong drag quickly hands motion over to that wind.
                 OUTLET_OFFSET_M = 0.03,
                 EXIT_SPEED_MPS = 2.3,
+                SIDE_DEFLECTION_START_KPH = 10,
+                SIDE_DEFLECTION_FULL_KPH = 40,
+                SIDE_DEFLECTION_ANGLE_DEGREES = 75,
+                SIDE_DEFLECTION_EXTRA_SPEED_MPS = 6,
+                SIDE_DEFLECTION_WIDTH_RATIO = 0.38, -- Move births toward the hood edges at speed.
                 JET_SPEED_VARIATION = 0.25,
                 JET_SPREAD_DEGREES = 15,
                 JET_HOLD_SECONDS = 0.02,
@@ -2172,9 +2179,9 @@ ADS_Config = {
                     -- gates its work by its staff and equipment instead
                     -- (workshopUpgrades, scripts/core/workshop/ADS_OwnWorkshop.lua).
                     equipmentLevel = 3,
-                    -- Hand tools and a jack; the bought equipment adds its
+                    -- Hand tools, a jack and a scanner; the bought equipment adds its
                     -- tools (OWN_WORKSHOP.EQUIPMENT.*.TOOLS).
-                    kit = {"hand", "jack"},
+                    kit = {"hand", "jack", "scanner"},
                     features = {vehicleCleaning = true, additionalWorks = true, freeLabor = true,
                         workshopUpgrades = true},
                     -- The farm does the work itself: labor is free, parts,
@@ -2571,7 +2578,9 @@ ADS_Config = {
                     SALARY = {300, 500, 800},
                     TRAINING_COST = {2000, 4000},
                     REQUIRES_EQUIPMENT = "partsStorage",
-                    PART_DISCOUNT = {0.0, 0.0, 0.05, 0.10}
+                    PART_DISCOUNT = {0.0, 0.0, 0.05, 0.10},
+                    -- Bonus over the ordinary residual sale value (level 0..3).
+                    PART_SALE_BONUS = {0.0, 0.0, 0.05, 0.10}
                 },
                 -- Body works, repaint, protective treatment. REPAINT_PRICE:
                 -- share of the dealer repaint price (F3).
@@ -3270,9 +3279,10 @@ ADS_Config = {
         -- Tier of a consumable quality (boxed and graded parts): Original is
         -- the OEM part, Lizard the aftermarket one. There are no used consumables.
         CONSUMABLE_PART_QUALITIES = {OEM = "ORIGINAL", AFTERMARKET = "LIZARD", PREMIUM = "PREMIUM"},
-        -- An unused, unreserved part sells back for this share of its
-        -- remaining purchase cost.
-        SELL_PRICE_RATIO = 0.7,
+        -- Residual value: new list price * ratio * resource^exponent.
+        -- A half-life part returns 10% of new price; at 20% only 0.64%.
+        SELL_PRICE_RATIO = 0.8,
+        SELL_RESOURCE_EXPONENT = 3,
         -- Parts menu: most parts in one order (scripts/core/ADS_PartsShop.lua).
         MAX_ORDER_UNITS = 20
     },
