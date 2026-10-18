@@ -28,6 +28,7 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Impacto al acoplar la TDF"/>
         <text name="ads_debug_event_impact_format" text="%s [evento: -%.3f pp de vida útil / +%.3f pp de estrés; I=%.2f]"/>
+        <text name="ads_factor_cooling_fan_speed" text="Velocidad del ventilador de refrigeración"/>
         <text name="ads_factor_pto_load" text="Carga de la TDF"/>
         <text name="ads_debug_dt_pto_load" text="Carga de la TDF"/>
         <text name="ads_debug_dt_pto_reference_power" text="Referencia de la TDF"/>
@@ -129,7 +130,7 @@
         <text name="input_ADS_ADJUST_THROTTLE" text="Ajustar límite del acelerador"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Soplado del radiador (mantener)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Límite del acelerador"/>
-        <text name="ads_fan_reversal_hint" text="ADS: Soplado del radiador (mantener)"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Soplado del radiador"/>
         <text name="ads_fan_reversal_unavailable" text="El soplado del radiador no está disponible en este vehículo"/>
         <text name="ads_fan_reversal_notInstalled" text="No hay ventilador reversible instalado"/>
         <text name="ads_fan_reversal_underService" text="El soplado del radiador no está disponible durante el mantenimiento"/>
@@ -137,6 +138,7 @@
         <text name="ads_fan_reversal_active" text="El soplado del radiador ya está en marcha"/>
         <text name="ads_fan_reversal_coolingDown" text="El ventilador aún no está listo, inténtalo en un minuto"/>
         <text name="ads_fan_reversal_clean" text="El radiador ya está bastante limpio"/>
+        <text name="ads_fan_reversal_fanBroken" text="El ventilador de refrigeración está completamente averiado. Repáralo antes de la limpieza."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Tomar / dejar bidón"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destruir objeto en mano"/>
@@ -1543,23 +1545,23 @@
         <text name="ads_uey_quality_age_related" text="Según la antigüedad (ADS)"/>
         <text name="ads_uey_year" text="Año de fabricación"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Protección de carrocería"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Protección de cera y polímero para pintura y metal. Ralentiza significativamente el desgaste de la pintura."/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Protección de cera y polímero para pintura y metal.&#10;Ralentiza significativamente el desgaste de la pintura."/>
         <text name="ads_ws_additional_full_repaint_name" text="Pintura"/>
         <text name="ads_ws_additional_full_repaint_description" text="Repintado completo de la carrocería con preparación"/>
         <text name="ads_ws_additional_engine_chip_tuning_name" text="Firmware «Potencia»"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Máxima potencia del motor a costa de combustible y desgaste. Par +10%, consumo de combustible +10%, desgaste del motor +15%, se calienta más."/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Máxima potencia del motor a costa de combustible y desgaste.&#10;Par +10%&#10;Consumo de combustible +10%&#10;Desgaste del motor +15%&#10;Se calienta más."/>
         <text name="ads_ws_additional_engine_economy_firmware_name" text="Firmware «Ahorro»"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Calibración suave para menores costes de uso. Par -5%, consumo de combustible -15%, desgaste del motor -10%."/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Calibración suave para menores costes de uso.&#10;Par -5%&#10;Consumo de combustible -15%&#10;Desgaste del motor -10%."/>
         <text name="ads_ws_additional_engine_factory_firmware_name" text="Firmware de serie"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Calibración de fábrica del fabricante. Par, consumo de combustible y desgaste del motor originales."/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Calibración de fábrica del fabricante.&#10;Par, consumo de combustible y desgaste del motor originales."/>
         <text name="ads_ws_additional_transmission_field_tuning_name" text="Modo «Campo»"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Ajuste para trabajo de campo y tracción pesada a baja velocidad. Fuerza de tracción a baja velocidad +12%, velocidad máxima -4%."/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Ajuste para trabajo de campo y tracción pesada a baja velocidad.&#10;Fuerza de tracción a baja velocidad +12%&#10;Velocidad máxima -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Modo «Transporte»"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Ajuste para transporte por carretera y remolque. Relación de transmisión efectiva -8% por encima de 20 km/h, velocidad máxima +8% (limitada a +5 km/h)."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Ajuste para transporte por carretera y remolque.&#10;Relación de transmisión efectiva -8% por encima de 20 km/h&#10;Velocidad máxima +8% (limitada a +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventilador reversible"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Sustituye el accionamiento del ventilador por uno reversible nuevo. Mantén R en la cabina con el motor en marcha para expulsar el polvo del radiador."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Sustituye el accionamiento del ventilador por uno reversible nuevo.&#10;Mantén R en la cabina con el motor en marcha para expulsar el polvo del radiador y de las tomas de aire."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Ajustes de serie"/>
-        <text name="ads_ws_additional_transmission_factory_reset_description" text="Estrategia de cambio de fábrica del fabricante. Tracción original a baja velocidad y velocidad máxima."/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Estrategia de cambio de fábrica del fabricante.&#10;Tracción original a baja velocidad y velocidad máxima."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
         <text name="ads_own_card_salary" text="Salary %s/month"/>

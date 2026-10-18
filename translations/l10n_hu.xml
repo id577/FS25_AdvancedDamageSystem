@@ -28,6 +28,7 @@
 
         <text name="ads_factor_pto_engagement_shock" text="TLT bekapcsolási lökés"/>
         <text name="ads_debug_event_impact_format" text="%s [esemény: -%.3f sz.p. élettartam / +%.3f sz.p. igénybevétel; I=%.2f]"/>
+        <text name="ads_factor_cooling_fan_speed" text="Hűtőventilátor fordulatszáma"/>
         <text name="ads_factor_pto_load" text="TLT-terhelés"/>
         <text name="ads_debug_dt_pto_load" text="TLT-terhelés"/>
         <text name="ads_debug_dt_pto_reference_power" text="TLT-referenciateljesítmény"/>
@@ -129,7 +130,7 @@
         <text name="input_ADS_ADJUST_THROTTLE" text="Gázkorlát beállítása"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Hűtő kifúvása (nyomva tartás)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gázkorlát"/>
-        <text name="ads_fan_reversal_hint" text="ADS: Hűtő kifúvása (nyomva tartás)"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Hűtő kifúvása"/>
         <text name="ads_fan_reversal_unavailable" text="A hűtő kifúvása ennél a járműnél nem érhető el"/>
         <text name="ads_fan_reversal_notInstalled" text="Nincs beszerelve irányváltós ventilátor"/>
         <text name="ads_fan_reversal_underService" text="A hűtő kifúvása szerviz közben nem érhető el"/>
@@ -137,6 +138,7 @@
         <text name="ads_fan_reversal_active" text="A hűtő kifúvása már folyamatban van"/>
         <text name="ads_fan_reversal_coolingDown" text="A ventilátor még nem áll készen, próbáld újra egy perc múlva"/>
         <text name="ads_fan_reversal_clean" text="A hűtő már elég tiszta"/>
+        <text name="ads_fan_reversal_fanBroken" text="A hűtőventilátor teljesen meghibásodott. Tisztítás előtt javítsa meg."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Kanna felvétele / letétele"/>
         <text name="input_ADS_ITEM_DESTROY" text="Kézben lévő tárgy megsemmisítése"/>
@@ -1543,23 +1545,23 @@
         <text name="ads_uey_quality_age_related" text="Életkor alapján (ADS)"/>
         <text name="ads_uey_year" text="Gyártási év"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Karosszériavédelem"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Viasz és polimer védelem fényezéshez és fémhez. Jelentősen lassítja a fényezés kopását."/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Viasz és polimer védelem fényezéshez és fémhez.&#10;Jelentősen lassítja a fényezés kopását."/>
         <text name="ads_ws_additional_full_repaint_name" text="Fényezés"/>
         <text name="ads_ws_additional_full_repaint_description" text="Teljes karosszéria-fényezés felület-előkészítéssel"/>
         <text name="ads_ws_additional_engine_chip_tuning_name" text="Program: Teljesítmény"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximális motorteljesítmény üzemanyag és kopás árán. Nyomaték +10%, üzemanyag-fogyasztás +10%, motor kopása +15%, jobban melegszik."/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximális motorteljesítmény üzemanyag és kopás árán.&#10;Nyomaték +10%&#10;Üzemanyag-fogyasztás +10%&#10;Motor kopása +15%&#10;Jobban melegszik."/>
         <text name="ads_ws_additional_engine_economy_firmware_name" text="Program: Takarékos"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Sima kalibrálás alacsonyabb üzemeltetési költségekért. Nyomaték -5%, üzemanyag-fogyasztás -15%, motor kopása -10%."/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Sima kalibrálás alacsonyabb üzemeltetési költségekért.&#10;Nyomaték -5%&#10;Üzemanyag-fogyasztás -15%&#10;Motor kopása -10%."/>
         <text name="ads_ws_additional_engine_factory_firmware_name" text="Gyári program"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Gyári kalibráció. Eredeti nyomaték, üzemanyag-fogyasztás és motor kopása."/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Gyári kalibráció.&#10;Eredeti nyomaték, üzemanyag-fogyasztás és motor kopása."/>
         <text name="ads_ws_additional_transmission_field_tuning_name" text="Szántóföldi mód"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Beállítás táblai munkához és nehéz vontatáshoz alacsony sebességen. Vonóerő alacsony sebességen +12%, végsebesség -4%."/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Beállítás táblai munkához és nehéz vontatáshoz alacsony sebességen.&#10;Vonóerő alacsony sebességen +12%&#10;Végsebesség -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Szállítási mód"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Beállítás közúti szállításhoz és vontatáshoz. Effektív áttétel -8% 20 km/h felett, végsebesség +8% (legfeljebb +5 km/h)."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Beállítás közúti szállításhoz és vontatáshoz.&#10;Effektív áttétel -8% 20 km/h felett&#10;Végsebesség +8% (legfeljebb +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Irányváltós ventilátor"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="A hűtőventilátor hajtását új, irányváltós ventilátorra cseréli. Járó motornál tartsd nyomva az R-t a fülkében, hogy kifújd a port a hűtőből."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="A hűtőventilátor hajtását új, irányváltós ventilátorra cseréli.&#10;Járó motornál tartsd nyomva az R-t a fülkében, hogy kifújd a port a hűtőből és a légbeömlőkből."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Gyári beállítások"/>
-        <text name="ads_ws_additional_transmission_factory_reset_description" text="Gyári váltási stratégia. Eredeti vonóerő alacsony sebességen és végsebesség."/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Gyári váltási stratégia.&#10;Eredeti vonóerő alacsony sebességen és végsebesség."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
         <text name="ads_own_card_salary" text="Salary %s/month"/>

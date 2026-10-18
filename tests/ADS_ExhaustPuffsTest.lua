@@ -38,6 +38,7 @@ end
 function entityExists(node) return nodes[node] ~= nil end
 function getRootNode() return 1 end
 function getChildAt(node, i) return assert(nodes[node].children[i + 1]) end
+function getNumOfChildren(node) return #nodes[node].children end
 function getGeometry(node) return node + 10000 end
 function link(parent, node)
     local previous = nodes[node].parent

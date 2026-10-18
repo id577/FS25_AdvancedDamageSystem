@@ -263,15 +263,16 @@ function AdvancedDamageSystem.ConsoleCommands:reverseFan(rawArgs)
     end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.radiatorFanReversal or {}
-    print(string.format("ADS fan reversal: installed=%s | active=%s | cycle=%.1f/%.1f s | cooldown=%.1f s | radiator=%.1f%% | removed=%.1f pp | completed=%d (session only)",
+    print(string.format("ADS fan reversal: installed=%s | active=%s | cycle=%.1f/%.1f s | cooldown=%.1f s | radiator=%.1f%% | removed=%.1f pp | airIntake=%.1f%% | intakeRemoved=%.1f pp | completed=%d (session only)",
         tostring(ADS_Consumables.hasReversibleFan(vehicle)), tostring(state.active == true),
         (state.elapsed or 0) / 1000, (state.duration or 0) / 1000, (state.cooldownRemaining or 0) / 1000,
-        (spec.radiatorClogging or 0) * 100, (state.lastRemoved or 0) * 100, state.completedCycles or 0))
+        (spec.radiatorClogging or 0) * 100, (state.lastRemoved or 0) * 100,
+        (spec.airIntakeClogging or 0) * 100, (state.lastAirIntakeRemoved or 0) * 100, state.completedCycles or 0))
     if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getRadiatorFanDustEmitters ~= nil then
         local emitters, source = ADS_VehicleProfile.getRadiatorFanDustEmitters(vehicle)
         local dust = spec.radiatorFanDust
         print(string.format("ADS fan dust: %d outlet(s), source=%s | particles=%d | emitting=%s | vehicle=%s | error=%s",
-            #emitters, tostring(source), dust ~= nil and #dust.systems or 0,
+            #emitters, tostring(source), dust ~= nil and #dust.active or 0,
             tostring(dust ~= nil and dust.emitting == true), tostring(vehicle.configFileName), tostring(spec.radiatorFanDustError)))
     end
 end

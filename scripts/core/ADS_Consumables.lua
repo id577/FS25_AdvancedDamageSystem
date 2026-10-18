@@ -17,22 +17,32 @@
 -- permanentClogging retains the base rate; clogging grows at the removable rate
 -- and stays at least permanentClogging, so existing consumers see their maximum.
 -- Legacy filters adopt their saved clogging as permanent without changing condition.
--- Reversible-fan cleaning affects the radiator only, retaining a residual floor.
--- Spin-up removes nothing; a short initial burst removes most releasable dirt,
--- followed by a quadratic flow decay. Integration and client dust share one curve.
+-- Reversible-fan cleaning clears the radiator and exterior air intakes with a
+-- shared residual-floor rule; the internal air filter remains a service item.
+-- The resolved drive limit scales removed mass and caps reversal speed; a
+-- fully failed drive refuses new cycles and interrupts an active one.
+-- Weaker airflow also raises the residual floor linearly from 20% to 50%.
+-- A clean vehicle can run the full audio cycle without invented dust or dirt.
+-- Blade adjustment and spin-up remove nothing; a short initial burst removes
+-- most releasable dirt, followed by a quadratic flow decay. Integration and
+-- client dust share one curve.
 -- The workshop upgrade state REVERSIBLE_COOLING_FAN owns installation; the
 -- driver starts each cycle manually. Cycle and cooldown timers are transient,
--- server-owned state; only the radiator condition is saved and synchronized.
--- Client dust uses its own CPU emitter and settling preset, never vehicle meshes.
--- AirBlower-style soft dust fades/growth disperse the strongly damped short puff.
+-- server-owned state; existing clogging fields are saved and synchronized.
+-- Client dust reuses the independent exhaust renderer, never vehicle meshes.
+-- Each birth captures world position, vehicle motion and weather wind; short
+-- launch/momentum decay gives way to air drift, growth and fading at speed.
+-- Dust keeps a fixed birth rate and cloud geometry; actual cleaning demand
+-- controls birth opacity, including the denser initial burst.
 -- The first puff has a brief speed/density boost which follows the burst phase;
 -- subsequent particles return to the normal settings without replaying on sync.
 -- Cached outlet placement comes from XML/model hints or automatic construction.
 -- Server presentation packets carry actual cleaning demand; no new save or
 -- vehicle-stream fields are introduced, and clients never perform cleaning.
 -- Fan audio shares the cycle packets, independently of dust demand/mappings;
--- a full-cycle recording plays once without phase joins. Derived middle/end
--- clips serve late observers and interruptions on the same server timeline.
+-- a one-shot blade adjustment precedes the stock fan loop's fast acceleration,
+-- full-speed run and return to live engine-related working speed.
+-- The extra layer fades into native audio.
 ADS_Consumables = ADS_Consumables or {}
 
 local M = ADS_Consumables
@@ -3746,13 +3756,39 @@ end
 --                    REVERSIBLE FAN
 -- ----------------------------------------------------------
 
+local function getFanPreparationDuration()
+    return sanitizeNumber(ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.AUDIO.PREPARATION_DURATION, 1500, 0)
+end
+
+local function getFanSpeedLimit(vehicle)
+    if ADS_Thermal == nil or ADS_Thermal.getCoolingFanDriveLimit == nil then return 1 end
+    return sanitizeNumber(ADS_Thermal.getCoolingFanDriveLimit(vehicle), 1, 0, 1)
+end
+
+local function getFanCleaningTarget(clogging, config, efficiency)
+    clogging = sanitizeNumber(clogging, 0, 0, 1)
+    local floor = sanitizeNumber(config.RESIDUAL_CLOGGING, 0.20, 0, 1)
+    local maxFloor = sanitizeNumber(config.MAX_RESIDUAL_CLOGGING, 0.50, floor, 1)
+    floor = floor + (maxFloor - floor) * (1 - efficiency)
+    local share = sanitizeNumber(config.REMOVAL_SHARE, 0.80, 0, 1)
+    local removable = math.max(clogging - floor, 0) * share
+    return clogging - removable, removable
+end
+
+local function applyFanCleaning(clogging, target, removable, progress)
+    clogging = sanitizeNumber(clogging, 0, 0, 1)
+    -- Concurrent servicing or washing can lower either channel below its target.
+    local cleaned = math.min(clogging, math.max(target, clogging - removable * progress))
+    return cleaned, clogging - cleaned
+end
+
 -- Return cumulative removed share, its derivative (per millisecond), and the
 -- initial puff strength. The latter fades to zero over the shared burst phase.
 -- Integrating the quadratic tail analytically preserves the cleaning balance
 -- even when a distributed simulation step crosses several presentation phases.
 local function getFanBlowoutProgress(elapsed, duration)
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL
-    local spinUp = math.clamp(sanitizeNumber(config.AUDIO.START_DURATION, 1500, 0)
+    local spinUp = math.clamp(getFanPreparationDuration() + sanitizeNumber(config.AUDIO.START_DURATION, 1500, 0)
         + sanitizeNumber(config.BLOWOUT.START_DELAY, -500), 0, duration - 1)
     if elapsed < spinUp then return 0, 0, 0 end
     if elapsed >= duration then return 1, 0, 0 end
@@ -3792,8 +3828,9 @@ M.REVERSIBLE_FAN_STATE_ID = "REVERSIBLE_COOLING_FAN"
 
 -- Reason codes of a refused cycle. The index is the network id of the code
 -- (ADS_RadiatorFanReversalEvent); the l10n key is "ads_fan_reversal_" .. code.
+-- Keep the legacy "clean" id reserved to preserve the refusal protocol.
 M.FAN_REVERSAL_REASONS = {"unavailable", "notInstalled", "underService",
-    "engineStopped", "active", "coolingDown", "clean"}
+    "engineStopped", "active", "coolingDown", "clean", "fanBroken"}
 
 function M.hasReversibleFan(vehicle)
     return vehicle ~= nil and vehicle.hasBreakdown ~= nil
@@ -3819,6 +3856,7 @@ local function getFanReversalBlockReason(vehicle, requireMotor)
     end
     if vehicle:isUnderService() then return "underService" end
     if requireMotor and not vehicle:getIsMotorStarted() then return "engineStopped" end
+    if getFanSpeedLimit(vehicle) <= 0 then return "fanBroken" end
     return nil
 end
 
@@ -3843,22 +3881,21 @@ function M.startRadiatorFanReversal(vehicle)
     if state ~= nil and state.active then return false, "active" end
     if state ~= nil and state.cooldownRemaining > 0 then return false, "coolingDown" end
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL
-    local clogging = sanitizeNumber(spec.radiatorClogging, 0, 0, 1)
-    local floor = sanitizeNumber(config.RESIDUAL_CLOGGING, 0.20, 0, 1)
-    local share = sanitizeNumber(config.REMOVAL_SHARE, 0.80, 0, 1)
-    local removable = math.max(clogging - floor, 0) * share
-    if removable <= 0 then return false, "clean" end
     if state == nil then
         state = {active = false, elapsed = 0, cooldownRemaining = 0, lastRemoved = 0, completedCycles = 0}
         spec.radiatorFanReversal = state
     end
     state.active = true
     state.elapsed = 0
-    state.duration = sanitizeNumber(config.DURATION, 8000, 1)
-    state.removable = removable
-    state.targetClogging = clogging - removable
+    state.duration = sanitizeNumber(config.DURATION, 9500, 1)
+    state.initialClogging = sanitizeNumber(spec.radiatorClogging, 0, 0, 1)
+    state.initialAirIntakeClogging = sanitizeNumber(spec.airIntakeClogging, 0, 0, 1)
+    local efficiency = getFanSpeedLimit(vehicle)
+    state.targetClogging, state.removable = getFanCleaningTarget(state.initialClogging, config, efficiency)
+    state.targetAirIntakeClogging, state.airIntakeRemovable = getFanCleaningTarget(state.initialAirIntakeClogging, config, efficiency)
     state.lastRemoved = 0
-    state.cooldownRemaining = sanitizeNumber(config.COOLDOWN, 60000, 0)
+    state.lastAirIntakeRemoved = 0
+    state.cooldownRemaining = sanitizeNumber(config.COOLDOWN, 0, 0)
     syncRadiatorFanPresentation(vehicle, 0)
     return true
 end
@@ -3871,6 +3908,8 @@ function M.updateRadiatorFanReversal(vehicle, dt, options)
     if state == nil or not vehicle.isServer then return end
     local remaining = sanitizeNumber(dt, 0, 0)
     local oldClogging = spec.radiatorClogging
+    local oldAirIntakeClogging = spec.airIntakeClogging
+    local efficiency = getFanSpeedLimit(vehicle)
     local blocked = getFanReversalBlockReason(vehicle, true) ~= nil
         or (options ~= nil and options.inactive == true)
     if blocked then
@@ -3880,18 +3919,29 @@ function M.updateRadiatorFanReversal(vehicle, dt, options)
         return
     end
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL
+    if state.active then
+        -- Keep the cycle's starting mass, but follow drive damage/repairs live.
+        -- applyFanCleaning never adds dirt when the new floor exceeds current dirt.
+        state.targetClogging, state.removable = getFanCleaningTarget(state.initialClogging, config, efficiency)
+        state.targetAirIntakeClogging, state.airIntakeRemovable = getFanCleaningTarget(state.initialAirIntakeClogging, config, efficiency)
+    end
     while remaining > 0 do
         local step = remaining
         if state.active then
             step = math.min(step, state.duration - state.elapsed)
-            local clogging = sanitizeNumber(spec.radiatorClogging, 0, 0, 1)
             local before = getFanBlowoutProgress(state.elapsed, state.duration)
             local after = getFanBlowoutProgress(state.elapsed + step, state.duration)
-            -- Concurrent manual cleaning or washing must never be undone.
-            local cleaned = math.min(clogging, math.max(state.targetClogging,
-                clogging - state.removable * (after - before)))
+            -- Scale this step's removed mass, so a fault or repair mid-cycle
+            -- affects only subsequent cleaning and never restores removed dirt.
+            local progress = (after - before) * efficiency
+            local cleaned, removed = applyFanCleaning(spec.radiatorClogging,
+                state.targetClogging, state.removable, progress)
             spec.radiatorClogging = cleaned
-            state.lastRemoved = state.lastRemoved + clogging - cleaned
+            state.lastRemoved = state.lastRemoved + removed
+            cleaned, removed = applyFanCleaning(spec.airIntakeClogging,
+                state.targetAirIntakeClogging, state.airIntakeRemovable, progress)
+            spec.airIntakeClogging = cleaned
+            state.lastAirIntakeRemoved = state.lastAirIntakeRemoved + removed
             state.elapsed = math.min(state.elapsed + step, state.duration)
             if state.elapsed >= state.duration then
                 state.active = false
@@ -3902,14 +3952,22 @@ function M.updateRadiatorFanReversal(vehicle, dt, options)
         remaining = math.max(remaining - step, 0)
     end
     local demand = 0
-    if state.active and spec.radiatorClogging > state.targetClogging then
+    if state.active then
+        local removable = 0
+        if spec.radiatorClogging > state.targetClogging then removable = state.removable end
+        if spec.airIntakeClogging > state.targetAirIntakeClogging then
+            removable = removable + state.airIntakeRemovable
+        end
         local dust = config.DUST
         local _, flow = getFanBlowoutProgress(state.elapsed, state.duration)
         local rate = sanitizeNumber(dust.REFERENCE_REMOVAL_PER_SECOND, 0.42, 0.000001)
-        demand = math.min(state.removable * flow * 1000 / rate, 1)
+        demand = math.min(removable * flow * 1000 * efficiency / rate, 1)
     end
     syncRadiatorFanPresentation(vehicle, demand, sanitizeNumber(dt, 0, 0))
-    if spec.radiatorClogging ~= oldClogging then M.raiseDirty(vehicle) end
+    if spec.airIntakeClogging ~= oldAirIntakeClogging then updateEngineAirSupplyLevel(spec) end
+    if spec.radiatorClogging ~= oldClogging or spec.airIntakeClogging ~= oldAirIntakeClogging then
+        M.raiseDirty(vehicle)
+    end
 end
 
 -- ----------------------------------------------------------
@@ -3924,36 +3982,97 @@ end
 --                    FAN AUDIO PRESENTATION
 -- ----------------------------------------------------------
 
-function M.releaseRadiatorFanAudio(vehicle)
+-- handOver keeps the stock loop playing so the continuous cooling fan sound
+-- takes it over without a restart; every other release stops it.
+function M.releaseRadiatorFanAudio(vehicle, handOver)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or spec.radiatorFanAudio == nil then return end
     if ADS_Audio ~= nil then
-        ADS_Audio.stop(vehicle, "vehicle.radiatorFanCycle")
-        ADS_Audio.stop(vehicle, "vehicle.radiatorFanStart")
-        ADS_Audio.resetLoop(vehicle, "vehicle.radiatorFanMiddle")
-        ADS_Audio.stop(vehicle, "vehicle.radiatorFanEnd")
+        ADS_Audio.resetLoop(vehicle, "vehicle.radiatorFanPreparation")
+        if handOver ~= true then
+            ADS_Audio.resetLoop(vehicle, "vehicle.radiatorFan")
+        end
     end
     spec.radiatorFanAudio = nil
 end
 
-local function setFanAudioPhase(vehicle, state, phase)
-    if state.phase == phase then return end
-    ADS_Audio.stop(vehicle, "vehicle.radiatorFanCycle")
-    ADS_Audio.stop(vehicle, "vehicle.radiatorFanStart")
-    ADS_Audio.resetLoop(vehicle, "vehicle.radiatorFanMiddle")
-    ADS_Audio.stop(vehicle, "vehicle.radiatorFanEnd")
-    state.phase = phase
-    if phase == "cycle" then
-        ADS_Audio.play(vehicle, "vehicle.radiatorFanCycle")
-    elseif phase == "middle" then
-        ADS_Audio.updateLoop(vehicle, "vehicle.radiatorFanMiddle", {active = true, loops = 0})
-    elseif phase == "start" then
-        ADS_Audio.play(vehicle, "vehicle.radiatorFanStart")
-    else
-        ADS_Audio.play(vehicle, "vehicle.radiatorFanEnd")
-        state.releaseAt = getFanPresentationTime()
-            + sanitizeNumber(ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.AUDIO.END_DURATION, 1500, 1)
+local function isCoolingFanAudioEnabled(config)
+    return config.ENABLED == true and config.NORMAL_ENABLED == true
+end
+
+-- Live fan rotation from the thermal model (clutch x drive wear x engine rpm).
+local function getNormalFanAudioSpeed(vehicle, config)
+    if not vehicle:getIsMotorStarted() then return 0 end
+    if ADS_Thermal ~= nil and ADS_Thermal.getCoolingFanSpeed ~= nil then
+        return sanitizeNumber(ADS_Thermal.getCoolingFanSpeed(vehicle), 0, 0, 1)
     end
+    return 0
+end
+
+-- Loudness of the continuous fan relative to VOLUME_SCALE; 0 when the
+-- continuous sound is disabled, so the reversal fades out as a lone layer.
+local function getNormalFanAudioVolume(config, speed)
+    if not isCoolingFanAudioEnabled(config) then return 0 end
+    return sanitizeNumber(speed, 0, 0, 1) ^ sanitizeNumber(config.NORMAL_VOLUME_EXPONENT, 1.5, 0.1, 5)
+end
+
+local function getFanAudioPitchOffset(config, speed)
+    local minimumPitch = sanitizeNumber(config.PITCH_MIN, 0.65, 0.1, 2)
+    local maximumPitch = sanitizeNumber(config.PITCH_MAX, 1.15, minimumPitch, 3)
+    return minimumPitch + (maximumPitch - minimumPitch) * speed - 1
+end
+
+-- ----------------------------------------------------------
+--               CONTINUOUS COOLING FAN AUDIO
+-- ----------------------------------------------------------
+
+function M.releaseCoolingFanAudio(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or spec.coolingFanAudio == nil then return end
+    if ADS_Audio ~= nil and spec.radiatorFanAudio == nil then
+        ADS_Audio.resetLoop(vehicle, "vehicle.radiatorFan")
+    end
+    spec.coolingFanAudio = nil
+end
+
+-- Runs on the 100 ms specialization timer. Speed is smoothed so rpm steps
+-- and network updates never zipper; the reversal owns the loop while active.
+function M.updateCoolingFanAudio(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.AUDIO
+    if not vehicle.isClient or ADS_Audio == nil or not isCoolingFanAudioEnabled(config)
+        or vehicle:getIsADSExcluded() then
+        M.releaseCoolingFanAudio(vehicle)
+        return
+    end
+    local targetSpeed = getNormalFanAudioSpeed(vehicle, config)
+    local state = spec.coolingFanAudio
+    if state == nil then
+        if targetSpeed <= 0 then return end
+        state = {speed = 0}
+        spec.coolingFanAudio = state
+    end
+    if spec.radiatorFanAudio ~= nil then
+        -- Follow the reversal so the hand-over resumes from its final speed.
+        if state.handOverSpeed ~= nil then state.speed = state.handOverSpeed end
+        return
+    end
+    state.handOverSpeed = nil
+    local smoothing = sanitizeNumber(config.NORMAL_SMOOTHING_TIME, 800, 1)
+    local safeDt = sanitizeNumber(dt, 0, 0)
+    state.speed = state.speed + (targetSpeed - state.speed) * (safeDt / (smoothing + safeDt))
+    state.speed = math.min(state.speed, getFanSpeedLimit(vehicle))
+    if targetSpeed <= 0 and state.speed < 0.01 then
+        M.releaseCoolingFanAudio(vehicle)
+        return
+    end
+    ADS_Audio.updateLoop(vehicle, "vehicle.radiatorFan", {
+        active = true, loops = 0,
+        pitch = getFanAudioPitchOffset(config, state.speed),
+        volumeScale = sanitizeNumber(config.VOLUME_SCALE, 1, 0, 3) * getNormalFanAudioVolume(config, state.speed)
+    })
+    -- Keep updating through the spin-down after the engine stops.
+    if targetSpeed <= 0 and vehicle.raiseActive ~= nil then vehicle:raiseActive() end
 end
 
 function M.updateRadiatorFanAudio(vehicle)
@@ -3962,37 +4081,78 @@ function M.updateRadiatorFanAudio(vehicle)
     if state == nil then return end
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.AUDIO
     local now = getFanPresentationTime()
-    if not config.ENABLED or vehicle:getIsADSExcluded() then
+    local speedLimit = getFanSpeedLimit(vehicle)
+    if not config.ENABLED or vehicle:getIsADSExcluded() or ADS_Audio == nil or speedLimit <= 0 then
         M.releaseRadiatorFanAudio(vehicle)
         return
     end
-    if state.fullCycle and state.phase ~= "end" then
-        if state.completed or now >= state.endsAt then
+    if now >= state.endsAt then
+        M.releaseRadiatorFanAudio(vehicle, vehicle:getIsMotorStarted() and isCoolingFanAudioEnabled(config))
+        return
+    end
+    if not vehicle:getIsMotorStarted() then state.finished = true end
+    local normalSpeed = math.min(getNormalFanAudioSpeed(vehicle, config), speedLimit)
+    local normalVolume = getNormalFanAudioVolume(config, normalSpeed)
+    local peakVolume = speedLimit ^ sanitizeNumber(config.NORMAL_VOLUME_EXPONENT, 1, 0.1)
+    local preparation = getFanPreparationDuration()
+    if now - state.startedAt < preparation then
+        if state.finished then
             M.releaseRadiatorFanAudio(vehicle)
             return
         end
-        -- The recording already contains its natural slowdown. An interruption
-        -- inside that tail must not stop it and replay the same tail from zero.
-        if (not state.finished and vehicle:getIsMotorStarted())
-            or state.endsAt - now <= sanitizeNumber(config.END_DURATION, 1500, 1) then
-            setFanAudioPhase(vehicle, state, "cycle")
-            if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
+        state.phase, state.speed, state.volume = "preparing", normalSpeed, 0
+        if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
+        return
+    end
+    if state.preparationPlaying then
+        ADS_Audio.resetLoop(vehicle, "vehicle.radiatorFanPreparation")
+        state.preparationPlaying = nil
+    end
+    local endDuration = math.min(sanitizeNumber(config.END_DURATION, 1500, 1), state.endsAt - state.startedAt)
+    local speed, volume
+    if state.finished then
+        if state.stopStartedAt == nil then
+            state.stopStartedAt = now
+            state.stopEndsAt = math.min(now + endDuration, state.endsAt)
+            state.stopSpeed = state.speed or normalSpeed
+            state.stopVolume = state.volume or 0
+        end
+        if now >= state.stopEndsAt then
+            M.releaseRadiatorFanAudio(vehicle, vehicle:getIsMotorStarted() and isCoolingFanAudioEnabled(config))
             return
         end
-    end
-    if not vehicle:getIsMotorStarted() or now >= state.endsAt then state.finished = true end
-    if state.finished or state.endsAt - now <= sanitizeNumber(config.END_DURATION, 1500, 1) then
-        setFanAudioPhase(vehicle, state, "end")
-    elseif not state.skipStart and now - state.startedAt < sanitizeNumber(config.START_DURATION, 1500, 0) then
-        setFanAudioPhase(vehicle, state, "start")
+        local progress = math.clamp((now - state.stopStartedAt) / (state.stopEndsAt - state.stopStartedAt), 0, 1)
+        local fade = progress * progress * (3 - 2 * progress)
+        speed = state.stopSpeed + (normalSpeed - state.stopSpeed) * fade
+        volume = state.stopVolume + (normalVolume - state.stopVolume) * fade
+        state.phase = "decelerating"
+    elseif state.endsAt - now <= endDuration then
+        local progress = math.clamp(1 - (state.endsAt - now) / endDuration, 0, 1)
+        local fade = progress * progress * (3 - 2 * progress)
+        speed = speedLimit + (normalSpeed - speedLimit) * fade
+        volume = peakVolume + (normalVolume - peakVolume) * fade
+        state.phase = "decelerating"
     else
-        setFanAudioPhase(vehicle, state, "middle")
+        local acceleration = sanitizeNumber(config.ACCELERATION_DURATION, 500, 1)
+        local progress = math.clamp((now - state.startedAt - preparation) / acceleration, 0, 1)
+        local rise = 1 - (1 - progress)^3
+        speed = state.startSpeed + (speedLimit - state.startSpeed) * rise
+        local startVolume = state.startVolume or 0
+        volume = startVolume + (peakVolume - startVolume) * rise
+        state.phase = progress < 1 and "accelerating" or "full"
     end
-    if state.releaseAt ~= nil and now >= state.releaseAt then
-        M.releaseRadiatorFanAudio(vehicle)
-    elseif vehicle.raiseActive ~= nil then
-        vehicle:raiseActive()
+    speed, volume = math.min(speed, speedLimit), math.min(volume, peakVolume)
+    state.speed, state.volume = speed, volume
+    if spec.coolingFanAudio ~= nil then
+        -- The continuous sound resumes from the speed the reversal ends at.
+        spec.coolingFanAudio.handOverSpeed = speed
     end
+    ADS_Audio.updateLoop(vehicle, "vehicle.radiatorFan", {
+        active = true, loops = 0,
+        pitch = getFanAudioPitchOffset(config, speed),
+        volumeScale = sanitizeNumber(config.VOLUME_SCALE, 1, 0, 3) * volume
+    })
+    if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
 end
 
 function M.receiveRadiatorFanPresentation(vehicle, status, remaining, elapsed, demand)
@@ -4001,7 +4161,7 @@ function M.receiveRadiatorFanPresentation(vehicle, status, remaining, elapsed, d
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.radiatorFanAudio
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.AUDIO
-    if not config.ENABLED or vehicle:getIsADSExcluded() then
+    if not config.ENABLED or vehicle:getIsADSExcluded() or getFanSpeedLimit(vehicle) <= 0 then
         M.releaseRadiatorFanAudio(vehicle)
         return
     end
@@ -4009,17 +4169,34 @@ function M.receiveRadiatorFanPresentation(vehicle, status, remaining, elapsed, d
     if status == "ACTIVE" and remaining > 0 and vehicle:getIsMotorStarted() then
         local now = getFanPresentationTime()
         elapsed = sanitizeNumber(elapsed, 0, 0)
-        if state == nil then
-            -- A newly observing client joins the running loop instead of
-            -- replaying the start clip halfway through an existing cycle.
-            state = {skipStart = elapsed > 0, fullCycle = elapsed == 0}
-            spec.radiatorFanAudio = state
+        -- With no cooldown a new cycle may arrive while an aborted one is
+        -- still fading. Its initial event starts a fresh preparation phase.
+        if elapsed == 0 and state ~= nil and (state.finished or now >= state.endsAt) then
+            M.releaseRadiatorFanAudio(vehicle)
+            state = nil
         end
-        state.startedAt = now - elapsed
-        state.endsAt = now + remaining
+        if state == nil then
+            local startSpeed = getNormalFanAudioSpeed(vehicle, config)
+            local continuous = spec.coolingFanAudio
+            if continuous ~= nil then startSpeed = continuous.speed end
+            state = {startSpeed = startSpeed, startVolume = getNormalFanAudioVolume(config, startSpeed)}
+            spec.radiatorFanAudio = state
+            -- A late observer joins the current phase without replaying the
+            -- blade adjustment. Only the initial cycle event starts this one-shot.
+            if elapsed == 0 and getFanPreparationDuration() > 0 then
+                state.preparationPlaying = ADS_Audio.updateLoop(vehicle, "vehicle.radiatorFanPreparation", {
+                    active = true, loops = 1, volumeScale = sanitizeNumber(config.VOLUME_SCALE, 1, 0, 3)
+                })
+            end
+        end
+        -- A late observer joins the current RPM envelope. Snapshots cannot
+        -- restart acceleration or undo an already requested interruption.
+        if not state.finished then
+            state.startedAt = now - elapsed
+            state.endsAt = now + remaining
+        end
     elseif state ~= nil then
         state.finished = true
-        state.completed = sanitizeNumber(elapsed, 0, 0) >= state.endsAt - state.startedAt
     else
         return
     end
@@ -4034,18 +4211,14 @@ function M.releaseRadiatorFanDust(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local state = spec ~= nil and spec.radiatorFanDust or nil
     if state == nil then return end
-    for _, system in ipairs(state.systems) do
-        ParticleUtil.deleteParticleSystem(system)
-        if system.adsFanEmitterRoot ~= nil and entityExists(system.adsFanEmitterRoot) then delete(system.adsFanEmitterRoot) end
-        if system.adsFanRequestId ~= nil then g_i3DManager:releaseSharedI3DFile(system.adsFanRequestId) end
-    end
+    ADS_ExhaustPuffs.releasePuffLayer(state)
     spec.radiatorFanDust = nil
 end
 
 local function stopRadiatorFanDust(state)
     if not state.emitting then return end
-    for _, system in ipairs(state.systems) do ParticleUtil.setEmittingState(system, false) end
-    state.emitting = false
+    state.emitting, state.emissionRate, state.opacity = false, 0, 0
+    for _, outlet in ipairs(state.outlets) do outlet.remainder = 0 end
     state.releaseAt = getFanPresentationTime() + state.lifespan
 end
 
@@ -4058,62 +4231,32 @@ local function reportFanDustFailure(vehicle, reason)
     end
 end
 
-local function createFanDustSystem(vehicle, placement, config)
-    local root, requestId = g_i3DManager:loadSharedI3DFile(modDirectory .. config.FILENAME, false, false)
-    if root == nil or root == 0 then
-        if requestId ~= nil then g_i3DManager:releaseSharedI3DFile(requestId) end
-        reportFanDustFailure(vehicle, "unable to load fan dust preset")
-        return nil
-    end
-    if getNumOfChildren(root) == 0 or getNumOfChildren(getChildAt(root, 0)) == 0 then
-        delete(root)
-        if requestId ~= nil then g_i3DManager:releaseSharedI3DFile(requestId) end
-        reportFanDustFailure(vehicle, "fan dust preset has no emitter")
-        return nil
-    end
-    local particleNode = getChildAt(root, 0)
-    local emitter = getChildAt(particleNode, 0)
-    local system = {}
-    ParticleUtil.loadParticleSystemFromNode(particleNode, system, false, true, true)
-    if system.shape == nil or system.shape == 0 then
-        delete(root)
-        if requestId ~= nil then g_i3DManager:releaseSharedI3DFile(requestId) end
-        reportFanDustFailure(vehicle, "unable to initialize fan dust particles")
-        return nil
-    end
-    link(getRootNode(), particleNode)
-    local frame = createTransformGroup("ADS_radiatorFanOutlet")
-    link(placement.node, frame)
-    setTranslation(frame, unpack(placement.offset))
-    local direction = placement.direction
-    local length = math.sqrt(direction[1]^2 + direction[2]^2 + direction[3]^2)
-    local upZ = math.abs(direction[2]) > length * 0.99 and 1 or 0
-    setDirection(frame, direction[1], direction[2], direction[3], 0, 1 - upZ, upZ)
-    link(frame, emitter)
-    setTranslation(emitter, 0, 0, 0)
-    setScale(emitter, unpack(placement.scale))
-    ParticleUtil.setEmitterShape(system, emitter)
-    setParticleSystemDamping(getGeometry(particleNode), config.DAMPING)
-    setShaderParameter(particleNode, "colorAlpha", config.COLOR[1], config.COLOR[2], config.COLOR[3], config.COLOR[4], false)
-    delete(root)
-    system.adsFanEmitterRoot, system.adsFanRequestId = frame, requestId
-    return system
+local function updateFanDustWind(state)
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    local weather = environment ~= nil and environment.weather or nil
+    local updater = weather ~= nil and weather.windUpdater or nil
+    local x, z, speed = 0, 0, 0
+    if updater ~= nil and updater.getCurrentValues ~= nil then x, z, speed = updater:getCurrentValues() end
+    x, z = sanitizeNumber(x, 0, -1, 1), sanitizeNumber(z, 0, -1, 1)
+    local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST
+    speed = sanitizeNumber(speed, 0, 0, config.MAX_WIND_SPEED_MPS) * config.WIND_COUPLING
+    local length = math.sqrt(x * x + z * z)
+    local scale = length > 0.000001 and speed / length or 0
+    state.windX, state.windZ = x * scale, z * scale
 end
 
-local function setFanDustDemand(state, demand, burstStrength)
+local function setFanDustDemand(vehicle, state, demand, burstStrength)
+    local speedLimit = getFanSpeedLimit(vehicle)
+    if demand <= 0 or speedLimit <= 0 then stopRadiatorFanDust(state); return end
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST
-    if demand <= 0 then stopRadiatorFanDust(state); return end
     state.releaseAt = nil
     burstStrength = burstStrength or 0
-    local densityScale = 1 + (sanitizeNumber(config.INITIAL_DENSITY_MULTIPLIER, 2, 1, 10) - 1) * burstStrength
-    local speedScale = 1 + (sanitizeNumber(config.INITIAL_SPEED_MULTIPLIER, 2, 1, 10) - 1) * burstStrength
-    local scale = sanitizeNumber(config.MAX_EMISSION_SCALE, 0.45, 0, 10) * demand * densityScale / #state.systems
-    for _, system in ipairs(state.systems) do
-        ParticleUtil.setParticleSystemSpeed(system, config.SPEED * speedScale)
-        ParticleUtil.setParticleSystemSpeedRandom(system, config.SPEED_RANDOM * speedScale)
-        ParticleUtil.setEmitCountScale(system, scale)
-        if not state.emitting then ParticleUtil.setEmittingState(system, true) end
-    end
+    local density = 1 + (sanitizeNumber(config.INITIAL_DENSITY_MULTIPLIER, 2, 1, 10) - 1) * burstStrength
+    state.speedScale = speedLimit * (1 + (sanitizeNumber(config.INITIAL_SPEED_MULTIPLIER, 2, 1, 10) - 1) * burstStrength)
+    -- Keep a continuous cloud even for a lightly clogged radiator. Changing
+    -- removed mass makes its new puffs transparent rather than sparse.
+    state.emissionRate = config.SPAWN_RATE
+    state.opacity = math.clamp(config.COLOR[4] * demand * density, 0, 1)
     state.emitting = true
 end
 
@@ -4125,7 +4268,7 @@ function M.receiveRadiatorFanDust(vehicle, status, remaining, demand, elapsed)
     remaining = sanitizeNumber(remaining, 0, 0, ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DURATION)
     demand = sanitizeNumber(demand, 0, 0, 1)
     if status ~= "ACTIVE" or remaining <= 0 or demand <= 0 or not config.ENABLED
-        or vehicle:getIsADSExcluded() or not vehicle:getIsMotorStarted() then
+        or vehicle:getIsADSExcluded() or not vehicle:getIsMotorStarted() or getFanSpeedLimit(vehicle) <= 0 then
         if state ~= nil then
             state.demandPerFlow = 0
             stopRadiatorFanDust(state)
@@ -4135,26 +4278,15 @@ function M.receiveRadiatorFanDust(vehicle, status, remaining, demand, elapsed)
     if state == nil then
         local _, _, placements = ADS_VehicleProfile.getRadiatorFanDustEmitters(vehicle)
         if placements == nil or #placements == 0 then return end
-        state = {systems = {}, emitting = false, lifespan = sanitizeNumber(config.LIFESPAN, 1200, 1)}
+        state = ADS_ExhaustPuffs.createPuffLayer(config, "Fan dust")
+        state.outlets = {}
+        state.lifespan = sanitizeNumber(config.LIFESPAN, 1200, 1)
         for _, placement in ipairs(placements) do
-            local system = createFanDustSystem(vehicle, placement, config)
-            if system ~= nil then
-                ParticleUtil.setEmittingState(system, false)
-                ParticleUtil.setParticleLifespan(system, state.lifespan)
-                ParticleUtil.setParticleSystemSpeed(system, config.SPEED)
-                ParticleUtil.setParticleSystemSpeedRandom(system, config.SPEED_RANDOM)
-                ParticleUtil.setParticleSystemNormalSpeed(system, 1)
-                ParticleUtil.setParticleSystemTangentSpeed(system, config.TANGENT_SPEED)
-                ParticleUtil.setParticleSystemVelocityScale(system, 1)
-                ParticleUtil.setParticleSystemSpriteScaleX(system, config.SPRITE_SCALE)
-                ParticleUtil.setParticleSystemSpriteScaleY(system, config.SPRITE_SCALE)
-                ParticleUtil.setParticleSystemSpriteScaleXGain(system, config.SPRITE_GROWTH)
-                ParticleUtil.setParticleSystemSpriteScaleYGain(system, config.SPRITE_GROWTH)
-                state.systems[#state.systems + 1] = system
-            end
+            local outlet = ADS_ExhaustPuffs.createPuffOutlet(vehicle, placement.node, placement.offset, placement.direction)
+            outlet.width, outlet.height = placement.scale[1], placement.scale[2]
+            state.outlets[#state.outlets + 1] = outlet
+            ADS_ExhaustPuffs.readOutlet(outlet, 1, vehicle, config)
         end
-        if #state.systems == 0 then return end
-        spec.radiatorFanDustError = nil
         spec.radiatorFanDust = state
     end
     local now = getFanPresentationTime()
@@ -4168,28 +4300,118 @@ function M.receiveRadiatorFanDust(vehicle, status, remaining, demand, elapsed)
         state.demandPerFlow = flow > 0 and demand / flow or 0
         burstStrength = strength
     end
-    setFanDustDemand(state, demand, burstStrength)
+    updateFanDustWind(state)
+    setFanDustDemand(vehicle, state, demand, burstStrength)
     if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
 end
 
--- Called by the specialization's existing presentation timer. The particle
--- engine handles movement/dispersion. The shared curve keeps the quadratic
--- emission smooth between server snapshots without adding network traffic.
+-- Control and weather reads retain the specialization's periodic cycle. The
+-- renderer below only advances already resolved sources and independent puffs.
 function M.updateRadiatorFanDust(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local state = spec.radiatorFanDust
+    local state = vehicle.spec_AdvancedDamageSystem.radiatorFanDust
     if state == nil then return end
     local now = getFanPresentationTime()
     if not ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST.ENABLED
-        or not vehicle:getIsMotorStarted() or now >= state.expiresAt then
+        or not vehicle:getIsMotorStarted() or now >= state.expiresAt or getFanSpeedLimit(vehicle) <= 0 then
         stopRadiatorFanDust(state)
-    elseif state.demandPerFlow ~= nil then
+    elseif state.demandPerFlow ~= nil and state.demandPerFlow > 0 then
         local _, flow, burstStrength = getFanBlowoutProgress(now - state.startedAt, state.duration)
-        setFanDustDemand(state, math.min(flow * state.demandPerFlow, 1), burstStrength)
+        setFanDustDemand(vehicle, state, math.min(flow * state.demandPerFlow, 1), burstStrength)
     end
-    if state.releaseAt ~= nil and now >= state.releaseAt then
+    updateFanDustWind(state)
+    if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
+end
+
+local function emitFanDustPuff(state, outlet, dt, birthSeconds, ax, ay, az, bx, by, bz, dx, dy, dz, vx, vy, vz)
+    local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST
+    local puffs = ADS_ExhaustPuffs
+    local random = puffs.randomUnit
+    local fraction = birthSeconds * 1000 / dt
+    local energy = 1 + (random(state) * 2 - 1) * config.JET_SPEED_VARIATION
+    local speed = config.EXIT_SPEED_MPS * state.speedScale * energy
+    local windX, windZ = state.windX or 0, state.windZ or 0
+    local airflow = math.sqrt((vx - windX)^2 + vy^2 + (vz - windZ)^2)
+    local drag = 1 + airflow * config.AIRFLOW_DRAG_GAIN
+    local hold = config.JET_HOLD_SECONDS / drag
+    local motionTau = config.MOTION_DECAY_SECONDS / drag
+    local jetX, jetY, jetZ = puffs.getLaunchDirection(state, dx, dy, dz, config)
+    -- Spread births over the outlet face. These offsets belong to each puff;
+    -- the source transform is never reused to move an already emitted cloud.
+    local ux, uy, uz = -dz, 0, dx
+    if math.abs(dy) > 0.9 then ux, uy, uz = 0, dz, -dy end
+    local length = math.sqrt(ux * ux + uy * uy + uz * uz)
+    ux, uy, uz = ux / length, uy / length, uz / length
+    local tx, ty, tz = dy * uz - dz * uy, dz * ux - dx * uz, dx * uy - dy * ux
+    local angle, radius = random(state) * math.pi * 2, math.sqrt(random(state)) * 0.5
+    local u, v = math.cos(angle) * radius * outlet.width, math.sin(angle) * radius * outlet.height
+    local puff = {
+        bornMs = state.clockMs - dt + birthSeconds * 1000,
+        lifespanMs = state.lifespan / (1 + math.min(airflow * config.AIRFLOW_FADE_GAIN, 1)),
+        originX = ax + (bx - ax) * fraction + ux * u + tx * v,
+        originY = ay + (by - ay) * fraction + uy * u + ty * v,
+        originZ = az + (bz - az) * fraction + uz * u + tz * v,
+        jetX = jetX * speed, jetY = jetY * speed, jetZ = jetZ * speed,
+        jetHoldSeconds = hold, jetTau = config.JET_DECAY_SECONDS / drag,
+        motionX = vx, motionY = vy, motionZ = vz, motionTau = motionTau,
+        driftX = windX, driftZ = windZ, driftTau = config.WIND_RESPONSE_SECONDS / drag,
+        riseSpeed = config.SETTLING_SPEED_MPS, riseTau = config.WIND_RESPONSE_SECONDS,
+        curlStartSeconds = hold, curlRampSeconds = config.CURL_RAMP_SECONDS,
+        curlRadius = config.CURL_RADIUS_M + math.min(airflow, 20) * config.AIRFLOW_CURL_GAIN,
+        curlOmega = math.pi * 2 * config.CURL_FREQUENCY_HZ * (0.8 + random(state) * 0.4),
+        curlPhase = random(state) * math.pi * 2, curlVerticalPhase = random(state) * math.pi * 2,
+        curlVerticalShare = 0.25,
+        startSize = config.START_SIZE_M * (0.85 + random(state) * 0.30),
+        growth = config.GROWTH_MPS * (1 + math.min(airflow * config.AIRFLOW_GROWTH_GAIN, 1.2)),
+        opacity = state.opacity, fadeInMs = config.FADE_IN_MS, fadeStart = config.FADE_OUT_SHARE,
+        red = config.COLOR[1], green = config.COLOR[2], blue = config.COLOR[3]
+    }
+    return puffs.emitPuff(state, puff)
+end
+
+function M.updateRadiatorFanDustPresentation(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec ~= nil and spec.radiatorFanDust or nil
+    if state == nil or dt <= 0 then return end
+    if vehicle:getIsADSExcluded() then M.releaseRadiatorFanDust(vehicle); return end
+    local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST
+    local now = getFanPresentationTime()
+    if not config.ENABLED or not vehicle:getIsMotorStarted() or now >= state.expiresAt then stopRadiatorFanDust(state) end
+    -- Like exhaust, independent world positions and births inside a moving
+    -- frame require render frequency. Controls, placement scans and wind do not.
+    ADS_ExhaustPuffs.updatePuffLayer(state, dt)
+    local budget = config.MAX_BIRTHS_PER_FRAME
+    if state.emitting and not state.failed then
+        for _, outlet in ipairs(state.outlets) do
+            if state.failed or budget <= 0 then break end
+            if entityExists(outlet.node) then
+                local ax, ay, az, bx, by, bz, dx, dy, dz, vx, vy, vz, distance =
+                    ADS_ExhaustPuffs.readOutlet(outlet, dt, vehicle, config)
+                if dt > config.MAX_EMISSION_GAP_MS or distance > config.MAX_SOURCE_STEP_M then
+                    outlet.remainder = 0
+                else
+                    local rate = state.emissionRate / #state.outlets
+                    local remainder = outlet.remainder
+                    local total = remainder + rate * dt / 1000
+                    local births = math.floor(total)
+                    outlet.remainder = total - births
+                    local count = math.min(births, budget)
+                    for i = 1, count do
+                        local birthSeconds = (math.ceil(i * births / count) - remainder) / rate
+                        budget = budget - 1
+                        if not emitFanDustPuff(state, outlet, dt, birthSeconds,
+                            ax, ay, az, bx, by, bz, dx, dy, dz, vx, vy, vz) then break end
+                    end
+                end
+            end
+        end
+    end
+    if state.failed then
+        reportFanDustFailure(vehicle, "unable to initialize independent dust renderer")
+        M.releaseRadiatorFanDust(vehicle)
+    elseif not state.emitting and #state.active == 0 then
         M.releaseRadiatorFanDust(vehicle)
     elseif vehicle.raiseActive ~= nil then
+        if #state.active > 0 then spec.radiatorFanDustError = nil end
         vehicle:raiseActive()
     end
 end

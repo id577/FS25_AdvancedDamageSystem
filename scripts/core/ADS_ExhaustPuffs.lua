@@ -29,6 +29,8 @@
 -- Automatic sources share the global lifespan, size and rate controls. Their
 -- color and severity stay source-specific; explicit debug metadata can override
 -- geometry for console experiments. Existing puffs finish with their birth data.
+-- Fan dust reuses the renderer pool, analytical pose and outlet-motion reader
+-- through a separate configured layer; it never changes the exhaust controls.
 ADS_ExhaustPuffs = ADS_ExhaustPuffs or {}
 local M = ADS_ExhaustPuffs
 local modDirectory = g_currentModDirectory
@@ -193,7 +195,7 @@ function M.getPuffPose(puff, ageMs)
     return x, y, z, size, alpha
 end
 
-local function randomUnit(state)
+function M.randomUnit(state)
     -- Local Park-Miller sequence keeps visual variation out of gameplay RNG.
     state.randomSeed = (state.randomSeed * 48271) % 2147483647
     return state.randomSeed / 2147483647
@@ -204,7 +206,7 @@ end
 -- ----------------------------------------------------------
 
 local function fail(state, reason)
-    if not state.failed then Logging.warning("[ADS] Independent exhaust: %s", reason) end
+    if not state.failed then Logging.warning("[ADS] %s: %s", state.label or "Independent exhaust", reason) end
     state.failed = true
     state.emissionEnabled = false
 end
@@ -216,7 +218,7 @@ local function acquireSlot(state)
         state.free[count] = nil
         return slot
     end
-    local cfg = config()
+    local cfg = state.configuration or config()
     if #state.slots >= state.poolLimit or state.newSlots >= cfg.MAX_NEW_SLOTS_PER_FRAME then return nil end
     if type(addParticleSystemSimulationTime) ~= "function"
         or ParticleUtil.resetNumOfEmittedParticles == nil then
@@ -229,9 +231,21 @@ local function acquireSlot(state)
         fail(state, "unable to load " .. cfg.FILENAME)
         return nil
     end
+    if getNumOfChildren(root) == 0 or getNumOfChildren(getChildAt(root, 0)) == 0 then
+        delete(root)
+        if requestId ~= nil then g_i3DManager:releaseSharedI3DFile(requestId) end
+        fail(state, "puff preset has no emitter")
+        return nil
+    end
     local node = getChildAt(root, 0)
     local ps = {}
     ParticleUtil.loadParticleSystemFromNode(node, ps, false, false, true)
+    if ps.shape == nil or ps.shape == 0 then
+        delete(root)
+        if requestId ~= nil then g_i3DManager:releaseSharedI3DFile(requestId) end
+        fail(state, "unable to initialize puff renderer")
+        return nil
+    end
     link(getRootNode(), node)
     ParticleUtil.setEmitterShape(ps, getChildAt(node, 0))
     ParticleUtil.setParticleSystemVelocityScale(ps, 0)
@@ -246,17 +260,17 @@ local function acquireSlot(state)
     return slot
 end
 
-local function draw(slot, ageMs)
+local function draw(slot, ageMs, cfg)
     local puff = slot.puff
     local x, y, z, _, alpha = M.getPuffPose(puff, ageMs)
     setWorldTranslation(slot.node, x, y, z)
-    if slot.alpha == nil or math.abs(alpha - slot.alpha) >= config().ALPHA_EPSILON then
+    if slot.alpha == nil or math.abs(alpha - slot.alpha) >= cfg.ALPHA_EPSILON then
         setShaderParameter(slot.node, "colorAlpha", puff.red, puff.green, puff.blue, alpha, false)
         slot.alpha = alpha
     end
 end
 
-local function showNewPuff(state, puff)
+function M.emitPuff(state, puff)
     local slot = acquireSlot(state)
     if slot == nil then return false end
     -- Recycle the renderer only after its previous puff is retired. Flush the
@@ -272,7 +286,7 @@ local function showNewPuff(state, puff)
     ParticleUtil.setParticleSystemSpriteScaleY(slot.ps, initialSize)
     ParticleUtil.setParticleSystemSpriteScaleXGain(slot.ps, puff.growth / 1000)
     ParticleUtil.setParticleSystemSpriteScaleYGain(slot.ps, puff.growth / 1000)
-    draw(slot, state.clockMs - puff.bornMs)
+    draw(slot, state.clockMs - puff.bornMs, state.configuration or config())
     ParticleUtil.resetNumOfEmittedParticles(slot.ps)
     ParticleUtil.setEmittingState(slot.ps, true)
     addParticleSystemSimulationTime(slot.geometry, 1)
@@ -293,9 +307,38 @@ local function updateExisting(state)
             state.active[i] = state.active[#state.active]
             state.active[#state.active] = nil
         else
-            draw(slot, age)
+            draw(slot, age, state.configuration or config())
         end
     end
+end
+
+-- Separate layers share rendering code and asset format, but own all live
+-- slots, budgets and birth data. Dust can drain without touching engine smoke.
+function M.createPuffLayer(configuration, label)
+    local cfg = configuration or config()
+    return {slots = {}, active = {}, free = {}, clockMs = 0, newSlots = 0,
+        configuration = configuration, label = label,
+        randomSeed = math.floor(g_time or 0) % 2147483646 + 1,
+        poolLimit = number(cfg.POOL_LIMIT, 640, 16, 1024)}
+end
+
+function M.updatePuffLayer(state, dt)
+    state.clockMs = state.clockMs + dt
+    state.newSlots = 0
+    updateExisting(state)
+end
+
+function M.releasePuffLayer(state)
+    for _, slot in ipairs(state.slots) do
+        if entityExists(slot.node) then ParticleUtil.deleteParticleSystem(slot.ps) end
+        g_i3DManager:releaseSharedI3DFile(slot.requestId)
+    end
+    state.slots, state.active, state.free = {}, {}, {}
+end
+
+function M.createPuffOutlet(vehicle, node, offset, direction)
+    return {node = node, remainder = 0, offset = offset, direction = direction,
+        componentNode = getComponentNode(vehicle, node)}
 end
 
 -- ----------------------------------------------------------
@@ -307,8 +350,7 @@ local function discoverOutlets(vehicle, state)
     for _, exhaust in ipairs(vehicle.spec_motorized.exhaustEffects or {}) do
         local node = exhaust.node
         if node ~= nil and node ~= 0 and entityExists(node) and not seen[node] then
-            state.outlets[#state.outlets + 1] = { node = node, remainder = 0,
-                componentNode = getComponentNode(vehicle, node) }
+            state.outlets[#state.outlets + 1] = M.createPuffOutlet(vehicle, node)
             seen[node] = true
         end
     end
@@ -383,10 +425,14 @@ function M.onMotorStateChanged(vehicle, previousState, currentState)
     end
 end
 
-local function readOutlet(outlet, dt, vehicle)
-    local cfg = config()
-    local x, y, z = getWorldTranslation(outlet.node)
-    local dx, dy, dz = localDirectionToWorld(outlet.node, 0, 1, 0)
+function M.readOutlet(outlet, dt, vehicle, configuration)
+    local cfg = configuration or config()
+    local x, y, z
+    if outlet.offset ~= nil then x, y, z = localToWorld(outlet.node, unpack(outlet.offset))
+    else x, y, z = getWorldTranslation(outlet.node) end
+    local dx, dy, dz
+    if outlet.direction ~= nil then dx, dy, dz = localDirectionToWorld(outlet.node, unpack(outlet.direction))
+    else dx, dy, dz = localDirectionToWorld(outlet.node, 0, 1, 0) end
     local length = math.sqrt(dx * dx + dy * dy + dz * dz)
     if length < 0.000001 then dx, dy, dz, length = 0, 1, 0, 1 end
     dx, dy, dz = dx / length, dy / length, dz / length
@@ -430,8 +476,8 @@ local function integratedRate(seconds, base, amplitude, phase, omega)
     return base * seconds + amplitude / omega * (math.cos(phase) - math.cos(phase + omega * seconds))
 end
 
-local function getLaunchDirection(state, dx, dy, dz)
-    local spread = number(config().JET_SPREAD_DEGREES, 3, 0, 15) * math.pi / 180
+function M.getLaunchDirection(state, dx, dy, dz, configuration)
+    local spread = number((configuration or config()).JET_SPREAD_DEGREES, 3, 0, 15) * math.pi / 180
     if spread == 0 then return dx, dy, dz end
     -- Build a basis perpendicular to the real outlet, including vertical pipes.
     -- The direction is sampled only at birth; no shared steering moves old puffs.
@@ -440,8 +486,8 @@ local function getLaunchDirection(state, dx, dy, dz)
     local length = math.sqrt(ux * ux + uy * uy + uz * uz)
     ux, uy, uz = ux / length, uy / length, uz / length
     local vx, vy, vz = dy * uz - dz * uy, dz * ux - dx * uz, dx * uy - dy * ux
-    local angle = spread * math.sqrt(randomUnit(state))
-    local azimuth = TWO_PI * randomUnit(state)
+    local angle = spread * math.sqrt(M.randomUnit(state))
+    local azimuth = TWO_PI * M.randomUnit(state)
     local forward = math.cos(angle)
     local u, v = math.sin(angle) * math.cos(azimuth), math.sin(angle) * math.sin(azimuth)
     return dx * forward + ux * u + vx * v,
@@ -449,7 +495,7 @@ local function getLaunchDirection(state, dx, dy, dz)
 end
 
 local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase)
-    local ax, ay, az, bx, by, bz, dx, dy, dz, vx, vy, vz, distance = readOutlet(outlet, dt, vehicle)
+    local ax, ay, az, bx, by, bz, dx, dy, dz, vx, vy, vz, distance = M.readOutlet(outlet, dt, vehicle)
     local cfg = config()
     if not canEmit or dt > cfg.MAX_EMISSION_GAP_MS or distance > cfg.MAX_SOURCE_STEP_M then
         outlet.remainder = 0
@@ -479,12 +525,12 @@ local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase)
         local birthSeconds = (low + high) * 0.5
         local fraction = birthSeconds / seconds
         local throttle = state.visualThrottle or 0
-        local energy = randomUnit(state) * 2 - 1
+        local energy = M.randomUnit(state) * 2 - 1
         local jetSpeed = cfg.EXIT_SPEED_MPS * (1 + cfg.THROTTLE_SPEED_GAIN * throttle)
             * (1 + cfg.JET_SPEED_VARIATION * energy)
         local hold = (cfg.JET_HOLD_SECONDS + cfg.THROTTLE_JET_HOLD_SECONDS * throttle)
             * (1 + cfg.JET_SPEED_VARIATION * energy)
-        local jetX, jetY, jetZ = getLaunchDirection(state, dx, dy, dz)
+        local jetX, jetY, jetZ = M.getLaunchDirection(state, dx, dy, dz)
         local color = state.profile.COLOR or cfg.COLOR
         local puff = {
             bornMs = state.clockMs - dt + birthSeconds * 1000, lifespanMs = state.lifespanMs,
@@ -497,24 +543,24 @@ local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase)
             motionTau = number(cfg.MOTION_DECAY_SECONDS * (1 + cfg.THROTTLE_MOTION_DECAY_GAIN * throttle), 1.8, 0.01),
             riseTau = number(cfg.RISE_DELAY_SECONDS, 0.6, 0.01),
             driftTau = number(cfg.DRIFT_DELAY_SECONDS, 0.8, 0.01), riseSpeed = cfg.RISE_SPEED_MPS,
-            driftX = (randomUnit(state) * 2 - 1) * cfg.DRIFT_SPEED_MPS,
-            driftZ = (randomUnit(state) * 2 - 1) * cfg.DRIFT_SPEED_MPS,
+            driftX = (M.randomUnit(state) * 2 - 1) * cfg.DRIFT_SPEED_MPS,
+            driftZ = (M.randomUnit(state) * 2 - 1) * cfg.DRIFT_SPEED_MPS,
             curlStartSeconds = math.max(hold + cfg.CURL_DELAY_SECONDS, 0),
             curlRampSeconds = number(cfg.CURL_RAMP_SECONDS, 0.45, 0.01),
             curlRadius = cfg.CURL_RADIUS_M + cfg.THROTTLE_CURL_RADIUS_M * throttle,
             curlOmega = TWO_PI * cfg.CURL_FREQUENCY_HZ
-                * (1 + cfg.CURL_FREQUENCY_VARIATION * (randomUnit(state) * 2 - 1)),
-            curlPhase = randomUnit(state) * TWO_PI, curlVerticalPhase = randomUnit(state) * TWO_PI,
+                * (1 + cfg.CURL_FREQUENCY_VARIATION * (M.randomUnit(state) * 2 - 1)),
+            curlPhase = M.randomUnit(state) * TWO_PI, curlVerticalPhase = M.randomUnit(state) * TWO_PI,
             curlVerticalShare = cfg.CURL_VERTICAL_SHARE,
             startSize = cfg.START_SIZE_M * state.size * (1 + cfg.THROTTLE_SIZE_GAIN * throttle)
-                * (0.92 + 0.16 * randomUnit(state)),
-            growth = cfg.GROWTH_MPS * state.size * (1 + cfg.GROWTH_VARIATION * (randomUnit(state) * 2 - 1)),
+                * (0.92 + 0.16 * M.randomUnit(state)),
+            growth = cfg.GROWTH_MPS * state.size * (1 + cfg.GROWTH_VARIATION * (M.randomUnit(state) * 2 - 1)),
             opacity = math.clamp(cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN * throttle), 0, 1) * state.opacityScale,
             fadeInMs = math.max(cfg.FADE_IN_MS, 1), fadeStart = math.clamp(cfg.FADE_OUT_SHARE, 0, 0.95),
             red = color[1], green = color[2], blue = color[3]
         }
         state.birthsThisFrame = state.birthsThisFrame + 1
-        if not showNewPuff(state, puff) then break end
+        if not M.emitPuff(state, puff) then break end
     end
 end
 
@@ -527,10 +573,7 @@ function M.release(vehicle)
     local state = spec ~= nil and spec.exhaustSmoke or nil
     if state == nil then return end
     setStockSuppression(vehicle, state, false)
-    for _, slot in ipairs(state.slots) do
-        if entityExists(slot.node) then ParticleUtil.deleteParticleSystem(slot.ps) end
-        g_i3DManager:releaseSharedI3DFile(slot.requestId)
-    end
+    M.releasePuffLayer(state)
     spec.activeFunctions[EFFECT_NAME] = nil
     spec.exhaustSmoke = nil
 end
@@ -540,9 +583,8 @@ function M.update(vehicle, dt)
     local state = spec ~= nil and spec.exhaustSmoke or nil
     if state == nil or dt <= 0 then return end
     if vehicle:getIsADSExcluded() then M.release(vehicle); return end
-    state.clockMs = state.clockMs + dt
-    state.newSlots, state.birthsThisFrame = 0, 0
-    updateExisting(state)
+    M.updatePuffLayer(state, dt)
+    state.birthsThisFrame = 0
     local running = vehicle:getIsMotorStarted()
     local starting = MotorState ~= nil and vehicle.getMotorState ~= nil
         and vehicle:getMotorState() == MotorState.STARTING
@@ -575,14 +617,13 @@ local function apply(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.exhaustSmoke
     if state == nil then
-        state = { slots = {}, active = {}, free = {}, outlets = {}, clockMs = 0, phase = 0,
-            randomSeed = math.floor(g_time or 0) % 2147483646 + 1,
-            poolLimit = number(config().POOL_LIMIT, 640, 16, 1024), newSlots = 0, frequency = 5 }
+        state = M.createPuffLayer()
+        state.outlets, state.phase, state.frequency = {}, 0, 5
         spec.exhaustSmoke = state
         discoverOutlets(vehicle, state)
         -- Seed the source pose before the first presentation frame; otherwise
         -- puffs born in that frame would miss the vehicle's inherited motion.
-        for _, outlet in ipairs(state.outlets) do readOutlet(outlet, 1, vehicle) end
+        for _, outlet in ipairs(state.outlets) do M.readOutlet(outlet, 1, vehicle) end
     end
     state.draining = false
     spec.activeFunctions[EFFECT_NAME] = updateControls

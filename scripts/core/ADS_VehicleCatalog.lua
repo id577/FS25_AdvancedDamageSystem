@@ -26,7 +26,8 @@ local M = ADS_VehicleCatalog
 --   engine = {turbocharger = bool, electronicControl = bool}
 --   transmission = {type = "manual" | "manual_powershift" | "powershift"
 --       | "automatic" | "variable" | "unknown"}
---   cooling = {thermostatType = "mechanical" | "electronic"}
+--   cooling = {thermostatType = "mechanical" | "electronic",
+--       fanDrive = "direct" | "thermostatic" | "electronic"}
 --   fluidCapacities = {motorOilLiters = number,
 --       transmissionHydraulicOilLiters = number, coolantLiters = number}
 --   consumableGrades = {airFilter = "S" | "M" | "L", battery = "S" | "M" | "L"}

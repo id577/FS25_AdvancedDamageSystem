@@ -70,6 +70,7 @@ tests/*
 !tests/ADS_RadiatorFanAudioTest.lua
 !tests/ADS_ExhaustPuffsTest.lua
 !tests/ADS_SmokeSettingsTest.lua
+!tests/ADS_WorkshopEquipmentTooltipTest.lua
 tmp/
 output/
 tools/

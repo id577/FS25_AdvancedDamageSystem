@@ -2,6 +2,9 @@
 -- Running-engine catch-up uses nominal main steps to keep the controller stable.
 -- Thermostat construction comes from ADS_VehicleProfile; year still tunes the
 -- existing response model. Direct legacy calls retain their year-based fallback.
+-- The cooling fan (direct, bimetallic or electronic viscous drive, also from
+-- ADS_VehicleProfile) and ram air set the radiator airflow; a full fan at rated
+-- speed equals the former fixed radiator coefficient. Fan concept: Etrigo.
 ADS_Thermal = ADS_Thermal or {}
 
 local M = ADS_Thermal
@@ -18,6 +21,8 @@ M.DEFAULTS = {
 }
 
 M.SYNC_EPSILON = 0.05
+-- Audible fan speed steps; finer than the thermostat threshold.
+M.FAN_SYNC_EPSILON = 0.02
 
 -- ==========================================================
 --                     HELPERS
@@ -151,13 +156,206 @@ local function getEngineRadiatorCoolingCoefficient(
     )
 end
 
-local function getFanDriveCoolingModifier(speed, minimumCoolingSpeed, fanDriveScale)
-    local modifier = 1.0
-    if fanDriveScale < 1.0 and speed < minimumCoolingSpeed then
-        local speedK = 1 - speed / minimumCoolingSpeed
-        modifier = 1 - math.min(speedK * (1 - fanDriveScale), 0.5)
+-- ----------------------------------------------------------
+--                       COOLING FAN
+-- ----------------------------------------------------------
+-- Idea of the controlled viscous fan and of ram air replacing the fan: Etrigo.
+-- Flows are normalized to a fully engaged fan at rated engine speed.
+
+M.FAN_DRIVES = {
+    DIRECT = "direct",
+    THERMOSTATIC = "thermostatic",
+    ELECTRONIC = "electronic"
+}
+
+local function getRamAirFlow(speed, fanConfig)
+    local fullSpeed = sanitizeNumber(fanConfig.RAM_AIR_FULL_SPEED, 100, 1, 1000)
+    return math.clamp(sanitizeNumber(speed, 0, 0, 1000) / fullSpeed, 0, 1)
+end
+
+-- Belt-driven fans turn with the crankshaft: idle delivers less air than rated speed.
+local function getFanRpmFactor(vehicle, fanConfig)
+    local influence = sanitizeNumber(fanConfig.RPM_INFLUENCE, 0, 0, 1)
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if influence <= 0 or motor == nil or motor.getMaxRpm == nil or motor.getLastModulatedMotorRpm == nil then
+        return 1.0
     end
-    return modifier
+    local maxRpm = sanitizeNumber(motor:getMaxRpm(), 0, 0)
+    if maxRpm <= 0 then
+        return 1.0
+    end
+    local rpmRatio = math.clamp(sanitizeNumber(motor:getLastModulatedMotorRpm(), maxRpm, 0) / maxRpm, 0, 1)
+    return 1 - influence * (1 - rpmRatio)
+end
+
+-- Fan and ram pressures add, so their flows combine as a root sum of squares.
+-- MAX_AIRFLOW above 1 lets ram air add to a fully engaged fan at speed.
+-- Returns the radiator coefficient factor and the combined normalized airflow.
+local function getRadiatorAirflowFactor(fanFlow, ramAirFlow, fanConfig)
+    local baseFactor = sanitizeNumber(fanConfig.RADIATOR_BASE_FACTOR, 0.4, 0, 1)
+    local exponent = sanitizeNumber(fanConfig.AIRFLOW_EXPONENT, 1, 0.1, 3)
+    local fan = math.clamp(tonumber(fanFlow) or 0, 0, 1)
+    local ram = math.clamp(tonumber(ramAirFlow) or 0, 0, 1)
+    local maximumAirflow = sanitizeNumber(fanConfig.MAX_AIRFLOW, 1, 1, 3)
+    local airflow = math.min(math.sqrt(fan * fan + ram * ram), maximumAirflow)
+    return baseFactor + (1 - baseFactor) * (airflow ^ exponent), airflow
+end
+
+local function getFanDrive(vehicle)
+    local drive = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getCoolingFanDrive ~= nil
+        and ADS_VehicleProfile.getCoolingFanDrive(vehicle)
+        or nil
+    if drive == M.FAN_DRIVES.DIRECT or drive == M.FAN_DRIVES.THERMOSTATIC then
+        return drive
+    end
+    return M.FAN_DRIVES.ELECTRONIC
+end
+
+-- Shared mechanical ceiling for cooling, blow-out and presentation. Resolved
+-- effects already combine drive wear and the failure's progress curve.
+function M.getCoolingFanDriveLimit(vehicle)
+    return getEffectScale(vehicle, "FAN_CLUTCH_MODIFIER")
+end
+
+-- Fan rotation for wear and presentation, normalized to a fully engaged fan at the
+-- engine's maximum rpm. Belt drive: rotation follows rpm without RPM_INFLUENCE.
+function M.getCoolingFanSpeed(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
+        return 0
+    end
+    local limit = M.getCoolingFanDriveLimit(vehicle)
+    local command = math.min(sanitizeNumber(spec.coolingFanSpeedCommand, 0, 0, 1), limit)
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if motor == nil or motor.getMaxRpm == nil or motor.getLastModulatedMotorRpm == nil then
+        return command
+    end
+    local maxRpm = sanitizeNumber(motor:getMaxRpm(), 0, 0)
+    if maxRpm <= 0 then
+        return command
+    end
+    return math.clamp(command * sanitizeNumber(motor:getLastModulatedMotorRpm(), 0, 0) / maxRpm, 0, limit)
+end
+
+local function createCoolingFanState()
+    return {
+        engagement = sanitizeNumber(ADS_Config.THERMAL.FAN.MIN_ENGAGEMENT, 0, 0, 1),
+        targetEngagement = 0,
+        integral = 0,
+        lastError = nil
+    }
+end
+
+local function moveFanEngagement(current, target, engageRate, disengageRate, dtSeconds)
+    local delta = target - current
+    local maximumStep = (delta > 0 and engageRate or disengageRate) * dtSeconds
+    if math.abs(delta) > maximumStep then
+        delta = maximumStep * (delta > 0 and 1 or -1)
+    end
+    return math.clamp(current + delta, 0, 1)
+end
+
+-- Advances the clutch on the 250 ms thermal step that owns the thermostat.
+local function updateCoolingFan(vehicle, spec, dtSeconds, temperature, isMotorStarted, debugData)
+    local fanConfig = ADS_Config.THERMAL.FAN
+    local targetTemperature = sanitizeNumber(ADS_Config.THERMAL.ENGINE.PID_TARGET_TEMP, 90, -80, 160)
+    local minimumEngagement = sanitizeNumber(fanConfig.MIN_ENGAGEMENT, 0, 0, 1)
+    local drive = getFanDrive(vehicle)
+    local fan = spec.coolingFan
+    local fanTargetTemperature = targetTemperature
+    local fanError = 0
+
+    -- A reversible-fan blow-out commands the full clutch once the blades have
+    -- turned; the fan then spins up within the audible acceleration.
+    local reversal = spec.radiatorFanReversal
+    local reversalAudio = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.AUDIO
+    local isReversing = isMotorStarted and reversal ~= nil and reversal.active == true
+        and sanitizeNumber(reversal.elapsed, 0, 0) >= sanitizeNumber(reversalAudio.PREPARATION_DURATION, 1500, 0)
+
+    if drive == M.FAN_DRIVES.DIRECT then
+        fan.targetEngagement = 1.0
+        fan.engagement = 1.0
+        fan.integral = 0
+        fan.lastError = nil
+    elseif not isMotorStarted then
+        fan.targetEngagement = minimumEngagement
+        fan.engagement = minimumEngagement
+        fan.integral = 0
+        fan.lastError = nil
+    elseif isReversing then
+        local spinUpRate = 1000 / sanitizeNumber(reversalAudio.ACCELERATION_DURATION, 500, 1)
+        fan.targetEngagement = 1.0
+        fan.engagement = moveFanEngagement(fan.engagement, 1.0, spinUpRate, spinUpRate, dtSeconds)
+        -- The controller resumes from its held integral after the cycle.
+        fan.lastError = nil
+    elseif drive == M.FAN_DRIVES.THERMOSTATIC then
+        local startTemperature = targetTemperature + sanitizeNumber(fanConfig.THERMOSTATIC_START_OFFSET, -2, -50, 50)
+        local fullTemperature = math.max(
+            targetTemperature + sanitizeNumber(fanConfig.THERMOSTATIC_FULL_OFFSET, 4, -50, 50),
+            startTemperature + 0.1
+        )
+        local demand = math.clamp((temperature - startTemperature) / (fullTemperature - startTemperature), 0, 1)
+        fan.targetEngagement = minimumEngagement + (1 - minimumEngagement) * demand
+        fan.engagement = moveFanEngagement(
+            fan.engagement,
+            fan.targetEngagement,
+            sanitizeNumber(fanConfig.THERMOSTATIC_ENGAGE_RATE, 0.04, 0.001, 10),
+            sanitizeNumber(fanConfig.THERMOSTATIC_DISENGAGE_RATE, 0.02, 0.001, 10),
+            dtSeconds
+        )
+        fan.integral = 0
+        fan.lastError = nil
+        fanTargetTemperature = fullTemperature
+    else
+        local kp = sanitizeNumber(fanConfig.KP, 0.15, 0)
+        local ki = sanitizeNumber(fanConfig.KI, 0.005, 0)
+        local kd = sanitizeNumber(fanConfig.KD, 0, 0)
+        local maximumIntegral = sanitizeNumber(fanConfig.MAX_INTEGRAL, 200, 0)
+        fanTargetTemperature = targetTemperature + sanitizeNumber(fanConfig.TARGET_TEMP_OFFSET, 2, -50, 50)
+        fanError = temperature - fanTargetTemperature
+
+        local derivative = 0
+        if fan.lastError ~= nil and dtSeconds > 0.001 then
+            derivative = (fanError - fan.lastError) / dtSeconds
+        end
+        local integral = sanitizeNumber(fan.integral, 0, -maximumIntegral, maximumIntegral)
+        local newIntegral = integral + fanError * dtSeconds
+        local controlSignal = kp * fanError + ki * newIntegral + kd * derivative
+        -- Conditional integration: no windup while the clutch is saturated.
+        if (controlSignal >= minimumEngagement and controlSignal <= 1)
+            or (controlSignal < minimumEngagement and fanError > 0)
+            or (controlSignal > 1 and fanError < 0) then
+            integral = math.clamp(newIntegral, -maximumIntegral, maximumIntegral)
+        end
+        fan.integral = integral
+        fan.lastError = fanError
+        fan.targetEngagement = math.clamp(kp * fanError + ki * integral + kd * derivative, minimumEngagement, 1)
+        fan.engagement = moveFanEngagement(
+            fan.engagement,
+            fan.targetEngagement,
+            sanitizeNumber(fanConfig.ENGAGE_RATE, 0.08, 0.001, 10),
+            sanitizeNumber(fanConfig.DISENGAGE_RATE, 0.03, 0.001, 10),
+            dtSeconds
+        )
+    end
+
+    -- Clutch output after drive wear: the networked part of the fan speed.
+    -- Clients multiply it by their own engine rpm for presentation.
+    spec.coolingFanSpeedCommand = math.clamp(
+        fan.engagement * M.getCoolingFanDriveLimit(vehicle),
+        0,
+        1
+    )
+
+    if debugData ~= nil then
+        debugData.fanDrive = drive
+        debugData.fanReversing = isReversing
+        debugData.fanEngagement = fan.engagement
+        debugData.fanTargetEngagement = fan.targetEngagement
+        debugData.fanTargetTemperature = fanTargetTemperature
+        debugData.fanError = fanError
+        debugData.fanIntegral = fan.integral
+    end
 end
 
 -- Diagnostic maximum under fixed, comparable conditions: engine running,
@@ -181,11 +379,9 @@ function M.estimateMaximumCooling(activeEffects)
         0.0,
         1.0
     )
-    local fanDriveModifier = getFanDriveCoolingModifier(
-        0,
-        sanitizeNumber(ADS_Config.THERMAL.SPEED_COOLING_MIN_SPEED, 15, 0.001, 1000),
-        fanDriveScale
-    )
+    -- Stationary at rated speed with a fully engaged clutch: only the drive
+    -- failure limits the fan.
+    local fanDriveModifier = getRadiatorAirflowFactor(fanDriveScale, 0, ADS_Config.THERMAL.FAN)
     local coefficient = getEngineRadiatorCoolingCoefficient(
         C,
         ADS_Config.THERMAL.MAX_DIRT_INFLUENCE,
@@ -224,7 +420,6 @@ local function createEngineDebugData()
         totalHeat = 0,
         totalCooling = 0,
         radiatorCooling = 0,
-        speedCooling = 0,
         convectionCooling = 0,
         coolantQuality = 1,
         coolantLevel = 1,
@@ -238,7 +433,20 @@ local function createEngineDebugData()
         thermostatIntermittentStuck = false,
         stiction = 0,
         waxSpeed = 0,
-        kp = 0
+        kp = 0,
+        fanDrive = "",
+        fanEngagement = 0,
+        fanTargetEngagement = 0,
+        fanTargetTemperature = 0,
+        fanError = 0,
+        fanIntegral = 0,
+        fanRpmFactor = 0,
+        fanDriveScale = 1,
+        fanFlow = 0,
+        ramAirFlow = 0,
+        airflow = 0,
+        radiatorAirflowFactor = 0,
+        radiatorDirtFactor = 1
     }
 end
 
@@ -323,6 +531,8 @@ function M.initializeState(vehicle)
         integral = 0,
         lastError = 0
     }
+    spec.coolingFan = createCoolingFanState()
+    spec.coolingFanSpeedCommand = 0
     spec.transmissionTemperature = M.DEFAULTS.TRANSMISSION_TEMPERATURE
     spec.rawTransmissionTemperature = M.DEFAULTS.TRANSMISSION_TEMPERATURE
     spec._netTargetTransmissionTemp = nil
@@ -357,6 +567,8 @@ function M.normalizeState(vehicle)
     spec.oilCoolerFlow = sanitizeNumber(spec.oilCoolerFlow, M.DEFAULTS.OIL_COOLER_FLOW, 0, 1)
     spec.engTermPID = spec.engTermPID or { integral = 0, lastError = 0 }
     spec.transTermPID = spec.transTermPID or { integral = 0, lastError = 0 }
+    spec.coolingFan = spec.coolingFan or createCoolingFanState()
+    spec.coolingFanSpeedCommand = sanitizeNumber(spec.coolingFanSpeedCommand, 0, 0, 1)
     spec.engTermPID.mechPos = spec.thermostatState
     spec.transTermPID.mechPos = spec.oilCoolerFlow
     spec.debugData = spec.debugData or {}
@@ -464,6 +676,7 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180))
     streamWriteFloat32(streamId, sanitizeNumber(spec.thermostatState, 0, 0, 1))
     streamWriteFloat32(streamId, sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
+    streamWriteUInt8(streamId, math.floor(sanitizeNumber(spec.coolingFanSpeedCommand, 0, 0, 1) * 255 + 0.5))
 end
 
 function M.readStream(vehicle, streamId, initializeSmoothedTemperatures)
@@ -480,6 +693,7 @@ function M.readStream(vehicle, streamId, initializeSmoothedTemperatures)
     end
     spec.thermostatState = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
     spec.oilCoolerFlow = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
+    spec.coolingFanSpeedCommand = streamReadUInt8(streamId) / 255
     if spec.engTermPID ~= nil then
         spec.engTermPID.mechPos = spec.thermostatState
     end
@@ -535,6 +749,39 @@ local function createTemperatureDisplayEntry(id, name, temperature, rawTemperatu
     }
 end
 
+local function formatDebugPercent(value)
+    return string.format("%.0f%%", (tonumber(value) or 0) * 100)
+end
+
+local function formatDebugMultiplier(value)
+    return string.format("x%.2f", tonumber(value) or 0)
+end
+
+local function getFanControllerDebugLine(engineDebug)
+    local drive = engineDebug.fanDrive
+    if engineDebug.fanReversing == true then
+        return "fan reversal: blow-out commands the full clutch"
+    end
+    local targetTemperature = tonumber(engineDebug.fanTargetTemperature) or 0
+    if drive == M.FAN_DRIVES.ELECTRONIC then
+        return string.format(
+            "fan PID: target %.1f C | error %+.2f C | integral %.1f",
+            targetTemperature,
+            tonumber(engineDebug.fanError) or 0,
+            tonumber(engineDebug.fanIntegral) or 0
+        )
+    elseif drive == M.FAN_DRIVES.THERMOSTATIC then
+        local fanConfig = ADS_Config.THERMAL.FAN
+        local baseTemperature = tonumber(ADS_Config.THERMAL.ENGINE.PID_TARGET_TEMP) or 90
+        return string.format(
+            "fan bimetal: engages from %.1f C, full at %.1f C",
+            baseTemperature + (tonumber(fanConfig.THERMOSTATIC_START_OFFSET) or 0),
+            targetTemperature
+        )
+    end
+    return "fan direct drive: always engaged"
+end
+
 function M.getDebugDisplayEntries(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or spec.debugData == nil then
@@ -546,14 +793,12 @@ function M.getDebugDisplayEntries(vehicle)
     local engineTemperature = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
     local engineConfig = ADS_Config.THERMAL.ENGINE
     local engineFactorConfig = ADS_Config.FACTORS.ENGINE_OVERHEAT
-    local engineSpeed = math.max(tonumber(engineDebug.speedCooling) or 0, 0)
     local engineConvection = math.max(tonumber(engineDebug.convectionCooling) or 0, 0)
     local engineRadiator = math.max(tonumber(engineDebug.radiatorCooling) or 0, 0)
     local engineHeat = math.max(tonumber(engineDebug.totalHeat) or 0, 0)
     local engineLubHeat = math.max(tonumber(engineDebug.lubricationExtraHeat) or 0, 0)
     local engineTotalCooling = math.max(tonumber(engineDebug.totalCooling) or 0, 0)
-    local engineSpeedBoost = (engineRadiator + engineConvection) * engineSpeed
-    local engineCoolingParts = engineRadiator + engineConvection + engineSpeedBoost
+    local engineCoolingParts = engineRadiator + engineConvection
     local engineCoolingScale = engineCoolingParts > 0 and engineTotalCooling / engineCoolingParts or 0
     local engineMaximumDeltaTemperature = 160 - (-80)
     local engineMaximumDeltaFactor = engineMaximumDeltaTemperature
@@ -566,15 +811,24 @@ function M.getDebugDisplayEntries(vehicle)
         tonumber(ADS_Config.THERMAL.CONVECTION_FACTOR) or 0.0005,
         0
     ) * engineMaximumDeltaFactor
-    local engineMaximumSpeedCooling = (engineMaximumRadiatorCooling + engineMaximumConvectionCooling)
-        * math.max(tonumber(ADS_Config.THERMAL.SPEED_COOLING_MAX_EFFECT) or 0.3, 0)
     local engineHeatEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_MAX_HEAT_MODIFIER")
     local enginePotentialHeat = math.max(
         (tonumber(engineConfig.MAX_HEAT) or 1.05)
             + math.max(tonumber(engineHeatEffect ~= nil and engineHeatEffect.value) or 0, 0),
         0.001
     ) * math.max(tonumber(ADS_Config.THERMAL.WARMING_BOOST_POWER) or 1, 1)
-    table.insert(entries, createTemperatureDisplayEntry(
+
+    local fanConfig = ADS_Config.THERMAL.FAN
+    local fanDrive = tostring(engineDebug.fanDrive or "?")
+    local fanEngagement = math.clamp(tonumber(engineDebug.fanEngagement) or 0, 0, 1)
+    local fanFlow = math.clamp(tonumber(engineDebug.fanFlow) or 0, 0, 1)
+    local ramAirFlow = math.clamp(tonumber(engineDebug.ramAirFlow) or 0, 0, 1)
+    local airflow = math.clamp(tonumber(engineDebug.airflow) or 0, 0, 1)
+    local airflowFactor = math.max(tonumber(engineDebug.radiatorAirflowFactor) or 0, 0)
+    local coolantMultiplier = math.max(tonumber(engineDebug.coolantCoolingMultiplier) or 1, 0)
+    local thermostatOpening = math.clamp(tonumber(spec.thermostatState) or 0, 0, 1)
+
+    local engineEntry = createTemperatureDisplayEntry(
         "engine",
         "ENGINE",
         engineTemperature,
@@ -584,7 +838,7 @@ function M.getDebugDisplayEntries(vehicle)
         sanitizeNumber(engineFactorConfig.FULL_EFFECT_TEMPERATURE, 120, -80, 160),
         {
             label = "THERMOSTAT",
-            value = math.clamp(tonumber(spec.thermostatState) or 0, 0, 1)
+            value = thermostatOpening
         },
         engineDebug,
         {
@@ -602,32 +856,64 @@ function M.getDebugDisplayEntries(vehicle)
         {
             {label = "radiator", value = engineRadiator * engineCoolingScale, minimum = 0, maximum = engineMaximumRadiatorCooling},
             {label = "convection", value = engineConvection * engineCoolingScale, minimum = 0, maximum = engineMaximumConvectionCooling},
-            {label = "speed boost", value = engineSpeedBoost * engineCoolingScale, minimum = 0, maximum = engineMaximumSpeedCooling},
-            {label = "coolant condition", value = math.max(tonumber(engineDebug.coolantCoolingMultiplier) or 1, 0), valuePrefix = "x", minimum = 0, maximum = 1}
+            {label = "radiator airflow", value = airflowFactor, valueText = formatDebugMultiplier(airflowFactor), minimum = 0, maximum = 1},
+            {label = "fan flow", value = fanFlow, valueText = formatDebugPercent(fanFlow), minimum = 0, maximum = 1},
+            {label = "ram air", value = ramAirFlow, valueText = formatDebugPercent(ramAirFlow), minimum = 0, maximum = 1},
+            {label = "coolant condition", value = coolantMultiplier, valueText = formatDebugMultiplier(coolantMultiplier), minimum = 0, maximum = 1}
         },
         {
             string.format(
-                "heat %.3f = load %.3f + lubrication %.3f | cooling %.3f = radiator %.3f + convection %.3f + speed %.3f",
+                "heat %.3f = load %.3f + lubrication %.3f | cooling %.3f = radiator %.3f + convection %.3f",
                 engineHeat,
                 math.max(engineHeat - engineLubHeat, 0),
                 engineLubHeat,
                 engineTotalCooling,
                 engineRadiator * engineCoolingScale,
-                engineConvection * engineCoolingScale,
-                engineSpeedBoost * engineCoolingScale
+                engineConvection * engineCoolingScale
             ),
             string.format(
-                "coolant quality %.3f | level %.3f | multiplier %.3f | thermostat %.3f [%.3f..%.3f]%s",
-                tonumber(engineDebug.coolantQualityFactor) or 0,
-                tonumber(engineDebug.coolantLevelFactor) or 0,
-                tonumber(engineDebug.coolantCoolingMultiplier) or 1,
-                tonumber(spec.thermostatState) or 0,
-                tonumber(engineDebug.thermostatMinOpening) or 0,
-                tonumber(engineDebug.thermostatMaxOpening) or 1,
-                engineDebug.thermostatIntermittentStuck == true and " STUCK" or ""
-            )
+                "radiator: thermostat %s [%s..%s]%s | airflow %s | dirt %s | coolant %s (quality -%s, level -%s)",
+                formatDebugPercent(thermostatOpening),
+                formatDebugPercent(tonumber(engineDebug.thermostatMinOpening) or 0),
+                formatDebugPercent(tonumber(engineDebug.thermostatMaxOpening) or 1),
+                engineDebug.thermostatIntermittentStuck == true and " STUCK" or "",
+                formatDebugMultiplier(airflowFactor),
+                formatDebugMultiplier(tonumber(engineDebug.radiatorDirtFactor) or 1),
+                formatDebugMultiplier(coolantMultiplier),
+                formatDebugPercent(tonumber(engineDebug.coolantQualityCoolingReduction) or 0),
+                formatDebugPercent(tonumber(engineDebug.coolantLevelCoolingReduction) or 0)
+            ),
+            string.format(
+                "airflow %s = sqrt(fan %s^2 + ram %s^2) -> radiator %s = %.2f + %.2f * air^%.2f",
+                formatDebugPercent(airflow),
+                formatDebugPercent(fanFlow),
+                formatDebugPercent(ramAirFlow),
+                formatDebugMultiplier(airflowFactor),
+                tonumber(fanConfig.RADIATOR_BASE_FACTOR) or 0,
+                1 - (tonumber(fanConfig.RADIATOR_BASE_FACTOR) or 0),
+                tonumber(fanConfig.AIRFLOW_EXPONENT) or 1
+            ),
+            string.format(
+                "fan %s: clutch %s -> %s | rpm %s | drive %s => fan flow %s | rotation %s",
+                fanDrive,
+                formatDebugPercent(fanEngagement),
+                formatDebugPercent(tonumber(engineDebug.fanTargetEngagement) or 0),
+                formatDebugMultiplier(tonumber(engineDebug.fanRpmFactor) or 0),
+                formatDebugPercent(tonumber(engineDebug.fanDriveScale) or 1),
+                formatDebugPercent(fanFlow),
+                formatDebugPercent(M.getCoolingFanSpeed(vehicle))
+            ),
+            getFanControllerDebugLine(engineDebug)
         }
-    ))
+    )
+    engineEntry.extraControllers = {
+        {
+            label = "FAN CLUTCH",
+            value = fanEngagement,
+            valueText = fanDrive == M.FAN_DRIVES.DIRECT and "direct" or formatDebugPercent(fanEngagement)
+        }
+    }
+    table.insert(entries, engineEntry)
 
     if spec.transmissionTemperature ~= nil then
         local transmissionDebug = spec.debugData.transmissionTemp or {}
@@ -787,6 +1073,7 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncThermal_rawTransmissionTemperature = spec.rawTransmissionTemperature
     spec._lastSyncThermal_thermostatState = spec.thermostatState
     spec._lastSyncThermal_transmissionThermostatState = spec.oilCoolerFlow
+    spec._lastSyncThermal_coolingFanSpeedCommand = spec.coolingFanSpeedCommand
 end
 
 function M.raiseDirty(vehicle)
@@ -825,6 +1112,11 @@ function M.markDirty(vehicle)
             spec._lastSyncThermal_transmissionThermostatState,
             spec.oilCoolerFlow,
             M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncThermal_coolingFanSpeedCommand,
+            spec.coolingFanSpeedCommand,
+            M.FAN_SYNC_EPSILON
         ) then
         return M.raiseDirty(vehicle)
     end
@@ -1020,7 +1312,6 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, eviromentTemp, -80, 160)
     local deltaTemp = math.max(0, rawEngineTemperature - eviromentTemp)
     local convectionCooling = thermalConfig.CONVECTION_FACTOR * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
-    local speedCooling = getSpeedCooling(vehicle)
     local coolantQuality,
         coolantLevel,
         coolantQualityFactor,
@@ -1030,11 +1321,15 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
         coolantCoolingMultiplier = getCoolantCoolingState(spec, thermalConfig, C)
 
     if isMotorStarted == false then
+        local offDebug = spec.debugData ~= nil and spec.debugData.engineTemp or nil
+        if offDebug ~= nil then
+            offDebug.fanRpmFactor, offDebug.fanFlow, offDebug.ramAirFlow = 0, 0, 0
+            offDebug.airflow, offDebug.radiatorAirflowFactor = 0, 0
+        end
         if (spec.engineTemperature or -99) < C.PID_TARGET_TEMP then
             return convectionCooling / thermalConfig.COOLING_SLOWDOWN_POWER,
                 0,
                 convectionCooling,
-                speedCooling,
                 coolantQuality,
                 coolantLevel,
                 coolantQualityFactor,
@@ -1046,7 +1341,6 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
             return convectionCooling,
                 0,
                 convectionCooling,
-                speedCooling,
                 coolantQuality,
                 coolantLevel,
                 coolantQualityFactor,
@@ -1057,21 +1351,27 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
         end
     end
 
-    local fanDriveScale = getEffectScale(vehicle, "FAN_CLUTCH_MODIFIER")
-    local brokenFanModifier = 1.0
-    if fanDriveScale < 1.0 then
-        local speed = sanitizeNumber(vehicle:getLastSpeed(), 0, 0, 1000)
-        local minimumCoolingSpeed = sanitizeNumber(
-            thermalConfig.SPEED_COOLING_MIN_SPEED,
-            15,
-            0.001,
-            1000
-        )
-        brokenFanModifier = getFanDriveCoolingModifier(
-            speed,
-            minimumCoolingSpeed,
-            fanDriveScale
-        )
+    -- The clutch engagement comes from the previous thermal step, like the
+    -- thermostat position. A drive failure caps the fan flow down to zero.
+    -- Vehicle speed acts only through ram air here; the transmission keeps
+    -- its separate speed bonus.
+    local fanConfig = thermalConfig.FAN
+    local fanState = spec.coolingFan or createCoolingFanState()
+    local fanDriveScale = M.getCoolingFanDriveLimit(vehicle)
+    local fanRpmFactor = getFanRpmFactor(vehicle, fanConfig)
+    local fanFlow = math.clamp(sanitizeNumber(fanState.engagement, 0, 0, 1) * fanRpmFactor * fanDriveScale, 0, 1)
+    local ramAirFlow = getRamAirFlow(vehicle:getLastSpeed(), fanConfig)
+    local radiatorAirflowFactor, airflow = getRadiatorAirflowFactor(fanFlow, ramAirFlow, fanConfig)
+
+    local dbg = spec.debugData ~= nil and spec.debugData.engineTemp or nil
+    if dbg ~= nil then
+        dbg.fanRpmFactor = fanRpmFactor
+        dbg.fanDriveScale = fanDriveScale
+        dbg.fanFlow = fanFlow
+        dbg.ramAirFlow = ramAirFlow
+        dbg.airflow = airflow
+        dbg.radiatorAirflowFactor = radiatorAirflowFactor
+        dbg.radiatorDirtFactor = 1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3)
     end
 
     local coolantPumpScale = getEffectScale(vehicle, nil)
@@ -1082,14 +1382,13 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
         dirt,
         thermostatState,
         coolantPumpScale,
-        brokenFanModifier
+        radiatorAirflowFactor
     )
         * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
         * coolantCoolingMultiplier
-    return (radiatorCooling + convectionCooling) * (1 + speedCooling),
+    return radiatorCooling + convectionCooling,
         radiatorCooling,
         convectionCooling,
-        speedCooling,
         coolantQuality,
         coolantLevel,
         coolantQualityFactor,
@@ -1104,7 +1403,6 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
     local C = thermalConfig.ENGINE
     local heat, cooling = 0, 0
     local radiatorCooling, convectionCooling = 0, 0
-    local speedCooling = 0
     local lubricationHeatFactor, lubricationExtraHeat = 0, 0
     local coolantQuality, coolantLevel = 1, 1
     local coolantQualityFactor, coolantLevelFactor = 0, 0
@@ -1115,7 +1413,6 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
     cooling,
         radiatorCooling,
         convectionCooling,
-        speedCooling,
         coolantQuality,
         coolantLevel,
         coolantQualityFactor,
@@ -1172,12 +1469,14 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
         dbg.waxSpeed = 0
     end
 
+    spec.coolingFan = spec.coolingFan or createCoolingFanState()
+    updateCoolingFan(vehicle, spec, safeDt / 1000, rawEngineTemp, isMotorStarted, dbg)
+
     dbg.totalHeat = heat
     dbg.lubricationHeatFactor = lubricationHeatFactor
     dbg.lubricationExtraHeat = lubricationExtraHeat
     dbg.totalCooling = cooling
     dbg.radiatorCooling = radiatorCooling
-    dbg.speedCooling = speedCooling
     dbg.convectionCooling = convectionCooling
     dbg.coolantQuality = coolantQuality
     dbg.coolantLevel = coolantLevel

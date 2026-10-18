@@ -28,6 +28,7 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Inschakelschok aftakas"/>
         <text name="ads_debug_event_impact_format" text="%s [gebeurtenis: -%.3f pp levensduur / +%.3f pp belasting; I=%.2f]"/>
+        <text name="ads_factor_cooling_fan_speed" text="Toerental koelventilator"/>
         <text name="ads_factor_pto_load" text="Belasting aftakas"/>
         <text name="ads_debug_dt_pto_load" text="Belasting aftakas"/>
         <text name="ads_debug_dt_pto_reference_power" text="Referentie aftakas"/>
@@ -129,7 +130,7 @@
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaslimiet aanpassen"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiateur uitblazen (ingedrukt houden)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gaslimiet"/>
-        <text name="ads_fan_reversal_hint" text="ADS: Radiateur uitblazen (ingedrukt houden)"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Radiateur uitblazen"/>
         <text name="ads_fan_reversal_unavailable" text="Radiateur uitblazen is niet beschikbaar voor dit voertuig"/>
         <text name="ads_fan_reversal_notInstalled" text="Geen omkeerbare ventilator gemonteerd"/>
         <text name="ads_fan_reversal_underService" text="Radiateur uitblazen is niet beschikbaar tijdens onderhoud"/>
@@ -137,6 +138,7 @@
         <text name="ads_fan_reversal_active" text="De radiateur wordt al uitgeblazen"/>
         <text name="ads_fan_reversal_coolingDown" text="De ventilator is nog niet klaar, probeer het over een minuut opnieuw"/>
         <text name="ads_fan_reversal_clean" text="De radiateur is al schoon genoeg"/>
+        <text name="ads_fan_reversal_fanBroken" text="De koelventilator is volledig defect. Repareer deze voor het schoonblazen."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Jerrycan oppakken / neerzetten"/>
         <text name="input_ADS_ITEM_DESTROY" text="Vastgehouden voorwerp vernietigen"/>
@@ -1543,23 +1545,23 @@
         <text name="ads_uey_quality_age_related" text="Leeftijdsgebonden (ADS)"/>
         <text name="ads_uey_year" text="Bouwjaar"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Carrosseriebescherming"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Was- en polymeerbescherming voor lak en metaal. Vertraagt de slijtage van de lak aanzienlijk."/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Was- en polymeerbescherming voor lak en metaal.&#10;Vertraagt de slijtage van de lak aanzienlijk."/>
         <text name="ads_ws_additional_full_repaint_name" text="Spuitwerk"/>
         <text name="ads_ws_additional_full_repaint_description" text="Volledig overspuiten van de carrosserie inclusief voorbehandeling"/>
         <text name="ads_ws_additional_engine_chip_tuning_name" text="Vermogenssoftware"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximaal motorvermogen ten koste van brandstof en slijtage. Koppel +10%, brandstofverbruik +10%, motorslijtage +15%, loopt warmer."/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximaal motorvermogen ten koste van brandstof en slijtage.&#10;Koppel +10%&#10;Brandstofverbruik +10%&#10;Motorslijtage +15%&#10;Loopt warmer."/>
         <text name="ads_ws_additional_engine_economy_firmware_name" text="Zuinige software"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Soepele afstelling voor lagere gebruikskosten. Koppel -5%, brandstofverbruik -15%, motorslijtage -10%."/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Soepele afstelling voor lagere gebruikskosten.&#10;Koppel -5%&#10;Brandstofverbruik -15%&#10;Motorslijtage -10%."/>
         <text name="ads_ws_additional_engine_factory_firmware_name" text="Standaardsoftware"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Originele afstelling van de fabrikant. Oorspronkelijk koppel, brandstofverbruik en motorslijtage."/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Originele afstelling van de fabrikant.&#10;Oorspronkelijk koppel, brandstofverbruik en motorslijtage."/>
         <text name="ads_ws_additional_transmission_field_tuning_name" text="Veldmodus"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Afstelling voor veldwerk en zwaar trekwerk bij lage snelheid. Trekkracht bij lage snelheid +12%, topsnelheid -4%."/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Afstelling voor veldwerk en zwaar trekwerk bij lage snelheid.&#10;Trekkracht bij lage snelheid +12%&#10;Topsnelheid -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transportmodus"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afstelling voor wegtransport en vervoer. Effectieve overbrenging -8% boven 20 km/u, topsnelheid +8% (maximaal +5 km/u)."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afstelling voor wegtransport en vervoer.&#10;Effectieve overbrenging -8% boven 20 km/u&#10;Topsnelheid +8% (maximaal +5 km/u)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Omkeerbare koelventilator"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vervangt de ventilatoraandrijving door een nieuwe omkeerbare ventilator. Houd R ingedrukt in de cabine met draaiende motor om stof uit de radiateur te blazen."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vervangt de ventilatoraandrijving door een nieuwe omkeerbare ventilator.&#10;Houd R ingedrukt in de cabine met draaiende motor om stof uit de radiateur en de luchtinlaten te blazen."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Standaardinstellingen"/>
-        <text name="ads_ws_additional_transmission_factory_reset_description" text="Originele schakelstrategie van de fabrikant. Oorspronkelijke tractie bij lage snelheid en topsnelheid."/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Originele schakelstrategie van de fabrikant.&#10;Oorspronkelijke tractie bij lage snelheid en topsnelheid."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
         <text name="ads_own_card_salary" text="Salary %s/month"/>

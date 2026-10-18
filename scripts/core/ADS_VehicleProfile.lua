@@ -109,6 +109,7 @@ local FEATURE_RULES = {
     ["engine.electronicControl"] = {kind = "boolean"},
     ["transmission.type"] = {values = enum("manual", "manual_powershift", "powershift", "automatic", "variable", "unknown")},
     ["cooling.thermostatType"] = {values = enum("mechanical", "electronic")},
+    ["cooling.fanDrive"] = {values = enum("direct", "thermostatic", "electronic")},
     ["harvest.id"] = {values = enum("grain", "rice", "forage", "rootCrop", "vegetable", "sugarcane", "vine", "cotton", "generic")},
     ["harvest.unloading"] = {values = enum("auger", "blower", "conveyor", "tipper", "module", "none", "unknown")}
 }
@@ -318,9 +319,9 @@ local function getInferredFanPlacement(reference, root, geometry)
         scale = fanVector(ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST.EMITTER_SCALE, {0.70, 0.50, 1})}
 end
 
--- First result preserves the reference-node API. Actual emission uses a dedicated
--- CPU shape at the placements returned as the third result. Ordinary meshes
--- are location hints only: they need not carry CPU/emitter geometry flags.
+-- First result preserves the reference-node API. Independent puffs are born
+-- at the placements returned as the third result. Ordinary meshes are location
+-- hints only: they need not carry CPU/emitter geometry flags.
 function M.getRadiatorFanDustEmitters(vehicle)
     local profile = getProfile(vehicle)
     if profile == nil then return {}, "unsupported" end
@@ -495,6 +496,7 @@ function M.refreshCatalog(vehicle)
     profile.featureValues, profile.featureSources = {}, {}
     profile.warnings, profile.warningSet, profile.catalogVariants = {}, {}, {}
     profile.transmissionType, profile.transmissionName, profile.thermostatType = nil, nil, nil
+    profile.coolingFanDrive = nil
     profile.isTransmissionNameResolved, profile.electronicEngineControl = false, nil
     profile.catalogResolved, profile.catalogMatched = true, false
     if profile.catalogKey == nil then return end
@@ -1050,6 +1052,24 @@ function M.getThermostatType(vehicle)
     local fallback = year < ADS_Config.THERMAL.ENGINE.THERMOSTAT_TYPE_YEAR_DIVIDER and "mechanical" or "electronic"
     local value = M.resolveFeature(vehicle, "cooling.thermostatType", fallback, "heuristic:year")
     if profile ~= nil then profile.thermostatType = value end
+    return value
+end
+
+-- Cooling fan drive: "direct" (always engaged), "thermostatic" (bimetallic
+-- viscous clutch) or "electronic" (ECU-controlled viscous clutch).
+function M.getCoolingFanDrive(vehicle)
+    local profile = getProfile(vehicle)
+    if profile ~= nil and profile.coolingFanDrive ~= nil then return profile.coolingFanDrive end
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local year = math.clamp(tonumber(spec ~= nil and spec.year) or 2000, 1900, 2200)
+    local fallback = "electronic"
+    if year < ADS_Config.THERMAL.FAN.THERMOSTATIC_MIN_YEAR then
+        fallback = "direct"
+    elseif year < ADS_Config.THERMAL.ENGINE.THERMOSTAT_TYPE_YEAR_DIVIDER then
+        fallback = "thermostatic"
+    end
+    local value = M.resolveFeature(vehicle, "cooling.fanDrive", fallback, "heuristic:year")
+    if profile ~= nil then profile.coolingFanDrive = value end
     return value
 end
 
@@ -1899,6 +1919,7 @@ function M.refresh(vehicle, resolveTransmission)
     profile.transmissionName = nil
     profile.transmissionType = nil
     profile.thermostatType = nil
+    profile.coolingFanDrive = nil
     profile.electronicEngineControl = nil
     profile.isTransmissionNameResolved = false
 
@@ -1908,6 +1929,7 @@ function M.refresh(vehicle, resolveTransmission)
     if resolveTransmission == true then
         M.getTransmissionType(vehicle)
         M.getThermostatType(vehicle)
+        M.getCoolingFanDrive(vehicle)
         M.getHasElectronicEngineControl(vehicle)
     end
 end

@@ -28,6 +28,7 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Ударное включение ВОМ"/>
         <text name="ads_debug_event_impact_format" text="%s [разово: -%.3f п.п. ресурса / +%.3f п.п. стресса; I=%.2f]"/>
+        <text name="ads_factor_cooling_fan_speed" text="Обороты вентилятора охлаждения"/>
         <text name="ads_factor_pto_load" text="Нагрузка ВОМ"/>
         <text name="ads_debug_dt_pto_load" text="Нагрузка ВОМ"/>
         <text name="ads_debug_dt_pto_reference_power" text="База нагрузки ВОМ"/>
@@ -129,7 +130,7 @@
         <text name="input_ADS_ADJUST_THROTTLE" text="Регулировка ограничения газа"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продувка радиатора (удерживать)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Ограничение газа"/>
-        <text name="ads_fan_reversal_hint" text="ADS: Продувка радиатора (удерживать)"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Продувка радиатора"/>
         <text name="ads_fan_reversal_unavailable" text="Продувка радиатора недоступна для этой техники"/>
         <text name="ads_fan_reversal_notInstalled" text="Реверсивный вентилятор не установлен"/>
         <text name="ads_fan_reversal_underService" text="Продувка радиатора недоступна во время обслуживания"/>
@@ -137,6 +138,7 @@
         <text name="ads_fan_reversal_active" text="Продувка радиатора уже идёт"/>
         <text name="ads_fan_reversal_coolingDown" text="Вентилятор ещё не готов, повторите через минуту"/>
         <text name="ads_fan_reversal_clean" text="Радиатор и так достаточно чистый"/>
+        <text name="ads_fan_reversal_fanBroken" text="Вентилятор охлаждения полностью неисправен. Для продувки требуется ремонт."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Взять / поставить канистру"/>
         <text name="input_ADS_ITEM_DESTROY" text="Уничтожить предмет в руках"/>
@@ -1543,23 +1545,23 @@
         <text name="ads_uey_quality_age_related" text="По возрасту (ADS)"/>
         <text name="ads_uey_year" text="Год выпуска"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Защита кузова"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Воскополимерная защита краски и металла. Значительно замедляет износ ЛКП."/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Воскополимерная защита краски и металла.&#10;Значительно замедляет износ ЛКП."/>
         <text name="ads_ws_additional_full_repaint_name" text="Покраска"/>
         <text name="ads_ws_additional_full_repaint_description" text="Полная перекраска кузова с подготовкой поверхности"/>
         <text name="ads_ws_additional_engine_chip_tuning_name" text="Прошивка «Мощность»"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Максимальная отдача двигателя ценой топлива и ресурса. Крутящий момент +10%, расход +10%, износ двигателя +15%, греется сильнее."/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Максимальная отдача двигателя ценой топлива и ресурса.&#10;Крутящий момент +10%&#10;Расход +10%&#10;Износ двигателя +15%&#10;Греется сильнее."/>
         <text name="ads_ws_additional_engine_economy_firmware_name" text="Прошивка «Экономия»"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Мягкая калибровка ради экономии. Крутящий момент -5%, расход топлива -15%, износ двигателя -10%."/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Мягкая калибровка ради экономии.&#10;Крутящий момент -5%&#10;Расход топлива -15%&#10;Износ двигателя -10%."/>
         <text name="ads_ws_additional_engine_factory_firmware_name" text="Штатная прошивка"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Заводская калибровка производителя. Исходные момент, расход топлива и износ двигателя."/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Заводская калибровка производителя.&#10;Исходные момент, расход топлива и износ двигателя."/>
         <text name="ads_ws_additional_transmission_field_tuning_name" text="Режим «Поле»"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Настройка для полевых работ и тяги на малой скорости. Тяга на низких скоростях +12%, максимальная скорость -4%."/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Настройка для полевых работ и тяги на малой скорости.&#10;Тяга на низких скоростях +12%&#10;Максимальная скорость -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Режим «Транспорт»"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Настройка для дороги и перевозок. Передаточное отношение -8% выше 20 км/ч, максимальная скорость +8%, но не более +5 км/ч."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Настройка для дороги и перевозок.&#10;Передаточное отношение -8% выше 20 км/ч&#10;Максимальная скорость +8%, но не более +5 км/ч."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Реверсивный вентилятор"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Замена привода вентилятора охлаждения на новый реверсивный. Удерживайте R в кабине при работающем двигателе, чтобы выдуть пыль из радиатора."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Замена привода вентилятора охлаждения на новый реверсивный.&#10;Удерживайте R в кабине при работающем двигателе, чтобы выдуть пыль из радиатора и воздухозаборников."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Штатные настройки"/>
-        <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводская стратегия переключений. Исходная тяга на малой скорости и максимальная скорость."/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводская стратегия переключений.&#10;Исходная тяга на малой скорости и максимальная скорость."/>
         <text name="ads_own_status_hired" text="Нанят"/>
         <text name="ads_own_card_level_progress" text="Ур. %d / %d"/>
         <text name="ads_own_card_salary" text="Зарплата %s/мес."/>

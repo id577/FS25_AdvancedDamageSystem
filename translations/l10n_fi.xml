@@ -28,6 +28,7 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Voimanoton kytkentäisku"/>
         <text name="ads_debug_event_impact_format" text="%s [tapahtuma: -%.3f p.yks. käyttöikää / +%.3f p.yks. rasitusta; I=%.2f]"/>
+        <text name="ads_factor_cooling_fan_speed" text="Jäähdytyspuhaltimen kierrosnopeus"/>
         <text name="ads_factor_pto_load" text="Voimanoton kuormitus"/>
         <text name="ads_debug_dt_pto_load" text="Voimanoton kuormitus"/>
         <text name="ads_debug_dt_pto_reference_power" text="Voimanoton vertailuteho"/>
@@ -129,7 +130,7 @@
         <text name="input_ADS_ADJUST_THROTTLE" text="Säädä kaasurajoitusta"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Jäähdyttimen puhallus (pidä pohjassa)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Kaasuraja"/>
-        <text name="ads_fan_reversal_hint" text="ADS: Jäähdyttimen puhallus (pidä pohjassa)"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Jäähdyttimen puhallus"/>
         <text name="ads_fan_reversal_unavailable" text="Jäähdyttimen puhallus ei ole käytettävissä tässä ajoneuvossa"/>
         <text name="ads_fan_reversal_notInstalled" text="Suunnanvaihtotuuletinta ei ole asennettu"/>
         <text name="ads_fan_reversal_underService" text="Jäähdyttimen puhallus ei ole käytettävissä huollon aikana"/>
@@ -137,6 +138,7 @@
         <text name="ads_fan_reversal_active" text="Jäähdyttimen puhallus on jo käynnissä"/>
         <text name="ads_fan_reversal_coolingDown" text="Tuuletin ei ole vielä valmis, yritä minuutin päästä"/>
         <text name="ads_fan_reversal_clean" text="Jäähdytin on jo riittävän puhdas"/>
+        <text name="ads_fan_reversal_fanBroken" text="Jäähdytyspuhallin on täysin rikki. Korjaa se ennen puhdistusta."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Ota / laske kanisteri"/>
         <text name="input_ADS_ITEM_DESTROY" text="Tuhoa kädessä oleva esine"/>
@@ -1543,23 +1545,23 @@
         <text name="ads_uey_quality_age_related" text="Ikään perustuva (ADS)"/>
         <text name="ads_uey_year" text="Vuosimalli"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Korisuojaus"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Vaha- ja polymeerisuoja maalille ja metallille. Hidastaa merkittävästi maalin kulumista."/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Vaha- ja polymeerisuoja maalille ja metallille.&#10;Hidastaa merkittävästi maalin kulumista."/>
         <text name="ads_ws_additional_full_repaint_name" text="Maalaus"/>
         <text name="ads_ws_additional_full_repaint_description" text="Korinosan täysmaalaus pintavalmistelulla"/>
         <text name="ads_ws_additional_engine_chip_tuning_name" text="Teho-ohjelma"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Moottorin maksimiteho polttoaineen ja kulumisen kustannuksella. Vääntö +10%, polttoaineenkulutus +10%, moottorin kuluminen +15%, kuumenee enemmän."/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Moottorin maksimiteho polttoaineen ja kulumisen kustannuksella.&#10;Vääntö +10%&#10;Polttoaineenkulutus +10%&#10;Moottorin kuluminen +15%&#10;Kuumenee enemmän."/>
         <text name="ads_ws_additional_engine_economy_firmware_name" text="Säästöohjelma"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Pehmeä kalibrointi pienempiä käyttökustannuksia varten. Vääntö -5%, polttoaineenkulutus -15%, moottorin kuluminen -10%."/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Pehmeä kalibrointi pienempiä käyttökustannuksia varten.&#10;Vääntö -5%&#10;Polttoaineenkulutus -15%&#10;Moottorin kuluminen -10%."/>
         <text name="ads_ws_additional_engine_factory_firmware_name" text="Vakio-ohjelma"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Valmistajan tehdaskalibrointi. Alkuperäinen vääntö, polttoaineenkulutus ja moottorin kuluminen."/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Valmistajan tehdaskalibrointi.&#10;Alkuperäinen vääntö, polttoaineenkulutus ja moottorin kuluminen."/>
         <text name="ads_ws_additional_transmission_field_tuning_name" text="Peltotila"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Säätö peltotöihin ja raskaaseen vetoon matalalla nopeudella. Vetovoima matalalla nopeudella +12%, huippunopeus -4%."/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Säätö peltotöihin ja raskaaseen vetoon matalalla nopeudella.&#10;Vetovoima matalalla nopeudella +12%&#10;Huippunopeus -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Kuljetustila"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Säätö tiekuljetuksiin ja vetoon. Tehollinen välitys -8% yli 20 km/h, huippunopeus +8% (enintään +5 km/h)."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Säätö tiekuljetuksiin ja vetoon.&#10;Tehollinen välitys -8% yli 20 km/h&#10;Huippunopeus +8% (enintään +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Suunnanvaihtotuuletin"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vaihtaa jäähdytystuulettimen käytön uuteen suunnanvaihtotuulettimeen. Pidä R pohjassa ohjaamossa moottorin käydessä puhaltaaksesi pölyn jäähdyttimestä."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vaihtaa jäähdytystuulettimen käytön uuteen suunnanvaihtotuulettimeen.&#10;Pidä R pohjassa ohjaamossa moottorin käydessä puhaltaaksesi pölyn jäähdyttimestä ja ilmanottoaukoista."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Vakioasetukset"/>
-        <text name="ads_ws_additional_transmission_factory_reset_description" text="Valmistajan tehdasvaihtostrategia. Alkuperäinen vetokyky matalalla nopeudella ja huippunopeus."/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Valmistajan tehdasvaihtostrategia.&#10;Alkuperäinen vetokyky matalalla nopeudella ja huippunopeus."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
         <text name="ads_own_card_salary" text="Salary %s/month"/>

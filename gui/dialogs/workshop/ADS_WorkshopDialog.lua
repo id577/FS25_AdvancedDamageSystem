@@ -4364,6 +4364,14 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
         "Workshop"
     )))
     self.workshopTypeText:setTextColor(color[1], color[2], color[3], color[4])
+    -- Restore the former type-plate bullet points through their original
+    -- providers. Cache them in the existing header cycle, not on mouse hover.
+    self.workshopTypeTooltipBadges = ADS_Workshop.collectBadges(getWorkshopContext(self), self.vehicle)
+    local badgeSignature = {}
+    for _, badge in ipairs(self.workshopTypeTooltipBadges) do
+        badgeSignature[#badgeSignature + 1] = tostring(badge.tone) .. ":" .. badge.text
+    end
+    self.workshopTypeTooltipSignature = "type:" .. table.concat(badgeSignature, "|")
     if self.workshopTypeEditButton ~= nil then
         self.workshopTypeEditButton:setVisible(self.workshopSiteKey ~= nil)
         self.workshopTypeEditButton:setDisabled(not self.workshopSiteEditable
@@ -4395,7 +4403,7 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
 end
 
 -- ----------------------------------------------------------
---                   EQUIPMENT ROW
+--                WORKSHOP TOOLTIPS AND EQUIPMENT
 -- ----------------------------------------------------------
 
 function ADS_WorkshopDialog:hideWorkshopEquipmentTooltip()
@@ -4407,17 +4415,26 @@ function ADS_WorkshopDialog:hideWorkshopEquipmentTooltip()
     end
 end
 
-local function isMouseOverEquipmentElement(element)
+local function isMouseOverTooltipElement(element)
     return element ~= nil and element:getIsVisible()
         and GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
             element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2])
 end
 
-local function getHoveredEquipment(self)
-    if isMouseOverEquipmentElement(self.workshopEquipmentRow) then
+local function getHoveredWorkshopTooltip(self)
+    if self.workshopTypeTooltipBadges ~= nil and #self.workshopTypeTooltipBadges > 0 then
+        for _, id in ipairs({"workshopTypeIcon", "workshopTypeOverline", "workshopTypeText"}) do
+            local element = self[id]
+            if isMouseOverTooltipElement(element) then
+                return self.workshopTypeIcon or element, self.workshopTypeTooltipSignature,
+                    self.workshopTypeTooltipBadges
+            end
+        end
+    end
+    if isMouseOverTooltipElement(self.workshopEquipmentRow) then
         for index, symbol in ipairs(EQUIPMENT_SYMBOLS) do
             local icon = self["workshopEquipmentIcon" .. index]
-            if isMouseOverEquipmentElement(icon) then
+            if isMouseOverTooltipElement(icon) then
                 return icon, symbol.tool ~= nil and ("ads_ws_tool_" .. symbol.tool)
                     or ("ads_own_equipment_" .. symbol.equipment)
             end
@@ -4428,13 +4445,13 @@ local function getHoveredEquipment(self)
     -- SmoothList recycles cells, so resolve the current tool on every hover.
     local list = self.activePage == "overview" and self.overviewList
         or self.activePage == "repair" and self.repairList or nil
-    if isMouseOverEquipmentElement(list) then
+    if isMouseOverTooltipElement(list) then
         local cell = list:getElementAtScreenPosition(g_lastMousePosX, g_lastMousePosY)
         if cell ~= nil then
             for _, prefix in ipairs(ROW_ACTION_PREFIXES) do
                 for index = 1, ACTION_TOOL_ICON_COUNT do
                     local icon = cell:getAttribute(prefix .. "ActionToolIcon" .. index)
-                    if isMouseOverEquipmentElement(icon) and icon.adsToolId ~= nil then
+                    if isMouseOverTooltipElement(icon) and icon.adsToolId ~= nil then
                         return icon, "ads_ws_tool_" .. icon.adsToolId
                     end
                 end
@@ -4444,9 +4461,21 @@ local function getHoveredEquipment(self)
     return nil
 end
 
--- Informational bitmaps use the map cursor coordinates, independent of focus.
--- This presentation check runs while the mouse is stationary; only the type
--- plate or the visible list row under the cursor needs its icons checked.
+local function getWorkshopBadgeColor(tone)
+    if tone == ADS_Workshop.BADGE_TONES.POSITIVE then
+        return ADS_Utils.COLOR_WORKSHOP_POSITIVE
+    elseif tone == ADS_Workshop.BADGE_TONES.NOTICE then
+        return ADS_Utils.COLOR_YELLOW
+    elseif tone == ADS_Workshop.BADGE_TONES.WARNING then
+        return ADS_Utils.COLOR_ORANGE
+    elseif tone == ADS_Workshop.BADGE_TONES.CRITICAL then
+        return ADS_Utils.COLOR_RED
+    end
+    return {0.85, 0.85, 0.82, 1}
+end
+
+-- Informational icons and type labels use cursor coordinates independently of
+-- focus. Only the plate or visible list row under the cursor needs checking.
 function ADS_WorkshopDialog:updateWorkshopEquipmentTooltip(dt)
     local popup = self.workshopEquipmentTooltipBox
     local text = self.workshopEquipmentTooltipText
@@ -4457,7 +4486,7 @@ function ADS_WorkshopDialog:updateWorkshopEquipmentTooltip(dt)
         self:hideWorkshopEquipmentTooltip()
         return
     end
-    local hoveredIcon, textKey = getHoveredEquipment(self)
+    local hoveredIcon, textKey, badges = getHoveredWorkshopTooltip(self)
     if hoveredIcon == nil then
         self:hideWorkshopEquipmentTooltip()
         return
@@ -4473,8 +4502,27 @@ function ADS_WorkshopDialog:updateWorkshopEquipmentTooltip(dt)
         or popup:getIsVisible() then
         return
     end
-    text:setText(getLocalizedText(textKey))
-    popup:setSize(text:getTextWidth() + 2 * text.position[1])
+    local lines = badges or {{text = getLocalizedText(textKey)}}
+    local elements = {text, self.workshopEquipmentTooltipText2, self.workshopEquipmentTooltipText3}
+    local padding = GuiUtils.getNormalizedScreenValues("8px 4px")
+    local lineHeight = text.absSize[2]
+    local width = 0
+    for index, element in ipairs(elements) do
+        local line = lines[index]
+        element:setVisible(line ~= nil)
+        if line ~= nil then
+            element:setText((badges ~= nil and "- " or "") .. line.text)
+            local color = badges ~= nil and getWorkshopBadgeColor(line.tone) or {1, 1, 1, 1}
+            element:setTextColor(color[1], color[2], color[3], color[4])
+            width = math.max(width, element:getTextWidth())
+        end
+    end
+    popup:setSize(width + 2 * padding[1], #lines * lineHeight + 2 * padding[2])
+    for index, element in ipairs(elements) do
+        if lines[index] ~= nil then
+            element:setPosition(padding[1], padding[2] + (#lines - index) * lineHeight)
+        end
+    end
     local gap = GuiUtils.getNormalizedScreenValues("0px 6px")[2]
     popup:setAbsolutePosition(math.max(0, math.min(hoveredIcon.absPosition[1],
         1 - popup.absSize[1])), math.min(hoveredIcon.absPosition[2]

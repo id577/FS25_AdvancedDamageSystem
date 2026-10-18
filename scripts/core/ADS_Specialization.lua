@@ -1127,6 +1127,7 @@ function AdvancedDamageSystem:onDelete()
     ADS_ExhaustPuffs.release(self)
     ADS_Consumables.releaseRadiatorFanDust(self)
     ADS_Consumables.releaseRadiatorFanAudio(self)
+    ADS_Consumables.releaseCoolingFanAudio(self)
 
     if ADS_Audio ~= nil and ADS_Audio.releaseVehicleSamples ~= nil then
         ADS_Audio.releaseVehicleSamples(self)
@@ -1557,6 +1558,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     if self:getIsADSExcluded() then
         if spec.radiatorFanDust ~= nil then ADS_Consumables.releaseRadiatorFanDust(self) end
         if spec.radiatorFanAudio ~= nil then ADS_Consumables.releaseRadiatorFanAudio(self) end
+        if spec.coolingFanAudio ~= nil then ADS_Consumables.releaseCoolingFanAudio(self) end
         return
     end
 
@@ -1577,6 +1579,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
 
     if spec.radiatorFanDust ~= nil then ADS_Consumables.updateRadiatorFanDust(self) end
     if spec.radiatorFanAudio ~= nil then ADS_Consumables.updateRadiatorFanAudio(self) end
+    if self.isClient then ADS_Consumables.updateCoolingFanAudio(self, updateDt) end
 
     registerVehicle(self)
 
@@ -1609,9 +1612,10 @@ end
 
 function AdvancedDamageSystem:onPostUpdate(dt)
     -- Independent puff positions must follow each rendered frame, after all
-    -- vehicle specializations finish updating their transforms. Controls retain
-    -- the normal specialization interval; inactive exhaust returns at once.
+    -- vehicle specializations finish updating their transforms. Exhaust and
+    -- fan dust share this path; controls retain the specialization interval.
     ADS_ExhaustPuffs.update(self, dt)
+    ADS_Consumables.updateRadiatorFanDustPresentation(self, dt)
 end
 
 -- ==========================================================

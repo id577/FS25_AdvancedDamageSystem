@@ -2084,7 +2084,7 @@ local function getTemperatureStatusColor(entry)
     return {0.42, 0.76, 1.0, 1}
 end
 
-local function buildTemperatureDebugView(vehicle)
+local function buildTemperatureDebugView(vehicle, selectedId)
     local view = {entries = {}, entriesById = {}, totalHeight = 0}
     local entries = ADS_Thermal ~= nil and ADS_Thermal.getDebugDisplayEntries ~= nil
         and ADS_Thermal.getDebugDisplayEntries(vehicle)
@@ -2098,8 +2098,32 @@ local function buildTemperatureDebugView(vehicle)
             #entry.heatSources,
             #entry.coolingSources
         )
+        view.extraControllerCount = math.max(
+            tonumber(view.extraControllerCount) or 0,
+            #(entry.extraControllers or {})
+        )
     end
-    view.cardLineCount = 8.7 + (tonumber(view.maximumFactorCount) or 0) * 0.86
+    view.extraControllerCount = tonumber(view.extraControllerCount) or 0
+    view.cardLineCount = 8.7
+        + (tonumber(view.maximumFactorCount) or 0) * 0.86
+        + view.extraControllerCount * 0.80
+    -- Diagnostics of the selected card are listed below the cards.
+    view.selectedEntry = selectedId ~= nil and view.entriesById[selectedId] or nil
+    view.detailLines = {}
+    if view.selectedEntry ~= nil then
+        view.detailLines[1] = string.format(
+            "%s | %.1f C (raw %.1f C)",
+            string.upper(tostring(view.selectedEntry.debugName or view.selectedEntry.id)),
+            tonumber(view.selectedEntry.temperature) or 0,
+            tonumber(view.selectedEntry.rawTemperature) or 0
+        )
+        for _, line in ipairs(view.selectedEntry.detailLines or {}) do
+            table.insert(view.detailLines, line)
+        end
+    elseif #view.entries > 0 then
+        view.detailLines[1] = "Click a temperature card to show its diagnostics"
+    end
+    view.detailLineCount = #view.detailLines
     view.title = "TEMPERATURES"
     return view
 end
@@ -2225,20 +2249,35 @@ local function drawTemperatureCards(context, view)
             {0.38, 0.88, 0.58, 1},
             controllerValueText
         )
-        drawBarRow(cardTop - lineHeight * 4.00, "HEAT", entry.heat, 0, 1.2, {1.0, 0.58, 0.30, 1}, string.format("%.3f", entry.heat))
-        drawBarRow(cardTop - lineHeight * 4.80, "COOL", entry.cooling, 0, 1.2, {0.42, 0.76, 1.0, 1}, string.format("%.3f", entry.cooling))
-        context.queueText(summaryLabelX, cardTop - lineHeight * 5.60, context.textSize, "BALANCE", balanceColor, true)
-        context.queueText(summaryBarX, cardTop - lineHeight * 5.60, context.textSize, balanceDirection, balanceColor, true)
+        -- Extra controllers (e.g. the fan clutch) follow the main one; every
+        -- card shifts by the same rows so the factor lists stay aligned.
+        for controllerIndex, extraController in ipairs(entry.extraControllers or {}) do
+            local extraValue = math.clamp(tonumber(extraController.value) or 0, 0, 1)
+            drawBarRow(
+                cardTop - lineHeight * (3.20 + controllerIndex * 0.80),
+                tostring(extraController.label or "?"),
+                extraValue,
+                0,
+                1,
+                {0.62, 0.84, 0.96, 1},
+                extraController.valueText or string.format("%.0f%%", extraValue * 100)
+            )
+        end
+        local rowShift = (tonumber(view.extraControllerCount) or 0) * 0.80
+        drawBarRow(cardTop - lineHeight * (4.00 + rowShift), "HEAT", entry.heat, 0, 1.2, {1.0, 0.58, 0.30, 1}, string.format("%.3f", entry.heat))
+        drawBarRow(cardTop - lineHeight * (4.80 + rowShift), "COOL", entry.cooling, 0, 1.2, {0.42, 0.76, 1.0, 1}, string.format("%.3f", entry.cooling))
+        context.queueText(summaryLabelX, cardTop - lineHeight * (5.60 + rowShift), context.textSize, "BALANCE", balanceColor, true)
+        context.queueText(summaryBarX, cardTop - lineHeight * (5.60 + rowShift), context.textSize, balanceDirection, balanceColor, true)
         context.queueText(
             summaryValueX,
-            cardTop - lineHeight * 5.60,
+            cardTop - lineHeight * (5.60 + rowShift),
             context.textSize,
             string.format("%+.3f", entry.balance),
             balanceColor,
             false
         )
 
-        local factorTopY = cardTop - lineHeight * 7.00
+        local factorTopY = cardTop - lineHeight * (7.00 + rowShift)
         local factorGap = 0.008
         local factorColumnWidth = (cardWidth - 0.006 - factorGap) * 0.5
         local heatColumnX = cardX + 0.003
@@ -2266,7 +2305,8 @@ local function drawTemperatureCards(context, view)
             local value = math.max(tonumber(source.value) or 0, 0)
             local minimum = tonumber(source.minimum) or 0
             local maximum = math.max(tonumber(source.maximum) or 1, minimum + 0.000001)
-            local valueText = string.format("%s%.3f", tostring(source.valuePrefix or ""), value)
+            local valueText = source.valueText
+                or string.format("%s%.3f", tostring(source.valuePrefix or ""), value)
             local factorTextSize = context.textSize * 0.92
             local labelWidth = factorColumnWidth * 0.48
             local labelText = tostring(source.label or "?")
@@ -2320,6 +2360,24 @@ local function drawTemperatureCards(context, view)
     end
     local rows = math.ceil(#view.entries / columns)
     view.totalHeight = rows > 0 and rows * (cardHeight + lineHeight * 0.5) or 0
+
+    local detailY = context.topY - view.totalHeight - lineHeight * 0.30
+    local detailColor = view.selectedEntry ~= nil and view.selectedEntry.color or {0.46, 0.49, 0.54, 0.82}
+    for index, line in ipairs(view.detailLines or {}) do
+        local size = context.textSize
+        local width = getTextWidth(size, line)
+        if width > context.gridWidth and width > 0 then
+            size = size * context.gridWidth / width
+        end
+        context.queueText(
+            context.gridX + 0.003,
+            detailY - (index - 1) * lineHeight,
+            size,
+            line,
+            index == 1 and detailColor or {0.72, 0.82, 0.94, 0.96},
+            false
+        )
+    end
 end
 
 local function buildElectricalDebugView(vehicle)
@@ -3414,7 +3472,7 @@ function M.drawActiveVehicleHUD(self)
     local componentLayout = buildComponentGridLayout(componentView, activeLineHeight)
     local consumableView = buildConsumableDebugView(vehicle, spec)
     local consumableLayout = buildConsumableGridLayout(consumableView, activeLineHeight)
-    local temperatureView = buildTemperatureDebugView(vehicle)
+    local temperatureView = buildTemperatureDebugView(vehicle, self.debugSelectedTemperatureId)
     local electricalView = buildElectricalDebugView(vehicle)
 
     local engineConsumablesDbg = (spec.debugData or {}).engineConsumables or {}
@@ -3703,6 +3761,7 @@ function M.drawActiveVehicleHUD(self)
     local temperatureRowCount = math.ceil(#temperatureView.entries / 2)
     local totalTemperatureHeight = temperatureRowCount > 0
         and temperatureRowCount * (temperatureCardHeight + activeLineHeight * 0.5)
+            + activeLineHeight * ((tonumber(temperatureView.detailLineCount) or 0) + 0.3)
         or 0
     local totalElectricalHeight = electricalView.entry ~= nil
         and activeLineHeight * electricalView.lineCount

@@ -4363,7 +4363,9 @@ STEERING_MECHANISM_FAILURE = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = -0.1, max = -0.5 },
+                -- Caps the fan flow from 95% down to a dead drive; ram air and
+                -- the base radiator factor remain.
+                value = { min = -0.05, max = -1.0 },
             },
         },
         {

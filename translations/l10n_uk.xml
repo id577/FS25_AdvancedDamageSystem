@@ -28,6 +28,7 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Ударне ввімкнення ВВП"/>
         <text name="ads_debug_event_impact_format" text="%s [подія: -%.3f в.п. ресурсу / +%.3f в.п. напруження; I=%.2f]"/>
+        <text name="ads_factor_cooling_fan_speed" text="Оберти вентилятора охолодження"/>
         <text name="ads_factor_pto_load" text="Навантаження ВВП"/>
         <text name="ads_debug_dt_pto_load" text="Навантаження ВВП"/>
         <text name="ads_debug_dt_pto_reference_power" text="Базова потужність ВВП"/>
@@ -129,7 +130,7 @@
         <text name="input_ADS_ADJUST_THROTTLE" text="Регулювання обмеження газу"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продування радіатора (утримувати)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Обмеження газу"/>
-        <text name="ads_fan_reversal_hint" text="ADS: Продування радіатора (утримувати)"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Продування радіатора"/>
         <text name="ads_fan_reversal_unavailable" text="Продування радіатора недоступне для цієї техніки"/>
         <text name="ads_fan_reversal_notInstalled" text="Реверсивний вентилятор не встановлено"/>
         <text name="ads_fan_reversal_underService" text="Продування радіатора недоступне під час обслуговування"/>
@@ -137,6 +138,7 @@
         <text name="ads_fan_reversal_active" text="Продування радіатора вже триває"/>
         <text name="ads_fan_reversal_coolingDown" text="Вентилятор ще не готовий, спробуйте за хвилину"/>
         <text name="ads_fan_reversal_clean" text="Радіатор і так достатньо чистий"/>
+        <text name="ads_fan_reversal_fanBroken" text="Вентилятор охолодження повністю несправний. Для продування потрібен ремонт."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Взяти / поставити каністру"/>
         <text name="input_ADS_ITEM_DESTROY" text="Знищити предмет у руках"/>
@@ -1543,23 +1545,23 @@
         <text name="ads_uey_quality_age_related" text="За віком (ADS)"/>
         <text name="ads_uey_year" text="Рік випуску"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Захист кузова"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Віскополімерний захист фарби та металу. Значно сповільнює знос ЛКП."/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Віскополімерний захист фарби та металу.&#10;Значно сповільнює знос ЛКП."/>
         <text name="ads_ws_additional_full_repaint_name" text="Фарбування"/>
         <text name="ads_ws_additional_full_repaint_description" text="Повне перефарбування кузова з підготовкою"/>
         <text name="ads_ws_additional_engine_chip_tuning_name" text="Прошивка «Потужність»"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Максимальна віддача двигуна ціною палива та зносу. Крутний момент +10%, витрата палива +10%, знос двигуна +15%, нагрівається сильніше."/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Максимальна віддача двигуна ціною палива та зносу.&#10;Крутний момент +10%&#10;Витрата палива +10%&#10;Знос двигуна +15%&#10;Нагрівається сильніше."/>
         <text name="ads_ws_additional_engine_economy_firmware_name" text="Прошивка «Економія»"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="М'яке калібрування для менших витрат на експлуатацію. Крутний момент -5%, витрата палива -15%, знос двигуна -10%."/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="М'яке калібрування для менших витрат на експлуатацію.&#10;Крутний момент -5%&#10;Витрата палива -15%&#10;Знос двигуна -10%."/>
         <text name="ads_ws_additional_engine_factory_firmware_name" text="Штатна прошивка"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Заводське калібрування виробника. Початкові крутний момент, витрата палива та знос двигуна."/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Заводське калібрування виробника.&#10;Початкові крутний момент, витрата палива та знос двигуна."/>
         <text name="ads_ws_additional_transmission_field_tuning_name" text="Режим «Поле»"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Налаштування для польових робіт і важкої тяги на низькій швидкості. Тяга на низькій швидкості +12%, максимальна швидкість -4%."/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Налаштування для польових робіт і важкої тяги на низькій швидкості.&#10;Тяга на низькій швидкості +12%&#10;Максимальна швидкість -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Режим «Транспорт»"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Налаштування для дорожніх перевезень і буксирування. Ефективне передаточне відношення -8% понад 20 км/ч, максимальна швидкість +8% (не більше +5 км/ч)."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Налаштування для дорожніх перевезень і буксирування.&#10;Ефективне передаточне відношення -8% понад 20 км/ч&#10;Максимальна швидкість +8% (не більше +5 км/ч)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Реверсивний вентилятор"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Заміна приводу вентилятора охолодження на новий реверсивний. Утримуйте R у кабіні при працюючому двигуні, щоб видути пил із радіатора."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Заміна приводу вентилятора охолодження на новий реверсивний.&#10;Утримуйте R у кабіні при працюючому двигуні, щоб видути пил із радіатора та повітрозабірників."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Штатні налаштування"/>
-        <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводська стратегія перемикань виробника. Початкова тяга на низькій швидкості та максимальна швидкість."/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводська стратегія перемикань виробника.&#10;Початкова тяга на низькій швидкості та максимальна швидкість."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
         <text name="ads_own_card_salary" text="Salary %s/month"/>

@@ -1,5 +1,7 @@
 -- PTO load compares nominal consumer demand with fixed engine power;
 -- intensity rises quadratically from 75% to 100% and is capped at one.
+-- Cooling demand is exclusive to the fan drive and follows actual fan speed,
+-- including clutch engagement, drive condition and engine rpm, not the thermostat.
 -- Engagement shock is a transient weighted event, consumed once per component;
 -- its resource loss and stress are separate from hourly wear factors.
 -- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
@@ -43,7 +45,7 @@ M.DEFINITIONS = {
     { id = "ptoLoad",                               abbreviation = "ptoLoad", group = "drivetrain",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_load") or "PTO load" },
     { id = "ptoEngagementShock",                    abbreviation = "ptoShock", group = "drivetrain", debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_engagement_shock") or "PTO engagement" },
     { id = "hitchGreaseDeficit",                    abbreviation = "hGrs",    group = "hydraulics",  debugName = "Hitch grease" },
-    { id = "coolingDemand",                         abbreviation = "cool",    group = "cooling",     debugName = "Cooling demand" },
+    { id = "coolingDemand",                         abbreviation = "cool",    group = "cooling",     debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_cooling_fan_speed") or "Cooling fan speed" },
     { id = "coolantQualityDeficit",                 abbreviation = "coolQ",   group = "cooling",     debugName = "Coolant quality" },
     { id = "coolantLevelDeficit",                   abbreviation = "coolL",   group = "cooling",     debugName = "Coolant level" },
     { id = "coldCoolantLoad",                       abbreviation = "cCold",   group = "thermal",     debugName = "Cold coolant load" },
@@ -86,7 +88,7 @@ M.DIAGNOSTIC_FORMULAS = {
     ptoLoad = "I = min(quadraticAbove(PTO demand / fixed engine power), 1), without virtual scaling",
     ptoEngagementShock = "Event I = clamp(((pre-engagement RPM ratio - 0.60) / 0.40)^2, 0, 1), zero below threshold",
     hitchGreaseDeficit = "I = linearBelow(hitch grease level)",
-    coolingDemand = "I = quadraticAbove(thermostat state)",
+    coolingDemand = "I = quadraticAbove(normalized cooling fan speed)",
     coolantQualityDeficit = "I = linearBelow(coolant quality)",
     coolantLevelDeficit = "I = linearBelow(coolant level)",
     coldCoolantLoad = "I = cold-coolant severity x RPM influence x AI multiplier",
@@ -376,7 +378,7 @@ local function buildContext(vehicle, dt)
         hpMassRatio = isTruck and hpGrossMassRatio or hpTrailerMassRatio,
         engineTemperature = sanitizeNumber(spec.engineTemperature, 20, -100, 250),
         transmissionTemperature = sanitizeNumber(spec.transmissionTemperature, 20, -100, 250),
-        thermostatState = sanitizeNumber(spec.thermostatState, 0, 0, 2),
+        coolingFanSpeed = sanitizeNumber(ADS_Thermal.getCoolingFanSpeed(vehicle), 0, 0, 1),
         engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, 1, 0, 1),
         transmissionHydraulicLubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1, 0, 1),
         engineAirSupplyLevel = sanitizeNumber(spec.engineAirSupplyLevel, 1, 0, 1),
@@ -477,7 +479,7 @@ local function buildDiagnostics(context, runtime)
         ptoSharpAngle = string.format("A%.0f L%.2f R%.2f", context.ptoAngleDeg, context.dynamicMotorLoad, context.rpmRatio),
         ptoLoad = string.format("%.1f/%.1fkW L%.2f", context.ptoDemandPower, context.ptoRatedPower, context.ptoLoad),
         hitchGreaseDeficit = string.format("grease%.2f", context.hitchLubricationLevel),
-        coolingDemand = string.format("therm%.2f", context.thermostatState),
+        coolingDemand = string.format("fan%.2f", context.coolingFanSpeed),
         coolantQualityDeficit = string.format("quality%.2f", context.coolantQuality),
         coolantLevelDeficit = string.format("level%.2f", context.coolantLevel),
         coldCoolantLoad = string.format("T%.0f x R%.2f AI%d", context.engineTemperature, context.rpmRatio, aiValue),
@@ -1158,9 +1160,9 @@ local function evaluateCoolingFactors(frame, context)
     if context.isMotorStarted and not context.isElectric then
         local F = ADS_Config.FACTORS
         setFactor(frame, "coolingDemand", quadraticAbove(
-            context.thermostatState,
-            sanitizeNumber(F.COOLING_DEMAND.THERMOSTAT_THRESHOLD, 0.85),
-            sanitizeNumber(F.COOLING_DEMAND.FULL_EFFECT_THERMOSTAT_STATE, 1.0)
+            context.coolingFanSpeed,
+            sanitizeNumber(F.COOLING_DEMAND.FAN_SPEED_THRESHOLD, 0.85),
+            sanitizeNumber(F.COOLING_DEMAND.FULL_EFFECT_FAN_SPEED, 1.0)
         ))
 
         setFactor(frame, "coolantQualityDeficit", linearBelow(

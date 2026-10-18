@@ -1,4 +1,4 @@
--- CPU emitters, automatic/explicit placement, shared flow curve and resource lifetime.
+-- Independent puffs, automatic placement, shared flow and motion-aware drift.
 local function equal(actual, expected, message)
     assert(actual == expected, message .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -6,29 +6,41 @@ local function near(actual, expected, message)
     assert(math.abs(actual - expected) < 0.000001, message .. ": " .. tostring(actual))
 end
 math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
+g_currentModDirectory = ""
 AdvancedDamageSystem = {
+    sanitizeNumber = function(value, fallback, minimum, maximum)
+        value = tonumber(value)
+        if value == nil or value ~= value or math.abs(value) == math.huge then value = fallback end
+        if minimum ~= nil then value = math.max(value, minimum) end
+        if maximum ~= nil then value = math.min(value, maximum) end
+        return value
+    end,
     getIsElectricVehicle = function() return false end,
     getVehicleCapability = function(_, key) return key == "requiresBlowOut" end
 }
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_VehicleProfile.lua")
+ADS_VehiclePerformance = {EffectRegistry = {EXHAUST_SMOKE_EFFECT = {}}}
+ADS_Thermal = {getCoolingFanDriveLimit = function(v) return v.fanLimit or 1 end}
+dofile("scripts/core/ADS_ExhaustPuffs.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 local M = ADS_Consumables
 local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST
 g_time = 0
 ClassIds = {SHAPE = 1}
-local nodes = {[10] = true, [20] = true, [30] = false}
+local nodes = {[0] = false, [10] = true, [20] = true, [30] = false}
 nodes[1] = false
 local data = {
-    [1] = {name = "vehicleRoot", position = {0, 0, 0}, children = {}},
+    [0] = {name = "world", position = {0, 0, 0}, children = {}},
+    [1] = {name = "vehicleRoot", position = {0, 0, 0}, parent = 0, children = {}, velocity = {0, 0, 0}},
     [10] = {name = "grille", position = {0, 1.5, 2}, parent = 1, children = {}},
     [20] = {name = "grille", position = {1, 2.5, -2}, parent = 1, children = {}},
     [30] = {name = "coolingReference", position = {0, 1.5, 2}, parent = 1, children = {}}
 }
 local nextNode, nextRequest, nameCalls = 1000, 0, 0
 local prepared, outstanding = {}, {}
-function getRootNode() return 1 end
+function getRootNode() return 0 end
 function getGeometry(node) return node end
 function setParticleSystemDamping(node, value) data[node].damping = value end
 function setShaderParameter(node, key, r, g, b, a, shared)
@@ -74,6 +86,17 @@ function localToLocal(from, target, x, y, z)
     local a, b = position(from), position(target)
     return a[1] - b[1] + x, a[2] - b[2] + y, a[3] - b[3] + z
 end
+function localToWorld(node, x, y, z) return localToLocal(node, 0, x, y, z) end
+function getWorldTranslation(node) return localToWorld(node, 0, 0, 0) end
+function setWorldTranslation(node, x, y, z)
+    local parent = data[node].parent or 0
+    local px, py, pz = getWorldTranslation(parent)
+    data[node].position = {x - px, y - py, z - pz}
+end
+function localDirectionToWorld(_, x, y, z) return x, y, z end
+function getLinearVelocity(node) return unpack(data[node].velocity or {0, 0, 0}) end
+function setVisibility(node, value) data[node].visible = value end
+Logging = {warning = function() end}
 function delete(node)
     assert(node > 1000, "vehicle geometry must never be deleted")
     while #data[node].children > 0 do delete(data[node].children[1]) end
@@ -112,11 +135,13 @@ g_i3DManager = {
     end
 }
 ParticleUtil = {
-    loadParticleSystemFromNode = function(node, system, emitting, worldSpace)
+    loadParticleSystemFromNode = function(node, system, emitting, worldSpace, fullLife)
         equal(emitting, false, "loaded particles start stopped")
-        equal(worldSpace, true, "dust separates from moving vehicle in world space")
+        equal(worldSpace, false, "one stationary local sprite follows its independent world transform")
+        equal(fullLife, true, "renderer is seeded for a complete native lifespan")
         if failCopy then return end
         system.shape = node
+        data[node].ps = system
         copies[#copies + 1] = system
     end,
     setEmitterShape = function(system, emitter)
@@ -130,6 +155,15 @@ ParticleUtil = {
         deleted = deleted + 1
     end
 }
+ParticleUtil.resetNumOfEmittedParticles = function(system) system.count = 0 end
+function addParticleSystemSimulationTime(node, dt)
+    local system = data[node].ps
+    if system.setEmittingState then
+        equal(dt, 1, "a puff seeds one native sprite")
+        equal(system.count, 0, "a recycled sprite starts empty")
+        system.count = 1
+    elseif dt > system.setParticleLifespan then system.count = 0 end
+end
 for _, method in ipairs({"setEmittingState", "setParticleLifespan", "setParticleSystemSpeed",
     "setParticleSystemSpeedRandom", "setParticleSystemNormalSpeed", "setParticleSystemTangentSpeed",
     "setParticleSystemVelocityScale", "setParticleSystemSpriteScaleX", "setParticleSystemSpriteScaleY",
@@ -278,54 +312,77 @@ near(precise[1].offset[3], 0.3, "exact position overrides type estimate")
 near(precise[1].direction[1], 1, "exact direction overrides inferred flow")
 near(precise[1].scale[2], 0.3, "exact emitter dimensions retained")
 
+local function frame(v, dt)
+    g_time = g_time + dt
+    M.updateRadiatorFanDust(v)
+    M.updateRadiatorFanDustPresentation(v, dt)
+end
+local function drive(v, duration, dt)
+    while duration > 0 do
+        local step = math.min(duration, dt)
+        frame(v, step)
+        duration = duration - step
+    end
+end
+
 M.receiveRadiatorFanDust(v, "ACTIVE", 4000, 0.8)
 local state = v.spec_AdvancedDamageSystem.radiatorFanDust
-equal(#state.systems, 2, "one independent particle copy per grille")
-near(state.systems[1].setEmitCountScale, config.MAX_EMISSION_SCALE * 0.8 / 2, "total demand shared between grilles")
-assert(state.systems[1].emitter ~= 10 and prepared[state.systems[1].emitter], "prepared emitter replaces GPU-only first grille")
-assert(state.systems[2].emitter ~= 20 and prepared[state.systems[2].emitter], "prepared emitter replaces GPU-only second grille")
-equal(data[state.systems[1].adsFanEmitterRoot].parent, 1, "outlet follows vehicle component")
-equal(state.systems[1].setParticleSystemNormalSpeed, 1, "prepared shape supplies particle normals")
-equal(state.systems[1].setParticleSystemVelocityScale, 1, "particles inherit moving vehicle velocity")
-equal(state.systems[1].setEmittingState, true, "dust starts")
-equal(v.spec_AdvancedDamageSystem.radiatorClogging, 0.65, "presentation never changes physical condition")
-near(data[state.systems[1].shape].color[1], config.COLOR[1], "dust receives the configured brown tint")
-near(data[state.systems[1].shape].color[4], config.COLOR[4], "dust receives the configured opacity")
-near(data[state.systems[1].shape].damping, config.DAMPING, "drag disperses the forward jet")
-equal(data[state.systems[1].shape].parent, getRootNode(), "particles stay in world space")
-assert(data[state.systems[1].adsFanEmitterRoot].direction[3] > 0, "tractor jet points forward")
-assert(data[state.systems[1].adsFanEmitterRoot].direction[2] < 0.1, "jet does not point up like smoke")
-local count = #copies
-g_time = 500
-M.receiveRadiatorFanDust(v, "ACTIVE", 3500, 0.2)
-equal(#copies, count, "periodic snapshot reuses existing resources")
-near(state.systems[1].setEmitCountScale, config.MAX_EMISSION_SCALE * 0.2 / 2, "lower demand thins the cloud")
-equal(state.expiresAt, 4000, "snapshot keeps the actual completion deadline")
+equal(#state.outlets, 2, "one resolved outlet per grille")
+near(state.emissionRate, config.SPAWN_RATE, "fixed total rate is shared between grilles")
+frame(v, 100)
+assert(#state.active > 0, "independent dust is emitted")
+for _, slot in ipairs(state.active) do
+    equal(data[slot.node].parent, getRootNode(), "each puff is attached to the world")
+    equal(slot.ps.setParticleSystemVelocityScale, 0, "native velocity cannot double-count ADS motion")
+    assert(slot.ps.emitter ~= 10 and slot.ps.emitter ~= 20, "vehicle meshes never become particle emitters")
+    near(slot.puff.red, config.COLOR[1], "dust keeps the configured brown tint")
+    near(slot.puff.opacity, config.COLOR[4] * 0.8, "actual cleaning demand controls opacity")
+    assert(math.sqrt(slot.puff.jetX^2 + slot.puff.jetZ^2) > math.abs(slot.puff.jetY),
+        "dust launches outward rather than upward")
+end
+near(v.spec_AdvancedDamageSystem.radiatorClogging, 0.65, "presentation never cleans")
+local oldPuff = state.active[1].puff
+local oldX, oldY, oldZ = ADS_ExhaustPuffs.getPuffPose(oldPuff, 500)
+M.receiveRadiatorFanDust(v, "ACTIVE", 3900, 0.2)
+near(state.emissionRate, config.SPAWN_RATE, "lower demand keeps a continuous cloud")
+near(state.opacity, config.COLOR[4] * 0.2, "lower demand makes future puffs more transparent")
+near(oldPuff.opacity, config.COLOR[4] * 0.8, "a weaker snapshot never recolors old dust")
+near(state.expiresAt, 4000, "snapshot retains the completion deadline")
+local x, y, z = ADS_ExhaustPuffs.getPuffPose(oldPuff, 500)
+near(x, oldX, "snapshot cannot move old dust X")
+near(y, oldY, "snapshot cannot move old dust Y")
+near(z, oldZ, "snapshot cannot move old dust Z")
+v.fanLimit = 0.5
+M.receiveRadiatorFanDust(v, "ACTIVE", 3900, 0.2)
+near(state.speedScale, 0.5, "drive restriction reduces new dust launch speed")
+near(oldPuff.opacity, config.COLOR[4] * 0.8, "drive restriction preserves already emitted dust")
+v.fanLimit = 0
+M.updateRadiatorFanDust(v)
+equal(state.emitting, false, "full failure stops births while old dust disperses")
+v.fanLimit = nil
 g_time = 4000
 M.updateRadiatorFanDust(v)
 equal(state.emitting, false, "missing stop packet cannot leave emission running")
-equal(state.systems[1].setEmittingState, false, "expiry stops particle generation")
-equal(state.releaseAt, 4000 + config.LIFESPAN, "existing cloud is allowed to disperse")
-g_time = state.releaseAt
-local before = deleted
-M.updateRadiatorFanDust(v)
-equal(deleted - before, 2, "both particle copies released after fading")
-equal(v.spec_AdvancedDamageSystem.radiatorFanDust, nil, "drained effect has no runtime resources")
+drive(v, config.LIFESPAN + 1, 100)
+equal(v.spec_AdvancedDamageSystem.radiatorFanDust, nil, "faded puffs release their layer")
 equal(nodes[10], true, "vehicle grille is never deleted")
 M.releaseRadiatorFanDust(v)
-equal(deleted - before, 2, "release is idempotent")
 
--- Explicit stops, engine stops, no dirt, disabled visuals and dedicated server.
+-- Engine/explicit stops drain existing dust; exclusion/deletion release it.
 for _, interrupt in ipairs({"STOP", "engine", "no dirt", "disabled"}) do
     v = vehicle()
     M.receiveRadiatorFanDust(v, "ACTIVE", 8000, 1)
+    frame(v, 100)
     state = v.spec_AdvancedDamageSystem.radiatorFanDust
     if interrupt == "STOP" then M.receiveRadiatorFanDust(v, "STOP", 0, 0)
     elseif interrupt == "engine" then v.running = false; M.updateRadiatorFanDust(v)
     elseif interrupt == "no dirt" then M.receiveRadiatorFanDust(v, "ACTIVE", 7000, 0)
     else config.ENABLED = false; M.updateRadiatorFanDust(v); config.ENABLED = true end
     equal(state.emitting, false, interrupt .. " stops generation")
-    M.releaseRadiatorFanDust(v)
+    local births = #copies
+    drive(v, config.LIFESPAN + 1, 100)
+    equal(#copies, births, interrupt .. " does not add new dust")
+    equal(v.spec_AdvancedDamageSystem.radiatorFanDust, nil, interrupt .. " drains owned resources")
 end
 v = vehicle()
 v.isClient = false
@@ -335,55 +392,174 @@ for _, failure in ipairs({"preset", "copy", "load"}) do
     v = vehicle()
     unavailable, failCopy, failLoad = failure == "preset", failure == "copy", failure == "load"
     M.receiveRadiatorFanDust(v, "ACTIVE", 8000, 1)
+    frame(v, 100)
     equal(v.spec_AdvancedDamageSystem.radiatorFanDust, nil, failure .. " failure leaves no resources")
 end
 unavailable, failCopy, failLoad = false, false, false
-equal(next(outstanding), nil, "failure paths release every shared emitter request")
+equal(next(outstanding), nil, "failure paths release every shared renderer request")
+
+-- Birth momentum is short-lived; world wind takes over without later vehicle
+-- movement, braking or weather snapshots steering an already emitted puff.
+local windX, windZ, windSpeed = 1, 0, 4
+g_currentMission = {environment = {weather = {windUpdater = {
+    getCurrentValues = function() return windX, windZ, windSpeed end
+}}}}
+g_time = 0
+data[1].position, data[1].velocity = {0, 0, 0}, {0, 0, 10}
+v = vehicle()
+v.isServer = true
+customXml(v, {10})
+M.receiveRadiatorFanDust(v, "ACTIVE", 8000, 1)
+data[1].position[3] = 1
+frame(v, 100)
+state = v.spec_AdvancedDamageSystem.radiatorFanDust
+local movingSlot = state.active[1]
+local movingPuff = movingSlot.puff
+near(movingPuff.motionZ, 10, "birth captures physical vehicle speed")
+near(movingPuff.driftX, windSpeed * config.WIND_COUPLING, "birth captures world wind")
+local windPoseX, windPoseY, windPoseZ = ADS_ExhaustPuffs.getPuffPose(movingPuff, 500)
+assert(windPoseX > movingPuff.originX + 0.7, "wind carries dust sideways")
+assert(windPoseZ - movingPuff.originZ < 1, "dust rapidly loses forward vehicle momentum")
+assert(movingPuff.growth > config.GROWTH_MPS, "relative airflow disperses dust faster")
+assert(movingPuff.lifespanMs < config.LIFESPAN, "relative airflow fades dust sooner")
+windX, windSpeed = -1, 8
+data[1].position, data[1].velocity = {0, 0, 100}, {0, 0, -10}
+local beforeJump = #state.active
+frame(v, 100)
+equal(#state.active, beforeJump, "a source teleport never draws a dust bridge")
+local wx, wy, wz = ADS_ExhaustPuffs.getPuffPose(movingPuff, 500)
+near(wx, windPoseX, "a gust cannot move old birth data X")
+near(wy, windPoseY, "a vehicle jump cannot move old birth data Y")
+near(wz, windPoseZ, "reversing cannot move old birth data Z")
+local px, py, pz = ADS_ExhaustPuffs.getPuffPose(movingPuff, state.clockMs - movingPuff.bornMs)
+local rx, ry, rz = getWorldTranslation(movingSlot.node)
+near(rx, px, "actual renderer X stays independent of the moved vehicle")
+near(ry, py, "actual renderer Y follows analytical age")
+near(rz, pz, "actual renderer Z follows analytical age")
+data[1].position[3] = 99
+frame(v, 100)
+local latest = state.active[#state.active].puff
+near(latest.motionZ, -10, "new dust follows reverse movement")
+assert(latest.driftX < 0, "new dust receives the changed wind")
+M.releaseRadiatorFanDust(v)
+
+-- A remote pose jump is neither vehicle momentum nor a delayed emission batch.
+g_currentMission = nil
+g_time = 0
+data[1].position, data[1].velocity = {0, 0, 0}, {0, 0, 0}
+v = vehicle()
+customXml(v, {10})
+M.receiveRadiatorFanDust(v, "ACTIVE", 8000, 1)
+data[1].position[3] = 50
+frame(v, 16)
+state = v.spec_AdvancedDamageSystem.radiatorFanDust
+equal(#state.active, 0, "client teleport emits nothing")
+data[1].position[3] = 50.16
+frame(v, 16)
+assert(#state.active > 0, "client emission resumes from the new pose")
+for _, slot in ipairs(state.active) do
+    assert(math.abs(slot.puff.motionZ) <= config.MAX_MOTION_ACCEL_MPS2 * 0.016 + 0.000001,
+        "remote interpolation cannot launch a rogue puff")
+    near(slot.puff.driftX, 0, "missing weather safely means calm air")
+end
+v.excluded = true
+frame(v, 16)
+equal(v.spec_AdvancedDamageSystem.radiatorFanDust, nil, "exclusion releases all puff slots")
+
+-- Moving births retain their subframe positions at different render rates.
+local function movingBirths(step, demand)
+    g_time = 0
+    data[1].position, data[1].velocity = {0, 0, 0}, {0, 0, 10}
+    local target = vehicle()
+    target.isServer = true
+    customXml(target, {10})
+    M.receiveRadiatorFanDust(target, "ACTIVE", 8000, demand or 0.4)
+    for _ = 1, 1000 / step do
+        data[1].position[3] = data[1].position[3] + 10 * step / 1000
+        frame(target, step)
+    end
+    local result = {}
+    for _, slot in ipairs(target.spec_AdvancedDamageSystem.radiatorFanDust.active) do
+        local puff = slot.puff
+        local x, y, z, size = ADS_ExhaustPuffs.getPuffPose(puff, 1000 - puff.bornMs)
+        result[#result + 1] = {born = puff.bornMs, x = x, y = y, z = z, size = size, opacity = puff.opacity}
+    end
+    table.sort(result, function(a, b) return a.born < b.born end)
+    M.releaseRadiatorFanDust(target)
+    return result
+end
+local coarsePuffs, finePuffs = movingBirths(100), movingBirths(20)
+equal(#coarsePuffs, #finePuffs, "render rate preserves the surviving puff count")
+for index, coarse in ipairs(coarsePuffs) do
+    local fine = finePuffs[index]
+    near(coarse.born, fine.born, "render rate preserves birth time")
+    near(coarse.x, fine.x, "render rate preserves puff X")
+    near(coarse.y, fine.y, "render rate preserves puff Y")
+    near(coarse.z, fine.z, "render rate preserves puff Z")
+end
+local weakPuffs, strongPuffs = movingBirths(20, 0.08), movingBirths(20, 0.8)
+equal(#weakPuffs, #strongPuffs, "weak cleaning keeps the same number of puffs")
+for index, weak in ipairs(weakPuffs) do
+    local strong = strongPuffs[index]
+    near(weak.born, strong.born, "removed mass never changes birth spacing")
+    near(weak.size, strong.size, "removed mass preserves cloud size")
+    near(weak.x, strong.x, "removed mass preserves cloud shape X")
+    near(weak.y, strong.y, "removed mass preserves cloud shape Y")
+    near(weak.z, strong.z, "removed mass preserves cloud shape Z")
+    near(weak.opacity * 10, strong.opacity, "ten times less removed dust is ten times more transparent")
+end
+equal(next(outstanding), nil, "moving layers release every renderer request")
 
 -- Only the initial puff gets extra density/velocity; snapshots retain its age.
+local preparation = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.AUDIO.PREPARATION_DURATION
 v = vehicle()
-g_time = 999
-M.receiveRadiatorFanPresentation(v, "ACTIVE", 7001, 999, 0)
-equal(v.spec_AdvancedDamageSystem.radiatorFanDust, nil, "boost does not bypass the one-second start delay")
-g_time = 1000
-M.receiveRadiatorFanPresentation(v, "ACTIVE", 7000, 1000, 0.5)
+g_time = preparation + 999
+M.receiveRadiatorFanPresentation(v, "ACTIVE", 7001, preparation + 999, 0)
+equal(v.spec_AdvancedDamageSystem.radiatorFanDust, nil, "dust waits through preparation and the start delay")
+g_time = preparation + 1000
+M.receiveRadiatorFanPresentation(v, "ACTIVE", 7000, preparation + 1000, 0.5)
 state = v.spec_AdvancedDamageSystem.radiatorFanDust
-local initialSystem = state.systems[1]
-near(initialSystem.setEmitCountScale, config.MAX_EMISSION_SCALE * 0.5 * 2,
-    "first dust is twice as dense at the same physical cleaning rate")
-near(initialSystem.setParticleSystemSpeed, config.SPEED * 2, "first dust launches twice as fast")
-near(initialSystem.setParticleSystemSpeedRandom, config.SPEED_RANDOM * 2, "velocity spread follows initial speed")
-g_time = 1250
+local initialRate = state.emissionRate
+near(initialRate, config.SPAWN_RATE, "initial burst keeps the same cloud coverage")
+near(state.opacity, config.COLOR[4] * 0.5 * 2,
+    "first dust is twice as opaque at the same physical cleaning rate")
+near(state.speedScale, 2, "first dust launches twice as fast")
+g_time = preparation + 1250
 M.updateRadiatorFanDust(v)
-near(initialSystem.setParticleSystemSpeed, config.SPEED * 1.5625, "initial speed decays between packets")
-near(initialSystem.setEmitCountScale, config.MAX_EMISSION_SCALE * 0.5 * 1.5625,
-    "initial density decays together with speed")
-g_time = 1500
-M.receiveRadiatorFanPresentation(v, "ACTIVE", 6500, 1500, 0.5)
-near(initialSystem.setParticleSystemSpeed, config.SPEED * 1.25, "snapshot does not restart the initial puff")
-g_time = 2000
+near(state.speedScale, 1.5625, "initial speed decays between packets")
+near(state.opacity, config.COLOR[4] * 0.5 * 1.5625,
+    "initial opacity decays together with speed")
+g_time = preparation + 1500
+M.receiveRadiatorFanPresentation(v, "ACTIVE", 6500, preparation + 1500, 0.5)
+near(state.speedScale, 1.25, "snapshot does not restart the initial puff")
+g_time = preparation + 2000
 M.updateRadiatorFanDust(v)
-near(initialSystem.setParticleSystemSpeed, config.SPEED, "timer restores baseline speed at the end of the burst")
-near(initialSystem.setParticleSystemSpeedRandom, config.SPEED_RANDOM, "timer restores baseline velocity spread")
-M.receiveRadiatorFanPresentation(v, "ACTIVE", 6000, 2000, 0.2)
-near(initialSystem.setEmitCountScale, config.MAX_EMISSION_SCALE * 0.2, "tail uses the existing density curve")
-near(initialSystem.setParticleSystemSpeed, config.SPEED, "tail snapshot keeps the existing speed")
+near(state.speedScale, 1, "timer restores baseline speed at the end of the burst")
+M.receiveRadiatorFanPresentation(v, "ACTIVE", 6000, preparation + 2000, 0.2)
+near(state.emissionRate, config.SPAWN_RATE, "tail preserves cloud coverage")
+near(state.opacity, config.COLOR[4] * 0.2, "tail fades through opacity")
+near(state.speedScale, 1, "tail snapshot keeps the existing speed")
 M.releaseRadiatorFanDust(v)
 v = vehicle()
-g_time = 3000
-M.receiveRadiatorFanPresentation(v, "ACTIVE", 5000, 3000, 0.2)
-near(v.spec_AdvancedDamageSystem.radiatorFanDust.systems[1].setParticleSystemSpeed, config.SPEED,
+g_time = preparation + 3000
+M.receiveRadiatorFanPresentation(v, "ACTIVE", 5000, preparation + 3000, 0.2)
+near(v.spec_AdvancedDamageSystem.radiatorFanDust.speedScale, 1,
     "late observer does not replay the first puff")
 M.releaseRadiatorFanDust(v)
 
 -- Real simulation sends actual cleaning demand at a bounded cadence.
-v = vehicle()
-v.isServer, v.isClient = true, false
-M.initializeState(v)
-v.spec_AdvancedDamageSystem.radiatorClogging = 1
-v.spec_AdvancedDamageSystem.adsDirtyFlag_consumables = 1
-function v:raiseDirtyFlags() end
-function v:hasBreakdown(id) return id == "REVERSIBLE_COOLING_FAN" end
+local function serverVehicle(radiator, intake)
+    local target = vehicle()
+    target.isServer, target.isClient = true, false
+    M.initializeState(target)
+    target.spec_AdvancedDamageSystem.radiatorClogging = radiator
+    target.spec_AdvancedDamageSystem.airIntakeClogging = intake
+    target.spec_AdvancedDamageSystem.adsDirtyFlag_consumables = 1
+    function target:raiseDirtyFlags() end
+    function target:hasBreakdown(id) return id == "REVERSIBLE_COOLING_FAN" end
+    return target
+end
+v = serverVehicle(1, 0)
 local packets = {}
 ADS_EffectSyncEvent = {send = function(target, id, status, timer, _, demand)
     equal(target, v, "presentation packet targets the cleaning vehicle")
@@ -393,25 +569,30 @@ end}
 assert(M.startRadiatorFanReversal(v))
 equal(#packets, 1, "cycle start is sent before cleaning so audio can begin immediately")
 equal(packets[1].demand, 0, "start packet does not invent removed dirt")
+M.updateRadiatorFanReversal(v, preparation)
+equal(#packets, 2, "preparation sends a timeline snapshot")
+equal(packets[2].timer, 8000, "the full fan cycle remains after preparation")
+equal(packets[2].demand, 0, "blade adjustment does not emit dust")
+near(v.spec_AdvancedDamageSystem.radiatorClogging, 1, "preparation retains dirt")
 M.updateRadiatorFanReversal(v, 250)
-equal(#packets, 1, "spin-up does not send an invented dust start")
+equal(#packets, 2, "spin-up does not send an invented dust start")
 near(v.spec_AdvancedDamageSystem.radiatorClogging, 1, "spin-up retains dirt")
 M.updateRadiatorFanReversal(v, 250)
-equal(#packets, 2, "warm-up sends an audio timeline snapshot")
-equal(packets[2].status, "ACTIVE", "active snapshot")
-equal(packets[2].timer, 7500, "remaining cycle time transmitted")
-equal(packets[2].demand, 0, "dust waits through the first half second")
+equal(#packets, 3, "warm-up sends an audio timeline snapshot")
+equal(packets[3].status, "ACTIVE", "active snapshot")
+equal(packets[3].timer, 7500, "remaining cycle time transmitted")
+equal(packets[3].demand, 0, "dust waits through the first half second after preparation")
 near(v.spec_AdvancedDamageSystem.radiatorClogging, 1, "dust and physical cleaning stay synchronized")
 M.updateRadiatorFanReversal(v, 500)
-equal(#packets, 3, "dust begins at one second, before audible spin-up finishes")
-equal(packets[3].timer, 7000, "earlier burst retains the eight-second cycle")
-local burstDemand = packets[3].demand
+equal(#packets, 4, "dust begins one second after preparation")
+equal(packets[4].timer, 7000, "earlier burst retains the eight-second fan cycle")
+local burstDemand = packets[4].demand
 assert(burstDemand > 0, "earlier burst produces dust")
 M.updateRadiatorFanReversal(v, 250)
-equal(#packets, 3, "no packet each simulation tick")
+equal(#packets, 4, "no packet each simulation tick")
 M.updateRadiatorFanReversal(v, 250)
-equal(#packets, 4, "periodic snapshot reaches newly observing clients")
-near(packets[4].demand, burstDemand, "first second maintains the strong initial burst")
+equal(#packets, 5, "periodic snapshot reaches newly observing clients")
+near(packets[5].demand, burstDemand, "first second maintains the strong initial burst")
 M.updateRadiatorFanReversal(v, 500)
 local tailDemand = packets[#packets].demand
 assert(tailDemand < burstDemand, "tail drops after 65 percent of dust leaves")
@@ -422,16 +603,71 @@ M.updateRadiatorFanReversal(v, 250)
 equal(packets[#packets].status, "ACTIVE", "cycle audio continues without dirt")
 equal(packets[#packets].demand, 0, "no actual removed dirt stops dust")
 
+-- Clean vehicles still broadcast the full audio timeline without any dust.
+v = serverVehicle(0, 0)
+packets = {}
+assert(M.startRadiatorFanReversal(v))
+equal(packets[1].status, "ACTIVE", "clean cycle starts presentation")
+equal(packets[1].timer, ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DURATION,
+    "clean cycle keeps the full sound duration")
+for _ = 1, 38 do M.updateRadiatorFanReversal(v, 250) end
+for _, packet in ipairs(packets) do near(packet.demand, 0, "clean audio packets never invent visible dust") end
+equal(packets[#packets].status, "STOP", "clean cycle sends its completion")
+equal(v.spec_AdvancedDamageSystem.radiatorFanReversal.completedCycles, 1, "clean cycle completes")
+
+-- Either intake or radiator dirt supplies the cloud; both contribute to opacity.
+v = serverVehicle(0, 1)
+packets = {}
+assert(M.startRadiatorFanReversal(v))
+M.updateRadiatorFanReversal(v, preparation + 1000)
+local intakeDemand = packets[#packets].demand
+assert(intakeDemand > 0, "intake-only cleaning emits visible dust")
+v = serverVehicle(1, 0)
+packets = {}
+assert(M.startRadiatorFanReversal(v))
+M.updateRadiatorFanReversal(v, preparation + 1000)
+near(packets[#packets].demand, intakeDemand, "equal removable masses give equal opacity from either channel")
+v = serverVehicle(1, 1)
+packets = {}
+assert(M.startRadiatorFanReversal(v))
+M.updateRadiatorFanReversal(v, preparation + 1000)
+near(packets[#packets].demand, math.min(2 * intakeDemand, 1), "both channels contribute to cloud opacity")
+v.spec_AdvancedDamageSystem.radiatorClogging = 0
+M.updateRadiatorFanReversal(v, 500)
+assert(packets[#packets].demand > 0, "washing the radiator alone does not hide remaining intake dust")
+v.spec_AdvancedDamageSystem.airIntakeClogging = 0
+M.updateRadiatorFanReversal(v, 250)
+near(packets[#packets].demand, 0, "dust stops once neither channel has removable dirt")
+
+-- Dust mass follows the same drive restriction as actual cleaning.
+v = serverVehicle(0.6, 0)
+packets = {}
+assert(M.startRadiatorFanReversal(v))
+M.updateRadiatorFanReversal(v, preparation + 1000)
+local healthyDemand = packets[#packets].demand
+assert(healthyDemand > 0 and healthyDemand < 1, "comparison uses unsaturated cleaning demand")
+v = serverVehicle(0.6, 0)
+v.fanLimit = 0.5
+packets = {}
+assert(M.startRadiatorFanReversal(v))
+M.updateRadiatorFanReversal(v, preparation + 1000)
+near(packets[#packets].demand, healthyDemand * 0.3125,
+    "half-speed fan dust reflects both lower flow and the increased residual floor")
+v.fanLimit = 0
+M.updateRadiatorFanReversal(v, 250)
+equal(packets[#packets].status, "STOP", "complete failure broadcasts cycle interruption")
+near(packets[#packets].demand, 0, "complete failure cannot emit dust")
+
 -- The client evaluates the same curve on its presentation timer between packets.
 v = vehicle()
-g_time = 2000
-M.receiveRadiatorFanPresentation(v, "ACTIVE", 6000, 2000, tailDemand)
+g_time = preparation + 2000
+M.receiveRadiatorFanPresentation(v, "ACTIVE", 6000, preparation + 2000, tailDemand)
 state = v.spec_AdvancedDamageSystem.radiatorFanDust
-g_time = 5000
+g_time = preparation + 5000
 M.updateRadiatorFanDust(v)
-near(state.systems[1].setEmitCountScale, config.MAX_EMISSION_SCALE * tailDemand / 4,
+near(state.opacity, config.COLOR[4] * tailDemand / 4,
     "local timer follows quadratic decay without a new network packet")
-M.receiveRadiatorFanPresentation(v, "ACTIVE", 3000, 5000, 0)
+M.receiveRadiatorFanPresentation(v, "ACTIVE", 3000, preparation + 5000, 0)
 M.updateRadiatorFanDust(v)
 equal(state.emitting, false, "zero-dirt packet cannot be undone by local curve evaluation")
 M.releaseRadiatorFanDust(v)

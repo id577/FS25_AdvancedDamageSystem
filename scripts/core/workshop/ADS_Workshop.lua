@@ -1953,8 +1953,8 @@ end
 
 -- Badges tell the player what makes the current workshop different right
 -- now (a long dealer queue, a night rate, an active warranty). They are
--- shown under the workshop type in the lower left corner of the workshop
--- window, at most MAX_BADGES of them in priority order (lower first, then
+-- shown in the tooltip of the workshop type in the lower left corner of the
+-- workshop window, at most MAX_BADGES in priority order (lower first, then
 -- by id). getBadge(ctx, vehicle) returns nil to stay hidden or
 -- {textKey, args, tone}, where args are formatted like reason arguments
 -- ("$l10n_" strings are resolved) and tone is one of M.BADGE_TONES.

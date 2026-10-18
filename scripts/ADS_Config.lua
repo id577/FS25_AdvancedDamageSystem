@@ -1919,11 +1919,12 @@ ADS_Config = {
         -- real milliseconds.
         RADIATOR_FAN_REVERSAL = {
             ENABLED = true,
-            DURATION = 8000,
-            COOLDOWN = 60000,
+            DURATION = 9500, -- 1.5 s blade adjustment followed by the existing 8 s fan cycle.
+            COOLDOWN = 0,
             HOLD_DURATION = 1000,
-            RESIDUAL_CLOGGING = 0.20,
-            REMOVAL_SHARE = 0.80,
+            RESIDUAL_CLOGGING = 0.20, -- Shared radiator / exterior air-intake floor at full efficiency.
+            MAX_RESIDUAL_CLOGGING = 0.50, -- Floor approached as available fan speed drops to zero.
+            REMOVAL_SHARE = 0.80, -- Fraction above the floor removed from each channel per cycle.
             BLOWOUT = {
                 START_DELAY = -500, -- Signed offset from the end of the fan's audible spin-up [ms].
                 BURST_DURATION = 1000,
@@ -1931,15 +1932,26 @@ ADS_Config = {
             },
             AUDIO = {
                 ENABLED = true,
+                PREPARATION_DURATION = 1500,
                 START_DURATION = 1500,
-                END_DURATION = 1500
+                END_DURATION = 1500,
+                ACCELERATION_DURATION = 500,
+                -- Continuous cooling fan sound on the same loop: rotation from the
+                -- thermal fan (clutch x drive x rpm). A full fan at maximum rpm
+                -- reaches PITCH_MAX and VOLUME_SCALE, like the reversal.
+                NORMAL_ENABLED = true,
+                NORMAL_VOLUME_EXPONENT = 1.0,
+                NORMAL_SMOOTHING_TIME = 800,
+                PITCH_MIN = 0.65,
+                PITCH_MAX = 1.15,
+                VOLUME_SCALE = 1.4 -- Keep the fan audible over the engine at full speed.
             },
             DUST = {
                 ENABLED = true,
                 SYNC_INTERVAL = 500,
-                FILENAME = "effects/radiatorFan/radiatorFanDust.i3d",
+                FILENAME = "effects/exhaust/exhaustSmoke.i3d",
                 EMITTER_SCALE = {0.70, 0.50, 1},
-                COLOR = {0.45, 0.36, 0.25, 0.75}, -- Muted dry soil; shader values are linear RGB + opacity.
+                COLOR = {0.45, 0.36, 0.25, 0.14}, -- Muted dry soil; independent sprites use linear RGB + opacity.
                 AUTO = {
                     MAX_SCAN_NODES = 1800,
                     MIN_MATCH_SCORE = 60,
@@ -1952,20 +1964,46 @@ ADS_Config = {
                     rear = {offset = {0, 0.58, -0.42}, direction = {0, 0.03, -1}},
                     side = {offset = {-0.48, 0.72, -0.22}, direction = {-1, 0.03, 0}}
                 },
-                LIFESPAN = 1200,
+                LIFESPAN = 1600,
                 REFERENCE_REMOVAL_PER_SECOND = 0.42,
-                MAX_EMISSION_SCALE = 0.45,
+                SPAWN_RATE = 128, -- Fixed total rate shared between outlets; cleaning demand controls opacity.
+                POOL_LIMIT = 256,
+                MAX_NEW_SLOTS_PER_FRAME = 16,
+                MAX_BIRTHS_PER_FRAME = 18,
+                MAX_EMISSION_GAP_MS = 250,
+                MAX_SOURCE_STEP_M = 12,
+                MAX_SOURCE_SPEED_MPS = 60,
+                MAX_MOTION_ACCEL_MPS2 = 12,
+                MAX_LIFESPAN = 2,
+                RENDERER_LIFESPAN_MS = 10000,
+                ALPHA_EPSILON = 0.002,
                 -- The first puff fades back to the normal settings over BURST_DURATION.
                 INITIAL_DENSITY_MULTIPLIER = 2.0,
                 INITIAL_SPEED_MULTIPLIER = 2.0,
-                -- A short outward puff loses its momentum near the grille;
-                -- growth/fading then disperse the cloud instead of extending a jet.
-                SPEED = 0.00075, -- Metres per millisecond, along the outlet's +Z normal.
-                SPEED_RANDOM = 0.0000375,
-                TANGENT_SPEED = 0.20,
-                DAMPING = 0.05,
-                SPRITE_SCALE = 0.25,
-                SPRITE_GROWTH = 0.0025,
+                -- Each puff captures the outlet, vehicle momentum and weather wind
+                -- at birth. Strong drag quickly hands motion over to that wind.
+                OUTLET_OFFSET_M = 0.03,
+                EXIT_SPEED_MPS = 2.3,
+                JET_SPEED_VARIATION = 0.25,
+                JET_SPREAD_DEGREES = 15,
+                JET_HOLD_SECONDS = 0.02,
+                JET_DECAY_SECONDS = 0.085,
+                MOTION_DECAY_SECONDS = 0.08,
+                WIND_RESPONSE_SECONDS = 0.08,
+                WIND_COUPLING = 0.8,
+                MAX_WIND_SPEED_MPS = 30,
+                AIRFLOW_DRAG_GAIN = 0.10,
+                AIRFLOW_GROWTH_GAIN = 0.04,
+                AIRFLOW_FADE_GAIN = 0.03,
+                START_SIZE_M = 0.60,
+                GROWTH_MPS = 1.50,
+                SETTLING_SPEED_MPS = -0.04,
+                CURL_RADIUS_M = 0.14,
+                AIRFLOW_CURL_GAIN = 0.012,
+                CURL_RAMP_SECONDS = 0.12,
+                CURL_FREQUENCY_HZ = 0.9,
+                FADE_IN_MS = 30,
+                FADE_OUT_SHARE = 0.20,
                 -- Optional location hints; meshes are never particle emitters.
                 -- Strings select a cooling reference and infer its exterior outlet.
                 -- Exact overrides: {node="0>...", offset={x,y,z}, direction={x,y,z}, scale={x,y,z}}.
@@ -2776,7 +2814,7 @@ ADS_Config = {
                 nameKey = "ads_ws_additional_body_protective_treatment_name",
                 name = "Protective body treatment",
                 descriptionKey = "ads_ws_additional_body_protective_treatment_description",
-                description = "Wax and polymer protection for paint and metal. Significantly slows paint wear.",
+                description = "Wax and polymer protection for paint and metal.\nSignificantly slows paint wear.",
                 priceRatio = 0.006,
                 minPrice = 300,
                 maxPrice = 4000,
@@ -2802,7 +2840,7 @@ ADS_Config = {
                 nameKey = "ads_ws_additional_engine_factory_firmware_name",
                 name = "Engine: Factory firmware",
                 descriptionKey = "ads_ws_additional_engine_factory_firmware_description",
-                description = "Stock manufacturer calibration. Original torque, fuel consumption and engine wear.",
+                description = "Stock manufacturer calibration.\nOriginal torque, fuel consumption and engine wear.",
                 priceRatio = 0.005,
                 minPrice = 300,
                 maxPrice = 2500,
@@ -2816,7 +2854,7 @@ ADS_Config = {
                 nameKey = "ads_ws_additional_engine_chip_tuning_name",
                 name = "Engine: Power firmware",
                 descriptionKey = "ads_ws_additional_engine_chip_tuning_description",
-                description = "Maximum engine output at the cost of fuel and wear. Torque +10%, fuel consumption +10%, engine wear +15%, runs hotter.",
+                description = "Maximum engine output at the cost of fuel and wear.\nTorque +10%\nFuel consumption +10%\nEngine wear +15%\nRuns hotter.",
                 priceRatio = 0.018,
                 minPrice = 1000,
                 maxPrice = 9000,
@@ -2831,7 +2869,7 @@ ADS_Config = {
                 nameKey = "ads_ws_additional_engine_economy_firmware_name",
                 name = "Engine: Economy firmware",
                 descriptionKey = "ads_ws_additional_engine_economy_firmware_description",
-                description = "Smooth calibration for lower running costs. Torque -5%, fuel consumption -15%, engine wear -10%.",
+                description = "Smooth calibration for lower running costs.\nTorque -5%\nFuel consumption -15%\nEngine wear -10%.",
                 priceRatio = 0.010,
                 minPrice = 600,
                 maxPrice = 5000,
@@ -2846,7 +2884,7 @@ ADS_Config = {
                 nameKey = "ads_ws_additional_transmission_factory_reset_name",
                 name = "Transmission: Factory settings",
                 descriptionKey = "ads_ws_additional_transmission_factory_reset_description",
-                description = "Stock manufacturer shift strategy. Original low-speed traction and top speed.",
+                description = "Stock manufacturer shift strategy.\nOriginal low-speed traction and top speed.",
                 priceRatio = 0.005,
                 minPrice = 300,
                 maxPrice = 2500,
@@ -2860,7 +2898,7 @@ ADS_Config = {
                 nameKey = "ads_ws_additional_transmission_field_tuning_name",
                 name = "Transmission: Field settings",
                 descriptionKey = "ads_ws_additional_transmission_field_tuning_description",
-                description = "Setup for fieldwork and heavy pulling at low speed. Low-speed pulling power +12%, top speed -4%.",
+                description = "Setup for fieldwork and heavy pulling at low speed.\nLow-speed pulling power +12%\nTop speed -4%.",
                 priceRatio = 0.008,
                 minPrice = 500,
                 maxPrice = 4000,
@@ -2875,7 +2913,7 @@ ADS_Config = {
                 nameKey = "ads_ws_additional_transmission_transport_tuning_name",
                 name = "Transmission: Transport settings",
                 descriptionKey = "ads_ws_additional_transmission_transport_tuning_description",
-                description = "Setup for road transport and hauling. Effective gearing -8% above 20 km/h, top speed +8% (capped at +5 km/h).",
+                description = "Setup for road transport and hauling.\nEffective gearing -8% above 20 km/h\nTop speed +8% (capped at +5 km/h).",
                 priceRatio = 0.008,
                 minPrice = 500,
                 maxPrice = 4000,
@@ -2896,7 +2934,7 @@ ADS_Config = {
                 nameKey = "ads_ws_additional_reversible_cooling_fan_name",
                 name = "Reversible cooling fan",
                 descriptionKey = "ads_ws_additional_reversible_cooling_fan_description",
-                description = "Replaces the cooling fan drive with a new reversible one. Hold the radiator blow-out key in the cab to clear dust from the radiator.",
+                description = "Replaces the cooling fan drive with a new reversible one.\nHold the radiator blow-out key in the cab to clear dust from the radiator and air intakes.",
                 replacesComponent = "coolingFanDrive",
                 partPriceMultiplier = 2.5,
                 laborMultiplier = 1.5,
@@ -2992,6 +3030,8 @@ ADS_Config = {
 
         TEMPERATURE_CHANGE_SPEED = 1.4,
 
+        -- Speed bonus of the transmission cooler only; the engine radiator
+        -- receives vehicle speed as ram air (THERMAL.FAN).
         SPEED_COOLING_MIN_SPEED = 15,
         SPEED_COOLING_MAX_SPEED = 50,
         SPEED_COOLING_MAX_EFFECT = 0.3,
@@ -3042,6 +3082,54 @@ ADS_Config = {
             ELECTRONIC_THERMOSTAT_MAX_WAX_SPEED = 0.10,
             ELECTRONIC_THERMOSTAT_MIN_STICTION = 0.01,
             ELECTRONIC_THERMOSTAT_MAX_STICTION = 0.05
+        },
+
+        -- Engine cooling fan airflow through the radiator. The idea of a
+        -- controlled viscous fan with ram air taking over from the fan was
+        -- proposed by Etrigo. A fully engaged fan at rated speed reproduces
+        -- the former fixed radiator coefficient, so the cooling ceiling is
+        -- unchanged; the fan only decides how much of it is available.
+        FAN = {
+            -- Radiator effectiveness with no forced airflow, and the curve from
+            -- airflow to heat transfer (air-side transfer grows slower than flow).
+            RADIATOR_BASE_FACTOR = 0.4,
+            AIRFLOW_EXPONENT = 0.7,
+            -- Vehicle speed at which ram air alone matches the full fan. Fan and
+            -- ram pressures add, so the flows combine as a root sum of squares.
+            RAM_AIR_FULL_SPEED = 100,
+            -- Ceiling of the combined airflow. 1.0 keeps the former maximum;
+            -- above 1.0 ram air adds to a fully engaged fan at speed.
+            MAX_AIRFLOW = 1.25,
+            -- 0: fan speed independent of the engine (hydraulic drive);
+            -- 1: fan speed proportional to engine rpm (belt drive). Kept low so
+            -- full load at reduced rpm (CVT economy modes) stays below overheat.
+            RPM_INFLUENCE = 0.25,
+            -- Year heuristic when the catalog declares no cooling.fanDrive:
+            -- direct drive before this year, a bimetallic (thermostatic)
+            -- viscous clutch until THERMOSTAT_TYPE_YEAR_DIVIDER, electronic after.
+            THERMOSTATIC_MIN_YEAR = 1985,
+            -- A viscous clutch never fully disengages; the fluid drags the fan.
+            MIN_ENGAGEMENT = 0.12,
+
+            -- Bimetallic clutch: proportional engagement between the offsets
+            -- from the engine thermostat target, slowed by the coil sensing
+            -- air behind the radiator.
+            THERMOSTATIC_START_OFFSET = -2,
+            THERMOSTATIC_FULL_OFFSET = 4,
+            THERMOSTATIC_ENGAGE_RATE = 0.04,
+            THERMOSTATIC_DISENGAGE_RATE = 0.02,
+
+            -- Electronic clutch: PI(D) controller cascaded above the thermostat.
+            -- The offset keeps the fan from fighting the thermostat while still
+            -- reaching full engagement below the overheat threshold.
+            TARGET_TEMP_OFFSET = 2,
+            KP = 0.15,
+            KI = 0.005,
+            KD = 0.5,
+            MAX_INTEGRAL = 200,
+            -- Fluid fills the working chamber faster than it is pumped out.
+            ENGAGE_RATE = 0.08,
+            DISENGAGE_RATE = 0.03
         },
 
         TRANSMISSION = {

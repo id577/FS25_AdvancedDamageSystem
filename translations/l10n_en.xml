@@ -28,6 +28,7 @@
 
         <text name="ads_factor_pto_engagement_shock" text="PTO engagement shock"/>
         <text name="ads_debug_event_impact_format" text="%s [event: -%.3f pp resource / +%.3f pp stress; I=%.2f]"/>
+        <text name="ads_factor_cooling_fan_speed" text="Cooling fan speed"/>
         <text name="ads_factor_pto_load" text="PTO load"/>
         <text name="ads_debug_dt_pto_load" text="PTO load"/>
         <text name="ads_debug_dt_pto_reference_power" text="PTO reference"/>
@@ -129,7 +130,7 @@
         <text name="input_ADS_ADJUST_THROTTLE" text="Adjust throttle limit"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiator blow-out (hold)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Throttle limit"/>
-        <text name="ads_fan_reversal_hint" text="ADS: Radiator blow-out (hold)"/>
+        <text name="ads_fan_reversal_hint" text="ADS: Radiator blow-out"/>
         <text name="ads_fan_reversal_unavailable" text="Radiator blow-out is not available on this vehicle"/>
         <text name="ads_fan_reversal_notInstalled" text="No reversible cooling fan installed"/>
         <text name="ads_fan_reversal_underService" text="Radiator blow-out is not available during service"/>
@@ -137,6 +138,7 @@
         <text name="ads_fan_reversal_active" text="Radiator blow-out is already running"/>
         <text name="ads_fan_reversal_coolingDown" text="The fan is cooling down, try again in a minute"/>
         <text name="ads_fan_reversal_clean" text="The radiator is already clean enough"/>
+        <text name="ads_fan_reversal_fanBroken" text="The cooling fan has completely failed. Repair it before starting blow-out."/>
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Take / put down canister"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destroy held item"/>
@@ -1543,23 +1545,23 @@
         <text name="ads_uey_quality_age_related" text="Age-related (ADS)"/>
         <text name="ads_uey_year" text="Model year"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Body protection"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Wax and polymer protection for paint and metal. Significantly slows paint wear."/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Wax and polymer protection for paint and metal.&#10;Significantly slows paint wear."/>
         <text name="ads_ws_additional_full_repaint_name" text="Repaint"/>
         <text name="ads_ws_additional_full_repaint_description" text="Complete body repaint with surface preparation"/>
         <text name="ads_ws_additional_engine_chip_tuning_name" text="Power firmware"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximum engine output at the cost of fuel and wear. Torque +10%, fuel consumption +10%, engine wear +15%, runs hotter."/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximum engine output at the cost of fuel and wear.&#10;Torque +10%&#10;Fuel consumption +10%&#10;Engine wear +15%&#10;Runs hotter."/>
         <text name="ads_ws_additional_engine_economy_firmware_name" text="Economy firmware"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Smooth calibration for lower running costs. Torque -5%, fuel consumption -15%, engine wear -10%."/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Smooth calibration for lower running costs.&#10;Torque -5%&#10;Fuel consumption -15%&#10;Engine wear -10%."/>
         <text name="ads_ws_additional_engine_factory_firmware_name" text="Stock firmware"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Stock manufacturer calibration. Original torque, fuel consumption and engine wear."/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Stock manufacturer calibration.&#10;Original torque, fuel consumption and engine wear."/>
         <text name="ads_ws_additional_transmission_field_tuning_name" text="Field mode"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Setup for fieldwork and heavy pulling at low speed. Low-speed pulling power +12%, top speed -4%."/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Setup for fieldwork and heavy pulling at low speed.&#10;Low-speed pulling power +12%&#10;Top speed -4%."/>
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transport mode"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Setup for road transport and hauling. Effective gearing -8% above 20 km/h, top speed +8% (capped at +5 km/h)."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Setup for road transport and hauling.&#10;Effective gearing -8% above 20 km/h&#10;Top speed +8% (capped at +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Reversible cooling fan"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Replaces the cooling fan drive with a new reversible one. Hold R in the cab with the engine running to blow dust out of the radiator."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Replaces the cooling fan drive with a new reversible one.&#10;Hold R in the cab with the engine running to blow dust out of the radiator and air intakes."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Stock settings"/>
-        <text name="ads_ws_additional_transmission_factory_reset_description" text="Stock manufacturer shift strategy. Original low-speed traction and top speed."/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Stock manufacturer shift strategy.&#10;Original low-speed traction and top speed."/>
         <text name="ads_own_status_hired" text="Hired"/>
         <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
         <text name="ads_own_card_salary" text="Salary %s/month"/>

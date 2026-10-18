@@ -1,33 +1,19 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <sounds>
-    <radiatorFanCycle file="sounds/radiatorFan/cleanfix.ogg" linkNode="0" innerRadius="4.0" outerRadius="45.0">
-        <volume indoor="0.585" outdoor="1.3" />
+    <radiatorFanPreparation file="sounds/radiatorFan/preparation.ogg" volumeScale="0.35" linkNode="0" innerRadius="8.0" outerRadius="45.0" fadeOut="0.05">
+        <volume indoor="0.9" outdoor="1.3" />
         <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.65" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="1800" outdoor="20000" />
+        <lowpassGain indoor="0.85" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="3500" outdoor="20000" />
         <lowpassResonance indoor="1.0" outdoor="1.0" />
-    </radiatorFanCycle>
-    <radiatorFanStart file="sounds/radiatorFan/start.ogg" linkNode="0" innerRadius="4.0" outerRadius="45.0">
-        <volume indoor="0.585" outdoor="1.3" />
+    </radiatorFanPreparation>
+    <radiatorFan file="$data/sounds/vehicles/fan/vehFanLoop_01.ogg" linkNode="0" innerRadius="8.0" outerRadius="45.0" fadeIn="0.05" fadeOut="0.1">
+        <volume indoor="0.9" outdoor="1.3" />
         <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.65" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="1800" outdoor="20000" />
+        <lowpassGain indoor="0.85" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="3500" outdoor="20000" />
         <lowpassResonance indoor="1.0" outdoor="1.0" />
-    </radiatorFanStart>
-    <radiatorFanMiddle file="sounds/radiatorFan/middle.ogg" linkNode="0" innerRadius="4.0" outerRadius="45.0">
-        <volume indoor="0.585" outdoor="1.3" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.65" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="1800" outdoor="20000" />
-        <lowpassResonance indoor="1.0" outdoor="1.0" />
-    </radiatorFanMiddle>
-    <radiatorFanEnd file="sounds/radiatorFan/end.ogg" linkNode="0" innerRadius="4.0" outerRadius="45.0">
-        <volume indoor="0.585" outdoor="1.3" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.65" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="1800" outdoor="20000" />
-        <lowpassResonance indoor="1.0" outdoor="1.0" />
-    </radiatorFanEnd>
+    </radiatorFan>
     <starter file="sounds/starter.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
         <volume indoor="2.0" outdoor="2.1" />
         <pitch indoor="1.0" outdoor="1.0" />

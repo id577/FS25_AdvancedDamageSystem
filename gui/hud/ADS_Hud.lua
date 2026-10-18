@@ -2081,6 +2081,30 @@ SpeedMeterDisplay.draw = function(self, ...)
 end
 
 -- =====================================================================================
+--                         INPUT HELP
+-- =====================================================================================
+
+local function drawRadiatorFanHoldHint(display, superFunc, posX, posY, helpElement, ...)
+    local keys = helpElement ~= nil and helpElement.keys or nil
+    if helpElement == nil or helpElement.actionName ~= InputAction.ADS_RADIATOR_FAN_REVERSAL
+        or keys == nil or #keys == 0 then
+        return superFunc(display, posX, posY, helpElement, ...)
+    end
+
+    -- Let the native key renderer size the HOLD + binding pill. Copy its input
+    -- so cached glyphs and other controls never inherit our display-only prefix.
+    local holdElement, holdKeys = {}, {}
+    for key, value in pairs(helpElement) do holdElement[key] = value end
+    for index, key in ipairs(keys) do holdKeys[index] = key end
+    holdKeys[1] = utf8ToUpper(g_i18n:getText("input_holdButton")) .. " " .. holdKeys[1]
+    holdElement.keys = holdKeys
+    return superFunc(display, posX, posY, holdElement, ...)
+end
+
+InputHelpDisplay.drawInputHelpElement = Utils.overwrittenFunction(
+    InputHelpDisplay.drawInputHelpElement, drawRadiatorFanHoldHint)
+
+-- =====================================================================================
 --                         VEHICLE INFO PANEL
 -- =====================================================================================
 

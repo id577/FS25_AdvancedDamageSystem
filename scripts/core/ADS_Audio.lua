@@ -109,6 +109,11 @@ local function loadSamples(owner, scope, audioGroup)
                     sample = g_soundManager:loadSampleFromXML(xmlFile, "sounds", name, definition.baseDirectory or baseDirectory, rootNode, definition.linkNode or 1, audioGroup or definition.audioGroup or AudioGroup.VEHICLE, owner.i3dMappings, owner)
                 end
                 if sample ~= nil then
+                    if definition.useVehicleVolumeFactor == false then
+                        -- SoundManager applies the model's soundVolumeFactor on load.
+                        -- ADS-controlled layers need the XML gain regardless of that mix.
+                        sample.volumeScale = getXMLFloat(xmlFile, "sounds." .. name .. "#volumeScale") or 1
+                    end
                     -- Samples are keyed by XML name to preserve the legacy API.
                     -- Logical IDs are resolved to these names at playback time;
                     -- keeping one key per handle also makes deletion safe.
@@ -348,9 +353,8 @@ end
 for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "starterSolenoidClick", "starterGrind", "starterFreeSpin", "alarm", "warning", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "fuelPumpTicking", "beltBearingNoise", "alternatorBearingNoise", "gearWhine", "finalDriveWhine", "drivelineClunk1", "drivelineClunk2", "drivelineClunk3", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot"}) do
     M.register({id = "vehicle." .. name, xmlKey = name, scope = "vehicle"})
 end
-for _, phase in ipairs({"Cycle", "Start", "Middle", "End"}) do
-    M.register({id = "vehicle.radiatorFan" .. phase, xmlKey = "radiatorFan" .. phase, scope = "vehicle"})
-end
+M.register({id = "vehicle.radiatorFan", xmlKey = "radiatorFan", scope = "vehicle", useVehicleVolumeFactor = false})
+M.register({id = "vehicle.radiatorFanPreparation", xmlKey = "radiatorFanPreparation", scope = "vehicle", useVehicleVolumeFactor = false})
 for _, entry in ipairs({
     {id = "tool.airBlower", xmlKey = "airBlowerTool", linkNode = 0, toolKind = "airBlower"},
     {id = "tool.airBlower.airResistance", xmlKey = "airBlowerAirResistanceTool", linkNode = 0, toolKind = "airBlower"},
