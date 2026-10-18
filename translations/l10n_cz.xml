@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Mezipaměť Předsměnové Prohlídky"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Po dokončení předsměnové prohlídky trvá opakovaná prohlídka stejného vozidla jen 1 sekundu. Mezipaměť se resetuje při nastartování motoru nebo po 5 minutách."/>
         <text name="ads_ws_header_title" text="Dílna"/>
+        <text name="ads_settings_section_gameplay" text="Hratelnost"/>
+        <text name="ads_exhaustSmoke_label" text="Kouřové efekty"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Zapíná nebo vypíná výfukový kouř ADS. Po vypnutí zůstane aktivní standardní výfuk vozidla."/>
+        <text name="ads_usedFluids_label" text="Sbírat vypuštěné kapaliny"/>
+        <text name="ads_usedFluids_tooltip" text="Vypuštěný olej a chladicí kapalina jdou do sudů vedle vozidla. Vypnuto: vypuštěná kapalina prostě zmizí."/>
+        <text name="ads_smokeSettings_title" text="Nastavení kouře"/>
+        <text name="ads_smokeSettings_open" text="Nastavit"/>
+        <text name="ads_smokeSettings_tooltip" text="Nastavuje životnost, velikost a četnost vypouštění kouře."/>
+        <text name="ads_smokeSettings_lifespan" text="Životnost"/>
+        <text name="ads_smokeSettings_size" text="Velikost"/>
+        <text name="ads_smokeSettings_rate" text="Četnost vypouštění"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Jak dlouho zůstává kouř viditelný."/>
+        <text name="ads_smokeSettings_size_description" text="Velikost oblaků kouře."/>
+        <text name="ads_smokeSettings_rate_description" text="Jak často se vypouští oblaky kouře."/>
         <text name="ads_settings_section_service_wear" text="Servis a Opotřebení"/>
         <text name="ads_settings_section_thermal_model" text="Tepelný Model"/>
         <text name="ads_settings_section_battery_alternator" text="Baterie a Alternátor"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organizuje práci na dvou stanovištích&#10;Pomáhá mechanikům soustředit se na práci"/>
         <text name="ads_own_staff_receptionist_level2" text="Koordinuje práci na třech stanovištích&#10;Zavádí jasný pracovní postup"/>
         <text name="ads_own_staff_receptionist_level3" text="Dohlíží na čtyři stanoviště&#10;Zajišťuje sehranou práci celé dílny"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Objednává chybějící díly z katalogu"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Vyjednává s dodavateli slevy na díly"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Díky svým kontaktům nakupuje díly výhodněji"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Objednává chybějící díly z katalogu&#10;Sám odevzdává upotřebené kapaliny po servisu dílny"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Vyjednává s dodavateli slevy na díly&#10;Dostane za olej víc a platí méně za likvidaci chladicí kapaliny"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Díky svým kontaktům nakupuje díly výhodněji&#10;Dostane za olej nejlepší cenu a chladicí kapalinu likviduje zdarma"/>
         <text name="ads_own_staff_bodyworker_level1" text="Provádí karosářské práce a lakování&#10;Nanáší ochranné povlaky&#10;Pracuje pomalu, zatím se učí řemeslu"/>
         <text name="ads_own_staff_bodyworker_level2" text="Karosářské práce zvládá s jistotou&#10;Pracuje tempem zkušeného řemeslníka&#10;Lakuje výrazně levněji než prodejce"/>
         <text name="ads_own_staff_bodyworker_level3" text="Karosářské práce a lakování zvládá rychle&#10;Lakuje za zlomek ceny prodejce"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="Sud s olejem UTTO"/>
         <text name="ads_barrel_pallet_coolant" text="Sud s chladicí kapalinou"/>
         <text name="ads_barrel_pallet_function" text="Servisní kapalina v sudech 200 l na paletě, pro pojízdný výdejník oleje"/>
+        <text name="ads_barrel_pallet_used_oil" text="Sud upotřebeného oleje"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Vypuštěný motorový a UTTO olej v sudech po 200 l. K regeneraci, bez chladicí kapaliny"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Sud upotřebené chladicí kapaliny"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Vypuštěná chladicí kapalina v sudech po 200 l. Likviduje se zvlášť, bez oleje"/>
+        <text name="ads_filltype_used_oil" text="Upotřebený olej"/>
+        <text name="ads_filltype_used_coolant" text="Upotřebená chladicí kapalina"/>
+        <text name="ads_used_fluids_no_spot_title" text="Není místo pro sud"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="U vozidla (5 m) není volné místo pro sud s upotřebenými kapalinami. Přesto vypustit? Kapalina bude ztracena!"/>
+        <text name="ads_used_fluids_pickup_action" text="Zavolat prodejce pro odvoz upotřebených kapalin"/>
+        <text name="ads_used_fluids_deliver_action" text="Odevzdat upotřebené kapaliny prodejci"/>
+        <text name="ads_used_fluids_pickup_title" text="Odvoz prodejcem"/>
+        <text name="ads_used_fluids_pickup_question" text="Prodejce přijede a odveze tuto paletu. Za olej se nic neplatí; výjezd a likvidace chladicí kapaliny se účtují."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Zavolat prodejce"/>
+        <text name="ads_used_fluids_deliver_title" text="Odevzdání prodejci"/>
+        <text name="ads_used_fluids_deliver_question" text="Odevzdávají se všechny vaše palety s upotřebenými kapalinami v zóně prodejce. Prodejce olej vykoupí; likvidace chladicí kapaliny se platí."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Odevzdat"/>
+        <text name="ads_used_fluids_call_fee" text="Výjezd prodejce"/>
+        <text name="ads_used_fluids_pallet_count" text="(palet: %d)"/>
+        <text name="ads_used_fluids_total" text="Celkem"/>
+        <text name="ads_used_fluids_income" text="Připsáno"/>
+        <text name="ads_used_fluids_expense" text="Účtováno"/>
         <text name="ads_canister_function" text="Servisní kapalina v kanystru 10 l"/>
         <text name="ads_canister_motor_oil" text="Kanystr s motorovým olejem"/>
         <text name="ads_canister_motor_oil_lizard" text="Kanystr s motorovým olejem (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Paleta vzduchových filtrů"/>
         <text name="ads_infohud_pallet_barrels" text="Paleta sudů"/>
         <text name="ads_infohud_pallet_empty" text="Prázdná paleta"/>
+        <text name="ads_infohud_pallet_used_oil" text="Paleta upotřebeného oleje"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Paleta upotřebené chladicí kapaliny"/>
         <text name="ads_part_info_count" text="Množství"/>
         <text name="ads_part_info_charge" text="Nabití"/>
         <text name="ads_part_info_condition" text="Stav"/>

@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="근무 전 점검 캐시"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="근무 전 점검을 마친 뒤 같은 차량을 다시 점검하면 1초밖에 걸리지 않습니다. 엔진을 시동하거나 5분이 지나면 캐시가 초기화됩니다."/>
         <text name="ads_ws_header_title" text="정비소"/>
+        <text name="ads_settings_section_gameplay" text="게임플레이"/>
+        <text name="ads_exhaustSmoke_label" text="연기 효과"/>
+        <text name="ads_exhaustSmoke_tooltip" text="ADS 배기 연기를 켜거나 끕니다. 끄면 차량의 기본 배기 효과가 유지됩니다."/>
+        <text name="ads_usedFluids_label" text="배출 유체 수거"/>
+        <text name="ads_usedFluids_tooltip" text="배출한 오일과 냉각수가 차량 옆 드럼에 모입니다. 끄면 배출한 유체는 그냥 사라집니다."/>
+        <text name="ads_smokeSettings_title" text="연기 설정"/>
+        <text name="ads_smokeSettings_open" text="설정"/>
+        <text name="ads_smokeSettings_tooltip" text="연기의 수명, 크기 및 배출 빈도를 조절합니다."/>
+        <text name="ads_smokeSettings_lifespan" text="수명"/>
+        <text name="ads_smokeSettings_size" text="크기"/>
+        <text name="ads_smokeSettings_rate" text="배출 빈도"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f 초"/>
+        <text name="ads_smokeSettings_lifespan_description" text="연기가 보이는 시간입니다."/>
+        <text name="ads_smokeSettings_size_description" text="연기 구름의 크기입니다."/>
+        <text name="ads_smokeSettings_rate_description" text="연기 구름의 배출 빈도입니다."/>
         <text name="ads_settings_section_service_wear" text="정비 및 마모"/>
         <text name="ads_settings_section_thermal_model" text="열 모델"/>
         <text name="ads_settings_section_battery_alternator" text="배터리 및 발전기"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="두 작업 구역의 일을 정리합니다&#10;정비사들이 작업에 집중하도록 돕습니다"/>
         <text name="ads_own_staff_receptionist_level2" text="세 작업 구역의 일을 조율합니다&#10;명확한 작업 순서를 마련합니다"/>
         <text name="ads_own_staff_receptionist_level3" text="네 작업 구역을 관리합니다&#10;정비소 전체가 손발을 맞춰 일하게 합니다"/>
-        <text name="ads_own_staff_storekeeper_level1" text="부족한 부품을 카탈로그에서 주문합니다"/>
-        <text name="ads_own_staff_storekeeper_level2" text="공급업체와 협상해 부품 할인을 받습니다"/>
-        <text name="ads_own_staff_storekeeper_level3" text="인맥을 활용해 부품을 더 좋은 가격에 구입합니다"/>
+        <text name="ads_own_staff_storekeeper_level1" text="부족한 부품을 카탈로그에서 주문합니다&#10;정비소 자체 정비 후 폐유체를 직접 처리합니다"/>
+        <text name="ads_own_staff_storekeeper_level2" text="공급업체와 협상해 부품 할인을 받습니다&#10;폐유를 더 비싸게 팔고 냉각수 처리비를 덜 냅니다"/>
+        <text name="ads_own_staff_storekeeper_level3" text="인맥을 활용해 부품을 더 좋은 가격에 구입합니다&#10;폐유를 최고가에 팔고 냉각수를 무료로 처리합니다"/>
         <text name="ads_own_staff_bodyworker_level1" text="차체 작업과 도색을 수행합니다&#10;보호 코팅을 입힙니다&#10;기술을 익히는 중이라 작업 속도가 느립니다"/>
         <text name="ads_own_staff_bodyworker_level2" text="차체 작업을 자신 있게 해냅니다&#10;숙련된 기술자다운 속도로 작업합니다&#10;대리점보다 훨씬 저렴하게 도색합니다"/>
         <text name="ads_own_staff_bodyworker_level3" text="차체 작업과 도색을 빠르게 처리합니다&#10;대리점 가격의 일부만으로 도색합니다"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="UTTO 오일 드럼"/>
         <text name="ads_barrel_pallet_coolant" text="냉각수 드럼"/>
         <text name="ads_barrel_pallet_function" text="팔레트에 담긴 200 l 드럼의 정비 유체, 오일 분배 카트용"/>
+        <text name="ads_barrel_pallet_used_oil" text="폐유 드럼"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="배출한 엔진 오일과 UTTO 오일을 담은 200 l 폐유 드럼. 재정제용이며 냉각수를 섞지 마십시오"/>
+        <text name="ads_barrel_pallet_used_coolant" text="폐냉각수 드럼"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="배출한 냉각수를 담은 200 l 드럼. 별도로 폐기하며 오일을 섞지 마십시오"/>
+        <text name="ads_filltype_used_oil" text="폐유"/>
+        <text name="ads_filltype_used_coolant" text="폐냉각수"/>
+        <text name="ads_used_fluids_no_spot_title" text="드럼을 놓을 자리 없음"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="차량 근처(5 m)에 폐유체 드럼을 놓을 빈 자리가 없습니다. 그래도 배출하시겠습니까? 유체가 손실됩니다!"/>
+        <text name="ads_used_fluids_pickup_action" text="딜러를 불러 폐유체 수거"/>
+        <text name="ads_used_fluids_deliver_action" text="딜러에게 폐유체 인도"/>
+        <text name="ads_used_fluids_pickup_title" text="딜러 수거"/>
+        <text name="ads_used_fluids_pickup_question" text="딜러가 와서 이 팔레트를 가져갑니다. 오일 대금은 없으며 출장비와 냉각수 처리비가 청구됩니다."/>
+        <text name="ads_used_fluids_pickup_confirm" text="딜러 호출"/>
+        <text name="ads_used_fluids_deliver_title" text="딜러에게 인도"/>
+        <text name="ads_used_fluids_deliver_question" text="딜러 구역에 있는 모든 폐유체 팔레트를 인도합니다. 딜러가 오일을 구매하고 냉각수 처리비는 청구됩니다."/>
+        <text name="ads_used_fluids_deliver_confirm" text="인도"/>
+        <text name="ads_used_fluids_call_fee" text="딜러 출장비"/>
+        <text name="ads_used_fluids_pallet_count" text="(팔레트: %d)"/>
+        <text name="ads_used_fluids_total" text="합계"/>
+        <text name="ads_used_fluids_income" text="입금"/>
+        <text name="ads_used_fluids_expense" text="출금"/>
         <text name="ads_canister_function" text="10 l 캐니스터의 정비 유체"/>
         <text name="ads_canister_motor_oil" text="엔진오일 캐니스터"/>
         <text name="ads_canister_motor_oil_lizard" text="엔진오일 캐니스터 (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="에어 필터 팔레트"/>
         <text name="ads_infohud_pallet_barrels" text="드럼 팔레트"/>
         <text name="ads_infohud_pallet_empty" text="빈 팔레트"/>
+        <text name="ads_infohud_pallet_used_oil" text="폐유 팔레트"/>
+        <text name="ads_infohud_pallet_used_coolant" text="폐냉각수 팔레트"/>
         <text name="ads_part_info_count" text="수량"/>
         <text name="ads_part_info_charge" text="충전"/>
         <text name="ads_part_info_condition" text="상태"/>

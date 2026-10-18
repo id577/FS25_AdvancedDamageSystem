@@ -14,6 +14,9 @@
 --  * Drums are taken off / put on by ADS_OilBarrels (ADS_OilDispenser.lua). Every
 --    pallet supports all ADS drum fluids: an empty pallet stays in the world, takes
 --    any drum (fluids are never mixed) and can be removed by the player.
+--  * The used fluids pallets (usedOil.xml, usedCoolant.xml, ADS_UsedFluids)
+--    reuse this specialization: they start empty, accept only their waste
+--    fill type and name themselves through infoTitleKey.
 -- ==========================================================
 
 ADS_BarrelPallet = {}
@@ -29,6 +32,7 @@ function ADS_BarrelPallet.initSpecialization()
     local schema = Vehicle.xmlSchema
     schema:setXMLSpecializationType("ADS_BarrelPallet")
     schema:register(XMLValueType.FLOAT, "vehicle.adsBarrelPallet#litersPerBarrel", "Litres per drum", 200)
+    schema:register(XMLValueType.STRING, "vehicle.adsBarrelPallet#infoTitleKey", "l10n key of the info box title while drums are on the pallet")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#node", "Drum visual root")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#labels", "Parent of the drum label shapes")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#collision", "Drum collider")
@@ -50,6 +54,7 @@ end
 function ADS_BarrelPallet:onLoad(savegame)
     local spec = self[SPEC]
     spec.litersPerBarrel = self.xmlFile:getValue("vehicle.adsBarrelPallet#litersPerBarrel", 200)
+    spec.infoTitleKey = self.xmlFile:getValue("vehicle.adsBarrelPallet#infoTitleKey")
     spec.barrels = {}
     for _, key in self.xmlFile:iterator("vehicle.adsBarrelPallet.barrel") do
         local barrel = {
@@ -117,13 +122,17 @@ function ADS_BarrelPallet.getMeshNodes(self, superFunc)
 end
 
 --- Info box title (replaces the generic "Pallet", see ADS_Canisters). The
---- fluid is already named by the fill level line below it.
+--- fluid is already named by the fill level line below it; a pallet with its
+--- own infoTitleKey (used fluids) uses it while drums are on it.
 function ADS_BarrelPallet.getInfoBoxTitle(vehicle)
-    if vehicle == nil or vehicle[SPEC] == nil then
+    local spec = vehicle ~= nil and vehicle[SPEC] or nil
+    if spec == nil then
         return nil
     end
-    local count = ADS_BarrelPallet.getBarrelCount(vehicle)
-    return g_i18n:getText(count > 0 and "ads_infohud_pallet_barrels" or "ads_infohud_pallet_empty")
+    if ADS_BarrelPallet.getBarrelCount(vehicle) == 0 then
+        return g_i18n:getText("ads_infohud_pallet_empty")
+    end
+    return g_i18n:getText(spec.infoTitleKey or "ads_infohud_pallet_barrels")
 end
 
 function ADS_BarrelPallet.getBarrelCount(vehicle)

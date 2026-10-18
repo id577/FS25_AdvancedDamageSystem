@@ -2344,10 +2344,10 @@ function ADS_WorkshopDialog:buildServiceData()
         end
     end
     local applicableConsumables = {}
-    local catalogContext = getWorkshopContext(self)
+    -- Inspection data covers all applicable consumables; quotes enforce which
+    -- service actions this workshop offers.
     for _, definition in ipairs(CONSUMABLE_CATALOG) do
-        if ADS_Consumables.isConsumableApplicable(self.vehicle, definition.id)
-            and ADS_Workshop.isConsumableOffered(catalogContext, definition.id) then
+        if ADS_Consumables.isConsumableApplicable(self.vehicle, definition.id) then
             applicableConsumables[#applicableConsumables + 1] = definition
         end
     end
@@ -3565,6 +3565,7 @@ local function populateActionTools(self, cell, prefix, quote)
         local icon = cell:getAttribute(prefix .. "ActionToolIcon" .. index)
         local tool = tools[index]
         if icon ~= nil then
+            icon.adsToolId = tool
             icon:setVisible(tool ~= nil)
             if tool ~= nil then
                 local filename = TOOL_SYMBOL_ICONS[tool]
@@ -4397,6 +4398,90 @@ end
 --                   EQUIPMENT ROW
 -- ----------------------------------------------------------
 
+function ADS_WorkshopDialog:hideWorkshopEquipmentTooltip()
+    self.hoveredEquipmentIcon = nil
+    self.hoveredEquipmentTextKey = nil
+    self.equipmentTooltipElapsed = 0
+    if self.workshopEquipmentTooltipBox ~= nil then
+        self.workshopEquipmentTooltipBox:setVisible(false)
+    end
+end
+
+local function isMouseOverEquipmentElement(element)
+    return element ~= nil and element:getIsVisible()
+        and GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
+            element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2])
+end
+
+local function getHoveredEquipment(self)
+    if isMouseOverEquipmentElement(self.workshopEquipmentRow) then
+        for index, symbol in ipairs(EQUIPMENT_SYMBOLS) do
+            local icon = self["workshopEquipmentIcon" .. index]
+            if isMouseOverEquipmentElement(icon) then
+                return icon, symbol.tool ~= nil and ("ads_ws_tool_" .. symbol.tool)
+                    or ("ads_own_equipment_" .. symbol.equipment)
+            end
+        end
+    end
+
+    -- Query only the row under the cursor, within the list's visible bounds.
+    -- SmoothList recycles cells, so resolve the current tool on every hover.
+    local list = self.activePage == "overview" and self.overviewList
+        or self.activePage == "repair" and self.repairList or nil
+    if isMouseOverEquipmentElement(list) then
+        local cell = list:getElementAtScreenPosition(g_lastMousePosX, g_lastMousePosY)
+        if cell ~= nil then
+            for _, prefix in ipairs(ROW_ACTION_PREFIXES) do
+                for index = 1, ACTION_TOOL_ICON_COUNT do
+                    local icon = cell:getAttribute(prefix .. "ActionToolIcon" .. index)
+                    if isMouseOverEquipmentElement(icon) and icon.adsToolId ~= nil then
+                        return icon, "ads_ws_tool_" .. icon.adsToolId
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+-- Informational bitmaps use the map cursor coordinates, independent of focus.
+-- This presentation check runs while the mouse is stationary; only the type
+-- plate or the visible list row under the cursor needs its icons checked.
+function ADS_WorkshopDialog:updateWorkshopEquipmentTooltip(dt)
+    local popup = self.workshopEquipmentTooltipBox
+    local text = self.workshopEquipmentTooltipText
+    if not self.isDialogOpen or popup == nil or text == nil
+        or not g_inputBinding:getShowMouseCursor()
+        or g_gui.currentListener == nil or g_gui.currentListener.target ~= self
+        or g_lastMousePosX == nil or g_lastMousePosY == nil then
+        self:hideWorkshopEquipmentTooltip()
+        return
+    end
+    local hoveredIcon, textKey = getHoveredEquipment(self)
+    if hoveredIcon == nil then
+        self:hideWorkshopEquipmentTooltip()
+        return
+    end
+    if self.hoveredEquipmentIcon ~= hoveredIcon or self.hoveredEquipmentTextKey ~= textKey then
+        self:hideWorkshopEquipmentTooltip()
+        self.hoveredEquipmentIcon = hoveredIcon
+        self.hoveredEquipmentTextKey = textKey
+        return
+    end
+    self.equipmentTooltipElapsed = self.equipmentTooltipElapsed + dt
+    if self.equipmentTooltipElapsed < ADS_Config.MAINTENANCE.WORKSHOP.EQUIPMENT_TOOLTIP_DELAY
+        or popup:getIsVisible() then
+        return
+    end
+    text:setText(getLocalizedText(textKey))
+    popup:setSize(text:getTextWidth() + 2 * text.position[1])
+    local gap = GuiUtils.getNormalizedScreenValues("0px 6px")[2]
+    popup:setAbsolutePosition(math.max(0, math.min(hoveredIcon.absPosition[1],
+        1 - popup.absSize[1])), math.min(hoveredIcon.absPosition[2]
+        + hoveredIcon.absSize[2] + gap, 1 - popup.absSize[2]))
+    popup:setVisible(true)
+end
+
 -- The paint booth: the place does body works (additional works) and, in an
 -- own workshop with upgrades, has bought the booth.
 local function hasEquipmentSymbol(ctx, vehicle, symbol)
@@ -4439,6 +4524,7 @@ function ADS_WorkshopDialog:updateWorkshopEquipment()
 end
 
 function ADS_WorkshopDialog:onOpen()
+    self:hideWorkshopEquipmentTooltip()
     ADS_WorkshopDialog:superClass().onOpen(self)
 
     self.isDialogOpen = true
@@ -4569,6 +4655,7 @@ function ADS_WorkshopDialog:loadPrototypeIcons()
 end
 
 function ADS_WorkshopDialog:onClose()
+    self:hideWorkshopEquipmentTooltip()
     self.orderRefreshPending = nil
     self.partsInventory = nil
     self.orderPartsById = nil
@@ -5098,6 +5185,7 @@ end
 
 function ADS_WorkshopDialog:update(dt)
     ADS_WorkshopDialog:superClass().update(self, dt)
+    self:updateWorkshopEquipmentTooltip(dt)
     local manageInterval = ADS_Config.MAINTENANCE.OWN_WORKSHOP.MANAGEMENT_UPDATE_DELAY
     if self.managementOnly then
         self.manageRefreshElapsed = (self.manageRefreshElapsed or 0) + dt

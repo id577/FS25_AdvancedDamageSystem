@@ -1,0 +1,955 @@
+-- ==========================================================
+--  ADS_UsedFluids: drained service fluids go into waste drums instead of
+--  disappearing. Two separate streams, as in real collection: oils can be
+--  re-refined, coolant (glycol) is disposed of on its own.
+--
+--  * Streams (M.STREAMS): "oil" = motor oil + UTTO oil in yellow drums
+--    (ADS_USED_OIL, objects/oilBarrel/usedOil.xml); "coolant" in green drums
+--    (ADS_USED_COOLANT, objects/oilBarrel/usedCoolant.xml). The fill types live
+--    in objects/canister/ads_fillTypes.xml and are not consumables: the oil
+--    dispenser trolley, canisters and fresh fluid pallets never accept them.
+--  * Each pallet is an ADS_BarrelPallet on one euro pallet with 2 x 200 l
+--    drums. It starts empty; the second drum appears once the first is full.
+--  * Collection (server, ADS_Consumables.drainFluid), per stream: the drained
+--    litres go
+--    1. into pallets of that stream and the vehicle's farm near the vehicle,
+--       the fullest first;
+--    2. into pallets of that stream and farm still loading near it;
+--    3. into a new pallet on the nearest free spot around the vehicle
+--       (ADS_Config.USED_FLUIDS.SPAWN_DISTANCE). Without a free spot the rest
+--       is lost.
+--    Pallets loading asynchronously are kept as pending entries, so several
+--    drains in a row fill one new pallet instead of spawning one each.
+--  * Before a drain the dialog asks whether to drain anyway when canCollect
+--    finds no room (client-side check with the same rules; the server still
+--    decides when the fluid arrives).
+--  * Gameplay setting ADS_Config.USED_FLUIDS.ENABLED (synchronized like every
+--    ADS setting): off = drained fluid disappears, no drums, no question.
+--  * Fill level, saving and multiplayer sync are the vanilla fill unit's; a
+--    spawned pallet is a regular synchronized vehicle. No own events or state.
+--
+--  * Disposal (section DISPOSAL): dealer pickup at the pallet, delivery to a
+--    dealer workshop, and the own workshop storekeeper for its own service.
+-- ==========================================================
+
+ADS_UsedFluids = ADS_UsedFluids or {}
+local M = ADS_UsedFluids
+
+local MOD_NAME = g_currentModName
+local MOD_DIRECTORY = g_currentModDirectory
+local PALLET_SPEC = "spec_" .. g_currentModName .. ".adsBarrelPallet"
+local EPSILON = 0.01
+
+M.STREAMS = {
+    oil = { fillTypeName = "ADS_USED_OIL", palletFilename = "objects/oilBarrel/usedOil.xml" },
+    coolant = { fillTypeName = "ADS_USED_COOLANT", palletFilename = "objects/oilBarrel/usedCoolant.xml" }
+}
+M.STREAM_ORDER = {"oil", "coolant"}
+
+-- Drained consumable -> stream.
+M.STREAM_BY_CONSUMABLE = {
+    motorOil = "oil",
+    transmissionHydraulicOil = "oil",
+    coolant = "coolant"
+}
+
+-- Spot search around the vehicle (metres). A spot whose floor differs from the
+-- vehicle's floor by more than this is a pit, a ramp or the top of an object.
+local MAX_FLOOR_STEP = 0.4
+-- Candidate spots along one side of a ring are this far apart.
+local SPOT_SPACING = 1.2
+-- Pallets (loading or loaded) keep this distance from new candidate spots.
+local PENDING_CLEARANCE = 1.8
+-- Height of the line-of-sight ray from the vehicle to a spot above the floor.
+local SIGHT_HEIGHT = 0.6
+-- Downward probes start this high above the vehicle's floor: above a pallet,
+-- below the beams and lofts of a shed.
+local PROBE_TOP_HEIGHT = 2.0
+-- Inside the footprint a surface this much above the floor is an obstacle,
+-- and floor heights may differ by at most MAX_FOOTPRINT_SLOPE.
+local OBSTACLE_HEIGHT = 0.15
+local MAX_FOOTPRINT_SLOPE = 0.25
+-- Heights above the floor of the horizontal footprint rays (walls, posts).
+local EDGE_RAY_HEIGHTS = {0.3, 0.9}
+
+-- Pallets requested but not loaded yet: { stream, farmId, x, y, z, liters }.
+M.pendingSpawns = M.pendingSpawns or {}
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+local function isValidVehicle(vehicle)
+    return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting
+end
+
+local function getSetting(name, default)
+    local settings = ADS_Config ~= nil and ADS_Config.USED_FLUIDS or nil
+    local value = nil
+    if settings ~= nil then
+        value = settings[name] -- may be false (ENABLED)
+    end
+    if value == nil then
+        return default
+    end
+    return value
+end
+
+--- Gameplay setting: waste drums on (default) or drained fluid disappears.
+function M.isEnabled()
+    return getSetting("ENABLED", true) ~= false
+end
+
+--- Fill type index of a stream, or nil when it is unknown or was not
+--- registered (fill type limit reached): the fluid then disappears as before.
+function M.getFillTypeIndex(stream)
+    local definition = M.STREAMS[stream]
+    if definition == nil or g_fillTypeManager == nil then
+        return nil
+    end
+    local index = g_fillTypeManager:getFillTypeIndexByName(definition.fillTypeName)
+    if index == nil or index == FillType.UNKNOWN then
+        return nil
+    end
+    return index
+end
+
+function M.getStreamForConsumable(consumableKey)
+    return M.STREAM_BY_CONSUMABLE[consumableKey]
+end
+
+--- Stream of a used fluids pallet, or nil for any other vehicle.
+function M.getPalletStream(vehicle)
+    if not isValidVehicle(vehicle) or vehicle[PALLET_SPEC] == nil
+        or vehicle.customEnvironment ~= MOD_NAME then
+        return nil
+    end
+    for _, stream in ipairs(M.STREAM_ORDER) do
+        local fillTypeIndex = M.getFillTypeIndex(stream)
+        if fillTypeIndex ~= nil and vehicle:getFillUnitSupportsFillType(1, fillTypeIndex) then
+            return stream
+        end
+    end
+    return nil
+end
+
+--- A used fluids pallet (of the given stream, or of any when stream is nil).
+function M.isPallet(vehicle, stream)
+    local palletStream = M.getPalletStream(vehicle)
+    return palletStream ~= nil and (stream == nil or palletStream == stream)
+end
+
+function M.getFreeLiters(pallet)
+    if not M.isPallet(pallet) then
+        return 0
+    end
+    return math.max(pallet:getFillUnitCapacity(1) - (pallet:getFillUnitFillLevel(1) or 0), 0)
+end
+
+local function getVehicleRoot(vehicle)
+    local root = vehicle.rootNode
+    if (root == nil or root == 0) and vehicle.components ~= nil and vehicle.components[1] ~= nil then
+        root = vehicle.components[1].node
+    end
+    if root == nil or root == 0 then
+        return nil
+    end
+    return root
+end
+
+local function getDistanceToVehicle(vehicle, x, y, z)
+    return ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z) or math.huge
+end
+
+-- ==========================================================
+--                     SERVER: FILL AND SPAWN
+-- ==========================================================
+
+--- Adds up to liters of the pallet's own stream; returns the litres added.
+function M.addToPalletServer(pallet, liters)
+    local fillTypeIndex = M.getFillTypeIndex(M.getPalletStream(pallet))
+    liters = math.min(tonumber(liters) or 0, M.getFreeLiters(pallet))
+    if g_server == nil or fillTypeIndex == nil or liters < EPSILON then
+        return 0
+    end
+    local added = pallet:addFillUnitFillLevel(pallet:getOwnerFarmId(), 1, liters, fillTypeIndex, ToolType.UNDEFINED, nil)
+    return added or 0
+end
+
+local function removePending(entry)
+    for i, pending in ipairs(M.pendingSpawns) do
+        if pending == entry then
+            table.remove(M.pendingSpawns, i)
+            return
+        end
+    end
+end
+
+local function onPalletLoaded(_, vehicles, loadingState, arguments)
+    local pallet = vehicles ~= nil and vehicles[1] or nil
+    local liters = arguments.liters
+    if arguments.pending ~= nil then
+        -- Drains made while the pallet loaded were added to the entry.
+        liters = arguments.pending.liters
+        removePending(arguments.pending)
+    end
+    if loadingState ~= VehicleLoadingState.OK or pallet == nil then
+        Logging.warning("ADS: Failed to spawn a used fluids pallet, %.1f l lost", liters or 0)
+        if arguments.callback ~= nil then
+            arguments.callback(arguments.target, nil, 0)
+        end
+        return
+    end
+    local added = M.addToPalletServer(pallet, liters)
+    if arguments.callback ~= nil then
+        arguments.callback(arguments.target, pallet, added)
+    end
+end
+
+local function loadPallet(stream, farmId, x, y, z, arguments)
+    local data = VehicleLoadingData.new()
+    data:setFilename(Utils.getFilename(M.STREAMS[stream].palletFilename, MOD_DIRECTORY))
+    data:setPosition(x, y, z)
+    data:setPropertyState(VehiclePropertyState.OWNED)
+    data:setOwnerFarmId(farmId)
+    data:load(onPalletLoaded, M, arguments)
+end
+
+--- Server: loads an empty used fluids pallet of the stream owned by farmId at
+--- the world position and fills it with liters (at most its capacity).
+--- Loading is asynchronous: callback(target, pallet or nil, addedLiters) runs
+--- when done. Returns false when the pallet cannot be loaded at all.
+function M.spawnPalletServer(stream, farmId, x, y, z, liters, callback, target)
+    if g_server == nil or M.getFillTypeIndex(stream) == nil or x == nil then
+        return false
+    end
+    loadPallet(stream, farmId, x, y, z, {
+        liters = liters or 0,
+        callback = callback,
+        target = target
+    })
+    return true
+end
+
+-- ==========================================================
+--                         FREE SPOT
+-- ==========================================================
+-- Shared by the server (placing a pallet) and the client (asking before a
+-- drain); vehicle positions and pallet fill levels are synchronized.
+-- Raycasts only (the same probe as the canister release): unlike an overlap
+-- test they do not report trigger volumes, which fill whole sheds and would
+-- mark every spot inside as taken. The drained vehicle and everything
+-- attached to it (front weight, implements) are ignored.
+
+local probe = { ignore = nil, closest = math.huge }
+
+--- The vehicle, its root vehicle and all vehicles attached to that root.
+local function getVehicleFamily(vehicle)
+    local family = { [vehicle] = true }
+    local root = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle
+    if root ~= nil then
+        family[root] = true
+        if root.getChildVehicles ~= nil then
+            for key, value in pairs(root:getChildVehicles() or {}) do
+                family[type(value) == "table" and value or key] = true
+            end
+        end
+    end
+    return family
+end
+
+local function isNodeOfFamily(node, family)
+    if family == nil or node == nil or node == 0 then
+        return false
+    end
+    while node ~= nil and node ~= 0 do
+        for member in pairs(family) do
+            if type(member) == "table" and member.components ~= nil then
+                for _, component in ipairs(member.components) do
+                    if component.node == node then
+                        return true
+                    end
+                end
+            end
+        end
+        node = getParent(node)
+    end
+    return false
+end
+
+function M.onProbeRaycast(_, hitActorId, x, y, z, distance, nx, ny, nz, subShapeIndex, hitShapeId)
+    if isNodeOfFamily(hitActorId, probe.ignore) or isNodeOfFamily(hitShapeId, probe.ignore) then
+        return true
+    end
+    if distance < probe.closest then
+        probe.closest = distance
+    end
+    return true
+end
+
+--- Distance to the closest solid hit along the ray (the family ignored), or nil.
+local function castRay(x, y, z, dx, dy, dz, maxDistance, family)
+    probe.closest = math.huge
+    probe.ignore = family
+    raycastAll(x, y, z, dx, dy, dz, maxDistance, "onProbeRaycast", M, nil, false, true)
+    probe.ignore = nil
+    if probe.closest == math.huge then
+        return nil
+    end
+    return probe.closest
+end
+
+local function castSegment(ax, ay, az, bx, by, bz, family)
+    local dx, dy, dz = bx - ax, by - ay, bz - az
+    local length = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if length < EPSILON then
+        return false
+    end
+    return castRay(ax, ay, az, dx / length, dy / length, dz / length, length, family) ~= nil
+end
+
+--- Height of the top surface (terrain, concrete slab, workshop floor or
+--- whatever stands there) at x, z, searching down from startY.
+local function getSurfaceHeight(x, z, startY, family)
+    local terrainY = getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z)
+    local distance = castRay(x, startY, z, 0, -1, 0, math.max(startY - terrainY + 1.0, 1.0), family)
+    if distance == nil then
+        return terrainY
+    end
+    return startY - distance
+end
+
+--- Why the pallet footprint around x, z on floorY is unusable, or nil:
+--- "obstacle" something stands on the floor, "slope" the floor is uneven,
+--- "wall" a wall or post crosses the footprint.
+local function checkFootprint(x, floorY, z, probeTop, family)
+    local extents = getSetting("PALLET_HALF_EXTENTS", {0.7, 0.5, 0.5})
+    local ex, ez = extents[1], extents[3]
+
+    local lowest, highest = floorY, floorY
+    for _, fx in ipairs({-1, 0, 1}) do
+        for _, fz in ipairs({-1, 0, 1}) do
+            local y = getSurfaceHeight(x + fx * ex, z + fz * ez, probeTop, family)
+            if y > floorY + OBSTACLE_HEIGHT then
+                return "obstacle"
+            end
+            lowest = math.min(lowest, y)
+            highest = math.max(highest, y)
+        end
+    end
+    if highest - lowest > MAX_FOOTPRINT_SLOPE then
+        return "slope"
+    end
+
+    -- Edges and diagonals at two heights find walls and posts that the
+    -- downward rays miss (a ray starting inside a shape does not hit it).
+    local corners = {{x - ex, z - ez}, {x + ex, z - ez}, {x + ex, z + ez}, {x - ex, z + ez}}
+    local segments = {{1, 2}, {2, 3}, {3, 4}, {4, 1}, {1, 3}, {2, 4}}
+    for _, height in ipairs(EDGE_RAY_HEIGHTS) do
+        local y = floorY + height
+        for _, segment in ipairs(segments) do
+            local a, b = corners[segment[1]], corners[segment[2]]
+            if castSegment(a[1], y, a[2], b[1], y, b[2], family)
+                or castSegment(b[1], y, b[2], a[1], y, a[2], family) then
+                return "wall"
+            end
+        end
+    end
+    return nil
+end
+
+--- A spot next to a pallet still loading or an existing ADS drum pallet is
+--- taken, even before the physics would show it.
+local function isNearPallet(x, z)
+    for _, pending in ipairs(M.pendingSpawns) do
+        if MathUtil.vector2Length(pending.x - x, pending.z - z) < PENDING_CLEARANCE then
+            return true
+        end
+    end
+    local registry = ADS_OilBarrels ~= nil and ADS_OilBarrels.pallets or {}
+    for pallet in pairs(registry) do
+        local root = isValidVehicle(pallet) and getVehicleRoot(pallet) or nil
+        if root ~= nil then
+            local px, _, pz = getWorldTranslation(root)
+            if MathUtil.vector2Length(px - x, pz - z) < PENDING_CLEARANCE then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+--- Candidate spots in the vehicle's local frame: rings around its outline,
+--- nearest ring first; on each ring the sides first (where a mechanic stands),
+--- from the middle out, then rear and front.
+local function getCandidateSpots(vehicle)
+    local size = vehicle.size or {}
+    local halfWidth = (tonumber(size.width) or 3) * 0.5
+    local halfLength = (tonumber(size.length) or 5) * 0.5
+    local offsetX = tonumber(size.widthOffset) or 0
+    local offsetZ = tonumber(size.lengthOffset) or 0
+    local step = math.max(getSetting("SPAWN_STEP", 1.0), 0.5)
+    local maxDistance = getSetting("SPAWN_DISTANCE", 5.0)
+
+    local spots = {}
+    local function addLine(fixed, alongHalf, isSide, sign)
+        local count = math.floor(alongHalf / SPOT_SPACING)
+        for i = 0, count do
+            for _, side in ipairs(i == 0 and {1} or {1, -1}) do
+                local along = i * SPOT_SPACING * side
+                if isSide then
+                    table.insert(spots, {offsetX + fixed * sign, offsetZ + along})
+                else
+                    table.insert(spots, {offsetX + along, offsetZ + fixed * sign})
+                end
+            end
+        end
+    end
+
+    local distance = step
+    while distance <= maxDistance + EPSILON do
+        addLine(halfWidth + distance, halfLength + distance, true, 1)
+        addLine(halfWidth + distance, halfLength + distance, true, -1)
+        addLine(halfLength + distance, halfWidth, false, -1)
+        addLine(halfLength + distance, halfWidth, false, 1)
+        distance = distance + step
+    end
+    return spots
+end
+
+--- Nearest free spot for a new pallet around the vehicle, as world
+--- x, y, z (y = floor), or nil and a table of rejection counts per reason
+--- (for the log and ads_usedFluids probe).
+function M.findSpawnSpot(vehicle)
+    local reasons = {}
+    local function reject(reason)
+        reasons[reason] = (reasons[reason] or 0) + 1
+    end
+    local root = getVehicleRoot(vehicle)
+    if root == nil or g_terrainNode == nil then
+        reject("noVehicle")
+        return nil, nil, nil, reasons
+    end
+    local family = getVehicleFamily(vehicle)
+    local rootX, rootY, rootZ = getWorldTranslation(root)
+    local vehicleFloor = getSurfaceHeight(rootX, rootZ, rootY + 0.5, family)
+    local probeTop = vehicleFloor + PROBE_TOP_HEIGHT
+    local maxDistance = getSetting("SPAWN_DISTANCE", 5.0)
+
+    for _, spot in ipairs(getCandidateSpots(vehicle)) do
+        local x, _, z = localToWorld(root, spot[1], 0, spot[2])
+        if getDistanceToVehicle(vehicle, x, vehicleFloor, z) > maxDistance + EPSILON then
+            reject("distance")
+        elseif isNearPallet(x, z) then
+            reject("pallet")
+        else
+            local floorY = getSurfaceHeight(x, z, probeTop, family)
+            if math.abs(floorY - vehicleFloor) > MAX_FLOOR_STEP then
+                reject("floor")
+            elseif castSegment(rootX, vehicleFloor + SIGHT_HEIGHT, rootZ, x, floorY + SIGHT_HEIGHT, z, family) then
+                -- A wall between the vehicle and the spot: a pallet outside
+                -- the shed the vehicle stands in is no use.
+                reject("sight")
+            else
+                local reason = checkFootprint(x, floorY, z, probeTop, family)
+                if reason == nil then
+                    return x, floorY, z, reasons
+                end
+                reject(reason)
+            end
+        end
+    end
+    return nil, nil, nil, reasons
+end
+
+--- "floor=3, wall=12" for the log.
+function M.formatReasons(reasons)
+    local parts = {}
+    for reason, count in pairs(reasons or {}) do
+        table.insert(parts, string.format("%s=%d", reason, count))
+    end
+    table.sort(parts)
+    return table.concat(parts, ", ")
+end
+
+-- ==========================================================
+--                     SERVER: COLLECTION
+-- ==========================================================
+
+--- Pallets of the stream and farm near the vehicle with free room, the
+--- fullest first (a started pallet is finished before another one).
+local function getNearbyPallets(vehicle, farmId, stream)
+    local pallets = {}
+    local maxDistance = getSetting("SEARCH_DISTANCE", 6.0)
+    local registry = ADS_OilBarrels ~= nil and ADS_OilBarrels.pallets or {}
+    for pallet in pairs(registry) do
+        if M.isPallet(pallet, stream) and pallet:getOwnerFarmId() == farmId and M.getFreeLiters(pallet) >= EPSILON then
+            local root = getVehicleRoot(pallet)
+            if root ~= nil then
+                local x, y, z = getWorldTranslation(root)
+                local distance = getDistanceToVehicle(vehicle, x, y, z)
+                if distance <= maxDistance then
+                    table.insert(pallets, { pallet = pallet, level = pallet:getFillUnitFillLevel(1) or 0, distance = distance })
+                end
+            end
+        end
+    end
+    table.sort(pallets, function(a, b)
+        if math.abs(a.level - b.level) > EPSILON then
+            return a.level > b.level
+        end
+        return a.distance < b.distance
+    end)
+    return pallets
+end
+
+local function addToPending(vehicle, farmId, stream, liters)
+    local capacity = getSetting("PALLET_CAPACITY_LITERS", 400)
+    local maxDistance = getSetting("SEARCH_DISTANCE", 6.0)
+    for _, pending in ipairs(M.pendingSpawns) do
+        if liters < EPSILON then
+            break
+        end
+        if pending.stream == stream and pending.farmId == farmId
+            and getDistanceToVehicle(vehicle, pending.x, pending.y, pending.z) <= maxDistance then
+            local added = math.min(liters, math.max(capacity - pending.liters, 0))
+            pending.liters = pending.liters + added
+            liters = liters - added
+        end
+    end
+    return liters
+end
+
+--- The stream that collects a drained consumable, or nil when nothing is
+--- collected (setting off, unknown consumable, fill type missing).
+local function getActiveStream(consumableKey)
+    local stream = M.getStreamForConsumable(consumableKey)
+    if not M.isEnabled() or stream == nil or M.getFillTypeIndex(stream) == nil then
+        return nil
+    end
+    return stream
+end
+
+--- Whether litres of a consumable drained from the vehicle would find a drum:
+--- room in the pallets of its stream nearby or a free spot for a new pallet.
+--- True when nothing is collected anyway (the fluid then simply disappears).
+function M.canCollect(vehicle, consumableKey, liters)
+    local stream = getActiveStream(consumableKey)
+    if not isValidVehicle(vehicle) or stream == nil then
+        return true
+    end
+    local room = 0
+    for _, entry in ipairs(getNearbyPallets(vehicle, vehicle:getOwnerFarmId(), stream)) do
+        room = room + M.getFreeLiters(entry.pallet)
+    end
+    if room >= (tonumber(liters) or 0) - EPSILON then
+        return true
+    end
+    return M.findSpawnSpot(vehicle) ~= nil
+end
+
+--- Server: puts drained litres of a consumable into the waste drums of its
+--- stream near the vehicle. Returns the litres placed (including pallets
+--- still loading); the rest is lost when there is no free spot.
+function M.collectServer(vehicle, consumableKey, liters)
+    liters = tonumber(liters) or 0
+    local stream = getActiveStream(consumableKey)
+    if g_server == nil or not isValidVehicle(vehicle) or liters < EPSILON or stream == nil then
+        return 0
+    end
+    local farmId = vehicle:getOwnerFarmId()
+    local remaining = liters
+
+    for _, entry in ipairs(getNearbyPallets(vehicle, farmId, stream)) do
+        if remaining < EPSILON then
+            break
+        end
+        remaining = remaining - M.addToPalletServer(entry.pallet, remaining)
+    end
+
+    if remaining >= EPSILON then
+        remaining = addToPending(vehicle, farmId, stream, remaining)
+    end
+
+    local capacity = getSetting("PALLET_CAPACITY_LITERS", 400)
+    while remaining >= EPSILON do
+        local x, y, z, reasons = M.findSpawnSpot(vehicle)
+        if x == nil then
+            Logging.info("ADS: No free spot for a used fluids pallet near %s, %.1f l of %s lost (rejected: %s)",
+                vehicle:getFullName(), remaining, tostring(consumableKey), M.formatReasons(reasons))
+            break
+        end
+        local pending = { stream = stream, farmId = farmId, x = x, y = y, z = z, liters = math.min(remaining, capacity) }
+        table.insert(M.pendingSpawns, pending)
+        remaining = remaining - pending.liters
+        loadPallet(stream, farmId, x, y + 0.15, z, { pending = pending })
+    end
+
+    return liters - math.max(remaining, 0)
+end
+
+-- ==========================================================
+--                         DISPOSAL
+-- ==========================================================
+-- Three ways out, all priced from ADS_Config.USED_FLUIDS.PRICES (money per
+-- litre; positive is paid to the farm, negative charged):
+--  * pickup: the dealer collects one pallet where it stands (action at the
+--    pallet anywhere outside a dealer zone): no buy-back, call-out fee;
+--  * delivery: the pallets of the farm in the trigger of a dealer workshop
+--    are sold together (action at any of them);
+--  * storekeeper: the own workshop's service needs no drums; levels 1..3
+--    dispose of the fluid at better rates.
+-- One quote function serves the confirmation dialog and the server, which
+-- recomputes it before money moves and pallets are removed.
+
+M.ACTION_PICKUP = "pickup"
+M.ACTION_DELIVER = "deliver"
+
+local MODULE_DIRECTORY = MOD_DIRECTORY
+local STREAM_ICONS = {
+    oil = "images/icons/service/consumables/motorOil.dds",
+    coolant = "images/icons/service/consumables/coolant.dds"
+}
+local STREAM_NAME_KEYS = {
+    oil = "ads_filltype_used_oil",
+    coolant = "ads_filltype_used_coolant"
+}
+
+local function getPrices()
+    return getSetting("PRICES", {}) or {}
+end
+
+--- Money is settled in whole units; the sign is kept.
+local function roundMoney(amount)
+    if amount >= 0 then
+        return math.floor(amount + 0.5)
+    end
+    return -math.floor(-amount + 0.5)
+end
+
+local function getPalletLiters(pallet)
+    return pallet ~= nil and pallet.getFillUnitFillLevel ~= nil and (pallet:getFillUnitFillLevel(1) or 0) or 0
+end
+
+-- ----------------------------------------------------------
+--                       DEALER ZONE
+-- ----------------------------------------------------------
+
+local function isInSellingPoint(point, vehicle)
+    if ADS_Workshop ~= nil and ADS_Workshop.isVehicleInSellingPoint ~= nil
+        and ADS_Workshop.isVehicleInSellingPoint(point, vehicle) then
+        return true
+    end
+    -- Pallets may not be reported by every workshop trigger; a pallet right
+    -- next to the trigger node counts too.
+    local root = getVehicleRoot(vehicle)
+    if root == nil or point.sellTriggerNode == nil or point.sellTriggerNode == 0 then
+        return false
+    end
+    local x, _, z = getWorldTranslation(root)
+    local tx, _, tz = getWorldTranslation(point.sellTriggerNode)
+    return MathUtil.vector2Length(x - tx, z - tz) <= getSetting("DEALER_ZONE_RADIUS", 12.0)
+end
+
+--- The dealer workshop (placeable, selling point) whose zone the vehicle
+--- stands in, or nil. Own and mobile workshops do not buy waste.
+function M.getDealerSite(vehicle)
+    if not isValidVehicle(vehicle) or ADS_Workshop == nil or g_currentMission == nil
+        or g_currentMission.placeableSystem == nil then
+        return nil
+    end
+    local dealerType = AdvancedDamageSystem.WORKSHOP.DEALER
+    for _, placeable in pairs(g_currentMission.placeableSystem.placeables or {}) do
+        local spec = placeable.spec_workshop
+        local point = spec ~= nil and spec.sellingPoint or nil
+        if point ~= nil and not placeable.isDeleted and point.isEnabled ~= false
+            and ADS_Workshop.getSiteType(placeable, point) == dealerType
+            and ADS_Workshop.isSiteAccessibleToFarm(placeable, vehicle:getOwnerFarmId())
+            and isInSellingPoint(point, vehicle) then
+            return placeable, point
+        end
+    end
+    return nil
+end
+
+-- ----------------------------------------------------------
+--                         QUOTES
+-- ----------------------------------------------------------
+
+--- quote = { pallets = {...}, lines = {{stream, liters, pallets, rate, amount}},
+--- fee, income, expense, total }. Amounts are rounded money.
+local function newQuote()
+    return { pallets = {}, lines = {}, fee = 0, income = 0, expense = 0, total = 0 }
+end
+
+local function addQuoteLine(quote, stream, liters, palletCount, rate)
+    local amount = roundMoney(liters * rate)
+    table.insert(quote.lines, { stream = stream, liters = liters, pallets = palletCount, rate = rate, amount = amount })
+end
+
+local function finishQuote(quote)
+    local income, expense = 0, -quote.fee
+    for _, line in ipairs(quote.lines) do
+        if line.amount >= 0 then
+            income = income + line.amount
+        else
+            expense = expense + line.amount
+        end
+    end
+    quote.income = income
+    quote.expense = expense
+    quote.total = income + expense
+    return quote
+end
+
+--- The dealer collects this one pallet (nil when it is no full pallet).
+function M.getPickupQuote(pallet)
+    local stream = M.getPalletStream(pallet)
+    local liters = getPalletLiters(pallet)
+    if stream == nil or liters < EPSILON then
+        return nil
+    end
+    local prices = getPrices()
+    local quote = newQuote()
+    quote.pallets = { pallet }
+    quote.fee = math.max(tonumber(prices.PICKUP_CALL_FEE) or 0, 0)
+    addQuoteLine(quote, stream, liters, 1, tonumber((prices.PICKUP or {})[stream]) or 0)
+    return finishQuote(quote)
+end
+
+--- All filled used fluids pallets of the farm in the dealer zone of this
+--- pallet, one line per stream (nil outside a dealer zone).
+function M.getDeliveryQuote(pallet)
+    if M.getPalletStream(pallet) == nil then
+        return nil
+    end
+    local site = M.getDealerSite(pallet)
+    if site == nil then
+        return nil
+    end
+    local farmId = pallet:getOwnerFarmId()
+    local litersByStream, countByStream = {}, {}
+    local quote = newQuote()
+    local registry = ADS_OilBarrels ~= nil and ADS_OilBarrels.pallets or {}
+    for candidate in pairs(registry) do
+        local stream = M.getPalletStream(candidate)
+        local liters = getPalletLiters(candidate)
+        if stream ~= nil and liters >= EPSILON and candidate:getOwnerFarmId() == farmId
+            and M.getDealerSite(candidate) == site then
+            table.insert(quote.pallets, candidate)
+            litersByStream[stream] = (litersByStream[stream] or 0) + liters
+            countByStream[stream] = (countByStream[stream] or 0) + 1
+        end
+    end
+    if #quote.pallets == 0 then
+        return nil
+    end
+    local rates = getPrices().DELIVERY or {}
+    for _, stream in ipairs(M.STREAM_ORDER) do
+        if litersByStream[stream] ~= nil then
+            addQuoteLine(quote, stream, litersByStream[stream], countByStream[stream], tonumber(rates[stream]) or 0)
+        end
+    end
+    return finishQuote(quote)
+end
+
+--- What the pallet offers to the player standing at it: delivery inside a
+--- dealer zone, pickup elsewhere, nil for an empty or other pallet.
+function M.getPalletAction(pallet)
+    if M.getPalletStream(pallet) == nil or getPalletLiters(pallet) < EPSILON then
+        return nil
+    end
+    return M.getDealerSite(pallet) ~= nil and M.ACTION_DELIVER or M.ACTION_PICKUP
+end
+
+-- ----------------------------------------------------------
+--                    SERVER: SETTLEMENT
+-- ----------------------------------------------------------
+
+local function changeBalance(farmId, amount)
+    if amount == 0 or ADS_Workshop == nil then
+        return
+    end
+    -- Income from the collector is booked as other income, disposal as a
+    -- running cost of the vehicles.
+    local moneyType = nil
+    if amount > 0 and MoneyType ~= nil then
+        moneyType = MoneyType.OTHER
+    end
+    ADS_Workshop.changeFarmBalance(farmId, amount, moneyType)
+end
+
+local function settleQuote(quote, farmId)
+    changeBalance(farmId, quote.total)
+    for _, pallet in ipairs(quote.pallets) do
+        if isValidVehicle(pallet) then
+            pallet:delete()
+        end
+    end
+end
+
+--- Server: the dealer collects the pallet (request of the player at it).
+function M.pickupServer(pallet, connection)
+    if g_server == nil or ADS_OilBarrels == nil or not ADS_OilBarrels.validatePalletRequest(pallet, connection)
+        or M.getPalletAction(pallet) ~= M.ACTION_PICKUP then
+        return false
+    end
+    local quote = M.getPickupQuote(pallet)
+    if quote == nil then
+        return false
+    end
+    settleQuote(quote, pallet:getOwnerFarmId())
+    return true
+end
+
+--- Server: the pallets of the farm in this pallet's dealer zone are sold.
+function M.deliverServer(pallet, connection)
+    if g_server == nil or ADS_OilBarrels == nil or not ADS_OilBarrels.validatePalletRequest(pallet, connection)
+        or M.getPalletAction(pallet) ~= M.ACTION_DELIVER then
+        return false
+    end
+    local quote = M.getDeliveryQuote(pallet)
+    if quote == nil then
+        return false
+    end
+    settleQuote(quote, pallet:getOwnerFarmId())
+    return true
+end
+
+--- Server: old fluid replaced by a work order. Own workshop with a
+--- storekeeper: settled at his rates, no drums. Own workshop without one and
+--- player self-service: waste drums next to the vehicle. Dealer and mobile
+--- workshop: they keep it. Returns the money settled (0 for drums).
+function M.disposeServiceFluidServer(vehicle, consumableKey, liters, ctx)
+    local stream = getActiveStream(consumableKey)
+    liters = tonumber(liters) or 0
+    if g_server == nil or not isValidVehicle(vehicle) or stream == nil or liters < EPSILON then
+        return 0
+    end
+    local types = AdvancedDamageSystem.WORKSHOP
+    local workshopType = ctx ~= nil and ctx.type or nil
+    if workshopType == types.DEALER or workshopType == types.MOBILE then
+        return 0
+    end
+    local level = 0
+    if workshopType == types.OWN and ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getStorekeeperLevel ~= nil then
+        level = ADS_OwnWorkshop.getStorekeeperLevel(ctx)
+    end
+    if level <= 0 then
+        M.collectServer(vehicle, consumableKey, liters)
+        return 0
+    end
+    local rates = (getPrices().STOREKEEPER or {})[stream] or {}
+    local rate = tonumber(rates[math.min(level, #rates)]) or 0
+    local amount = roundMoney(liters * rate)
+    changeBalance(vehicle:getOwnerFarmId(), amount)
+    return amount
+end
+
+-- ----------------------------------------------------------
+--                    CLIENT: CONFIRMATION
+-- ----------------------------------------------------------
+
+local function formatSignedMoney(amount)
+    local text = g_i18n:formatMoney(math.abs(amount), 0, true, false)
+    if amount > 0 then
+        return "+" .. text
+    elseif amount < 0 then
+        return "-" .. text
+    end
+    return text
+end
+
+local function formatRate(rate)
+    local text = g_i18n:formatMoney(math.abs(rate), 2, true, false) .. "/" .. g_i18n:getText("ads_ws_liters_unit")
+    if rate > 0 then
+        return "+" .. text
+    elseif rate < 0 then
+        return "-" .. text
+    end
+    return text
+end
+
+local function buildRows(quote)
+    local rows = {}
+    for _, line in ipairs(quote.lines) do
+        local name = string.format("%s: %.0f %s", g_i18n:getText(STREAM_NAME_KEYS[line.stream]), line.liters,
+            g_i18n:getText("ads_ws_liters_unit"))
+        if line.pallets > 1 then
+            name = name .. " " .. string.format(g_i18n:getText("ads_used_fluids_pallet_count"), line.pallets)
+        end
+        table.insert(rows, {
+            icon = MODULE_DIRECTORY .. STREAM_ICONS[line.stream],
+            name = name,
+            duration = formatRate(line.rate),
+            price = formatSignedMoney(line.amount)
+        })
+    end
+    if quote.fee > 0 then
+        table.insert(rows, {
+            icon = MODULE_DIRECTORY .. "images/icons/workshop/workshop_call_out.dds",
+            name = g_i18n:getText("ads_used_fluids_call_fee"),
+            duration = "",
+            price = formatSignedMoney(-quote.fee)
+        })
+    end
+    return rows
+end
+
+local function sendRequest(pallet, action)
+    if g_server ~= nil then
+        if action == M.ACTION_PICKUP then
+            M.pickupServer(pallet, nil)
+        else
+            M.deliverServer(pallet, nil)
+        end
+    elseif ADS_OilDispenserEvent ~= nil then
+        ADS_OilDispenserEvent.sendUsedFluidsRequest(pallet, action == M.ACTION_DELIVER)
+    end
+end
+
+--- Client: asks with the work order confirmation dialog, then sends the
+--- request. The server recomputes the same quote.
+function M.showActionDialog(pallet)
+    local action = M.getPalletAction(pallet)
+    local quote = nil
+    if action == M.ACTION_PICKUP then
+        quote = M.getPickupQuote(pallet)
+    elseif action == M.ACTION_DELIVER then
+        quote = M.getDeliveryQuote(pallet)
+    end
+    if quote == nil or ADS_WorkOrderConfirmationDialog == nil then
+        return
+    end
+    local isPickup = action == M.ACTION_PICKUP
+    ADS_WorkOrderConfirmationDialog.show({
+        title = g_i18n:getText(isPickup and "ads_used_fluids_pickup_title" or "ads_used_fluids_deliver_title"),
+        question = g_i18n:getText(isPickup and "ads_used_fluids_pickup_question" or "ads_used_fluids_deliver_question"),
+        headerIcon = "badge_used_fluids.dds",
+        confirmText = g_i18n:getText(isPickup and "ads_used_fluids_pickup_confirm" or "ads_used_fluids_deliver_confirm"),
+        procedures = buildRows(quote),
+        showResetServiceInterval = false,
+        options = {},
+        summary = {
+            total = formatSignedMoney(quote.total),
+            duration = formatSignedMoney(quote.income),
+            finish = formatSignedMoney(quote.expense)
+        },
+        summaryLabels = {
+            total = g_i18n:getText("ads_used_fluids_total"),
+            duration = g_i18n:getText("ads_used_fluids_income"),
+            finish = g_i18n:getText("ads_used_fluids_expense")
+        },
+        summaryIcons = {duration = "workshop_cart.dds", finish = "workshop_total_cost.dds"},
+        callback = function()
+            if isValidVehicle(pallet) then
+                sendRequest(pallet, action)
+            end
+        end
+    })
+end
+
+--- Mission teardown: loads in flight end with the mission.
+function M.reset()
+    M.pendingSpawns = {}
+end

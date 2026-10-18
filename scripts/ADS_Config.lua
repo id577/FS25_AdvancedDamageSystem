@@ -178,10 +178,7 @@ ADS_Config = {
                 START_PROGRESS = 0.60,
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.5,
-                PROFILE = 2,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 2
             }
         },
         CYLINDER_HEAD_VALVE_TRAIN = {
@@ -189,10 +186,7 @@ ADS_Config = {
                 START_PROGRESS = 0.60,
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.3,
-                PROFILE = 2,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 2
             }
         },
         INJECTOR_SET = {
@@ -200,10 +194,7 @@ ADS_Config = {
                 START_PROGRESS = 0.70,
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.4,
-                PROFILE = 1,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 1
             }
         },
         -- FS25 exposes no engine aspiration data, so the turbocharger component is
@@ -222,19 +213,13 @@ ADS_Config = {
                 START_PROGRESS = 0.60,
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.4,
-                PROFILE = 2,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 2
             },
             BOOST_EXHAUST_WEAR_EFFECT = {
                 START_PROGRESS = 0.70,
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.5,
-                PROFILE = 1,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 1
             }
         },
         -- Only self-propelled machines carrying their own boom. Vanilla also
@@ -1074,40 +1059,28 @@ ADS_Config = {
             EXHAUST = {
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.65,
-                PROFILE = 2,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 2
             }
         },
         CYLINDER_HEAD_VALVE_TRAIN_FAILURE = {
             EXHAUST = {
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.45,
-                PROFILE = 2,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 2
             }
         },
         TURBOCHARGER_FAILURE = {
             EXHAUST = {
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.65,
-                PROFILE = 2,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 2
             }
         },
         INJECTOR_SET_FAILURE = {
             EXHAUST = {
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.55,
-                PROFILE = 3,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 3
             }
         },
         BREAKDOWN_PROBABILITIES = {
@@ -1137,10 +1110,18 @@ ADS_Config = {
         -- Independent exhaust puffs: presentation and engine response share
         -- one production effect. Lifespan is seconds; size/rate are multipliers.
         EXHAUST_SMOKE = {
+            ENABLED = true,
             FILENAME = "effects/exhaust/exhaustSmoke.i3d",
             LIFESPAN = 3.5,
-            SIZE = 1.0,
+            SIZE = 1.2,
             RATE = 1.0,
+            TUNING = {
+                LIFESPAN = { min = 1.0, max = 6.0, step = 0.1 },
+                SIZE = { min = 0.5, max = 2.0, step = 0.1 },
+                RATE = { min = 0.5, max = 2.0, step = 0.1 }
+            },
+            -- Pool and emission budgets are calibrated to this lifetime at 100% rate.
+            POOL_REFERENCE_LIFESPAN = 3.5,
             MAX_LIFESPAN = 8.0,
             MAX_SIZE = 3.0,
             MAX_RATE = 3.0,
@@ -1300,20 +1281,14 @@ ADS_Config = {
             EXHAUST = {
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 0.5,
-                PROFILE = 3,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 3
             }
         },
         INSUFFICIENT_AIR_SUPPLY = {
             EXHAUST = {
                 MIN_INTENSITY = 0.1,
                 MAX_INTENSITY = 1.0,
-                PROFILE = 1,
-                LIFESPAN = 3.5,
-                SIZE = 1.5,
-                RATE = 1
+                PROFILE = 1
             }
         },
         VOLTAGE_SAG = {
@@ -2039,6 +2014,7 @@ ADS_Config = {
         INSPECTION_RECHECK_OPERATING_HOURS = 0.1,
 
         WORKSHOP = {
+            EQUIPMENT_TOOLTIP_DELAY = 500, -- ms of hovering over one equipment icon.
             DEALER_ALWAYS_AVAILABLE = false,
             -- The mobile workshop runs around the clock (at a night rate). The
             -- own workshop follows the hours of its staff (OWN_WORKSHOP
@@ -3333,6 +3309,51 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                       USED FLUIDS
+-- ==========================================================
+
+    -- Drained fluids go into waste drums (scripts/items/ADS_UsedFluids.lua).
+    -- Distances are metres from the outline of the drained vehicle.
+    USED_FLUIDS = {
+        -- Gameplay setting: drained fluids go into waste drums; off = the
+        -- fluid simply disappears (no drums, no question before a drain).
+        ENABLED = true,
+        -- A pallet of the vehicle's farm this close takes the fluid first
+        -- (the fullest one first).
+        SEARCH_DISTANCE = 6.0,
+        -- A new pallet is placed on the nearest free spot this close; with no
+        -- free spot the drain dialog asks first; draining anyway loses it.
+        SPAWN_DISTANCE = 5.0,
+        -- Gap between the candidate spawn rings around the vehicle.
+        SPAWN_STEP = 1.0,
+        -- Must match the capacity of objects/oilBarrel/usedOil.xml and
+        -- usedCoolant.xml
+        -- (2 drums x 200 l); used for pallets still loading.
+        PALLET_CAPACITY_LITERS = 400,
+        -- Half footprint of the pallet checked for obstacles (x, y, z; y unused).
+        PALLET_HALF_EXTENTS = {0.7, 0.5, 0.5},
+        -- Disposal prices in money per litre: positive is paid to the farm
+        -- (used oil is re-refined), negative is charged (coolant disposal).
+        PRICES = {
+            -- Drums delivered into the trigger of a dealer workshop.
+            DELIVERY = {oil = 0.10, coolant = -0.30},
+            -- The dealer collects one pallet where it stands: nothing paid for
+            -- the oil, a call-out fee on top.
+            PICKUP = {oil = 0.0, coolant = -0.35},
+            PICKUP_CALL_FEE = 60,
+            -- The own workshop storekeeper (levels 1..3) disposes of the fluid
+            -- drained by the workshop's own service, without drums.
+            STOREKEEPER = {
+                oil = {0.10, 0.14, 0.18},
+                coolant = {-0.30, -0.15, 0.0}
+            }
+        },
+        -- A pallet counts as delivered when the dealer trigger reports it or
+        -- it stands this close (metres) to the trigger node.
+        DEALER_ZONE_RADIUS = 12.0
+    },
+
+-- ==========================================================
 --                       ELECTRICAL
 -- ==========================================================
 
@@ -3577,6 +3598,17 @@ end
 --                  PERSISTENCE SCHEMA
 -- ==========================================================
 
+function ADS_Config.normalizeExhaustSmokeSetting(key, value)
+    local config = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE
+    local definition = config.TUNING[key]
+    local default = ADS_Config.getDefaultSettingValue("VEHICLE_PERFORMANCE.EXHAUST_SMOKE." .. key)
+    local stepsPerUnit = 1 / definition.step
+    value = tonumber(value) or default
+    if value ~= value then value = default end
+    return math.floor(math.clamp(value, definition.min, definition.max)
+        * stepsPerUnit + 0.5) / stepsPerUnit
+end
+
 local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "VER", valueType = "float", getValue = function() return ADS_Config.VER end },
     { xmlKey = "MAINTENANCE_INTERVAL", valueType = "float",
@@ -3592,6 +3624,11 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "PASSIVE_WEAR_ENABLED", valueType = "bool", configPath = "COMPONENTS.PASSIVE_WEAR_ENABLED" },
     { xmlKey = "SYSTEM_STRESS_GLOBAL_MULTIPLIER", valueType = "float", configPath = "COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER" },
     { xmlKey = "ENABLE_WARNING_MESSAGES", valueType = "bool", configPath = "SPECIALIZATION.ENABLE_WARNING_MESSAGES" },
+    { xmlKey = "EXHAUST_SMOKE_ENABLED", valueType = "bool", configPath = "VEHICLE_PERFORMANCE.EXHAUST_SMOKE.ENABLED" },
+    { xmlKey = "EXHAUST_SMOKE_LIFESPAN", valueType = "float", configPath = "VEHICLE_PERFORMANCE.EXHAUST_SMOKE.LIFESPAN", normalize = function(value) return ADS_Config.normalizeExhaustSmokeSetting("LIFESPAN", value) end },
+    { xmlKey = "EXHAUST_SMOKE_SIZE", valueType = "float", configPath = "VEHICLE_PERFORMANCE.EXHAUST_SMOKE.SIZE", normalize = function(value) return ADS_Config.normalizeExhaustSmokeSetting("SIZE", value) end },
+    { xmlKey = "EXHAUST_SMOKE_RATE", valueType = "float", configPath = "VEHICLE_PERFORMANCE.EXHAUST_SMOKE.RATE", normalize = function(value) return ADS_Config.normalizeExhaustSmokeSetting("RATE", value) end },
+    { xmlKey = "USED_FLUIDS_ENABLED", valueType = "bool", configPath = "USED_FLUIDS.ENABLED" },
     { xmlKey = "AI_OVERLOAD_CONTROL", valueType = "bool", configPath = "AI_WORKER.ENABLED" },
     { xmlKey = "CONTRACT_VEHICLE_PROTECTION", valueType = "bool", configPath = "AI_WORKER.CONTRACT_VEHICLE_PROTECTION" },
     { xmlKey = "AI_WORKER_TARGET_STRESS", valueType = "float", configPath = "AI_WORKER.PID.TARGET_STRESS" },
@@ -3715,6 +3752,9 @@ end
 --- Dependent caches (the resolved workshop contexts) invalidate exactly once
 --- per change.
 function ADS_Config.notifyConfigValuesChanged()
+    if ADS_ExhaustPuffs ~= nil and ADS_ExhaustPuffs.onConfigChanged ~= nil then
+        ADS_ExhaustPuffs.onConfigChanged()
+    end
     if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.onConfigChanged ~= nil then
         ADS_OwnWorkshop.onConfigChanged()
     end

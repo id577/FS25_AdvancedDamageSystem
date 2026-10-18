@@ -185,13 +185,30 @@ end
 
 function ADS_DrainFluidDialog:onClickDrain()
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
-    if self.vehicle ~= nil and self.consumableKey ~= nil and self.selectedLiters ~= nil then
-        -- The last option drains everything; sent as "all" so float rounding
-        -- never leaves a trace of fluid in the system.
-        local isAll = self.selectedLiters >= self.currentLiters
-        ADS_ConsumableActionRequestEvent.send(self.vehicle, self.consumableKey, "drain", isAll and -1 or self.selectedLiters)
-    end
+    local vehicle, consumableKey, liters = self.vehicle, self.consumableKey, self.selectedLiters
+    local currentLiters = self.currentLiters
     self:close()
+    if vehicle == nil or consumableKey == nil or liters == nil then
+        return
+    end
+
+    -- The last option drains everything; sent as "all" so float rounding
+    -- never leaves a trace of fluid in the system.
+    local isAll = liters >= currentLiters
+    local function drain()
+        ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, "drain", isAll and -1 or liters)
+    end
+
+    -- No waste drum nearby and no free spot for one: the fluid would be lost.
+    if ADS_UsedFluids ~= nil and not ADS_UsedFluids.canCollect(vehicle, consumableKey, liters) then
+        YesNoDialog.show(function(_, yes)
+            if yes and vehicle ~= nil and not vehicle.isDeleted then
+                drain()
+            end
+        end, nil, g_i18n:getText("ads_used_fluids_no_spot_confirm"), g_i18n:getText("ads_used_fluids_no_spot_title"))
+        return
+    end
+    drain()
 end
 
 function ADS_DrainFluidDialog:onClickBack()

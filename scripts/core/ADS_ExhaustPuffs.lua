@@ -24,6 +24,11 @@
 -- velocity has bounded acceleration so one render step cannot launch a rogue puff.
 -- Native exhaust sources can arrive after save/network restoration. Empty
 -- source lists are retried by the existing periodic control cycle.
+-- The gameplay toggle releases local renderers and restores native exhaust;
+-- enabling it rebuilds presentation from the current effects without changing them.
+-- Automatic sources share the global lifespan, size and rate controls. Their
+-- color and severity stay source-specific; explicit debug metadata can override
+-- geometry for console experiments. Existing puffs finish with their birth data.
 ADS_ExhaustPuffs = ADS_ExhaustPuffs or {}
 local M = ADS_ExhaustPuffs
 local modDirectory = g_currentModDirectory
@@ -34,6 +39,8 @@ local number = AdvancedDamageSystem.sanitizeNumber
 local function config()
     return ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE
 end
+
+local smokeEnabled = config().ENABLED ~= false
 
 
 -- ----------------------------------------------------------
@@ -228,7 +235,7 @@ local function acquireSlot(state)
     link(getRootNode(), node)
     ParticleUtil.setEmitterShape(ps, getChildAt(node, 0))
     ParticleUtil.setParticleSystemVelocityScale(ps, 0)
-    local lifespan = math.max(cfg.RENDERER_LIFESPAN_MS, config().MAX_LIFESPAN * 1000 + 200)
+    local lifespan = math.max(cfg.RENDERER_LIFESPAN_MS, cfg.MAX_LIFESPAN * 1000 + 200)
     ParticleUtil.setParticleLifespan(ps, lifespan)
     setVisibility(node, false)
     delete(root)
@@ -334,8 +341,14 @@ local function updateControls(vehicle, dt)
     state.profile = M.getProfile(metadata.profile) or M.getProfile("dark")
     state.lifespanMs = number(metadata.lifespan, shared.LIFESPAN, 0.5, shared.MAX_LIFESPAN) * 1000
     state.size = number(metadata.size, shared.SIZE, 0.1, shared.MAX_SIZE)
-    state.opacityScale = getOpacityScale(math.clamp(effect.value, 0, 1))
     state.rate = number(metadata.rate, shared.RATE, 0, shared.MAX_RATE)
+    -- Longer lifetimes and higher rates need more slots. Scale both safety
+    -- budgets together so the selected rate is preserved inside a bounded pool.
+    local basePoolLimit = number(shared.POOL_LIMIT, 640, 16, 1024)
+    local referenceLifespanMs = shared.POOL_REFERENCE_LIFESPAN * 1000
+    state.poolLimit = math.ceil(basePoolLimit * math.max(1, state.lifespanMs / referenceLifespanMs) * math.max(1, state.rate))
+    state.emissionRateLimit = math.min(shared.MAX_SPAWN_RATE, basePoolLimit * 900 / referenceLifespanMs) * state.rate
+    state.opacityScale = getOpacityScale(math.clamp(effect.value, 0, 1))
     state.emissionEnabled = state.rate > 0
     if not state.emissionEnabled then state.startupBurstAtMs = nil end
     state.frequency = number(vehicle:getMotorRpmReal(), 800, 0) * shared.PULSE_HZ_PER_RPM
@@ -446,8 +459,7 @@ local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase)
     local idle, loaded = cfg.IDLE_RATE, cfg.DEMAND_RATE * (state.visualDemand or 0)
     local base = (idle + loaded) * state.rate
     local amplitude = (idle * cfg.IDLE_PULSE_DEPTH + loaded * cfg.DEMAND_PULSE_DEPTH) * state.rate
-    local limit = math.min(cfg.MAX_SPAWN_RATE, state.poolLimit * 900 / state.lifespanMs)
-    local scale = math.min(1, limit / math.max(base, 0.001)) / #state.outlets
+    local scale = math.min(1, state.emissionRateLimit / math.max(base, 0.001)) / #state.outlets
     base, amplitude = base * scale, amplitude * scale
     local remainder = outlet.remainder
     local total = remainder + integratedRate(seconds, base, amplitude, phase, omega)
@@ -559,7 +571,7 @@ function M.update(vehicle, dt)
 end
 
 local function apply(vehicle)
-    if not vehicle.isClient or vehicle.spec_motorized == nil then return end
+    if not vehicle.isClient or vehicle.spec_motorized == nil or config().ENABLED == false then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.exhaustSmoke
     if state == nil then
@@ -575,6 +587,24 @@ local function apply(vehicle)
     state.draining = false
     spec.activeFunctions[EFFECT_NAME] = updateControls
     updateControls(vehicle, ADS_Config.SPECIALIZATION.UPDATE_DELAY)
+end
+
+function M.onConfigChanged()
+    local enabled = config().ENABLED ~= false
+    if enabled == smokeEnabled then return end
+    smokeEnabled = enabled
+    if ADS_Main == nil or ADS_Main.vehicles == nil then return end
+
+    for _, vehicle in pairs(ADS_Main.vehicles) do
+        if vehicle.spec_AdvancedDamageSystem ~= nil then
+            if not enabled then
+                M.release(vehicle)
+            elseif vehicle.isClient and not vehicle:getIsADSExcluded() then
+                local effect = ADS_VehiclePerformance.resolveEffect(vehicle, EFFECT_NAME)
+                if effect ~= nil and effect.value > 0 then apply(vehicle) end
+            end
+        end
+    end
 end
 
 local function remove(vehicle)

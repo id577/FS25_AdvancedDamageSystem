@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Műszak előtti Ellenőrzés Gyorsítótára"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Egy befejezett műszak előtti ellenőrzés után ugyanazon jármű ismételt ellenőrzése csak 1 másodpercet vesz igénybe. A gyorsítótár a motor indításakor vagy 5 perc elteltével törlődik."/>
         <text name="ads_ws_header_title" text="Műhely"/>
+        <text name="ads_settings_section_gameplay" text="Játékmenet"/>
+        <text name="ads_exhaustSmoke_label" text="Füsteffektusok"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Be- vagy kikapcsolja az ADS kipufogófüstöt. Kikapcsolva a jármű alapértelmezett kipufogója marad aktív."/>
+        <text name="ads_usedFluids_label" text="Leeresztett folyadékok gyűjtése"/>
+        <text name="ads_usedFluids_tooltip" text="A leeresztett olaj és hűtőfolyadék hordókba kerül a jármű mellett. Kikapcsolva: a leeresztett folyadék egyszerűen eltűnik."/>
+        <text name="ads_smokeSettings_title" text="Füstbeállítások"/>
+        <text name="ads_smokeSettings_open" text="Beállítás"/>
+        <text name="ads_smokeSettings_tooltip" text="A füst élettartamának, méretének és kibocsátási gyakoriságának beállítása."/>
+        <text name="ads_smokeSettings_lifespan" text="Élettartam"/>
+        <text name="ads_smokeSettings_size" text="Méret"/>
+        <text name="ads_smokeSettings_rate" text="Kibocsátási gyakoriság"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Meddig marad látható a füst."/>
+        <text name="ads_smokeSettings_size_description" text="A füstpamacsok mérete."/>
+        <text name="ads_smokeSettings_rate_description" text="A füstpamacsok kibocsátási gyakorisága."/>
         <text name="ads_settings_section_service_wear" text="Szerviz és Kopás"/>
         <text name="ads_settings_section_thermal_model" text="Hőmodell"/>
         <text name="ads_settings_section_battery_alternator" text="Akkumulátor és Generátor"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Két munkaállás munkáját szervezi&#10;Segít a szerelőknek a munkára figyelni"/>
         <text name="ads_own_staff_receptionist_level2" text="Három munkaállás munkáját hangolja össze&#10;Világos munkarendet alakít ki"/>
         <text name="ads_own_staff_receptionist_level3" text="Négy munkaállást tart kézben&#10;Összehangolja az egész műhely munkáját"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Katalógusból rendeli meg a hiányzó alkatrészeket"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Alkatrészkedvezményeket alkud ki a beszállítóknál"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Kapcsolatai révén jobb áron szerzi be az alkatrészeket"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Katalógusból rendeli meg a hiányzó alkatrészeket&#10;A műhely saját szervize után maga adja le a fáradt folyadékokat"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Alkatrészkedvezményeket alkud ki a beszállítóknál&#10;Jobb árat kap a fáradt olajért, és kevesebbet fizet a hűtőfolyadékért"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Kapcsolatai révén jobb áron szerzi be az alkatrészeket&#10;A legjobb árat kapja a fáradt olajért, a hűtőfolyadékot ingyen ártalmatlanítja"/>
         <text name="ads_own_staff_bodyworker_level1" text="Karosszériajavítást és fényezést végez&#10;Védőbevonatot visz fel&#10;Lassan dolgozik, még tanulja a szakmát"/>
         <text name="ads_own_staff_bodyworker_level2" text="Magabiztosan végzi a karosszériamunkákat&#10;Tapasztalt szakember tempójában dolgozik&#10;A kereskedőnél jóval olcsóbban fényez"/>
         <text name="ads_own_staff_bodyworker_level3" text="Gyorsan javítja és fényezi a karosszériát&#10;A kereskedő árának töredékéért fényez"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="UTTO-olaj hordó"/>
         <text name="ads_barrel_pallet_coolant" text="Hűtőfolyadék hordó"/>
         <text name="ads_barrel_pallet_function" text="Szervizfolyadék 200 l-es hordókban, raklapon, az olajadagoló kocsihoz"/>
+        <text name="ads_barrel_pallet_used_oil" text="Fáradtolajos hordó"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Leeresztett motor- és UTTO-olaj 200 literes hordókban. Újrafinomításra, hűtőfolyadék nélkül"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Használt hűtőfolyadékos hordó"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Leeresztett hűtőfolyadék 200 literes hordókban. Külön ártalmatlanítva, olaj nélkül"/>
+        <text name="ads_filltype_used_oil" text="Fáradt olaj"/>
+        <text name="ads_filltype_used_coolant" text="Használt hűtőfolyadék"/>
+        <text name="ads_used_fluids_no_spot_title" text="Nincs hely a hordónak"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="A jármű közelében (5 m) nincs szabad hely a fáradt folyadékos hordónak. Mégis leereszti? A folyadék elvész!"/>
+        <text name="ads_used_fluids_pickup_action" text="Kereskedő hívása a fáradt folyadékok elszállítására"/>
+        <text name="ads_used_fluids_deliver_action" text="Fáradt folyadékok átadása a kereskedőnek"/>
+        <text name="ads_used_fluids_pickup_title" text="Elszállítás a kereskedővel"/>
+        <text name="ads_used_fluids_pickup_question" text="A kereskedő eljön és elviszi ezt a raklapot. Az olajért nem fizet; a kiszállás és a hűtőfolyadék ártalmatlanítása díjköteles."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Kereskedő hívása"/>
+        <text name="ads_used_fluids_deliver_title" text="Átadás a kereskedőnek"/>
+        <text name="ads_used_fluids_deliver_question" text="A kereskedő zónájában lévő összes fáradt folyadékos raklapja átadásra kerül. Az olajat megveszi; a hűtőfolyadék ártalmatlanítása fizetős."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Átadás"/>
+        <text name="ads_used_fluids_call_fee" text="Kereskedő kiszállása"/>
+        <text name="ads_used_fluids_pallet_count" text="(raklap: %d)"/>
+        <text name="ads_used_fluids_total" text="Összesen"/>
+        <text name="ads_used_fluids_income" text="Jóváírás"/>
+        <text name="ads_used_fluids_expense" text="Terhelés"/>
         <text name="ads_canister_function" text="Szervizfolyadék 10 l-es kannában"/>
         <text name="ads_canister_motor_oil" text="Motorolaj kanna"/>
         <text name="ads_canister_motor_oil_lizard" text="Motorolaj kanna (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Légszűrős raklap"/>
         <text name="ads_infohud_pallet_barrels" text="Hordós raklap"/>
         <text name="ads_infohud_pallet_empty" text="Üres raklap"/>
+        <text name="ads_infohud_pallet_used_oil" text="Fáradtolajos raklap"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Használt hűtőfolyadékos raklap"/>
         <text name="ads_part_info_count" text="Mennyiség"/>
         <text name="ads_part_info_charge" text="Töltés"/>
         <text name="ads_part_info_condition" text="Állapot"/>

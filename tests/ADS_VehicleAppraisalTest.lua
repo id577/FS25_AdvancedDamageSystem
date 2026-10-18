@@ -128,18 +128,35 @@ local premium = value(vehicle)
 state.partType = AdvancedDamageSystem.PART_TYPES.AFTERMARKET
 check(value(vehicle) < premium, "cheap replacements are valued at their own price")
 
--- A cheap replacement must not recover more than its undiscounted material
+-- A new replacement must not recover more than its undiscounted material
 -- purchase, including a representative dealer-delivery bonus.
-for _, tier in ipairs({"OEM", "AFTERMARKET", "PREMIUM", "USED"}) do
+for _, tier in ipairs({"OEM", "AFTERMARKET", "PREMIUM"}) do
     vehicle = makeVehicle(0.5)
     state = vehicle.spec_AdvancedDamageSystem.components.starterMotor
     state.resource = 0.1
     before = value(vehicle)
     state.partType = AdvancedDamageSystem.PART_TYPES[tier]
-    state.resource = tier == "USED" and 0.9 or 1
+    state.resource = 1
     local materialCost = ADS_Maintenance.getPartPrice(vehicle, "starterMotor", state.partType)
     check((value(vehicle) - before) * 1.2 < materialCost,
         tier .. " starter sale gain does not refund a replacement's material cost")
+end
+
+-- A used purchase has OEM residual value at its actual remaining resource;
+-- the purchase discount must not be charged again in the vehicle appraisal.
+do
+    local used, oem = makeVehicle(0.5), makeVehicle(0.5)
+    for _, case in ipairs({{vehicle = used, tier = "USED"}, {vehicle = oem, tier = "OEM"}}) do
+        check(ADS_Components.replaceComponent(case.vehicle, "starterMotor",
+            AdvancedDamageSystem.PART_TYPES[case.tier],
+            {partState = {resource = 0.7, stress = 0.25}, defectMultiplier = 0}),
+            case.tier .. " replacement succeeds")
+    end
+    check(used.spec_AdvancedDamageSystem.components.starterMotor.partType == AdvancedDamageSystem.PART_TYPES.OEM,
+        "used replacement is displayed as OEM")
+    near(value(used), value(oem), "used replacement has the same appraisal as OEM at equal condition")
+    near(ADS_Components.getPartsAppraisalMultiplier(used), ADS_Components.getPartsAppraisalMultiplier(oem),
+        "compatibility appraisal also treats used replacements as OEM")
 end
 
 vehicle = makeVehicle(0.5)

@@ -396,6 +396,8 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/oilBarrel/motorOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/uttoOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/coolant.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/usedOil.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/usedCoolant.xml"/>
         <storeItem xmlFilename="objects/battery/battery.xml"/>
         <storeItem xmlFilename="objects/airFilterBox/airFilterBox.xml"/>
         <storeItem xmlFilename="objects/battery/batteryHand.xml"/>

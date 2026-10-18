@@ -4,13 +4,15 @@ local ADS_OilDispenserEvent_mt = Class(ADS_OilDispenserEvent, Event)
 InitEventClass(ADS_OilDispenserEvent, "ADS_OilDispenserEvent")
 
 -- Client -> server: BARREL_TRANSFER (drum pallet <-> trolley), POUR_REQUEST (gun start/stop),
--- PALLET_REMOVE (empty ADS drum or part pallet).
+-- PALLET_REMOVE (empty ADS drum or part pallet), USED_FLUIDS (dealer pickup
+-- or delivery of used fluids pallets, ADS_UsedFluids).
 -- Server -> client: FEEDBACK (requesting connection).
 ADS_OilDispenserEvent.ACTION = {
     BARREL_TRANSFER = 1,
     POUR_REQUEST = 2,
     FEEDBACK = 3,
-    PALLET_REMOVE = 4
+    PALLET_REMOVE = 4,
+    USED_FLUIDS = 5
 }
 
 local ACTION_NUM_BITS = 3
@@ -49,6 +51,10 @@ function ADS_OilDispenserEvent:writeStream(streamId, connection)
 
     elseif self.action == ACTION.PALLET_REMOVE then
         NetworkUtil.writeNodeObject(streamId, self.pallet)
+
+    elseif self.action == ACTION.USED_FLUIDS then
+        NetworkUtil.writeNodeObject(streamId, self.pallet)
+        streamWriteBool(streamId, self.isDelivery == true)
     end
 end
 
@@ -73,6 +79,10 @@ function ADS_OilDispenserEvent:readStream(streamId, connection)
 
     elseif self.action == ACTION.PALLET_REMOVE then
         self.pallet = NetworkUtil.readNodeObject(streamId)
+
+    elseif self.action == ACTION.USED_FLUIDS then
+        self.pallet = NetworkUtil.readNodeObject(streamId)
+        self.isDelivery = streamReadBool(streamId)
     end
 
     self:run(connection)
@@ -93,6 +103,12 @@ function ADS_OilDispenserEvent:run(connection)
             ADS_OilBarrels.transferBarrelServer(self.pallet, self.trolley, self.isUnload, connection)
         elseif self.action == ACTION.PALLET_REMOVE then
             ADS_OilBarrels.removePalletServer(self.pallet, connection)
+        elseif self.action == ACTION.USED_FLUIDS then
+            if self.isDelivery then
+                ADS_UsedFluids.deliverServer(self.pallet, connection)
+            else
+                ADS_UsedFluids.pickupServer(self.pallet, connection)
+            end
         elseif self.action == ACTION.POUR_REQUEST then
             if not ADS_OilBarrels.isGun(self.handTool) or self.handTool:getCarryingPlayer() ~= player then
                 return
@@ -132,6 +148,19 @@ function ADS_OilDispenserEvent.sendPalletRemove(pallet)
 
     local event = ADS_OilDispenserEvent.new(ACTION.PALLET_REMOVE)
     event.pallet = pallet
+    g_client:getServerConnection():sendEvent(event)
+end
+
+
+--- isDelivery: sell the pallets in the dealer zone; false: dealer pickup.
+function ADS_OilDispenserEvent.sendUsedFluidsRequest(pallet, isDelivery)
+    if g_client == nil then
+        return
+    end
+
+    local event = ADS_OilDispenserEvent.new(ACTION.USED_FLUIDS)
+    event.pallet = pallet
+    event.isDelivery = isDelivery
     g_client:getServerConnection():sendEvent(event)
 end
 

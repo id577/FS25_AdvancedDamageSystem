@@ -4,7 +4,8 @@
 --  ADS_OilBarrels        shared logic: labels, colliders, pairing a barrel
 --                        pallet with a trolley ("put drum on trolley" /
 --                        "put drum on pallet" / "remove empty pallet"
---                        activatable, also used to remove empty part pallets),
+--                        activatable, also used to remove empty part pallets
+--                        and for the used fluids pallet actions),
 --                        the server actions, and pouring from
 --                        the gun into vehicles.
 --  ADS_OilDispenser      vehicle specialization of the trolley: shows the
@@ -19,6 +20,9 @@
 --  ADS_Canisters.getPourBlockReason.
 --  ADS_ServiceMaterial transfers unspent drum cost with the fluid; manual
 --  pouring uses the canister history path and the same daily grouping.
+--  Used fluids pallets (ADS_UsedFluids) are barrel pallets too, but never pair
+--  with a trolley: the trolley's fill unit does not accept ADS_USED_OIL or
+--  ADS_USED_COOLANT, and the used fluids pallets accept nothing else.
 -- ==========================================================
 
 ADS_OilBarrels = ADS_OilBarrels or {}
@@ -41,12 +45,17 @@ local EPSILON = 0.01
 M.MODE_LOAD = 1   -- pallet -> empty trolley
 M.MODE_UNLOAD = 2 -- trolley -> empty pallet, or one with the same fluid and a free place
 M.MODE_REMOVE = 3 -- empty part pallet, or drum pallet with no trolley nearby, is removed
+M.MODE_USED_FLUIDS = 4 -- filled used fluids pallet: dealer pickup or delivery (ADS_UsedFluids)
 
 -- fill type prefix -> label key prefix (label nodes are named "..._label_<key>")
+-- Waste drums have no quality tier: the key carries "_waste" as one, so
+-- ADS_USED_OIL gives label "..._label_used_oil_waste" and paint "..._drum_used_oil".
 M.LABEL_PREFIXES = {
     { prefix = "ADS_MOTOR_OIL_", key = "motor_oil_" },
     { prefix = "ADS_UTTO_OIL_", key = "transmission_oil_" },
-    { prefix = "ADS_COOLANT_", key = "coolant_" }
+    { prefix = "ADS_COOLANT_", key = "coolant_" },
+    { prefix = "ADS_USED_OIL", key = "used_oil_waste" },
+    { prefix = "ADS_USED_COOLANT", key = "used_coolant_waste" }
 }
 
 -- Server feedback for the gun, shown to the pouring player.
@@ -348,8 +357,14 @@ function M.findCandidate()
                                 end
                             end
                         end
-                        if trolley == nil and not hasTrolleyNearby and M.isEmptyPallet(pallet) then
-                            mode = M.MODE_REMOVE
+                        if trolley == nil then
+                            -- Used fluids drums never go on a trolley, so a
+                            -- trolley nearby does not hide their action.
+                            if ADS_UsedFluids ~= nil and ADS_UsedFluids.getPalletAction(pallet) ~= nil then
+                                mode = M.MODE_USED_FLUIDS
+                            elseif not hasTrolleyNearby and M.isEmptyPallet(pallet) then
+                                mode = M.MODE_REMOVE
+                            end
                         end
                     elseif M.isEmptyPallet(pallet) then
                         mode = M.MODE_REMOVE
@@ -393,6 +408,9 @@ function M:update(dt)
     if pallet ~= M.candidatePallet or trolley ~= M.candidateTrolley or mode ~= M.candidateMode then
         M.setCandidate(pallet, trolley, mode)
     end
+    -- The prompt text of a used fluids pallet reads this every frame; the
+    -- dealer zone lookup behind it runs only with the scan.
+    M.candidateUsedFluidsAction = mode == M.MODE_USED_FLUIDS and ADS_UsedFluids.getPalletAction(pallet) or nil
 end
 
 -- activatable shown by the vanilla activatable system ("press R to ...")
@@ -405,18 +423,35 @@ local ACTIVATE_TEXT_KEYS = {
     [M.MODE_REMOVE] = "ads_barrel_pallet_remove_action"
 }
 
+-- MODE_USED_FLUIDS: the text follows the pallet's action.
+local USED_FLUIDS_TEXT_KEYS = {
+    pickup = "ads_used_fluids_pickup_action",
+    deliver = "ads_used_fluids_deliver_action"
+}
+
+local function isTrolleyFreeMode(mode)
+    return mode == M.MODE_REMOVE or mode == M.MODE_USED_FLUIDS
+end
+
 local function isCandidateValid()
     local mode = M.candidateMode
     if mode == nil or not isValidVehicle(M.candidatePallet) then
         return false
     end
-    return mode == M.MODE_REMOVE or isValidVehicle(M.candidateTrolley)
+    return isTrolleyFreeMode(mode) or isValidVehicle(M.candidateTrolley)
 end
 
 function M.activatable:getIsActivatable()
     local ok = isCandidateValid()
     if ok then
-        self.activateText = g_i18n:getText(ACTIVATE_TEXT_KEYS[M.candidateMode])
+        local key = ACTIVATE_TEXT_KEYS[M.candidateMode]
+        if M.candidateMode == M.MODE_USED_FLUIDS then
+            key = USED_FLUIDS_TEXT_KEYS[M.candidateUsedFluidsAction]
+            ok = key ~= nil
+        end
+        if ok then
+            self.activateText = g_i18n:getText(key)
+        end
     end
     return ok
 end
@@ -435,7 +470,9 @@ function M.activatable:run()
     if not isCandidateValid() then
         return
     end
-    if M.candidateMode == M.MODE_REMOVE then
+    if M.candidateMode == M.MODE_USED_FLUIDS then
+        ADS_UsedFluids.showActionDialog(M.candidatePallet)
+    elseif M.candidateMode == M.MODE_REMOVE then
         if g_server ~= nil then
             M.removePalletServer(M.candidatePallet, nil)
         else
@@ -516,9 +553,10 @@ function M.transferBarrelServer(pallet, trolley, isUnload, connection)
     return false
 end
 
---- Removes an empty ADS pallet on request (no refund: the base itself is free).
-function M.removePalletServer(pallet, connection)
-    if not M.isEmptyPallet(pallet) or not isConnectionOwner(connection, pallet) then
+--- Server: a player request about a pallet is valid: the requesting farm
+--- owns it and, for a client, the player may access it and stands at it.
+function M.validatePalletRequest(pallet, connection)
+    if not isValidVehicle(pallet) or not isConnectionOwner(connection, pallet) then
         return false
     end
     if connection ~= nil then
@@ -533,6 +571,14 @@ function M.removePalletServer(pallet, connection)
             or MathUtil.vector3Length(px - x, py - y, pz - z) > M.PLAYER_RANGE + M.SERVER_RANGE_MARGIN then
             return false
         end
+    end
+    return true
+end
+
+--- Removes an empty ADS pallet on request (no refund: the base itself is free).
+function M.removePalletServer(pallet, connection)
+    if not M.isEmptyPallet(pallet) or not M.validatePalletRequest(pallet, connection) then
+        return false
     end
     pallet:delete()
     return true

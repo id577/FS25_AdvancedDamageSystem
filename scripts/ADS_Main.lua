@@ -24,6 +24,7 @@ source(modDirectory .. "scripts/core/ADS_Audio.lua")
 source(modDirectory .. "scripts/ADS_Leasing.lua")
 source(modDirectory .. "scripts/ADS_Tutorial.lua")
 source(modDirectory .. "scripts/items/ADS_Canisters.lua")
+source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
 
 -- ----------------------------------------------------------
 --                         GUI
@@ -40,6 +41,7 @@ source(modDirectory .. "gui/dialogs/workshop/ADS_WorkOrderConfirmationDialog.lua
 source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ReplacementHoursDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_SmokeSettingsDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_PartsDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_InspectionSetupDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopTypeDialog.lua")
@@ -1134,6 +1136,7 @@ end
 
 function M:deleteMap()
     ADS_Canisters.resetFillTypeAvailability()
+    ADS_UsedFluids.reset()
     ADS_Config.unloadTutorialSettings()
     M.hud = nil
     workshopUpdateElapsed = nil

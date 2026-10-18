@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Cache da Inspeção Pré-Turno"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Após concluir uma inspeção pré-turno, repeti-la no mesmo veículo leva apenas 1 segundo. O cache é redefinido quando o motor é ligado ou após 5 minutos."/>
         <text name="ads_ws_header_title" text="Oficina"/>
+        <text name="ads_settings_section_gameplay" text="Jogabilidade"/>
+        <text name="ads_exhaustSmoke_label" text="Efeitos de fumaça"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Ativa ou desativa a fumaça do escapamento ADS. Quando desativada, o escapamento padrão do veículo permanece ativo."/>
+        <text name="ads_usedFluids_label" text="Coletar fluidos drenados"/>
+        <text name="ads_usedFluids_tooltip" text="O óleo e o fluido de arrefecimento drenados vão para tambores ao lado do veículo. Desligado: o fluido drenado simplesmente desaparece."/>
+        <text name="ads_smokeSettings_title" text="Configurações de fumaça"/>
+        <text name="ads_smokeSettings_open" text="Configurar"/>
+        <text name="ads_smokeSettings_tooltip" text="Ajusta a duração, o tamanho e a frequência de emissão da fumaça."/>
+        <text name="ads_smokeSettings_lifespan" text="Duração"/>
+        <text name="ads_smokeSettings_size" text="Tamanho"/>
+        <text name="ads_smokeSettings_rate" text="Frequência de emissão"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Por quanto tempo a fumaça permanece visível."/>
+        <text name="ads_smokeSettings_size_description" text="Tamanho das nuvens de fumaça."/>
+        <text name="ads_smokeSettings_rate_description" text="Frequência das nuvens de fumaça."/>
         <text name="ads_settings_section_service_wear" text="Manutenção e Desgaste"/>
         <text name="ads_settings_section_thermal_model" text="Modelo Térmico"/>
         <text name="ads_settings_section_battery_alternator" text="Bateria e Alternador"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organiza o trabalho em dois postos&#10;Ajuda os mecânicos a manter o foco"/>
         <text name="ads_own_staff_receptionist_level2" text="Coordena o trabalho em três postos&#10;Define uma sequência clara de trabalho"/>
         <text name="ads_own_staff_receptionist_level3" text="Mantém quatro postos sob controle&#10;Faz toda a oficina trabalhar em sintonia"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Encomenda pelo catálogo as peças que faltam"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negocia descontos nas peças com os fornecedores"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Consegue preços melhores graças aos seus contatos"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Encomenda pelo catálogo as peças que faltam&#10;Entrega ele mesmo os fluidos usados após o serviço da oficina"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negocia descontos nas peças com os fornecedores&#10;Consegue preço melhor pelo óleo usado e paga menos pelo descarte do fluido de arrefecimento"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Consegue preços melhores graças aos seus contatos&#10;Consegue o melhor preço pelo óleo usado e descarta o fluido de arrefecimento de graça"/>
         <text name="ads_own_staff_bodyworker_level1" text="Faz serviços de carroceria e pintura&#10;Aplica tratamentos de proteção&#10;Trabalha devagar enquanto aprende o ofício"/>
         <text name="ads_own_staff_bodyworker_level2" text="Faz serviços de carroceria com confiança&#10;Trabalha no ritmo de um profissional experiente&#10;Pinta por muito menos que a concessionária"/>
         <text name="ads_own_staff_bodyworker_level3" text="Faz serviços de carroceria e pintura com rapidez&#10;Pinta por uma pequena parte do preço da concessionária"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="Tambor de óleo UTTO"/>
         <text name="ads_barrel_pallet_coolant" text="Tambor de refrigerante"/>
         <text name="ads_barrel_pallet_function" text="Fluido de serviço em tambores de 200 l em palete, para o carrinho distribuidor de óleo"/>
+        <text name="ads_barrel_pallet_used_oil" text="Tambor de óleo usado"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Óleo de motor e UTTO drenado em tambores de 200 l. Para rerrefino, sem fluido de arrefecimento"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Tambor de fluido de arrefecimento usado"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Fluido de arrefecimento drenado em tambores de 200 l. Descartado separadamente, sem óleo"/>
+        <text name="ads_filltype_used_oil" text="Óleo usado"/>
+        <text name="ads_filltype_used_coolant" text="Fluido de arrefecimento usado"/>
+        <text name="ads_used_fluids_no_spot_title" text="Sem espaço para um tambor"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Não há espaço livre para um tambor de fluidos usados perto do veículo (5 m). Drenar mesmo assim? O fluido será perdido!"/>
+        <text name="ads_used_fluids_pickup_action" text="Chamar a concessionária para recolher os fluidos usados"/>
+        <text name="ads_used_fluids_deliver_action" text="Entregar os fluidos usados à concessionária"/>
+        <text name="ads_used_fluids_pickup_title" text="Recolha pela concessionária"/>
+        <text name="ads_used_fluids_pickup_question" text="A concessionária vem buscar este palete. Nada é pago pelo óleo; o deslocamento e o descarte do fluido de arrefecimento são cobrados."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Chamar a concessionária"/>
+        <text name="ads_used_fluids_deliver_title" text="Entrega à concessionária"/>
+        <text name="ads_used_fluids_deliver_question" text="Todos os seus paletes de fluidos usados na zona da concessionária são entregues. Ela compra o óleo; o descarte do fluido de arrefecimento é cobrado."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Entregar"/>
+        <text name="ads_used_fluids_call_fee" text="Deslocamento da concessionária"/>
+        <text name="ads_used_fluids_pallet_count" text="(paletes: %d)"/>
+        <text name="ads_used_fluids_total" text="Total"/>
+        <text name="ads_used_fluids_income" text="Creditado"/>
+        <text name="ads_used_fluids_expense" text="Cobrado"/>
         <text name="ads_canister_function" text="Fluido de serviço em galão de 10 l"/>
         <text name="ads_canister_motor_oil" text="Galão de óleo do motor"/>
         <text name="ads_canister_motor_oil_lizard" text="Galão de óleo do motor (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Palete de filtros de ar"/>
         <text name="ads_infohud_pallet_barrels" text="Palete de tambores"/>
         <text name="ads_infohud_pallet_empty" text="Palete vazio"/>
+        <text name="ads_infohud_pallet_used_oil" text="Palete de óleo usado"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Palete de fluido de arrefecimento usado"/>
         <text name="ads_part_info_count" text="Quantidade"/>
         <text name="ads_part_info_charge" text="Carga"/>
         <text name="ads_part_info_condition" text="Estado"/>

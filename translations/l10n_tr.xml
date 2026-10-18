@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Vardiya öncesi Denetim Önbelleği"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Tamamlanan bir vardiya öncesi denetimden sonra aynı aracın tekrar denetlenmesi yalnızca 1 saniye sürer. Önbellek, motor çalıştırıldığında veya 5 dakika sonra sıfırlanır."/>
         <text name="ads_ws_header_title" text="Servis"/>
+        <text name="ads_settings_section_gameplay" text="Oynanış"/>
+        <text name="ads_exhaustSmoke_label" text="Duman Efektleri"/>
+        <text name="ads_exhaustSmoke_tooltip" text="ADS egzoz dumanını açar veya kapatır. Kapatıldığında aracın standart egzozu etkin kalır."/>
+        <text name="ads_usedFluids_label" text="Boşaltılan sıvıları topla"/>
+        <text name="ads_usedFluids_tooltip" text="Boşaltılan yağ ve antifriz aracın yanındaki varillere gider. Kapalıyken boşaltılan sıvı sadece kaybolur."/>
+        <text name="ads_smokeSettings_title" text="Duman Ayarları"/>
+        <text name="ads_smokeSettings_open" text="Ayarla"/>
+        <text name="ads_smokeSettings_tooltip" text="Dumanın ömrünü, boyutunu ve yayılma sıklığını ayarlar."/>
+        <text name="ads_smokeSettings_lifespan" text="Ömür"/>
+        <text name="ads_smokeSettings_size" text="Boyut"/>
+        <text name="ads_smokeSettings_rate" text="Yayılma sıklığı"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f sn"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Dumanın ne kadar süre görünür kaldığı."/>
+        <text name="ads_smokeSettings_size_description" text="Duman bulutlarının boyutu."/>
+        <text name="ads_smokeSettings_rate_description" text="Duman bulutlarının yayılma sıklığı."/>
         <text name="ads_settings_section_service_wear" text="Bakım ve Aşınma"/>
         <text name="ads_settings_section_thermal_model" text="Termal Model"/>
         <text name="ads_settings_section_battery_alternator" text="Akü ve Alternatör"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="İki çalışma alanındaki işleri düzenler&#10;Ustaların işlerine odaklanmasına yardımcı olur"/>
         <text name="ads_own_staff_receptionist_level2" text="Üç çalışma alanındaki işleri koordine eder&#10;Net bir iş düzeni kurar"/>
         <text name="ads_own_staff_receptionist_level3" text="Dört çalışma alanını kontrol altında tutar&#10;Tüm atölyenin uyum içinde çalışmasını sağlar"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Eksik parçaları katalogdan sipariş eder"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Tedarikçilerden parça indirimleri alır"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Bağlantıları sayesinde parçaları daha ucuza alır"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Eksik parçaları katalogdan sipariş eder&#10;Atölyenin kendi bakımından sonra atık sıvıları kendisi teslim eder"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Tedarikçilerden parça indirimleri alır&#10;Atık yağı daha iyi fiyata verir, antifriz imhasına daha az öder"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Bağlantıları sayesinde parçaları daha ucuza alır&#10;Atık yağı en iyi fiyata verir, antifrizi ücretsiz imha eder"/>
         <text name="ads_own_staff_bodyworker_level1" text="Kaporta işlerini ve boyamayı yapar&#10;Koruyucu kaplama uygular&#10;Mesleği öğrenirken yavaş çalışır"/>
         <text name="ads_own_staff_bodyworker_level2" text="Kaporta işlerini güvenle yapar&#10;Deneyimli bir ustanın temposunda çalışır&#10;Makineleri bayiden çok daha ucuza boyar"/>
         <text name="ads_own_staff_bodyworker_level3" text="Kaporta işlerini ve boyamayı hızla tamamlar&#10;Bayi fiyatının küçük bir kısmına boyar"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="UTTO Yağ Varili"/>
         <text name="ads_barrel_pallet_coolant" text="Soğutma Sıvısı Varili"/>
         <text name="ads_barrel_pallet_function" text="Palet üzerinde 200 l varillerde servis sıvısı; yağ dağıtım arabası için"/>
+        <text name="ads_barrel_pallet_used_oil" text="Atık Yağ Varili"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Boşaltılmış motor ve UTTO yağı 200 litrelik varillerde. Yeniden rafinasyon için, antifriz karıştırmayın"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Atık Antifriz Varili"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Boşaltılmış antifriz 200 litrelik varillerde. Ayrı imha edilir, yağ karıştırmayın"/>
+        <text name="ads_filltype_used_oil" text="Atık yağ"/>
+        <text name="ads_filltype_used_coolant" text="Atık antifriz"/>
+        <text name="ads_used_fluids_no_spot_title" text="Varil için yer yok"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Aracın yakınında (5 m) atık sıvı varili için boş yer yok. Yine de boşaltılsın mı? Sıvı kaybolacak!"/>
+        <text name="ads_used_fluids_pickup_action" text="Atık sıvıları almak için bayiyi çağır"/>
+        <text name="ads_used_fluids_deliver_action" text="Atık sıvıları bayiye teslim et"/>
+        <text name="ads_used_fluids_pickup_title" text="Bayinin teslim alması"/>
+        <text name="ads_used_fluids_pickup_question" text="Bayi gelip bu paleti alır. Yağ için ödeme yapılmaz; servis ücreti ve antifriz imhası ücretlidir."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Bayiyi çağır"/>
+        <text name="ads_used_fluids_deliver_title" text="Bayiye teslim"/>
+        <text name="ads_used_fluids_deliver_question" text="Bayi bölgesindeki tüm atık sıvı paletleriniz teslim edilir. Bayi yağı satın alır; antifriz imhası ücretlidir."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Teslim et"/>
+        <text name="ads_used_fluids_call_fee" text="Bayi servis ücreti"/>
+        <text name="ads_used_fluids_pallet_count" text="(palet: %d)"/>
+        <text name="ads_used_fluids_total" text="Toplam"/>
+        <text name="ads_used_fluids_income" text="Alacak"/>
+        <text name="ads_used_fluids_expense" text="Borç"/>
         <text name="ads_canister_function" text="10 l bidonda servis sıvısı"/>
         <text name="ads_canister_motor_oil" text="Motor Yağı Bidonu"/>
         <text name="ads_canister_motor_oil_lizard" text="Motor Yağı Bidonu (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Hava Filtresi Paleti"/>
         <text name="ads_infohud_pallet_barrels" text="Varil Paleti"/>
         <text name="ads_infohud_pallet_empty" text="Boş Palet"/>
+        <text name="ads_infohud_pallet_used_oil" text="Atık Yağ Paleti"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Atık Antifriz Paleti"/>
         <text name="ads_part_info_count" text="Miktar"/>
         <text name="ads_part_info_charge" text="Şarj"/>
         <text name="ads_part_info_condition" text="Durum"/>

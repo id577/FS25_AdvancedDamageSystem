@@ -175,11 +175,96 @@ local server = vehicle(false)
 handler.apply(server)
 check(server.spec_AdvancedDamageSystem.exhaustSmoke == nil and loads == 0, "dedicated server creates no visual resources")
 
+-- Changing the shared setting must rebuild presentation even when the resolved
+-- effect remains active, so lifecycle reconciliation has no apply edge to replay.
+local previousMain = ADS_Main
+local toggled = vehicle(true)
+ADS_Main = {vehicles = {toggled, server}}
+handler.apply(toggled)
+drive(toggled, 400, 10)
+check(#toggled.spec_AdvancedDamageSystem.exhaustSmoke.active > 0 and not nodes[30].visible,
+    "enabled smoke starts with active puffs and suppresses native exhaust")
+cfg.ENABLED = false
+ADS_Config.notifyConfigValuesChanged()
+check(toggled.spec_AdvancedDamageSystem.exhaustSmoke == nil and nodes[30].visible,
+    "disabling immediately releases puffs and restores native exhaust")
+check(toggled.spec_AdvancedDamageSystem.activeFunctions[name] == nil and loads == releases,
+    "disabled smoke retains no periodic callback or renderer resources")
+local disabledLoads, disabledBirths = loads, births
+handler.apply(toggled)
+drive(toggled, 400, 10)
+check(toggled.spec_AdvancedDamageSystem.exhaustSmoke == nil and loads == disabledLoads and births == disabledBirths,
+    "an effect applied while disabled cannot allocate or emit smoke")
+cfg.ENABLED = true
+ADS_Config.notifyConfigValuesChanged()
+drive(toggled, 400, 10)
+local resumedState = toggled.spec_AdvancedDamageSystem.exhaustSmoke
+check(resumedState ~= nil and #resumedState.active > 0 and not nodes[30].visible,
+    "enabling restores an already active effect without an engine restart")
+ADS_Config.notifyConfigValuesChanged()
+check(toggled.spec_AdvancedDamageSystem.exhaustSmoke == resumedState,
+    "unrelated config changes do not reset active smoke")
+check(server.spec_AdvancedDamageSystem.exhaustSmoke == nil, "toggle allocates no dedicated server renderers")
+P.release(toggled)
+ADS_Main = previousMain
+
+-- Global settings control every automatic color profile. Explicit console
+-- metadata remains separate, and existing puffs retain their birth data.
+local previousMetadata = effect.metadata
+local baselineBirths
+for _, sample in ipairs({
+    {lifespan=3.5, size=1.2, rate=1},
+    {lifespan=1, size=0.5, rate=0.5},
+    {lifespan=6, size=2, rate=2}
+}) do
+    for profile = 1, 3 do
+        effect.metadata = {profile=profile}
+        cfg.LIFESPAN, cfg.SIZE, cfg.RATE = sample.lifespan, sample.size, sample.rate
+        local subject = vehicle(true)
+        subject.spec_motorized.motor.lastAcceleratorPedal = 1
+        handler.apply(subject)
+        local state = subject.spec_AdvancedDamageSystem.exhaustSmoke
+        near(state.lifespanMs, sample.lifespan * 1000, 0.000001, "shared setting controls lifespan for every profile")
+        near(state.size, sample.size, 0.000001, "shared setting controls size for every profile")
+        near(state.rate, sample.rate, 0.000001, "shared setting controls emission frequency for every profile")
+        near(state.opacityScale, 1, 0.000001, "shared settings leave opacity unchanged")
+        local beforeBirths = births
+        drive(subject, 9000, 10)
+        if baselineBirths == nil then baselineBirths = births - beforeBirths end
+        near(births - beforeBirths, baselineBirths * sample.rate, 2, "rate changes the loaded birth count proportionally")
+        check(#state.slots <= state.poolLimit, "adjusted smoke stays inside its bounded renderer pool")
+        if sample.rate == 2 and profile == 3 then
+            local existingPuff = state.active[#state.active].puff
+            local oldSize, oldLifespan, changeClock = existingPuff.startSize, existingPuff.lifespanMs, state.clockMs
+            cfg.LIFESPAN, cfg.SIZE, cfg.RATE = 1, 0.5, 0.5
+            ADS_Main = {vehicles = {subject}}
+            ADS_Config.notifyConfigValuesChanged()
+            drive(subject, 100, 10)
+            check(subject.spec_AdvancedDamageSystem.exhaustSmoke == state,
+                "changing settings keeps the active renderer and engine state")
+            near(state.lifespanMs, 1000, 0.000001, "running smoke adopts lifespan on its existing timer")
+            near(state.size, 0.5, 0.000001, "running smoke adopts size on its existing timer")
+            near(state.rate, 0.5, 0.000001, "running smoke adopts rate on its existing timer")
+            check(existingPuff.startSize == oldSize and existingPuff.lifespanMs == oldLifespan,
+                "already emitted puffs finish with their original size and lifetime")
+            local foundNewPuff = false
+            for _, slot in ipairs(state.active) do
+                if slot.puff.bornMs > changeClock and slot.puff.lifespanMs == state.lifespanMs then foundNewPuff = true end
+            end
+            check(foundNewPuff, "new puffs use the changed settings")
+            ADS_Main = previousMain
+        end
+        P.release(subject)
+    end
+end
+cfg.LIFESPAN, cfg.SIZE, cfg.RATE, effect.metadata = 3.5, 1.2, 1, previousMetadata
+
 local v = vehicle(true)
 v.running = false
+local stoppedLoads = loads
 handler.apply(v)
 drive(v, 200, 16)
-check(loads == 0 and nodes[30].visible, "stopped engine preserves stock exhaust and allocates nothing")
+check(loads == stoppedLoads and nodes[30].visible, "stopped engine preserves stock exhaust and allocates nothing")
 v.running = true
 local before = births
 drive(v, 1000, 10)
@@ -879,6 +964,8 @@ for _, failure in ipairs({
         local strength = failure.minimum + (failure.maximum - failure.minimum) * progress
         near(resolved.value, strength, 1e-9, failure.id .. " starts at 0.1 and scales continuously")
         check(resolved.metadata.profile == failure.profile, "failure without wear keeps its smoke color")
+        check(resolved.metadata.lifespan == nil and resolved.metadata.size == nil and resolved.metadata.rate == nil,
+            "automatic failure sources use the shared smoke controls")
         spec.components[failure.component].resource = 0
         V.invalidateResolvedEffects(subject)
         resolved = V.resolveEffect(subject, name)

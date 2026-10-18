@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Cache da Inspeção Pré-Turno"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Depois de concluir uma inspeção pré-turno, repeti-la no mesmo veículo demora apenas 1 segundo. A cache é reposta quando o motor arranca ou após 5 minutos."/>
         <text name="ads_ws_header_title" text="Oficina"/>
+        <text name="ads_settings_section_gameplay" text="Jogabilidade"/>
+        <text name="ads_exhaustSmoke_label" text="Efeitos de fumo"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Ativa ou desativa o fumo de escape ADS. Quando desativado, o escape padrão do veículo permanece ativo."/>
+        <text name="ads_usedFluids_label" text="Recolher fluidos escoados"/>
+        <text name="ads_usedFluids_tooltip" text="O óleo e o líquido de refrigeração escoados vão para tambores junto ao veículo. Desligado: o fluido escoado simplesmente desaparece."/>
+        <text name="ads_smokeSettings_title" text="Definições de fumo"/>
+        <text name="ads_smokeSettings_open" text="Configurar"/>
+        <text name="ads_smokeSettings_tooltip" text="Ajusta a duração, o tamanho e a frequência de emissão do fumo."/>
+        <text name="ads_smokeSettings_lifespan" text="Duração"/>
+        <text name="ads_smokeSettings_size" text="Tamanho"/>
+        <text name="ads_smokeSettings_rate" text="Frequência de emissão"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Durante quanto tempo o fumo permanece visível."/>
+        <text name="ads_smokeSettings_size_description" text="Tamanho das nuvens de fumo."/>
+        <text name="ads_smokeSettings_rate_description" text="Frequência das nuvens de fumo."/>
         <text name="ads_settings_section_service_wear" text="Manutenção e Desgaste"/>
         <text name="ads_settings_section_thermal_model" text="Modelo Térmico"/>
         <text name="ads_settings_section_battery_alternator" text="Bateria e Alternador"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organiza o trabalho em dois postos&#10;Ajuda os mecânicos a manter a concentração"/>
         <text name="ads_own_staff_receptionist_level2" text="Coordena o trabalho em três postos&#10;Define uma sequência clara de trabalho"/>
         <text name="ads_own_staff_receptionist_level3" text="Mantém quatro postos sob controlo&#10;Põe toda a oficina a trabalhar em sintonia"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Encomenda pelo catálogo as peças em falta"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negoceia descontos nas peças com os fornecedores"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Obtém melhores preços graças aos seus contactos"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Encomenda pelo catálogo as peças em falta&#10;Entrega ele próprio os fluidos usados após o serviço da oficina"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negoceia descontos nas peças com os fornecedores&#10;Consegue melhor preço pelo óleo usado e paga menos pela eliminação do líquido de refrigeração"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Obtém melhores preços graças aos seus contactos&#10;Consegue o melhor preço pelo óleo usado e elimina o líquido de refrigeração de graça"/>
         <text name="ads_own_staff_bodyworker_level1" text="Faz trabalhos de carroçaria e pintura&#10;Aplica tratamentos de proteção&#10;Trabalha devagar enquanto aprende o ofício"/>
         <text name="ads_own_staff_bodyworker_level2" text="Faz trabalhos de carroçaria com confiança&#10;Trabalha ao ritmo de um profissional experiente&#10;Pinta por muito menos que o concessionário"/>
         <text name="ads_own_staff_bodyworker_level3" text="Faz trabalhos de carroçaria e pintura rapidamente&#10;Pinta por uma pequena parte do preço do concessionário"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="Fusto de óleo UTTO"/>
         <text name="ads_barrel_pallet_coolant" text="Fusto de líquido de refrigeração"/>
         <text name="ads_barrel_pallet_function" text="Fluido de serviço em fustos de 200 l sobre palete, para o carro distribuidor de óleo"/>
+        <text name="ads_barrel_pallet_used_oil" text="Tambor de óleo usado"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Óleo de motor e UTTO escoado em tambores de 200 l. Para regeneração, sem líquido de refrigeração"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Tambor de líquido de refrigeração usado"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Líquido de refrigeração escoado em tambores de 200 l. Eliminado separadamente, sem óleo"/>
+        <text name="ads_filltype_used_oil" text="Óleo usado"/>
+        <text name="ads_filltype_used_coolant" text="Líquido de refrigeração usado"/>
+        <text name="ads_used_fluids_no_spot_title" text="Sem espaço para um tambor"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Não há espaço livre para um tambor de fluidos usados junto ao veículo (5 m). Escoar mesmo assim? O fluido será perdido!"/>
+        <text name="ads_used_fluids_pickup_action" text="Chamar o concessionário para recolher os fluidos usados"/>
+        <text name="ads_used_fluids_deliver_action" text="Entregar os fluidos usados ao concessionário"/>
+        <text name="ads_used_fluids_pickup_title" text="Recolha pelo concessionário"/>
+        <text name="ads_used_fluids_pickup_question" text="O concessionário vem buscar esta palete. Nada é pago pelo óleo; a deslocação e a eliminação do líquido de refrigeração são cobradas."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Chamar o concessionário"/>
+        <text name="ads_used_fluids_deliver_title" text="Entrega ao concessionário"/>
+        <text name="ads_used_fluids_deliver_question" text="Todas as suas paletes de fluidos usados na zona do concessionário são entregues. Ele compra o óleo; a eliminação do líquido de refrigeração é cobrada."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Entregar"/>
+        <text name="ads_used_fluids_call_fee" text="Deslocação do concessionário"/>
+        <text name="ads_used_fluids_pallet_count" text="(paletes: %d)"/>
+        <text name="ads_used_fluids_total" text="Total"/>
+        <text name="ads_used_fluids_income" text="Creditado"/>
+        <text name="ads_used_fluids_expense" text="Debitado"/>
         <text name="ads_canister_function" text="Fluido de serviço em bidão de 10 l"/>
         <text name="ads_canister_motor_oil" text="Bidão de óleo do motor"/>
         <text name="ads_canister_motor_oil_lizard" text="Bidão de óleo do motor (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Palete de filtros de ar"/>
         <text name="ads_infohud_pallet_barrels" text="Palete de tambores"/>
         <text name="ads_infohud_pallet_empty" text="Palete vazio"/>
+        <text name="ads_infohud_pallet_used_oil" text="Palete de óleo usado"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Palete de líquido de refrigeração usado"/>
         <text name="ads_part_info_count" text="Quantidade"/>
         <text name="ads_part_info_charge" text="Carga"/>
         <text name="ads_part_info_condition" text="Estado"/>

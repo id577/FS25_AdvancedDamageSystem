@@ -345,7 +345,7 @@ function M.resetLoop(owner, id)
 end
 
 -- Built-in definitions preserve the existing XML/sample names.
-for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "alarm", "warning", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot"}) do
+for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "starterSolenoidClick", "starterGrind", "starterFreeSpin", "alarm", "warning", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "fuelPumpTicking", "beltBearingNoise", "alternatorBearingNoise", "gearWhine", "finalDriveWhine", "drivelineClunk1", "drivelineClunk2", "drivelineClunk3", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot"}) do
     M.register({id = "vehicle." .. name, xmlKey = name, scope = "vehicle"})
 end
 for _, phase in ipairs({"Cycle", "Start", "Middle", "End"}) do

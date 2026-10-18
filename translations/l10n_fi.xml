@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Vuoroa Edeltävän Tarkastuksen Välimuisti"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Kun vuoroa edeltävä tarkastus on valmis, saman ajoneuvon uusi tarkastus kestää vain 1 sekunnin. Välimuisti nollautuu, kun moottori käynnistetään tai 5 minuutin kuluttua."/>
         <text name="ads_ws_header_title" text="Korjaamo"/>
+        <text name="ads_settings_section_gameplay" text="Pelattavuus"/>
+        <text name="ads_exhaustSmoke_label" text="Savutehosteet"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Ottaa ADS-pakokaasusavun käyttöön tai poistaa sen käytöstä. Kun se on pois käytöstä, ajoneuvon tavallinen pakokaasu pysyy käytössä."/>
+        <text name="ads_usedFluids_label" text="Kerää lasketut nesteet"/>
+        <text name="ads_usedFluids_tooltip" text="Laskettu öljy ja jäähdytysneste kerätään tynnyreihin ajoneuvon viereen. Pois päältä: laskettu neste yksinkertaisesti katoaa."/>
+        <text name="ads_smokeSettings_title" text="Savuasetukset"/>
+        <text name="ads_smokeSettings_open" text="Säädä"/>
+        <text name="ads_smokeSettings_tooltip" text="Säädä savun kestoa, kokoa ja päästötiheyttä."/>
+        <text name="ads_smokeSettings_lifespan" text="Kesto"/>
+        <text name="ads_smokeSettings_size" text="Koko"/>
+        <text name="ads_smokeSettings_rate" text="Päästötiheys"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Kuinka kauan savu pysyy näkyvissä."/>
+        <text name="ads_smokeSettings_size_description" text="Savupilvien koko."/>
+        <text name="ads_smokeSettings_rate_description" text="Savupilvien päästötiheys."/>
         <text name="ads_settings_section_service_wear" text="Huolto ja Kuluminen"/>
         <text name="ads_settings_section_thermal_model" text="Lämpömalli"/>
         <text name="ads_settings_section_battery_alternator" text="Akku ja Laturi"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Järjestää kahden työpisteen työt&#10;Auttaa mekaanikkoja keskittymään työhön"/>
         <text name="ads_own_staff_receptionist_level2" text="Koordinoi kolmen työpisteen työt&#10;Luo selkeän työjärjestyksen"/>
         <text name="ads_own_staff_receptionist_level3" text="Pitää neljä työpistettä hallinnassa&#10;Saa koko korjaamon toimimaan yhtenä tiiminä"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Tilaa puuttuvat osat luettelosta"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Neuvottelee toimittajilta alennuksia osiin"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Hankkii osat edullisemmin yhteyksiensä avulla"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Tilaa puuttuvat osat luettelosta&#10;Luovuttaa jätenesteet itse korjaamon oman huollon jälkeen"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Neuvottelee toimittajilta alennuksia osiin&#10;Saa jäteöljystä paremman hinnan ja maksaa vähemmän jäähdytysnesteen hävityksestä"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Hankkii osat edullisemmin yhteyksiensä avulla&#10;Saa jäteöljystä parhaan hinnan ja hävittää jäähdytysnesteen ilmaiseksi"/>
         <text name="ads_own_staff_bodyworker_level1" text="Tekee korityöt ja maalaukset&#10;Levittää suojapinnoitteet&#10;Työskentelee hitaasti ammattia opetellen"/>
         <text name="ads_own_staff_bodyworker_level2" text="Tekee korityöt varmasti&#10;Työskentelee kokeneen ammattilaisen tahdissa&#10;Maalaa koneet selvästi jälleenmyyjää halvemmalla"/>
         <text name="ads_own_staff_bodyworker_level3" text="Tekee korityöt ja maalaukset nopeasti&#10;Maalaa murto-osalla jälleenmyyjän hinnasta"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="UTTO-öljytynnyri"/>
         <text name="ads_barrel_pallet_coolant" text="Jäähdytysnestetynnyri"/>
         <text name="ads_barrel_pallet_function" text="Huoltonestettä 200 litran tynnyreissä lavalla, öljynjakelukärryyn"/>
+        <text name="ads_barrel_pallet_used_oil" text="Jäteöljytynnyri"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Laskettu moottori- ja UTTO-öljy 200 litran tynnyreissä. Uudelleenjalostukseen, ei jäähdytysnestettä"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Jäähdytysnestejätteen tynnyri"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Laskettu jäähdytysneste 200 litran tynnyreissä. Hävitetään erikseen, ei öljyä"/>
+        <text name="ads_filltype_used_oil" text="Jäteöljy"/>
+        <text name="ads_filltype_used_coolant" text="Käytetty jäähdytysneste"/>
+        <text name="ads_used_fluids_no_spot_title" text="Ei tilaa tynnyrille"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Ajoneuvon lähellä (5 m) ei ole vapaata paikkaa jätenestetynnyrille. Lasketaanko silti? Neste menetetään!"/>
+        <text name="ads_used_fluids_pickup_action" text="Kutsu jälleenmyyjä noutamaan jätenesteet"/>
+        <text name="ads_used_fluids_deliver_action" text="Luovuta jätenesteet jälleenmyyjälle"/>
+        <text name="ads_used_fluids_pickup_title" text="Jälleenmyyjän nouto"/>
+        <text name="ads_used_fluids_pickup_question" text="Jälleenmyyjä hakee tämän lavan. Öljystä ei makseta; käynti ja jäähdytysnesteen hävitys veloitetaan."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Kutsu jälleenmyyjä"/>
+        <text name="ads_used_fluids_deliver_title" text="Luovutus jälleenmyyjälle"/>
+        <text name="ads_used_fluids_deliver_question" text="Kaikki jälleenmyyjän alueella olevat jätenestelavasi luovutetaan. Jälleenmyyjä ostaa öljyn; jäähdytysnesteen hävitys maksaa."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Luovuta"/>
+        <text name="ads_used_fluids_call_fee" text="Jälleenmyyjän käynti"/>
+        <text name="ads_used_fluids_pallet_count" text="(lavoja: %d)"/>
+        <text name="ads_used_fluids_total" text="Yhteensä"/>
+        <text name="ads_used_fluids_income" text="Hyvitetty"/>
+        <text name="ads_used_fluids_expense" text="Veloitettu"/>
         <text name="ads_canister_function" text="Huoltonestettä 10 litran kanisterissa"/>
         <text name="ads_canister_motor_oil" text="Moottoriöljykanisteri"/>
         <text name="ads_canister_motor_oil_lizard" text="Moottoriöljykanisteri (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Ilmansuodatinlava"/>
         <text name="ads_infohud_pallet_barrels" text="Tynnyrilava"/>
         <text name="ads_infohud_pallet_empty" text="Tyhjä lava"/>
+        <text name="ads_infohud_pallet_used_oil" text="Jäteöljylava"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Jäähdytysnestejätelava"/>
         <text name="ads_part_info_count" text="Määrä"/>
         <text name="ads_part_info_charge" text="Lataus"/>
         <text name="ads_part_info_condition" text="Kunto"/>

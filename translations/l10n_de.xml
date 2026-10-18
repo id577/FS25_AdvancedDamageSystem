@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Cache Der Vorschichtprüfung"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Nach einer abgeschlossenen Vorschichtprüfung dauert die erneute Prüfung desselben Fahrzeugs nur 1 Sekunde. Der Cache wird zurückgesetzt, wenn der Motor gestartet wird, oder nach 5 Minuten."/>
         <text name="ads_ws_header_title" text="Werkstatt"/>
+        <text name="ads_settings_section_gameplay" text="Gameplay"/>
+        <text name="ads_exhaustSmoke_label" text="Raucheffekte"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Aktiviert oder deaktiviert den ADS-Abgasrauch. Bei Deaktivierung bleibt der normale Fahrzeugauspuff aktiv."/>
+        <text name="ads_usedFluids_label" text="Abgelassene Flüssigkeiten sammeln"/>
+        <text name="ads_usedFluids_tooltip" text="Abgelassenes Öl und Kühlmittel kommen in Fässer neben dem Fahrzeug. Aus: Die abgelassene Flüssigkeit verschwindet einfach."/>
+        <text name="ads_smokeSettings_title" text="Raucheinstellungen"/>
+        <text name="ads_smokeSettings_open" text="Anpassen"/>
+        <text name="ads_smokeSettings_tooltip" text="Lebensdauer, Größe und Ausstoßrate des Rauchs einstellen."/>
+        <text name="ads_smokeSettings_lifespan" text="Lebensdauer"/>
+        <text name="ads_smokeSettings_size" text="Größe"/>
+        <text name="ads_smokeSettings_rate" text="Ausstoßrate"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Wie lange der Rauch sichtbar bleibt."/>
+        <text name="ads_smokeSettings_size_description" text="Größe der Rauchwolken."/>
+        <text name="ads_smokeSettings_rate_description" text="Häufigkeit der ausgestoßenen Rauchwolken."/>
         <text name="ads_settings_section_service_wear" text="Wartung und Verschleiss"/>
         <text name="ads_settings_section_thermal_model" text="Thermisches Modell"/>
         <text name="ads_settings_section_battery_alternator" text="Batterie und Lichtmaschine"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organisiert die Arbeit an zwei Arbeitsplätzen&#10;Hilft den Mechanikern, konzentriert zu arbeiten"/>
         <text name="ads_own_staff_receptionist_level2" text="Koordiniert die Arbeit an drei Arbeitsplätzen&#10;Sorgt für einen klaren Arbeitsablauf"/>
         <text name="ads_own_staff_receptionist_level3" text="Behält vier Arbeitsplätze im Blick&#10;Sorgt für ein eingespieltes Werkstattteam"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Bestellt fehlende Teile aus dem Katalog"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Handelt mit Lieferanten Rabatte auf Teile aus"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Nutzt seine Kontakte für bessere Teilepreise"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Bestellt fehlende Teile aus dem Katalog&#10;Gibt Altflüssigkeiten nach dem eigenen Service selbst ab"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Handelt mit Lieferanten Rabatte auf Teile aus&#10;Erzielt mehr für Altöl und zahlt weniger für die Kühlmittelentsorgung"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Nutzt seine Kontakte für bessere Teilepreise&#10;Erzielt den besten Preis für Altöl und entsorgt Kühlmittel kostenlos"/>
         <text name="ads_own_staff_bodyworker_level1" text="Übernimmt Karosseriearbeiten und Lackierung&#10;Trägt Schutzbeschichtungen auf&#10;Arbeitet langsam und übt noch sein Handwerk"/>
         <text name="ads_own_staff_bodyworker_level2" text="Erledigt Karosseriearbeiten sicher&#10;Arbeitet im Tempo eines erfahrenen Fachmanns&#10;Lackiert deutlich günstiger als der Händler"/>
         <text name="ads_own_staff_bodyworker_level3" text="Erledigt Karosseriearbeiten und Lackierung zügig&#10;Lackiert für einen Bruchteil des Händlerpreises"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="UTTO-Öl-Fass"/>
         <text name="ads_barrel_pallet_coolant" text="Kühlmittel-Fass"/>
         <text name="ads_barrel_pallet_function" text="Betriebsflüssigkeit in 200-l-Fässern auf Palette, für den Ölausgabewagen"/>
+        <text name="ads_barrel_pallet_used_oil" text="Altöl-Fass"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Abgelassenes Motor- und UTTO-Öl in 200-l-Fässern. Zur Aufbereitung, frei von Kühlmittel halten"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Altkühlmittel-Fass"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Abgelassenes Kühlmittel in 200-l-Fässern. Wird getrennt entsorgt, frei von Öl halten"/>
+        <text name="ads_filltype_used_oil" text="Altöl"/>
+        <text name="ads_filltype_used_coolant" text="Altkühlmittel"/>
+        <text name="ads_used_fluids_no_spot_title" text="Kein Platz für ein Fass"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Neben dem Fahrzeug (5 m) ist kein freier Platz für ein Altflüssigkeits-Fass. Trotzdem ablassen? Die Flüssigkeit geht verloren!"/>
+        <text name="ads_used_fluids_pickup_action" text="Händler zur Abholung der Altflüssigkeiten rufen"/>
+        <text name="ads_used_fluids_deliver_action" text="Altflüssigkeiten beim Händler abgeben"/>
+        <text name="ads_used_fluids_pickup_title" text="Abholung durch den Händler"/>
+        <text name="ads_used_fluids_pickup_question" text="Der Händler holt diese Palette ab. Für das Öl gibt es nichts; Anfahrt und Kühlmittelentsorgung werden berechnet."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Händler rufen"/>
+        <text name="ads_used_fluids_deliver_title" text="Abgabe beim Händler"/>
+        <text name="ads_used_fluids_deliver_question" text="Alle Ihre Altflüssigkeits-Paletten in der Händlerzone werden abgegeben. Der Händler kauft das Öl; die Kühlmittelentsorgung kostet."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Abgeben"/>
+        <text name="ads_used_fluids_call_fee" text="Anfahrt des Händlers"/>
+        <text name="ads_used_fluids_pallet_count" text="(Paletten: %d)"/>
+        <text name="ads_used_fluids_total" text="Gesamt"/>
+        <text name="ads_used_fluids_income" text="Gutschrift"/>
+        <text name="ads_used_fluids_expense" text="Belastung"/>
         <text name="ads_canister_function" text="Betriebsflüssigkeit im 10-l-Kanister"/>
         <text name="ads_canister_motor_oil" text="Motoröl-Kanister"/>
         <text name="ads_canister_motor_oil_lizard" text="Motoröl-Kanister (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Palette mit Luftfiltern"/>
         <text name="ads_infohud_pallet_barrels" text="Palette mit Fässern"/>
         <text name="ads_infohud_pallet_empty" text="Leere Palette"/>
+        <text name="ads_infohud_pallet_used_oil" text="Palette mit Altöl"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Palette mit Altkühlmittel"/>
         <text name="ads_part_info_count" text="Anzahl"/>
         <text name="ads_part_info_charge" text="Ladung"/>
         <text name="ads_part_info_condition" text="Zustand"/>

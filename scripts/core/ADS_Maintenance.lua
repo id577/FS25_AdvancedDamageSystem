@@ -10,6 +10,8 @@
 -- completion; workshop-supplied parts generate their condition normally.
 -- History timestamps include completed legacy inspections without measured data.
 -- Finish forecasts use the clock sampled with the remaining service time.
+-- Historical reports reuse field confirmations within the selected visit,
+-- preserving inspection precision and excluding later work or live symptoms.
 -- Vehicle appraisal reuses list material and normative labor prices, without
 -- farm discounts, warranty coverage, work-order validation or queue state.
 
@@ -4212,8 +4214,15 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_FLUID, {
         }
     end,
     quote = quoteConsumableProcedure,
-    apply = function(vehicle, workOrder, procedure)
-        return vehicle:replaceFluid(procedure.targetId, procedure.consumableQuality)
+    apply = function(vehicle, workOrder, procedure, ctx)
+        -- The old fluid goes to waste drums or the storekeeper (ADS_UsedFluids);
+        -- dealer and mobile workshops dispose of it themselves.
+        local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, procedure.targetId)
+        local success = vehicle:replaceFluid(procedure.targetId, procedure.consumableQuality)
+        if success and ADS_UsedFluids ~= nil then
+            ADS_UsedFluids.disposeServiceFluidServer(vehicle, procedure.targetId, capacity * level, ctx)
+        end
+        return success
     end,
     getLogServiceType = function(procedure)
         return AdvancedDamageSystem.STATUS.MAINTENANCE
@@ -4879,14 +4888,18 @@ local function buildBaselineSnapshot(entry)
     }
 end
 
-local function buildConfirmedData(vehicle)
+-- A supplied entry list describes a historical record; live symptoms must
+-- never be added to it, even when the vehicle has changed since that visit.
+local function buildConfirmedData(vehicle, logEntries)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local report = {
         hasInspection = false,
         hasData = false,
         inspectionStale = false,
         recheckHours = M.getInspectionRecheckHours(),
-        currentOperatingHours = getServiceCounterOperatingHours(vehicle),
+        currentOperatingHours = logEntries ~= nil
+            and getConfirmedEntryOperatingHours(logEntries[#logEntries])
+            or getServiceCounterOperatingHours(vehicle),
         latestInspection = nil,
         recheckSystems = {},
         items = {
@@ -4910,7 +4923,7 @@ local function buildConfirmedData(vehicle)
     local service = nil
     local serviceSource = nil
 
-    for _, entry in ipairs(spec.maintenanceLog or {}) do
+    for _, entry in ipairs(logEntries or spec.maintenanceLog or {}) do
         if isConfirmedLogEntry(entry) then
             local procedureType = entry.procedureType
             if isConfirmedInspectionEntry(entry) then
@@ -4927,12 +4940,15 @@ local function buildConfirmedData(vehicle)
                         entry,
                         M.CONFIRMED_SOURCE_KINDS.INSPECTION
                     )
+                    local snapshotLevel = tonumber(snapshot.level) or source.level
+                    source.level = source.level > 0
+                        and math.min(source.level, snapshotLevel) or snapshotLevel
                     report.hasInspection = true
                     report.latestInspection = {
                         entry = entry,
                         snapshot = snapshot,
                         source = source,
-                        level = snapshot.level or source.level,
+                        level = source.level,
                         date = entry.date,
                         operatingHours = source.operatingHours,
                         inspectionType = entry.optionOne
@@ -4952,7 +4968,7 @@ local function buildConfirmedData(vehicle)
                     -- detailed diagnostic with its internal live readings.
                     -- The initialization baseline carries the initial state
                     -- at zero precision and is exempt from that guard.
-                    local measurementLevel = tonumber(snapshot.level) or 0
+                    local measurementLevel = source.level
                     if isBaseline
                         or measurementLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
                         for consumableId, state in pairs(snapshot.consumables or {}) do
@@ -4996,7 +5012,8 @@ local function buildConfirmedData(vehicle)
     -- Faults visible on the vehicle right now are player knowledge even when
     -- they appeared after the last inspection. Hidden faults are intentionally
     -- not promoted into the report.
-    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+    for breakdownId, breakdown in pairs(logEntries == nil
+        and vehicle:getActiveBreakdowns() or {}) do
         if type(breakdown) == "table" and breakdown.isVisible == true then
             breakdowns[breakdownId] = {
                 breakdown = ADS_Utils.deepCopy(breakdown),
@@ -5006,7 +5023,9 @@ local function buildConfirmedData(vehicle)
         end
     end
 
-    collectSymptomRecheckSystems(vehicle, report)
+    if logEntries == nil then
+        collectSymptomRecheckSystems(vehicle, report)
+    end
 
     local currentOperatingHours = report.currentOperatingHours
     local recheckHours = report.recheckHours
@@ -5401,6 +5420,24 @@ end
 
 function M.getConfirmedData(vehicle)
     return buildConfirmedData(vehicle)
+end
+
+-- Reuse the workshop's field confirmations and precision rules for one log
+-- record. Later work confirms only its own target and fields, never a full
+-- diagnostic of every part captured in the internal condition snapshot.
+function M.getConfirmedLogData(vehicle, entry)
+    local entries = {}
+    local recordKey = M.getLogRecordKey(entry)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    for _, candidate in ipairs(spec ~= nil and spec.maintenanceLog or {}) do
+        if M.getLogRecordKey(candidate) == recordKey then
+            entries[#entries + 1] = candidate
+        end
+        if candidate == entry then
+            return buildConfirmedData(vehicle, entries)
+        end
+    end
+    return buildConfirmedData(vehicle, {entry})
 end
 
 function M.getLastInspectionReport(vehicle)

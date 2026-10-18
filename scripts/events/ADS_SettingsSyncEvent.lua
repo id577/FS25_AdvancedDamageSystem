@@ -54,7 +54,12 @@ local SETTINGS_SCHEMA = {
     { "ownWorkshopSalary", "float", { "MAINTENANCE", "OWN_WORKSHOP", "SALARY_MULTIPLIER" } },
     { "ownWorkshopEquipmentPrice", "float", { "MAINTENANCE", "OWN_WORKSHOP", "EQUIPMENT_PRICE_MULTIPLIER" } },
     { "ownWorkshopUpgradeDuration", "float", { "MAINTENANCE", "OWN_WORKSHOP", "UPGRADE_TIME_MULTIPLIER" } },
-    { "debugMode", "bool", { "DEBUG" } }
+    { "debugMode", "bool", { "DEBUG" } },
+    { "exhaustSmokeEnabled", "bool", { "VEHICLE_PERFORMANCE", "EXHAUST_SMOKE", "ENABLED" } },
+    { "exhaustSmokeLifespan", "float", { "VEHICLE_PERFORMANCE", "EXHAUST_SMOKE", "LIFESPAN" } },
+    { "exhaustSmokeSize", "float", { "VEHICLE_PERFORMANCE", "EXHAUST_SMOKE", "SIZE" } },
+    { "exhaustSmokeRate", "float", { "VEHICLE_PERFORMANCE", "EXHAUST_SMOKE", "RATE" } },
+    { "usedFluidsEnabled", "bool", { "USED_FLUIDS", "ENABLED" } }
 }
 
 local STREAM_WRITERS = {
@@ -112,6 +117,9 @@ function ADS_SettingsSyncEvent.applyConfigValues(values)
 
     for _, definition in ipairs(SETTINGS_SCHEMA) do
         local value = values[definition[1]]
+        if definition[3][2] == "EXHAUST_SMOKE" and definition[2] == "float" then
+            value = ADS_Config.normalizeExhaustSmokeSetting(definition[3][3], value)
+        end
         if definition[2] == "float" and definition[3][2] == "OWN_WORKSHOP" then
             value = tonumber(value) or 1
             if value ~= value then

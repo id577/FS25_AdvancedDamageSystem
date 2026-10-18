@@ -1705,7 +1705,9 @@ end
 
 --- Server: drains a volume in liters; nil (or anything at or above the
 --- current volume) drains the system completely. Quality and tier of the
---- remaining fluid are unchanged.
+--- remaining fluid are unchanged. The drained litres go into waste drums
+--- next to the vehicle (ADS_UsedFluids); the drain dialog asks first when
+--- there is no room for them.
 function M.drainFluid(vehicle, consumableKey, liters)
     if vehicle == nil or not vehicle.isServer
         or not M.isConsumableApplicable(vehicle, consumableKey) then
@@ -1717,7 +1719,7 @@ function M.drainFluid(vehicle, consumableKey, liters)
     end
 
     local targetLevel = 0.0
-    local _, _, previousLevel = M.getFluidRoomLiters(vehicle, consumableKey)
+    local _, previousCapacity, previousLevel = M.getFluidRoomLiters(vehicle, consumableKey)
     local drainLiters = tonumber(liters)
     if drainLiters ~= nil then
         local _, capacity, level = M.getFluidRoomLiters(vehicle, consumableKey)
@@ -1735,6 +1737,10 @@ function M.drainFluid(vehicle, consumableKey, liters)
 
     if targetLevel <= 0 and previousLevel > 0 then
         M.getConsumableState(vehicle, consumableKey).manualReplacementPending = true
+    end
+
+    if ADS_UsedFluids ~= nil then
+        ADS_UsedFluids.collectServer(vehicle, consumableKey, math.max(previousLevel - targetLevel, 0) * previousCapacity)
     end
 
     M.raiseDirty(vehicle)

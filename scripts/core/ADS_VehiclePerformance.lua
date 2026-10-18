@@ -817,9 +817,11 @@ M.EffectRegistry = {
         120,
         { status = "IDLE", timer = 0 }
     ),
+    ALTERNATOR_BEARING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ALTERNATOR_OUTPUT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     BRAKE_FORCE_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0, { timer = 0, soundPlayed = false }),
     BREAKDOWN_PROBABILITIES_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.NUMBER, 0, 10),
+    COOLANT_PUMP_BEARING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     -- Fraction of the full coolant capacity lost over one configured maintenance interval.
     COOLANT_LEAK_RATE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 2),
     CVT_MAX_RATIO_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
@@ -863,6 +865,9 @@ M.EffectRegistry = {
     ),
     FAN_CLUTCH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     FAN_CLUTCH_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    FUEL_PUMP_TICKING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    GEARBOX_WHINE_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    FINAL_DRIVE_WHINE_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     FUEL_CONSUMPTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 10),
     -- Fraction of discrete gear stages made unavailable; any positive value
     -- removes at least one stage, while 1.0 removes every stage.
@@ -1070,7 +1075,9 @@ local EFFECT_REGISTRY_NAMES = {
     "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_PROCESSING_FAILURE", "FORAGE_DISCHARGE_FAILURE",
     "HARVEST_CONVEYOR_FAILURE", "HARVEST_TIPPER_SPEED_MODIFIER", "HARVEST_TIPPER_FAILURE", "COTTON_MODULE_UNLOADING_SPEED_MODIFIER",
     "COTTON_MODULE_FORMING_FAILURE", "COTTON_MODULE_UNLOADING_FAILURE",
-    false, "EXHAUST_SMOKE_EFFECT" -- retired ID 191; production exhaust remains 192
+    false, "EXHAUST_SMOKE_EFFECT", -- retired ID 191; production exhaust remains 192
+    "FUEL_PUMP_TICKING_NOISE_EFFECT", "COOLANT_PUMP_BEARING_NOISE_EFFECT",
+    "ALTERNATOR_BEARING_NOISE_EFFECT", "GEARBOX_WHINE_NOISE_EFFECT", "FINAL_DRIVE_WHINE_NOISE_EFFECT"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -1534,10 +1541,7 @@ M.ConditionRegistry = {
             parameters = {value = {min = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.MIN_INTENSITY,
                 max = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.MAX_INTENSITY}},
             metadata = {
-                profile = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.PROFILE,
-                lifespan = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.LIFESPAN,
-                size = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.SIZE,
-                rate = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.RATE
+                profile = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.PROFILE
             }
         }},
         indicators = {},
@@ -1896,10 +1900,7 @@ M.ConditionRegistry = {
             parameters = {value = {min = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.MIN_INTENSITY,
                 max = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.MAX_INTENSITY}},
             metadata = {
-                profile = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.PROFILE,
-                lifespan = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.LIFESPAN,
-                size = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.SIZE,
-                rate = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.RATE
+                profile = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.PROFILE
             }
         },
         {
@@ -2756,6 +2757,15 @@ M.ConditionRegistry = {
                 value = { min = -1.0, max = -1.0 },
             },
         },
+        {
+            -- Dry alternator bearing: rough growl from the engine front, follows rpm.
+            id = "ALTERNATOR_BEARING_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.40, max = 1.00 },
+            },
+        },
         },
         indicators = {
         {
@@ -2791,7 +2801,16 @@ M.ConditionRegistry = {
                 parameters = {
                     value = { min = 0.30, max = 0.70 }
                 }
-            }
+            },
+            {
+                -- Worn pump shaft bearing: rough growl from the engine front, follows rpm.
+                id = "COOLANT_PUMP_BEARING_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
         },
         indicators = {
             { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
@@ -2900,10 +2919,7 @@ M.ConditionRegistry = {
                 }
             },
             metadata = {
-                profile = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.PROFILE,
-                lifespan = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.LIFESPAN,
-                size = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.SIZE,
-                rate = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.RATE
+                profile = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.PROFILE
             }
         },
         {
@@ -3004,10 +3020,7 @@ M.ConditionRegistry = {
                 }
             },
             metadata = {
-                profile = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.PROFILE,
-                lifespan = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.LIFESPAN,
-                size = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.SIZE,
-                rate = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.RATE
+                profile = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.PROFILE
             }
         },
         {
@@ -3126,10 +3139,7 @@ M.ConditionRegistry = {
                 }
             },
             metadata = {
-                profile = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.PROFILE,
-                lifespan = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.LIFESPAN,
-                size = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.SIZE,
-                rate = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.RATE
+                profile = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.PROFILE
             }
         },
         {
@@ -3423,7 +3433,16 @@ M.ConditionRegistry = {
                 parameters = {
                     value = { min = 1.0, max = 1.0 }
                 }
-            }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "GEARBOX_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
         },
         indicators = {},
         inspection = {}
@@ -3459,7 +3478,16 @@ M.ConditionRegistry = {
                 parameters = {
                     value = { min = 1.0, max = 1.0 }
                 }
-            }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "GEARBOX_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
         },
         indicators = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
@@ -3516,7 +3544,16 @@ M.ConditionRegistry = {
                 parameters = {
                     value = { min = 1.0, max = 1.0 }
                 }
-            }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
         },
         indicators = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
@@ -3578,7 +3615,16 @@ M.ConditionRegistry = {
                 metadata = {
                     disableAi = true
                 }
-            }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
         },
         indicators = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
@@ -4119,7 +4165,16 @@ BRAKE_MECHANISMS_FAILURE = {
                     disableAi = true,
                     reason = "BREAKDOWN"
                 }
-            }
+            },
+            {
+                -- Worn gear mesh: speed-dependent whine.
+                id = "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.00 },
+                },
+            },
         },
         indicators = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
@@ -4346,6 +4401,16 @@ STEERING_MECHANISM_FAILURE = {
             },
         },
         {
+            -- Worn high-pressure pump: dry metallic ticking from the pump body,
+            -- tempo/pitch follows engine rpm through the shared engine-noise loop.
+            id = "FUEL_PUMP_TICKING_NOISE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.35, max = 1.00 },
+            },
+        },
+        {
             id = "ENGINE_TORQUE_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
@@ -4444,10 +4509,7 @@ STEERING_MECHANISM_FAILURE = {
                 }
             },
             metadata = {
-                profile = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.PROFILE,
-                lifespan = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.LIFESPAN,
-                size = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.SIZE,
-                rate = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.RATE
+                profile = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.PROFILE
             }
         },
         {
@@ -5304,6 +5366,17 @@ function M.isComponentBreakdown(breakdownId)
     local definition = getConditionDefinition(breakdownId)
     return definition ~= nil and definition.kind == M.CONDITION_KINDS.COMPONENT
 end
+
+-- How a failed starter engagement sounds, as shares of failed attempts:
+-- bare solenoid click (burnt contacts), free spin (slipping overrunning
+-- clutch), the rest a pinion grinding on the flywheel ring gear.
+M.STARTER_ENGAGEMENT_FAILURE_CLICK_SHARE = 0.60
+M.STARTER_ENGAGEMENT_FAILURE_FREE_SPIN_SHARE = 0.25
+
+-- Number of drivelineClunk sample variants (vehicle.drivelineClunk1..N).
+M.DRIVELINE_CLUNK_VARIANTS = 3
+-- A delayed engagement shorter than this (seconds) still bites softly: no clunk.
+M.DRIVELINE_CLUNK_MIN_ENGAGEMENT_LAG = 0.15
 
 -- A one-shot breakdown reaction (for example the engine seizure) must not ride
 -- the state stream, because then it would replay when a savegame is loaded or
@@ -8349,6 +8422,8 @@ M.EffectRegistry.DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT.handler = {
                 and math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
                 runtime.status = "INTERRUPTING"
                 runtime.timer = math.max(tonumber(effect.metadata.duration) or 0, 1)
+                -- Backlash taken up under load: a heavy driveline clunk.
+                playBreakdownSound(v, "vehicle.drivelineClunk" .. math.random(1, M.DRIVELINE_CLUNK_VARIANTS))
                 if ADS_EffectSyncEvent ~= nil and ADS_EffectSyncEvent.send ~= nil then
                     ADS_EffectSyncEvent.send(v, effectName, runtime.status, runtime.timer, 0, runtime.amplitude)
                 end
@@ -9828,6 +9903,10 @@ M.EffectRegistry.TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
                         if effect.extraData.timer > effect.value * 1000 and effect.extraData.status == "DELAYED" then
                             effect.extraData.timer = 0
                             effect.extraData.status = "PASSED"
+                            -- The delayed gear bites at once: a harsh driveline clunk.
+                            if v.isServer and effect.value >= M.DRIVELINE_CLUNK_MIN_ENGAGEMENT_LAG then
+                                playBreakdownSound(v, "vehicle.drivelineClunk" .. math.random(1, M.DRIVELINE_CLUNK_VARIANTS))
+                            end
                             if effect.extraData.backup then
                                 effect.extraData.backup = motor.minGearRatio
                                 motor.minGearRatio = 999.9
@@ -11819,6 +11898,11 @@ local function createEngineNoiseEffectApplicator(effectName, sampleName, gateMod
                 elseif sampleName == "wheelSeizureGrind" then
                     local speedN = math.clamp(speedMps / 12.0, 0, 1)
                     pitchOffset = (0.06 * (speedN ^ 1.05) + 0.05 * loadN * speedN) * gate
+                elseif sampleName == "gearWhine" or sampleName == "finalDriveWhine" then
+                    -- getLastSpeed() is km/h: gear-mesh frequency rises with road speed.
+                    local speedN = math.clamp(speedMps / 35.0, 0, 1)
+                    local span = sampleName == "gearWhine" and 0.60 or 0.40
+                    pitchOffset = (span * speedN + 0.04 * loadN * speedN) * gate
                 elseif sampleName == "vibrationNoice" then
                     local speedN = math.clamp(speedMps / 15.0, 0, 1)
                     pitchOffset = (0.08 * (speedN ^ 1.05) + 0.02 * loadN * speedN) * gate
@@ -11855,6 +11939,15 @@ end
 
 M.EffectRegistry.ENGINE_KNOCKING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("ENGINE_KNOCKING_NOISE_EFFECT", "engineKnocking", nil)
 M.EffectRegistry.VALVE_TRAIN_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("VALVE_TRAIN_NOISE_EFFECT", "valveTrainNoise", nil)
+M.EffectRegistry.FUEL_PUMP_TICKING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("FUEL_PUMP_TICKING_NOISE_EFFECT", "fuelPumpTicking", nil)
+-- Shared belt-driven accessory bearing loop; the alternator uses its own XML entry
+-- (higher pitch) so both can play at once without fighting over one sample.
+M.EffectRegistry.COOLANT_PUMP_BEARING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("COOLANT_PUMP_BEARING_NOISE_EFFECT", "beltBearingNoise", nil)
+M.EffectRegistry.ALTERNATOR_BEARING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("ALTERNATOR_BEARING_NOISE_EFFECT", "alternatorBearingNoise", nil)
+-- Gear-mesh whine: one synthesized loop, two XML pitches (gearbox / final drive),
+-- audible only while moving; pitch follows road speed, not engine rpm.
+M.EffectRegistry.GEARBOX_WHINE_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("GEARBOX_WHINE_NOISE_EFFECT", "gearWhine", "speed")
+M.EffectRegistry.FINAL_DRIVE_WHINE_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("FINAL_DRIVE_WHINE_NOISE_EFFECT", "finalDriveWhine", "speed")
 M.EffectRegistry.TURBO_WHISTLE_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("TURBO_WHISTLE_NOISE_EFFECT", "turboWhistle", "accel")
 M.EffectRegistry.FAN_CLUTCH_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("FAN_CLUTCH_NOISE_EFFECT", "fanNoice", nil)
 M.EffectRegistry.VIBRATION_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("VIBRATION_NOISE_EFFECT", "vibrationNoice", "speed")
@@ -12306,7 +12399,16 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
             end
         end
         spec.isCranking = false
-        -- TODO(starter audio): play a dedicated solenoid click when a suitable sample exists.
+        -- A dead starter still clicks its solenoid: once per key press, and no more
+        -- often than the automatic retry interval while auto-start keeps asking.
+        -- A client's refused request never reaches the server, so it plays locally.
+        if M.beginStarterAttempt(self, hasManualStartInput) then
+            if self.isServer then
+                playBreakdownSound(self, "vehicle.starterSolenoidClick")
+            elseif ADS_Audio ~= nil then
+                ADS_Audio.play(self, "vehicle.starterSolenoidClick")
+            end
+        end
         syncStarterCrankingSample(self)
         return
     end
@@ -12357,7 +12459,15 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         end
         ADS_Factors.recordEvent(self, "starterAttempt", 1)
         if math.random() < math.clamp(tonumber(engagementFailure.value) or 0, 0, 1) then
-            -- TODO(starter audio): add dedicated solenoid/free-spin/grind samples.
+            -- Failed engagement: click, free spin or grind (shares defined above).
+            local roll = math.random()
+            local soundId = "vehicle.starterGrind"
+            if roll < M.STARTER_ENGAGEMENT_FAILURE_CLICK_SHARE then
+                soundId = "vehicle.starterSolenoidClick"
+            elseif roll < M.STARTER_ENGAGEMENT_FAILURE_CLICK_SHARE + M.STARTER_ENGAGEMENT_FAILURE_FREE_SPIN_SHARE then
+                soundId = "vehicle.starterFreeSpin"
+            end
+            playBreakdownSound(self, soundId)
             return
         end
     elseif self.isServer and M.beginStarterAttempt(self, hasManualStartInput) then

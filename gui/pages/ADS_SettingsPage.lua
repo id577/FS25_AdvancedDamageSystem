@@ -234,6 +234,9 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_aiWorkerMinSpeed", "aiControl"},
     {"ads_warningMessages"},
     {"ads_debugMode"},
+    {"ads_exhaustSmoke"},
+    {"ads_smokeSettings", "exhaustSmoke"},
+    {"ads_usedFluids"},
     {"ads_workshopOpenHour", "dealerSchedule"},
     {"ads_workshopCloseHour", "dealerSchedule"},
 }
@@ -243,7 +246,8 @@ local function updateSettingsAccess(page, pending)
     local availability = {
         ownWorkshopManagement = pending.ownWorkshopManagement ~= false,
         aiControl = pending.aiOverloadControl == true,
-        dealerSchedule = pending.dealerAlwaysAvailable ~= true
+        dealerSchedule = pending.dealerAlwaysAvailable ~= true,
+        exhaustSmoke = pending.exhaustSmokeEnabled ~= false
     }
     for _, rule in ipairs(SETTINGS_ACCESS_RULES) do
         local element = page[rule[1]]
@@ -499,6 +503,31 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_resetSettings_label"),
         g_i18n:getText("ads_resetSettings_text"),
         g_i18n:getText("ads_resetSettings_tooltip")
+    )
+
+    -- ----------------------------------------------------------
+    --                         GAMEPLAY
+    -- ----------------------------------------------------------
+
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_gameplay"))
+
+    page.ads_exhaustSmoke = M:addBinaryOption(
+        page,
+        "onExhaustSmokeChanged",
+        g_i18n:getText("ads_exhaustSmoke_label"),
+        g_i18n:getText("ads_exhaustSmoke_tooltip")
+    )
+    page.ads_smokeSettings = M:addButtonOption(
+        page, "onSmokeSettingsClicked",
+        g_i18n:getText("ads_smokeSettings_title"),
+        g_i18n:getText("ads_smokeSettings_open"),
+        g_i18n:getText("ads_smokeSettings_tooltip")
+    )
+    page.ads_usedFluids = M:addBinaryOption(
+        page,
+        "onUsedFluidsChanged",
+        g_i18n:getText("ads_usedFluids_label"),
+        g_i18n:getText("ads_usedFluids_tooltip")
     )
 
     -- ----------------------------------------------------------
@@ -936,6 +965,12 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_dealerWorkshopAvailable:setIsChecked(pending.dealerAlwaysAvailable, false, false)
     currentPage.ads_preShiftInspectionCache:setIsChecked(pending.preShiftInspectionCache, false, false)
     currentPage.ads_debugMode:setIsChecked(pending.debugMode, false, false)
+    if currentPage.ads_exhaustSmoke ~= nil then
+        currentPage.ads_exhaustSmoke:setIsChecked(pending.exhaustSmokeEnabled, false, false)
+    end
+    if currentPage.ads_usedFluids ~= nil then
+        currentPage.ads_usedFluids:setIsChecked(pending.usedFluidsEnabled ~= false, false, false)
+    end
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
     currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
     currentPage.ads_hudReadingsReplaceUnlitLamps:setIsChecked(ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS == true, false, false)
@@ -1254,6 +1289,33 @@ end
 
 function M:onDebugModeChanged(state)
     setPendingValue("debugMode", (state == BinaryOptionElement.STATE_RIGHT))
+end
+
+function M:onExhaustSmokeChanged(state)
+    setPendingValue("exhaustSmokeEnabled", (state == BinaryOptionElement.STATE_RIGHT))
+end
+
+function M:onSmokeSettingsClicked()
+    if not canChangeADSSettings() or getPendingConfig().exhaustSmokeEnabled == false then return end
+    local pending = getPendingConfig()
+    local mission = g_currentMission
+    ADS_SmokeSettingsDialog.show({
+        LIFESPAN = pending.exhaustSmokeLifespan,
+        SIZE = pending.exhaustSmokeSize,
+        RATE = pending.exhaustSmokeRate
+    }, function(values)
+        if g_currentMission ~= mission or not canChangeADSSettings() then return end
+        local current = getPendingConfig()
+        current.exhaustSmokeLifespan = ADS_Config.normalizeExhaustSmokeSetting("LIFESPAN", values.LIFESPAN)
+        current.exhaustSmokeSize = ADS_Config.normalizeExhaustSmokeSetting("SIZE", values.SIZE)
+        current.exhaustSmokeRate = ADS_Config.normalizeExhaustSmokeSetting("RATE", values.RATE)
+        M.ads_hasPendingSettingsChange = true
+        refreshCurrentSettingsPage()
+    end)
+end
+
+function M:onUsedFluidsChanged(state)
+    setPendingValue("usedFluidsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
 -- ----------------------------------------------------------

@@ -35,6 +35,27 @@
         <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </starter>
+    <starterSolenoidClick file="sounds/starterSolenoidClick.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.4" outdoor="1.5" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </starterSolenoidClick>
+    <starterGrind file="sounds/starterGrind.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.0" outdoor="1.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </starterGrind>
+    <starterFreeSpin file="sounds/starterFreeSpin.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="0.8" outdoor="0.9" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </starterFreeSpin>
     <starterCranking file="sounds/starterCranking.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
         <volume indoor="2.0" outdoor="2.1" />
         <pitch indoor="1.0" outdoor="1.0" />
@@ -126,6 +147,64 @@
         <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </valveTrainNoise>
+    <fuelPumpTicking file="sounds/fuelPumpTicking.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.6" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </fuelPumpTicking>
+    <beltBearingNoise file="sounds/beltBearingNoise.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </beltBearingNoise>
+    <!-- Same dry-bearing loop as beltBearingNoise, pitched up: smaller, faster alternator pulley. -->
+    <alternatorBearingNoise file="sounds/beltBearingNoise.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.35" outdoor="1.35" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </alternatorBearingNoise>
+    <gearWhine file="sounds/gearWhine.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="0.75" outdoor="0.75" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </gearWhine>
+    <!-- Same gear-mesh loop pitched down: slower, larger final-drive gears. -->
+    <finalDriveWhine file="sounds/gearWhine.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="0.50" outdoor="0.50" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </finalDriveWhine>
+    <drivelineClunk1 file="sounds/drivelineClunk_1.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.0" outdoor="1.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </drivelineClunk1>
+    <drivelineClunk2 file="sounds/drivelineClunk_2.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.0" outdoor="1.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </drivelineClunk2>
+    <drivelineClunk3 file="sounds/drivelineClunk_3.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.0" outdoor="1.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </drivelineClunk3>
     <engineSeizure file="sounds/engineSeizure.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
         <volume indoor="0.8" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />

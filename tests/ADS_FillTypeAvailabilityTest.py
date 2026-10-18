@@ -89,7 +89,7 @@ dofile('scripts/items/ADS_Canisters.lua')
 """)
 
 fill_types = ET.parse(ROOT / "objects/canister/ads_fillTypes.xml").findall("fillTypes/fillType")
-assert len(fill_types) == 12
+assert len(fill_types) == 14
 for index, fill_type in enumerate(fill_types, 1):
     lua.globals().registered[fill_type.get("name")] = index
 

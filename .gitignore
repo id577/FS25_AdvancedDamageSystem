@@ -63,11 +63,13 @@ tests/*
 !tests/ADS_VehicleCatalogTest.lua
 !tests/ADS_TransmissionTuningTest.lua
 !tests/ADS_MaintenanceConditionTest.lua
+!tests/ADS_InspectionLogTest.lua
 !tests/ADS_AirFilterTest.lua
 !tests/ADS_RadiatorFanReversalTest.lua
 !tests/ADS_RadiatorFanDustTest.lua
 !tests/ADS_RadiatorFanAudioTest.lua
 !tests/ADS_ExhaustPuffsTest.lua
+!tests/ADS_SmokeSettingsTest.lua
 tmp/
 output/
 tools/

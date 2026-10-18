@@ -1363,6 +1363,16 @@ function M.needsPhysicalParts(ctx)
         or M.getPartsSource(record) == M.PARTS_SOURCES.STORAGE
 end
 
+--- Storekeeper level (0..3) of the own workshop of this context, 0 for any
+--- other workshop. Without management every role works at the top level.
+--- Used by ADS_UsedFluids: the storekeeper disposes of drained fluids.
+function M.getStorekeeperLevel(ctx)
+    if not hasUpgrades(ctx) then
+        return 0
+    end
+    return M.getStaffLevel(getContextRecord(ctx), M.ROLES.STOREKEEPER)
+end
+
 --- Where the staff takes parts and materials: the storage (default) or new
 --- ones bought by the storekeeper. Without a storekeeper always the storage.
 function M.getPartsSource(record)

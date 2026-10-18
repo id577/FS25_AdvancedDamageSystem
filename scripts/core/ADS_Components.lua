@@ -13,6 +13,9 @@ local M = ADS_Components
 -- Boxed parts retain their resource and stress at installation; unboxed
 -- replacements use the shared generator. Defects are rolled separately,
 -- with the workshop's installation quality.
+-- USED is an OEM purchase with initial wear/stress and its own installation
+-- defect chance. Installed state (including legacy saves) stores OEM; the
+-- workshop order retains USED for its price and lack of part warranty.
 -- Sale value separates the unmodeled vehicle from each installed part's
 -- residual list value, consumables, recovery labor and paint restoration.
 -- Age is not an appraisal input. Hidden factory defects remain unpriced
@@ -233,6 +236,13 @@ local function getPartTierKey(partType)
     return "OEM"
 end
 
+local function getInstalledPartType(partType)
+    if getPartTierKey(partType) == "USED" then
+        return getDefaultPartType()
+    end
+    return normalizePartType(partType)
+end
+
 local function getPartTierConfig(partType)
     local tierKey = getPartTierKey(partType)
     local tiers = ADS_Config.COMPONENTS ~= nil and ADS_Config.COMPONENTS.PART_TIERS or nil
@@ -372,7 +382,7 @@ local function normalizeComponentState(componentId, state)
     state.stress = sanitizeNumber(state.stress, 0.0, 0.0)
     state.breakdownProgress = nil
     state.efficiency = nil
-    state.partType = normalizePartType(state.partType)
+    state.partType = getInstalledPartType(state.partType)
     state.lastStressTime = sanitizeNumber(state.lastStressTime, 0.0, 0.0)
     state.defect = state.defect == true
     return state
@@ -866,10 +876,7 @@ M.REGISTRY = {
                             }
                         },
                         metadata = {
-                            profile = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.PROFILE,
-                            lifespan = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.LIFESPAN,
-                            size = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.SIZE,
-                            rate = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.RATE
+                            profile = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.PROFILE
                         }
                     },
                     {
@@ -938,10 +945,7 @@ M.REGISTRY = {
                             }
                         },
                         metadata = {
-                            profile = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.PROFILE,
-                            lifespan = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.LIFESPAN,
-                            size = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.SIZE,
-                            rate = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.RATE
+                            profile = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.PROFILE
                         }
                     },
                     {
@@ -1046,10 +1050,7 @@ M.REGISTRY = {
                             }
                         },
                         metadata = {
-                            profile = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.PROFILE,
-                            lifespan = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.LIFESPAN,
-                            size = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.SIZE,
-                            rate = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.RATE
+                            profile = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.PROFILE
                         }
                     },
                     {
@@ -1064,10 +1065,7 @@ M.REGISTRY = {
                             }
                         },
                         metadata = {
-                            profile = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.PROFILE,
-                            lifespan = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.LIFESPAN,
-                            size = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.SIZE,
-                            rate = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.RATE
+                            profile = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.PROFILE
                         }
                     }
                 },
@@ -1266,10 +1264,7 @@ M.REGISTRY = {
                             }
                         },
                         metadata = {
-                            profile = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.PROFILE,
-                            lifespan = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.LIFESPAN,
-                            size = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.SIZE,
-                            rate = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.RATE
+                            profile = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.PROFILE
                         }
                     },
                     {
@@ -1394,6 +1389,15 @@ M.REGISTRY = {
                         curve = "quadratic",
                         parameters = {
                             value = { min = 0.02, max = 0.15 }
+                        }
+                    },
+                    {
+                        -- Bearing wear becomes audible before the pump fails.
+                        id = "COOLANT_PUMP_BEARING_NOISE_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.35 }
                         }
                     }
                 },
@@ -1562,10 +1566,17 @@ M.REGISTRY = {
                         parameters = {
                             value = { min = -0.03, max = -0.20 }
                         }
+                    },
+                    {
+                        -- Bearing wear becomes audible before the alternator fails.
+                        id = "ALTERNATOR_BEARING_NOISE_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.35 }
+                        }
                     }
                 },
-                -- TODO: Add an alternator-bearing noise effect when a suitable
-                -- dry-bearing sample is available in the dedicated sound pass.
                 failureModes = { "ALTERNATOR_FAILURE" },
                 workshop = {
                     -- Tools the work physically needs (F1; hand tools everywhere).
@@ -2000,7 +2011,6 @@ M.REGISTRY = {
                     transmissionOverheat = 70.00
                 },
                 wearEffects = {
-                    -- TODO: Add a speed-dependent planetary/bearing whine once a suitable sound asset is available.
                     {
                         id = "TRANSMISSION_INTERNAL_DRAG_EFFECT",
                         startProgress = 0.60,
@@ -2008,7 +2018,16 @@ M.REGISTRY = {
                         parameters = {
                             value = { min = 0.02, max = 0.40 }
                         }
-                    }
+                    },
+                    {
+                        -- Gear wear becomes audible before the failure.
+                        id = "GEARBOX_WHINE_NOISE_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.35 }
+                        },
+                    },
                 },
                 failureModes = { "POWERSHIFT_GEAR_SET_FAILURE" },
                 workshop = {
@@ -2055,7 +2074,16 @@ M.REGISTRY = {
                         parameters = {
                             value = { min = 0.02, max = 0.40 }
                         }
-                    }
+                    },
+                    {
+                        -- Gear wear becomes audible before the failure.
+                        id = "GEARBOX_WHINE_NOISE_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.35 }
+                        },
+                    },
                 },
                 failureModes = { "AUTOMATIC_GEAR_SET_FAILURE" },
                 workshop = {
@@ -2170,8 +2198,6 @@ M.REGISTRY = {
                     lugging = 5.50,
                     vibration = 7.20
                 },
-                -- TODO: Add FINAL_DRIVE_WHINE_NOISE_EFFECT after a suitable speed-dependent
-                -- differential/final-drive whine sample is available.
                 wearEffects = {
                     {
                         id = "DRIVE_AXLE_DRAG_EFFECT",
@@ -2188,7 +2214,16 @@ M.REGISTRY = {
                         parameters = {
                             value = { min = 0.20, max = 1.50 }
                         }
-                    }
+                    },
+                    {
+                        -- Gear wear becomes audible before the failure.
+                        id = "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.35 }
+                        },
+                    },
                 },
                 failureModes = { "DIFFERENTIAL_FINAL_DRIVE_FAILURE" },
                 workshop = {
@@ -2242,7 +2277,16 @@ M.REGISTRY = {
                         parameters = {
                             value = { min = 0.20, max = 1.50 }
                         }
-                    }
+                    },
+                    {
+                        -- Gear wear becomes audible before the failure.
+                        id = "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.35 }
+                        },
+                    },
                 },
                 failureModes = { "FINAL_REDUCTION_SET_FAILURE" },
                 workshop = {
@@ -2770,7 +2814,16 @@ M.REGISTRY = {
                         parameters = {
                             value = { min = 0.00, max = 0.15 }
                         }
-                    }
+                    },
+                    {
+                        -- Gear wear becomes audible before the failure.
+                        id = "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.35 }
+                        },
+                    },
                 },
                 failureModes = { "FRONT_DRIVE_AXLE_FAILURE" },
                 workshop = {
@@ -3234,11 +3287,12 @@ function M.initializeFromHistory(vehicle, history)
             local allowed = {OEM = true, AFTERMARKET = true, PREMIUM = true,
                 USED = definition.workshop.usedPartAllowed == true}
             local tier = history.pick(history.pattern.PART_TIERS, {"OEM", "AFTERMARKET", "PREMIUM", "USED"}, allowed)
-            state.partType = AdvancedDamageSystem.PART_TYPES[tier]
-            local initial = M.createInitialPartState(state.partType, history.random)
+            local purchasedType = AdvancedDamageSystem.PART_TYPES[tier]
+            state.partType = getInstalledPartType(purchasedType)
+            local initial = M.createInitialPartState(purchasedType, history.random)
             local lifeHours = 1 / math.max(estimateComponentWear(definition, 1), 0.000001)
             replacementAge = math.min(history.operatingHours, lifeHours * history.range(config.REPLACEMENT_AGE_SHARE))
-            local tierConfig = getPartTierConfig(state.partType)
+            local tierConfig = getPartTierConfig(purchasedType)
             wear = estimateComponentWear(definition, replacementAge) * use * (tierConfig.WEAR_RATE_MULTIPLIER or 1)
             state.resource = math.clamp(initial.resource - wear, floor, 1)
             -- The machine was parked before handover: stress is transient,
@@ -4419,7 +4473,7 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     state.resource = initialState.resource
     state.stress = initialState.stress
 
-    state.partType = normalizedType
+    state.partType = getInstalledPartType(normalizedType)
     -- Every newly installed part rolls its tier defect chance, scaled by the
     -- installation quality of the workshop.
     local defectMultiplier = sanitizeNumber(

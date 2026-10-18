@@ -988,6 +988,13 @@
             <Button profile="buttonActivate" id="showLogButton" text="LOG" onClick="onClickShowLog"/>
             <Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack" id="backButton"/>
         </BoxLayout>
+        <!-- Start the layer before RoundCorner draws its background, which
+             happens before its base GuiElement draw call. -->
+        <GuiElement profile="emptyPanel" newLayer="true">
+            <RoundCorner profile="adsWsEquipmentTooltipBox" id="workshopEquipmentTooltipBox" visible="false">
+                <Text profile="adsWsEquipmentTooltipText" id="workshopEquipmentTooltipText" text=""/>
+            </RoundCorner>
+        </GuiElement>
     </GuiElement>
 
     <GuiProfiles>
@@ -1031,6 +1038,8 @@
         <Profile name="adsWsTypeEditIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="6px 6px"/><size value="16px 16px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.6 0.6 0.58 1"/><imageFocusedColor value="$preset_fs25_colorMainHighlight"/><imageHighlightedColor value="$preset_fs25_colorMainHighlight"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/><imageDisabledColor value="0.25 0.25 0.24 0.55"/></Profile>
         <Profile name="adsWsTypeEquipmentLabel" extends="adsWsTypeOverline"><position value="14px 34px"/><size value="176px 10px"/></Profile>
         <Profile name="adsWsTypeEquipmentRow" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 14px"/><size value="176px 16px"/></Profile>
+        <Profile name="adsWsEquipmentTooltipBox" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="320px 32px"/><color value="0.005 0.005 0.005 1"/><cornerSize value="0.5"/><handleFocus value="false"/></Profile>
+        <Profile name="adsWsEquipmentTooltipText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="8px 4px"/><size value="304px 24px"/><textSize value="14px"/><textColor value="1 1 1 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textAutoWidth value="true"/><textLayoutMode value="overflow"/><handleFocus value="false"/></Profile>
         <Profile name="adsWsTypeEquipmentIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="16px 16px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.6 0.6 0.58 1"/></Profile>
         <Profile name="adsWsNavigationContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="220px 580px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsTableContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="220px 0px"/><size value="810px 580px"/><imageColor value="0 0 0 0"/></Profile>

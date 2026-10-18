@@ -155,11 +155,11 @@ for _, pattern in ipairs(ADS_Config.VEHICLE_INITIALIZATION.PATTERNS) do
         for _, id in ipairs(context.replacements) do replacements[id] = true end
         for id, state in pairs(spec.components) do
             if state.partType ~= AdvancedDamageSystem.PART_TYPES.OEM then check(replacements[id], "non-OEM means replacement") end
-            if state.partType == AdvancedDamageSystem.PART_TYPES.USED then check(ADS_Components.getComponentDefinition(id).workshop.usedPartAllowed, "used allowed") end
+            check(state.partType ~= AdvancedDamageSystem.PART_TYPES.USED, "used history installs OEM parts")
             if replacements[id] then
                 total.replacements = total.replacements + 1
                 total.oem = total.oem + (state.partType == AdvancedDamageSystem.PART_TYPES.OEM and 1 or 0)
-                total.cheap = total.cheap + ((state.partType == AdvancedDamageSystem.PART_TYPES.AFTERMARKET or state.partType == AdvancedDamageSystem.PART_TYPES.USED) and 1 or 0)
+                total.cheap = total.cheap + (state.partType == AdvancedDamageSystem.PART_TYPES.AFTERMARKET and 1 or 0)
             end
         end
         near(spec.consumables.motorOil.lastReplacementOperatingHours, spec.consumables.oilFilter.lastReplacementOperatingHours, "engine visit")

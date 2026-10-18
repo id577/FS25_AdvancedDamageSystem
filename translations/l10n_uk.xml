@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Кеш Передзмінного Огляду"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Після завершення передзмінного огляду повторний огляд тієї самої техніки займає лише 1 секунду. Кеш скидається після запуску двигуна або через 5 хвилин."/>
         <text name="ads_ws_header_title" text="Майстерня"/>
+        <text name="ads_settings_section_gameplay" text="Ігровий процес"/>
+        <text name="ads_exhaustSmoke_label" text="Ефекти диму"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Вмикає або вимикає дим із вихлопної труби ADS. Після вимкнення залишається стандартний вихлоп техніки."/>
+        <text name="ads_usedFluids_label" text="Збір злитих рідин"/>
+        <text name="ads_usedFluids_tooltip" text="Злите масло й антифриз збираються в бочки поруч із технікою. Якщо вимкнено, злита рідина просто зникає."/>
+        <text name="ads_smokeSettings_title" text="Налаштування диму"/>
+        <text name="ads_smokeSettings_open" text="Налаштувати"/>
+        <text name="ads_smokeSettings_tooltip" text="Налаштування часу життя, розміру та частоти викиду диму."/>
+        <text name="ads_smokeSettings_lifespan" text="Час життя"/>
+        <text name="ads_smokeSettings_size" text="Розмір"/>
+        <text name="ads_smokeSettings_rate" text="Частота викиду"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f с"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Як довго дим залишається видимим."/>
+        <text name="ads_smokeSettings_size_description" text="Розмір клубів диму."/>
+        <text name="ads_smokeSettings_rate_description" text="Як часто викидаються клуби диму."/>
         <text name="ads_settings_section_service_wear" text="Обслуговування та Зношування"/>
         <text name="ads_settings_section_thermal_model" text="Теплова Модель"/>
         <text name="ads_settings_section_battery_alternator" text="Акумулятор та Генератор"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Організовує роботу двох постів&#10;Допомагає майстрам менше відволікатися"/>
         <text name="ads_own_staff_receptionist_level2" text="Координує роботу трьох постів&#10;Вибудовує чіткий порядок робіт"/>
         <text name="ads_own_staff_receptionist_level3" text="Тримає під контролем чотири пости&#10;Досягає злагодженої роботи всієї майстерні"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Замовляє відсутні деталі за каталогом"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Домовляється з постачальниками про знижки на деталі"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Завдяки зв&#x27;язкам купує деталі за кращими цінами"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Замовляє відсутні деталі за каталогом&#10;Сам здає відпрацювання після обслуговування в майстерні"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Домовляється з постачальниками про знижки на деталі&#10;Здає масло дорожче й дешевше утилізує антифриз"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Завдяки зв&#x27;язкам купує деталі за кращими цінами&#10;Здає масло за найкращою ціною, антифриз утилізує безкоштовно"/>
         <text name="ads_own_staff_bodyworker_level1" text="Виконує кузовні роботи й фарбування&#10;Наносить захисне покриття&#10;Працює повільно — поки набиває руку"/>
         <text name="ads_own_staff_bodyworker_level2" text="Упевнено справляється з кузовними роботами&#10;Працює в темпі досвідченого майстра&#10;Фарбує техніку помітно дешевше за дилера"/>
         <text name="ads_own_staff_bodyworker_level3" text="Швидко виконує кузовні роботи й фарбування&#10;Фарбує техніку за невелику частину дилерської ціни"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="Бочка оливи UTTO"/>
         <text name="ads_barrel_pallet_coolant" text="Бочка антифризу"/>
         <text name="ads_barrel_pallet_function" text="Сервісна рідина в бочках 200 л на палеті, для роздавального візка"/>
+        <text name="ads_barrel_pallet_used_oil" text="Бочка відпрацьованого масла"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Злите моторне й трансмісійне масло в бочках по 200 л. Здається на переробку, не змішувати з антифризом"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Бочка відпрацьованого антифризу"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Злитий антифриз у бочках по 200 л. Утилізується окремо, не змішувати з маслом"/>
+        <text name="ads_filltype_used_oil" text="Відпрацьоване масло"/>
+        <text name="ads_filltype_used_coolant" text="Відпрацьований антифриз"/>
+        <text name="ads_used_fluids_no_spot_title" text="Немає місця для бочки"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Поруч із технікою (5 м) немає вільного місця для бочки з відпрацюванням. Усе одно злити? Рідина буде втрачена!"/>
+        <text name="ads_used_fluids_pickup_action" text="Викликати дилера для вивезення відпрацювання"/>
+        <text name="ads_used_fluids_deliver_action" text="Здати відпрацювання дилеру"/>
+        <text name="ads_used_fluids_pickup_title" text="Вивезення відпрацювання дилером"/>
+        <text name="ads_used_fluids_pickup_question" text="Дилер приїде й забере цю палету. За масло нічого не платять, виїзд і утилізація антифризу — за ваш рахунок."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Викликати дилера"/>
+        <text name="ads_used_fluids_deliver_title" text="Здача відпрацювання дилеру"/>
+        <text name="ads_used_fluids_deliver_question" text="Здаються всі ваші палети з відпрацюванням у зоні дилера. Масло дилер купує, за утилізацію антифризу треба заплатити."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Здати"/>
+        <text name="ads_used_fluids_call_fee" text="Виїзд дилера"/>
+        <text name="ads_used_fluids_pallet_count" text="(палет: %d)"/>
+        <text name="ads_used_fluids_total" text="Разом"/>
+        <text name="ads_used_fluids_income" text="Нарахування"/>
+        <text name="ads_used_fluids_expense" text="Списання"/>
         <text name="ads_canister_function" text="Сервісна рідина в каністрі 10 л"/>
         <text name="ads_canister_motor_oil" text="Каністра моторної оливи"/>
         <text name="ads_canister_motor_oil_lizard" text="Каністра моторної оливи (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Палета з повітряними фільтрами"/>
         <text name="ads_infohud_pallet_barrels" text="Палета з бочками"/>
         <text name="ads_infohud_pallet_empty" text="Порожня палета"/>
+        <text name="ads_infohud_pallet_used_oil" text="Палета з відпрацьованим маслом"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Палета з відпрацьованим антифризом"/>
         <text name="ads_part_info_count" text="Кількість"/>
         <text name="ads_part_info_charge" text="Заряд"/>
         <text name="ads_part_info_condition" text="Стан"/>

@@ -61,5 +61,19 @@
             <economy pricePerLiter="0.05" />
             <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
         </fillType>
+        <!-- Drained service fluids in waste drums (ADS_UsedFluids), two separate streams: motor + UTTO oil
+             (yellow drums) and coolant (green drums). Not consumables: no oil dispenser, canister or
+             ADS_Canisters.FLUIDS entry accepts them. Prices are nominal; disposal charges and buy-back come
+             from ADS_Config.USED_FLUIDS. -->
+        <fillType name="ADS_USED_OIL" title="$l10n_ads_filltype_used_oil" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.89" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.08" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_USED_COOLANT" title="$l10n_ads_filltype_used_coolant" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="1.06" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.01" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
     </fillTypes>
 </map>

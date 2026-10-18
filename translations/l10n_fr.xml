@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Cache D'inspection avant La Prise de Service"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Apres une inspection avant la prise de service terminee, refaire l'inspection du meme vehicule ne prend qu'une seconde. Le cache est reinitialise au demarrage du moteur ou apres 5 minutes."/>
         <text name="ads_ws_header_title" text="Atelier"/>
+        <text name="ads_settings_section_gameplay" text="Gameplay"/>
+        <text name="ads_exhaustSmoke_label" text="Effets de fumée"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Active ou désactive la fumée d’échappement ADS. Si désactivée, l’échappement standard du véhicule reste actif."/>
+        <text name="ads_usedFluids_label" text="Collecter les fluides vidangés"/>
+        <text name="ads_usedFluids_tooltip" text="L'huile et le liquide de refroidissement vidangés vont dans des fûts près du véhicule. Désactivé : le fluide vidangé disparaît simplement."/>
+        <text name="ads_smokeSettings_title" text="Réglages de fumée"/>
+        <text name="ads_smokeSettings_open" text="Configurer"/>
+        <text name="ads_smokeSettings_tooltip" text="Règle la durée de vie, la taille et la fréquence d’émission de la fumée."/>
+        <text name="ads_smokeSettings_lifespan" text="Durée de vie"/>
+        <text name="ads_smokeSettings_size" text="Taille"/>
+        <text name="ads_smokeSettings_rate" text="Fréquence d’émission"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Durée pendant laquelle la fumée reste visible."/>
+        <text name="ads_smokeSettings_size_description" text="Taille des bouffées de fumée."/>
+        <text name="ads_smokeSettings_rate_description" text="Fréquence des bouffées de fumée."/>
         <text name="ads_settings_section_service_wear" text="Entretien et Usure"/>
         <text name="ads_settings_section_thermal_model" text="Modele Thermique"/>
         <text name="ads_settings_section_battery_alternator" text="Batterie et Alternateur"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organise le travail sur deux postes&#10;Aide les mécaniciens à rester concentrés"/>
         <text name="ads_own_staff_receptionist_level2" text="Coordonne le travail sur trois postes&#10;Établit un déroulement clair des travaux"/>
         <text name="ads_own_staff_receptionist_level3" text="Supervise quatre postes de travail&#10;Fait travailler tout l&#x27;atelier en harmonie"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Commande les pièces manquantes sur catalogue"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Négocie des remises sur les pièces avec les fournisseurs"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Obtient de meilleurs prix grâce à ses contacts"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Commande les pièces manquantes sur catalogue&#10;Remet lui-même les fluides usagés après l'entretien de l'atelier"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Négocie des remises sur les pièces avec les fournisseurs&#10;Obtient un meilleur prix pour l'huile usagée et paie moins l'élimination du liquide de refroidissement"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Obtient de meilleurs prix grâce à ses contacts&#10;Obtient le meilleur prix pour l'huile usagée et élimine le liquide de refroidissement gratuitement"/>
         <text name="ads_own_staff_bodyworker_level1" text="Réalise les travaux de carrosserie et de peinture&#10;Applique des traitements protecteurs&#10;Travaille lentement pour apprendre le métier"/>
         <text name="ads_own_staff_bodyworker_level2" text="Réalise les travaux de carrosserie avec assurance&#10;Travaille au rythme d&#x27;un artisan expérimenté&#10;Peint bien moins cher que le concessionnaire"/>
         <text name="ads_own_staff_bodyworker_level3" text="Réalise rapidement les travaux de carrosserie et de peinture&#10;Peint pour une fraction du prix du concessionnaire"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="Fût d&apos;huile UTTO"/>
         <text name="ads_barrel_pallet_coolant" text="Fût de liquide de refroidissement"/>
         <text name="ads_barrel_pallet_function" text="Fluide de service en fûts de 200 l sur palette, pour le chariot distributeur d&apos;huile"/>
+        <text name="ads_barrel_pallet_used_oil" text="Fût d'huile usagée"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Huile moteur et UTTO vidangée en fûts de 200 l. Destinée à la régénération, sans liquide de refroidissement"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Fût de liquide de refroidissement usagé"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Liquide de refroidissement vidangé en fûts de 200 l. Éliminé séparément, sans huile"/>
+        <text name="ads_filltype_used_oil" text="Huile usagée"/>
+        <text name="ads_filltype_used_coolant" text="Liquide de refroidissement usagé"/>
+        <text name="ads_used_fluids_no_spot_title" text="Pas de place pour un fût"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Aucune place libre pour un fût de fluides usagés près du véhicule (5 m). Vidanger quand même ? Le fluide sera perdu !"/>
+        <text name="ads_used_fluids_pickup_action" text="Appeler le concessionnaire pour enlever les fluides usagés"/>
+        <text name="ads_used_fluids_deliver_action" text="Remettre les fluides usagés au concessionnaire"/>
+        <text name="ads_used_fluids_pickup_title" text="Enlèvement par le concessionnaire"/>
+        <text name="ads_used_fluids_pickup_question" text="Le concessionnaire vient chercher cette palette. L'huile n'est pas payée ; le déplacement et l'élimination du liquide de refroidissement sont facturés."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Appeler le concessionnaire"/>
+        <text name="ads_used_fluids_deliver_title" text="Remise au concessionnaire"/>
+        <text name="ads_used_fluids_deliver_question" text="Toutes vos palettes de fluides usagés dans la zone du concessionnaire sont remises. Il achète l'huile ; l'élimination du liquide de refroidissement est payante."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Remettre"/>
+        <text name="ads_used_fluids_call_fee" text="Déplacement du concessionnaire"/>
+        <text name="ads_used_fluids_pallet_count" text="(palettes : %d)"/>
+        <text name="ads_used_fluids_total" text="Total"/>
+        <text name="ads_used_fluids_income" text="Crédité"/>
+        <text name="ads_used_fluids_expense" text="Débité"/>
         <text name="ads_canister_function" text="Fluide de service en bidon de 10 l"/>
         <text name="ads_canister_motor_oil" text="Bidon d&apos;huile moteur"/>
         <text name="ads_canister_motor_oil_lizard" text="Bidon d&apos;huile moteur (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Palette de filtres à air"/>
         <text name="ads_infohud_pallet_barrels" text="Palette de fûts"/>
         <text name="ads_infohud_pallet_empty" text="Palette vide"/>
+        <text name="ads_infohud_pallet_used_oil" text="Palette d'huile usagée"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Palette de liquide de refroidissement usagé"/>
         <text name="ads_part_info_count" text="Quantité"/>
         <text name="ads_part_info_charge" text="Charge"/>
         <text name="ads_part_info_condition" text="État"/>

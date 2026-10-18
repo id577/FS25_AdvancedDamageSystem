@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Pre-Shift Inspection Cache"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="After a completed pre-shift inspection, repeating it on the same vehicle takes only 1 second. The cache is reset when the engine is started or after 5 minutes."/>
         <text name="ads_ws_header_title" text="Workshop"/>
+        <text name="ads_settings_section_gameplay" text="Gameplay"/>
+        <text name="ads_exhaustSmoke_label" text="Smoke Effects"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Enables or disables ADS exhaust smoke. When disabled, the standard vehicle exhaust remains active."/>
+        <text name="ads_usedFluids_label" text="Collect drained fluids"/>
+        <text name="ads_usedFluids_tooltip" text="Drained oil and coolant go into waste drums next to the vehicle. When off, drained fluid simply disappears."/>
+        <text name="ads_smokeSettings_title" text="Smoke Settings"/>
+        <text name="ads_smokeSettings_open" text="Configure"/>
+        <text name="ads_smokeSettings_tooltip" text="Adjust the lifespan, size and emission rate of smoke."/>
+        <text name="ads_smokeSettings_lifespan" text="Lifespan"/>
+        <text name="ads_smokeSettings_size" text="Size"/>
+        <text name="ads_smokeSettings_rate" text="Emission Rate"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="How long smoke remains visible."/>
+        <text name="ads_smokeSettings_size_description" text="Size of smoke puffs."/>
+        <text name="ads_smokeSettings_rate_description" text="Frequency of smoke puffs."/>
         <text name="ads_settings_section_service_wear" text="Service and Wear"/>
         <text name="ads_settings_section_thermal_model" text="Thermal Model"/>
         <text name="ads_settings_section_battery_alternator" text="Battery and Alternator"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organizes work across two bays&#10;Helps mechanics stay focused"/>
         <text name="ads_own_staff_receptionist_level2" text="Coordinates work across three bays&#10;Establishes a clear workflow"/>
         <text name="ads_own_staff_receptionist_level3" text="Keeps four bays under control&#10;Gets the whole workshop working in harmony"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Orders missing parts from the catalog"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negotiates parts discounts with suppliers"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Uses supplier contacts to secure better prices"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Orders missing parts from the catalog&#10;Hands over used fluids after the workshop's own service"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negotiates parts discounts with suppliers&#10;Gets a better price for used oil and pays less for coolant disposal"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Uses supplier contacts to secure better prices&#10;Gets the best price for used oil and disposes of coolant for free"/>
         <text name="ads_own_staff_bodyworker_level1" text="Handles bodywork and painting&#10;Applies protective coatings&#10;Works slowly while learning the craft"/>
         <text name="ads_own_staff_bodyworker_level2" text="Handles bodywork with confidence&#10;Works at an experienced craftsperson&#x27;s pace&#10;Paints machinery for much less than the dealer"/>
         <text name="ads_own_staff_bodyworker_level3" text="Handles bodywork and painting quickly&#10;Paints for a fraction of the dealer&#x27;s price"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="UTTO Oil Drum"/>
         <text name="ads_barrel_pallet_coolant" text="Coolant Drum"/>
         <text name="ads_barrel_pallet_function" text="Service fluid in 200 l drums on a pallet, for the oil dispenser trolley"/>
+        <text name="ads_barrel_pallet_used_oil" text="Used Oil Drum"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Drained motor and UTTO oil in 200 l waste drums. Collected for re-refining, keep it free of coolant"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Used Coolant Drum"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Drained coolant in 200 l waste drums. Disposed of separately, keep it free of oil"/>
+        <text name="ads_filltype_used_oil" text="Used oil"/>
+        <text name="ads_filltype_used_coolant" text="Used coolant"/>
+        <text name="ads_used_fluids_no_spot_title" text="No room for a used fluids drum"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="There is no free spot for a used fluids drum near the vehicle (5 m). Drain anyway? The fluid will be lost!"/>
+        <text name="ads_used_fluids_pickup_action" text="Call the dealer to collect the used fluids"/>
+        <text name="ads_used_fluids_deliver_action" text="Hand the used fluids over to the dealer"/>
+        <text name="ads_used_fluids_pickup_title" text="Dealer collection"/>
+        <text name="ads_used_fluids_pickup_question" text="The dealer comes and takes this pallet away. Nothing is paid for the oil; the call-out and the coolant disposal are charged."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Call the dealer"/>
+        <text name="ads_used_fluids_deliver_title" text="Hand over to the dealer"/>
+        <text name="ads_used_fluids_deliver_question" text="All your used fluid pallets in the dealer zone are handed over. The dealer buys the oil; coolant disposal is charged."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Hand over"/>
+        <text name="ads_used_fluids_call_fee" text="Dealer call-out"/>
+        <text name="ads_used_fluids_pallet_count" text="(pallets: %d)"/>
+        <text name="ads_used_fluids_total" text="Total"/>
+        <text name="ads_used_fluids_income" text="Credited"/>
+        <text name="ads_used_fluids_expense" text="Charged"/>
         <text name="ads_canister_function" text="Service fluid in a 10 l canister"/>
         <text name="ads_canister_motor_oil" text="Motor Oil Canister"/>
         <text name="ads_canister_motor_oil_lizard" text="Motor Oil Canister (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Pallet of Air Filters"/>
         <text name="ads_infohud_pallet_barrels" text="Pallet of Drums"/>
         <text name="ads_infohud_pallet_empty" text="Empty Pallet"/>
+        <text name="ads_infohud_pallet_used_oil" text="Pallet of Used Oil"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Pallet of Used Coolant"/>
         <text name="ads_part_info_count" text="Quantity"/>
         <text name="ads_part_info_charge" text="Charge"/>
         <text name="ads_part_info_condition" text="Condition"/>

@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Cache Inspectie Vóór Dienst"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Na een voltooide inspectie vóór de dienst duurt een herhaling op hetzelfde voertuig slechts 1 seconde. De cache wordt gewist wanneer de motor wordt gestart of na 5 minuten."/>
         <text name="ads_ws_header_title" text="Werkplaats"/>
+        <text name="ads_settings_section_gameplay" text="Gameplay"/>
+        <text name="ads_exhaustSmoke_label" text="Rookeffecten"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Schakelt ADS-uitlaatrook in of uit. Bij uitschakeling blijft de standaarduitlaat van het voertuig actief."/>
+        <text name="ads_usedFluids_label" text="Afgetapte vloeistoffen opvangen"/>
+        <text name="ads_usedFluids_tooltip" text="Afgetapte olie en koelvloeistof gaan in vaten naast het voertuig. Uit: de afgetapte vloeistof verdwijnt gewoon."/>
+        <text name="ads_smokeSettings_title" text="Rookinstellingen"/>
+        <text name="ads_smokeSettings_open" text="Instellen"/>
+        <text name="ads_smokeSettings_tooltip" text="Pas de levensduur, grootte en uitstootfrequentie van rook aan."/>
+        <text name="ads_smokeSettings_lifespan" text="Levensduur"/>
+        <text name="ads_smokeSettings_size" text="Grootte"/>
+        <text name="ads_smokeSettings_rate" text="Uitstootfrequentie"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Hoelang de rook zichtbaar blijft."/>
+        <text name="ads_smokeSettings_size_description" text="Grootte van de rookwolken."/>
+        <text name="ads_smokeSettings_rate_description" text="Frequentie van de rookwolken."/>
         <text name="ads_settings_section_service_wear" text="Onderhoud en Slijtage"/>
         <text name="ads_settings_section_thermal_model" text="Thermisch Model"/>
         <text name="ads_settings_section_battery_alternator" text="Accu en Dynamo"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organiseert het werk op twee werkplekken&#10;Helpt monteurs hun aandacht bij het werk te houden"/>
         <text name="ads_own_staff_receptionist_level2" text="Coördineert het werk op drie werkplekken&#10;Zorgt voor een duidelijke werkvolgorde"/>
         <text name="ads_own_staff_receptionist_level3" text="Houdt vier werkplekken onder controle&#10;Laat de hele werkplaats als één team werken"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Bestelt ontbrekende onderdelen uit de catalogus"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Bedingt korting op onderdelen bij leveranciers"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Koopt voordeliger in dankzij zijn contacten"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Bestelt ontbrekende onderdelen uit de catalogus&#10;Levert afgewerkte vloeistoffen na de eigen service zelf in"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Bedingt korting op onderdelen bij leveranciers&#10;Krijgt meer voor afgewerkte olie en betaalt minder voor afvoer van koelvloeistof"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Koopt voordeliger in dankzij zijn contacten&#10;Krijgt de beste prijs voor afgewerkte olie en voert koelvloeistof gratis af"/>
         <text name="ads_own_staff_bodyworker_level1" text="Voert carrosseriewerk en spuitwerk uit&#10;Brengt beschermende coatings aan&#10;Werkt langzaam terwijl hij het vak leert"/>
         <text name="ads_own_staff_bodyworker_level2" text="Voert carrosseriewerk met vertrouwen uit&#10;Werkt in het tempo van een ervaren vakman&#10;Spuit machines veel goedkoper dan de dealer"/>
         <text name="ads_own_staff_bodyworker_level3" text="Voert carrosserie- en spuitwerk snel uit&#10;Spuit voor een fractie van de dealerprijs"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="Vat UTTO-olie"/>
         <text name="ads_barrel_pallet_coolant" text="Vat koelvloeistof"/>
         <text name="ads_barrel_pallet_function" text="Onderhoudsvloeistof in vaten van 200 l op een pallet, voor de olieverdeelwagen"/>
+        <text name="ads_barrel_pallet_used_oil" text="Vat afgewerkte olie"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Afgetapte motor- en UTTO-olie in vaten van 200 l. Voor herraffinage, vrij van koelvloeistof"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Vat afgewerkte koelvloeistof"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Afgetapte koelvloeistof in vaten van 200 l. Wordt apart afgevoerd, vrij van olie"/>
+        <text name="ads_filltype_used_oil" text="Afgewerkte olie"/>
+        <text name="ads_filltype_used_coolant" text="Afgewerkte koelvloeistof"/>
+        <text name="ads_used_fluids_no_spot_title" text="Geen plek voor een vat"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Geen vrije plek voor een vat afgewerkte vloeistoffen bij het voertuig (5 m). Toch aftappen? De vloeistof gaat verloren!"/>
+        <text name="ads_used_fluids_pickup_action" text="Dealer bellen om afgewerkte vloeistoffen op te halen"/>
+        <text name="ads_used_fluids_deliver_action" text="Afgewerkte vloeistoffen bij de dealer inleveren"/>
+        <text name="ads_used_fluids_pickup_title" text="Ophalen door de dealer"/>
+        <text name="ads_used_fluids_pickup_question" text="De dealer komt deze pallet ophalen. Voor de olie wordt niets betaald; voorrijkosten en afvoer van koelvloeistof worden berekend."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Dealer bellen"/>
+        <text name="ads_used_fluids_deliver_title" text="Inleveren bij de dealer"/>
+        <text name="ads_used_fluids_deliver_question" text="Al uw pallets met afgewerkte vloeistoffen in de dealerzone worden ingeleverd. De dealer koopt de olie; afvoer van koelvloeistof kost geld."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Inleveren"/>
+        <text name="ads_used_fluids_call_fee" text="Voorrijkosten dealer"/>
+        <text name="ads_used_fluids_pallet_count" text="(pallets: %d)"/>
+        <text name="ads_used_fluids_total" text="Totaal"/>
+        <text name="ads_used_fluids_income" text="Bijgeschreven"/>
+        <text name="ads_used_fluids_expense" text="Afgeschreven"/>
         <text name="ads_canister_function" text="Onderhoudsvloeistof in een jerrycan van 10 l"/>
         <text name="ads_canister_motor_oil" text="Jerrycan motorolie"/>
         <text name="ads_canister_motor_oil_lizard" text="Jerrycan motorolie (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Pallet luchtfilters"/>
         <text name="ads_infohud_pallet_barrels" text="Pallet vaten"/>
         <text name="ads_infohud_pallet_empty" text="Lege pallet"/>
+        <text name="ads_infohud_pallet_used_oil" text="Pallet afgewerkte olie"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Pallet afgewerkte koelvloeistof"/>
         <text name="ads_part_info_count" text="Aantal"/>
         <text name="ads_part_info_charge" text="Lading"/>
         <text name="ads_part_info_condition" text="Staat"/>

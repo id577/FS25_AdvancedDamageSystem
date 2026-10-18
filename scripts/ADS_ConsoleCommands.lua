@@ -1666,9 +1666,19 @@ function AdvancedDamageSystem.ConsoleCommands:removeBreakdown(rawArgs)
     end
 
     if args and args[1] then
-        local breakdownId = string.upper(args[1])
+        -- Accept short registry IDs (as printed by ads_breakdownsList) and names,
+        -- exactly like ads_addBreakdown.
+        local breakdownId = ADS_VehiclePerformance.getConditionDefinitionByNameOrId(args[1])
+        if breakdownId == nil or breakdownId == "" then
+            breakdownId = string.upper(tostring(args[1]))
+        end
+        if activeBreakdowns[breakdownId] == nil then
+            print(string.format("ADS Error: Breakdown '%s' is not active on %s.", tostring(breakdownId), vehicle:getFullName()))
+            return
+        end
         collectAffectedComponent(breakdownId)
         vehicle:removeBreakdown(breakdownId)
+        print(string.format("ADS: Breakdown '%s' removed.", breakdownId))
     else
         for breakdownId in pairs(activeBreakdowns) do
             collectAffectedComponent(breakdownId)
@@ -2457,6 +2467,107 @@ function AdvancedDamageSystem.ConsoleCommands:clearPartsBoxPreviews()
 end
 
 -- ==========================================================
+--                       USED FLUIDS
+-- ==========================================================
+
+-- Nearest used fluids pallet within reach of the local player.
+local function findNearestUsedFluidsPallet(maxDistance)
+    local player = g_localPlayer
+    if player == nil or player.getPosition == nil or g_currentMission == nil then
+        return nil
+    end
+    local px, py, pz = player:getPosition()
+    local nearest, nearestDistance = nil, maxDistance
+    for _, object in pairs(g_currentMission.vehicleSystem.vehicles) do
+        if ADS_UsedFluids.isPallet(object) and object.rootNode ~= nil then
+            local x, y, z = getWorldTranslation(object.rootNode)
+            local distance = MathUtil.vector3Length(x - px, y - py, z - pz)
+            if distance <= nearestDistance then
+                nearest, nearestDistance = object, distance
+            end
+        end
+    end
+    return nearest
+end
+
+-- Test helper for the waste drums: spawns a used fluids pallet beside the
+-- player, adds litres to the nearest one, collects litres next to the
+-- current vehicle as a drain of that consumable would, or explains the spot
+-- search (probe).
+function AdvancedDamageSystem.ConsoleCommands:usedFluids(rawArgs, ...)
+    if g_server == nil then
+        print("ADS: Run used fluids commands on the host or in single player.")
+        return
+    end
+    local usage = "ADS: Usage: ads_usedFluids [spawn [oil|coolant] [liters] | add <liters> | collect <motorOil|transmissionHydraulicOil|coolant> [liters] | probe]"
+    local args = parseArguments(rawArgs, ...)
+    local action = string.lower(args[1] or "spawn")
+
+    if action == "spawn" then
+        local stream = args[2] ~= nil and ADS_UsedFluids.STREAMS[string.lower(args[2])] ~= nil
+            and string.lower(args[2]) or "oil"
+        local liters = tonumber(args[3]) or tonumber(args[2]) or 150
+        local player = g_localPlayer
+        if player == nil or player.rootNode == nil or player.rootNode == 0 then
+            print("ADS: Walk on foot to spawn a used fluids pallet.")
+            return
+        end
+        local x, y, z = localToWorld(player.rootNode, 1.5, 0.3, 1.0)
+        local started = ADS_UsedFluids.spawnPalletServer(stream, player.farmId, x, y, z, liters,
+            function(_, pallet, added)
+                if pallet ~= nil then
+                    print(string.format("ADS: Used %s pallet spawned with %.1f l.", stream, added))
+                end
+            end, nil)
+        if not started then
+            print("ADS: Could not spawn a used " .. stream .. " pallet (fill type " ..
+                ADS_UsedFluids.STREAMS[stream].fillTypeName .. " registered?).")
+        end
+    elseif action == "add" then
+        local liters = tonumber(args[2])
+        if liters == nil then
+            print(usage)
+            return
+        end
+        local pallet = findNearestUsedFluidsPallet(5)
+        if pallet == nil then
+            print("ADS: Stand within 5 m of a used fluids pallet.")
+            return
+        end
+        local added = ADS_UsedFluids.addToPalletServer(pallet, liters)
+        print(string.format("ADS: Added %.1f of %.1f l, %s pallet now %.1f / %.0f l.", added, liters,
+            tostring(ADS_UsedFluids.getPalletStream(pallet)), pallet:getFillUnitFillLevel(1), pallet:getFillUnitCapacity(1)))
+    elseif action == "collect" then
+        local consumableKey = args[2]
+        if ADS_UsedFluids.getStreamForConsumable(consumableKey) == nil then
+            print(usage)
+            return
+        end
+        local vehicle = self:getTargetVehicle()
+        if vehicle == nil then return end
+        local liters = tonumber(args[3]) or 50
+        if not ADS_UsedFluids.isEnabled() then
+            print("ADS: Used fluids collection is off in the settings.")
+        end
+        local placed = ADS_UsedFluids.collectServer(vehicle, consumableKey, liters)
+        print(string.format("ADS: Collected %.1f of %.1f l of %s next to %s (pallets still loading: %d).",
+            placed, liters, consumableKey, vehicle:getFullName(), #ADS_UsedFluids.pendingSpawns))
+    elseif action == "probe" then
+        local vehicle = self:getTargetVehicle()
+        if vehicle == nil then return end
+        local x, y, z, reasons = ADS_UsedFluids.findSpawnSpot(vehicle)
+        if x ~= nil then
+            print(string.format("ADS: Free spot at %.2f %.2f %.2f (rejected before: %s)",
+                x, y, z, ADS_UsedFluids.formatReasons(reasons)))
+        else
+            print("ADS: No free spot (rejected: " .. ADS_UsedFluids.formatReasons(reasons) .. ")")
+        end
+    else
+        print(usage)
+    end
+end
+
+-- ==========================================================
 --                  TENSION BELT DIAGNOSTICS
 -- ==========================================================
 
@@ -2553,6 +2664,7 @@ addConsoleCommand("ads_previewPartsBoxes", "Creates S/M/L preview boxes beside t
 addConsoleCommand("ads_spawnPartsBox", "Creates a real spare part for the current vehicle (free; carries the list price). Usage: ads_spawnPartsBox [componentId] [OEM|AFTERMARKET|PREMIUM|USED] [cost]", "spawnPartsBox", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reservePartsBox", "Reserves the nearest parts box for a work order id of the nearest vehicle, or frees it. Usage: ads_reservePartsBox <orderId|clear>", "reservePartsBox", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_clearPartsBoxPreviews", "Removes only this farm's spare parts preview boxes.", "clearPartsBoxPreviews", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_usedFluids", "Waste drums: spawns a pallet beside you, fills the nearest one, collects litres next to the current vehicle as a drain would, or explains the spot search. Usage: ads_usedFluids [spawn [oil|coolant] [liters] | add <liters> | collect <motorOil|transmissionHydraulicOil|coolant> [liters] | probe]", "usedFluids", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reverseFan", "Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
@@ -2586,7 +2698,7 @@ addConsoleCommand("ads_hitchHoldDrift", "Prints rear hitch load, holding thresho
 addConsoleCommand("ads_addBreakdown", "Adds a breakdown or runtime state. Usage: ads_addBreakdown <shortId|name> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_addEffect", "Adds a debug effect. Usage: ads_addEffect <shortId|name> <value> [parameters ...]", "addEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeEffect", "Removes a debug effect. Usage: ads_removeEffect <shortId|name>", "removeEffect", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_removeBreakdown", "Removes a breakdown. Usage: ads_removeBreakdown [id]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_removeBreakdown", "Removes a breakdown, or all breakdowns without an argument. Usage: ads_removeBreakdown [shortId|name]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setBreakdownProgress", "Sets active breakdown progress. Usage: ads_setBreakdownProgress [shortId|name] <0.0-1.0>", "setBreakdownProgress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_finishService", "Instantly finishes current service.", "finishMaintance", AdvancedDamageSystem.ConsoleCommands)

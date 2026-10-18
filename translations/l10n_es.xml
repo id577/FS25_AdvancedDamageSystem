@@ -193,6 +193,21 @@
         <text name="ads_preShiftInspectionCache_label" text="Caché de Inspección Previa al Turno"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Tras completar una inspección previa al turno, repetirla en el mismo vehículo tarda solo 1 segundo. La caché se restablece al arrancar el motor o después de 5 minutos."/>
         <text name="ads_ws_header_title" text="Taller"/>
+        <text name="ads_settings_section_gameplay" text="Jugabilidad"/>
+        <text name="ads_exhaustSmoke_label" text="Efectos de humo"/>
+        <text name="ads_exhaustSmoke_tooltip" text="Activa o desactiva el humo de escape ADS. Al desactivarlo, el escape estándar del vehículo permanece activo."/>
+        <text name="ads_usedFluids_label" text="Recoger los fluidos drenados"/>
+        <text name="ads_usedFluids_tooltip" text="El aceite y el refrigerante drenados van a bidones junto al vehículo. Desactivado: el fluido drenado simplemente desaparece."/>
+        <text name="ads_smokeSettings_title" text="Ajustes de humo"/>
+        <text name="ads_smokeSettings_open" text="Configurar"/>
+        <text name="ads_smokeSettings_tooltip" text="Ajusta la duración, el tamaño y la frecuencia de emisión del humo."/>
+        <text name="ads_smokeSettings_lifespan" text="Duración"/>
+        <text name="ads_smokeSettings_size" text="Tamaño"/>
+        <text name="ads_smokeSettings_rate" text="Frecuencia de emisión"/>
+        <text name="ads_smokeSettings_seconds" text="%.1f s"/>
+        <text name="ads_smokeSettings_lifespan_description" text="Cuánto tiempo permanece visible el humo."/>
+        <text name="ads_smokeSettings_size_description" text="Tamaño de las nubes de humo."/>
+        <text name="ads_smokeSettings_rate_description" text="Frecuencia de las nubes de humo."/>
         <text name="ads_settings_section_service_wear" text="Servicio y Desgaste"/>
         <text name="ads_settings_section_thermal_model" text="Modelo Térmico"/>
         <text name="ads_settings_section_battery_alternator" text="Batería y Alternador"/>
@@ -539,9 +554,9 @@
         <text name="ads_own_staff_receptionist_level1" text="Organiza el trabajo en dos puestos&#10;Ayuda a los mecánicos a mantener la atención"/>
         <text name="ads_own_staff_receptionist_level2" text="Coordina el trabajo en tres puestos&#10;Establece un orden de trabajo claro"/>
         <text name="ads_own_staff_receptionist_level3" text="Supervisa cuatro puestos&#10;Logra que todo el taller trabaje en armonía"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Pide las piezas que faltan del catálogo"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negocia descuentos en piezas con los proveedores"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Consigue mejores precios gracias a sus contactos"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Pide las piezas que faltan del catálogo&#10;Entrega él mismo los fluidos usados tras el servicio del taller"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negocia descuentos en piezas con los proveedores&#10;Consigue mejor precio por el aceite usado y paga menos por eliminar el refrigerante"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Consigue mejores precios gracias a sus contactos&#10;Consigue el mejor precio por el aceite usado y elimina el refrigerante gratis"/>
         <text name="ads_own_staff_bodyworker_level1" text="Realiza trabajos de carrocería y pintura&#10;Aplica tratamientos protectores&#10;Trabaja despacio mientras aprende el oficio"/>
         <text name="ads_own_staff_bodyworker_level2" text="Realiza trabajos de carrocería con confianza&#10;Trabaja al ritmo de un profesional experimentado&#10;Pinta por mucho menos que el concesionario"/>
         <text name="ads_own_staff_bodyworker_level3" text="Realiza trabajos de carrocería y pintura con rapidez&#10;Pinta por una pequeña parte del precio del concesionario"/>
@@ -996,6 +1011,27 @@
         <text name="ads_barrel_pallet_utto_oil" text="Bidón de aceite UTTO"/>
         <text name="ads_barrel_pallet_coolant" text="Bidón de refrigerante"/>
         <text name="ads_barrel_pallet_function" text="Fluido de servicio en bidones de 200 l sobre palé, para el carro distribuidor de aceite"/>
+        <text name="ads_barrel_pallet_used_oil" text="Bidón de aceite usado"/>
+        <text name="ads_barrel_pallet_used_oil_function" text="Aceite de motor y UTTO drenado en bidones de 200 l. Para regeneración, sin refrigerante"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Bidón de refrigerante usado"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Refrigerante drenado en bidones de 200 l. Se elimina por separado, sin aceite"/>
+        <text name="ads_filltype_used_oil" text="Aceite usado"/>
+        <text name="ads_filltype_used_coolant" text="Refrigerante usado"/>
+        <text name="ads_used_fluids_no_spot_title" text="No hay sitio para un bidón"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="No hay sitio libre para un bidón de fluidos usados junto al vehículo (5 m). ¿Drenar de todos modos? ¡El fluido se perderá!"/>
+        <text name="ads_used_fluids_pickup_action" text="Llamar al concesionario para retirar los fluidos usados"/>
+        <text name="ads_used_fluids_deliver_action" text="Entregar los fluidos usados al concesionario"/>
+        <text name="ads_used_fluids_pickup_title" text="Recogida por el concesionario"/>
+        <text name="ads_used_fluids_pickup_question" text="El concesionario viene y se lleva este palé. No se paga nada por el aceite; el desplazamiento y la eliminación del refrigerante se cobran."/>
+        <text name="ads_used_fluids_pickup_confirm" text="Llamar al concesionario"/>
+        <text name="ads_used_fluids_deliver_title" text="Entrega al concesionario"/>
+        <text name="ads_used_fluids_deliver_question" text="Se entregan todos sus palés de fluidos usados en la zona del concesionario. El concesionario compra el aceite; la eliminación del refrigerante se cobra."/>
+        <text name="ads_used_fluids_deliver_confirm" text="Entregar"/>
+        <text name="ads_used_fluids_call_fee" text="Desplazamiento del concesionario"/>
+        <text name="ads_used_fluids_pallet_count" text="(palés: %d)"/>
+        <text name="ads_used_fluids_total" text="Total"/>
+        <text name="ads_used_fluids_income" text="Abonado"/>
+        <text name="ads_used_fluids_expense" text="Cargado"/>
         <text name="ads_canister_function" text="Fluido de servicio en bidón de 10 l"/>
         <text name="ads_canister_motor_oil" text="Bidón de aceite del motor"/>
         <text name="ads_canister_motor_oil_lizard" text="Bidón de aceite del motor (Lizard)"/>
@@ -1095,6 +1131,8 @@
         <text name="ads_infohud_pallet_airFilter" text="Palé de filtros de aire"/>
         <text name="ads_infohud_pallet_barrels" text="Palé de bidones"/>
         <text name="ads_infohud_pallet_empty" text="Palé vacío"/>
+        <text name="ads_infohud_pallet_used_oil" text="Palé de aceite usado"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Palé de refrigerante usado"/>
         <text name="ads_part_info_count" text="Cantidad"/>
         <text name="ads_part_info_charge" text="Carga"/>
         <text name="ads_part_info_condition" text="Estado"/>

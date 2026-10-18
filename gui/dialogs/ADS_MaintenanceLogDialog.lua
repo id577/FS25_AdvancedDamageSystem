@@ -291,13 +291,17 @@ local function getRecordTypeText(record)
     return table.concat(labels, LOG_TEXT_SEPARATOR)
 end
 
-local function createMetric(labelKey, fallback, rawValue, badWhenHigh)
+local function createMetric(labelKey, fallback, rawValue, badWhenHigh, showExact)
     local value = tonumber(rawValue)
+    local approximate = value ~= nil and showExact == false
     return {
         label = getText(labelKey, fallback),
-        rawValue = value,
-        barValue = value ~= nil and math.clamp(value, 0, 1) or nil,
-        value = formatPercent(value),
+        -- Match the workshop's five-segment estimate without exposing the
+        -- internal measurement through either the number or the bar length.
+        barValue = value ~= nil and (approximate
+            and math.floor(math.clamp(value, 0, 1) * 5 + 0.5) / 5
+            or math.clamp(value, 0, 1)) or nil,
+        value = approximate and "" or formatPercent(value),
         badWhenHigh = badWhenHigh == true,
         noData = value == nil
     }
@@ -327,10 +331,8 @@ local function applyStatusDescription(row, statusId, descriptionKey)
 end
 
 local function getStressRatio(state)
-    if state == nil then return nil end
-    local resource = math.clamp(tonumber(state.resource) or 0, 0, 1)
-    local floor = math.clamp(tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10, 0.001, 1)
-    return math.clamp((tonumber(state.stress) or 0) / math.max(resource, floor), 0, 1)
+    if state == nil or state.resource == nil or state.stress == nil then return nil end
+    return ADS_Components.getComponentStressRatio(state)
 end
 
 local function makeSections(definitions)
@@ -375,26 +377,31 @@ local function getConsumableTier(vehicle, id, state)
     return ADS_Consumables.getStateTier(liveState)
 end
 
-local function buildConsumableSections(vehicle, conditionData)
+local function buildConsumableSections(vehicle, conditionData, confirmedData)
     local sections, byId = makeSections(CONSUMABLE_SECTIONS)
     for id, state in pairs(conditionData.consumables or {}) do
         if CONSUMABLE_NAMES[id] ~= nil and type(state) == "table" then
             local kind = CONSUMABLE_KINDS[id] or "filter"
+            local record = confirmedData.items.consumables[id]
+            local function isExact(field)
+                return ADS_Maintenance.isConfirmedFieldExact(record, field)
+            end
             local metrics = {}
             if kind == "battery" then
                 metrics = {
-                    createMetric("ads_ws_label_condition", "Condition", state.health),
-                    createMetric("ads_ws_detail_battery_charge", "Charge", state.charge)
+                    createMetric("ads_ws_label_condition", "Condition", state.health, false, isExact("health")),
+                    createMetric("ads_ws_detail_battery_charge", "Charge", state.charge, false, isExact("charge"))
                 }
             elseif kind == "filter" then
                 metrics = {
                     createMetric("ads_ws_label_condition", "Condition",
-                        state.clogging ~= nil and (1 - (tonumber(state.clogging) or 0)) or nil)
+                        state.clogging ~= nil and (1 - (tonumber(state.clogging) or 0)) or nil,
+                        false, isExact("clogging"))
                 }
             else
                 metrics = {
                     createMetric("ads_ws_detail_level", "Level", state.level),
-                    createMetric("ads_ws_detail_quality", "Quality", state.quality)
+                    createMetric("ads_ws_detail_quality", "Quality", state.quality, false, isExact("quality"))
                 }
             end
             local recommendation, statusKind = ADS_Maintenance.getConsumableRecommendation(
@@ -426,16 +433,19 @@ local function buildConsumableSections(vehicle, conditionData)
     return removeEmptySections(sections)
 end
 
-local function buildComponentSections(conditionData, inspectionLevel)
+local function buildComponentSections(conditionData, confirmedData)
     local sections, byId = {}, {}
-    local faultComponents = {}
+    local components = ADS_Utils.shallowCopy(conditionData.components or {})
+    -- A visual inspection can confirm a fault without measuring its part.
     for breakdownId, breakdown in pairs(conditionData.activeBreakdowns or {}) do
         local definition = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
         local componentId = type(breakdown) == "table" and breakdown.componentId
             or (definition ~= nil and definition.componentId or nil)
-        if componentId ~= nil then faultComponents[componentId] = true end
+        if componentId ~= nil and components[componentId] == nil then
+            components[componentId] = {}
+        end
     end
-    for id, state in pairs(conditionData.components or {}) do
+    for id, state in pairs(components) do
         local definition = ADS_Components.getComponentDefinition(id)
         if definition ~= nil and type(state) == "table" then
             local systemId = definition.systemId or "other"
@@ -452,19 +462,22 @@ local function buildComponentSections(conditionData, inspectionLevel)
                 byId[systemId] = section
             end
             local stress = getStressRatio(state)
+            local record = confirmedData.items.components[id]
+            local function isExact(field)
+                return ADS_Maintenance.isConfirmedFieldExact(record, field)
+            end
             local row = {
                 name = getText(definition.name, id),
                 tierBadge = ADS_Utils.getTierBadge("component", state.partType),
                 icon = SERVICE_ICON_DIRECTORY .. "components/" .. id .. ".dds",
                 metrics = {
-                    createMetric("ads_ws_detail_resource", "Resource", state.resource),
-                    createMetric("ads_ws_detail_efficiency", "Efficiency", state.efficiency),
-                    createMetric("ads_ws_detail_accumulated_load", "Accumulated load", stress, true)
+                    createMetric("ads_ws_detail_resource", "Resource", state.resource, false, isExact("resource")),
+                    createMetric("ads_ws_detail_efficiency", "Efficiency", state.efficiency, false, isExact("efficiency")),
+                    createMetric("ads_ws_detail_accumulated_load", "Accumulated load", stress, true, isExact("stress"))
                 }
             }
-            local statusId, statusTrigger = ADS_Maintenance.getComponentStatusId(
-                inspectionLevel, true, faultComponents[id] == true,
-                tonumber(state.resource), stress)
+            local statusId, statusTrigger = ADS_Maintenance.getConfirmedComponentStatus(
+                confirmedData, id)
             applyStatusPresentation(row, statusId)
             applyStatusDescription(row, statusId,
                 statusTrigger == ADS_Maintenance.STATUS_TRIGGERS.STRESS
@@ -626,28 +639,31 @@ function M.resolveHistoricalEntry(vehicle, logEntry)
         reportEntry.inspectionLevel = nil
         return reportEntry
     end
-    if reportEntry.inspectionSnapshot ~= nil and reportEntry.inspectionSnapshot ~= "" then
-        local snapshot = vehicle ~= nil and vehicle.getInspectionSnapshotFromLogEntry ~= nil
-            and vehicle:getInspectionSnapshotFromLogEntry(reportEntry) or nil
-        if snapshot ~= nil then
-            reportEntry.conditionData = reportEntry.conditionData or {}
-            reportEntry.conditionData.condition = snapshot.condition
-            reportEntry.conditionData.service = snapshot.service
-                or reportEntry.conditionData.service
-            reportEntry.conditionData.activeBreakdowns = snapshot.breakdowns or {}
-            reportEntry.conditionData.consumables = snapshot.consumables
-            reportEntry.conditionData.components = snapshot.components
-            local inspectedBattery = snapshot.consumables ~= nil
-                and snapshot.consumables.battery or nil
-            reportEntry.conditionData.batterySoc = inspectedBattery ~= nil
-                and (tonumber(inspectedBattery.charge)
-                    or reportEntry.conditionData.batterySoc) or nil
-            reportEntry.conditionData.batteryHealth = inspectedBattery ~= nil
-                and (tonumber(inspectedBattery.health)
-                    or reportEntry.conditionData.batteryHealth) or nil
-        end
-    end
     reportEntry.conditionData = reportEntry.conditionData or {}
+    -- Performance callers may pass a prepared snapshot without a log receipt.
+    if logEntry.type == nil and logEntry.procedureType == nil
+        and (logEntry.inspectionSnapshot == nil or logEntry.inspectionSnapshot == "") then
+        return reportEntry
+    end
+    -- Internal snapshots also contain unmeasured values. Only the shared
+    -- confirmation rules decide what this visit actually revealed.
+    local confirmedData = ADS_Maintenance.getConfirmedLogData(vehicle, logEntry)
+    reportEntry.confirmedData = confirmedData
+    reportEntry.inspectionLevel = confirmedData.level
+    reportEntry.conditionData.condition = confirmedData.condition
+    reportEntry.conditionData.service = confirmedData.service
+    reportEntry.conditionData.activeBreakdowns = confirmedData.breakdowns or {}
+    reportEntry.conditionData.consumables = confirmedData.consumables or {}
+    reportEntry.conditionData.components = confirmedData.components or {}
+    local battery = reportEntry.conditionData.consumables.battery
+    -- Older inspections stored battery readings only in the scalar fields.
+    -- Fall back to that inspection's values, never a later work snapshot.
+    local inspectionData = confirmedData.level >= ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
+        and confirmedData.latestInspection.entry.conditionData or nil
+    reportEntry.conditionData.batterySoc = battery ~= nil and battery.charge
+        or (inspectionData ~= nil and inspectionData.batterySoc or nil)
+    reportEntry.conditionData.batteryHealth = battery ~= nil and battery.health
+        or (inspectionData ~= nil and inspectionData.batteryHealth or nil)
     return reportEntry
 end
 
@@ -747,11 +763,12 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     -- A reading is shown only as deep as the source measured it: the visual
     -- inspection records no values at all, the standard one only the basic
     -- readings marked with stdVisible, and the full diagnostics everything.
-    -- Entries without an inspection level that carry component data (completed
-    -- work, the initial record) measure like the full diagnostics.
+    -- Older callers without field confirmations retain the snapshot fallback;
+    -- work receipts with confirmations never imply a full diagnostic.
     local knowledgeLevel = math.floor(tonumber(reportEntry ~= nil
         and reportEntry.inspectionLevel) or 0)
-    if knowledgeLevel <= 0 and next(reportComponents) ~= nil then
+    if knowledgeLevel <= 0 and (reportEntry == nil or reportEntry.confirmedData == nil)
+        and next(reportComponents) ~= nil then
         knowledgeLevel = ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
     end
     local function getComponentEfficiency(componentId)
@@ -1395,13 +1412,10 @@ function M:rebuildHistoricalData()
             optionOne = self.selectedEntry.optionOne
         }
     end
-    local inspectionLevel = tonumber(self.selectedEntry ~= nil
-        and self.selectedEntry.inspectionLevel) or 0
-    if inspectionLevel <= 0 and next(conditionData.components or {}) ~= nil then
-        inspectionLevel = ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
-    end
-    self.consumableSections = buildConsumableSections(self.vehicle, conditionData)
-    self.componentSections = buildComponentSections(conditionData, inspectionLevel)
+    local confirmedData = self.selectedEntry ~= nil and self.selectedEntry.confirmedData
+        or {items = {consumables = {}, components = {}}}
+    self.consumableSections = buildConsumableSections(self.vehicle, conditionData, confirmedData)
+    self.componentSections = buildComponentSections(conditionData, confirmedData)
     self.workSections = historicalEntry ~= nil and not isLegacyEntry
         and buildWorkSections(self.vehicle, sourceEntry) or {}
     self.vehicleSpecRows = historicalEntry ~= nil and not isLegacyEntry
