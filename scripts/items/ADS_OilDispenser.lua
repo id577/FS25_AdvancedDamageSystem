@@ -21,7 +21,8 @@
 --  ADS_ServiceMaterial transfers unspent drum cost with the fluid; manual
 --  pouring uses the canister history path and the same daily grouping.
 --  The same periodic activatable scan includes parts: dealer handover with
---  used fluids, or free local destruction (ADS_UsedFluids).
+--  used fluids, or free local destruction (ADS_UsedFluids). Handover actions
+--  require the item under the player's crosshair, using vanilla targeting.
 --  Used fluids pallets (ADS_UsedFluids) are barrel pallets too, but never pair
 --  with a trolley: the trolley's fill unit does not accept ADS_USED_OIL or
 --  ADS_USED_COOLANT, and the used fluids pallets accept nothing else.
@@ -323,11 +324,23 @@ local function hasFreeHands(player)
         and not (player.getIsHoldingHandTool ~= nil and player:getIsHoldingHandTool())
 end
 
+-- Reuse the game's cached look target for small parts and heavy waste drums
+-- alike; unlike hand pickup targeting, this does not depend on item weight.
+local function getLookTarget(player)
+    if player == nil or player.targeter == nil or PlayerInputComponent == nil or g_currentMission == nil then
+        return nil
+    end
+    local node = player.targeter:getClosestTargetedNodeFromType(PlayerInputComponent)
+    if node == nil or node == 0 then return nil end
+    return g_currentMission:getNodeObject(node)
+end
+
 --- Cached arbitration of R with the firm-grip and inspection actions. Zone
 --- detection stays in the periodic scan, not the player's per-frame input.
 function M.hasPartAction(player, object)
     return player ~= nil and hasFreeHands(player) and M.candidateMode == M.MODE_PART
         and M.candidatePartAction ~= nil and isValidVehicle(M.candidatePallet)
+        and getLookTarget(player) == M.candidatePallet
         and (object == nil or object == M.candidatePallet)
 end
 
@@ -347,6 +360,7 @@ function M.findCandidate()
     end
 
     local bestPallet, bestTrolley, bestMode, bestDistance = nil, nil, nil, math.huge
+    local lookTarget = getLookTarget(player)
     for pallet in pairs(M.pallets) do
         if isValidVehicle(pallet) and canAccess(pallet) then
             local x, y, z = getRootPosition(pallet)
@@ -377,12 +391,13 @@ function M.findCandidate()
                             -- Used fluids drums never go on a trolley, so a
                             -- trolley nearby does not hide their action.
                             if ADS_UsedFluids ~= nil and ADS_UsedFluids.getPalletAction(pallet) ~= nil then
-                                mode = M.MODE_USED_FLUIDS
+                                if pallet == lookTarget then mode = M.MODE_USED_FLUIDS end
                             elseif not hasTrolleyNearby and M.isEmptyPallet(pallet) then
                                 mode = M.MODE_REMOVE
                             end
                         end
-                    elseif hasFreeHands(player) and ADS_UsedFluids ~= nil and ADS_UsedFluids.getPartAction(pallet) ~= nil then
+                    elseif pallet == lookTarget and hasFreeHands(player)
+                        and ADS_UsedFluids ~= nil and ADS_UsedFluids.getPartAction(pallet) ~= nil then
                         mode = M.MODE_PART
                     elseif M.isEmptyPallet(pallet) then
                         mode = M.MODE_REMOVE
@@ -462,6 +477,10 @@ local function isCandidateValid()
     if mode == nil or not isValidVehicle(M.candidatePallet) then
         return false
     end
+    -- Looking away hides the prompt and rejects an outdated activation even
+    -- before the next pairing scan. Reading the vanilla target is cheap.
+    if (mode == M.MODE_USED_FLUIDS or mode == M.MODE_PART)
+        and getLookTarget(g_localPlayer) ~= M.candidatePallet then return false end
     return isTrolleyFreeMode(mode) or isValidVehicle(M.candidateTrolley)
 end
 

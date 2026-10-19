@@ -43,6 +43,7 @@ source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ReplacementHoursDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_SmokeSettingsDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_PartsDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_DisposalDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_InspectionSetupDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopTypeDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.lua")
@@ -63,6 +64,7 @@ source(modDirectory .. "scripts/input/ADS_PlayerInput.lua")
 
 source(modDirectory .. "scripts/compat/ADS_Compat.lua")
 source(modDirectory .. "scripts/compat/ADS_Compat_EnhancedVehicle.lua")
+source(modDirectory .. "scripts/compat/ADS_Compat_EasyDevControls.lua")
 
 -- ----------------------------------------------------------
 --                         NETWORK EVENTS
@@ -330,6 +332,8 @@ function M:onStartMission()
     self.shopMenuFrame = nil
 
     ADS_WorkshopDialog.register()
+    -- Item-trade profiles inherit the workshop surfaces and cells.
+    g_gui:loadProfiles(modDirectory .. "gui/profiles/adsItemTradeProfiles.xml")
     ADS_MaintenanceLogDialog.register()
     ADS_InspectionDialog.register()
     ADS_SellItemDialog.register()

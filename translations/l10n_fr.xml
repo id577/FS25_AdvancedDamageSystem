@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="Rétablit immédiatement les valeurs par défaut de tous les paramètres ADS, y compris vos préférences HUD."/>
         <text name="ads_resetSettingsConfirm_title" text="Réinitialiser les paramètres ?"/>
         <text name="ads_resetSettingsConfirm_message" text="Rétablir les valeurs par défaut de tous les paramètres ADS, y compris vos préférences HUD ? Les changements seront appliqués immédiatement."/>
-        <text name="ads_maintenancePrice_label" text="Multiplicateur de Prix de La Maintenance"/>
-        <text name="ads_maintenancePrice_tooltip" text="Ajuste le coût de tous les services d'atelier, y compris les inspections et les réparations. Une valeur plus élevée rend toutes les activités de maintenance plus coûteuses."/>
+        <text name="ads_maintenancePrice_label" text="Coût des travaux en atelier"/>
+        <text name="ads_maintenancePrice_tooltip" text="Ajuste le coût de la main-d’œuvre, des inspections et des prestations à prix fixe. Les prix des pièces et des consommables restent inchangés. Les travaux effectués soi-même restent gratuits."/>
         <text name="ads_maintenanceDuration_label" text="Multiplicateur de Durée de Maintenance"/>
         <text name="ads_maintenanceDuration_tooltip" text="Règle la durée de toutes les maintenances en atelier. Plus la valeur est élevée, plus le temps d'entretien ou de réparation de votre véhicule est long."/>
         <text name="ads_selfRepairDuration_label" text="Durée de La Réparation Soi-Même"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Réinitialise votre historique des conseils du tutoriel et les affiche de nouveau."/>
         <text name="ads_tutorialResetConfirm_title" text="Réinitialiser les conseils tutoriels ?"/>
         <text name="ads_tutorialResetConfirm_message" text="Réinitialiser l'historique des conseils tutoriels et tous les réafficher ?"/>
+        <text name="ads_reinitializeVehicle_label" text="Réinitialiser le véhicule ADS"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="Recalculer l’état ADS de %s ? L’état des systèmes, les pannes et l’historique d’entretien seront remplacés. L’âge, les heures de fonctionnement et la charge de la batterie seront conservés. Impossible pendant un entretien ou une inspection."/>
         <text name="ads_reinitializeVehicles_label" text="Réinitialiser Les Véhicules ADS"/>
         <text name="ads_reinitializeVehicles_text" text="Recalculer l'état"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Recalcule l'état ADS de tous les véhicules selon leur valeur résiduelle, leurs heures et la durée de vie choisie. L'état des systèmes, les pannes et l'historique d'entretien sont remplacés; l'âge, les heures et la charge de batterie sont conservés. Pour un seul véhicule: ads_reinitializeVehicle."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="Huile moteur"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Huile de transmission / hydraulique"/>
         <text name="ads_ws_consumable_coolant" text="Liquide de refroidissement"/>
-        <text name="ads_ws_consumable_oil_filter" text="Filtre à huile moteur"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtre à huile de transmission / hydraulique"/>
+        <text name="ads_ws_consumable_oil_filter" text="Filtre à huile"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtre trans./hydr."/>
         <text name="ads_ws_consumable_air_filter" text="Filtre à air"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtre à carburant"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Graissage de l&apos;outil de travail"/>
@@ -678,8 +680,8 @@
         <text name="ads_inspection_section_filters" text="Filtres et batterie"/>
         <text name="ads_inspection_section_battery" text="Batterie"/>
         <text name="ads_inspection_lubrication_work_unit" text="Outil de travail"/>
-        <text name="ads_inspection_lubrication_chassis" text="Essieu et direction"/>
-        <text name="ads_inspection_lubrication_loader" text="Équipement du chargeur"/>
+        <text name="ads_inspection_lubrication_chassis" text="Essieu/direction"/>
+        <text name="ads_inspection_lubrication_loader" text="Chargeur"/>
         <text name="ads_inspection_lubrication_hitch" text="Attelage"/>
         <text name="ads_inspection_status_clean" text="Propre"/>
         <text name="ads_inspection_status_serviceable" text="Utilisable"/>
@@ -696,14 +698,15 @@
         <text name="ads_inspection_status_coolant_depleted" text="Inhibiteurs épuisés"/>
         <text name="ads_inspection_status_filter_loading" text="Encrassement du filtre"/>
         <text name="ads_inspection_status_filter_restricted" text="Débit restreint"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Démontage requis"/>
         <text name="ads_inspection_status_lubricant_low" text="Lubrifiant bas"/>
         <text name="ads_inspection_status_lubrication_required" text="Graissage requis"/>
         <text name="ads_inspection_status_battery_oxidation" text="Traces d&apos;oxydation"/>
         <text name="ads_inspection_status_battery_corrosion" text="Corrosion des bornes"/>
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="Huile moteur"/>
-        <text name="ads_inspection_coolant" text="Liquide de refroidissement"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Liquide hydraulique"/>
+        <text name="ads_inspection_coolant" text="Liq. refroid."/>
+        <text name="ads_inspection_hydraulic_fluid" text="Fluide hydr."/>
         <text name="ads_inspection_radiator" text="Radiateur"/>
         <text name="ads_inspection_air_duct" text="Conduit d'air"/>
         <text name="ads_inspection_air_filter" text="Filtre à air"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="Aucune place libre pour un fût de fluides usagés près du véhicule (5 m). Vidanger quand même ? Le fluide sera perdu !"/>
         <text name="ads_used_fluids_pickup_action" text="Appeler le concessionnaire pour enlever les fluides usagés"/>
         <text name="ads_used_fluids_deliver_action" text="Vendre les pièces et remettre les fluides usagés"/>
-        <text name="ads_used_fluids_pickup_title" text="Enlèvement par le concessionnaire"/>
-        <text name="ads_used_fluids_pickup_question" text="Le concessionnaire vient chercher cette palette. L'huile n'est pas payée ; le déplacement et l'élimination du liquide de refroidissement sont facturés."/>
+        <text name="ads_used_fluids_pickup_title" text="Enlèvement et élimination"/>
+        <text name="ads_used_fluids_pickup_question" text="Sélectionnez les objets à enlever et à éliminer."/>
         <text name="ads_used_fluids_pickup_confirm" text="Appeler le concessionnaire"/>
         <text name="ads_used_fluids_deliver_title" text="Remise au concessionnaire"/>
+        <text name="ads_disposal_available" text="Objets à proximité"/>
+        <text name="ads_disposal_cart" text="Panier de remise"/>
+        <text name="ads_disposal_quick_add" text="Ajout rapide"/>
+        <text name="ads_disposal_add_fluids" text="Tous les fluides"/>
+        <text name="ads_disposal_add_parts" text="Toutes les pièces"/>
+        <text name="ads_disposal_add_all" text="Tout ajouter"/>
+        <text name="ads_disposal_confirm" text="Confirmer la remise"/>
+        <text name="ads_disposal_clear" text="Vider le panier"/>
+        <text name="ads_disposal_empty" text="Panier vide — ajoutez des objets de la liste ci-dessus"/>
+        <text name="ads_disposal_quote_changed" text="Les objets ou les prix ont changé. Vérifiez le panier ; si un objet est indisponible, rouvrez cette fenêtre."/>
         <text name="ads_used_fluids_selected_items" text="OBJETS SÉLECTIONNÉS"/>
-        <text name="ads_used_fluids_deliver_question" text="Seuls les objets de la liste sont remis. La corbeille rouge exclut une ligne ; les objets restent à vous. L’huile est achetée ; l’élimination du liquide de refroidissement est payante."/>
+        <text name="ads_used_fluids_deliver_question" text="Sélectionnez les pièces et fluides à remettre au concessionnaire."/>
         <text name="ads_parts_dispose_action" text="Éliminer gratuitement la pièce"/>
         <text name="ads_parts_dispose_title" text="Éliminer la pièce"/>
         <text name="ads_parts_dispose_question" text="Détruire %s gratuitement ? La pièce sera supprimée définitivement sans paiement."/>

@@ -23,7 +23,11 @@ local M = ADS_VehicleCatalog
 --
 -- Supported features (all optional; no new gameplay systems):
 --   year = number; reliability = number; maintainability = number
---   engine = {turbocharger = bool, electronicControl = bool}
+--   engine = {turbocharger = bool, electronicControl = bool,
+--       fuelType = "diesel" | "petrol" | "methane" | "electric" | "unknown"}
+--   engine.fuelType overrides native fuel consumers for exhaust smoke only.
+--   Without a declaration, native DIESEL is used as a provisional diesel hint;
+--   some petrol vehicles also use DIESEL in the game. "unknown" disables smoke.
 --   transmission = {type = "manual" | "manual_powershift" | "powershift"
 --       | "automatic" | "variable" | "unknown"}
 --   cooling = {thermostatType = "mechanical" | "electronic",

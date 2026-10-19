@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="Stellt sofort alle ADS-Einstellungen einschließlich deiner HUD-Einstellungen auf die Standardwerte zurück."/>
         <text name="ads_resetSettingsConfirm_title" text="Einstellungen zurücksetzen?"/>
         <text name="ads_resetSettingsConfirm_message" text="Alle ADS-Einstellungen einschließlich deiner HUD-Einstellungen auf die Standardwerte zurücksetzen? Änderungen werden sofort angewendet."/>
-        <text name="ads_maintenancePrice_label" text="Preis-Multiplikator für Wartung"/>
-        <text name="ads_maintenancePrice_tooltip" text="Passt die Kosten für alle Werkstattleistungen an, einschließlich Inspektionen und Reparaturen. Ein höherer Wert macht alle Wartungsarbeiten teurer."/>
+        <text name="ads_maintenancePrice_label" text="Kosten der Werkstattarbeiten"/>
+        <text name="ads_maintenancePrice_tooltip" text="Passt die Kosten für Werkstattarbeiten, Inspektionen und Leistungen mit Festpreis an. Ersatzteil- und Verbrauchsmaterialpreise bleiben unverändert. Eigene Arbeiten bleiben kostenlos."/>
         <text name="ads_maintenanceDuration_label" text="Dauer-Multiplikator für Wartung"/>
         <text name="ads_maintenanceDuration_tooltip" text="Passt die Dauer aller Werkstattleistungen an. Ein höherer Wert erhöht die Zeit, die Ihr Fahrzeug in der Wartung oder Reparatur verbringt."/>
         <text name="ads_selfRepairDuration_label" text="Dauer Der Eigenreparatur"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Setzt deinen Verlauf der Tutorial-Hinweise zurück und zeigt die Hinweise erneut an."/>
         <text name="ads_tutorialResetConfirm_title" text="Tutorial-Hinweise zurücksetzen?"/>
         <text name="ads_tutorialResetConfirm_message" text="Verlauf der Tutorial-Hinweise zurücksetzen und alle Hinweise erneut anzeigen?"/>
+        <text name="ads_reinitializeVehicle_label" text="ADS-Fahrzeug neu initialisieren"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="ADS-Zustand für %s neu berechnen? Systemzustand, Defekte und Wartungsverlauf werden ersetzt. Alter, Betriebsstunden und Batterieladung bleiben erhalten. Während einer Wartung oder Inspektion ist keine Neuinitialisierung möglich."/>
         <text name="ads_reinitializeVehicles_label" text="ADS-Fahrzeuge Neu Initialisieren"/>
         <text name="ads_reinitializeVehicles_text" text="Zustand neu berechnen"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Berechnet den ADS-Zustand aller Fahrzeuge anhand von Restwert, Betriebsstunden und gewählter Lebensdauer neu. Systemzustand, Pannen und Wartungsverlauf werden ersetzt; Alter, Betriebsstunden und Batterieladung bleiben erhalten. Für ein einzelnes Fahrzeug: ads_reinitializeVehicle."/>
@@ -356,7 +358,7 @@
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Getriebe- / Hydrauliköl"/>
         <text name="ads_ws_consumable_coolant" text="Kühlmittel"/>
         <text name="ads_ws_consumable_oil_filter" text="Ölfilter"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Getriebe- / Hydraulikölfilter"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Getr./Hydr.-Filter"/>
         <text name="ads_ws_consumable_air_filter" text="Luftfilter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Kraftstofffilter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Schmierung der Arbeitsvorrichtung"/>
@@ -677,9 +679,9 @@
         <text name="ads_inspection_action_remove" text="Ausbauen"/>
         <text name="ads_inspection_section_filters" text="Filter und Batterie"/>
         <text name="ads_inspection_section_battery" text="Batterie"/>
-        <text name="ads_inspection_lubrication_work_unit" text="Arbeitsvorrichtung"/>
-        <text name="ads_inspection_lubrication_chassis" text="Achse und Lenkung"/>
-        <text name="ads_inspection_lubrication_loader" text="Frontlader-Ausstattung"/>
+        <text name="ads_inspection_lubrication_work_unit" text="Arbeitsgerät"/>
+        <text name="ads_inspection_lubrication_chassis" text="Achse/Lenkung"/>
+        <text name="ads_inspection_lubrication_loader" text="Frontlader"/>
         <text name="ads_inspection_lubrication_hitch" text="Zapfen"/>
         <text name="ads_inspection_status_clean" text="Sauber"/>
         <text name="ads_inspection_status_serviceable" text="Betriebsfähig"/>
@@ -693,17 +695,18 @@
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Trübung"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Verschmutzt"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitoren niedrig"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibitoren aufgebraucht"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Inhibitoren verbraucht"/>
         <text name="ads_inspection_status_filter_loading" text="Filterbeladung"/>
-        <text name="ads_inspection_status_filter_restricted" text="Eingeschränkter Durchfluss"/>
+        <text name="ads_inspection_status_filter_restricted" text="Durchfluss begrenzt"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Demontage nötig"/>
         <text name="ads_inspection_status_lubricant_low" text="Schmierstoff niedrig"/>
-        <text name="ads_inspection_status_lubrication_required" text="Schmierung erforderlich"/>
+        <text name="ads_inspection_status_lubrication_required" text="Schmierung nötig"/>
         <text name="ads_inspection_status_battery_oxidation" text="Oxidationsspuren"/>
         <text name="ads_inspection_status_battery_corrosion" text="Pol-Korrosion"/>
         <text name="ads_inspection_not_applicable" text="entfällt"/>
         <text name="ads_inspection_engine_oil" text="Motoröl"/>
         <text name="ads_inspection_coolant" text="Kühlmittel"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Hydraulikflüssigkeit"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Hydrauliköl"/>
         <text name="ads_inspection_radiator" text="Kühler"/>
         <text name="ads_inspection_air_duct" text="Lufttrakt"/>
         <text name="ads_inspection_air_filter" text="Luftfilter"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="Neben dem Fahrzeug (5 m) ist kein freier Platz für ein Altflüssigkeits-Fass. Trotzdem ablassen? Die Flüssigkeit geht verloren!"/>
         <text name="ads_used_fluids_pickup_action" text="Händler zur Abholung der Altflüssigkeiten rufen"/>
         <text name="ads_used_fluids_deliver_action" text="Teile verkaufen und Altflüssigkeiten abgeben"/>
-        <text name="ads_used_fluids_pickup_title" text="Abholung durch den Händler"/>
-        <text name="ads_used_fluids_pickup_question" text="Der Händler holt diese Palette ab. Für das Öl gibt es nichts; Anfahrt und Kühlmittelentsorgung werden berechnet."/>
+        <text name="ads_used_fluids_pickup_title" text="Abholung und Entsorgung"/>
+        <text name="ads_used_fluids_pickup_question" text="Gegenstände zur Abholung und Entsorgung auswählen."/>
         <text name="ads_used_fluids_pickup_confirm" text="Händler rufen"/>
         <text name="ads_used_fluids_deliver_title" text="Abgabe beim Händler"/>
+        <text name="ads_disposal_available" text="Gegenstände in der Nähe"/>
+        <text name="ads_disposal_cart" text="Zur Übergabe"/>
+        <text name="ads_disposal_quick_add" text="Schnellauswahl"/>
+        <text name="ads_disposal_add_fluids" text="Alle Flüssigkeiten"/>
+        <text name="ads_disposal_add_parts" text="Alle Teile"/>
+        <text name="ads_disposal_add_all" text="Alles hinzufügen"/>
+        <text name="ads_disposal_confirm" text="Übergabe bestätigen"/>
+        <text name="ads_disposal_clear" text="Auswahl leeren"/>
+        <text name="ads_disposal_empty" text="Die Auswahl ist leer — oben Gegenstände hinzufügen"/>
+        <text name="ads_disposal_quote_changed" text="Gegenstände oder Preise haben sich geändert. Auswahl prüfen; bei nicht verfügbaren Gegenständen das Fenster erneut öffnen."/>
         <text name="ads_used_fluids_selected_items" text="AUSGEWÄHLTE GEGENSTÄNDE"/>
-        <text name="ads_used_fluids_deliver_question" text="Nur die aufgeführten Teile und Altflüssigkeiten werden abgegeben. Der rote Papierkorb schließt eine Zeile aus; die Gegenstände bleiben dein Eigentum. Öl wird angekauft; Kühlmittelentsorgung kostet Geld."/>
+        <text name="ads_used_fluids_deliver_question" text="Teile und Flüssigkeiten zur Übergabe an den Händler auswählen."/>
         <text name="ads_parts_dispose_action" text="Teil kostenlos entsorgen"/>
         <text name="ads_parts_dispose_title" text="Teil entsorgen"/>
         <text name="ads_parts_dispose_question" text="%s kostenlos zerstören? Das Teil wird endgültig entfernt. Es gibt keine Auszahlung."/>

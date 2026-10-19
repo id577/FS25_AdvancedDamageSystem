@@ -10,6 +10,8 @@ local M = ADS_VehicleProfile
 -- then size/type estimates. Only local placement is cached, never GPU geometry.
 -- Automatic dust references exclude hitch/tool branches and hidden designs;
 -- visible grille geometry takes precedence over rotating fan pivots.
+-- Exhaust fuel classification uses catalog declarations before native engine
+-- consumers. Native DIESEL is provisional: it can also represent petrol.
 
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
@@ -103,12 +105,16 @@ local function enum(...)
     return values
 end
 
+local ENGINE_FUEL_TYPES = {DIESEL = "diesel", PETROL = "petrol", GASOLINE = "petrol",
+    METHANE = "methane", ELECTRICCHARGE = "electric"}
+
 local FEATURE_RULES = {
     year = {kind = "number", minimum = 1900, maximum = 2200, integer = true},
     reliability = {kind = "number", minimum = 0, exclusiveMinimum = true},
     maintainability = {kind = "number", minimum = 0, exclusiveMinimum = true},
     ["engine.turbocharger"] = {kind = "boolean"},
     ["engine.electronicControl"] = {kind = "boolean"},
+    ["engine.fuelType"] = {values = enum("diesel", "petrol", "methane", "electric", "unknown")},
     ["transmission.type"] = {values = enum("manual", "manual_powershift", "powershift", "automatic", "variable", "unknown")},
     ["cooling.thermostatType"] = {values = enum("mechanical", "electronic")},
     ["cooling.fanDrive"] = {values = enum("direct", "thermostatic", "electronic")},
@@ -600,6 +606,26 @@ end
 function M.resolveComponentPresence(vehicle, componentId, applicable)
     if M.getCatalogValue(vehicle, "components." .. componentId) == nil then return applicable end
     return resolveHardwareFeature(vehicle, "components." .. componentId, applicable, "construction", applicable)
+end
+
+-- Native consumer data can arrive after ADS restores an effect. Reuse cached
+-- catalog resolution, but read the small consumer list on the smoke control
+-- timer so late initialization and motor configuration changes remain visible.
+function M.getEngineFuelType(vehicle)
+    local motorized = vehicle ~= nil and vehicle.spec_motorized or nil
+    local fallback, source = "unknown", "default"
+    for _, consumer in pairs(motorized ~= nil and motorized.consumers or {}) do
+        for name, fuelType in pairs(ENGINE_FUEL_TYPES) do
+            local index = FillType ~= nil and FillType[name] or nil
+            if index ~= nil and consumer.fillType == index then
+                if fallback ~= "unknown" and fallback ~= fuelType then
+                    return M.resolveFeature(vehicle, "engine.fuelType", "unknown", "game:mixedFuelConsumers")
+                end
+                fallback, source = fuelType, "game:consumers"
+            end
+        end
+    end
+    return M.resolveFeature(vehicle, "engine.fuelType", fallback, source)
 end
 
 local function cacheTransmissionType(vehicle, transmissionType, source)

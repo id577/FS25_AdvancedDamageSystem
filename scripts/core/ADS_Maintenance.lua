@@ -16,6 +16,10 @@
 -- preserving inspection precision and excluding later work or live symptoms.
 -- Vehicle appraisal reuses list material and normative labor prices, without
 -- farm discounts, warranty coverage, work-order validation or queue state.
+-- The global service duration setting scales work time, preserving labor prices
+-- and the instant-inspection override. Started orders keep their quoted duration.
+-- Workshop work prices scale paid labor and fixed services only. Material list
+-- prices and the appraisal references remain independent of that setting.
 
 ADS_Maintenance = ADS_Maintenance or {}
 
@@ -1807,6 +1811,10 @@ local function getConsumablePricingConfig()
     return ADS_Config.MAINTENANCE.CONSUMABLE_PRICING
 end
 
+local function getWorkshopWorkPriceMultiplier()
+    return math.max(tonumber(ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
+end
+
 local function getWorkshopPricingVehiclePrice(vehicle)
     if ADS_Components ~= nil and ADS_Components.getConfiguredVehiclePrice ~= nil then
         local configuredPrice = ADS_Components.getConfiguredVehiclePrice(vehicle)
@@ -2098,15 +2106,8 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
     )
     local adjustedLaborHours = laborHours / maintainability
     local laborPrice = adjustedLaborHours * ADS_Workshop.getLaborRate(ctx, category)
-    local globalMultiplier = AdvancedDamageSystem.sanitizeNumber(
-        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
-        1,
-        0
-    )
-    materialPrice = materialPrice
-        * ADS_Workshop.getMaterialMultiplier(ctx, category)
-        * globalMultiplier
-    laborPrice = laborPrice * globalMultiplier
+    materialPrice = materialPrice * ADS_Workshop.getMaterialMultiplier(ctx, category)
+    laborPrice = laborPrice * getWorkshopWorkPriceMultiplier()
 
     return {
         quality = quality,
@@ -2116,7 +2117,9 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
         baseLaborHours = laborHours,
         laborHours = adjustedLaborHours,
         duration = math.max(
-            adjustedLaborHours * 3600000 * ADS_Workshop.getDurationMultiplier(ctx, category),
+            adjustedLaborHours * 3600000
+                * math.max(tonumber(ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER) or 1, 0)
+                * ADS_Workshop.getDurationMultiplier(ctx, category),
             1000
         ),
         quantity = quantity,
@@ -2126,9 +2129,9 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
 end
 
 --- Material price of one filter of the vehicle in the given quality tier,
---- including the global service price multiplier: the material share of a
---- workshop filter replacement before workshop discounts, and the price of a
---- boxed filter in the parts menu. nil for an unknown filter or quality.
+--- independent of workshop work prices: the material share of a workshop
+--- replacement before discounts and the boxed filter's shop price.
+--- nil for an unknown filter or quality.
 function M.getFilterPrice(vehicle, targetId, quality)
     local definition = getConsumablePricingConfig().FILTERS[targetId]
     quality = M.normalizeConsumableQuality(quality)
@@ -2141,16 +2144,12 @@ function M.getFilterPrice(vehicle, targetId, quality)
         quality,
         definition
     )
-    return materialPrice * AdvancedDamageSystem.sanitizeNumber(
-        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
-        1,
-        0
-    )
+    return materialPrice
 end
 
 --- Material price of one litre of a service fluid in the given quality tier,
---- including the global service price multiplier, exactly as a workshop
---- quote bills it. Shop canisters are priced from this as well.
+--- independent of workshop work prices. Shop canisters and the material share
+--- of workshop quotes use this same reference.
 function M.getFluidPricePerLiter(targetId, quality)
     local definition = getConsumablePricingConfig().FLUIDS[targetId]
     quality = M.normalizeConsumableQuality(quality)
@@ -2162,18 +2161,12 @@ function M.getFluidPricePerLiter(targetId, quality)
         0,
         0
     )
-    local globalMultiplier = AdvancedDamageSystem.sanitizeNumber(
-        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
-        1,
-        0
-    )
-    return pricePerLiter * globalMultiplier
+    return pricePerLiter
 end
 
 --- Material price of one fixed-size part (air filter, battery) of the given
---- size grade and quality tier, including the global service price
---- multiplier, exactly as a workshop quote bills it. Shop parts are priced
---- from this as well.
+--- size grade and quality tier, independent of workshop work prices.
+--- Shop parts and the material share of workshop quotes use this reference.
 function M.getGradedConsumablePrice(targetId, grade, quality)
     local definition = getGradedConsumableDefinition(targetId)
     if definition == nil then
@@ -2184,12 +2177,7 @@ function M.getGradedConsumablePrice(targetId, grade, quality)
     if grade == nil or quality == nil then
         return nil
     end
-    local globalMultiplier = AdvancedDamageSystem.sanitizeNumber(
-        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
-        1,
-        0
-    )
-    return getGradedMaterialPrice(definition, grade, quality) * globalMultiplier
+    return getGradedMaterialPrice(definition, grade, quality)
 end
 
 --- List material value of a full consumable, with no workshop labor or discounts.
@@ -2209,11 +2197,10 @@ function M.getConsumableMaterialPrice(vehicle, targetId, quality)
     return 0
 end
 
---- Cosmetic restoration reference uses the same full repaint as dealer work.
+--- Cosmetic restoration uses the base full repaint, without workshop work prices.
 function M.getPaintRestorationPrice(vehicle)
     local definition = M.getAdditionalWorkDefinition("fullRepaint")
-    return (M.getDealerRepaintPrice(definition, getWorkshopPricingVehiclePrice(vehicle)) or 0)
-        * math.max(tonumber(ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
+    return M.getDealerRepaintPrice(definition, getWorkshopPricingVehiclePrice(vehicle)) or 0
 end
 
 --- Shop supplies charge of an order with the given material total. With a
@@ -2491,18 +2478,18 @@ function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
         -- dealer paints at the full price, the own bodyworker cheaper (F3).
         price = M.getDealerRepaintPrice(definition, newPrice)
             * math.max(tonumber(ADS_Workshop.getValue(ctx, "repaintPriceMultiplier")) or 1, 0)
-            * math.max(tonumber(config.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
-        price = math.ceil(price / 10) * 10
     else
         price = newPrice
             * math.max(tonumber(definition.priceRatio) or 0, 0)
             * workshopMultiplier
-            * math.max(tonumber(config.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
         price = math.ceil(price / 10) * 10
         local minPrice = math.max(tonumber(definition.minPrice) or 0, 0)
         local maxPrice = math.max(tonumber(definition.maxPrice) or price, minPrice)
         price = math.clamp(price, minPrice, maxPrice)
     end
+    -- Limits balance the base service; the setting scales the resulting work
+    -- price even on cheap or expensive vehicles.
+    price = math.ceil(price * getWorkshopWorkPriceMultiplier() / 10) * 10
 
     local hours = math.max(tonumber(definition.baseHours) or 0, 0)
         * math.max(tonumber(config.GLOBAL_SERVICE_TIME_MULTIPLIER) or 1, 0)
@@ -2531,8 +2518,7 @@ local function calculateInspectionServicePrice(vehicle, inspectionType, ctx)
         ADS_Workshop.WORK_CATEGORIES.INSPECTION
     )
     local inspectionPrice = math.ceil(math.max(
-        (config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-            * (config.INSPECTION_PRICE_MULTIPLIERS[key] or 1)
+        ((config.INSPECTION_PRICE_MULTIPLIERS[key] or 1)
             * price
             * 0.001
             / 10)
@@ -2549,10 +2535,10 @@ local function calculateInspectionServicePrice(vehicle, inspectionType, ctx)
             limits.max or inspectionPrice
         )
     end
-    -- The workshop multiplier applies to the clamped price, so a workshop
-    -- markup or a free own workshop also holds at the price limits. Rounding
-    -- to whole units keeps a small markup proportional on cheap inspections.
-    return math.ceil(inspectionPrice * math.max(workshopMultiplier, 0) - 0.0001)
+    -- Limits apply to the base price. Work price settings and a free own
+    -- workshop still hold at those limits.
+    return math.ceil(inspectionPrice * math.max(workshopMultiplier, 0)
+        * getWorkshopWorkPriceMultiplier() - 0.0001)
 end
 
 function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
@@ -2576,9 +2562,8 @@ function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThr
     if serviceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
         local partKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, optionTwo)
             or "OEM"
-        return math.ceil(math.max(
-            (config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-                * (config.PARTS_PRICE_MULTIPLIERS[partKey] or 1)
+        local basePrice = math.ceil(math.max(
+            ((config.PARTS_PRICE_MULTIPLIERS[partKey] or 1)
                 * workshopMultiplier
                 * price
                 * ageFactor
@@ -2587,6 +2572,7 @@ function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThr
                 / spec.maintainability,
             2
         )) * 10
+        return math.ceil(basePrice * getWorkshopWorkPriceMultiplier() - 0.0001)
     end
 
     return 0
@@ -3691,7 +3677,8 @@ function M.getPartPrice(target, componentId, partType, workshopTypeOrCtx)
 end
 
 --- Shared normative labor price. A nil context is the undiscounted appraisal
---- reference; a workshop context supplies the actual work's labor multiplier.
+--- reference; a workshop context supplies its labor multiplier and the work
+--- price setting. A nil context must never let that setting affect appraisal.
 function M.getComponentLaborPrice(vehicle, componentId, operation, ctx, breakdownProgress)
     local pricing = getComponentPricingData(vehicle, componentId)
     local hours = math.max(tonumber(pricing.laborHours ~= nil and pricing.laborHours[operation])
@@ -3701,6 +3688,9 @@ function M.getComponentLaborPrice(vehicle, componentId, operation, ctx, breakdow
     local scope = operation == "repair"
         and M.getComponentDamageScopeMultiplier(vehicle, componentId, breakdownProgress) or 1
     local multiplier = ctx ~= nil and ADS_Workshop.getLaborMultiplier(ctx, category) or 1
+    if ctx ~= nil then
+        multiplier = multiplier * getWorkshopWorkPriceMultiplier()
+    end
     return pricing.componentBasePrice * pricing.laborPriceRatio * hours * scope * multiplier
         / pricing.maintainability, hours / pricing.maintainability
 end
@@ -3733,6 +3723,7 @@ function M.getComponentReplacementQuote(vehicle, componentId, partType, ctx, opt
         laborHours = replacementLaborHours / pricing.maintainability,
         duration = math.max(
             replacementLaborHours * 3600000 / pricing.maintainability
+                * math.max(tonumber(ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER) or 1, 0)
                 * ADS_Workshop.getDurationMultiplier(ctx, category),
             1000
         )
@@ -4067,6 +4058,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
             laborHours = repairLaborHours / pricing.maintainability,
             duration = math.max(
                 repairLaborHours * 3600000 / pricing.maintainability
+                    * math.max(tonumber(ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER) or 1, 0)
                     * ADS_Workshop.getDurationMultiplier(ctx, category),
                 1000
             )

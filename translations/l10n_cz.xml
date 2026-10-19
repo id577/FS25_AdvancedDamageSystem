@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="Okamžitě obnoví výchozí hodnoty všech nastavení ADS včetně vašich předvoleb HUD."/>
         <text name="ads_resetSettingsConfirm_title" text="Obnovit výchozí nastavení?"/>
         <text name="ads_resetSettingsConfirm_message" text="Obnovit výchozí hodnoty všech nastavení ADS včetně vašich předvoleb HUD? Změny se použijí okamžitě."/>
-        <text name="ads_maintenancePrice_label" text="Násobitel Ceny Údržby"/>
-        <text name="ads_maintenancePrice_tooltip" text="Upravuje náklady na všechny služby dílny, včetně prohlídek a oprav. Vyšší hodnota prodražuje veškerou údržbu."/>
+        <text name="ads_maintenancePrice_label" text="Cena dílenských prací"/>
+        <text name="ads_maintenancePrice_tooltip" text="Upravuje cenu práce v dílně, prohlídek a služeb s pevnou cenou. Ceny náhradních dílů a spotřebního materiálu se nemění. Svépomocná práce zůstává zdarma."/>
         <text name="ads_maintenanceDuration_label" text="Násobitel Doby Údržby"/>
         <text name="ads_maintenanceDuration_tooltip" text="Upravuje dobu trvání všech služeb v dílně. Vyšší hodnota prodlužuje čas, který vozidlo stráví údržbou nebo opravami."/>
         <text name="ads_selfRepairDuration_label" text="Doba Vlastní Opravy"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Vymaže vaši historii tipů tutoriálu a začne je ukazovat znovu."/>
         <text name="ads_tutorialResetConfirm_title" text="Resetovat tipy tutoriálu?"/>
         <text name="ads_tutorialResetConfirm_message" text="Přejete si resetovat historii tipů a začít je zobrazovat znovu?"/>
+        <text name="ads_reinitializeVehicle_label" text="Znovu inicializovat vozidlo ADS"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="Přepočítat stav ADS pro %s? Stav systémů, poruchy a historie údržby budou nahrazeny. Stáří, motohodiny a nabití baterie zůstanou zachovány. Během údržby nebo prohlídky nelze vozidlo znovu inicializovat."/>
         <text name="ads_reinitializeVehicles_label" text="Znovu Inicializovat Vozidla ADS"/>
         <text name="ads_reinitializeVehicles_text" text="Přepočítat stav"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Přepočítá stav ADS všech vozidel podle zůstatkové hodnoty, provozních hodin a zvolené životnosti. Stav systémů, poruchy a historie údržby budou nahrazeny; věk, hodiny a nabití baterie zůstanou zachovány. Pro jedno vozidlo použijte ads_reinitializeVehicle."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="Motorový olej"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Převodový / hydraulický olej"/>
         <text name="ads_ws_consumable_coolant" text="Chladicí kapalina"/>
-        <text name="ads_ws_consumable_oil_filter" text="Olejový filtr motoru"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtr převodového / hydraulického oleje"/>
+        <text name="ads_ws_consumable_oil_filter" text="Olejový filtr"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtr přev./hydr."/>
         <text name="ads_ws_consumable_air_filter" text="Vzduchový filtr"/>
         <text name="ads_ws_consumable_fuel_filter" text="Palivový filtr"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Mazání pracovního ústrojí"/>
@@ -679,7 +681,7 @@
         <text name="ads_inspection_section_battery" text="Baterie"/>
         <text name="ads_inspection_lubrication_work_unit" text="Pracovní ústrojí"/>
         <text name="ads_inspection_lubrication_chassis" text="Náprava a řízení"/>
-        <text name="ads_inspection_lubrication_loader" text="Vybavení nakladače"/>
+        <text name="ads_inspection_lubrication_loader" text="Nakladač"/>
         <text name="ads_inspection_lubrication_hitch" text="Závěs"/>
         <text name="ads_inspection_status_clean" text="Čistý"/>
         <text name="ads_inspection_status_serviceable" text="Použitelný"/>
@@ -696,6 +698,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Inhibitory vyčerpané"/>
         <text name="ads_inspection_status_filter_loading" text="Zanesení filtru"/>
         <text name="ads_inspection_status_filter_restricted" text="Omezený průtok"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Nutná demontáž"/>
         <text name="ads_inspection_status_lubricant_low" text="Málo maziva"/>
         <text name="ads_inspection_status_lubrication_required" text="Vyžaduje mazání"/>
         <text name="ads_inspection_status_battery_oxidation" text="Stopy oxidace"/>
@@ -703,7 +706,7 @@
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="Motorový olej"/>
         <text name="ads_inspection_coolant" text="Chladicí kapalina"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Hydraulická kapalina"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Hydr. kapalina"/>
         <text name="ads_inspection_radiator" text="Chladič"/>
         <text name="ads_inspection_air_duct" text="Sací potrubí"/>
         <text name="ads_inspection_air_filter" text="Vzduchový filtr"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="U vozidla (5 m) není volné místo pro sud s upotřebenými kapalinami. Přesto vypustit? Kapalina bude ztracena!"/>
         <text name="ads_used_fluids_pickup_action" text="Zavolat prodejce pro odvoz upotřebených kapalin"/>
         <text name="ads_used_fluids_deliver_action" text="Prodat díly a odevzdat použité kapaliny"/>
-        <text name="ads_used_fluids_pickup_title" text="Odvoz prodejcem"/>
-        <text name="ads_used_fluids_pickup_question" text="Prodejce přijede a odveze tuto paletu. Za olej se nic neplatí; výjezd a likvidace chladicí kapaliny se účtují."/>
+        <text name="ads_used_fluids_pickup_title" text="Odvoz a likvidace"/>
+        <text name="ads_used_fluids_pickup_question" text="Vyberte předměty k odvozu a likvidaci."/>
         <text name="ads_used_fluids_pickup_confirm" text="Zavolat prodejce"/>
         <text name="ads_used_fluids_deliver_title" text="Předání prodejci"/>
+        <text name="ads_disposal_available" text="Předměty v okolí"/>
+        <text name="ads_disposal_cart" text="Košík k předání"/>
+        <text name="ads_disposal_quick_add" text="Rychlé přidání"/>
+        <text name="ads_disposal_add_fluids" text="Všechny kapaliny"/>
+        <text name="ads_disposal_add_parts" text="Všechny díly"/>
+        <text name="ads_disposal_add_all" text="Přidat vše"/>
+        <text name="ads_disposal_confirm" text="Potvrdit předání"/>
+        <text name="ads_disposal_clear" text="Vyprázdnit košík"/>
+        <text name="ads_disposal_empty" text="Košík je prázdný — přidejte předměty ze seznamu výše"/>
+        <text name="ads_disposal_quote_changed" text="Předměty nebo ceny se změnily. Zkontrolujte košík; pokud je předmět nedostupný, otevřete okno znovu."/>
         <text name="ads_used_fluids_selected_items" text="VYBRANÉ PŘEDMĚTY"/>
-        <text name="ads_used_fluids_deliver_question" text="Předají se pouze předměty ze seznamu. Červený koš vyřadí řádek; předměty zůstanou vaše. Olej se vykupuje; likvidace chladiva je placená."/>
+        <text name="ads_used_fluids_deliver_question" text="Vyberte díly a kapaliny k předání prodejci."/>
         <text name="ads_parts_dispose_action" text="Zdarma zlikvidovat díl"/>
         <text name="ads_parts_dispose_title" text="Likvidace dílu"/>
         <text name="ads_parts_dispose_question" text="Zdarma zničit %s? Díl bude trvale odstraněn bez vyplacení peněz."/>

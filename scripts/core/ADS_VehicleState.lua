@@ -41,6 +41,8 @@
 -- These caches and their event timestamps have no save or network payload.
 -- Component wear follows mechanism engagement, independently of actual flow.
 -- Vineyard tipping uses the selected crop-hopper animations, not gravity flow.
+-- Operating-time streams preserve explicit zero resets from administrative
+-- commands; legacy real-hours fallback uses the incoming displayed counter.
 ADS_VehicleState = ADS_VehicleState or {}
 
 local M = ADS_VehicleState
@@ -2541,10 +2543,11 @@ end
 local function readOperatingTimes(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     local currentTime = getSyncOperatingTime(vehicle)
-    vehicle:setOperatingTime(AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentTime, 0), true)
-    spec.realOperatingTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentTime, 0)
-    if spec.realOperatingTime <= 0 and currentTime > 0 then
-        spec.realOperatingTime = currentTime
+    local operatingTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentTime, 0)
+    vehicle:setOperatingTime(operatingTime, true)
+    spec.realOperatingTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), operatingTime, 0)
+    if spec.realOperatingTime <= 0 and operatingTime > 0 then
+        spec.realOperatingTime = operatingTime
     end
 end
 

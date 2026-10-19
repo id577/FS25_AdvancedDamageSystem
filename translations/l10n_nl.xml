@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="Zet alle ADS-instellingen, inclusief je HUD-voorkeuren, direct terug naar de standaardwaarden."/>
         <text name="ads_resetSettingsConfirm_title" text="Standaardinstellingen herstellen?"/>
         <text name="ads_resetSettingsConfirm_message" text="Alle ADS-instellingen, inclusief je HUD-voorkeuren, terugzetten naar de standaardwaarden? De wijzigingen worden direct toegepast."/>
-        <text name="ads_maintenancePrice_label" text="Vermenigvuldiger Onderhoudsprijs"/>
-        <text name="ads_maintenancePrice_tooltip" text="Past de kosten van alle werkplaatsdiensten aan, inclusief inspecties en reparaties. Een hogere waarde maakt alle onderhoudswerkzaamheden duurder."/>
+        <text name="ads_maintenancePrice_label" text="Kosten van werkplaatswerk"/>
+        <text name="ads_maintenancePrice_tooltip" text="Past de kosten van arbeid, inspecties en diensten met een vaste prijs aan. Prijzen van onderdelen en verbruiksmaterialen blijven gelijk. Zelf uitgevoerde werkzaamheden blijven gratis."/>
         <text name="ads_maintenanceDuration_label" text="Vermenigvuldiger Onderhoudsduur"/>
         <text name="ads_maintenanceDuration_tooltip" text="Past de duur van alle werkplaatsdiensten aan. Een hogere waarde verlengt de tijd die je voertuig in onderhoud of reparatie doorbrengt."/>
         <text name="ads_selfRepairDuration_label" text="Duur van Zelf Repareren"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Wist jouw geschiedenis van tutorialtips en toont de tips opnieuw."/>
         <text name="ads_tutorialResetConfirm_title" text="Tutorialtips resetten?"/>
         <text name="ads_tutorialResetConfirm_message" text="De geschiedenis van tutorialtips wissen en alle tips opnieuw tonen?"/>
+        <text name="ads_reinitializeVehicle_label" text="ADS-voertuig opnieuw initialiseren"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="ADS-conditie van %s opnieuw berekenen? Systeemconditie, defecten en onderhoudsgeschiedenis worden vervangen. Leeftijd, draaiuren en acculading blijven behouden. Niet beschikbaar tijdens onderhoud of inspectie."/>
         <text name="ads_reinitializeVehicles_label" text="ADS-Voertuigen Herinitialiseren"/>
         <text name="ads_reinitializeVehicles_text" text="Staat herberekenen"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Herberekent de ADS-staat van alle voertuigen op basis van hun restwaarde, bedrijfsuren en de gekozen levensduur. Systeemstaat, storingen en onderhoudsgeschiedenis worden vervangen; leeftijd, bedrijfsuren en accuniveau blijven behouden. Gebruik ads_reinitializeVehicle om alleen het huidige voertuig te herinitialiseren."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="Motorolie"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Transmissie-/hydraulische olie"/>
         <text name="ads_ws_consumable_coolant" text="Koelvloeistof"/>
-        <text name="ads_ws_consumable_oil_filter" text="Motoroliefilter"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Transmissie-/hydrauliekoliefilter"/>
+        <text name="ads_ws_consumable_oil_filter" text="Oliefilter"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Transm./hydr. filter"/>
         <text name="ads_ws_consumable_air_filter" text="Luchtfilter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Brandstoffilter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Smering werkeenheid"/>
@@ -696,6 +698,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Inhibitoren uitgeput"/>
         <text name="ads_inspection_status_filter_loading" text="Filter raakt vol"/>
         <text name="ads_inspection_status_filter_restricted" text="Beperkt"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Demontage nodig"/>
         <text name="ads_inspection_status_lubricant_low" text="Smeermiddel laag"/>
         <text name="ads_inspection_status_lubrication_required" text="Smering nodig"/>
         <text name="ads_inspection_status_battery_oxidation" text="Sporen van oxidatie"/>
@@ -703,7 +706,7 @@
         <text name="ads_inspection_not_applicable" text="n.v.t."/>
         <text name="ads_inspection_engine_oil" text="Motorolie"/>
         <text name="ads_inspection_coolant" text="Koelvloeistof"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Hydraulische olie"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Hydrauliekolie"/>
         <text name="ads_inspection_radiator" text="Radiateur"/>
         <text name="ads_inspection_air_duct" text="Luchtinlaatkanaal"/>
         <text name="ads_inspection_air_filter" text="Luchtfilter"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="Geen vrije plek voor een vat afgewerkte vloeistoffen bij het voertuig (5 m). Toch aftappen? De vloeistof gaat verloren!"/>
         <text name="ads_used_fluids_pickup_action" text="Dealer bellen om afgewerkte vloeistoffen op te halen"/>
         <text name="ads_used_fluids_deliver_action" text="Onderdelen verkopen en gebruikte vloeistoffen inleveren"/>
-        <text name="ads_used_fluids_pickup_title" text="Ophalen door de dealer"/>
-        <text name="ads_used_fluids_pickup_question" text="De dealer komt deze pallet ophalen. Voor de olie wordt niets betaald; voorrijkosten en afvoer van koelvloeistof worden berekend."/>
+        <text name="ads_used_fluids_pickup_title" text="Ophalen en afvoeren"/>
+        <text name="ads_used_fluids_pickup_question" text="Selecteer voorwerpen om op te halen en af te voeren."/>
         <text name="ads_used_fluids_pickup_confirm" text="Dealer bellen"/>
         <text name="ads_used_fluids_deliver_title" text="Inleveren bij de dealer"/>
+        <text name="ads_disposal_available" text="Voorwerpen in de buurt"/>
+        <text name="ads_disposal_cart" text="Overdrachtsmand"/>
+        <text name="ads_disposal_quick_add" text="Snel toevoegen"/>
+        <text name="ads_disposal_add_fluids" text="Alle vloeistoffen"/>
+        <text name="ads_disposal_add_parts" text="Alle onderdelen"/>
+        <text name="ads_disposal_add_all" text="Alles toevoegen"/>
+        <text name="ads_disposal_confirm" text="Overdracht bevestigen"/>
+        <text name="ads_disposal_clear" text="Mand leegmaken"/>
+        <text name="ads_disposal_empty" text="De mand is leeg — voeg voorwerpen uit de lijst hierboven toe"/>
+        <text name="ads_disposal_quote_changed" text="Voorwerpen of prijzen zijn gewijzigd. Controleer de mand; open dit venster opnieuw als een voorwerp niet beschikbaar is."/>
         <text name="ads_used_fluids_selected_items" text="GESELECTEERDE VOORWERPEN"/>
-        <text name="ads_used_fluids_deliver_question" text="Alleen de vermelde voorwerpen worden ingeleverd. De rode prullenbak sluit een rij uit; de voorwerpen blijven van jou. Olie wordt ingekocht; koelmiddel afvoeren kost geld."/>
+        <text name="ads_used_fluids_deliver_question" text="Selecteer onderdelen en vloeistoffen voor overdracht aan de dealer."/>
         <text name="ads_parts_dispose_action" text="Onderdeel gratis afvoeren"/>
         <text name="ads_parts_dispose_title" text="Onderdeel afvoeren"/>
         <text name="ads_parts_dispose_question" text="%s gratis vernietigen? Het onderdeel wordt definitief verwijderd zonder betaling."/>

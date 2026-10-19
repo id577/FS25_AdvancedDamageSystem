@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="HUD 환경설정을 포함한 모든 ADS 설정을 즉시 기본값으로 복원합니다."/>
         <text name="ads_resetSettingsConfirm_title" text="설정을 초기화할까요?"/>
         <text name="ads_resetSettingsConfirm_message" text="HUD 환경설정을 포함한 모든 ADS 설정을 기본값으로 복원할까요? 변경 사항은 즉시 적용됩니다."/>
-        <text name="ads_maintenancePrice_label" text="정비 비용 배율"/>
-        <text name="ads_maintenancePrice_tooltip" text="점검 및 수리를 포함한 모든 정비소 서비스 비용을 조정합니다. 값이 클수록 모든 정비 활동 비용이 비싸집니다."/>
+        <text name="ads_maintenancePrice_label" text="정비소 작업 비용"/>
+        <text name="ads_maintenancePrice_tooltip" text="정비소 공임, 점검 및 정액 서비스 비용을 조정합니다. 부품과 소모품 가격은 바뀌지 않습니다. 직접 하는 작업은 계속 무료입니다."/>
         <text name="ads_maintenanceDuration_label" text="정비 소요 시간 배율"/>
         <text name="ads_maintenanceDuration_tooltip" text="모든 정비소 서비스의 소요 시간을 조정합니다. 값이 클수록 차량이 정비나 수리를 받는 데 걸리는 시간이 늘어납니다."/>
         <text name="ads_selfRepairDuration_label" text="직접 수리 시간"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="본인의 튜토리얼 팁 기록을 초기화하고 팁을 다시 표시합니다."/>
         <text name="ads_tutorialResetConfirm_title" text="튜토리얼 팁을 초기화할까요?"/>
         <text name="ads_tutorialResetConfirm_message" text="튜토리얼 팁 기록을 초기화하고 모든 팁을 다시 표시할까요?"/>
+        <text name="ads_reinitializeVehicle_label" text="ADS 차량 재초기화"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="%s의 ADS 상태를 다시 계산하시겠습니까? 시스템 상태, 고장 및 정비 기록이 교체됩니다. 연식, 작동 시간 및 배터리 충전량은 유지됩니다. 정비 또는 점검 중에는 재초기화할 수 없습니다."/>
         <text name="ads_reinitializeVehicles_label" text="ADS 차량 재초기화"/>
         <text name="ads_reinitializeVehicles_text" text="상태 다시 계산"/>
         <text name="ads_reinitializeVehicles_tooltip" text="잔존 가치, 운행 시간, 선택한 수명을 기준으로 모든 차량의 ADS 상태를 다시 계산합니다. 시스템 상태, 고장 및 정비 기록은 교체되며 나이, 운행 시간 및 배터리 충전량은 유지됩니다. 한 차량만 재초기화하려면 ads_reinitializeVehicle을 사용하세요."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="엔진오일"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="변속기 / 유압 오일"/>
         <text name="ads_ws_consumable_coolant" text="냉각수"/>
-        <text name="ads_ws_consumable_oil_filter" text="엔진오일 필터"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="변속기 / 유압 오일 필터"/>
+        <text name="ads_ws_consumable_oil_filter" text="오일 필터"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="변속/유압 필터"/>
         <text name="ads_ws_consumable_air_filter" text="에어 필터"/>
         <text name="ads_ws_consumable_fuel_filter" text="연료 필터"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="작업 장치 윤활"/>
@@ -696,6 +698,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="부식 방지제 소진"/>
         <text name="ads_inspection_status_filter_loading" text="필터 포화도"/>
         <text name="ads_inspection_status_filter_restricted" text="흐름 제한됨"/>
+        <text name="ads_inspection_status_requires_disassembly" text="분해 필요"/>
         <text name="ads_inspection_status_lubricant_low" text="윤활유 부족"/>
         <text name="ads_inspection_status_lubrication_required" text="윤활 필요"/>
         <text name="ads_inspection_status_battery_oxidation" text="산화 흔적"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="차량 근처(5 m)에 폐유체 드럼을 놓을 빈 자리가 없습니다. 그래도 배출하시겠습니까? 유체가 손실됩니다!"/>
         <text name="ads_used_fluids_pickup_action" text="딜러를 불러 폐유체 수거"/>
         <text name="ads_used_fluids_deliver_action" text="부품 판매 및 폐액 인계"/>
-        <text name="ads_used_fluids_pickup_title" text="딜러 수거"/>
-        <text name="ads_used_fluids_pickup_question" text="딜러가 와서 이 팔레트를 가져갑니다. 오일 대금은 없으며 출장비와 냉각수 처리비가 청구됩니다."/>
+        <text name="ads_used_fluids_pickup_title" text="수거 및 폐기"/>
+        <text name="ads_used_fluids_pickup_question" text="수거 및 폐기할 물품을 선택하세요."/>
         <text name="ads_used_fluids_pickup_confirm" text="딜러 호출"/>
         <text name="ads_used_fluids_deliver_title" text="대리점 인계"/>
+        <text name="ads_disposal_available" text="주변 물품"/>
+        <text name="ads_disposal_cart" text="인계 장바구니"/>
+        <text name="ads_disposal_quick_add" text="빠른 추가"/>
+        <text name="ads_disposal_add_fluids" text="모든 유체"/>
+        <text name="ads_disposal_add_parts" text="모든 부품"/>
+        <text name="ads_disposal_add_all" text="모두 추가"/>
+        <text name="ads_disposal_confirm" text="인계 확인"/>
+        <text name="ads_disposal_clear" text="장바구니 비우기"/>
+        <text name="ads_disposal_empty" text="장바구니가 비었습니다 — 위 목록에서 물품을 추가하세요"/>
+        <text name="ads_disposal_quote_changed" text="물품 또는 가격이 변경되었습니다. 장바구니를 확인하세요. 물품을 이용할 수 없으면 창을 다시 여세요."/>
         <text name="ads_used_fluids_selected_items" text="선택한 물품"/>
-        <text name="ads_used_fluids_deliver_question" text="목록에 있는 물품만 인계합니다. 빨간 휴지통으로 행을 제외하면 해당 물품은 소유한 상태로 남습니다. 폐유는 매입하며 냉각수 처리는 유료입니다."/>
+        <text name="ads_used_fluids_deliver_question" text="딜러에게 인계할 부품과 유체를 선택하세요."/>
         <text name="ads_parts_dispose_action" text="부품 무료 폐기"/>
         <text name="ads_parts_dispose_title" text="부품 폐기"/>
         <text name="ads_parts_dispose_question" text="%s을(를) 무료로 폐기하시겠습니까? 부품이 영구 삭제되며 대금은 지급되지 않습니다."/>

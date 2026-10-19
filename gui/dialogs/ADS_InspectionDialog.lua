@@ -1,3 +1,7 @@
+-- Pre-shift inspection keeps the shared vehicle summary above the fluids,
+-- filters/battery and cooling/lubrication panels, with findings in a bottom panel.
+-- The findings panel grows to three whole rows before scrolling further entries.
+-- Internal filters show replacement records only: their condition needs disassembly.
 ADS_InspectionDialog = {}
 ADS_InspectionDialog.INSTANCE = nil
 
@@ -17,12 +21,32 @@ local DIPSTICK_MAX_LEVEL = 1.0
 local DIPSTICK_MIN_POSITION = 0.65
 local DIPSTICK_MAX_POSITION = 0.85
 local DIPSTICK_DISPLAY_MAX_LEVEL = 1.15
-local LUBRICATION_ROW_HEIGHT = 46
-local LUBRICATION_ROW_SPACING = 5
-local LUBRICATION_LIST_TOP = 305
-local FINDINGS_ROW_HEIGHT = 18
-local FINDINGS_ROW_SPACING = 1
-local BOTTOM_PANEL_HEIGHT = 360
+local INSPECTION_ROW_HEIGHT = 37
+local INSPECTION_ROW_SPACING = 5
+local LUBRICATION_LIST_TOP = 97
+local LUBRICATION_VISIBLE_ROWS = 2
+local FINDINGS_VISIBLE_ROWS = 3
+local INSPECTION_NAME_X = 55
+local INSPECTION_NAME_PADDING = 8
+
+local INSPECTION_BADGE_LAYOUT = {
+    -- Glyph measurements alone are too tight for the text element's clipping;
+    -- leave a small allowance before the first chip, even for short names.
+    NAME_X = INSPECTION_NAME_X + INSPECTION_NAME_PADDING,
+    MAX_RIGHT = 270,
+    HEIGHT = 12,
+    PADDING = 4,
+    GAP = 6,
+    MIN_WIDTH = 18
+}
+
+local INSPECTION_PARTS = {
+    {key = "airFilter", titleKey = "ads_inspection_air_filter"},
+    {key = "fuelFilter", titleKey = "ads_ws_consumable_fuel_filter"},
+    {key = "oilFilter", titleKey = "ads_ws_consumable_oil_filter"},
+    {key = "transmissionHydraulicOilFilter", titleKey = "ads_ws_consumable_transmission_hydraulic_filter"},
+    {key = "battery", titleKey = "ads_inspection_section_battery"}
+}
 
 local SECTION_ICONS = {
     technicalFluidsIconElement = "badge_fluids.dds",
@@ -43,6 +67,9 @@ local ROW_ICONS = {
     hydraulicFluid = "consumables/transmissionHydraulicOil.dds",
     coolant = "consumables/coolant.dds",
     airFilter = "consumables/airFilter.dds",
+    fuelFilter = "consumables/fuelFilter.dds",
+    oilFilter = "consumables/oilFilter.dds",
+    transmissionHydraulicOilFilter = "consumables/transmissionHydraulicOilFilter.dds",
     battery = "consumables/battery.dds",
     radiator = "components/radiator.dds",
     airIntake = "consumables/airFilter.dds",
@@ -251,6 +278,10 @@ function ADS_InspectionDialog.getLevelBarColor(value)
 end
 
 local function getStatusColor(statusKey, fallbackValue)
+    if statusKey == "ads_inspection_status_requires_disassembly" then
+        return MUTED_TEXT_COLOR
+    end
+
     local priority = STATUS_PRIORITY[statusKey or ""]
     if priority ~= nil then
         if priority >= 4 then
@@ -475,12 +506,6 @@ function ADS_InspectionDialog.register()
             element:setImageFilename(modDirectory .. "images/icons/inspection/" .. filename)
         end
     end
-    if dialog.batteryIconElement ~= nil then
-        dialog.batteryIconElement:setImageFilename(modDirectory .. ROW_ICON_DIRECTORY .. ROW_ICONS.battery)
-    end
-    if dialog.batteryHoursActionIcon ~= nil then
-        dialog.batteryHoursActionIcon:setImageFilename(modDirectory .. REPLACEMENT_HOURS_ICON)
-    end
     ADS_InspectionDialog.INSTANCE = dialog
 end
 
@@ -652,16 +677,17 @@ function ADS_InspectionDialog:updateVehicleSummary()
 end
 
 function ADS_InspectionDialog:updateLubricationLayout()
-    local rowCount = #self.lubricationData
+    -- The common row height reserves two full rows beside the filters;
+    -- SmoothList keeps additional lubrication points accessible by scrolling.
+    local rowCount = math.min(#self.lubricationData, LUBRICATION_VISIBLE_ROWS)
     local hasLubrication = rowCount > 0
     local listHeight = hasLubrication
-        and rowCount * LUBRICATION_ROW_HEIGHT + (rowCount - 1) * LUBRICATION_ROW_SPACING
+        and rowCount * INSPECTION_ROW_HEIGHT + (rowCount - 1) * INSPECTION_ROW_SPACING
         or 0
-    local lastRowBottom = hasLubrication and (LUBRICATION_LIST_TOP - listHeight) or BOTTOM_PANEL_HEIGHT
+    local lastRowBottom = LUBRICATION_LIST_TOP - listHeight
 
     self.lubricationSectionElement:setVisible(hasLubrication)
     self.lubricationList:setVisible(hasLubrication)
-    self.lubricationEmptyElement:setVisible(false)
 
     if hasLubrication then
         local _, listHeightY = getNormalizedScreenValues(0, listHeight)
@@ -669,33 +695,51 @@ function ADS_InspectionDialog:updateLubricationLayout()
         self.lubricationList:setSize(nil, listHeightY)
         self.lubricationList:setPosition(nil, listPositionY)
     end
+end
 
-    local iconPositionPx = lastRowBottom - 48
-    local titlePositionPx = iconPositionPx - 1
-    local linePositionPx = iconPositionPx - 11
-    local findingsHeightPx = math.max(linePositionPx - 15, 32)
+function ADS_InspectionDialog:updateFindingsLayout()
+    local base = self.findingsBaseLayout
+    if base == nil then
+        -- Capture the XML's one-row layout once so reopening or shrinking the
+        -- list never accumulates offsets from the previously displayed count.
+        base = {
+            dialogHeight = self.dialogElement.size[2],
+            lowerHeight = self.inspectionLowerLayout.size[2],
+            panelHeight = self.visualFindingsSectionElement.size[2],
+            borderHeight = self.findingsPanelBorder.size[2],
+            surfaceHeight = self.findingsPanelSurface.size[2],
+            rowHeight = self.findingsRowElement.size[2],
+            listHeight = self.findingsList.size[2],
+            iconY = self.visualFindingsIconElement.position[2],
+            titleY = self.visualFindingsTitleElement.position[2],
+            lineY = self.visualFindingsLineElement.position[2],
+            fluidsY = self.inspectionFluidsPanel.position[2],
+            leftY = self.inspectionLeftPanel.position[2],
+            rightY = self.inspectionRightPanel.position[2]
+        }
+        self.findingsBaseLayout = base
+    end
 
-    -- Snap the findings viewport to whole rows so a finding is never clipped in half.
-    local findingsPitchPx = FINDINGS_ROW_HEIGHT + FINDINGS_ROW_SPACING
-    local findingsAvailablePx = math.max(findingsHeightPx - 14, FINDINGS_ROW_HEIGHT)
-    local visibleFindings = math.max(math.floor(findingsAvailablePx / findingsPitchPx), 1)
-    local findingsListPx = math.min(#self.findingsData, visibleFindings) * findingsPitchPx
-        - FINDINGS_ROW_SPACING
-    local findingsListPositionPx = findingsHeightPx - 10 - findingsListPx
+    local visibleRows = math.max(math.min(#self.findingsData, FINDINGS_VISIBLE_ROWS), 1)
+    local extraHeight = (visibleRows - 1) * (INSPECTION_ROW_HEIGHT + INSPECTION_ROW_SPACING)
+    local _, extraHeightY = getNormalizedScreenValues(0, extraHeight)
 
-    local _, iconPositionY = getNormalizedScreenValues(0, iconPositionPx)
-    local _, titlePositionY = getNormalizedScreenValues(0, titlePositionPx)
-    local _, linePositionY = getNormalizedScreenValues(0, linePositionPx)
-    local _, findingsHeightY = getNormalizedScreenValues(0, findingsHeightPx)
-    local _, findingsListHeightY = getNormalizedScreenValues(0, findingsListPx)
-    local _, findingsListPositionY = getNormalizedScreenValues(0, findingsListPositionPx)
+    self.findingsList:setSize(nil, base.listHeight + extraHeightY)
+    self.findingsRowElement:setSize(nil, base.rowHeight + extraHeightY)
+    self.visualFindingsSectionElement:setSize(nil, base.panelHeight + extraHeightY)
+    self.findingsPanelBorder:setSize(nil, base.borderHeight + extraHeightY)
+    self.findingsPanelSurface:setSize(nil, base.surfaceHeight + extraHeightY)
+    self.visualFindingsIconElement:setPosition(nil, base.iconY + extraHeightY)
+    self.visualFindingsTitleElement:setPosition(nil, base.titleY + extraHeightY)
+    self.visualFindingsLineElement:setPosition(nil, base.lineY + extraHeightY)
 
-    self.visualFindingsIconElement:setPosition(nil, iconPositionY)
-    self.visualFindingsTitleElement:setPosition(nil, titlePositionY)
-    self.visualFindingsLineElement:setPosition(nil, linePositionY)
-    self.findingsRowElement:setSize(nil, findingsHeightY)
-    self.findingsList:setSize(nil, findingsListHeightY)
-    self.findingsList:setPosition(nil, findingsListPositionY)
+    -- Grow the surrounding dialog too: added findings must not overlap the
+    -- inspection panels above them or the action buttons below them.
+    self.inspectionFluidsPanel:setPosition(nil, base.fluidsY + extraHeightY)
+    self.inspectionLeftPanel:setPosition(nil, base.leftY + extraHeightY)
+    self.inspectionRightPanel:setPosition(nil, base.rightY + extraHeightY)
+    self.inspectionLowerLayout:setSize(nil, base.lowerHeight + extraHeightY)
+    self.dialogElement:setSize(nil, base.dialogHeight + extraHeightY)
 end
 
 function ADS_InspectionDialog:updateScreen()
@@ -728,9 +772,6 @@ function ADS_InspectionDialog:updateScreen()
     local motorOil = consumables.motorOil or {}
     local hydraulicOil = consumables.transmissionHydraulicOil or {}
     local coolant = consumables.coolant or {}
-    local airFilter = consumables.airFilter or {}
-    local batterySupported = ADS_Consumables.isConsumableApplicable(vehicle, "battery")
-    local battery = consumables.battery or {}
 
     self.technicalFluidsData = {
         {
@@ -795,22 +836,29 @@ function ADS_InspectionDialog:updateScreen()
         }
     }
 
-    self.filtersData = {
-        {
-            target = "airFilter",
-            consumableKey = "airFilter",
-            iconKey = "airFilter",
-            sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, "airFilter"),
-            tierBadge = getConsumableTierBadge(consumables, "airFilter"),
-            title = g_i18n:getText("ads_inspection_air_filter"),
-            conditionStatusKey = getFilterCondition(airFilter.clogging, airFilter.installed),
-            replacement = airFilter.installed == false
-                and "-"
-                or getReplacementHoursText(vehicle, airFilter),
-            installed = airFilter.installed ~= false,
-            supported = ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
-        }
-    }
+    self.filtersData = {}
+    for _, part in ipairs(INSPECTION_PARTS) do
+        local state = consumables[part.key] or {}
+        local conditionKey = "ads_inspection_status_requires_disassembly"
+        if part.key == "airFilter" then
+            conditionKey = getFilterCondition(state.clogging, state.installed)
+        elseif part.key == "battery" then
+            conditionKey = getBatteryCondition(state.health, state.installed)
+        end
+
+        table.insert(self.filtersData, {
+            target = part.key,
+            consumableKey = part.key,
+            iconKey = part.key,
+            sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, part.key),
+            tierBadge = getConsumableTierBadge(consumables, part.key),
+            title = g_i18n:getText(part.titleKey),
+            conditionStatusKey = conditionKey,
+            replacement = state.installed == false and "-" or getReplacementHoursText(vehicle, state),
+            installed = state.installed ~= false,
+            supported = ADS_Consumables.isConsumableApplicable(vehicle, part.key)
+        })
+    end
 
     self.coolingAndAirData = {
         {
@@ -851,44 +899,7 @@ function ADS_InspectionDialog:updateScreen()
     self.findingsData = buildFindingsData(additionalLines)
 
     self:updateLubricationLayout()
-
-    local batteryConditionKey = getBatteryCondition(battery.health, battery.installed)
-    self.batteryConditionElement:setText(batterySupported
-        and g_i18n:getText(batteryConditionKey)
-        or g_i18n:getText("ads_inspection_not_applicable"))
-    self.batteryConditionElement:setTextColor(unpack(batterySupported
-        and getStatusColor(batteryConditionKey, battery.health)
-        or MUTED_TEXT_COLOR))
-    self.batteryReplacementElement:setText(batterySupported
-        and (battery.installed == false and "-" or getReplacementHoursText(vehicle, battery))
-        or "-")
-    local batteryAvailable = batterySupported and battery.installed ~= false
-    if self.batteryRemoveButton ~= nil then
-        self.batteryRemoveButton:setVisible(batteryAvailable)
-        self.batteryRemoveButton.adsConsumableKey = "battery"
-        self.batteryRemoveButton.adsConsumableTitle =
-            g_i18n:getText("ads_inspection_section_battery")
-    end
-    if self.batteryHoursAction ~= nil then
-        self.batteryHoursAction:setVisible(batteryAvailable)
-        self.batteryHoursAction.adsConsumableKey = "battery"
-        self.batteryHoursAction.adsConsumableTitle =
-            g_i18n:getText("ads_inspection_section_battery")
-    end
-    ADS_Utils.applyNameBadges(self.batteryTitleElement, {
-        {
-            element = self.batterySizeBadge,
-            textElement = self.batterySizeBadgeText,
-            badge = batteryAvailable
-                and ADS_Utils.getConsumableSizeBadge(vehicle, "battery") or nil
-        },
-        {
-            element = self.batteryTierBadge,
-            textElement = self.batteryTierBadgeText,
-            badge = batteryAvailable
-                and getConsumableTierBadge(consumables, "battery") or nil
-        }
-    }, ADS_Utils.TIER_BADGE_LAYOUTS.INSPECTION)
+    self:updateFindingsLayout()
 
     local lists = {
         self.technicalFluidsList,
@@ -904,7 +915,6 @@ function ADS_InspectionDialog:updateScreen()
     end
 
     self.lubricationList:setVisible(#self.lubricationData > 0)
-    self.lubricationEmptyElement:setVisible(false)
 end
 
 local function getListData(self, list)
@@ -960,7 +970,7 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         titleElement:setText(row.title or "")
         titleElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
     end
-    ADS_Utils.applyNameBadges(titleElement, {
+    local nameBadges = {
         {
             element = cell:getAttribute("sizeBadge"),
             textElement = cell:getAttribute("sizeBadgeText"),
@@ -973,7 +983,23 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
             badge = row.supported ~= false and row.installed ~= false
                 and row.tierBadge or nil
         }
-    }, ADS_Utils.TIER_BADGE_LAYOUTS.INSPECTION)
+    }
+    local badgeLayout = INSPECTION_BADGE_LAYOUT
+    if titleElement ~= nil then
+        local nameWidth = getNormalizedScreenValues(badgeLayout.MAX_RIGHT - INSPECTION_NAME_X, 0)
+        titleElement:setSize(nameWidth, nil)
+    end
+    ADS_Utils.applyNameBadges(titleElement, nameBadges, badgeLayout)
+    if titleElement ~= nil then
+        -- Every name and its badges stay before the shared condition column.
+        local gap = getNormalizedScreenValues(badgeLayout.GAP, 0)
+        for _, chip in ipairs(nameBadges) do
+            if chip.badge ~= nil and chip.element ~= nil and chip.element:getIsVisible() then
+                local nameWidth = math.max(chip.element.position[1] - titleElement.position[1] - gap, 0)
+                titleElement:setSize(math.min(titleElement.size[1], nameWidth), nil)
+            end
+        end
+    end
 
     local conditionElement = cell:getAttribute("inspectionCondition")
     if conditionElement ~= nil then
@@ -1020,7 +1046,8 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
 
     local removeButton = cell:getAttribute("inspectionRemoveAction")
     if removeButton ~= nil then
-        removeButton:setVisible(row.installed ~= false)
+        removeButton:setVisible(row.supported ~= false and row.installed ~= false
+            and ADS_Consumables.DISMANTLE_KEYS[row.consumableKey] == true)
         removeButton.adsConsumableKey = row.consumableKey
         removeButton.adsConsumableTitle = row.title
     end

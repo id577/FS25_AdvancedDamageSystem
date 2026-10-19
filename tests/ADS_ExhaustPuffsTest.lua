@@ -19,12 +19,15 @@ end }
 g_currentModDirectory, g_time = "mod/", 0
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_VehicleCatalog.lua")
+dofile("scripts/core/ADS_VehicleProfile.lua")
 dofile("scripts/core/ADS_VehiclePerformance.lua")
 dofile("scripts/core/ADS_ExhaustPuffs.lua")
 local P, V = ADS_ExhaustPuffs, ADS_VehiclePerformance
 local name = "EXHAUST_SMOKE_EFFECT"
 local handler = V.EffectRegistry[name].handler
 local cfg = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE
+FillType = {DIESEL=1, METHANE=2, ELECTRICCHARGE=3, DEF=4, PETROL=5}
 local nodes = { [1] = { children = {} }, [10] = { children = {}, position = {0, 0, 0} },
     [20] = { children = {}, position = {0, 0, 0} }, [30] = { children = {}, visible = true } }
 local nextNode, loads, releases, warnings, births, recycled = 100, 0, 0, 0, 0, 0
@@ -63,6 +66,13 @@ function delete(node)
 end
 function getWorldTranslation(node) return unpack(nodes[node].position or {0, 0, 0}) end
 function getParent(node) return node == 10 and 20 or (nodes[node].parent or 0) end
+function getEffectiveVisibility(node)
+    while node ~= 0 do
+        if nodes[node].visible == false then return false end
+        node = getParent(node)
+    end
+    return true
+end
 function getLinearVelocity(node) return unpack(nodes[node].velocity or {0, 0, 0}) end
 function localDirectionToWorld() return 0, 1, 0 end
 function setWorldTranslation(node, x, y, z)
@@ -125,8 +135,10 @@ local function vehicle(client)
     nodes[30].visible = true
     return {
         isClient = client, isServer = true, running = true, rpm = 800, excluded = false,
+        configFileName = "data/vehicles/test/smoke.xml",
         components = {{node=20}},
         spec_motorized = { motor = { lastAcceleratorPedal = 0 },
+            consumers = {{fillType=FillType.DIESEL, fillUnitIndex=1}},
             exhaustEffects = { {node=10, effectNode=30}, {node=10}, {node=0} },
             exhaustParticleSystems = {} },
         spec_AdvancedDamageSystem = { activeFunctions = {} },
@@ -175,6 +187,148 @@ check(table.concat(V.getEffectParameterSchema(name).positional, ",") == "value,l
 local server = vehicle(false)
 handler.apply(server)
 check(server.spec_AdvancedDamageSystem.exhaustSmoke == nil and loads == 0, "dedicated server creates no visual resources")
+
+-- All automatic/debug color profiles use the same diesel gate. Carrying fuel
+-- is not consuming it, and a catalog declaration overrides provisional DIESEL.
+do
+    for _, fuel in ipairs({"PETROL", "METHANE", "ELECTRICCHARGE", "DEF", "unknown"}) do
+        for profileId = 1, 3 do
+            local subject = vehicle(true)
+            subject.spec_motorized.consumers = {{fillType=FillType[fuel], fillUnitIndex=1}}
+            subject.spec_fillUnit = {fillUnits = {{fillType=FillType.DIESEL}}}
+            effect.metadata = {profile=profileId}
+            local beforeBirths, beforeLoads = births, loads
+            handler.apply(subject)
+            drive(subject, 300, 10)
+            check(births == beforeBirths and loads == beforeLoads and nodes[30].visible,
+                fuel .. " never emits or suppresses native exhaust for profile " .. profileId)
+            P.release(subject)
+        end
+    end
+    effect.metadata = {}
+    local subject = vehicle(true)
+    subject.spec_motorized.consumers = nil
+    handler.apply(subject)
+    local pending = subject.spec_AdvancedDamageSystem.exhaustSmoke
+    local beforeBirths = births
+    drive(subject, 200, 10)
+    check(births == beforeBirths, "uninitialized consumers cannot start smoke")
+    subject.spec_motorized.consumers = {{fillType=FillType.DIESEL}}
+    drive(subject, 400, 10)
+    check(births > beforeBirths and pending.stockSuppressed,
+        "late diesel consumers start an already restored effect")
+    local oldPuff = pending.active[1].puff
+    subject.spec_motorized.consumers = {{fillType=FillType.METHANE}}
+    frame(subject, 100)
+    beforeBirths = births
+    drive(subject, 200, 10)
+    check(births == beforeBirths and not pending.stockSuppressed and nodes[30].visible,
+        "changing to non-diesel stops new smoke and restores native exhaust")
+    check(pending.active[1].puff == oldPuff, "non-diesel transition preserves existing puffs")
+    subject.spec_motorized.consumers = {{fillType=FillType.DIESEL}}
+    drive(subject, 400, 10)
+    check(births > beforeBirths and pending.stockSuppressed, "returning to diesel resumes smoke")
+    P.release(subject)
+
+    local identity = "basegame:data/vehicles/test/smoke.xml"
+    ADS_VehicleCatalog.vehicles = {[identity] = {features = {engine = {fuelType="petrol"}}}}
+    subject = vehicle(true)
+    beforeBirths = births
+    handler.apply(subject)
+    drive(subject, 300, 10)
+    check(births == beforeBirths and nodes[30].visible, "catalog petrol overrides native DIESEL for rendering")
+    P.release(subject)
+    ADS_VehicleCatalog.vehicles = {}
+    check(loads == releases, "fuel classification transitions release every renderer resource")
+end
+
+-- Transtar-style configurations keep all three outlets in the scene, hiding
+-- the unused cab and optional second pipe through their parent nodes.
+do
+    local subject = vehicle(true)
+    local dayCab, sleeperCab = newNode(20), newNode(20)
+    local dualPipe = newNode(sleeperCab)
+    local pipes = {newNode(dayCab), newNode(sleeperCab), newNode(dualPipe)}
+    subject.spec_motorized.exhaustEffects = {}
+    for i, node in ipairs(pipes) do
+        nodes[node].position = {i * 5, 0, 0}
+        subject.spec_motorized.exhaustEffects[i] = {node=node, effectNode=newNode(node)}
+    end
+    subject.spec_motorized.exhaustEffects[4] = {node=pipes[2]}
+    setVisibility(dayCab, false)
+    setVisibility(dualPipe, false)
+    handler.apply(subject)
+    local configured = subject.spec_AdvancedDamageSystem.exhaustSmoke
+    check(#configured.outlets == 3 and configured.activeOutletCount == 1,
+        "hidden parents leave only the installed pipe active, without duplicate outlets")
+    local beforeBirths = births
+    drive(subject, 1000, 10)
+    local singlePipeBirths = births - beforeBirths
+    near(singlePipeBirths, cfg.IDLE_RATE, 2, "hidden alternatives do not dilute the installed pipe's emission")
+    for _, slot in ipairs(configured.active) do
+        near(slot.puff.originX, 10, 0, "only the visible sleeper-cab pipe emits")
+    end
+    check(configured.stockSuppressed and configured.activeOutletCount == 1,
+        "suppressing native effect nodes never deactivates their source pipe")
+    local oldPuff = configured.active[1].puff
+
+    setVisibility(dayCab, true)
+    setVisibility(sleeperCab, false)
+    frame(subject, 100)
+    local changedAt = configured.clockMs
+    drive(subject, 400, 10)
+    check(configured.activeOutletCount == 1 and subject.spec_AdvancedDamageSystem.exhaustSmoke == configured,
+        "changing cab configuration reuses the renderer and updates the active pipe")
+    local oldPuffSurvives, newPuffs = false, 0
+    for _, slot in ipairs(configured.active) do
+        if slot.puff == oldPuff then oldPuffSurvives = true end
+        if slot.puff.bornMs > changedAt then
+            near(slot.puff.originX, 5, 0, "new smoke follows the selected day cab")
+            newPuffs = newPuffs + 1
+        end
+    end
+    check(oldPuffSurvives and newPuffs > 0, "configuration changes let existing smoke dissipate naturally")
+
+    setVisibility(dayCab, false)
+    setVisibility(sleeperCab, true)
+    setVisibility(dualPipe, true)
+    frame(subject, 100)
+    changedAt, beforeBirths = configured.clockMs, births
+    drive(subject, 1000, 10)
+    check(configured.activeOutletCount == 2, "a real dual exhaust keeps both installed pipes active")
+    near(births - beforeBirths, singlePipeBirths, 2, "dual exhaust shares the same total emission budget")
+    local emitted = {}
+    for _, slot in ipairs(configured.active) do
+        if slot.puff.bornMs > changedAt then emitted[slot.puff.originX] = true end
+    end
+    check(emitted[10] and emitted[15] and not emitted[5], "both installed pipes emit without the hidden cab")
+
+    setVisibility(sleeperCab, false)
+    frame(subject, 100)
+    beforeBirths = births
+    drive(subject, 300, 10)
+    check(configured.activeOutletCount == 0 and births == beforeBirths and #configured.active > 0,
+        "zero visible pipes stop births while existing smoke continues to dissipate")
+    check(not configured.stockSuppressed, "zero visible pipes release native exhaust suppression")
+
+    setVisibility(dayCab, true)
+    setVisibility(pipes[1], false)
+    frame(subject, 100)
+    check(configured.activeOutletCount == 0, "a directly hidden source also stays inactive")
+    setVisibility(pipes[1], true)
+    frame(subject, 100)
+    beforeBirths = births
+    drive(subject, 400, 10)
+    check(configured.activeOutletCount == 1 and births > beforeBirths and configured.stockSuppressed,
+        "revealing a pipe resumes smoke without restarting the effect")
+    delete(pipes[1])
+    frame(subject, 100)
+    check(configured.activeOutletCount == 0, "deleted outlets are excluded from the active emission budget")
+    P.release(subject)
+    delete(dayCab)
+    delete(sleeperCab)
+    check(loads == releases, "configuration transitions release every renderer resource")
+end
 
 -- Changing the shared setting must rebuild presentation even when the resolved
 -- effect remains active, so lifecycle reconciliation has no apply edge to replay.

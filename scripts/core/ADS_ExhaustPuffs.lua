@@ -24,6 +24,12 @@
 -- velocity has bounded acceleration so one render step cannot launch a rogue puff.
 -- Native exhaust sources can arrive after save/network restoration. Empty
 -- source lists are retried by the existing periodic control cycle.
+-- That cycle also caches outlet visibility through the full parent hierarchy;
+-- only installed, visible pipes share the emission budget. Hidden alternatives
+-- stay registered for configuration changes; existing puffs finish normally.
+-- Every smoke profile requires a diesel engine according to the shared vehicle
+-- profile. Non-diesel/unknown consumers retain native exhaust; later catalog
+-- declarations can correct vehicles whose game fuel does not match reality.
 -- The gameplay toggle releases local renderers and restores native exhaust;
 -- enabling it rebuilds presentation from the current effects without changing them.
 -- Automatic sources share the global lifespan, size and rate controls. Their
@@ -374,11 +380,23 @@ local function updateControls(vehicle, dt)
     local effect = ADS_VehiclePerformance.resolveEffect(vehicle, EFFECT_NAME)
     local shared = config()
     state.emissionEnabled = effect ~= nil and effect.value > 0 and not state.failed
+        and ADS_VehicleProfile.getEngineFuelType(vehicle) == "diesel"
     if not state.emissionEnabled then state.startupBurstAtMs = nil; return end
     -- Motorized's asynchronous exhaust load can finish after the effect's
     -- handler ran during onPostLoad. Wait for valid sources without resetting
     -- the effect or scanning a ready vehicle on every frame.
     if #state.outlets == 0 then discoverOutlets(vehicle, state) end
+    state.activeOutletCount = 0
+    for _, outlet in ipairs(state.outlets) do
+        -- The native effectNode is hidden by ADS itself. Test its source node
+        -- instead, including parents hidden by cab/pipe configuration changes.
+        outlet.isActive = entityExists(outlet.node) and getEffectiveVisibility(outlet.node)
+        if outlet.isActive then
+            state.activeOutletCount = state.activeOutletCount + 1
+        else
+            outlet.remainder = 0
+        end
+    end
     local metadata = effect.metadata or {}
     state.profile = M.getProfile(metadata.profile) or M.getProfile("dark")
     state.lifespanMs = number(metadata.lifespan, shared.LIFESPAN, 0.5, shared.MAX_LIFESPAN) * 1000
@@ -505,7 +523,7 @@ local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase)
     local idle, loaded = cfg.IDLE_RATE, cfg.DEMAND_RATE * (state.visualDemand or 0)
     local base = (idle + loaded) * state.rate
     local amplitude = (idle * cfg.IDLE_PULSE_DEPTH + loaded * cfg.DEMAND_PULSE_DEPTH) * state.rate
-    local scale = math.min(1, state.emissionRateLimit / math.max(base, 0.001)) / #state.outlets
+    local scale = math.min(1, state.emissionRateLimit / math.max(base, 0.001)) / state.activeOutletCount
     base, amplitude = base * scale, amplitude * scale
     local remainder = outlet.remainder
     local total = remainder + integratedRate(seconds, base, amplitude, phase, omega)
@@ -600,9 +618,12 @@ function M.update(vehicle, dt)
         state.visualDemand = math.max(state.visualDemand, startupDemand)
     end
     local canEmit = not state.draining and state.emissionEnabled and (running or starting) and not state.failed
+        and state.activeOutletCount > 0
     local phase = state.phase
     for _, outlet in ipairs(state.outlets) do
-        if entityExists(outlet.node) then emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase) end
+        if entityExists(outlet.node) then
+            emitFromOutlet(vehicle, state, outlet, dt, canEmit and outlet.isActive, phase)
+        end
     end
     state.phase = (phase + dt / 1000 * state.frequency * TWO_PI) % TWO_PI
     setStockSuppression(vehicle, state,
@@ -618,7 +639,7 @@ local function apply(vehicle)
     local state = spec.exhaustSmoke
     if state == nil then
         state = M.createPuffLayer()
-        state.outlets, state.phase, state.frequency = {}, 0, 5
+        state.outlets, state.activeOutletCount, state.phase, state.frequency = {}, 0, 0, 5
         spec.exhaustSmoke = state
         discoverOutlets(vehicle, state)
         -- Seed the source pose before the first presentation frame; otherwise

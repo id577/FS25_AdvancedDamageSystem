@@ -26,6 +26,8 @@ local M = ADS_MobileWorkshop
 -- share of the repair price. A vehicle scoped state module remembers the
 -- faults that already had their quick fix; the server forgets a fault once
 -- it is no longer active, so a new fault gets its own quick fix.
+-- Quick-fix work time follows the global service duration setting; its
+-- normative labor and price stay independent of that setting.
 --
 -- The labor markup of the mobile workshop itself is plain type pricing
 -- (ADS_Config WORKSHOP.TYPES.MOBILE.pricing), and what it may repair is
@@ -355,10 +357,12 @@ ADS_Maintenance.registerProcedureType(QUICK_FIX, {
             laborPrice = price,
             laborHours = laborHours,
             duration = math.max(
-                laborHours * 3600000 * ADS_Workshop.getDurationMultiplier(
-                    ctx,
-                    ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
-                ),
+                laborHours * 3600000
+                    * math.max(tonumber(ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER) or 1, 0)
+                    * ADS_Workshop.getDurationMultiplier(
+                        ctx,
+                        ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
+                    ),
                 1000
             )
         }

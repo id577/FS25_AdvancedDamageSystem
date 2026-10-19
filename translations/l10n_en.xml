@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="Immediately restores all ADS settings, including your HUD preferences, to their default values."/>
         <text name="ads_resetSettingsConfirm_title" text="Restore default settings?"/>
         <text name="ads_resetSettingsConfirm_message" text="Restore all ADS settings, including your HUD preferences, to their default values? Changes will apply immediately."/>
-        <text name="ads_maintenancePrice_label" text="Maintenance Price Multiplier"/>
-        <text name="ads_maintenancePrice_tooltip" text="Adjusts the cost of all workshop services, including inspections and repairs. A higher value makes all maintenance activities more expensive."/>
+        <text name="ads_maintenancePrice_label" text="Workshop labor cost"/>
+        <text name="ads_maintenancePrice_tooltip" text="Adjusts charges for workshop labor, inspections and fixed-price services. Spare part and consumable prices stay unchanged. Self-service work remains free."/>
         <text name="ads_maintenanceDuration_label" text="Maintenance Duration Multiplier"/>
         <text name="ads_maintenanceDuration_tooltip" text="Adjusts the duration of all workshop services. A higher value increases the time your vehicle will spend undergoing maintenance or repairs."/>
         <text name="ads_selfRepairDuration_label" text="Self-Repair Duration"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Resets your tutorial tip history and shows the tips again."/>
         <text name="ads_tutorialResetConfirm_title" text="Reset tutorial tips?"/>
         <text name="ads_tutorialResetConfirm_message" text="Reset tutorial tip history and show all tips again?"/>
+        <text name="ads_reinitializeVehicle_label" text="Reinitialize ADS Vehicle"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="Recalculate ADS condition for %s? System condition, breakdowns and maintenance history will be replaced. Age, operating hours and battery charge are preserved. Vehicles undergoing service or inspection cannot be reinitialized."/>
         <text name="ads_reinitializeVehicles_label" text="Reinitialize ADS Vehicles"/>
         <text name="ads_reinitializeVehicles_text" text="Recalculate Condition"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Recalculates the ADS condition of all vehicles from their residual value, operating hours, and the selected vehicle lifespan. System condition, breakdowns, and maintenance history are replaced; age, operating hours, and battery charge are preserved. To reinitialize only the current vehicle, use ads_reinitializeVehicle."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="Engine oil"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Transmission / hydraulic oil"/>
         <text name="ads_ws_consumable_coolant" text="Coolant"/>
-        <text name="ads_ws_consumable_oil_filter" text="Engine oil filter"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Transmission / hydraulic oil filter"/>
+        <text name="ads_ws_consumable_oil_filter" text="Oil filter"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Trans./hyd. filter"/>
         <text name="ads_ws_consumable_air_filter" text="Air filter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Fuel filter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Work unit lubrication"/>
@@ -678,8 +680,8 @@
         <text name="ads_inspection_section_filters" text="Filters and Battery"/>
         <text name="ads_inspection_section_battery" text="Battery"/>
         <text name="ads_inspection_lubrication_work_unit" text="Work Unit"/>
-        <text name="ads_inspection_lubrication_chassis" text="Axle and Steering"/>
-        <text name="ads_inspection_lubrication_loader" text="Loader Equipment"/>
+        <text name="ads_inspection_lubrication_chassis" text="Axle / steering"/>
+        <text name="ads_inspection_lubrication_loader" text="Loader"/>
         <text name="ads_inspection_lubrication_hitch" text="Hitch"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
@@ -696,6 +698,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Inhibitors depleted"/>
         <text name="ads_inspection_status_filter_loading" text="Filter loading"/>
         <text name="ads_inspection_status_filter_restricted" text="Restricted"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Needs disassembly"/>
         <text name="ads_inspection_status_lubricant_low" text="Lubricant low"/>
         <text name="ads_inspection_status_lubrication_required" text="Lubrication required"/>
         <text name="ads_inspection_status_battery_oxidation" text="Oxidation traces"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="There is no free spot for a used fluids drum near the vehicle (5 m). Drain anyway? The fluid will be lost!"/>
         <text name="ads_used_fluids_pickup_action" text="Call the dealer to collect the used fluids"/>
         <text name="ads_used_fluids_deliver_action" text="Sell parts and hand over used fluids"/>
-        <text name="ads_used_fluids_pickup_title" text="Dealer collection"/>
-        <text name="ads_used_fluids_pickup_question" text="The dealer comes and takes this pallet away. Nothing is paid for the oil; the call-out and the coolant disposal are charged."/>
+        <text name="ads_used_fluids_pickup_title" text="Collection and disposal"/>
+        <text name="ads_used_fluids_pickup_question" text="Select items for collection and disposal."/>
         <text name="ads_used_fluids_pickup_confirm" text="Call the dealer"/>
         <text name="ads_used_fluids_deliver_title" text="Dealer handover"/>
+        <text name="ads_disposal_available" text="Nearby items"/>
+        <text name="ads_disposal_cart" text="Handover cart"/>
+        <text name="ads_disposal_quick_add" text="Quick add"/>
+        <text name="ads_disposal_add_fluids" text="All fluids"/>
+        <text name="ads_disposal_add_parts" text="All parts"/>
+        <text name="ads_disposal_add_all" text="Add everything"/>
+        <text name="ads_disposal_confirm" text="Confirm handover"/>
+        <text name="ads_disposal_clear" text="Clear cart"/>
+        <text name="ads_disposal_empty" text="Your cart is empty — add items from the list above"/>
+        <text name="ads_disposal_quote_changed" text="Items or prices have changed. Review the cart; if an item is unavailable, reopen this window."/>
         <text name="ads_used_fluids_selected_items" text="SELECTED ITEMS"/>
-        <text name="ads_used_fluids_deliver_question" text="Only the listed parts and used fluids are handed over. Use the red bin to exclude a row; the items stay yours. Oil is bought; coolant disposal is charged."/>
+        <text name="ads_used_fluids_deliver_question" text="Select parts and fluids to hand over to the dealer."/>
         <text name="ads_parts_dispose_action" text="Dispose of part for free"/>
         <text name="ads_parts_dispose_title" text="Dispose of part"/>
         <text name="ads_parts_dispose_question" text="Destroy %s for free? The part will be permanently removed and no money is paid."/>

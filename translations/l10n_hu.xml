@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="Azonnal visszaállítja az összes ADS-beállítást az alapértékekre, beleértve a HUD-beállításaidat is."/>
         <text name="ads_resetSettingsConfirm_title" text="Beállítások visszaállítása?"/>
         <text name="ads_resetSettingsConfirm_message" text="Visszaállítod az összes ADS-beállítást az alapértékekre, beleértve a HUD-beállításaidat is? A módosítások azonnal érvénybe lépnek."/>
-        <text name="ads_maintenancePrice_label" text="Karbantartási Ár Szorzója"/>
-        <text name="ads_maintenancePrice_tooltip" text="Módosítja az összes műhelyszolgáltatás költségét, beleértve az átvizsgálásokat és javításokat. Magasabb értéknél minden karbantartási munka drágább lesz."/>
+        <text name="ads_maintenancePrice_label" text="Műhelymunkák költsége"/>
+        <text name="ads_maintenancePrice_tooltip" text="Módosítja a munkadíjakat, az átvizsgálások és a fix árú szolgáltatások költségét. Az alkatrészek és fogyóanyagok ára nem változik. A saját kezű munka továbbra is ingyenes."/>
         <text name="ads_maintenanceDuration_label" text="Karbantartási Idő Szorzója"/>
         <text name="ads_maintenanceDuration_tooltip" text="Módosítja az összes műhelyszolgáltatás időtartamát. Magasabb értéknél a jármű hosszabb ideig lesz karbantartás vagy javítás alatt."/>
         <text name="ads_selfRepairDuration_label" text="Saját Javítás Időtartama"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Visszaállítja a saját oktatótipp-előzményeidet, és újra megjeleníti a tippeket."/>
         <text name="ads_tutorialResetConfirm_title" text="Oktató tippek visszaállítása?"/>
         <text name="ads_tutorialResetConfirm_message" text="Visszaállítod az oktató tippek előzményeit, és újra megjeleníted az összes tippet?"/>
+        <text name="ads_reinitializeVehicle_label" text="ADS-jármű újrainicializálása"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="Újraszámítod %s ADS-állapotát? A rendszerek állapota, a meghibásodások és a karbantartási napló lecserélődnek. A kor, az üzemórák és az akkumulátor töltöttsége megmarad. Karbantartás vagy vizsgálat közben nem érhető el."/>
         <text name="ads_reinitializeVehicles_label" text="ADS Járművek Újrainicializálása"/>
         <text name="ads_reinitializeVehicles_text" text="Állapot újraszámítása"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Újraszámítja minden jármű ADS-állapotát a maradványérték, az üzemórák és a kiválasztott élettartam alapján. A rendszerek állapota, a meghibásodások és a karbantartási előzmények lecserélődnek; a kor, az üzemórák és az akkumulátortöltés megmarad. Egy járműhöz: ads_reinitializeVehicle."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="Motorolaj"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Váltó- / hidraulikaolaj"/>
         <text name="ads_ws_consumable_coolant" text="Hűtőfolyadék"/>
-        <text name="ads_ws_consumable_oil_filter" text="Motorolajszűrő"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Váltó- / hidraulikaolajszűrő"/>
+        <text name="ads_ws_consumable_oil_filter" text="Olajszűrő"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Váltó-/hidr. szűrő"/>
         <text name="ads_ws_consumable_air_filter" text="Légszűrő"/>
         <text name="ads_ws_consumable_fuel_filter" text="Üzemanyagszűrő"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Munkagép kenése"/>
@@ -678,8 +680,8 @@
         <text name="ads_inspection_section_filters" text="Szűrők és akkumulátor"/>
         <text name="ads_inspection_section_battery" text="Akkumulátor"/>
         <text name="ads_inspection_lubrication_work_unit" text="Munkagép"/>
-        <text name="ads_inspection_lubrication_chassis" text="Tengely és kormányzás"/>
-        <text name="ads_inspection_lubrication_loader" text="Rakodógép-felszerelés"/>
+        <text name="ads_inspection_lubrication_chassis" text="Tengely/kormány"/>
+        <text name="ads_inspection_lubrication_loader" text="Rakodó"/>
         <text name="ads_inspection_lubrication_hitch" text="Függesztés"/>
         <text name="ads_inspection_status_clean" text="Tiszta"/>
         <text name="ads_inspection_status_serviceable" text="Üzemképes"/>
@@ -696,6 +698,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Gátlószer kimerült"/>
         <text name="ads_inspection_status_filter_loading" text="Szűrő telítettsége"/>
         <text name="ads_inspection_status_filter_restricted" text="Áramlás korlátozva"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Szétszerelendő"/>
         <text name="ads_inspection_status_lubricant_low" text="Kenőanyag kevés"/>
         <text name="ads_inspection_status_lubrication_required" text="Kenés szükséges"/>
         <text name="ads_inspection_status_battery_oxidation" text="Oxidáció nyomai"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="A jármű közelében (5 m) nincs szabad hely a fáradt folyadékos hordónak. Mégis leereszti? A folyadék elvész!"/>
         <text name="ads_used_fluids_pickup_action" text="Kereskedő hívása a fáradt folyadékok elszállítására"/>
         <text name="ads_used_fluids_deliver_action" text="Alkatrészek eladása és használt folyadékok leadása"/>
-        <text name="ads_used_fluids_pickup_title" text="Elszállítás a kereskedővel"/>
-        <text name="ads_used_fluids_pickup_question" text="A kereskedő eljön és elviszi ezt a raklapot. Az olajért nem fizet; a kiszállás és a hűtőfolyadék ártalmatlanítása díjköteles."/>
+        <text name="ads_used_fluids_pickup_title" text="Elszállítás és megsemmisítés"/>
+        <text name="ads_used_fluids_pickup_question" text="Válaszd ki az elszállítandó és ártalmatlanítandó tárgyakat."/>
         <text name="ads_used_fluids_pickup_confirm" text="Kereskedő hívása"/>
         <text name="ads_used_fluids_deliver_title" text="Leadás a kereskedőnél"/>
+        <text name="ads_disposal_available" text="Közeli tárgyak"/>
+        <text name="ads_disposal_cart" text="Átadási kosár"/>
+        <text name="ads_disposal_quick_add" text="Gyors hozzáadás"/>
+        <text name="ads_disposal_add_fluids" text="Összes folyadék"/>
+        <text name="ads_disposal_add_parts" text="Összes alkatrész"/>
+        <text name="ads_disposal_add_all" text="Minden hozzáadása"/>
+        <text name="ads_disposal_confirm" text="Átadás megerősítése"/>
+        <text name="ads_disposal_clear" text="Kosár ürítése"/>
+        <text name="ads_disposal_empty" text="A kosár üres — adj hozzá tárgyakat a fenti listából"/>
+        <text name="ads_disposal_quote_changed" text="A tárgyak vagy árak megváltoztak. Ellenőrizd a kosarat; ha egy tárgy nem elérhető, nyisd meg újra az ablakot."/>
         <text name="ads_used_fluids_selected_items" text="KIVÁLASZTOTT TÁRGYAK"/>
-        <text name="ads_used_fluids_deliver_question" text="Csak a felsorolt tárgyak kerülnek átadásra. A piros kuka kizár egy sort; a tárgyak nálad maradnak. Az olajat megveszik; a hűtőfolyadék ártalmatlanítása fizetős."/>
+        <text name="ads_used_fluids_deliver_question" text="Válaszd ki a kereskedőnek átadandó alkatrészeket és folyadékokat."/>
         <text name="ads_parts_dispose_action" text="Alkatrész ingyenes megsemmisítése"/>
         <text name="ads_parts_dispose_title" text="Alkatrész megsemmisítése"/>
         <text name="ads_parts_dispose_question" text="Ingyen megsemmisíted: %s? Az alkatrész végleg törlődik, pénz nem jár érte."/>

@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="HUD tercihleriniz dahil tüm ADS ayarlarını hemen varsayılan değerlerine döndürür."/>
         <text name="ads_resetSettingsConfirm_title" text="Ayarlar sıfırlansın mı?"/>
         <text name="ads_resetSettingsConfirm_message" text="HUD tercihleriniz dahil tüm ADS ayarları varsayılan değerlerine döndürülsün mü? Değişiklikler hemen uygulanacaktır."/>
-        <text name="ads_maintenancePrice_label" text="Bakım Fiyat Çarpanı"/>
-        <text name="ads_maintenancePrice_tooltip" text="Muayeneler ve onarımlar dahil olmak üzere tüm atölye hizmetlerinin maliyetini ayarlar. Daha yüksek bir değer, tüm bakım faaliyetlerinin maliyetini artırır."/>
+        <text name="ads_maintenancePrice_label" text="Atölye işçilik maliyeti"/>
+        <text name="ads_maintenancePrice_tooltip" text="Atölye işçiliği, muayeneler ve sabit fiyatlı hizmetlerin maliyetini ayarlar. Yedek parça ve sarf malzemesi fiyatları değişmez. Kendi yaptığınız işler ücretsiz kalır."/>
         <text name="ads_maintenanceDuration_label" text="Bakım Süresi Çarpanı"/>
         <text name="ads_maintenanceDuration_tooltip" text="Tüm atölye hizmetlerinin süresini ayarlar. Daha yüksek bir değer, aracınızın bakım veya onarım işlemlerinde geçireceği süreyi uzatır."/>
         <text name="ads_selfRepairDuration_label" text="Kendin Onarma Süresi"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Kendi eğitim ipucu geçmişinizi sıfırlar ve ipuçlarını yeniden gösterir."/>
         <text name="ads_tutorialResetConfirm_title" text="Öğretici ipuçlarını sıfırla?"/>
         <text name="ads_tutorialResetConfirm_message" text="Öğretici ipucu geçmişini sıfırlayıp tüm ipuçlarını yeniden göstermek ister misiniz?"/>
+        <text name="ads_reinitializeVehicle_label" text="ADS Aracını Yeniden Başlat"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="%s için ADS durumu yeniden hesaplansın mı? Sistem durumu, arızalar ve bakım geçmişi değiştirilecektir. Yaş, çalışma saatleri ve akü şarjı korunur. Bakım veya muayene sırasında kullanılamaz."/>
         <text name="ads_reinitializeVehicles_label" text="ADS Araçlarını Yeniden Başlat"/>
         <text name="ads_reinitializeVehicles_text" text="Durumu yeniden hesapla"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Tüm araçların ADS durumunu kalan değer, çalışma saati ve seçilen kullanım ömrüne göre yeniden hesaplar. Sistem durumu, arızalar ve bakım geçmişi değiştirilir; yaş, çalışma saati ve akü şarjı korunur. Tek araç için ads_reinitializeVehicle kullanın."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="Motor yağı"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Şanzıman / hidrolik yağı"/>
         <text name="ads_ws_consumable_coolant" text="Soğutma sıvısı"/>
-        <text name="ads_ws_consumable_oil_filter" text="Motor yağı filtresi"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Şanzıman / hidrolik yağı filtresi"/>
+        <text name="ads_ws_consumable_oil_filter" text="Yağ filtresi"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Şanz./hidr. filtresi"/>
         <text name="ads_ws_consumable_air_filter" text="Hava filtresi"/>
         <text name="ads_ws_consumable_fuel_filter" text="Yakıt filtresi"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="İş ünitesi yağlaması"/>
@@ -679,7 +681,7 @@
         <text name="ads_inspection_section_battery" text="Akü"/>
         <text name="ads_inspection_lubrication_work_unit" text="İş ünitesi"/>
         <text name="ads_inspection_lubrication_chassis" text="Aks ve direksiyon"/>
-        <text name="ads_inspection_lubrication_loader" text="Yükleyici ekipmanı"/>
+        <text name="ads_inspection_lubrication_loader" text="Yükleyici"/>
         <text name="ads_inspection_lubrication_hitch" text="Askı"/>
         <text name="ads_inspection_status_clean" text="Temiz"/>
         <text name="ads_inspection_status_serviceable" text="Kullanılabilir"/>
@@ -693,9 +695,10 @@
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Bulanma"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Kirlenmiş"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Koruyucu madde düşük"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Koruyucu madde tükenmiş"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Koruyucu tükenmiş"/>
         <text name="ads_inspection_status_filter_loading" text="Filtre kirliliği"/>
         <text name="ads_inspection_status_filter_restricted" text="Akış kısıtlı"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Söküm gerekli"/>
         <text name="ads_inspection_status_lubricant_low" text="Yağlayıcı az"/>
         <text name="ads_inspection_status_lubrication_required" text="Yağlama gerekli"/>
         <text name="ads_inspection_status_battery_oxidation" text="Oksidasyon izleri"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="Aracın yakınında (5 m) atık sıvı varili için boş yer yok. Yine de boşaltılsın mı? Sıvı kaybolacak!"/>
         <text name="ads_used_fluids_pickup_action" text="Atık sıvıları almak için bayiyi çağır"/>
         <text name="ads_used_fluids_deliver_action" text="Parçaları sat ve kullanılmış sıvıları teslim et"/>
-        <text name="ads_used_fluids_pickup_title" text="Bayinin teslim alması"/>
-        <text name="ads_used_fluids_pickup_question" text="Bayi gelip bu paleti alır. Yağ için ödeme yapılmaz; servis ücreti ve antifriz imhası ücretlidir."/>
+        <text name="ads_used_fluids_pickup_title" text="Toplama ve imha"/>
+        <text name="ads_used_fluids_pickup_question" text="Toplanacak ve imha edilecek eşyaları seçin."/>
         <text name="ads_used_fluids_pickup_confirm" text="Bayiyi çağır"/>
         <text name="ads_used_fluids_deliver_title" text="Bayiye teslim"/>
+        <text name="ads_disposal_available" text="Yakındaki eşyalar"/>
+        <text name="ads_disposal_cart" text="Teslim sepeti"/>
+        <text name="ads_disposal_quick_add" text="Hızlı ekleme"/>
+        <text name="ads_disposal_add_fluids" text="Tüm sıvılar"/>
+        <text name="ads_disposal_add_parts" text="Tüm parçalar"/>
+        <text name="ads_disposal_add_all" text="Hepsini ekle"/>
+        <text name="ads_disposal_confirm" text="Teslimi onayla"/>
+        <text name="ads_disposal_clear" text="Sepeti boşalt"/>
+        <text name="ads_disposal_empty" text="Sepet boş — yukarıdaki listeden eşya ekleyin"/>
+        <text name="ads_disposal_quote_changed" text="Eşyalar veya fiyatlar değişti. Sepeti kontrol edin; eşya kullanılamıyorsa bu pencereyi yeniden açın."/>
         <text name="ads_used_fluids_selected_items" text="SEÇİLEN EŞYALAR"/>
-        <text name="ads_used_fluids_deliver_question" text="Yalnızca listedeki eşyalar teslim edilir. Kırmızı çöp kutusu bir satırı hariç tutar; eşyalar sizde kalır. Yağ satın alınır; soğutma sıvısının bertarafı ücretlidir."/>
+        <text name="ads_used_fluids_deliver_question" text="Bayiye teslim edilecek parçaları ve sıvıları seçin."/>
         <text name="ads_parts_dispose_action" text="Parçayı ücretsiz imha et"/>
         <text name="ads_parts_dispose_title" text="Parça imhası"/>
         <text name="ads_parts_dispose_question" text="%s ücretsiz imha edilsin mi? Parça kalıcı olarak silinir ve ödeme yapılmaz."/>

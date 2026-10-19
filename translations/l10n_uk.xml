@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="Одразу повертає всі налаштування ADS, включно з налаштуваннями HUD, до значень за замовчуванням."/>
         <text name="ads_resetSettingsConfirm_title" text="Скинути налаштування?"/>
         <text name="ads_resetSettingsConfirm_message" text="Повернути всі налаштування ADS, включно з налаштуваннями HUD, до значень за замовчуванням? Зміни застосуються одразу."/>
-        <text name="ads_maintenancePrice_label" text="Множник Ціни Обслуговування"/>
-        <text name="ads_maintenancePrice_tooltip" text="Регулює вартість усіх послуг майстерні, включаючи огляди та ремонт. Вище значення робить усі види технічного обслуговування дорожчими."/>
+        <text name="ads_maintenancePrice_label" text="Вартість робіт майстерні"/>
+        <text name="ads_maintenancePrice_tooltip" text="Змінює оплату робіт майстерні, оглядів і послуг із фіксованою ціною. Ціни запчастин і витратних матеріалів не змінюються. Самостійна робота залишається безкоштовною."/>
         <text name="ads_maintenanceDuration_label" text="Множник Тривалості Обслуговування"/>
         <text name="ads_maintenanceDuration_tooltip" text="Регулює тривалість усіх послуг майстерні. Вище значення збільшує час, який ваш транспортний засіб проведе на обслуговуванні або ремонті."/>
         <text name="ads_selfRepairDuration_label" text="Тривалість Ремонту Власноруч"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Скидає вашу історію навчальних підказок і показує їх знову."/>
         <text name="ads_tutorialResetConfirm_title" text="Скинути підказки навчання?"/>
         <text name="ads_tutorialResetConfirm_message" text="Скинути історію підказок і показати їх всі знову?"/>
+        <text name="ads_reinitializeVehicle_label" text="Переініціалізація ADS"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="Перерахувати стан ADS для %s? Стан систем, поломки та журнал обслуговування буде замінено. Вік, мотогодини й заряд акумулятора збережуться. Переініціалізація недоступна під час обслуговування або огляду."/>
         <text name="ads_reinitializeVehicles_label" text="Повторна Ініціалізація Техніки"/>
         <text name="ads_reinitializeVehicles_text" text="Перерахувати стан"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Повторно розраховує стан ADS усієї техніки за залишковою вартістю, мотогодинами та вибраним ресурсом. Стан систем, несправності й журнал обслуговування буде замінено; вік, мотогодини та заряд акумулятора збережуться. Для окремої техніки використовуйте ads_reinitializeVehicle."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="Моторна олива"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Трансмісійна / гідравлічна олива"/>
         <text name="ads_ws_consumable_coolant" text="Антифриз"/>
-        <text name="ads_ws_consumable_oil_filter" text="Фільтр моторної оливи"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Фільтр трансмісійної / гідравлічної оливи"/>
+        <text name="ads_ws_consumable_oil_filter" text="Оливний фільтр"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Трансм./гідр. фільтр"/>
         <text name="ads_ws_consumable_air_filter" text="Повітряний фільтр"/>
         <text name="ads_ws_consumable_fuel_filter" text="Паливний фільтр"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Змащування робочого агрегату"/>
@@ -678,8 +680,8 @@
         <text name="ads_inspection_section_filters" text="Фільтри та акумулятор"/>
         <text name="ads_inspection_section_battery" text="Акумулятор"/>
         <text name="ads_inspection_lubrication_work_unit" text="Робочий агрегат"/>
-        <text name="ads_inspection_lubrication_chassis" text="Мости та керування"/>
-        <text name="ads_inspection_lubrication_loader" text="Обладнання навантажувача"/>
+        <text name="ads_inspection_lubrication_chassis" text="Міст і кермо"/>
+        <text name="ads_inspection_lubrication_loader" text="Навантажувач"/>
         <text name="ads_inspection_lubrication_hitch" text="Навіска"/>
         <text name="ads_inspection_status_clean" text="Чистий"/>
         <text name="ads_inspection_status_serviceable" text="Справний"/>
@@ -696,6 +698,7 @@
         <text name="ads_inspection_status_coolant_depleted" text="Інгібітори вичерпані"/>
         <text name="ads_inspection_status_filter_loading" text="Засмічення фільтра"/>
         <text name="ads_inspection_status_filter_restricted" text="Обмежений"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Потребує розбирання"/>
         <text name="ads_inspection_status_lubricant_low" text="Мало мастила"/>
         <text name="ads_inspection_status_lubrication_required" text="Потрібне змащування"/>
         <text name="ads_inspection_status_battery_oxidation" text="Сліди окислення"/>
@@ -703,10 +706,10 @@
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="Моторне масло"/>
         <text name="ads_inspection_coolant" text="Антифриз"/>
-        <text name="ads_inspection_hydraulic_fluid" text="Гідравлічне масло"/>
+        <text name="ads_inspection_hydraulic_fluid" text="Гідр. олива"/>
         <text name="ads_inspection_radiator" text="Радіатор"/>
         <text name="ads_inspection_air_duct" text="Повітропровід"/>
-        <text name="ads_inspection_air_filter" text="Повітряний фільтр"/>
+        <text name="ads_inspection_air_filter" text="Повітр. фільтр"/>
         <text name="ads_inspection_no_suspicious_symptoms" text="Підозрілих симптомів не виявлено"/>
         <text name="ads_inspection_ok" text="OK"/>
         <text name="ads_inspection_status_slightly_low" text="Трохи низький"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="Поруч із технікою (5 м) немає вільного місця для бочки з відпрацюванням. Усе одно злити? Рідина буде втрачена!"/>
         <text name="ads_used_fluids_pickup_action" text="Викликати дилера для вивезення відпрацювання"/>
         <text name="ads_used_fluids_deliver_action" text="Продати запчастини та здати відпрацьовані рідини"/>
-        <text name="ads_used_fluids_pickup_title" text="Вивезення відпрацювання дилером"/>
-        <text name="ads_used_fluids_pickup_question" text="Дилер приїде й забере цю палету. За масло нічого не платять, виїзд і утилізація антифризу — за ваш рахунок."/>
+        <text name="ads_used_fluids_pickup_title" text="Вивезення та утилізація"/>
+        <text name="ads_used_fluids_pickup_question" text="Виберіть предмети для вивезення та утилізації."/>
         <text name="ads_used_fluids_pickup_confirm" text="Викликати дилера"/>
         <text name="ads_used_fluids_deliver_title" text="Передача дилеру"/>
+        <text name="ads_disposal_available" text="Предмети поруч"/>
+        <text name="ads_disposal_cart" text="До здачі"/>
+        <text name="ads_disposal_quick_add" text="Швидке додавання"/>
+        <text name="ads_disposal_add_fluids" text="Усі рідини"/>
+        <text name="ads_disposal_add_parts" text="Усі запчастини"/>
+        <text name="ads_disposal_add_all" text="Додати все"/>
+        <text name="ads_disposal_confirm" text="Підтвердити здачу"/>
+        <text name="ads_disposal_clear" text="Очистити кошик"/>
+        <text name="ads_disposal_empty" text="Кошик порожній — додайте предмети зі списку вище"/>
+        <text name="ads_disposal_quote_changed" text="Склад або ціни змінилися. Перевірте кошик; якщо предмет недоступний, відкрийте вікно знову."/>
         <text name="ads_used_fluids_selected_items" text="ВИБРАНІ ПРЕДМЕТИ"/>
-        <text name="ads_used_fluids_deliver_question" text="Дилеру передаються лише предмети зі списку. Червоний кошик виключає рядок із продажу — предмети залишаються у вас. Оливу купують, утилізація антифризу платна."/>
+        <text name="ads_used_fluids_deliver_question" text="Виберіть запчастини й рідини для здачі дилеру."/>
         <text name="ads_parts_dispose_action" text="Безкоштовно утилізувати запчастину"/>
         <text name="ads_parts_dispose_title" text="Утилізація запчастини"/>
         <text name="ads_parts_dispose_question" text="Безкоштовно знищити %s? Запчастину буде видалено назавжди без виплати грошей."/>

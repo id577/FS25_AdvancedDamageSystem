@@ -31,9 +31,11 @@
 --  * Disposal (section DISPOSAL): dealer pickup at the pallet, delivery to a
 --    dealer workshop, and the own workshop storekeeper for its own service.
 --    Dealer delivery includes physical parts in the same zone and dialog;
---    outside the dealer a part can be destroyed for free after confirmation.
---    Handover rows can be excluded; the server re-quotes only the explicit
---    selection, so excluded objects and later arrivals remain in the world.
+--    outside the dealer, nearby parts and fluid pallets share one selection.
+--    Parts are destroyed for free; selected fluids incur one collection fee.
+--    One physical-item catalog and cart serve both locations; the opening
+--    object alone starts selected. The server re-quotes only the explicit
+--    cart, so unselected objects and later arrivals remain in the world.
 -- ==========================================================
 
 ADS_UsedFluids = ADS_UsedFluids or {}
@@ -597,11 +599,11 @@ end
 -- ==========================================================
 -- Three ways out, all priced from ADS_Config.USED_FLUIDS.PRICES (money per
 -- litre; positive is paid to the farm, negative charged):
---  * pickup: the dealer collects one pallet where it stands (action at the
---    pallet anywhere outside a dealer zone): no buy-back, call-out fee;
+--  * pickup: nearby fluid pallets and parts outside a dealer zone share one
+--    handover: no buy-back, one call-out fee when fluids are included;
 --  * delivery: eligible parts and fluid pallets of the farm in the trigger
 --    of a dealer workshop are handed over together (action at any of them);
---  * local disposal: one part outside the dealer is destroyed for free;
+--  * local disposal: parts outside the dealer are destroyed for free;
 --  * storekeeper: the own workshop's service needs no drums; levels 1..3
 --    dispose of the fluid at better rates.
 -- One quote function serves the confirmation dialog and the server, which
@@ -726,30 +728,26 @@ local function finishQuote(quote)
     return quote
 end
 
---- The dealer collects this one pallet (nil when it is no full pallet).
-function M.getPickupQuote(pallet)
-    local stream = M.getPalletStream(pallet)
-    local liters = getPalletLiters(pallet)
-    if stream == nil or liters < EPSILON then
-        return nil
-    end
-    local prices = getPrices()
-    local quote = newQuote()
-    quote.pallets = { pallet }
-    quote.fee = math.max(tonumber(prices.PICKUP_CALL_FEE) or 0, 0)
-    addQuoteLine(quote, stream, liters, 1, tonumber((prices.PICKUP or {})[stream]) or 0)
-    return finishQuote(quote)
-end
-
---- All eligible parts and filled fluid pallets of the farm in the anchor's
---- dealer zone, one line per part/stream (nil outside a dealer zone).
-function M.getDeliveryQuote(pallet, selection)
+-- Both handovers share selection validation and stream aggregation. Only
+-- their collection area and prices differ.
+local function getHandoverQuote(pallet, selection, isDelivery)
     if M.getPalletStream(pallet) == nil and not M.isPart(pallet) then
         return nil
     end
     local site = M.getDealerSite(pallet)
-    if site == nil then
+    if isDelivery ~= (site ~= nil) then
         return nil
+    end
+    local root = getVehicleRoot(pallet)
+    if root == nil then return nil end
+    local x, y, z = getWorldTranslation(root)
+    local function isInCollectionArea(candidate)
+        if isDelivery then return M.getDealerSite(candidate) == site end
+        if M.getDealerSite(candidate) ~= nil then return false end
+        local candidateRoot = getVehicleRoot(candidate)
+        if candidateRoot == nil then return false end
+        local cx, cy, cz = getWorldTranslation(candidateRoot)
+        return MathUtil.vector3Length(cx - x, cy - y, cz - z) <= getSetting("PICKUP_RADIUS", 12.0)
     end
     local farmId = pallet:getOwnerFarmId()
     local wanted, requestedCount, matchedCount = nil, 0, 0
@@ -770,18 +768,18 @@ function M.getDeliveryQuote(pallet, selection)
         local liters = getPalletLiters(candidate)
         local selected = wanted == nil or wanted[candidate] == true
         if selected and stream ~= nil and liters >= EPSILON and candidate:getOwnerFarmId() == farmId
-            and M.getDealerSite(candidate) == site then
+            and isInCollectionArea(candidate) then
             table.insert(quote.pallets, candidate)
             matchedCount = matchedCount + 1
             litersByStream[stream] = (litersByStream[stream] or 0) + liters
             itemsByStream[stream] = itemsByStream[stream] or {}
             table.insert(itemsByStream[stream], candidate)
-        elseif selected and M.isPart(candidate) and candidate:getOwnerFarmId() == farmId and M.getDealerSite(candidate) == site then
+        elseif selected and M.isPart(candidate) and candidate:getOwnerFarmId() == farmId and isInCollectionArea(candidate) then
             local info = ADS_PartsShop.getResaleInfo(candidate)
             if info ~= nil then
                 table.insert(quote.parts, candidate)
                 matchedCount = matchedCount + 1
-                table.insert(quote.lines, {part = candidate, info = info, amount = info.value})
+                table.insert(quote.lines, {part = candidate, info = info, amount = isDelivery and info.value or 0})
             end
         end
     end
@@ -789,7 +787,11 @@ function M.getDeliveryQuote(pallet, selection)
     if wanted == nil and #quote.pallets == 0 and #quote.parts == 0 then
         return nil
     end
-    local rates = getPrices().DELIVERY or {}
+    local prices = getPrices()
+    if not isDelivery and #quote.pallets > 0 then
+        quote.fee = math.max(tonumber(prices.PICKUP_CALL_FEE) or 0, 0)
+    end
+    local rates = (isDelivery and prices.DELIVERY or prices.PICKUP) or {}
     for _, stream in ipairs(M.STREAM_ORDER) do
         if litersByStream[stream] ~= nil then
             addQuoteLine(quote, stream, litersByStream[stream], #itemsByStream[stream], tonumber(rates[stream]) or 0,
@@ -797,6 +799,18 @@ function M.getDeliveryQuote(pallet, selection)
         end
     end
     return finishQuote(quote)
+end
+
+--- Nearby eligible parts and filled fluid pallets of the farm outside dealer
+--- zones, with one collection fee for the selected fluids.
+function M.getPickupQuote(pallet, selection)
+    return getHandoverQuote(pallet, selection, false)
+end
+
+--- All eligible parts and filled fluid pallets of the farm in the anchor's
+--- dealer zone, one line per part/stream (nil outside a dealer zone).
+function M.getDeliveryQuote(pallet, selection)
+    return getHandoverQuote(pallet, selection, true)
 end
 
 --- Compare the confirmed contents with the authoritative quote before
@@ -881,14 +895,17 @@ local function validateItemRequest(part, connection)
         <= ADS_OilBarrels.PLAYER_RANGE + ADS_OilBarrels.SERVER_RANGE_MARGIN
 end
 
---- Server: the dealer collects the pallet (request of the player at it).
-function M.pickupServer(pallet, connection, expectedQuote)
-    if g_server == nil or not validateItemRequest(pallet, connection)
-        or M.getPalletAction(pallet) ~= M.ACTION_PICKUP then
+--- Server: settle the confirmed nearby fluids and free part disposal.
+function M.pickupServer(pallet, connection, expectedQuote, selection)
+    if g_server == nil or not validateItemRequest(pallet, connection) then
         return false
     end
-    local quote = M.getPickupQuote(pallet)
-    if quote == nil or (expectedQuote ~= nil and expectedQuote ~= M.getQuoteSignature(quote)) then
+    local action = M.getPartAction(pallet) or M.getPalletAction(pallet)
+    if action ~= M.ACTION_PICKUP and action ~= M.ACTION_DISPOSE then
+        return false
+    end
+    local quote = M.getPickupQuote(pallet, selection)
+    if quote == nil or (#quote.parts == 0 and #quote.pallets == 0) or expectedQuote ~= M.getQuoteSignature(quote) then
         return false
     end
     return settleQuote(quote, pallet:getOwnerFarmId())
@@ -950,8 +967,8 @@ end
 --                    CLIENT: CONFIRMATION
 -- ----------------------------------------------------------
 
-local function formatSignedMoney(amount)
-    local text = g_i18n:formatMoney(math.abs(amount), 0, true, false)
+local function formatSignedMoney(amount, decimals)
+    local text = g_i18n:formatMoney(math.abs(amount), decimals or 0, true, false)
     if amount > 0 then
         return "+" .. text
     elseif amount < 0 then
@@ -970,7 +987,10 @@ local function formatRate(rate)
     return text
 end
 
-local function buildRows(quote)
+-- Physical pallets stay separate in the catalog so opening one never
+-- selects other drums. Rates and part values come from the shared quote;
+-- fractional pallet prices remain visible before whole-money settlement.
+local function buildCatalogRows(quote)
     local rows = {}
     for _, line in ipairs(quote.lines) do
         if line.part ~= nil then
@@ -980,44 +1000,32 @@ local function buildRows(quote)
             if (info.count or 1) > 1 then name = name .. " x" .. tostring(info.count) end
             local isConsumable = ADS_PartsShop.getConsumablePart(info.componentId) ~= nil
                 or ADS_PartsShop.getGradedPart(info.componentId) ~= nil
-            -- Match the parts catalog's actual component/consumable image,
-            -- rather than the physical packaging. Do not reveal condition.
             local iconDirectory = isConsumable and "images/icons/service/consumables/" or "images/icons/service/components/"
-            table.insert(rows, {icon = MODULE_DIRECTORY .. iconDirectory .. info.componentId .. ".dds",
-                name = name, duration = "", items = {part},
-                price = formatSignedMoney(line.amount)})
+            table.insert(rows, {object = part, kind = "parts", icon = MODULE_DIRECTORY .. iconDirectory .. info.componentId .. ".dds",
+                name = name, detail = "", price = formatSignedMoney(line.amount)})
         else
-            local name = string.format("%s: %.0f %s", g_i18n:getText(STREAM_NAME_KEYS[line.stream]), line.liters,
-                g_i18n:getText("ads_ws_liters_unit"))
-            if line.pallets > 1 then
-                name = name .. " " .. string.format(g_i18n:getText("ads_used_fluids_pallet_count"), line.pallets)
+            for _, pallet in ipairs(line.items) do
+                local liters = getPalletLiters(pallet)
+                local amount = liters * line.rate
+                table.insert(rows, {object = pallet, kind = "fluids", icon = MODULE_DIRECTORY .. STREAM_ICONS[line.stream],
+                    name = string.format("%s: %.1f %s", g_i18n:getText(STREAM_NAME_KEYS[line.stream]), liters,
+                        g_i18n:getText("ads_ws_liters_unit")),
+                    detail = formatRate(line.rate), price = formatSignedMoney(amount, amount ~= math.floor(amount) and 2 or 0)})
             end
-            table.insert(rows, {
-                icon = MODULE_DIRECTORY .. STREAM_ICONS[line.stream],
-                name = name,
-                duration = formatRate(line.rate),
-                items = line.items,
-                price = formatSignedMoney(line.amount)
-            })
         end
     end
-    if quote.fee > 0 then
-        table.insert(rows, {
-            icon = MODULE_DIRECTORY .. "images/icons/workshop/workshop_call_out.dds",
-            name = g_i18n:getText("ads_used_fluids_call_fee"),
-            duration = "",
-            price = formatSignedMoney(-quote.fee)
-        })
-    end
+    table.sort(rows, function(a, b)
+        if a.kind ~= b.kind then return a.kind < b.kind end
+        if a.name ~= b.name then return a.name < b.name end
+        return tostring(a.object.uniqueId or a.object) < tostring(b.object.uniqueId or b.object)
+    end)
     return rows
 end
 
 local function sendRequest(pallet, action, expectedQuote, selection)
     if g_server ~= nil then
-        if action == M.ACTION_PICKUP then
-            M.pickupServer(pallet, nil, expectedQuote)
-        elseif action == M.ACTION_DISPOSE then
-            M.disposePartServer(pallet, nil)
+        if action == M.ACTION_PICKUP or action == M.ACTION_DISPOSE then
+            M.pickupServer(pallet, nil, expectedQuote, selection)
         else
             M.deliverServer(pallet, nil, expectedQuote, selection)
         end
@@ -1026,73 +1034,36 @@ local function sendRequest(pallet, action, expectedQuote, selection)
     end
 end
 
---- Client: asks with the work order confirmation dialog, then sends the
---- request. The server recomputes the same quote.
+--- Client: one item catalog/cart for both dealer sales and local disposal.
+--- Only the opening object starts selected; the server validates the final
+--- explicit selection against the quote last shown in the cart.
 function M.showActionDialog(pallet)
     local action = M.getPartAction(pallet) or M.getPalletAction(pallet)
-    if action == M.ACTION_DISPOSE then
-        YesNoDialog.show(function(yes)
-            if yes and isValidVehicle(pallet) then sendRequest(pallet, action) end
-        end, nil, string.format(g_i18n:getText("ads_parts_dispose_question"), pallet:getName()),
-            g_i18n:getText("ads_parts_dispose_title"))
-        return
-    end
-    local quote = nil
-    if action == M.ACTION_PICKUP then
-        quote = M.getPickupQuote(pallet)
-    elseif action == M.ACTION_DELIVER then
-        quote = M.getDeliveryQuote(pallet)
-    end
-    if quote == nil or ADS_WorkOrderConfirmationDialog == nil then
-        return
-    end
-    local isPickup = action == M.ACTION_PICKUP
-    local expectedQuote = M.getQuoteSignature(quote)
-    local rows, selection = buildRows(quote), nil
-    local function updateSelection()
-        selection = {}
-        for _, row in ipairs(rows) do
-            for _, object in ipairs(row.items or {}) do selection[#selection + 1] = object end
-        end
-        quote = M.getDeliveryQuote(pallet, selection)
-        if quote == nil then return {procedures = rows, canConfirm = false,
-            summary = {total = "-", duration = "-", finish = "-"}} end
-        rows = buildRows(quote)
-        expectedQuote = M.getQuoteSignature(quote)
-        return {procedures = rows, canConfirm = #selection > 0,
-            summary = {total = formatSignedMoney(quote.total), duration = formatSignedMoney(quote.income),
-                finish = formatSignedMoney(quote.expense)}}
-    end
-    if not isPickup then updateSelection() end
-    ADS_WorkOrderConfirmationDialog.show({
+    if action == nil or ADS_DisposalDialog == nil then return end
+    local isPickup = action ~= M.ACTION_DELIVER
+    local getQuote = isPickup and M.getPickupQuote or M.getDeliveryQuote
+    local quote = getQuote(pallet)
+    if quote == nil then return end
+    ADS_DisposalDialog.show({
+        anchor = pallet,
+        items = buildCatalogRows(quote),
+        getItems = function()
+            local currentQuote = getQuote(pallet)
+            return currentQuote ~= nil and buildCatalogRows(currentQuote) or {}
+        end,
         title = g_i18n:getText(isPickup and "ads_used_fluids_pickup_title" or "ads_used_fluids_deliver_title"),
-        question = g_i18n:getText(isPickup and "ads_used_fluids_pickup_question" or "ads_used_fluids_deliver_question"),
-        headerIcon = "badge_used_fluids.dds",
-        confirmText = g_i18n:getText(isPickup and "ads_used_fluids_pickup_confirm" or "ads_used_fluids_deliver_confirm"),
-        sectionTitle = not isPickup and g_i18n:getText("ads_used_fluids_selected_items") or nil,
-        procedures = rows,
-        removeProcedure = not isPickup and function(index)
-            if rows[index] == nil then return nil end
-            table.remove(rows, index)
-            return updateSelection()
-        end or nil,
-        showResetServiceInterval = false,
-        options = {},
-        summary = {
-            total = formatSignedMoney(quote.total),
-            duration = formatSignedMoney(quote.income),
-            finish = formatSignedMoney(quote.expense)
-        },
-        summaryLabels = {
-            total = g_i18n:getText("ads_used_fluids_total"),
-            duration = g_i18n:getText("ads_used_fluids_income"),
-            finish = g_i18n:getText("ads_used_fluids_expense")
-        },
-        summaryIcons = {duration = "workshop_cart.dds", finish = "workshop_total_cost.dds"},
-        callback = function()
-            if isValidVehicle(pallet) then
-                sendRequest(pallet, action, expectedQuote, selection)
-            end
+        context = g_i18n:getText(isPickup and "ads_used_fluids_pickup_question" or "ads_used_fluids_deliver_question"),
+        quoteSelection = function(selection)
+            local selectedQuote = getQuote(pallet, selection)
+            if selectedQuote == nil then return nil end
+            return {signature = M.getQuoteSignature(selectedQuote), fee = selectedQuote.fee,
+                summary = {total = formatSignedMoney(selectedQuote.total), income = formatSignedMoney(selectedQuote.income),
+                    -- The collection fee has its own summary row.
+                    expense = formatSignedMoney(selectedQuote.expense + selectedQuote.fee),
+                    fee = formatSignedMoney(-selectedQuote.fee)}}
+        end,
+        callback = function(selection, expectedQuote)
+            if isValidVehicle(pallet) then sendRequest(pallet, action, expectedQuote, selection) end
         end
     })
 end

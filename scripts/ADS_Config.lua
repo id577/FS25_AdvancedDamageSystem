@@ -2349,6 +2349,9 @@ ADS_Config = {
         PARK_VEHICLE = true,
         INSTANT_INSPECTION = false,
 
+        -- Paid workshop labor and fixed services only; material prices and
+        -- appraisal references stay at their base values. Keep the setting
+        -- key for existing savegames and the settings network schema.
         GLOBAL_SERVICE_PRICE_MULTIPLIER = 1.0,
         GLOBAL_SERVICE_TIME_MULTIPLIER = 1.0,
 
@@ -3435,8 +3438,8 @@ ADS_Config = {
         PRICES = {
             -- Drums delivered into the trigger of a dealer workshop.
             DELIVERY = {oil = 0.10, coolant = -0.30},
-            -- The dealer collects one pallet where it stands: nothing paid for
-            -- the oil, a call-out fee on top.
+            -- The dealer collects nearby selected pallets: nothing paid for
+            -- the oil, one call-out fee per collection.
             PICKUP = {oil = 0.0, coolant = -0.35},
             PICKUP_CALL_FEE = 60,
             -- The own workshop storekeeper (levels 1..3) disposes of the fluid
@@ -3448,7 +3451,10 @@ ADS_Config = {
         },
         -- A pallet counts as delivered when the dealer trigger reports it or
         -- it stands this close (metres) to the trigger node.
-        DEALER_ZONE_RADIUS = 12.0
+        DEALER_ZONE_RADIUS = 12.0,
+        -- Outside dealer zones, collect eligible parts and waste drums this
+        -- close to the item where the handover dialog was opened (metres).
+        PICKUP_RADIUS = 12.0
     },
 
 -- ==========================================================

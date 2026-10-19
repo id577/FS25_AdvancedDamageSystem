@@ -18,7 +18,7 @@ g_currentModName = "FS25_AdvancedDamageSystem"
 g_modsDirectory = "C:/Mods/"
 g_baseDirectory = "C:/Game/"
 g_currentMission = {time = 0}
-FillType = {ELECTRICCHARGE = 777}
+FillType = {ELECTRICCHARGE = 777, DIESEL = 1, METHANE = 2, DEF = 3, PETROL = 4, GASOLINE = 5}
 VehicleMotor = {TRANSMISSION_TYPE = {POWERSHIFT = 1}}
 AttacherJoints = {JOINTTYPE_IMPLEMENT = 1}
 Logging = {warning = function() end}
@@ -80,6 +80,43 @@ equal(caps(baseline).hasTurbocharger, true, "ordinary turbo")
 local baseCapacities = baseline.spec_AdvancedDamageSystem.fluidCapacities
 local baseGrade = M.getConsumableGrade(baseline, "airFilter")
 local baseComponents = table.concat(componentIds(baseline), ",")
+
+do
+    equal(M.getEngineFuelType(baseline), "unknown", "missing engine fuel is not presumed diesel")
+    for _, fuel in ipairs({
+        {FillType.DIESEL, "diesel"}, {FillType.METHANE, "methane"},
+        {FillType.ELECTRICCHARGE, "electric"}, {FillType.PETROL, "petrol"}, {FillType.GASOLINE, "petrol"}
+    }) do
+        local subject = makeVehicle({spec_motorized = {consumers = {{fillType=fuel[1]}, {fillType=FillType.DEF}}}})
+        equal(M.getEngineFuelType(subject), fuel[2], "native engine consumer classification")
+    end
+    local diesel = makeVehicle({spec_motorized = {consumers = {{fillType=FillType.DIESEL}}}})
+    equal(M.getEngineFuelType(diesel), "diesel", "diesel consumer fallback")
+    equal(profile(diesel).featureSources["engine.fuelType"], "game:consumers", "fuel fallback provenance")
+    diesel.spec_motorized.consumers = {{fillType=FillType.DIESEL}, {fillType=FillType.ELECTRICCHARGE}}
+    equal(M.getEngineFuelType(diesel), "unknown", "mixed energy consumers require an explicit declaration")
+    diesel.spec_motorized.consumers = {{fillType=FillType.DIESEL}}
+
+    ADS_VehicleCatalog.vehicles = {[key] = {features = {engine = {fuelType="petrol"}}, variants = {
+        {configurations = {motor=2}, features = {engine = {fuelType="diesel"}}}
+    }}}
+    local declaredFuel = makeVehicle({spec_motorized = diesel.spec_motorized})
+    equal(M.getEngineFuelType(declaredFuel), "petrol", "catalog overrides provisional native DIESEL")
+    declaredFuel.configurations.motor = 2
+    AdvancedDamageSystem.initializeVehicleCapabilities(declaredFuel)
+    M.finalizeLoadedState(declaredFuel)
+    equal(M.getEngineFuelType(declaredFuel), "diesel", "selected motor variant overrides general engine fuel")
+    equal(profile(declaredFuel).featureSources["engine.fuelType"], "catalog:variant(1)", "fuel variant provenance")
+    for _, fuel in ipairs({"methane", "electric", "unknown"}) do
+        ADS_VehicleCatalog.vehicles = {[key] = {features = {engine = {fuelType=fuel}}}}
+        equal(M.getEngineFuelType(makeVehicle({spec_motorized = diesel.spec_motorized})), fuel,
+            "explicit catalog fuel overrides native consumer")
+    end
+    ADS_VehicleCatalog.vehicles = {[key] = {features = {engine = {fuelType="invalid"}}}}
+    equal(M.getEngineFuelType(makeVehicle({spec_motorized = diesel.spec_motorized})), "diesel",
+        "invalid catalog fuel falls back to native consumer")
+    ADS_VehicleCatalog.vehicles = {}
+end
 
 ADS_VehicleCatalog.vehicles = {[key] = {features = {
     engine = {turbocharger = false, electronicControl = false},

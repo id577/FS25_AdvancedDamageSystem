@@ -5,7 +5,7 @@ InitEventClass(ADS_OilDispenserEvent, "ADS_OilDispenserEvent")
 
 -- Client -> server: BARREL_TRANSFER (drum pallet <-> trolley), POUR_REQUEST (gun start/stop),
 -- PALLET_REMOVE (empty ADS drum or part pallet), USED_FLUIDS (dealer pickup
--- or joint dealer delivery of fluids/parts, or local part disposal,
+-- or joint dealer delivery of fluids/parts, or nearby fluid/part disposal,
 -- ADS_UsedFluids). The confirmed quote signature is checked by the server.
 -- Server -> client: FEEDBACK (requesting connection).
 ADS_OilDispenserEvent.ACTION = {
@@ -121,10 +121,11 @@ function ADS_OilDispenserEvent:run(connection)
         elseif self.action == ACTION.USED_FLUIDS then
             if self.isDelivery then
                 ADS_UsedFluids.deliverServer(self.pallet, connection, self.quoteSignature, self.selection)
-            elseif ADS_UsedFluids.isPart(self.pallet) then
+            elseif self.selection == nil and (self.quoteSignature == nil or self.quoteSignature == "")
+                and ADS_UsedFluids.isPart(self.pallet) then
                 ADS_UsedFluids.disposePartServer(self.pallet, connection)
             else
-                ADS_UsedFluids.pickupServer(self.pallet, connection, self.quoteSignature)
+                ADS_UsedFluids.pickupServer(self.pallet, connection, self.quoteSignature, self.selection)
             end
         elseif self.action == ACTION.POUR_REQUEST then
             if not ADS_OilBarrels.isGun(self.handTool) or self.handTool:getCarryingPlayer() ~= player then

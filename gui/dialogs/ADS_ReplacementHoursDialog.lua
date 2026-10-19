@@ -17,6 +17,9 @@ local CONSUMABLE_ICONS = {
     transmissionHydraulicOil = "consumables/transmissionHydraulicOil.dds",
     coolant = "consumables/coolant.dds",
     airFilter = "consumables/airFilter.dds",
+    fuelFilter = "consumables/fuelFilter.dds",
+    oilFilter = "consumables/oilFilter.dds",
+    transmissionHydraulicOilFilter = "consumables/transmissionHydraulicOilFilter.dds",
     battery = "consumables/battery.dds"
 }
 

@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="Natychmiast przywraca domyślne wartości wszystkich ustawień ADS, w tym preferencji HUD."/>
         <text name="ads_resetSettingsConfirm_title" text="Przywrócić ustawienia domyślne?"/>
         <text name="ads_resetSettingsConfirm_message" text="Przywrócić domyślne wartości wszystkich ustawień ADS, w tym preferencji HUD? Zmiany zostaną zastosowane natychmiast."/>
-        <text name="ads_maintenancePrice_label" text="Mnożnik Kosztów Utrzymania"/>
-        <text name="ads_maintenancePrice_tooltip" text="Dostosuj koszt wszystkich usług warsztatowych, w tym przeglądów i napraw. Wyższa wartość sprawia, że wszystkie czynności związane z utrzymaniem stają się droższe."/>
+        <text name="ads_maintenancePrice_label" text="Koszt prac warsztatowych"/>
+        <text name="ads_maintenancePrice_tooltip" text="Zmienia koszt robocizny, przeglądów i usług o stałej cenie. Ceny części zamiennych i materiałów eksploatacyjnych pozostają bez zmian. Samodzielna praca nadal jest bezpłatna."/>
         <text name="ads_maintenanceDuration_label" text="Współczynnik Czasu Trwania Konserwacji"/>
         <text name="ads_maintenanceDuration_tooltip" text="Dostosuj czas trwania wszystkich usług warsztatowych. Wyższa wartość wydłuża czas, jaki pojazd spędza na konserwacji lub naprawach."/>
         <text name="ads_selfRepairDuration_label" text="Czas Samodzielnej Naprawy"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Resetuje twoją historię wskazówek samouczka i pokazuje wskazówki ponownie."/>
         <text name="ads_tutorialResetConfirm_title" text="Zresetować wskazówki samouczka?"/>
         <text name="ads_tutorialResetConfirm_message" text="Zresetować historię wskazówek samouczka i pokazać wszystkie ponownie?"/>
+        <text name="ads_reinitializeVehicle_label" text="Ponownie zainicjuj pojazd ADS"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="Przeliczyć stan ADS pojazdu %s? Stan układów, awarie i historia serwisowa zostaną zastąpione. Wiek, motogodziny i poziom naładowania akumulatora zostaną zachowane. Niedostępne podczas serwisu lub przeglądu."/>
         <text name="ads_reinitializeVehicles_label" text="Ponowna Inicjalizacja Pojazdów ADS"/>
         <text name="ads_reinitializeVehicles_text" text="Przelicz stan"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Ponownie oblicza stan ADS wszystkich pojazdów na podstawie wartości rezydualnej, motogodzin i wybranej żywotności. Stan układów, awarie i historia serwisowa zostaną zastąpione; wiek, motogodziny i poziom baterii pozostaną bez zmian. Dla jednego pojazdu użyj ads_reinitializeVehicle."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="Olej silnikowy"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Olej skrzyni biegów / hydrauliczny"/>
         <text name="ads_ws_consumable_coolant" text="Płyn chłodniczy"/>
-        <text name="ads_ws_consumable_oil_filter" text="Filtr oleju silnikowego"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtr oleju skrzyni biegów / hydraulicznego"/>
+        <text name="ads_ws_consumable_oil_filter" text="Filtr oleju"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtr skrz./hydr."/>
         <text name="ads_ws_consumable_air_filter" text="Filtr powietrza"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtr paliwa"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Smarowanie osprzętu roboczego"/>
@@ -678,8 +680,8 @@
         <text name="ads_inspection_section_filters" text="Filtry i akumulator"/>
         <text name="ads_inspection_section_battery" text="Akumulator"/>
         <text name="ads_inspection_lubrication_work_unit" text="Osprzęt roboczy"/>
-        <text name="ads_inspection_lubrication_chassis" text="Napęd i kierowanie"/>
-        <text name="ads_inspection_lubrication_loader" text="Wyposażenie ładowacza"/>
+        <text name="ads_inspection_lubrication_chassis" text="Most i kierowanie"/>
+        <text name="ads_inspection_lubrication_loader" text="Ładowacz"/>
         <text name="ads_inspection_lubrication_hitch" text="Zaczep"/>
         <text name="ads_inspection_status_clean" text="Czysty"/>
         <text name="ads_inspection_status_serviceable" text="Sprawny"/>
@@ -692,10 +694,11 @@
         <text name="ads_inspection_status_oil_degraded" text="Degradacja"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Zmętnienie"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Zanieczyszczony"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Niski poziom inhibitorów"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Mało inhibitorów"/>
         <text name="ads_inspection_status_coolant_depleted" text="Inhibitory wyczerpane"/>
         <text name="ads_inspection_status_filter_loading" text="Zużycie filtra"/>
         <text name="ads_inspection_status_filter_restricted" text="Ograniczony przepływ"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Do demontażu"/>
         <text name="ads_inspection_status_lubricant_low" text="Niski poziom smaru"/>
         <text name="ads_inspection_status_lubrication_required" text="Wymagane smarowanie"/>
         <text name="ads_inspection_status_battery_oxidation" text="Ślady utleniania"/>
@@ -709,14 +712,14 @@
         <text name="ads_inspection_air_filter" text="Filtr powietrza"/>
         <text name="ads_inspection_no_suspicious_symptoms" text="Nie wykryto podejrzanych objawów"/>
         <text name="ads_inspection_ok" text="W porządku"/>
-        <text name="ads_inspection_status_slightly_low" text="Minimalnie poniżej normy"/>
+        <text name="ads_inspection_status_slightly_low" text="Lekko niski poziom"/>
         <text name="ads_inspection_status_low" text="Niski"/>
         <text name="ads_inspection_status_very_low" text="Bardzo niski"/>
         <text name="ads_inspection_status_critically_low" text="Krytycznie niski"/>
-        <text name="ads_inspection_status_slightly_darkened" text="Nieznacznie przyciemniony"/>
+        <text name="ads_inspection_status_slightly_darkened" text="Lekko ściemniały"/>
         <text name="ads_inspection_status_darkened" text="Przyciemniony"/>
         <text name="ads_inspection_status_critical_condition" text="Krytyczny"/>
-        <text name="ads_inspection_status_slight_moisture" text="Delikatna obecność wilgoci"/>
+        <text name="ads_inspection_status_slight_moisture" text="Lekka wilgoć"/>
         <text name="ads_inspection_status_seepage" text="Powolne wyciekanie"/>
         <text name="ads_inspection_status_active_leak" text="Trwający wyciek"/>
         <text name="ads_inspection_status_severe_leak" text="Silny wyciek"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="Brak wolnego miejsca na beczkę zużytych płynów przy pojeździe (5 m). Spuścić mimo to? Płyn zostanie utracony!"/>
         <text name="ads_used_fluids_pickup_action" text="Wezwij dealera po zużyte płyny"/>
         <text name="ads_used_fluids_deliver_action" text="Sprzedaj części i oddaj zużyte płyny"/>
-        <text name="ads_used_fluids_pickup_title" text="Odbiór przez dealera"/>
-        <text name="ads_used_fluids_pickup_question" text="Dealer przyjedzie i zabierze tę paletę. Za olej nic nie płaci; dojazd i utylizacja płynu chłodniczego są płatne."/>
+        <text name="ads_used_fluids_pickup_title" text="Odbiór i utylizacja"/>
+        <text name="ads_used_fluids_pickup_question" text="Wybierz przedmioty do odbioru i utylizacji."/>
         <text name="ads_used_fluids_pickup_confirm" text="Wezwij dealera"/>
         <text name="ads_used_fluids_deliver_title" text="Przekazanie dealerowi"/>
+        <text name="ads_disposal_available" text="Przedmioty w pobliżu"/>
+        <text name="ads_disposal_cart" text="Koszyk przekazania"/>
+        <text name="ads_disposal_quick_add" text="Szybkie dodawanie"/>
+        <text name="ads_disposal_add_fluids" text="Wszystkie płyny"/>
+        <text name="ads_disposal_add_parts" text="Wszystkie części"/>
+        <text name="ads_disposal_add_all" text="Dodaj wszystko"/>
+        <text name="ads_disposal_confirm" text="Potwierdź przekazanie"/>
+        <text name="ads_disposal_clear" text="Wyczyść koszyk"/>
+        <text name="ads_disposal_empty" text="Koszyk jest pusty — dodaj przedmioty z listy powyżej"/>
+        <text name="ads_disposal_quote_changed" text="Przedmioty lub ceny uległy zmianie. Sprawdź koszyk; jeśli przedmiot jest niedostępny, otwórz to okno ponownie."/>
         <text name="ads_used_fluids_selected_items" text="WYBRANE PRZEDMIOTY"/>
-        <text name="ads_used_fluids_deliver_question" text="Przekazywane są tylko przedmioty z listy. Czerwony kosz wyklucza wiersz; przedmioty pozostają twoje. Olej jest kupowany; utylizacja chłodziwa jest płatna."/>
+        <text name="ads_used_fluids_deliver_question" text="Wybierz części i płyny do przekazania dealerowi."/>
         <text name="ads_parts_dispose_action" text="Zutylizuj część bezpłatnie"/>
         <text name="ads_parts_dispose_title" text="Utylizacja części"/>
         <text name="ads_parts_dispose_question" text="Bezpłatnie zniszczyć %s? Część zostanie trwale usunięta bez wypłaty pieniędzy."/>

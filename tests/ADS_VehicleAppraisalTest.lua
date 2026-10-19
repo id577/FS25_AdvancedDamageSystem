@@ -94,6 +94,25 @@ local function fault(vehicle, id, componentId, progress)
     vehicle.spec_AdvancedDamageSystem.activeBreakdowns[id] = {componentId = componentId, breakdownProgress = progress}
 end
 
+-- Workshop difficulty changes payments only, including on vehicles with
+-- repair labor, missing material and paint deductions in their appraisal.
+do
+    local sample = makeVehicle(0.6)
+    sample.paint = 0.5
+    sample.spec_AdvancedDamageSystem.consumables.motorOil.quality = 0.4
+    fault(sample, "WORK_PRICE_APPRAISAL", "starterMotor", 0.3)
+    local baseline = ADS_Components.getVehicleAppraisal(sample)
+    local savedMultiplier = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER
+    for _, multiplier in ipairs({0.1, 2, 3}) do
+        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER = multiplier
+        local appraisal = ADS_Components.getVehicleAppraisal(sample)
+        for key, expected in pairs(baseline) do
+            near(appraisal[key], expected, "work price setting preserves appraisal " .. key)
+        end
+    end
+    ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER = savedMultiplier
+end
+
 local fresh = makeVehicle()
 near(value(fresh), 80000, "healthy factory materials anchor the garage price")
 near(ADS_Components.getSellPrice({getIsADSExcluded = function() return true end}, function() return 123 end),

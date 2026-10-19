@@ -59,6 +59,10 @@ FS25_*
 FS22_*
 1_other_data/
 tests/*
+!tests/ADS_ToolBoxStorageTest.lua
+!tests/ADS_EasyDevControlsTest.lua
+!tests/ADS_ServiceDurationTest.lua
+!tests/ADS_WorkshopLaborPriceTest.lua
 !tests/ADS_FillTypeAvailabilityTest.py
 !tests/ADS_VehicleCatalogTest.lua
 !tests/ADS_TransmissionTuningTest.lua

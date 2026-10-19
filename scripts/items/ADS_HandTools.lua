@@ -104,12 +104,14 @@ local function resolveMappedNode(object, mappingKey)
 end
 
 -- ----------------------------------------------------------
---                     TOOL BOX COLORS
+--                         TOOL BOX
 -- ----------------------------------------------------------
 
 -- The box's native design configuration owns both textures. The tethered
 -- wrench is a separate object, so apply its material after either load order
 -- and after shop configuration changes; no extra saved or streamed state.
+-- Storage can delete a temporary box inside its loading callback. Its holder
+-- must finish without registering itself again after that callback returns.
 local TOOL_BOX_FILENAME = string.lower(g_currentModDirectory .. "objects/toolBox/toolBox.xml"):gsub("\\", "/")
 local TOOL_BOX_MATERIAL_SLOT = "adsToolBox_mat"
 local WRENCH_MATERIAL_SLOT = "adsImpactWrench_mat"
@@ -168,6 +170,27 @@ local function onToolBoxWrenchLoaded(holder, handTool)
     applyToolBoxWrenchMaterial(holder.parent, handTool)
 end
 
+local function onToolBoxHolderFinishedLoading(holder, superFunc, ...)
+    local vehicle = holder.parent
+    if not isToolBox(vehicle) then
+        return superFunc(holder, ...)
+    end
+
+    -- Mirror the stock completion order, but recheck ownership after the
+    -- callback: HandToolHolder.delete clears parent when storage disposes
+    -- of its visual box during this call. Registering it again leaks both
+    -- the holder and an interaction referencing the deleted scene node.
+    holder.callback(holder.callbackTarget, holder, holder.callbackArgs)
+    if holder.parent ~= vehicle or vehicle.isDeleted then
+        return
+    end
+
+    g_currentMission.handToolSystem:addHandToolHolder(holder)
+    if holder.activationTrigger == nil then
+        g_currentMission.activatableObjectsSystem:addActivatable(holder.activatable)
+    end
+end
+
 function M.installToolBoxColorHooks()
     VehicleConfigurationDataMaterial.onLoadFinished = Utils.prependedFunction(
         VehicleConfigurationDataMaterial.onLoadFinished, prepareToolBoxMaterialSlots)
@@ -175,6 +198,8 @@ function M.installToolBoxColorHooks()
         VehicleConfigurationDataMaterial.onLoadFinished, updateToolBoxWrenchMaterials)
     HandToolHolder.onSpawnedHandToolLoaded = Utils.appendedFunction(
         HandToolHolder.onSpawnedHandToolLoaded, onToolBoxWrenchLoaded)
+    HandToolHolder.onFinishedLoading = Utils.overwrittenFunction(
+        HandToolHolder.onFinishedLoading, onToolBoxHolderFinishedLoading)
 end
 
 -- ----------------------------------------------------------

@@ -497,7 +497,7 @@ function ADS_WorkOrderConfirmationDialog:populateCellForItemInSection(list, sect
         cell:getAttribute("procedureName"):setText(procedure.name or "-")
         cell:getAttribute("procedureDuration"):setText(procedure.duration or "-")
         cell:getAttribute("procedurePrice"):setText(procedure.price or "-")
-        local removable = self.removeProcedureCallback ~= nil
+        local removable = self.removeProcedureCallback ~= nil and procedure.removable ~= false
         local removeButton = cell:getAttribute("removeProcedure")
         if removeButton ~= nil then
             removeButton:setVisible(removable)

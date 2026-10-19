@@ -178,8 +178,8 @@
         <text name="ads_resetSettings_tooltip" text="Palauttaa heti kaikki ADS-asetukset, mukaan lukien HUD-asetuksesi, oletusarvoihin."/>
         <text name="ads_resetSettingsConfirm_title" text="Palautetaanko oletusasetukset?"/>
         <text name="ads_resetSettingsConfirm_message" text="Palautetaanko kaikki ADS-asetukset, mukaan lukien HUD-asetuksesi, oletusarvoihin? Muutokset tulevat voimaan heti."/>
-        <text name="ads_maintenancePrice_label" text="Huoltokustannusten Kerroin"/>
-        <text name="ads_maintenancePrice_tooltip" text="Säätää kaikkien korjaamopalveluiden kustannuksia, mukaan lukien tarkastukset ja korjaukset. Suurempi arvo tekee kaikesta huoltotoiminnasta kalliimpaa."/>
+        <text name="ads_maintenancePrice_label" text="Korjaamotöiden hinta"/>
+        <text name="ads_maintenancePrice_tooltip" text="Säätää korjaamotyön, tarkastusten ja kiinteähintaisten palvelujen hintaa. Varaosien ja kulutustarvikkeiden hinnat eivät muutu. Itse tehty työ pysyy ilmaisena."/>
         <text name="ads_maintenanceDuration_label" text="Huoltoajan Kerroin"/>
         <text name="ads_maintenanceDuration_tooltip" text="Säätää kaikkien korjaamopalveluiden kestoa. Suurempi arvo pidentää aikaa, jonka ajoneuvo viettää huollossa tai korjauksessa."/>
         <text name="ads_selfRepairDuration_label" text="Oman Korjauksen Kesto"/>
@@ -291,6 +291,8 @@
         <text name="ads_tutorialResetTips_tooltip" text="Nollaa oman opetusvihjehistoriasi ja näyttää vihjeet uudelleen."/>
         <text name="ads_tutorialResetConfirm_title" text="Nollataanko opetusvihj eet?"/>
         <text name="ads_tutorialResetConfirm_message" text="Nollataanko opetusvihjehistoria ja näytetäänkö kaikki vihjeet uudelleen?"/>
+        <text name="ads_reinitializeVehicle_label" text="Alusta ADS-ajoneuvo uudelleen"/>
+        <text name="ads_reinitializeVehicleConfirm_message" text="Lasketaanko ajoneuvon %s ADS-kunto uudelleen? Järjestelmien kunto, viat ja huoltohistoria korvataan. Ikä, käyttötunnit ja akun varaus säilyvät. Ei käytettävissä huollon tai tarkastuksen aikana."/>
         <text name="ads_reinitializeVehicles_label" text="Alusta ADS-Ajoneuvot Uudelleen"/>
         <text name="ads_reinitializeVehicles_text" text="Laske kunto uudelleen"/>
         <text name="ads_reinitializeVehicles_tooltip" text="Laskee kaikkien ajoneuvojen ADS-kunnon uudelleen jäännösarvon, käyttötuntien ja valitun käyttöiän perusteella. Järjestelmien kunto, viat ja huoltohistoria korvataan; ikä, käyttötunnit ja akun varaus säilyvät. Yhdelle ajoneuvolle: ads_reinitializeVehicle."/>
@@ -355,8 +357,8 @@
         <text name="ads_ws_consumable_motor_oil" text="Moottoriöljy"/>
         <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Vaihteisto- / hydrauliöljy"/>
         <text name="ads_ws_consumable_coolant" text="Jäähdytysneste"/>
-        <text name="ads_ws_consumable_oil_filter" text="Moottoriöljyn suodatin"/>
-        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Vaihteisto- / hydrauliöljyn suodatin"/>
+        <text name="ads_ws_consumable_oil_filter" text="Öljynsuodatin"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Vaiht./hydr. suod."/>
         <text name="ads_ws_consumable_air_filter" text="Ilmansuodatin"/>
         <text name="ads_ws_consumable_fuel_filter" text="Polttoainesuodatin"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Työkoneen voitelu"/>
@@ -679,7 +681,7 @@
         <text name="ads_inspection_section_battery" text="Akku"/>
         <text name="ads_inspection_lubrication_work_unit" text="Työkone"/>
         <text name="ads_inspection_lubrication_chassis" text="Akseli ja ohjaus"/>
-        <text name="ads_inspection_lubrication_loader" text="Kuormaimen varusteet"/>
+        <text name="ads_inspection_lubrication_loader" text="Kuormain"/>
         <text name="ads_inspection_lubrication_hitch" text="Kiinnitys"/>
         <text name="ads_inspection_status_clean" text="Puhdas"/>
         <text name="ads_inspection_status_serviceable" text="Käyttökelpoinen"/>
@@ -694,8 +696,9 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Saastunut"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibiittorit vähissä"/>
         <text name="ads_inspection_status_coolant_depleted" text="Inhibiittorit ehtyneet"/>
-        <text name="ads_inspection_status_filter_loading" text="Suodattimen täyttyminen"/>
+        <text name="ads_inspection_status_filter_loading" text="Suodatin likaantuu"/>
         <text name="ads_inspection_status_filter_restricted" text="Virtaus rajoittunut"/>
+        <text name="ads_inspection_status_requires_disassembly" text="Purettava"/>
         <text name="ads_inspection_status_lubricant_low" text="Voiteluainetta vähän"/>
         <text name="ads_inspection_status_lubrication_required" text="Voitelu tarvitaan"/>
         <text name="ads_inspection_status_battery_oxidation" text="Hapettumisen jälkiä"/>
@@ -1029,12 +1032,22 @@
         <text name="ads_used_fluids_no_spot_confirm" text="Ajoneuvon lähellä (5 m) ei ole vapaata paikkaa jätenestetynnyrille. Lasketaanko silti? Neste menetetään!"/>
         <text name="ads_used_fluids_pickup_action" text="Kutsu jälleenmyyjä noutamaan jätenesteet"/>
         <text name="ads_used_fluids_deliver_action" text="Myy osat ja luovuta käytetyt nesteet"/>
-        <text name="ads_used_fluids_pickup_title" text="Jälleenmyyjän nouto"/>
-        <text name="ads_used_fluids_pickup_question" text="Jälleenmyyjä hakee tämän lavan. Öljystä ei makseta; käynti ja jäähdytysnesteen hävitys veloitetaan."/>
+        <text name="ads_used_fluids_pickup_title" text="Nouto ja hävitys"/>
+        <text name="ads_used_fluids_pickup_question" text="Valitse noudettavat ja hävitettävät tavarat."/>
         <text name="ads_used_fluids_pickup_confirm" text="Kutsu jälleenmyyjä"/>
         <text name="ads_used_fluids_deliver_title" text="Luovutus jälleenmyyjälle"/>
+        <text name="ads_disposal_available" text="Lähellä olevat tavarat"/>
+        <text name="ads_disposal_cart" text="Luovutuskori"/>
+        <text name="ads_disposal_quick_add" text="Pikalisäys"/>
+        <text name="ads_disposal_add_fluids" text="Kaikki nesteet"/>
+        <text name="ads_disposal_add_parts" text="Kaikki osat"/>
+        <text name="ads_disposal_add_all" text="Lisää kaikki"/>
+        <text name="ads_disposal_confirm" text="Vahvista luovutus"/>
+        <text name="ads_disposal_clear" text="Tyhjennä kori"/>
+        <text name="ads_disposal_empty" text="Kori on tyhjä — lisää tavaroita yllä olevasta luettelosta"/>
+        <text name="ads_disposal_quote_changed" text="Tavarat tai hinnat ovat muuttuneet. Tarkista kori; jos tavara ei ole saatavilla, avaa ikkuna uudelleen."/>
         <text name="ads_used_fluids_selected_items" text="VALITUT TAVARAT"/>
-        <text name="ads_used_fluids_deliver_question" text="Vain listan tavarat luovutetaan. Punainen roskakori poistaa rivin myynnistä; tavarat jäävät sinulle. Öljystä maksetaan; jäähdytysnesteen hävitys maksaa."/>
+        <text name="ads_used_fluids_deliver_question" text="Valitse jälleenmyyjälle luovutettavat osat ja nesteet."/>
         <text name="ads_parts_dispose_action" text="Hävitä osa ilmaiseksi"/>
         <text name="ads_parts_dispose_title" text="Osan hävittäminen"/>
         <text name="ads_parts_dispose_question" text="Tuhotaanko %s ilmaiseksi? Osa poistetaan pysyvästi ilman korvausta."/>

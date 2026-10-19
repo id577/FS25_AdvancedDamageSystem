@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUI onOpen="onOpen" onClose="onClose">
+    <GuiElement profile="newLayer"/>
+    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+    <GuiElement profile="adsDisposalDialog" id="dialogElement" with="anchorMiddleCenter">
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+        <GuiElement profile="fs25_dialogContentContainer">
+            <Bitmap profile="adsPartsHeaderIcon" id="headerIcon"/>
+            <Text profile="adsDisposalTitle" id="titleText"/>
+            <Text profile="adsDisposalContext" id="contextText" textLayoutMode="scrolling"/>
+            <RoundCorner profile="adsPartsSectionBorder" id="catalogSection">
+                <RoundCorner profile="adsPartsSectionSurface" id="catalogSurface"/>
+                <Text profile="adsDisposalSectionTitle" id="catalogTitle" text="$l10n_ads_disposal_available"/>
+                <Bitmap profile="adsDisposalSectionDivider" id="catalogDivider"/>
+                <SmoothList profile="adsPartsList" id="catalogList" size="576px 172px">
+                    <ListItem profile="adsPartsListItem" name="catalogRowTemplate">
+                        <RoundCorner profile="adsPartsRowSurface" name="rowSurface"/>
+                        <Bitmap profile="adsPartsRowIcon" name="itemIcon"/>
+                        <Text profile="adsDisposalItemName" name="itemName" textLayoutMode="scrolling"/>
+                        <Text profile="adsDisposalItemDetail" name="itemDetail" textLayoutMode="scrolling"/>
+                        <Text profile="adsDisposalItemPrice" name="itemPrice"/>
+                        <Button profile="adsDisposalAddButton" name="addButton" text="$l10n_ads_parts_add" onClick="onClickAdd"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
+                        <Button profile="adsDisposalRemoveButton" name="removeButton" onClick="onClickRemove"><RoundCorner profile="adsPartsRemoveButtonSurface"/><Bitmap profile="adsPartsRemoveButtonIcon" name="removeIcon"/></Button>
+                    </ListItem>
+                </SmoothList>
+            </RoundCorner>
+            <RoundCorner profile="adsPartsSectionBorder" id="bulkSection" size="600px 90px">
+                <RoundCorner profile="adsPartsSectionSurface" size="596px 86px"/>
+                <Text profile="adsDisposalSectionTitle" position="20px 56px" text="$l10n_ads_disposal_quick_add"/>
+                <Bitmap profile="adsDisposalSectionDivider" position="20px 52px"/>
+                <Button profile="adsDisposalBulkButton" id="addFluidsButton" position="20px 12px" text="$l10n_ads_disposal_add_fluids" onClick="onClickAddFluids"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
+                <Button profile="adsDisposalBulkButton" id="addPartsButton" position="210px 12px" text="$l10n_ads_disposal_add_parts" onClick="onClickAddParts"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
+                <Button profile="adsDisposalBulkButton" id="addAllButton" position="400px 12px" text="$l10n_ads_disposal_add_all" onClick="onClickAddAll"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
+            </RoundCorner>
+            <RoundCorner profile="adsDisposalSummarySurface" id="summarySurface">
+                <GuiElement profile="adsDisposalSummaryRow" id="incomeRow">
+                    <Bitmap profile="adsPartsSummaryIcon" id="incomeIcon"/>
+                    <Text profile="adsDisposalSummaryLabel" text="$l10n_ads_used_fluids_income"/>
+                    <Text profile="adsDisposalSummaryValue" id="incomeText"/>
+                </GuiElement>
+                <GuiElement profile="adsDisposalSummaryRow" id="expenseRow">
+                    <Bitmap profile="adsPartsSummaryIcon" id="expenseIcon"/>
+                    <Text profile="adsDisposalSummaryLabel" text="$l10n_ads_used_fluids_expense"/>
+                    <Text profile="adsDisposalSummaryValue" id="expenseText"/>
+                </GuiElement>
+                <GuiElement profile="adsDisposalSummaryRow" id="feeRow">
+                    <Bitmap profile="adsPartsSummaryIcon" id="feeIcon"/>
+                    <Text profile="adsDisposalSummaryLabel" text="$l10n_ads_used_fluids_call_fee"/>
+                    <Text profile="adsDisposalSummaryValue" id="feeText"/>
+                </GuiElement>
+                <GuiElement profile="adsDisposalSummaryRow" id="totalRow">
+                    <Bitmap profile="adsPartsSummaryIcon" id="totalIcon"/>
+                    <Text profile="adsDisposalSummaryLabel" text="$l10n_ads_used_fluids_total"/>
+                    <Text profile="adsDisposalSummaryTotal" id="totalText"/>
+                </GuiElement>
+            </RoundCorner>
+        </GuiElement>
+        <BoxLayout profile="fs25_dialogButtonBox">
+            <Button profile="buttonOK" id="confirmButton" text="$l10n_ads_disposal_confirm" onClick="onClickConfirm"/>
+            <Button profile="buttonActivate" text="$l10n_ads_disposal_clear" onClick="onClickClear"/>
+            <Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack" focusInit="onOpen"/>
+        </BoxLayout>
+    </GuiElement>
+    <GuiProfiles>
+        <!-- Same outer width and header space as the service interval dialog. -->
+        <Profile name="adsDisposalDialog" extends="adsPartsDialog"><size value="650px 680px"/></Profile>
+        <Profile name="adsDisposalTitle" extends="adsPartsTitle"><size value="534px 30px"/></Profile>
+        <Profile name="adsDisposalContext" extends="adsPartsVehicleName"><size value="534px 22px"/></Profile>
+        <Profile name="adsDisposalSectionTitle" extends="adsPartsSectionTitle"><size value="560px 25px"/></Profile>
+        <Profile name="adsDisposalSectionDivider" extends="adsPartsSectionDivider"><size value="560px 1px"/></Profile>
+        <Profile name="adsDisposalItemName" extends="adsPartsRowName"><size value="288px 40px"/></Profile>
+        <Profile name="adsDisposalItemDetail" extends="adsPartsOrderUnitPrice"><position value="52px 2px"/><size value="288px 16px"/><textSize value="11px"/><textAlignment value="left"/></Profile>
+        <Profile name="adsDisposalItemPrice" extends="adsPartsRowPrice"><position value="356px 0px"/></Profile>
+        <Profile name="adsDisposalAddButton" extends="adsPartsAddButton"><position value="476px 4px"/></Profile>
+        <Profile name="adsDisposalRemoveButton" extends="adsPartsRemoveButton"><position value="516px 2px"/></Profile>
+        <Profile name="adsDisposalBulkButton" extends="adsPartsAddButton"><size value="180px 32px"/></Profile>
+        <Profile name="adsDisposalSummarySurface" extends="adsPartsSummarySurface"><size value="600px 101px"/></Profile>
+        <Profile name="adsDisposalSummaryRow" extends="adsPartsSummaryRow"><size value="600px 31px"/></Profile>
+        <Profile name="adsDisposalSummaryLabel" extends="adsPartsSummaryLabel"><size value="300px 31px"/></Profile>
+        <Profile name="adsDisposalSummaryValue" extends="adsPartsSummaryValue"><position value="360px 0px"/><size value="220px 31px"/></Profile>
+        <Profile name="adsDisposalSummaryTotal" extends="adsDisposalSummaryValue"><textSize value="17px"/></Profile>
+    </GuiProfiles>
+</GUI>
