@@ -44,6 +44,14 @@ M.HOLD_LABEL = "ads_ws_hold_mobile_arrival"
 
 local SCAN_INTERVAL_MS = 2000
 
+-- Clients receive the operating time as a Float32 of milliseconds (a step of
+-- ~32 ms at 75 h, seconds at thousands of hours) and only on a dirty update,
+-- while the server stores the exact visit hour. The counter never runs
+-- backwards, so a small negative difference is replication error; it must
+-- not drop the client's on-site state, or the order total shown with the
+-- call-out fee differs from the server's and the start is refused.
+local ON_SITE_CLOCK_TOLERANCE_HOURS = 0.01
+
 -- ==========================================================
 --                          HELPERS
 -- ==========================================================
@@ -154,7 +162,7 @@ function M.isMechanicOnSite(vehicle)
         return false
     end
     local ranHours = getOperatingHours(vehicle) - (tonumber(visit.opHours) or 0)
-    return ranHours >= 0
+    return ranHours >= -ON_SITE_CLOCK_TOLERANCE_HOURS
         and ranHours <= math.max(tonumber(getConfig().ON_SITE_OPERATING_HOURS) or 0, 0)
 end
 
