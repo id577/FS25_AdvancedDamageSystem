@@ -615,4 +615,62 @@ for _, name in ipairs({"summarySurface", "bulkSection", "catalogSection"}) do
     equal(section.position[2] > previousTop, true, "stacked sections do not overlap: " .. name)
     previousTop = section.position[2] + section.size[2]
 end
+-- Both waste streams must use the vanilla full-level packet, including when
+-- existing saved pallets receive a second drain after clients have joined.
+for _, name in ipairs({"usedOil", "usedCoolant"}) do
+    local file = assert(io.open("objects/oilBarrel/" .. name .. ".xml", "r"))
+    local contents = file:read("*a")
+    file:close()
+    equal(contents:find('synchronizeFullFillLevel="true"', 1, true) ~= nil, true,
+        name .. " transmits full fill levels instead of compressed percentages")
+end
+
+-- Actual IEEE-754 float32 representations, including money and signature
+-- rounding boundaries and halfway values (round to even). The client must
+-- produce the server's quote from exactly what the vanilla packet delivers.
+for _, values in ipairs({
+    {100.1235, 100.12349700927734}, {123.456789, 123.456787109375},
+    {199.999999, 200}, {200.00001, 200.00001525878906}, {399.99999, 400},
+    {4.9999999, 5}, {5.0000001, 5}, {99.9999999, 100}, {100.0000001, 100},
+    {100.00000381469727, 100}, {100.0000114440918, 100.00001525878906}
+}) do
+    for _, streamName in ipairs({"oil", "coolant"}) do
+        for _, x in ipairs({0, 50}) do
+            local serverPallet = fluid("networkWaste", streamName, values[1], x)
+            local clientPallet = fluid("networkWaste", streamName, values[2], x)
+            local getQuote = x == 0 and F.getDeliveryQuote or F.getPickupQuote
+            O.pallets = {[serverPallet] = true}
+            local serverQuote = getQuote(serverPallet, {serverPallet})
+            O.pallets = {[clientPallet] = true}
+            local clientQuote = getQuote(clientPallet, {clientPallet})
+            equal(clientQuote.total, serverQuote.total, "float32 client/server prices agree")
+            equal(F.getQuoteSignature(clientQuote), F.getQuoteSignature(serverQuote),
+                "float32 client/server signatures agree")
+            equal(clientQuote.lines[1].liters, serverQuote.lines[1].liters, "both sides quote the transmitted litres")
+        end
+    end
+end
+
+-- A remote client's confirmed combined-oil quote settles through the existing
+-- event, while another drain after confirmation must still invalidate it.
+local mixedOil = fluid("mixedOil", "oil", 123.456789, 50)
+O.pallets, position.x = {[mixedOil] = true}, 51
+mixedOil.liters = 123.456787109375
+event.pallet, event.isDelivery, event.selection = mixedOil, false, {mixedOil}
+event.quoteSignature = F.getQuoteSignature(F.getPickupQuote(mixedOil, event.selection))
+mixedOil.liters = 123.456789
+stream, cursor = {}, 0
+event:writeStream(1)
+received = ADS_OilDispenserEvent.emptyNew()
+received:readStream(1, {getIsServer = function() return true end})
+equal(cursor, #stream, "mixed-oil request retains the existing network layout")
+received:run(connection)
+equal(mixedOil.isDeleted, true, "remote mixed-oil collection succeeds with float32 level")
+equal(balanceChanges[#balanceChanges].amount, -60, "remote collection charges one call-out")
+local changedOil = fluid("changedOil", "oil", 123.456789, 50)
+O.pallets = {[changedOil] = true}
+local signature = F.getQuoteSignature(F.getPickupQuote(changedOil, {changedOil}))
+changedOil.liters = changedOil.liters + 0.25
+equal(F.pickupServer(changedOil, connection, signature, {changedOil}), false, "another drain invalidates confirmed litres")
+equal(changedOil.isDeleted, nil, "stale quote retains the oil")
 print("ADS_PartsResale: " .. checks .. " price, catalog, cart, input and network checks passed")

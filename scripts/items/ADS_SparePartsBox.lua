@@ -12,6 +12,8 @@
 -- Identity, dimensions and part condition are immutable after creation,
 -- written through one field list to loading data, the savegame and the
 -- initial network stream.
+-- Clients register real boxes for handover after reading that stream; their
+-- loading data initially describes a preview, before the identity arrives.
 -- Resource and stress are generated on the server by ADS_Components, once
 -- when the box is created or an old save lacks them. Boxed consumables start
 -- new (resource 1, stress 0). Defects remain part of the installation rules.
@@ -521,6 +523,15 @@ end
 --                     LIFECYCLE AND STATE
 -- ==========================================================
 
+local function updateHandoverRegistration(box)
+    if ADS_OilBarrels == nil then return end
+    if box[SPEC].state.isPreview then
+        ADS_OilBarrels.unregister(ADS_OilBarrels.pallets, box)
+    else
+        ADS_OilBarrels.register(ADS_OilBarrels.pallets, box)
+    end
+end
+
 function M:onLoad(savegame)
     local spec = self[SPEC]
     for _, field in ipairs({"visualNode", "collisionNode", "panelTemplate", "logoTemplate", "beltHullNode"}) do
@@ -559,9 +570,7 @@ end
 
 function M:onLoadFinished(savegame)
     self[SPEC].labelsPending = not buildLabels(self)
-    if ADS_OilBarrels ~= nil and not self[SPEC].state.isPreview then
-        ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
-    end
+    updateHandoverRegistration(self)
 end
 
 function M:onDelete()
@@ -621,6 +630,7 @@ function M:onReadStream(streamId, connection)
         return streamReadFloat32(streamId)
     end)
     self[SPEC].reservation = readReservation(streamId)
+    updateHandoverRegistration(self)
     applyGeometry(self)
     applyConditionVisuals(self)
     self[SPEC].labelsPending = not buildLabels(self)

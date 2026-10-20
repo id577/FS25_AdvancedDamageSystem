@@ -38,7 +38,7 @@
         <fillUnitConfigurations>
             <fillUnitConfiguration name="$l10n_ads_barrel_pallet_used_coolant" price="0" isDefault="true">
                 <fillUnits>
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_COOLANT" capacity="400" updateMass="true">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_COOLANT" capacity="400" updateMass="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="oilBarrelPalletSmall"/>
                     </fillUnit>
                 </fillUnits>

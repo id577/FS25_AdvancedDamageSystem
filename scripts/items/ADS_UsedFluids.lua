@@ -27,6 +27,8 @@
 --    ADS setting): off = drained fluid disappears, no drums, no question.
 --  * Fill level, saving and multiplayer sync are the vanilla fill unit's; a
 --    spawned pallet is a regular synchronized vehicle. No own events or state.
+--    Waste fill units send full float32 levels: compressed percentages can
+--    disagree with the confirmed disposal quote after a second drain.
 --
 --  * Disposal (section DISPOSAL): dealer pickup at the pallet, delivery to a
 --    dealer workshop, and the own workshop storekeeper for its own service.
@@ -636,7 +638,17 @@ local function roundMoney(amount)
 end
 
 local function getPalletLiters(pallet)
-    return pallet ~= nil and pallet.getFillUnitFillLevel ~= nil and (pallet:getFillUnitFillLevel(1) or 0) or 0
+    local liters = pallet ~= nil and pallet.getFillUnitFillLevel ~= nil and (pallet:getFillUnitFillLevel(1) or 0) or 0
+    if liters <= 0 then return 0 end
+    -- The server calculates in doubles, but FillUnit sends float32. Round to
+    -- that same value before both pricing and signing, including ties to even;
+    -- decimal rounding alone still disagrees at half-millilitre boundaries.
+    local step = 2 ^ (math.floor(math.log(liters) / math.log(2)) - 23)
+    local scaled = liters / step
+    local whole = math.floor(scaled)
+    local fraction = scaled - whole
+    if fraction > 0.5 or (fraction == 0.5 and whole % 2 ~= 0) then whole = whole + 1 end
+    return whole * step
 end
 
 -- ----------------------------------------------------------

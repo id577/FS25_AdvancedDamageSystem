@@ -2471,6 +2471,43 @@ end
 --                       USED FLUIDS
 -- ==========================================================
 
+-- Read-only on clients too: keep failed pickup/handover reports useful even
+-- when the object never entered the client's activatable registry.
+function AdvancedDamageSystem.ConsoleCommands:handoverInfo(rawArgs, ...)
+    local args = parseArguments(rawArgs, ...)
+    local radius = math.clamp(tonumber(args[1]) or 10, 1, 100)
+    local player, mission = g_localPlayer, g_currentMission
+    if player == nil or player.getPosition == nil or mission == nil then
+        print("ADS handover: No local player.")
+        return
+    end
+    local px, py, pz = player:getPosition()
+    local found = 0
+    for _, object in pairs(mission.vehicleSystem.vehicles) do
+        local state = ADS_SparePartsBox.getState(object)
+        local stream = ADS_UsedFluids.getPalletStream(object)
+        if not object.isDeleted and object.rootNode ~= nil and (state ~= nil or stream ~= nil or ADS_UsedFluids.isPart(object)) then
+            local x, y, z = getWorldTranslation(object.rootNode)
+            if MathUtil.vector3Length(x - px, y - py, z - pz) <= radius then
+                found = found + 1
+                local action = ADS_UsedFluids.getPartAction(object) or ADS_UsedFluids.getPalletAction(object)
+                local fillUnit = object.spec_fillUnit ~= nil and object.spec_fillUnit.fillUnits[1] or nil
+                local quote = action == ADS_UsedFluids.ACTION_DELIVER
+                    and ADS_UsedFluids.getDeliveryQuote(object, {object}) or ADS_UsedFluids.getPickupQuote(object, {object})
+                print(string.format("ADS handover: %s server=%s client=%s farm=%s registered=%s action=%s preview=%s reserved=%s pickup=%s mass=%.6ft physicsMass=%.6ft body=%s liters=%.9f fullSync=%s quote=%s",
+                    tostring(object.configFileName), tostring(object.isServer), tostring(object.isClient),
+                    tostring(object:getOwnerFarmId()), tostring(ADS_OilBarrels.pallets[object] == true), tostring(action),
+                    tostring(state ~= nil and state.isPreview), tostring(state ~= nil and ADS_SparePartsBox.isReserved(object)),
+                    tostring(object.supportsPickUp), object:getTotalMass(), getMass(object.rootNode),
+                    tostring(getRigidBodyType(object.rootNode)), object.getFillUnitFillLevel ~= nil and object:getFillUnitFillLevel(1) or 0,
+                    tostring(fillUnit ~= nil and fillUnit.synchronizeFullFillLevel),
+                    quote ~= nil and ADS_UsedFluids.getQuoteSignature(quote) or "-"))
+            end
+        end
+    end
+    print(string.format("ADS handover: %d objects within %.0f m.", found, radius))
+end
+
 -- Nearest used fluids pallet within reach of the local player.
 local function findNearestUsedFluidsPallet(maxDistance)
     local player = g_localPlayer
@@ -2666,6 +2703,7 @@ addConsoleCommand("ads_spawnPartsBox", "Creates a real spare part for the curren
 addConsoleCommand("ads_reservePartsBox", "Reserves the nearest parts box for a work order id of the nearest vehicle, or frees it. Usage: ads_reservePartsBox <orderId|clear>", "reservePartsBox", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_clearPartsBoxPreviews", "Removes only this farm's spare parts preview boxes.", "clearPartsBoxPreviews", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_usedFluids", "Waste drums: spawns a pallet beside you, fills the nearest one, collects litres next to the current vehicle as a drain would, or explains the spot search. Usage: ads_usedFluids [spawn [oil|coolant] [liters] | add <liters> | collect <motorOil|transmissionHydraulicOil|coolant> [liters] | probe]", "usedFluids", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_handoverInfo", "Logs nearby parts/waste handover state and mass on this client or host. Usage: ads_handoverInfo [radius]", "handoverInfo", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reverseFan", "Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)

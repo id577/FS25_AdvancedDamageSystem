@@ -255,6 +255,38 @@ equal(client.removes, nil, "network retains baked body in physics")
 equal(client.adds, nil, "network does not rebuild baked physics")
 equal(client[SPEC].labelsPending, true, "labels wait until fonts are ready")
 
+-- Vehicle finishes loading on a remote client before its initial stream.
+-- Without custom loading parameters the box is still a preview at that point.
+do
+    local previousBarrels = ADS_OilBarrels
+    ADS_OilBarrels = {pallets = {},
+        register = function(list, object) list[object] = true end,
+        unregister = function(list, object) list[object] = nil end}
+    local remote = box(nil, nil, true)
+    ADS_SparePartsBox.onLoadFinished(remote)
+    equal(ADS_OilBarrels.pallets[remote], nil, "unsynchronized client preview has no handover action")
+    stream, cursor = {}, 0
+    ADS_SparePartsBox.onWriteStream(server, 1)
+    ADS_SparePartsBox.onReadStream(remote, 1)
+    equal(ADS_OilBarrels.pallets[remote], true, "initial stream registers the real client box for handover")
+    equal(cursor, #stream, "handover registration adds no network fields")
+    cursor = 0
+    ADS_SparePartsBox.onReadStream(remote, 1)
+    ADS_SparePartsBox.onLoadFinished(remote)
+    equal(ADS_OilBarrels.pallets[remote], true, "registration survives repeated reads and either loading order")
+    local preview = box({isPreview = true})
+    stream, cursor = {}, 0
+    ADS_SparePartsBox.onWriteStream(preview, 1)
+    ADS_SparePartsBox.onReadStream(remote, 1)
+    equal(ADS_OilBarrels.pallets[remote], nil, "preview state cannot retain a real box registration")
+    stream, cursor = {}, 0
+    ADS_SparePartsBox.onWriteStream(server, 1)
+    ADS_SparePartsBox.onReadStream(remote, 1)
+    ADS_SparePartsBox.onDelete(remote)
+    equal(ADS_OilBarrels.pallets[remote], nil, "deleted client box leaves the handover registry")
+    ADS_OilBarrels = previousBarrels
+end
+
 stream, cursor = {}, 0
 math.random = function() error("network receive must not generate condition") end
 ADS_SparePartsBox.onWriteStream(used, 1)
