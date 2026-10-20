@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Impacto ao engatar a TDF"/>
         <text name="ads_debug_event_impact_format" text="%s [evento: -%.3f p.p. de vida útil / +%.3f p.p. de esforço; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Stress operacional acumulado"/>
+        <text name="ads_debug_stress_history_title" text="Stress acumulado por fator"/>
+        <text name="ads_debug_stress_history_factor" text="Fator"/>
+        <text name="ads_debug_stress_history_stress" text="Stress, p.p."/>
+        <text name="ads_debug_stress_history_share" text="Parte do TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Antes do registo de fatores"/>
+        <text name="ads_debug_stress_history_empty" text="Ainda sem stress acumulado"/>
         <text name="ads_factor_cooling_fan_speed" text="Rotação da ventoinha de arrefecimento"/>
         <text name="ads_factor_pto_load" text="Carga da TDF"/>
         <text name="ads_debug_dt_pto_load" text="Carga da TDF"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Hora de Fecho do Concessionário"/>
         <text name="ads_workshopCloseHour_tooltip" text="Hora a que a oficina do concessionário fecha. Depois desta hora os trabalhos do concessionário são suspensos; a oficina móvel e a oficina própria funcionam 24 horas."/>
         <text name="ads_cloggingSpeed_label" text="Velocidade de Entupimento"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Define a velocidade com que o radiador e a admissão de ar entopem ao trabalhar em poeira, palha fina e resíduos de colheita. Valores mais altos aceleram o entupimento. A 100%, a velocidade de entupimento corresponde a cerca de um terço do intervalo de manutenção."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Ajusta a velocidade de entupimento do radiador e da admissão de ar. Referência para a admissão num campo seco e poeirento, com o veículo totalmente sujo: a 100%, o entupimento até 50% demora cerca de 50% da vida útil do óleo; a 200%, cerca de 25%. Com a vida útil predefinida de 5 h, são aproximadamente 2 h 30 min e 1 h 15 min, respetivamente. A velocidade real depende do veículo, da humidade e da sujidade exterior."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Velocidade de Secagem da Massa Lubrificante"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Ajusta a perda de massa lubrificante nos quatro conjuntos: unidade de trabalho, eixo dianteiro e direção, equipamento de carregamento e engate. Afeta o consumo em trabalho, a secagem com o veículo parado e a remoção pela chuva. 100% é a velocidade normal; a 200%, a massa dura metade do tempo; a 50%, o dobro."/>
         <text name="ads_fieldInspectionDuration_label" text="Duração da Inspeção"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Define quanto tempo demora uma inspeção de campo antes do turno, em segundos reais."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache da Inspeção Pré-Turno"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="DEFINIR INTERVALO DE MANUTENÇÃO"/>
         <text name="ads_service_interval_apply" text="Aplicar alterações"/>
         <text name="ads_service_interval_hint" text="O intervalo de manutenção é o seu próprio lembrete: quando o tempo de funcionamento desde o último reinício do contador o ultrapassa, o mod avisa que o veículo deve passar por manutenção."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: aqui as horas são reais. Nos outros ecrãs, os intervalos decorrido e total usam o multiplicador de tempo (atualmente ×%g). Só a apresentação muda; o desgaste segue o tempo real."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="HORAS DE SUBSTITUIÇÃO"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Líquido de refrigeração usado"/>
         <text name="ads_used_fluids_no_spot_title" text="Sem espaço para um tambor"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Não há espaço livre para um tambor de fluidos usados junto ao veículo (5 m). Escoar mesmo assim? O fluido será perdido!"/>
-        <text name="ads_used_fluids_pickup_action" text="Chamar o concessionário para recolher os fluidos usados"/>
+        <text name="ads_used_fluids_pickup_action" text="Chamar o concessionário para recolha"/>
         <text name="ads_used_fluids_deliver_action" text="Vender peças e entregar fluidos usados"/>
-        <text name="ads_used_fluids_pickup_title" text="Recolha e eliminação"/>
-        <text name="ads_used_fluids_pickup_question" text="Selecione os itens para recolha e eliminação."/>
+        <text name="ads_used_fluids_pickup_title" text="Recolha pelo concessionário"/>
+        <text name="ads_used_fluids_pickup_question" text="Os preços de recolha são %.0f%% menos favoráveis."/>
         <text name="ads_used_fluids_pickup_confirm" text="Chamar o concessionário"/>
         <text name="ads_used_fluids_deliver_title" text="Entrega ao concessionário"/>
         <text name="ads_disposal_available" text="Itens próximos"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Eliminar peça"/>
         <text name="ads_parts_dispose_question" text="Destruir %s gratuitamente? A peça será removida permanentemente sem pagamento."/>
         <text name="ads_used_fluids_deliver_confirm" text="Entregar"/>
-        <text name="ads_used_fluids_call_fee" text="Deslocação do concessionário"/>
+        <text name="ads_disposal_pickup_loss" text="Perda com a recolha"/>
+        <text name="ads_disposal_pickup_warning" text="* Levar tudo ao concessionário é mais vantajoso: a recolha paga menos e custa mais. A perda já está incluída nos preços."/>
         <text name="ads_used_fluids_pallet_count" text="(paletes: %d)"/>
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Creditado"/>

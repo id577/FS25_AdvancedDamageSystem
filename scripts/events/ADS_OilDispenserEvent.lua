@@ -5,7 +5,7 @@ InitEventClass(ADS_OilDispenserEvent, "ADS_OilDispenserEvent")
 
 -- Client -> server: BARREL_TRANSFER (drum pallet <-> trolley), POUR_REQUEST (gun start/stop),
 -- PALLET_REMOVE (empty ADS drum or part pallet), USED_FLUIDS (dealer pickup
--- or joint dealer delivery of fluids/parts, or nearby fluid/part disposal,
+-- or joint dealer delivery of fluids/parts, or discounted part collection,
 -- ADS_UsedFluids). The confirmed quote signature is checked by the server.
 -- Server -> client: FEEDBACK (requesting connection).
 ADS_OilDispenserEvent.ACTION = {
@@ -170,7 +170,7 @@ function ADS_OilDispenserEvent.sendPalletRemove(pallet)
 end
 
 
---- isDelivery: joint dealer handover; false: fluid pickup or part disposal.
+--- isDelivery: joint dealer handover; false: fluid/discounted part pickup.
 function ADS_OilDispenserEvent.sendUsedFluidsRequest(pallet, isDelivery, quoteSignature, selection)
     if g_client == nil then
         return

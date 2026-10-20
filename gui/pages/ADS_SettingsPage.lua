@@ -226,6 +226,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_warmingBoostPower"},
     {"ads_coolingSlowdownPower"},
     {"ads_cloggingSpeed"},
+    {"ads_lubricationDryingSpeed"},
     {"ads_fieldInspectionDuration"},
     {"ads_preShiftInspectionCache"},
     {"ads_aiOverloadAndOverheatControl"},
@@ -766,6 +767,13 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_cloggingSpeed_label"),
         g_i18n:getText("ads_cloggingSpeed_tooltip")
     )
+    page.ads_lubricationDryingSpeed = M:addMultiTextOption(
+        page,
+        "onLubricationDryingSpeedChanged",
+        M.steps.lubricationDryingSpeed.texts,
+        g_i18n:getText("ads_lubricationDryingSpeed_label"),
+        g_i18n:getText("ads_lubricationDryingSpeed_tooltip")
+    )
     page.ads_fieldInspectionDuration = M:addMultiTextOption(
         page,
         "onFieldInspectionDurationChanged",
@@ -947,6 +955,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_warmingBoostPower, steps.thermalPower.values, pending.warmingBoostPower)
     setIndex(currentPage.ads_coolingSlowdownPower, steps.thermalPower.values, pending.coolingSlowdownPower)
     setIndex(currentPage.ads_cloggingSpeed, steps.cloggingSpeed.values, pending.cloggingSpeed)
+    setIndex(currentPage.ads_lubricationDryingSpeed, steps.lubricationDryingSpeed.values, pending.lubricationDryingSpeed)
     setIndex(currentPage.ads_fieldInspectionDuration, steps.fieldInspectionDuration.values, pending.fieldInspectionDuration)
     setIndex(currentPage.ads_aiWorkerTargetStress, steps.aiWorkerTargetStress.values, pending.aiWorkerTargetStress)
     setIndex(currentPage.ads_aiWorkerMinSpeed, steps.aiWorkerMinSpeed.values, pending.aiWorkerMinSpeed)
@@ -1253,6 +1262,10 @@ end
 
 function M:onCloggingSpeedChanged(state)
     setPendingValue("cloggingSpeed", M.steps.cloggingSpeed.values[state])
+end
+
+function M:onLubricationDryingSpeedChanged(state)
+    setPendingValue("lubricationDryingSpeed", M.steps.lubricationDryingSpeed.values[state])
 end
 
 function M:onFieldInspectionDurationChanged(state)
@@ -1649,6 +1662,10 @@ function M:generateAllSteps()
     end
 
     self.steps.cloggingSpeed = createSteps(0.1, 30, 0.1, function(v)
+        return string.format("%.0f%%", v * 100)
+    end)
+
+    self.steps.lubricationDryingSpeed = createSteps(0.1, 30, 0.1, function(v)
         return string.format("%.0f%%", v * 100)
     end)
 

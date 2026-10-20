@@ -27,6 +27,7 @@
 --  A single part carries its own state (battery: condition and charge, air
 --  filter: current and permanent clogging); grade and quality come from the
 --  shop configurations and are never stored on the part.
+--  Info panels use pre-shift visual condition text and hide battery charge.
 --  Air-filter clogging also drives shader dirt on the box, bare element and
 --  their hand proxies. Clean material colors are defined in the shared I3D
 --  materials; shader dirt blends over them as clogging increases.
@@ -44,7 +45,7 @@
 --  ADS_ServiceMaterial carries unallocated purchase cost from a pallet to
 --  each new part; a part taken out of a vehicle has no new purchase cost.
 --  All remaining parts use the shared resale curve, including removed loose
---  parts. The pallet activatable also offers their sale/local disposal.
+--  parts. The pallet activatable offers dealer delivery or discounted pickup.
 -- ==========================================================
 
 ADS_ConsumablePack = {}
@@ -1279,7 +1280,7 @@ end
 
 --- Title/value lines of a loose part for the info box and the hand tool
 --- HUD. A loaded pallet holds only new parts, so there is nothing to show.
---- Only current clogging is observable; the permanent floor is diagnostic state.
+--- Visual condition matches pre-shift inspection; charge stays diagnostic state.
 function ADS_ConsumablePack.getInfoLines(vehicle)
     local state = ADS_ConsumablePack.getPartState(vehicle)
     if state == nil or vehicle[SPEC].isPallet then
@@ -1292,21 +1293,11 @@ function ADS_ConsumablePack.getInfoLines(vehicle)
           value = g_i18n:getText("ads_ws_quality_" .. (TIER_SUFFIXES[state.quality] or "original")) }
     }
 
-    local function addPercent(titleKey, value)
-        if value ~= nil then
-            table.insert(lines, {
-                title = g_i18n:getText(titleKey),
-                value = string.format("%d %%", math.floor(value * 100 + 0.5))
-            })
-        end
-    end
-
-    if state.targetId == "battery" then
-        addPercent("ads_part_info_charge", state.soc)
-        addPercent("ads_part_info_condition", state.health)
-    else
-        addPercent("ads_part_info_clogging", state.clogging)
-    end
+    local titleKey = state.targetId == "battery" and "ads_part_info_condition" or "ads_part_info_clogging"
+    table.insert(lines, {
+        title = g_i18n:getText(titleKey),
+        value = g_i18n:getText(ADS_Consumables.getVisualConditionKey(state.targetId, state))
+    })
 
     return lines
 end

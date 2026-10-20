@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Impacto al acoplar la TDF"/>
         <text name="ads_debug_event_impact_format" text="%s [evento: -%.3f pp de vida útil / +%.3f pp de estrés; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Estrés operativo acumulado"/>
+        <text name="ads_debug_stress_history_title" text="Estrés acumulado por factor"/>
+        <text name="ads_debug_stress_history_factor" text="Factor"/>
+        <text name="ads_debug_stress_history_stress" text="Estrés, p.p."/>
+        <text name="ads_debug_stress_history_share" text="Parte del TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Antes del registro de factores"/>
+        <text name="ads_debug_stress_history_empty" text="Aún no se ha acumulado estrés"/>
         <text name="ads_factor_cooling_fan_speed" text="Velocidad del ventilador de refrigeración"/>
         <text name="ads_factor_pto_load" text="Carga de la TDF"/>
         <text name="ads_debug_dt_pto_load" text="Carga de la TDF"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Hora de Cierre del Concesionario"/>
         <text name="ads_workshopCloseHour_tooltip" text="Hora a la que cierra el taller del concesionario. Después de esta hora se pausan los trabajos del concesionario; el taller móvil y el taller propio funcionan las 24 horas."/>
         <text name="ads_cloggingSpeed_label" text="Velocidad de Obstrucción"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Ajusta la rapidez con que se obstruyen el radiador y la toma de aire al trabajar en polvo, paja y residuos de cultivos. Valores más altos aceleran la obstrucción. Al 100%, la tasa de obstrucción es aproximadamente un tercio del intervalo de servicio."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Ajusta la velocidad de obstrucción del radiador y la toma de aire. Referencia para la toma en un campo seco y polvoriento con el vehículo totalmente sucio: al 100%, la obstrucción hasta el 50% tarda aproximadamente el 50% de la vida útil del aceite; al 200%, el 25%. Con la vida útil predeterminada de 5 h, son unos 2 h 30 min y 1 h 15 min, respectivamente. La velocidad real depende del vehículo, la humedad y la suciedad exterior."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Velocidad de Secado de la Grasa"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Ajusta la pérdida de grasa en los cuatro conjuntos: unidad de trabajo, eje delantero y dirección, equipo de carga y enganche. Afecta al consumo durante el trabajo, al secado con el vehículo parado y al lavado por lluvia. 100% es la velocidad normal; al 200%, la grasa dura la mitad; al 50%, el doble."/>
         <text name="ads_fieldInspectionDuration_label" text="Duración de La Inspección"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Establece cuánto tarda una inspección de campo previa al turno, en segundos reales."/>
         <text name="ads_preShiftInspectionCache_label" text="Caché de Inspección Previa al Turno"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="ESTABLECER INTERVALO DE SERVICIO"/>
         <text name="ads_service_interval_apply" text="Aplicar cambios"/>
         <text name="ads_service_interval_hint" text="El intervalo de servicio es tu propio recordatorio de mantenimiento: cuando el tiempo de funcionamiento desde el último reinicio del contador lo supera, el mod te recuerda que el vehículo toca servicio."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: aquí se usan horas reales. En otras pantallas, el intervalo transcurrido y el total se muestran con el multiplicador de tiempo (actualmente ×%g). Solo cambia la visualización; el desgaste sigue el tiempo real."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="HORAS DE SUSTITUCIÓN"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Refrigerante usado"/>
         <text name="ads_used_fluids_no_spot_title" text="No hay sitio para un bidón"/>
         <text name="ads_used_fluids_no_spot_confirm" text="No hay sitio libre para un bidón de fluidos usados junto al vehículo (5 m). ¿Drenar de todos modos? ¡El fluido se perderá!"/>
-        <text name="ads_used_fluids_pickup_action" text="Llamar al concesionario para retirar los fluidos usados"/>
+        <text name="ads_used_fluids_pickup_action" text="Llamar al concesionario para la recogida"/>
         <text name="ads_used_fluids_deliver_action" text="Vender piezas y entregar fluidos usados"/>
-        <text name="ads_used_fluids_pickup_title" text="Recogida y eliminación"/>
-        <text name="ads_used_fluids_pickup_question" text="Selecciona objetos para su recogida y eliminación."/>
+        <text name="ads_used_fluids_pickup_title" text="Recogida del concesionario"/>
+        <text name="ads_used_fluids_pickup_question" text="Los precios de recogida son un %.0f%% menos favorables."/>
         <text name="ads_used_fluids_pickup_confirm" text="Llamar al concesionario"/>
         <text name="ads_used_fluids_deliver_title" text="Entrega al concesionario"/>
         <text name="ads_disposal_available" text="Objetos cercanos"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Eliminar pieza"/>
         <text name="ads_parts_dispose_question" text="¿Destruir %s gratis? La pieza se eliminará permanentemente sin recibir dinero."/>
         <text name="ads_used_fluids_deliver_confirm" text="Entregar"/>
-        <text name="ads_used_fluids_call_fee" text="Desplazamiento del concesionario"/>
+        <text name="ads_disposal_pickup_loss" text="Pérdida por recogida"/>
+        <text name="ads_disposal_pickup_warning" text="* Llevarlo todo al concesionario es más rentable: la recogida paga menos y cuesta más. La pérdida ya está incluida en los precios."/>
         <text name="ads_used_fluids_pallet_count" text="(palés: %d)"/>
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Abonado"/>

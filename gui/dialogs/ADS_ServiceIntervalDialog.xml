@@ -10,10 +10,10 @@
 
         <GuiElement profile="fs25_dialogContentContainer">
             <Bitmap profile="adsServiceIntervalHeaderIcon" id="headerIcon"/>
-            <Text profile="adsServiceIntervalTitle" text="$l10n_ads_service_interval_title"/>
+            <Text profile="adsServiceIntervalTitle" id="titleText" text="$l10n_ads_service_interval_title"/>
             <Text profile="adsServiceIntervalVehicleName" id="vehicleNameText" text="-" textLayoutMode="scrolling"/>
 
-            <RoundCorner profile="adsServiceIntervalSectionBorder" position="15px 236px">
+            <RoundCorner profile="adsServiceIntervalSectionBorder" id="counterSection" position="15px 236px">
                 <RoundCorner profile="adsServiceIntervalSectionSurface"/>
                 <Text profile="adsServiceIntervalSectionTitle" text="$l10n_ads_service_interval_counter_title"/>
                 <Bitmap profile="adsServiceIntervalSectionDivider"/>
@@ -25,7 +25,7 @@
                 </Button>
             </RoundCorner>
 
-            <RoundCorner profile="adsServiceIntervalSectionBorder" position="15px 106px">
+            <RoundCorner profile="adsServiceIntervalSectionBorder" id="intervalSection" position="15px 106px">
                 <RoundCorner profile="adsServiceIntervalSectionSurface"/>
                 <Text profile="adsServiceIntervalSectionTitle" text="$l10n_ads_service_interval_set_title"/>
                 <Bitmap profile="adsServiceIntervalSectionDivider"/>
@@ -35,9 +35,10 @@
                 </Button>
             </RoundCorner>
 
-            <GuiElement profile="adsServiceIntervalHint">
-                <RoundCorner profile="adsServiceIntervalHintSurface"/>
-                <Text profile="adsServiceIntervalHintText" text="$l10n_ads_service_interval_hint"/>
+            <GuiElement profile="adsServiceIntervalHint" id="hintBox">
+                <RoundCorner profile="adsServiceIntervalHintSurface" id="hintSurface"/>
+                <Text profile="adsServiceIntervalHintText" id="hintText" text="$l10n_ads_service_interval_hint"/>
+                <Text profile="adsServiceIntervalIOTHint" id="iotHintText" visible="false"/>
             </GuiElement>
         </GuiElement>
 
@@ -67,5 +68,6 @@
         <Profile name="adsServiceIntervalHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 20px"/><size value="600px 62px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsServiceIntervalHintSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="600px 62px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
         <Profile name="adsServiceIntervalHintText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 8px"/><size value="560px 46px"/><textSize value="12px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="3"/></Profile>
+        <Profile name="adsServiceIntervalIOTHint" extends="adsServiceIntervalHintText"><textColor value="1 0.52 0.02 1"/></Profile>
     </GuiProfiles>
 </GUI>

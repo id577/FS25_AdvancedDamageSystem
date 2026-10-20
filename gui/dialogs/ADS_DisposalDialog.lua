@@ -1,8 +1,10 @@
 -- ==========================================================
---  Dealer handover and local disposal: one physical-item list with selected
+--  Dealer delivery and collection: one physical-item list with selected
 --  rows highlighted. The opening item starts selected; bulk actions only add.
 --  Prices, eligibility and settlement belong to ADS_UsedFluids. The dialog
 --  keeps object references and the quote signature the player reviewed.
+--  Collection losses are informational: the total already uses the worse
+--  prices. An orange warning in the bottom panel explains dealer delivery.
 --  Shared item-trade profiles also style ADS_PartsDialog.
 -- ==========================================================
 
@@ -23,6 +25,7 @@ local SUMMARY_Y = 22
 local SUMMARY_STEP = 31
 local SECTION_GAP = 10
 local BULK_HEIGHT = 90
+local WARNING_HEIGHT = 72
 
 -- ==========================================================
 --                         HELPERS
@@ -84,7 +87,7 @@ function M.register()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_DisposalDialog.xml", "ADS_DisposalDialog", dialog)
     dialog.headerIcon:setImageFilename(ICON_DIRECTORY .. "badge_used_fluids.dds")
     for id, filename in pairs({totalIcon = "workshop_total_cost.dds", incomeIcon = "workshop_cart.dds",
-        expenseIcon = "workshop_total_cost.dds", feeIcon = "workshop_call_out.dds"}) do
+        expenseIcon = "workshop_total_cost.dds", lossIcon = "workshop_total_cost.dds"}) do
         dialog[id]:setImageFilename(ICON_DIRECTORY .. filename)
     end
     rawset(M, "INSTANCE", dialog)
@@ -148,7 +151,7 @@ function M:refresh()
     self.totalText:setText(summary.total or "-")
     self.incomeText:setText(summary.income or "-")
     self.expenseText:setText(summary.expense or "-")
-    self.feeText:setText(summary.fee or "-")
+    self.lossText:setText(summary.loss or "-")
     self.confirmButton:setDisabled(self.requestPending or #self.orderLines == 0 or self.quote == nil)
     self.addFluidsButton:setDisabled(self.requestPending or not remainingFluids)
     self.addPartsButton:setDisabled(self.requestPending or not remainingParts)
@@ -159,13 +162,19 @@ end
 
 function M:layoutSections()
     local rows = {self.totalRow, self.expenseRow, self.incomeRow}
-    local hasFee = self.quote ~= nil and self.quote.fee > 0
-    self.feeRow:setVisible(hasFee)
-    if hasFee then rows[#rows + 1] = self.feeRow end
+    local isPickup = self.data.isPickup == true
+    self.lossRow:setVisible(isPickup)
+    self.warningSurface:setVisible(isPickup)
+    if isPickup then rows[#rows + 1] = self.lossRow end
     for index, row in ipairs(rows) do setBounds(row, 0, 4 + (index - 1) * SUMMARY_STEP) end
     local height = #rows * SUMMARY_STEP + 8
-    setBounds(self.summarySurface, 15, SUMMARY_Y, SECTION_WIDTH, height)
-    local y = SUMMARY_Y + height + SECTION_GAP
+    local summaryY = SUMMARY_Y
+    if isPickup then
+        setBounds(self.warningSurface, 15, SUMMARY_Y, SECTION_WIDTH, WARNING_HEIGHT)
+        summaryY = summaryY + WARNING_HEIGHT + SECTION_GAP
+    end
+    setBounds(self.summarySurface, 15, summaryY, SECTION_WIDTH, height)
+    local y = summaryY + height + SECTION_GAP
     setBounds(self.bulkSection, 15, y, SECTION_WIDTH, BULK_HEIGHT)
     y = y + BULK_HEIGHT + SECTION_GAP
     y = layoutList(self, "catalog", y, math.clamp(#self.catalog, 1, CATALOG_ROWS))

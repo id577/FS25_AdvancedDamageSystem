@@ -430,6 +430,42 @@ function ADS_Utils.formatOperatingHours(currentHours, intervalHours)
     return string.format("%.1f / %.1f %s", currentHours, intervalHours, g_i18n:getText('ads_spec_op_hours_short'))
 end
 
+-- IOT changes presentation only; service settings and counters use real hours.
+function ADS_Utils.getServiceIntervalDisplayScale()
+    if g_modIsLoaded == nil or not g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
+        return 1
+    end
+    local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
+    local timeScale = missionInfo ~= nil and tonumber(missionInfo.timeScale) or nil
+    return timeScale ~= nil and timeScale > 0 and timeScale < math.huge and timeScale or 1
+end
+
+-- Inspection and workshop show the same live counter, independent of condition reports.
+function ADS_Utils.formatConsumableReplacementHours(vehicle, consumable)
+    local replacementHours = tonumber(consumable ~= nil and consumable.lastReplacementOperatingHours)
+    if replacementHours == nil or consumable.installed == false then
+        return "-"
+    end
+
+    local elapsedHours = math.max(ADS_Utils.getOperatingHours(vehicle) - replacementHours, 0)
+    return string.format("%.1f %s", elapsedHours * ADS_Utils.getServiceIntervalDisplayScale(),
+        g_i18n:getText("ads_ws_hours_unit"))
+end
+
+function ADS_Utils.getServiceIntervalDisplayHours(vehicle)
+    local elapsed = vehicle ~= nil and vehicle.getServiceIntervalElapsedHours ~= nil
+        and (tonumber(vehicle:getServiceIntervalElapsedHours()) or 0) or 0
+    local interval = vehicle ~= nil and vehicle.getServiceInterval ~= nil
+        and (tonumber(vehicle:getServiceInterval()) or 0)
+        or ADS_Config.getConsumablesWearIntervalHours()
+    local scale = ADS_Utils.getServiceIntervalDisplayScale()
+    return elapsed * scale, interval * scale
+end
+
+function ADS_Utils.formatServiceInterval(vehicle)
+    return ADS_Utils.formatOperatingHours(ADS_Utils.getServiceIntervalDisplayHours(vehicle))
+end
+
 
 local SERVICE_INTERVAL_NORMAL_COLOR = {1, 1, 1, 1}
 
@@ -450,9 +486,7 @@ function ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours)
 end
 
 function ADS_Utils.getFormattedServiceIntervalText(vehicle)
-    local interval = vehicle ~= nil and vehicle.getServiceInterval ~= nil
-        and vehicle:getServiceInterval()
-        or ADS_Config.getConsumablesWearIntervalHours()
+    local _, interval = ADS_Utils.getServiceIntervalDisplayHours(vehicle)
     local roundedInterval = math.floor(interval * 2 + 0.5) / 2
     if roundedInterval % 1 == 0 then
         return string.format(g_i18n:getText('ads_spec_service_interval_format'), string.format("%.0f", roundedInterval))

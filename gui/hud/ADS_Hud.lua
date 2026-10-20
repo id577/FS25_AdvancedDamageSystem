@@ -1555,7 +1555,7 @@ function ADS_Hud:drawDashboard()
     end
 
     if maintenanceInterval > 0 and self.indicators.service.year < spec.year then
-        self:drawServiceIntervalFraction(posX, posY, hoursSinceMaintenance, maintenanceInterval)
+        self:drawServiceIntervalFraction(posX, posY, ADS_Utils.getServiceIntervalDisplayHours(vehicle))
     end
 
     if isElectric then
@@ -2113,10 +2113,7 @@ function ADS_Hud:showInfoVehicle(box)
         local spec = self.spec_AdvancedDamageSystem
         
         box:addLine(g_i18n:getText('ads_ws_label_condition'), ADS_Utils.formatCondition(self:getLastInspectedCondition()))
-        box:addLine(g_i18n:getText("ads_ws_label_service_interval"), ADS_Utils.formatOperatingHours(
-            tonumber(self:getServiceIntervalElapsedHours()) or 0,
-            tonumber(self:getServiceInterval()) or 0
-        ))
+        box:addLine(g_i18n:getText("ads_ws_label_service_interval"), ADS_Utils.formatServiceInterval(self))
         if spec.currentState ~= AdvancedDamageSystem.STATUS.READY and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN then
             local workOrder = spec.workOrder
             local finishText = workOrder ~= nil and workOrder.hold ~= nil

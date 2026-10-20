@@ -21,7 +21,7 @@
 --  ADS_ServiceMaterial transfers unspent drum cost with the fluid; manual
 --  pouring uses the canister history path and the same daily grouping.
 --  The same periodic activatable scan includes parts: dealer handover with
---  used fluids, or free local destruction (ADS_UsedFluids). Handover actions
+--  used fluids, or discounted collection (ADS_UsedFluids). Handover actions
 --  require the item under the player's crosshair, using vanilla targeting.
 --  Used fluids pallets (ADS_UsedFluids) are barrel pallets too, but never pair
 --  with a trolley: the trolley's fill unit does not accept ADS_USED_OIL or
@@ -49,7 +49,7 @@ M.MODE_LOAD = 1   -- pallet -> empty trolley
 M.MODE_UNLOAD = 2 -- trolley -> empty pallet, or one with the same fluid and a free place
 M.MODE_REMOVE = 3 -- empty part pallet, or drum pallet with no trolley nearby, is removed
 M.MODE_USED_FLUIDS = 4 -- filled used fluids pallet: dealer pickup or delivery (ADS_UsedFluids)
-M.MODE_PART = 5 -- part: dealer handover or free local disposal
+M.MODE_PART = 5 -- part: dealer delivery or discounted collection
 
 -- fill type prefix -> label key prefix (label nodes are named "..._label_<key>")
 -- Waste drums have no quality tier: the key carries "_waste" as one, so
@@ -465,7 +465,7 @@ local USED_FLUIDS_TEXT_KEYS = {
 
 local PART_TEXT_KEYS = {
     deliver = "ads_used_fluids_deliver_action",
-    dispose = "ads_parts_dispose_action"
+    pickup = "ads_used_fluids_pickup_action"
 }
 
 local function isTrolleyFreeMode(mode)

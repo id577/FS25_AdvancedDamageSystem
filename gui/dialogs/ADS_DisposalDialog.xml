@@ -45,16 +45,19 @@
                     <Text profile="adsDisposalSummaryLabel" text="$l10n_ads_used_fluids_expense"/>
                     <Text profile="adsDisposalSummaryValue" id="expenseText"/>
                 </GuiElement>
-                <GuiElement profile="adsDisposalSummaryRow" id="feeRow">
-                    <Bitmap profile="adsPartsSummaryIcon" id="feeIcon"/>
-                    <Text profile="adsDisposalSummaryLabel" text="$l10n_ads_used_fluids_call_fee"/>
-                    <Text profile="adsDisposalSummaryValue" id="feeText"/>
+                <GuiElement profile="adsDisposalSummaryRow" id="lossRow">
+                    <Bitmap profile="adsPartsSummaryIcon" id="lossIcon"/>
+                    <Text profile="adsDisposalSummaryLabel" text="$l10n_ads_disposal_pickup_loss"/>
+                    <Text profile="adsDisposalSummaryLoss" id="lossText"/>
                 </GuiElement>
                 <GuiElement profile="adsDisposalSummaryRow" id="totalRow">
                     <Bitmap profile="adsPartsSummaryIcon" id="totalIcon"/>
                     <Text profile="adsDisposalSummaryLabel" text="$l10n_ads_used_fluids_total"/>
                     <Text profile="adsDisposalSummaryTotal" id="totalText"/>
                 </GuiElement>
+            </RoundCorner>
+            <RoundCorner profile="adsDisposalWarningSurface" id="warningSurface" visible="false">
+                <Text profile="adsDisposalWarningText" text="$l10n_ads_disposal_pickup_warning"/>
             </RoundCorner>
         </GuiElement>
         <BoxLayout profile="fs25_dialogButtonBox">
@@ -70,8 +73,10 @@
         <Profile name="adsDisposalContext" extends="adsPartsVehicleName"><size value="534px 22px"/></Profile>
         <Profile name="adsDisposalSectionTitle" extends="adsPartsSectionTitle"><size value="560px 25px"/></Profile>
         <Profile name="adsDisposalSectionDivider" extends="adsPartsSectionDivider"><size value="560px 1px"/></Profile>
-        <Profile name="adsDisposalItemName" extends="adsPartsRowName"><size value="288px 40px"/></Profile>
-        <Profile name="adsDisposalItemDetail" extends="adsPartsOrderUnitPrice"><position value="52px 2px"/><size value="288px 16px"/><textSize value="11px"/><textAlignment value="left"/></Profile>
+        <!-- Fixed anchors keep the two fluid text lines inside the row;
+             the shared table-cell profiles stretch vertically by default. -->
+        <Profile name="adsDisposalItemName" extends="adsPartsRowName"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="288px 40px"/></Profile>
+        <Profile name="adsDisposalItemDetail" extends="adsPartsOrderUnitPrice"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="52px 2px"/><size value="288px 16px"/><textSize value="11px"/><textAlignment value="left"/></Profile>
         <Profile name="adsDisposalItemPrice" extends="adsPartsRowPrice"><position value="356px 0px"/></Profile>
         <Profile name="adsDisposalAddButton" extends="adsPartsAddButton"><position value="476px 4px"/></Profile>
         <Profile name="adsDisposalRemoveButton" extends="adsPartsRemoveButton"><position value="516px 2px"/></Profile>
@@ -81,5 +86,8 @@
         <Profile name="adsDisposalSummaryLabel" extends="adsPartsSummaryLabel"><size value="300px 31px"/></Profile>
         <Profile name="adsDisposalSummaryValue" extends="adsPartsSummaryValue"><position value="360px 0px"/><size value="220px 31px"/></Profile>
         <Profile name="adsDisposalSummaryTotal" extends="adsDisposalSummaryValue"><textSize value="17px"/></Profile>
+        <Profile name="adsDisposalSummaryLoss" extends="adsDisposalSummaryValue"><textColor value="1 0.52 0.02 1"/></Profile>
+        <Profile name="adsDisposalWarningSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 22px"/><size value="600px 72px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsDisposalWarningText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 8px"/><size value="560px 56px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="3"/></Profile>
     </GuiProfiles>
 </GUI>

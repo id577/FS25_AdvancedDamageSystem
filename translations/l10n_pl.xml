@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Udar przy załączaniu WOM"/>
         <text name="ads_debug_event_impact_format" text="%s [zdarzenie: -%.3f p.p. trwałości / +%.3f p.p. naprężeń; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Łączne obciążenie eksploatacyjne"/>
+        <text name="ads_debug_stress_history_title" text="Łączne obciążenie według czynników"/>
+        <text name="ads_debug_stress_history_factor" text="Czynnik"/>
+        <text name="ads_debug_stress_history_stress" text="Obciążenie, p.p."/>
+        <text name="ads_debug_stress_history_share" text="Udział TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Przed rejestrowaniem czynników"/>
+        <text name="ads_debug_stress_history_empty" text="Brak zgromadzonego obciążenia"/>
         <text name="ads_factor_cooling_fan_speed" text="Prędkość obrotowa wentylatora chłodnicy"/>
         <text name="ads_factor_pto_load" text="Obciążenie WOM"/>
         <text name="ads_debug_dt_pto_load" text="Obciążenie WOM"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Godzina Zamknięcia Dealera"/>
         <text name="ads_workshopCloseHour_tooltip" text="Godzina, o której zamyka się warsztat dealera. Po tej godzinie prace u dealera są wstrzymywane; warsztat mobilny i własny działają całodobowo."/>
         <text name="ads_cloggingSpeed_label" text="Szybkość Zapychania Się"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Dostosuj, jak szybko chłodnica i dolot powietrza zapychają się podczas pracy w kurzu, plewach i resztkach roślinnych. Wyższe wartości powodują szybsze narastanie zanieczyszczeń. Przy 100% tempo zapychania wynosi około jednej trzeciej interwału serwisowego."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Reguluje szybkość zapychania chłodnicy i wlotu powietrza. Przykład dla wlotu na suchym, zakurzonym polu przy całkowicie zabrudzonym pojeździe: przy 100% zapchanie do 50% zajmuje około 50% trwałości oleju, a przy 200% około 25%. Przy domyślnej trwałości oleju 5 h jest to odpowiednio około 2 h 30 min i 1 h 15 min. Rzeczywista szybkość zależy od pojazdu, wilgotności i zabrudzenia zewnętrznego."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Szybkość Wysychania Smaru"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Reguluje ubytek smaru we wszystkich czterech zespołach: roboczym, przedniej osi i układzie kierowniczym, osprzęcie ładującym oraz podnośniku. Wpływa na zużycie podczas pracy, wysychanie na postoju i wypłukiwanie przez deszcz. 100% to normalna szybkość; przy 200% smar wystarcza na połowę czasu, przy 50% na dwa razy dłużej."/>
         <text name="ads_fieldInspectionDuration_label" text="Czas Trwania Inspekcji"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Określa, ile rzeczywistych sekund trwa inspekcja polowa przed rozpoczęciem zmiany."/>
         <text name="ads_preShiftInspectionCache_label" text="Pamięć Podręczna Inspekcji przed Zmianą"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="USTAW INTERWAŁ SERWISOWY"/>
         <text name="ads_service_interval_apply" text="Zastosuj zmiany"/>
         <text name="ads_service_interval_hint" text="Interwał serwisowy to twoja własna przypominajka o serwisie: gdy czas pracy od ostatniego wyzerowania licznika go przekroczy, mod przypomina, że pojazd wymaga serwisu."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: tutaj godziny są rzeczywiste. W innych oknach przebyty i pełny interwał są wyświetlane z mnożnikiem czasu (obecnie ×%g). Zmienia się tylko wygląd; zużycie przebiega w czasie rzeczywistym."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="GODZINY WYMIANY"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Zużyty płyn chłodniczy"/>
         <text name="ads_used_fluids_no_spot_title" text="Brak miejsca na beczkę"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Brak wolnego miejsca na beczkę zużytych płynów przy pojeździe (5 m). Spuścić mimo to? Płyn zostanie utracony!"/>
-        <text name="ads_used_fluids_pickup_action" text="Wezwij dealera po zużyte płyny"/>
+        <text name="ads_used_fluids_pickup_action" text="Wezwij dealera po odbiór"/>
         <text name="ads_used_fluids_deliver_action" text="Sprzedaj części i oddaj zużyte płyny"/>
-        <text name="ads_used_fluids_pickup_title" text="Odbiór i utylizacja"/>
-        <text name="ads_used_fluids_pickup_question" text="Wybierz przedmioty do odbioru i utylizacji."/>
+        <text name="ads_used_fluids_pickup_title" text="Odbiór przez dealera"/>
+        <text name="ads_used_fluids_pickup_question" text="Ceny przy odbiorze są o %.0f%% mniej korzystne."/>
         <text name="ads_used_fluids_pickup_confirm" text="Wezwij dealera"/>
         <text name="ads_used_fluids_deliver_title" text="Przekazanie dealerowi"/>
         <text name="ads_disposal_available" text="Przedmioty w pobliżu"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Utylizacja części"/>
         <text name="ads_parts_dispose_question" text="Bezpłatnie zniszczyć %s? Część zostanie trwale usunięta bez wypłaty pieniędzy."/>
         <text name="ads_used_fluids_deliver_confirm" text="Oddaj"/>
-        <text name="ads_used_fluids_call_fee" text="Dojazd dealera"/>
+        <text name="ads_disposal_pickup_loss" text="Strata przy odbiorze"/>
+        <text name="ads_disposal_pickup_warning" text="* Dostarczenie wszystkiego do dealera bardziej się opłaca: odbiór daje niższe wpływy i wyższe koszty. Strata jest już uwzględniona w cenach."/>
         <text name="ads_used_fluids_pallet_count" text="(palety: %d)"/>
         <text name="ads_used_fluids_total" text="Razem"/>
         <text name="ads_used_fluids_income" text="Uznanie"/>

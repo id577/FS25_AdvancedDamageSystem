@@ -330,7 +330,7 @@ local function buildVehicleRow(vehicle)
         ageValue = vehicle.age or 0,
         workingHours = formatVehicleOperatingHours(vehicle),
         workingHoursValue = operatingHours,
-        serviceInterval = ADS_Utils.formatOperatingHours(elapsedHours, intervalHours),
+        serviceInterval = ADS_Utils.formatServiceInterval(vehicle),
         serviceIntervalValue = intervalHours > 0 and elapsedHours / intervalHours or 0,
         serviceIntervalColor = ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours),
         condition = ADS_Utils.formatCondition(conditionValue, isCompleteInspection),

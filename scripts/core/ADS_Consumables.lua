@@ -4,6 +4,7 @@
 -- system activity below the tolerated thresholds accumulates badMs;
 -- related-component exposure drives leasing and warranty immediately.
 -- Battery condition is excluded from maintenance violations and return charges.
+-- Pre-shift inspection and loose parts share visual battery/filter condition keys.
 -- Parked vehicles use the simulation's inactivity rules immediately, including
 -- its physics deadzone, before the scheduler switches to slower updates.
 -- The tutorial shares current violation rules without periodic side notices.
@@ -17,6 +18,11 @@
 -- permanentClogging retains the base rate; clogging grows at the removable rate
 -- and stays at least permanentClogging, so existing consumers see their maximum.
 -- Legacy filters adopt their saved clogging as permanent without changing condition.
+-- Installing an air filter at or above the used-clogging threshold preserves
+-- replacement history, including after removal and blower cleaning.
+-- CLOGGING_SPEED scales both exterior channels, independently of filter wear.
+-- Both channels share total environment multipliers; harvesting supersedes field work.
+-- LUBRICATION_DRYING_SPEED scales grease loss at all four points in every mode.
 -- Reversible-fan cleaning clears the radiator and exterior air intakes with a
 -- shared residual-floor rule; the internal air filter remains a service item.
 -- The resolved drive limit scales removed mass and caps reversal speed; a
@@ -237,6 +243,43 @@ function M.normalizeAirFilterState(state)
     state.permanentClogging = sanitizeNumber(state.permanentClogging, clogging, 0, 1)
     state.clogging = math.max(clogging, state.permanentClogging)
     return state
+end
+
+--- Observable condition only; loose parts must not reveal diagnostic percentages.
+function M.getVisualConditionKey(targetId, state)
+    state = state or {}
+    local value, goodKey, warningKey, overdueKey
+    if targetId == "airFilter" then
+        value = 1 - sanitizeNumber(state.clogging, M.DEFAULTS.CLOGGING, 0, 1)
+        goodKey = "ads_inspection_status_clean"
+        warningKey = "ads_inspection_status_filter_loading"
+        overdueKey = "ads_inspection_status_filter_restricted"
+    elseif targetId == "battery" then
+        value = sanitizeNumber(state.health, M.DEFAULTS.BATTERY_HEALTH, 0, 1)
+        goodKey = "ads_inspection_status_serviceable"
+        warningKey = "ads_inspection_status_battery_oxidation"
+        overdueKey = "ads_inspection_status_battery_corrosion"
+    else
+        return "ads_inspection_status_requires_disassembly"
+    end
+
+    if state.installed == false then
+        return "ads_inspection_status_dismantled"
+    elseif value > 0.65 then
+        return goodKey
+    elseif value > 0.50 then
+        return warningKey
+    end
+    return overdueKey
+end
+
+--- Shared new/used rule for replacement counters and maintenance receipts.
+function M.isUsedAirFilter(state)
+    if state == nil then return false end
+    local clogging = sanitizeNumber(state.clogging, M.DEFAULTS.CLOGGING, 0, 1)
+    local permanentClogging = sanitizeNumber(state.permanentClogging, clogging, 0, 1)
+    local usedThreshold = sanitizeNumber(ADS_Config.CONSUMABLES.AIR_FILTER_USED_CLOGGING_THRESHOLD, 0.01, 0, 1)
+    return math.max(clogging, permanentClogging) >= usedThreshold
 end
 
 local function getAirFilterRemovableMultiplier()
@@ -1942,19 +1985,32 @@ function M.installPart(vehicle, consumableKey, partState, player)
     end
 
     local state = M.getConsumableState(vehicle, consumableKey)
-    if state == nil or not M.replaceConsumable(vehicle, consumableKey, partState.quality) then
+    if state == nil then
+        return false
+    end
+    if consumableKey == "airFilter" then
+        if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+        end
+        state.installed = true
+        state.tier = normalizeOilTier(partState.quality)
+    elseif not M.replaceConsumable(vehicle, consumableKey, partState.quality) then
         return false
     end
 
     if state.health ~= nil and partState.health ~= nil then
         state.health = sanitizeNumber(partState.health, state.health, 0.0001, 1)
     end
-    if state.clogging ~= nil and partState.clogging ~= nil then
-        state.clogging = sanitizeNumber(partState.clogging, state.clogging, 0, 1)
+    if state.clogging ~= nil then
+        state.clogging = sanitizeNumber(partState.clogging, M.DEFAULTS.CLOGGING, 0, 1)
     end
     if consumableKey == "airFilter" then
         state.permanentClogging = sanitizeNumber(partState.permanentClogging, state.clogging, 0, 1)
         M.normalizeAirFilterState(state)
+        -- Cleaning a used filter is not a replacement with a new one.
+        if not M.isUsedAirFilter(state) then
+            recordReplacementTime(vehicle, state)
+        end
     end
 
     if consumableKey == "battery" and ADS_Electrical ~= nil and ADS_Electrical.rechargeBattery ~= nil then
@@ -3125,6 +3181,15 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     dbg.oilFilterClogging = oilFilter.clogging
 end
 
+-- Configured values are totals; debug factors remain additive contributions.
+local function getExternalCloggingFactors(isOnField, hasDust, hasDebris)
+    local multipliers = ADS_Config.CONSUMABLES.CLOGGING_ENVIRONMENT
+    local fieldFactor = isOnField and multipliers.FIELD or multipliers.OUTSIDE_FIELD
+    local workFactor = hasDust and multipliers.WORKING or fieldFactor
+    local harvestFactor = hasDebris and multipliers.HARVESTING or workFactor
+    return fieldFactor, workFactor - fieldFactor, harvestFactor - workFactor
+end
+
 local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
     local safeDtMultiplier = math.max(tonumber(dtMultiplier) or 0, 0)
@@ -3145,13 +3210,10 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     if not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") then
         airIntakeClogging = 0.0
     else
-        local washableSpec = vehicle.spec_washable
         local weather = g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather or nil
         local wetness = math.clamp(tonumber(weather ~= nil and weather:getGroundWetness() or 0) or 0, 0.0, 1.0)
-        local fieldFactor = isOnField and (tonumber(washableSpec ~= nil and washableSpec.fieldMultiplier or nil) or 2.0) or 1.0
-        local dustFactor = hasDust and 2.0 or 0.0
-        local debrisFactor = hasDebris and 1.0 or 0.0
-        local totalMultiplier = (1.0 - wetness) * (fieldFactor + dustFactor + debrisFactor)
+        local fieldFactor, dustFactor, debrisFactor = getExternalCloggingFactors(isOnField, hasDust, hasDebris)
+        local totalMultiplier = (1.0 - wetness) * (fieldFactor + dustFactor + debrisFactor) * C.CLOGGING_SPEED
         local intakeCloggingToAdd = (C.AIR_INTAKE_CLOGGING_RATE or 0) * totalMultiplier * safeDtMultiplier
 
         if safeSpeed > 0.5 and airIntakeClogging < dirtLevel then
@@ -3716,13 +3778,7 @@ function M.updateRadiatorClogging(self, dt)
     local isOnField = self:getIsOnField()
     local hasDust = isOnField and spec.isImplementLowered and lastSpeed > 0.1
     local hasDebris = spec.isHarvesting
-    local fieldFactor = 0.5
-    local dustFactor = hasDust and 1.0 or 0.0
-    local debrisFactor = hasDebris and 2.0 or 0.0
-
-    if washableSpec ~= nil then
-        fieldFactor = isOnField and (washableSpec.fieldMultiplier or 1.0) or 0.5
-    end
+    local fieldFactor, dustFactor, debrisFactor = getExternalCloggingFactors(isOnField, hasDust, hasDebris)
 
     dbg.fieldFactor = fieldFactor
     dbg.dustFactor = dustFactor
@@ -3741,7 +3797,7 @@ function M.updateRadiatorClogging(self, dt)
         end
 
         local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
-        local dirtDuration = ((washableSpec.dirtDuration or 0) / 4) * (5 / maintenanceInterval)
+        local dirtDuration = (washableSpec.dirtDuration or 0) * C.RADIATOR_CLOGGING_RATE * (5 / maintenanceInterval)
         local totalMultiplier = wetnessFactor * (fieldFactor + dustFactor + debrisFactor) * C.CLOGGING_SPEED
         dbg.totalMultiplier = totalMultiplier
 
@@ -4558,7 +4614,8 @@ local function applyLubricationReduction(spec, consumableKey, baseRate, envMulti
         envMultiplier = 1 + (envMultiplier - 1) * waterFactor
     end
     local rate = math.max(tonumber(baseRate) or 0, 0)
-    local mult = math.max(envMultiplier * activeMultiplier, 0.0)
+    local dryingSpeed = sanitizeNumber(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 1.0, 0.0)
+    local mult = math.max(envMultiplier * activeMultiplier, 0.0) * dryingSpeed
     local levelToReduce = rate * mult * dtMultiplier
     lubrication.level = math.max(
         sanitizeNumber(lubrication.level, M.DEFAULTS.LEVEL, 0.0, 1.0) - levelToReduce,

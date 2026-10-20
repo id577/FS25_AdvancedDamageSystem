@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Choc d&apos;engagement de la PDF"/>
         <text name="ads_debug_event_impact_format" text="%s [événement : -%.3f pts de durée de vie / +%.3f pts de contrainte ; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Stress total en fonctionnement"/>
+        <text name="ads_debug_stress_history_title" text="Stress cumulé par facteur"/>
+        <text name="ads_debug_stress_history_factor" text="Facteur"/>
+        <text name="ads_debug_stress_history_stress" text="Stress, points"/>
+        <text name="ads_debug_stress_history_share" text="Part du TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Avant le suivi des facteurs"/>
+        <text name="ads_debug_stress_history_empty" text="Aucun stress accumulé"/>
         <text name="ads_factor_cooling_fan_speed" text="Régime du ventilateur de refroidissement"/>
         <text name="ads_factor_pto_load" text="Charge de la PDF"/>
         <text name="ads_debug_dt_pto_load" text="Charge de la PDF"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Heure de Fermeture du Concessionnaire"/>
         <text name="ads_workshopCloseHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ferme. Au-delà, les travaux du concessionnaire sont suspendus ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
         <text name="ads_cloggingSpeed_label" text="Vitesse D'encrassement"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Règle la vitesse à laquelle le radiateur et l'admission d'air s'encrassent lors du travail dans la poussière, la menue paille et les résidus de culture. Des valeurs plus élevées accélèrent l'encrassement. À 100 %, la vitesse d'encrassement correspond à environ un tiers de l'intervalle d'entretien."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Règle la vitesse d’encrassement du radiateur et de l’admission d’air. Repère pour l’admission dans un champ sec et poussiéreux avec un véhicule entièrement sale : à 100%, un encrassement de 50% prend environ 50% de la durée de vie de l’huile ; à 200%, environ 25%. Avec la durée par défaut de 5 h, cela représente environ 2 h 30 min et 1 h 15 min respectivement. La vitesse réelle dépend du véhicule, de l’humidité et de la saleté extérieure."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Vitesse de Séchage de la Graisse"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Règle la perte de graisse des quatre ensembles : unité de travail, essieu avant et direction, équipement de chargement et attelage. Agit sur la consommation au travail, le séchage à l’arrêt et le lessivage par la pluie. 100% est la vitesse normale ; à 200%, la graisse dure deux fois moins longtemps ; à 50%, deux fois plus longtemps."/>
         <text name="ads_fieldInspectionDuration_label" text="Duree de L'inspection"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Definit la duree d'une inspection de terrain avant la prise de service, en secondes reelles."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache D'inspection avant La Prise de Service"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="DÉFINIR L&apos;INTERVALLE D&apos;ENTRETIEN"/>
         <text name="ads_service_interval_apply" text="Appliquer les modifications"/>
         <text name="ads_service_interval_hint" text="L&apos;intervalle d&apos;entretien est votre propre rappel : dès que le temps de fonctionnement depuis la dernière remise à zéro du compteur le dépasse, le mod vous signale que le véhicule doit passer au service."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT : les heures ici sont réelles. Ailleurs, les intervalles écoulé et total suivent le multiplicateur de temps (actuellement ×%g). Seul l’affichage change ; l’usure suit le temps réel."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="HEURES DE REMPLACEMENT"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Liquide de refroidissement usagé"/>
         <text name="ads_used_fluids_no_spot_title" text="Pas de place pour un fût"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Aucune place libre pour un fût de fluides usagés près du véhicule (5 m). Vidanger quand même ? Le fluide sera perdu !"/>
-        <text name="ads_used_fluids_pickup_action" text="Appeler le concessionnaire pour enlever les fluides usagés"/>
+        <text name="ads_used_fluids_pickup_action" text="Appeler le concessionnaire pour la collecte"/>
         <text name="ads_used_fluids_deliver_action" text="Vendre les pièces et remettre les fluides usagés"/>
-        <text name="ads_used_fluids_pickup_title" text="Enlèvement et élimination"/>
-        <text name="ads_used_fluids_pickup_question" text="Sélectionnez les objets à enlever et à éliminer."/>
+        <text name="ads_used_fluids_pickup_title" text="Collecte du concessionnaire"/>
+        <text name="ads_used_fluids_pickup_question" text="Les tarifs de collecte sont %.0f%% moins favorables."/>
         <text name="ads_used_fluids_pickup_confirm" text="Appeler le concessionnaire"/>
         <text name="ads_used_fluids_deliver_title" text="Remise au concessionnaire"/>
         <text name="ads_disposal_available" text="Objets à proximité"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Éliminer la pièce"/>
         <text name="ads_parts_dispose_question" text="Détruire %s gratuitement ? La pièce sera supprimée définitivement sans paiement."/>
         <text name="ads_used_fluids_deliver_confirm" text="Remettre"/>
-        <text name="ads_used_fluids_call_fee" text="Déplacement du concessionnaire"/>
+        <text name="ads_disposal_pickup_loss" text="Perte liée à la collecte"/>
+        <text name="ads_disposal_pickup_warning" text="* Tout livrer au concessionnaire est plus rentable : la collecte rapporte moins et coûte plus. La perte est déjà comprise dans les prix."/>
         <text name="ads_used_fluids_pallet_count" text="(palettes : %d)"/>
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Crédité"/>

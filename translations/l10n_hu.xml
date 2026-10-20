@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="TLT bekapcsolási lökés"/>
         <text name="ads_debug_event_impact_format" text="%s [esemény: -%.3f sz.p. élettartam / +%.3f sz.p. igénybevétel; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Összes üzemi terhelés"/>
+        <text name="ads_debug_stress_history_title" text="Összes terhelés tényezőnként"/>
+        <text name="ads_debug_stress_history_factor" text="Tényező"/>
+        <text name="ads_debug_stress_history_stress" text="Terhelés, sz.p."/>
+        <text name="ads_debug_stress_history_share" text="TS aránya"/>
+        <text name="ads_debug_stress_history_unattributed" text="A tényezők követése előtt"/>
+        <text name="ads_debug_stress_history_empty" text="Még nincs felhalmozott terhelés"/>
         <text name="ads_factor_cooling_fan_speed" text="Hűtőventilátor fordulatszáma"/>
         <text name="ads_factor_pto_load" text="TLT-terhelés"/>
         <text name="ads_debug_dt_pto_load" text="TLT-terhelés"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Kereskedő Zárásának Ideje"/>
         <text name="ads_workshopCloseHour_tooltip" text="Az az óra, amikor a kereskedő műhelye bezár. Ezután a kereskedőnél a munkák szünetelnek; a mobil és a saját műhely a nap 24 órájában működik."/>
         <text name="ads_cloggingSpeed_label" text="Eltömődés Sebessége"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Beállítja, milyen gyorsan tömődik el a hűtő és a levegőbeömlő porban, pelyvában és növényi maradványok között végzett munka során. Magasabb értéknél gyorsabban rakódik le a szennyeződés. 100%-on az eltömődés üteme nagyjából a szervizintervallum egyharmada."/>
+        <text name="ads_cloggingSpeed_tooltip" text="A hűtő és a levegőbeömlő eltömődésének sebességét szabályozza. Példa a levegőbeömlőre száraz, poros földön, teljesen szennyezett járművel: 100%-nál az 50%-os eltömődés az olaj élettartamának kb. 50%-át, 200%-nál kb. 25%-át veszi igénybe. Az alapértelmezett 5 órás olajélettartamnál ez kb. 2 óra 30 perc, illetve 1 óra 15 perc. A tényleges sebesség a járműtől, a nedvességtől és a külső szennyeződéstől függ."/>
+        <text name="ads_lubricationDryingSpeed_label" text="A Kenőzsír Száradási Sebessége"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="A zsír fogyását szabályozza mind a négy egységben: munkagép, első tengely és kormányzás, rakodóberendezés és függesztőszerkezet. Hat a munka közbeni fogyásra, az állás közbeni kiszáradásra és az eső általi kimosódásra. 100% a normál sebesség; 200%-nál a zsír feleannyi ideig, 50%-nál kétszer annyi ideig tart."/>
         <text name="ads_fieldInspectionDuration_label" text="Átvizsgálás Időtartama"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Beállítja, mennyi ideig tartson a műszak előtti terepi átvizsgálás valós másodpercben."/>
         <text name="ads_preShiftInspectionCache_label" text="Műszak előtti Ellenőrzés Gyorsítótára"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="SZERVIZINTERVALLUM BEÁLLÍTÁSA"/>
         <text name="ads_service_interval_apply" text="Módosítások alkalmazása"/>
         <text name="ads_service_interval_hint" text="A szervizintervallum a saját karbantartási emlékeztetőd: ha az utolsó nullázás óta eltelt üzemidő átlépi, a mod figyelmeztet, hogy a jármű szervizre szorul."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: itt valós órák szerepelnek. Máshol az eltelt és teljes intervallum az időszorzóval jelenik meg (jelenleg ×%g). Csak a kijelzés változik; a kopás valós időben történik."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="CSERE ÓRASZÁMA"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Használt hűtőfolyadék"/>
         <text name="ads_used_fluids_no_spot_title" text="Nincs hely a hordónak"/>
         <text name="ads_used_fluids_no_spot_confirm" text="A jármű közelében (5 m) nincs szabad hely a fáradt folyadékos hordónak. Mégis leereszti? A folyadék elvész!"/>
-        <text name="ads_used_fluids_pickup_action" text="Kereskedő hívása a fáradt folyadékok elszállítására"/>
+        <text name="ads_used_fluids_pickup_action" text="Kereskedő hívása elszállításhoz"/>
         <text name="ads_used_fluids_deliver_action" text="Alkatrészek eladása és használt folyadékok leadása"/>
-        <text name="ads_used_fluids_pickup_title" text="Elszállítás és megsemmisítés"/>
-        <text name="ads_used_fluids_pickup_question" text="Válaszd ki az elszállítandó és ártalmatlanítandó tárgyakat."/>
+        <text name="ads_used_fluids_pickup_title" text="Kereskedői elszállítás"/>
+        <text name="ads_used_fluids_pickup_question" text="Az elszállítás árai %.0f%%-kal kedvezőtlenebbek."/>
         <text name="ads_used_fluids_pickup_confirm" text="Kereskedő hívása"/>
         <text name="ads_used_fluids_deliver_title" text="Leadás a kereskedőnél"/>
         <text name="ads_disposal_available" text="Közeli tárgyak"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Alkatrész megsemmisítése"/>
         <text name="ads_parts_dispose_question" text="Ingyen megsemmisíted: %s? Az alkatrész végleg törlődik, pénz nem jár érte."/>
         <text name="ads_used_fluids_deliver_confirm" text="Átadás"/>
-        <text name="ads_used_fluids_call_fee" text="Kereskedő kiszállása"/>
+        <text name="ads_disposal_pickup_loss" text="Elszállítási veszteség"/>
+        <text name="ads_disposal_pickup_warning" text="* Jobban megéri mindent a kereskedőhöz vinni: elszállításkor kevesebb a bevétel és több a kiadás. A veszteséget az árak már tartalmazzák."/>
         <text name="ads_used_fluids_pallet_count" text="(raklap: %d)"/>
         <text name="ads_used_fluids_total" text="Összesen"/>
         <text name="ads_used_fluids_income" text="Jóváírás"/>

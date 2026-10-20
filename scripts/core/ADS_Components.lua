@@ -10,6 +10,11 @@ local M = ADS_Components
 -- Direct-discharge conveyors rotate with the main drive. Engine-running idle allows vibration factors;
 -- outdoor passive wear never creates factor stress.
 -- Explicit parked steps preserve passive wear/recovery without replaying active work.
+-- Lifetime totalStress belongs to the vehicle's component slot: only simulated
+-- load/event stress adds to it, before caps and regardless of active failures.
+-- Recovery, repairs, replacements and generated used-part history leave it alone.
+-- stressHistory records each factor's actual contribution to the same total.
+-- Older totals retain a separate unattributed entry instead of invented causes.
 -- Boxed parts retain their resource and stress at installation; unboxed
 -- replacements use the shared generator. Defects are rolled separately,
 -- with the workshop's installation quality.
@@ -107,7 +112,9 @@ M.APPLICABILITY = {
     FRONT_DRIVEN_AXLE = "frontDrivenAxle"
 }
 
-M.STATE_VERSION = 5
+M.STATE_VERSION = 7
+
+local UNATTRIBUTED_STRESS_ID = "__unattributed"
 
 local function toFailureId(componentId)
     return string.upper(
@@ -257,6 +264,8 @@ local function createComponentState(componentId)
         id = componentId,
         resource = 1.0,
         stress = 0.0,
+        totalStress = 0.0,
+        stressHistory = {},
         partType = getDefaultPartType(),
         lastStressTime = 0.0,
         defect = false
@@ -333,6 +342,8 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
         id = definition.id,
         resource = resource,
         stress = 0.0,
+        totalStress = 0.0,
+        stressHistory = {},
         partType = getDefaultPartType(),
         lastStressTime = 0.0,
         defect = false
@@ -380,6 +391,13 @@ local function normalizeComponentState(componentId, state)
     state.id = componentId
     state.resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
     state.stress = sanitizeNumber(state.stress, 0.0, 0.0)
+    state.totalStress = sanitizeNumber(state.totalStress, 0.0, 0.0)
+    if type(state.stressHistory) ~= "table" then
+        state.stressHistory = {}
+        if state.totalStress > 0 then
+            state.stressHistory[UNATTRIBUTED_STRESS_ID] = state.totalStress
+        end
+    end
     state.breakdownProgress = nil
     state.efficiency = nil
     state.partType = getInstalledPartType(state.partType)
@@ -3124,16 +3142,43 @@ local function serializeState(components)
     local entries = {}
     for _, componentId in ipairs(getOrderedStateIds(components)) do
         local state = normalizeComponentState(componentId, components[componentId])
+        local history = {}
+        for _, factorId in ipairs(getOrderedStateIds(state.stressHistory)) do
+            local stress = sanitizeNumber(state.stressHistory[factorId], 0, 0)
+            if stress > 0 then
+                table.insert(history, ADS_Utils.encodeDelimitedString(factorId)
+                    .. ":" .. string.format("%.9f", stress))
+            end
+        end
         table.insert(entries, table.concat({
             ADS_Utils.encodeDelimitedString(componentId),
             string.format("%.6f", state.resource),
             string.format("%.6f", state.stress),
             ADS_Utils.encodeDelimitedString(state.partType),
             string.format("%.3f", state.lastStressTime),
-            state.defect == true and "1" or "0"
+            state.defect == true and "1" or "0",
+            string.format("%.9f", state.totalStress),
+            table.concat(history, ",")
         }, "|"))
     end
     return table.concat(entries, ";")
+end
+
+local function deserializeStressHistory(serialized)
+    local history = {}
+    for entry in string.gmatch(serialized or "", "([^,]+)") do
+        local encodedId, value = string.match(entry, "^([^:]+):([^:]+)$")
+        if encodedId ~= nil then
+            local factorId = ADS_Utils.decodeDelimitedString(encodedId)
+            local aliases = ADS_Factors ~= nil and ADS_Factors.FACTOR_ALIASES or {}
+            factorId = aliases[factorId] or factorId
+            local stress = sanitizeNumber(value, 0, 0)
+            if factorId ~= "" and stress > 0 then
+                history[factorId] = (history[factorId] or 0) + stress
+            end
+        end
+    end
+    return history
 end
 
 local function deserializeState(serialized, sourceVersion)
@@ -3150,8 +3195,10 @@ local function deserializeState(serialized, sourceVersion)
 
         local componentId = ADS_Utils.decodeDelimitedString(fields[1] or "")
         local version = tonumber(sourceVersion) or 0
-        -- Version 5 adds the defect flag after the version 4 fields.
-        local isDefectVersion = version >= 5 and #fields == 6
+        -- New fields are appended; older saves start lifetime stress at zero.
+        local isHistoryVersion = version == 7 and #fields == 8
+        local isTotalStressVersion = isHistoryVersion or (version == 6 and #fields == 7)
+        local isDefectVersion = isTotalStressVersion or (version == 5 and #fields == 6)
         local isCurrentVersion = isDefectVersion or (version == 4 and #fields == 5)
         local isLegacyVersion = version >= 2 and version <= 3 and #fields == 7
         if (isCurrentVersion or isLegacyVersion) and M.COMPONENTS_BY_ID[componentId] ~= nil then
@@ -3163,7 +3210,9 @@ local function deserializeState(serialized, sourceVersion)
                 stress = fields[stressIndex],
                 partType = ADS_Utils.decodeDelimitedString(fields[partTypeIndex] or ""),
                 lastStressTime = fields[lastStressTimeIndex],
-                defect = isDefectVersion and fields[6] == "1"
+                defect = isDefectVersion and fields[6] == "1",
+                totalStress = isTotalStressVersion and fields[7] or 0,
+                stressHistory = isHistoryVersion and deserializeStressHistory(fields[8]) or nil
             })
         end
     end
@@ -3392,6 +3441,8 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
             id = entry.definition.id,
             resource = resource,
             stress = 0.0,
+            totalStress = 0.0,
+            stressHistory = {},
             partType = getDefaultPartType(),
             lastStressTime = 0.0,
             defect = false
@@ -3812,6 +3863,18 @@ local function getLubricatingOilKey(definition)
     return nil
 end
 
+-- Keep the total and its attribution on one accumulation path. This also
+-- counts load beyond the live stress ceiling and while a failure is active.
+local function addOperationalStress(state, factorId, stress)
+    stress = sanitizeNumber(stress, 0, 0)
+    if stress <= 0 then return 0 end
+    local aliases = ADS_Factors ~= nil and ADS_Factors.FACTOR_ALIASES or {}
+    factorId = aliases[factorId] or factorId
+    state.stressHistory[factorId] = (state.stressHistory[factorId] or 0) + stress
+    state.totalStress = state.totalStress + stress
+    return stress
+end
+
 local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService, options)
     local reliabilityDivider = math.max(
         tonumber(vehicle.spec_AdvancedDamageSystem.reliability) or 1.0,
@@ -3845,6 +3908,14 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     end
     local baseWearPerHour = referenceWearPerHour * lifespanStressScale * wearRateMultiplier
+    local factorStressGlobalMultiplier = math.max(
+        tonumber(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0,
+        0
+    )
+    local stressRateScale = lifespanStressScale * stressRateMultiplier
+        * factorStressGlobalMultiplier / reliabilityDivider * wearRateScale
+    local factorStressScale = referenceWearPerHour / nominalLife * dtHours
+        * math.max(tonumber(definition.stressMultiplier) or 20.0, 0) * stressRateScale
     local isEventBased = definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT
     local inactive = options ~= nil and options.inactive == true
     local eventCount = isEventBased and not isUnderService and not inactive
@@ -3876,6 +3947,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     end
     local factorWearRate = 0.0
+    local factorStressToAdd = 0.0
     local dominantFactorId = nil
     local dominantFactorRate = 0.0
     if isActive or isIdle then
@@ -3898,6 +3970,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
                 factorRate = factorRate * math.max(oilStressScale, 0) * oilStressAging
             end
             factorWearRate = factorWearRate + factorRate
+            factorStressToAdd = factorStressToAdd
+                + addOperationalStress(state, factorId, factorRate * factorStressScale)
             if factorRate > dominantFactorRate then
                 dominantFactorRate = factorRate
                 dominantFactorId = factorId
@@ -3941,10 +4015,6 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         and resourceLossPerHour / baseResourceLossPerHour
         or (resourceLossPerHour > 0.000000001 and math.huge or 0.0)
     local resourceLoss = resourceLossPerHour * dtHours
-    local factorStressGlobalMultiplier = math.max(
-        tonumber(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0,
-        0
-    )
     -- Event impacts supplement time wear without converting the component to
     -- an event-only lifecycle. Each component consumes a frame impact once.
     local eventResourceLoss, eventStressToAdd = 0, 0
@@ -3955,10 +4025,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
                 eventResourceLoss = eventResourceLoss + intensity
                     * sanitizeNumber(impact.resourceLoss, 0, 0)
                     * lifespanStressScale * wearRateMultiplier / reliabilityDivider * wearRateScale
-                eventStressToAdd = eventStressToAdd + intensity
-                    * sanitizeNumber(impact.stress, 0, 0)
-                    * lifespanStressScale * stressRateMultiplier * factorStressGlobalMultiplier
-                    / reliabilityDivider * wearRateScale
+                eventStressToAdd = eventStressToAdd + addOperationalStress(state, eventId,
+                    intensity * sanitizeNumber(impact.stress, 0, 0) * stressRateScale)
             end
         end
     end
@@ -3968,20 +4036,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local previousResource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
     state.resource = math.clamp(previousResource - resourceLoss, 0, 1)
 
-    local stressMultiplier = math.max(tonumber(definition.stressMultiplier) or 20.0, 0)
     -- The remaining resource is the stress ceiling, including below the
     -- effective floor used only for diagnostic stress ratios.
     local effectiveResource = state.resource
     local breakdownStressToAdd = 0.0
-    local unscaledFactorResourceLoss = factorWearRate
-        * (referenceWearPerHour * lifespanStressScale / nominalLife)
-        * dtHours
-    local factorStressToAdd = unscaledFactorResourceLoss
-        * stressMultiplier
-        * factorStressGlobalMultiplier
-        * stressRateMultiplier
-        / reliabilityDivider
-        * wearRateScale
     local hasFailure = #componentFailures > 0
     local stressToAdd = hasFailure and 0.0 or (factorStressToAdd + eventStressToAdd)
     if hasFailure then
@@ -4286,6 +4344,35 @@ end
 function M.getComponentState(vehicle, componentId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     return spec ~= nil and spec.components ~= nil and spec.components[componentId] or nil
+end
+
+--- Lifetime stress attribution, including factors no longer used by the part.
+--- Shares use the full lifetime total, including the pre-tracking remainder.
+function M.getComponentStressHistory(vehicle, componentId)
+    local state = M.getComponentState(vehicle, componentId)
+    if state == nil then return {} end
+    local total = sanitizeNumber(state.totalStress, 0, 0)
+    local history = state.stressHistory
+    if type(history) ~= "table" then
+        history = {[UNATTRIBUTED_STRESS_ID] = total}
+    end
+    local rows = {}
+    for factorId, value in pairs(history) do
+        local stress = sanitizeNumber(value, 0, 0)
+        if stress > 0 then
+            table.insert(rows, {
+                factorId = factorId,
+                stress = stress,
+                share = total > 0 and stress / total or 0,
+                isUnattributed = factorId == UNATTRIBUTED_STRESS_ID
+            })
+        end
+    end
+    table.sort(rows, function(a, b)
+        if a.stress == b.stress then return a.factorId < b.factorId end
+        return a.stress > b.stress
+    end)
+    return rows
 end
 
 function M.getComponentBreakdownProgress(vehicle, componentId)

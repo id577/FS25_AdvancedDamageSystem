@@ -48,6 +48,7 @@ local SETTINGS_SCHEMA = {
     { "alternatorMaxOutput", "float", { "ELECTRICAL", "ALT_MAX_OUTPUT" } },
     { "idleCurrentA", "float", { "ELECTRICAL", "IDLE_CURRENT_A" } },
     { "cloggingSpeed", "float", { "CONSUMABLES", "CLOGGING_SPEED" } },
+    { "lubricationDryingSpeed", "float", { "CONSUMABLES", "LUBRICATION_DRYING_SPEED" } },
     { "fieldInspectionDuration", "float", { "CONSUMABLES", "VISUAL_INSPECTION_DURATION" } },
     { "preShiftInspectionCache", "bool", { "CONSUMABLES", "PRESHIFT_INSPECTION_CACHE_ENABLED" } },
     { "ownWorkshopManagement", "bool", { "MAINTENANCE", "OWN_WORKSHOP", "MANAGEMENT_ENABLED" } },

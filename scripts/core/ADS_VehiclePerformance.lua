@@ -25,6 +25,8 @@ local modDirectory = g_currentModDirectory or ""
 -- its effect list currently supplies automatic white exhaust during warm-up.
 -- Cylinder/piston, cylinder-head, turbo and injector failures carry explicit
 -- smoke profiles starting at 0.1, with maxima above their own wear smoke.
+-- Passive boom leakage suppresses actuator-activity signals while native
+-- setters keep the actual pose and its existing network flags consistent.
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -11484,7 +11486,13 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         return nil
     end
     if driftStrength > 0 then
-        applyWorkEquipmentHoldDrift(self, dt, driftStrength, hasCommand)
+        -- Native setters emit actuator events, but leakage and its corrective
+        -- steps are passive. Restore the marker even if a geometry hook fails.
+        local previousPassiveMotion = spec.adsPassiveToolMotion
+        spec.adsPassiveToolMotion = true
+        local ok, err = pcall(applyWorkEquipmentHoldDrift, self, dt, driftStrength, hasCommand)
+        spec.adsPassiveToolMotion = previousPassiveMotion
+        if not ok then error(err) end
     end
     return unpack(results, 2, results.n)
 end

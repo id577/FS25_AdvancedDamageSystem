@@ -17,6 +17,8 @@
 --  * The used fluids pallets (usedOil.xml, usedCoolant.xml, ADS_UsedFluids)
 --    reuse this specialization: they start empty, accept only their waste
 --    fill type and name themselves through infoTitleKey.
+--    Hand carrying also respects USED_FLUIDS.MAX_CARRY_MASS_KG for the whole
+--    pallet, including drums and fluid; ordinary fluid pallets are unaffected.
 -- ==========================================================
 
 ADS_BarrelPallet = {}
@@ -49,6 +51,18 @@ end
 
 function ADS_BarrelPallet.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMeshNodes", ADS_BarrelPallet.getMeshNodes)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", ADS_BarrelPallet.getCanBePickedUp)
+end
+
+--- Keep vanilla access checks and apply the waste pallet's lower lifting limit.
+function ADS_BarrelPallet.getCanBePickedUp(self, superFunc, byPlayer)
+    if not superFunc(self, byPlayer) then
+        return false
+    end
+    if ADS_UsedFluids.isPallet(self) then
+        return self:getTotalMass() <= ADS_Config.USED_FLUIDS.MAX_CARRY_MASS_KG / 1000
+    end
+    return true
 end
 
 function ADS_BarrelPallet:onLoad(savegame)

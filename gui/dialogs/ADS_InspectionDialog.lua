@@ -2,6 +2,7 @@
 -- filters/battery and cooling/lubrication panels, with findings in a bottom panel.
 -- The findings panel grows to three whole rows before scrolling further entries.
 -- Internal filters show replacement records only: their condition needs disassembly.
+-- Consumable hours since replacement share the service counter's display-only IOT scale.
 ADS_InspectionDialog = {}
 ADS_InspectionDialog.INSTANCE = nil
 
@@ -301,16 +302,6 @@ local function getFluidVolumeText(vehicle, fluidKey)
     return string.format("%.1f / %.1f %s", capacity * level, capacity, g_i18n:getText("ads_ws_liters_unit"))
 end
 
-local function getReplacementHoursText(vehicle, consumable)
-    local replacementHours = tonumber(consumable ~= nil and consumable.lastReplacementOperatingHours)
-    if replacementHours == nil then
-        return "-"
-    end
-
-    local elapsedHours = math.max(ADS_Utils.getOperatingHours(vehicle) - replacementHours, 0)
-    return string.format("%.1f %s", elapsedHours, g_i18n:getText("ads_ws_hours_unit"))
-end
-
 local function getConsumableTierBadge(consumables, consumableKey)
     if consumables == nil or consumableKey == nil then
         return nil
@@ -350,38 +341,12 @@ local function getFluidCondition(quality, level, warningKey, overdueKey)
     return "ads_inspection_status_serviceable"
 end
 
-local function getFilterCondition(clogging, installed)
-    if installed == false then
-        return "ads_inspection_status_dismantled"
-    end
-
-    return getConditionKey(
-        1 - clamp01(clogging, 0),
-        "ads_inspection_status_clean",
-        "ads_inspection_status_filter_loading",
-        "ads_inspection_status_filter_restricted"
-    )
-end
-
 local function getLubricationCondition(level)
     return getConditionKey(
         level,
         "ads_inspection_status_lubricated",
         "ads_inspection_status_lubricant_low",
         "ads_inspection_status_lubrication_required"
-    )
-end
-
-local function getBatteryCondition(health, installed)
-    if installed == false then
-        return "ads_inspection_status_dismantled"
-    end
-
-    return getConditionKey(
-        health,
-        "ads_inspection_status_serviceable",
-        "ads_inspection_status_battery_oxidation",
-        "ads_inspection_status_battery_corrosion"
     )
 end
 
@@ -633,10 +598,7 @@ function ADS_InspectionDialog:updateVehicleSummary()
     self.reliabilityValueElement:setVisible(not reliabilityBadgeApplied)
 
     self.lastInspectionElement:setText(ADS_Utils.formatVehicleDate(vehicle:getLastInspectionDate()))
-    self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
-        tonumber(vehicle:getServiceIntervalElapsedHours()) or 0,
-        tonumber(vehicle:getServiceInterval()) or 0
-    ))
+    self.serviceIntervalValueElement:setText(ADS_Utils.formatServiceInterval(vehicle))
 
     local maintainability = vehicle.spec_AdvancedDamageSystem.maintainability or 1
     local maintainabilityText = ADS_Utils.formatMaintainability(maintainability)
@@ -787,7 +749,7 @@ function ADS_InspectionDialog:updateScreen()
                 "ads_inspection_status_oil_darkened",
                 "ads_inspection_status_oil_degraded"
             ),
-            replacement = getReplacementHoursText(vehicle, motorOil),
+            replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, motorOil),
             capacity = getFluidVolumeText(vehicle, "motorOil"),
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "motorOil"),
             higherIsBetter = true,
@@ -807,7 +769,7 @@ function ADS_InspectionDialog:updateScreen()
                 "ads_inspection_status_hydraulic_fluid_cloudy",
                 "ads_inspection_status_hydraulic_fluid_contaminated"
             ),
-            replacement = getReplacementHoursText(vehicle, hydraulicOil),
+            replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, hydraulicOil),
             capacity = getFluidVolumeText(vehicle, "transmissionHydraulicOil"),
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil"),
             higherIsBetter = true,
@@ -827,7 +789,7 @@ function ADS_InspectionDialog:updateScreen()
                 "ads_inspection_status_coolant_inhibitors_low",
                 "ads_inspection_status_coolant_depleted"
             ),
-            replacement = getReplacementHoursText(vehicle, coolant),
+            replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, coolant),
             capacity = getFluidVolumeText(vehicle, "coolant"),
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "coolant"),
             higherIsBetter = true,
@@ -839,12 +801,7 @@ function ADS_InspectionDialog:updateScreen()
     self.filtersData = {}
     for _, part in ipairs(INSPECTION_PARTS) do
         local state = consumables[part.key] or {}
-        local conditionKey = "ads_inspection_status_requires_disassembly"
-        if part.key == "airFilter" then
-            conditionKey = getFilterCondition(state.clogging, state.installed)
-        elseif part.key == "battery" then
-            conditionKey = getBatteryCondition(state.health, state.installed)
-        end
+        local conditionKey = ADS_Consumables.getVisualConditionKey(part.key, state)
 
         table.insert(self.filtersData, {
             target = part.key,
@@ -854,7 +811,7 @@ function ADS_InspectionDialog:updateScreen()
             tierBadge = getConsumableTierBadge(consumables, part.key),
             title = g_i18n:getText(part.titleKey),
             conditionStatusKey = conditionKey,
-            replacement = state.installed == false and "-" or getReplacementHoursText(vehicle, state),
+            replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, state),
             installed = state.installed ~= false,
             supported = ADS_Consumables.isConsumableApplicable(vehicle, part.key)
         })

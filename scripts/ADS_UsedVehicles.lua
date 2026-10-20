@@ -812,9 +812,7 @@ function M.migrateRedTapeServiceBaseline(vehicle)
         return false
     end
 
-    local currentHours = math.max(tonumber(
-        vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or vehicle.operatingTime
-    ) or 0, 0) / (60 * 60 * 1000)
+    local currentHours = ADS_Utils.getOperatingHours(vehicle)
     local deliveryHours = math.clamp(
         (tonumber(spec.redTapeReferenceOperatingTime) or 0)
             * (tonumber(spec.redTapeLifespanScale) or 1)

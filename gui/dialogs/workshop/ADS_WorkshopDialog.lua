@@ -1,3 +1,4 @@
+-- Consumable rows share inspection's live replacement-hour counter between name and status.
 ADS_WorkshopDialog = {}
 ADS_WorkshopDialog.INSTANCE = nil
 
@@ -56,6 +57,15 @@ local FOOTER_HALF_BUTTON_WIDTH_PX = 166
 -- Text slots of the quality selectors that the tier badge replaces.
 local GLOBAL_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 80}
 local ORDER_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 104}
+
+local CONSUMABLE_HOURS_BADGE_LAYOUT = {
+    NAME_X = 55, -- Include clipping allowance after the name's 47px origin.
+    MAX_RIGHT = 320,
+    HEIGHT = 12,
+    PADDING = 4,
+    GAP = 6,
+    MIN_WIDTH = 18
+}
 
 -- Glyphs of the equipment row in display order: a tool of the workshop kit
 -- (ADS_Workshop.TOOLS, hand tools are everywhere and not shown) or a piece of
@@ -2151,10 +2161,7 @@ function ADS_WorkshopDialog:updateScreen()
             ADS_Utils.formatVehicleDate(self.vehicle:getLastInspectionDate())
         )
     end
-    self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
-        tonumber(self.vehicle:getServiceIntervalElapsedHours()) or 0,
-        tonumber(self.vehicle:getServiceInterval()) or 0
-    ))
+    self.serviceIntervalValueElement:setText(ADS_Utils.formatServiceInterval(self.vehicle))
 
     local maintainability = self.vehicle.spec_AdvancedDamageSystem.maintainability or 1
     local maintainabilityText = ADS_Utils.formatMaintainability(maintainability)
@@ -2586,6 +2593,8 @@ function ADS_WorkshopDialog:buildServiceData()
             -- Keep expansion attached to the consumable when quotes rebuild the rows.
             expansionKey = "consumable:" .. definition.id,
             name = displayName,
+            replacementHours = not isLubrication
+                and ADS_Utils.formatConsumableReplacementHours(self.vehicle, liveConsumable) or nil,
             sizeBadge = sizeBadge,
             tierBadge = ADS_Utils.getTierBadge("consumable", installedTier, definition.id),
             status = rowStatus,
@@ -4126,9 +4135,24 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     local statusIcon = cell:getAttribute("statusIcon")
     local expandButton = cell:getAttribute("expandButton")
     local expandIcon = cell:getAttribute("expandIcon")
+    local replacementHours = cell:getAttribute("replacementHours")
+    local replacementHoursSurface = cell:getAttribute("replacementHoursSurface")
+    local showReplacementHours = row.replacementHours ~= nil
+    if replacementHours ~= nil then
+        replacementHours:setText(row.replacementHours or "")
+        replacementHours:setVisible(showReplacementHours)
+        if name ~= nil then
+            local width = GuiUtils.getNormalizedScreenValues(
+                showReplacementHours and "273px 0px" or "360px 0px")
+            name:setSize(width[1], nil)
+        end
+    end
+    if replacementHoursSurface ~= nil then
+        replacementHoursSurface:setVisible(showReplacementHours)
+    end
     if icon ~= nil then icon:setImageFilename(SERVICE_ICON_DIRECTORY .. row.icon) end
     if name ~= nil then name:setText(row.name) end
-    ADS_Utils.applyNameBadges(name, {
+    local nameBadges = {
         {
             element = cell:getAttribute("sizeBadge"),
             textElement = cell:getAttribute("sizeBadgeText"),
@@ -4144,7 +4168,18 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
             textElement = cell:getAttribute("warrantyBadgeText"),
             badge = row.warrantyBadge
         }
-    })
+    }
+    ADS_Utils.applyNameBadges(name, nameBadges,
+        showReplacementHours and CONSUMABLE_HOURS_BADGE_LAYOUT or nil)
+    if showReplacementHours and name ~= nil then
+        local gap = GuiUtils.getNormalizedScreenValues("6px 0px")
+        for _, chip in ipairs(nameBadges) do
+            if chip.badge ~= nil and chip.element ~= nil and chip.element:getIsVisible() then
+                local width = math.max(chip.element.position[1] - name.position[1] - gap[1], 0)
+                name:setSize(math.min(name.size[1], width), nil)
+            end
+        end
+    end
     if status ~= nil then
         if masked then
             status:setText(getLocalizedText("ads_ws_inspecting", "Inspecting..."))

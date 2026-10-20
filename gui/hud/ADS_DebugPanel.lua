@@ -2,6 +2,10 @@ ADS_DebugPanel = ADS_DebugPanel or {}
 
 local M = ADS_DebugPanel
 
+-- Component rows show lifetime operational stress alongside current stress.
+-- The total comes from synchronized component state, never from HUD deltas.
+-- Selected components show saved factor attribution, sorted by contribution.
+
 M.COMPONENT_SHORT_NAMES = {
     engine = "ENGINE",
     cooling = "COOLING",
@@ -422,7 +426,7 @@ local function getComponentDebugName(definition)
     return tostring(definition.id or definition.name or "?")
 end
 
-local function buildComponentDebugView(vehicle, spec)
+local function buildComponentDebugView(vehicle, spec, selectedComponentId)
     local view = {
         sections = {},
         sectionsById = {},
@@ -471,6 +475,7 @@ local function buildComponentDebugView(vehicle, spec)
                             ADS_Components.getComponentEfficiency(vehicle, componentDefinition.id)
                         ) or 1, 0, 1),
                         stress = math.max(tonumber(componentState.stress) or 0, 0),
+                        totalStress = math.max(tonumber(componentState.totalStress) or 0, 0),
                         breakdownProgress = math.clamp(tonumber(
                             ADS_Components.getComponentBreakdownProgress(
                                 vehicle,
@@ -518,6 +523,9 @@ local function buildComponentDebugView(vehicle, spec)
     end
 
     view.title = "COMPONENTS"
+    if selectedComponentId ~= nil and view.entriesById[selectedComponentId] ~= nil then
+        view.stressHistory = ADS_Components.getComponentStressHistory(vehicle, selectedComponentId)
+    end
     return view
 end
 
@@ -566,6 +574,10 @@ local function buildComponentGridLayout(view, lineHeight)
     end
     if #view.sections > 0 then
         layout.totalHeight = layout.gridHeight + layout.detailGap + lineHeight * 5
+        if view.stressHistory ~= nil then
+            -- Gap, title, column headers and all recorded factors (or an empty row).
+            layout.totalHeight = layout.totalHeight + lineHeight * (3 + math.max(#view.stressHistory, 1))
+        end
     end
     return layout
 end
@@ -731,10 +743,11 @@ local function drawComponentGrid(context, view, layout)
     local stressMarkerWidth = 0.0009
     local stressTextGap = 0.002
     local metricOffsets = {
-        resource = cardWidth * 0.37,
-        efficiency = cardWidth * 0.53,
-        stress = cardWidth * 0.62,
-        status = cardWidth * 0.90
+        resource = cardWidth * 0.34,
+        efficiency = cardWidth * 0.49,
+        stress = cardWidth * 0.56,
+        totalStress = cardWidth * 0.81,
+        status = cardWidth * 0.94
     }
     local headerColor = {0.50, 0.56, 0.64, 0.95}
     local rowTopY = context.topY
@@ -804,6 +817,8 @@ local function drawComponentGrid(context, view, layout)
                 context.queueText(cardX + metricOffsets.resource, lineY, componentHeaderSize, "R%", headerColor, true)
                 context.queueText(cardX + metricOffsets.efficiency, lineY, componentHeaderSize, "E%", headerColor, true)
                 context.queueText(cardX + metricOffsets.stress, lineY, componentHeaderSize, "S%", headerColor, true)
+                context.queueText(cardX + metricOffsets.totalStress, lineY, componentHeaderSize,
+                    g_i18n:getText("ads_debug_total_stress_short"), headerColor, true)
                 context.queueText(cardX + metricOffsets.status, lineY, componentHeaderSize, "MODE", headerColor, true)
                 lineY = lineY - context.lineHeight
 
@@ -863,6 +878,11 @@ local function drawComponentGrid(context, view, layout)
                         (tonumber(componentEntry.debug.stressDeltaPerHour) or 0) * 100
                     )
                     local stressValueX = stressBarX + stressBarWidth + stressTextGap
+                    local stressTextWidth = getTextWidth(stressTextSize, stressValueText .. " " .. stressDeltaText)
+                    local stressTextMaxWidth = cardX + metricOffsets.totalStress - stressTextGap - stressValueX
+                    if stressTextWidth > stressTextMaxWidth then
+                        stressTextSize = stressTextSize * stressTextMaxWidth / stressTextWidth
+                    end
                     local stressDeltaX = stressValueX
                         + getTextWidth(stressTextSize, stressValueText .. " ")
                     local stressBarY = lineY - (stressTextSize + stressBarHeight) * 0.5
@@ -911,6 +931,21 @@ local function drawComponentGrid(context, view, layout)
                         false
                     )
                     local wearStatus = getComponentWearStatus(componentEntry)
+                    local totalStressText = string.format("%.2f", componentEntry.totalStress * 100)
+                    local totalStressSize = context.textSize
+                    local totalStressWidth = getTextWidth(totalStressSize, totalStressText)
+                    local totalStressMaxWidth = metricOffsets.status - metricOffsets.totalStress - stressTextGap
+                    if totalStressWidth > totalStressMaxWidth then
+                        totalStressSize = totalStressSize * totalStressMaxWidth / totalStressWidth
+                    end
+                    context.queueText(
+                        cardX + metricOffsets.totalStress,
+                        lineY,
+                        totalStressSize,
+                        totalStressText,
+                        {0.82, 0.92, 1.0, 1},
+                        false
+                    )
                     context.queueText(
                         cardX + metricOffsets.status,
                         lineY - context.lineHeight * 0.08,
@@ -937,7 +972,7 @@ local function drawComponentGrid(context, view, layout)
     if selectedEntry ~= nil then
         local debugData = selectedEntry.debug or {}
         detailText = string.format(
-            "%s > %s [%s] | %s | R %.1f%% (-%.2f%%/h) E %.1f%% S %.1f%% (%+.2f%%/h) C %.1f%% (P %.3f%%/h) | wear %.2fx normal; base -%.2f%%/h | factor load %.2f | reliability /%.2f",
+            "%s > %s [%s] | %s | R %.1f%% (-%.2f%%/h) E %.1f%% S %.1f%% (%+.2f%%/h) %s %.2f%% C %.1f%% (P %.3f%%/h) | wear %.2fx normal; base -%.2f%%/h | factor load %.2f | reliability /%.2f",
             selectedEntry.systemName,
             selectedEntry.name,
             selectedEntry.id,
@@ -947,6 +982,8 @@ local function drawComponentGrid(context, view, layout)
             selectedEntry.efficiency * 100,
             selectedEntry.stress * 100,
             (tonumber(debugData.stressDeltaPerHour) or 0) * 100,
+            g_i18n:getText("ads_debug_total_stress_label"),
+            selectedEntry.totalStress * 100,
             selectedEntry.condition * 100,
             math.max(tonumber(debugData.breakdownProgressRatePerHour) or 0, 0) * 100,
             selectedEntry.resourceLossRateRatio,
@@ -1021,6 +1058,47 @@ local function drawComponentGrid(context, view, layout)
             true
         )
         legendX = legendX + getTextWidth(context.textSize * 0.72, status.label) + getTextWidth(context.textSize * 0.72, "  ")
+    end
+
+    if view.stressHistory ~= nil then
+        local historyY = legendY - context.lineHeight * 1.5
+        local nameX = context.gridX + cardPadding
+        local stressX = context.gridX + context.gridWidth * 0.65
+        local shareX = context.gridX + context.gridWidth * 0.85
+        local historyColor = {0.72, 0.82, 0.94, 0.96}
+        context.queueText(nameX, historyY, context.textSize,
+            g_i18n:getText("ads_debug_stress_history_title"), historyColor, true)
+        historyY = historyY - context.lineHeight
+        context.queueText(nameX, historyY, componentHeaderSize,
+            g_i18n:getText("ads_debug_stress_history_factor"), headerColor, true)
+        context.queueText(stressX, historyY, componentHeaderSize,
+            g_i18n:getText("ads_debug_stress_history_stress"), headerColor, true)
+        context.queueText(shareX, historyY, componentHeaderSize,
+            g_i18n:getText("ads_debug_stress_history_share"), headerColor, true)
+        for _, row in ipairs(view.stressHistory) do
+            historyY = historyY - context.lineHeight
+            local factorDefinition = ADS_Factors ~= nil and ADS_Factors.DEFINITIONS_BY_ID ~= nil
+                and ADS_Factors.DEFINITIONS_BY_ID[row.factorId] or nil
+            local name = row.isUnattributed and g_i18n:getText("ads_debug_stress_history_unattributed")
+                or (factorDefinition ~= nil and factorDefinition.debugName or row.factorId)
+            local nameSize = context.textSize
+            local nameWidth = getTextWidth(nameSize, name)
+            local nameMaxWidth = stressX - nameX - cardPadding
+            if nameWidth > nameMaxWidth then nameSize = nameSize * nameMaxWidth / nameWidth end
+            context.queueText(nameX, historyY, nameSize, name, historyColor, false)
+            local stressText = string.format("%.3f", row.stress * 100)
+            local stressSize = context.textSize
+            local stressWidth = getTextWidth(stressSize, stressText)
+            local stressMaxWidth = shareX - stressX - cardPadding
+            if stressWidth > stressMaxWidth then stressSize = stressSize * stressMaxWidth / stressWidth end
+            context.queueText(stressX, historyY, stressSize, stressText, historyColor, false)
+            context.queueText(shareX, historyY, context.textSize,
+                string.format("%.1f%%", row.share * 100), historyColor, false)
+        end
+        if #view.stressHistory == 0 then
+            context.queueText(nameX, historyY - context.lineHeight, context.textSize,
+                g_i18n:getText("ads_debug_stress_history_empty"), historyColor, false)
+        end
     end
 end
 
@@ -3468,7 +3546,7 @@ function M.drawActiveVehicleHUD(self)
 
     local factorSectionTitle = "FACTORS"
 
-    local componentView = buildComponentDebugView(vehicle, spec)
+    local componentView = buildComponentDebugView(vehicle, spec, self.debugSelectedComponentId)
     local componentLayout = buildComponentGridLayout(componentView, activeLineHeight)
     local consumableView = buildConsumableDebugView(vehicle, spec)
     local consumableLayout = buildConsumableGridLayout(consumableView, activeLineHeight)

@@ -1,4 +1,4 @@
--- Air-filter rates, permanent floor, legacy migration, transfers and streams.
+-- Air-filter and external-clogging rates, permanent floor, migration and streams.
 -- Run with a Lua 5.1+ host: dofile("tests/ADS_AirFilterTest.lua")
 
 local function near(actual, expected, message)
@@ -70,6 +70,84 @@ for _, tier in ipairs({"LIZARD", "ORIGINAL", "PREMIUM"}) do
     end
 end
 
+-- The external-clogging setting scales both channels, independently of the filter.
+do
+    local originalCapability = AdvancedDamageSystem.getVehicleCapability
+    local originalWeather = g_currentMission.environment.weather
+    local originalSpeed = ADS_Config.CONSUMABLES.CLOGGING_SPEED
+    AdvancedDamageSystem.getVehicleCapability = function(_, key) return key == "requiresBlowOut" end
+    for _, wetness in ipairs({0, 0.5, 1}) do
+        g_currentMission.environment.weather = {getGroundWetness = function() return wetness end}
+        for _, setting in ipairs({0.1, 1, 2, 3}) do
+            ADS_Config.CONSUMABLES.CLOGGING_SPEED = setting
+            local coarse, fine = vehicle("ORIGINAL", true), vehicle("ORIGINAL", true)
+            for _, target in ipairs({coarse, fine}) do
+                target.spec_washable = {fieldMultiplier = 2, dirtDuration = 1 / (3 * HOUR)}
+                target.getDirtAmount = function() return 1 end
+            end
+            M.updateEngineConsumables(coarse, HOUR / 60)
+            M.updateRadiatorClogging(coarse, HOUR / 60)
+            for _ = 1, 60 do
+                M.updateEngineConsumables(fine, HOUR / 3600)
+                M.updateRadiatorClogging(fine, HOUR / 3600)
+            end
+            local spec = coarse.spec_AdvancedDamageSystem
+            near(spec.airIntakeClogging, 2 * (1 - wetness) * setting / (10 * 60),
+                "setting scales external air-intake clogging")
+            near(spec.radiatorClogging, 2 * (1 - wetness) ^ 3 * setting / (24 * 60),
+                "setting scales radiator clogging")
+            near(fine.spec_AdvancedDamageSystem.airIntakeClogging, spec.airIntakeClogging,
+                "intake setting preserves time-step consistency")
+            near(fine.spec_AdvancedDamageSystem.radiatorClogging, spec.radiatorClogging,
+                "radiator setting preserves time-step consistency")
+            near(filter(coarse).clogging, 0.47 * 0.70 * 1.5 * 2 / (5 * 60),
+                "external-clogging setting does not change internal filter wear")
+        end
+    end
+    -- Tooltip reference: dry dusty field work and a dirty body.
+    g_currentMission.environment.weather = {getGroundWetness = function() return 0 end}
+    for _, setting in ipairs({1, 2}) do
+        ADS_Config.CONSUMABLES.CLOGGING_SPEED = setting
+        local target = vehicle("ORIGINAL", true)
+        target.spec_washable = {fieldMultiplier = 2}
+        target.getDirtAmount = function() return 1 end
+        M.updateEngineConsumables(target, 5 * HOUR * 0.5 / setting)
+        near(target.spec_AdvancedDamageSystem.airIntakeClogging, 0.5,
+            "tooltip oil-life percentage reaches 50 percent intake clogging")
+        target.getDirtAmount = function() return 0.3 end
+        M.updateEngineConsumables(target, HOUR / 60)
+        near(target.spec_AdvancedDamageSystem.airIntakeClogging, 0.3,
+            "washing still caps the intake at body dirt")
+    end
+    -- Standard vehicle parameters: verify the published times from clean to 50%.
+    ADS_Config.CONSUMABLES.CLOGGING_SPEED = 1
+    for _, case in ipairs({
+        {field = false, lowered = false, harvest = false, multiplier = 1, radiatorMinutes = 360, intakeMinutes = 300},
+        {field = true, lowered = false, harvest = false, multiplier = 1.5, radiatorMinutes = 240, intakeMinutes = 200},
+        {field = true, lowered = true, harvest = false, multiplier = 2, radiatorMinutes = 180, intakeMinutes = 150},
+        {field = true, lowered = true, harvest = true, multiplier = 3, radiatorMinutes = 120, intakeMinutes = 100},
+        {field = true, lowered = false, harvest = true, multiplier = 3, radiatorMinutes = 120, intakeMinutes = 100}
+    }) do
+        local radiator, intake = vehicle("ORIGINAL", case.field, case.harvest), vehicle("ORIGINAL", case.field, case.harvest)
+        for _, target in ipairs({radiator, intake}) do
+            target.spec_AdvancedDamageSystem.isImplementLowered = case.lowered
+            target.spec_washable = {fieldMultiplier = 9, dirtDuration = 1 / (90 * 60000)}
+            target.getDirtAmount = function() return 1 end
+        end
+        M.updateRadiatorClogging(radiator, case.radiatorMinutes * 60000)
+        M.updateEngineConsumables(intake, case.intakeMinutes * 60000)
+        near(radiator.spec_AdvancedDamageSystem.radiatorClogging, 0.5, "radiator time to 50 percent")
+        near(intake.spec_AdvancedDamageSystem.airIntakeClogging, 0.5, "intake time to 50 percent")
+        near(radiator.spec_AdvancedDamageSystem.debugData.radiator.totalMultiplier, case.multiplier,
+            "radiator uses the configured environment total")
+        near(intake.spec_AdvancedDamageSystem.debugData.airIntake.totalMultiplier, case.multiplier,
+            "intake shares the environment total without the native dirt multiplier")
+    end
+    AdvancedDamageSystem.getVehicleCapability = originalCapability
+    g_currentMission.environment.weather = originalWeather
+    ADS_Config.CONSUMABLES.CLOGGING_SPEED = originalSpeed
+end
+
 local stopped = vehicle()
 stopped.started = false
 M.updateEngineConsumables(stopped, HOUR)
@@ -126,6 +204,44 @@ assert(M.replaceConsumable(destination, "airFilter", "PREMIUM"), "replacement su
 near(filter(destination).clogging, 0, "replacement resets current clogging")
 near(filter(destination).permanentClogging, 0, "replacement resets permanent clogging")
 near(destination.spec_AdvancedDamageSystem.engineAirSupplyLevel, 1, "replacement restores air supply immediately")
+
+-- Effective clogging decides whether installation starts a new service interval.
+local filterInstallCases = {
+    {clogging = 0, permanentClogging = 0, resets = true},
+    {clogging = 0.0099, permanentClogging = 0, resets = true},
+    {clogging = 0.01, permanentClogging = 0, resets = false},
+    {clogging = 0.4, resets = false}, -- Legacy parts have no permanent field.
+    {clogging = 0, permanentClogging = 0.01, resets = false}
+}
+for _, case in ipairs(filterInstallCases) do
+    local target = vehicle()
+    target.started = false
+    target.spec_AdvancedDamageSystem.realOperatingTime = 100 * HOUR
+    local state = filter(target)
+    local previousDate = {day = 2, month = 3, year = 1}
+    state.lastReplacementOperatingHours = 40
+    state.lastReplacementDate = previousDate
+    assert(M.installPart(target, "airFilter", {
+        grade = "M", quality = "PREMIUM", clogging = case.clogging,
+        permanentClogging = case.permanentClogging
+    }), "filter installs at the new/used boundary")
+    near(state.lastReplacementOperatingHours, case.resets and 100 or 40,
+        "replacement hours follow effective clogging")
+    if case.resets then
+        assert(state.lastReplacementDate.day == 1 and state.lastReplacementDate.month == 1
+            and state.lastReplacementDate.year == 1, "new filter records current date")
+    else
+        assert(state.lastReplacementDate == previousDate, "used filter keeps replacement date")
+    end
+    assert(state.tier == "PREMIUM" and state.installed, "installation applies tier and presence")
+    assert(target.dirtyCount > 0, "installation synchronizes the final state")
+end
+assert(filter(source).lastReplacementOperatingHours == nil, "removal keeps missing replacement hours")
+local unknownHistory = vehicle()
+unknownHistory.started = false
+assert(M.installPart(unknownHistory, "airFilter", part), "used filter with unknown history installs")
+assert(filter(unknownHistory).lastReplacementOperatingHours == nil
+    and filter(unknownHistory).lastReplacementDate == nil, "used filter does not invent replacement history")
 
 local values = {}
 local xml = {
@@ -200,10 +316,27 @@ near(part.clogging, 0.6, "two seconds remove ten percentage points")
 near(part.permanentClogging, 0.3, "cleaning preserves permanent contamination")
 assert(ADS_ConsumablePack.cleanAirFilterServer(loose, 20000), "continued cleaning reaches the floor")
 near(part.clogging, 0.3, "cleaning stops at permanent contamination")
+destination.spec_AdvancedDamageSystem.realOperatingTime = 100 * HOUR
+filter(destination).lastReplacementOperatingHours = 40
+local replacementDate = {day = 2, month = 3, year = 1}
+filter(destination).lastReplacementDate = replacementDate
 assert(M.installPart(destination, "airFilter", part), "cleaned part can be reinstalled")
+near(filter(destination).lastReplacementOperatingHours, 40, "cleaned filter keeps replacement hours")
+assert(filter(destination).lastReplacementDate == replacementDate, "cleaned filter keeps replacement date")
 near(filter(destination).clogging, 0.3, "cleaned condition survives installation")
 near(filter(destination).permanentClogging, 0.3, "cleaned part keeps its permanent floor")
 near(destination.spec_AdvancedDamageSystem.engineAirSupplyLevel, 0.7, "cleaned filter restores air supply")
+
+values = {}
+M.saveState(destination, xml, "vehicle")
+local cleanedRestored = vehicle()
+M.loadState(cleanedRestored, xml, "vehicle")
+near(filter(cleanedRestored).lastReplacementOperatingHours, 40, "cleaned filter history survives save/load")
+tokens, cursor = {}, 1
+M.writeUpdateStream(destination, 1, 1)
+M.readUpdateStream(client, 1)
+assert(cursor == #tokens + 1, "cleaned filter update stream consumed exactly")
+near(filter(client).lastReplacementOperatingHours, 40, "cleaned filter history synchronizes")
 
 -- Native pallet-based items inherit Vehicle.getDistanceToNode's infinite
 -- interaction distance even when their physical position is next to the player.
@@ -228,4 +361,66 @@ partDistance = 10
 assert(not adsHandTools.setAirBlowerTargetServer(blower, loose), "distant filter is still rejected")
 assert(blowerSpec.serverTargetVehicle == nil, "invalid distant target is cleared")
 
-print("ADS air filter: dual rates, effective maximum, migration, transfers and streams passed")
+-- Both manual and workshop receipts must use the same new/used boundary.
+AdvancedDamageSystem.STATUS = {READY = "ready", INSPECTION = "inspection", MAINTENANCE = "maintenance",
+    REPAIR = "repair", BROKEN = "broken"}
+AdvancedDamageSystem.sanitizeNumber = function(value, fallback, minimum, maximum)
+    value = tonumber(value) or fallback or 0
+    if minimum ~= nil then value = math.max(value, minimum) end
+    if maximum ~= nil then value = math.min(value, maximum) end
+    return value
+end
+dofile("scripts/core/workshop/ADS_Workshop.lua")
+dofile("scripts/core/ADS_Maintenance.lua")
+local maintenance = ADS_Maintenance
+local types = maintenance.PROCEDURE_TYPES
+local sentEntries = 0
+ADS_LogEntrySyncEvent = {
+    updateOnClients = function() sentEntries = sentEntries + 1 end,
+    sendToClients = function() sentEntries = sentEntries + 1 end
+}
+ADS_Workshop.canProgressWorkOrder = function() return true end
+ADS_Components.createComponentSnapshot = function() return {} end
+ADS_VehiclePerformance = {createEffectSnapshot = function() return {} end}
+-- Installation is checked above; exercise order completion with its final state.
+maintenance.getProcedureTypeHandler(types.REPLACE_CONSUMABLE).apply = function() return true end
+for _, case in ipairs(filterInstallCases) do
+    local target = vehicle()
+    target.started = false
+    local spec = target.spec_AdvancedDamageSystem
+    spec.currentState = AdvancedDamageSystem.STATUS.READY
+    spec.maintenanceLog = {}
+    target.getOwnerFarmId = function() return 1 end
+    target.getConditionLevel = function() return 1 end
+    target.getActiveBreakdowns = function() return {} end
+    target.updateConditionLevel = function() end
+    target.reconcileEffectLifecycle = function() end
+    assert(M.installPart(target, "airFilter", {
+        grade = "M", quality = "PREMIUM", clogging = case.clogging,
+        permanentClogging = case.permanentClogging
+    }), "receipt test installs filter")
+    local sentBefore = sentEntries
+    local entry = maintenance.recordManualService(target, types.REPLACE_CONSUMABLE, "airFilter", "PREMIUM", 25)
+    local expectedCount = case.resets and 1 or 0
+    assert(#spec.maintenanceLog == expectedCount, "only a new filter creates a manual receipt")
+    assert((entry ~= nil) == case.resets, "used filter returns no manual receipt")
+    assert(sentEntries - sentBefore == expectedCount, "used filter sends no manual log event")
+    spec.maintenanceLog, spec.lastLogEntry = {}, nil
+    spec.workOrder = {
+        id = 1, status = maintenance.WORK_ORDER_STATUS.RUNNING,
+        workshopType = AdvancedDamageSystem.WORKSHOP.DEALER,
+        procedures = {
+            {type = types.REPLACE_CONSUMABLE, targetId = "airFilter", consumableQuality = "PREMIUM",
+                duration = 1, remainingTime = 1, stockPartState = case},
+            {type = types.REPAIR_COMPONENT, targetId = "radiator", duration = 100000, remainingTime = 100000}
+        },
+        completedProcedures = {}
+    }
+    sentBefore = sentEntries
+    maintenance.processWorkOrder(target, 1, {ignoreSchedule = true})
+    assert(#spec.workOrder.completedProcedures == 1, "used filter still completes the workshop procedure")
+    assert(#spec.maintenanceLog == expectedCount, "only a new filter creates a workshop receipt")
+    assert(sentEntries - sentBefore == expectedCount, "used filter sends no workshop log event")
+end
+
+print("ADS air filter: rates, migration, transfers, streams and replacement receipts passed")

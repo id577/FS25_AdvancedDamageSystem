@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="PTO devreye alma darbesi"/>
         <text name="ads_debug_event_impact_format" text="%s [olay: -%.3f yüzde puan ömür / +%.3f yüzde puan zorlanma; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Toplam kullanım stresi"/>
+        <text name="ads_debug_stress_history_title" text="Faktöre göre birikmiş stres"/>
+        <text name="ads_debug_stress_history_factor" text="Faktör"/>
+        <text name="ads_debug_stress_history_stress" text="Stres, yüzde puanı"/>
+        <text name="ads_debug_stress_history_share" text="TS payı"/>
+        <text name="ads_debug_stress_history_unattributed" text="Faktör kaydından önce"/>
+        <text name="ads_debug_stress_history_empty" text="Henüz birikmiş stres yok"/>
         <text name="ads_factor_cooling_fan_speed" text="Soğutma fanı devri"/>
         <text name="ads_factor_pto_load" text="PTO yükü"/>
         <text name="ads_debug_dt_pto_load" text="PTO yükü"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Bayi Kapanış Saati"/>
         <text name="ads_workshopCloseHour_tooltip" text="Bayi atölyesinin kapandığı saat. Bu saatten sonra bayi çalışmaları duraklatılır; mobil ve kendi atölyeniz günün her saati çalışır."/>
         <text name="ads_cloggingSpeed_label" text="Tıkanma Hızı"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Toz, saman ve mahsul artıkları içinde çalışırken radyatörün ve hava girişinin ne kadar hızlı tıkanacağını ayarlar. Daha yüksek değerler, tıkanmanın daha hızlı artmasına neden olur. %100 değerinde, tıkanma oranı bakım aralığının yaklaşık üçte biri kadardır."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Radyatör ve hava girişinin tıkanma hızını ayarlar. Tamamen kirli bir araçla kuru ve tozlu tarlada hava girişi için örnek: %100 ayarında %50 tıkanma, yağ ömrünün yaklaşık %50’si kadar; %200 ayarında yaklaşık %25’i kadar sürer. Varsayılan 5 saatlik yağ ömründe bu süreler sırasıyla yaklaşık 2 saat 30 dakika ve 1 saat 15 dakikadır. Gerçek hız araca, neme ve dış kirliliğe bağlıdır."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Gres Kuruma Hızı"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Dört grubun tamamında gres kaybını ayarlar: çalışma ünitesi, ön aks ve direksiyon, yükleyici ekipmanı ve askı sistemi. Çalışma sırasındaki tüketimi, park hâlinde kurumayı ve yağmurla yıkanmayı etkiler. %100 normal hızdır; %200 ayarında gres yarı süre, %50 ayarında iki kat süre dayanır."/>
         <text name="ads_fieldInspectionDuration_label" text="Denetim Süresi"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi saha denetiminin ne kadar süreceğini, gerçek saniye cinsinden belirler."/>
         <text name="ads_preShiftInspectionCache_label" text="Vardiya öncesi Denetim Önbelleği"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="BAKIM ARALIĞI BELİRLE"/>
         <text name="ads_service_interval_apply" text="Değişiklikleri uygula"/>
         <text name="ads_service_interval_hint" text="Bakım aralığı sizin bakım hatırlatıcınızdır: sayaç son sıfırlanmadan bu yana geçen çalışma süresi bunu aştığında mod, aracın bakım zamanının geldiğini hatırlatır."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: buradaki saatler gerçek saattir. Diğer ekranlarda geçen ve toplam bakım aralığı zaman çarpanıyla gösterilir (şu anda ×%g). Yalnızca görünüm değişir; aşınma gerçek zamana göre ilerler."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="DEĞİŞTİRME SAATLERİ"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Atık antifriz"/>
         <text name="ads_used_fluids_no_spot_title" text="Varil için yer yok"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Aracın yakınında (5 m) atık sıvı varili için boş yer yok. Yine de boşaltılsın mı? Sıvı kaybolacak!"/>
-        <text name="ads_used_fluids_pickup_action" text="Atık sıvıları almak için bayiyi çağır"/>
+        <text name="ads_used_fluids_pickup_action" text="Teslim almaya bayiyi çağır"/>
         <text name="ads_used_fluids_deliver_action" text="Parçaları sat ve kullanılmış sıvıları teslim et"/>
-        <text name="ads_used_fluids_pickup_title" text="Toplama ve imha"/>
-        <text name="ads_used_fluids_pickup_question" text="Toplanacak ve imha edilecek eşyaları seçin."/>
+        <text name="ads_used_fluids_pickup_title" text="Bayi teslim alımı"/>
+        <text name="ads_used_fluids_pickup_question" text="Teslim alma fiyatları %.0f%% daha dezavantajlıdır."/>
         <text name="ads_used_fluids_pickup_confirm" text="Bayiyi çağır"/>
         <text name="ads_used_fluids_deliver_title" text="Bayiye teslim"/>
         <text name="ads_disposal_available" text="Yakındaki eşyalar"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Parça imhası"/>
         <text name="ads_parts_dispose_question" text="%s ücretsiz imha edilsin mi? Parça kalıcı olarak silinir ve ödeme yapılmaz."/>
         <text name="ads_used_fluids_deliver_confirm" text="Teslim et"/>
-        <text name="ads_used_fluids_call_fee" text="Bayi servis ücreti"/>
+        <text name="ads_disposal_pickup_loss" text="Teslim alma kaybı"/>
+        <text name="ads_disposal_pickup_warning" text="* Her şeyi bayiye götürmek daha kârlıdır: teslim almada gelir azalır, gider artar. Kayıp zaten fiyatlara dahildir."/>
         <text name="ads_used_fluids_pallet_count" text="(palet: %d)"/>
         <text name="ads_used_fluids_total" text="Toplam"/>
         <text name="ads_used_fluids_income" text="Alacak"/>

@@ -1483,7 +1483,7 @@ function M:updateScreen()
     self.vehicleValueElement:setText(newPrice ~= nil and newPrice > 0
         and string.format("%s / %s", currentValueText, g_i18n:formatMoney(newPrice, 0, true, false))
         or currentValueText)
-    self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(tonumber(self.vehicle:getServiceIntervalElapsedHours()) or 0, tonumber(self.vehicle:getServiceInterval()) or 0))
+    self.serviceIntervalValueElement:setText(ADS_Utils.formatServiceInterval(self.vehicle))
     local allEntries, totalCost = self.vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}, 0
     for _, entry in ipairs(allEntries) do
         totalCost = totalCost + (tonumber(entry.price) or 0)

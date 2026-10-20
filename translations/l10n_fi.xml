@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Voimanoton kytkentäisku"/>
         <text name="ads_debug_event_impact_format" text="%s [tapahtuma: -%.3f p.yks. käyttöikää / +%.3f p.yks. rasitusta; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Käytön kokonaisrasitus"/>
+        <text name="ads_debug_stress_history_title" text="Kokonaisrasitus tekijöittäin"/>
+        <text name="ads_debug_stress_history_factor" text="Tekijä"/>
+        <text name="ads_debug_stress_history_stress" text="Rasitus, %-yks."/>
+        <text name="ads_debug_stress_history_share" text="Osuus TS:stä"/>
+        <text name="ads_debug_stress_history_unattributed" text="Ennen tekijöiden seurantaa"/>
+        <text name="ads_debug_stress_history_empty" text="Rasitusta ei ole vielä kertynyt"/>
         <text name="ads_factor_cooling_fan_speed" text="Jäähdytyspuhaltimen kierrosnopeus"/>
         <text name="ads_factor_pto_load" text="Voimanoton kuormitus"/>
         <text name="ads_debug_dt_pto_load" text="Voimanoton kuormitus"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Jakelijan Sulkeutumisaika"/>
         <text name="ads_workshopCloseHour_tooltip" text="Tunti, jolloin jakelijan korjaamo sulkeutuu. Tämän jälkeen jakelijan työt keskeytyvät; liikkuva ja oma korjaamo toimivat ympäri vuorokauden."/>
         <text name="ads_cloggingSpeed_label" text="Tukkeutumisnopeus"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Säätää, kuinka nopeasti jäähdytin ja ilmanotto tukkeutuvat pölyn, ruumenien ja sadonjätteiden joukossa. Suuremmat arvot nopeuttavat tukkeutumista. 100 %:lla tukkeutumisnopeus on noin kolmasosa huoltovälistä."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Säätää jäähdyttimen ja ilmanoton tukkeutumisnopeutta. Esimerkki ilmanotolle kuivalla, pölyisellä pellolla täysin likaisella ajoneuvolla: asetuksella 100% tukkeutuminen 50%:iin kestää noin 50% öljyn käyttöiästä, asetuksella 200% noin 25%. Öljyn oletuskäyttöiällä 5 h ajat ovat noin 2 h 30 min ja 1 h 15 min. Todellinen nopeus riippuu ajoneuvosta, kosteudesta ja ulkoisesta liasta."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Rasvan Kuivumisnopeus"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Säätää rasvan häviämistä kaikissa neljässä kohteessa: työyksikössä, etuakselissa ja ohjauksessa, kuormainlaitteissa sekä nostolaitteessa. Vaikuttaa kulumiseen työssä, kuivumiseen pysäköitynä ja sateen aiheuttamaan huuhtoutumiseen. 100% on normaali nopeus; asetuksella 200% rasva kestää puolet ajasta ja asetuksella 50% kaksi kertaa pidempään."/>
         <text name="ads_fieldInspectionDuration_label" text="Tarkastuksen Kesto"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Määrittää, kuinka kauan vuoron aloitustarkastus kestää reaaliajassa sekunteina."/>
         <text name="ads_preShiftInspectionCache_label" text="Vuoroa Edeltävän Tarkastuksen Välimuisti"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="MÄÄRITÄ HUOLTOVÄLI"/>
         <text name="ads_service_interval_apply" text="Ota muutokset käyttöön"/>
         <text name="ads_service_interval_hint" text="Huoltoväli on oma huoltomuistutuksesi: kun mittarin viimeisestä nollauksesta kulunut aika ylittää sen, mod muistuttaa, että ajoneuvo on huollettava."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: tässä tunnit ovat reaaliaikaisia. Muualla kulunut ja koko huoltoväli näytetään aikakertoimella (nyt ×%g). Vain näyttö muuttuu; kuluminen noudattaa reaaliaikaa."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="VAIHDON TUNNIT"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Käytetty jäähdytysneste"/>
         <text name="ads_used_fluids_no_spot_title" text="Ei tilaa tynnyrille"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Ajoneuvon lähellä (5 m) ei ole vapaata paikkaa jätenestetynnyrille. Lasketaanko silti? Neste menetetään!"/>
-        <text name="ads_used_fluids_pickup_action" text="Kutsu jälleenmyyjä noutamaan jätenesteet"/>
+        <text name="ads_used_fluids_pickup_action" text="Kutsu jälleenmyyjä noutamaan"/>
         <text name="ads_used_fluids_deliver_action" text="Myy osat ja luovuta käytetyt nesteet"/>
-        <text name="ads_used_fluids_pickup_title" text="Nouto ja hävitys"/>
-        <text name="ads_used_fluids_pickup_question" text="Valitse noudettavat ja hävitettävät tavarat."/>
+        <text name="ads_used_fluids_pickup_title" text="Jälleenmyyjän nouto"/>
+        <text name="ads_used_fluids_pickup_question" text="Noutohinnat ovat %.0f%% epäedullisemmat."/>
         <text name="ads_used_fluids_pickup_confirm" text="Kutsu jälleenmyyjä"/>
         <text name="ads_used_fluids_deliver_title" text="Luovutus jälleenmyyjälle"/>
         <text name="ads_disposal_available" text="Lähellä olevat tavarat"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Osan hävittäminen"/>
         <text name="ads_parts_dispose_question" text="Tuhotaanko %s ilmaiseksi? Osa poistetaan pysyvästi ilman korvausta."/>
         <text name="ads_used_fluids_deliver_confirm" text="Luovuta"/>
-        <text name="ads_used_fluids_call_fee" text="Jälleenmyyjän käynti"/>
+        <text name="ads_disposal_pickup_loss" text="Noudon menetys"/>
+        <text name="ads_disposal_pickup_warning" text="* Kaikki kannattaa viedä jälleenmyyjälle: noudosta saa vähemmän tuloja ja syntyy enemmän kuluja. Menetys sisältyy jo hintoihin."/>
         <text name="ads_used_fluids_pallet_count" text="(lavoja: %d)"/>
         <text name="ads_used_fluids_total" text="Yhteensä"/>
         <text name="ads_used_fluids_income" text="Hyvitetty"/>

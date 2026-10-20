@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Ráz při zapnutí vývodového hřídele"/>
         <text name="ads_debug_event_impact_format" text="%s [událost: -%.3f p. b. životnosti / +%.3f p. b. namáhání; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Celkové provozní namáhání"/>
+        <text name="ads_debug_stress_history_title" text="Celkové namáhání podle faktorů"/>
+        <text name="ads_debug_stress_history_factor" text="Faktor"/>
+        <text name="ads_debug_stress_history_stress" text="Namáhání, p.b."/>
+        <text name="ads_debug_stress_history_share" text="Podíl TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Před zahájením sledování faktorů"/>
+        <text name="ads_debug_stress_history_empty" text="Zatím žádné namáhání"/>
         <text name="ads_factor_cooling_fan_speed" text="Otáčky chladicího ventilátoru"/>
         <text name="ads_factor_pto_load" text="Zatížení vývodového hřídele"/>
         <text name="ads_debug_dt_pto_load" text="Zatížení vývodového hřídele"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Zavírací Doba Prodejce"/>
         <text name="ads_workshopCloseHour_tooltip" text="Hodina, kdy se zavírá servis prodejce. Poté se práce u prodejce pozastaví; mobilní a vlastní servis pracují nepřetržitě."/>
         <text name="ads_cloggingSpeed_label" text="Rychlost Zanášení"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Upravuje, jak rychle se zanáší chladič a sání vzduchu při práci v prachu, plevách a zbytcích plodin. Vyšší hodnoty způsobují rychlejší zanášení. Při 100 % odpovídá rychlost zanášení zhruba jedné třetině servisního intervalu."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Nastavuje rychlost zanášení chladiče a sání vzduchu. Příklad pro sání na suchém prašném poli se zcela znečištěným vozidlem: při 100% nastane zanesení na 50% přibližně za 50% životnosti oleje, při 200% za 25%. Při výchozí životnosti oleje 5 h jde přibližně o 2 h 30 min a 1 h 15 min. Skutečná rychlost závisí na vozidle, vlhkosti a vnějším znečištění."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Rychlost Vysychání Maziva"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Upravuje úbytek maziva ve všech čtyřech skupinách: pracovní ústrojí, přední náprava a řízení, nakládací zařízení a závěs. Ovlivňuje spotřebu při práci, vysychání při odstavení i vymývání deštěm. 100% je běžná rychlost; při 200% mazivo vydrží polovinu času, při 50% dvojnásobek."/>
         <text name="ads_fieldInspectionDuration_label" text="Doba Trvání Prohlídky"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Nastavuje, jak dlouho trvá předsměnová kontrola v terénu (v reálných sekundách)."/>
         <text name="ads_preShiftInspectionCache_label" text="Mezipaměť Předsměnové Prohlídky"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="NASTAVIT SERVISNÍ INTERVAL"/>
         <text name="ads_service_interval_apply" text="Použít změny"/>
         <text name="ads_service_interval_hint" text="Servisní interval je vaše vlastní připomínka údržby: když provozní doba od posledního vynulování čítadla překročí tuto hodnotu, mod připomene, že je vozidlo na řadě se servisem."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: zde jsou hodiny skutečné. Jinde se uplynulý a celý interval zobrazují s násobitelem času (nyní ×%g). Mění se pouze zobrazení; opotřebení probíhá v reálném čase."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="HODINY VÝMĚNY"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Upotřebená chladicí kapalina"/>
         <text name="ads_used_fluids_no_spot_title" text="Není místo pro sud"/>
         <text name="ads_used_fluids_no_spot_confirm" text="U vozidla (5 m) není volné místo pro sud s upotřebenými kapalinami. Přesto vypustit? Kapalina bude ztracena!"/>
-        <text name="ads_used_fluids_pickup_action" text="Zavolat prodejce pro odvoz upotřebených kapalin"/>
+        <text name="ads_used_fluids_pickup_action" text="Zavolat prodejce pro odvoz"/>
         <text name="ads_used_fluids_deliver_action" text="Prodat díly a odevzdat použité kapaliny"/>
-        <text name="ads_used_fluids_pickup_title" text="Odvoz a likvidace"/>
-        <text name="ads_used_fluids_pickup_question" text="Vyberte předměty k odvozu a likvidaci."/>
+        <text name="ads_used_fluids_pickup_title" text="Odvoz prodejcem"/>
+        <text name="ads_used_fluids_pickup_question" text="Ceny při odvozu jsou o %.0f%% méně výhodné."/>
         <text name="ads_used_fluids_pickup_confirm" text="Zavolat prodejce"/>
         <text name="ads_used_fluids_deliver_title" text="Předání prodejci"/>
         <text name="ads_disposal_available" text="Předměty v okolí"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Likvidace dílu"/>
         <text name="ads_parts_dispose_question" text="Zdarma zničit %s? Díl bude trvale odstraněn bez vyplacení peněz."/>
         <text name="ads_used_fluids_deliver_confirm" text="Odevzdat"/>
-        <text name="ads_used_fluids_call_fee" text="Výjezd prodejce"/>
+        <text name="ads_disposal_pickup_loss" text="Ztráta při odvozu"/>
+        <text name="ads_disposal_pickup_warning" text="* Vyplatí se vše dovézt k prodejci: při odvozu jsou výnosy nižší a náklady vyšší. Ztráta je již zahrnuta v cenách."/>
         <text name="ads_used_fluids_pallet_count" text="(palet: %d)"/>
         <text name="ads_used_fluids_total" text="Celkem"/>
         <text name="ads_used_fluids_income" text="Připsáno"/>

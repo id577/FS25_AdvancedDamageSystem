@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="PTO engagement shock"/>
         <text name="ads_debug_event_impact_format" text="%s [event: -%.3f pp resource / +%.3f pp stress; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Lifetime operational stress"/>
+        <text name="ads_debug_stress_history_title" text="Lifetime stress by factor"/>
+        <text name="ads_debug_stress_history_factor" text="Factor"/>
+        <text name="ads_debug_stress_history_stress" text="Stress, pp"/>
+        <text name="ads_debug_stress_history_share" text="Share of TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Before factor tracking"/>
+        <text name="ads_debug_stress_history_empty" text="No stress accumulated yet"/>
         <text name="ads_factor_cooling_fan_speed" text="Cooling fan speed"/>
         <text name="ads_factor_pto_load" text="PTO load"/>
         <text name="ads_debug_dt_pto_load" text="PTO load"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Dealer Close Time"/>
         <text name="ads_workshopCloseHour_tooltip" text="The hour of the day when the dealer workshop closes. Dealer work pauses after this time; the mobile and owned workshops work around the clock."/>
         <text name="ads_cloggingSpeed_label" text="Clogging Speed"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Adjusts how quickly the radiator and air intake clog while working in dust, chaff, and crop residue. Higher values make clogging build up faster. At 100%, the clogging rate is roughly one third of the service interval."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Adjusts radiator and air-intake clogging speed. Air-intake reference in a dry, dusty field with a fully dirty vehicle: at 100%, 50% clogging takes about 50% of oil life; at 200%, about 25%. With the default 5-hour oil life, this is about 2 h 30 min and 1 h 15 min respectively. Actual rates depend on the vehicle, moisture and exterior dirt."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Grease Drying Speed"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Adjusts grease loss at all four points: work unit, front axle and steering, loader equipment, and hitch. Applies to loss during work, drying while parked, and rain washout. 100% is the normal rate; at 200%, grease lasts half as long; at 50%, twice as long."/>
         <text name="ads_fieldInspectionDuration_label" text="Inspection Duration"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Sets how long a pre-shift field inspection takes, in real seconds."/>
         <text name="ads_preShiftInspectionCache_label" text="Pre-Shift Inspection Cache"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="SET SERVICE INTERVAL"/>
         <text name="ads_service_interval_apply" text="Apply changes"/>
         <text name="ads_service_interval_hint" text="The service interval is your own maintenance reminder timer: once the operating time since the last counter reset exceeds it, the mod reminds you that the vehicle is due for service."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: hours here are real hours. Elsewhere, elapsed and full intervals are displayed with the time multiplier (currently ×%g). Scaling is visual only; wear follows real time."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="REPLACEMENT HOURS"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Used coolant"/>
         <text name="ads_used_fluids_no_spot_title" text="No room for a used fluids drum"/>
         <text name="ads_used_fluids_no_spot_confirm" text="There is no free spot for a used fluids drum near the vehicle (5 m). Drain anyway? The fluid will be lost!"/>
-        <text name="ads_used_fluids_pickup_action" text="Call the dealer to collect the used fluids"/>
+        <text name="ads_used_fluids_pickup_action" text="Call the dealer for collection"/>
         <text name="ads_used_fluids_deliver_action" text="Sell parts and hand over used fluids"/>
-        <text name="ads_used_fluids_pickup_title" text="Collection and disposal"/>
-        <text name="ads_used_fluids_pickup_question" text="Select items for collection and disposal."/>
+        <text name="ads_used_fluids_pickup_title" text="Dealer collection"/>
+        <text name="ads_used_fluids_pickup_question" text="Collection prices are %.0f%% less favorable."/>
         <text name="ads_used_fluids_pickup_confirm" text="Call the dealer"/>
         <text name="ads_used_fluids_deliver_title" text="Dealer handover"/>
         <text name="ads_disposal_available" text="Nearby items"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Dispose of part"/>
         <text name="ads_parts_dispose_question" text="Destroy %s for free? The part will be permanently removed and no money is paid."/>
         <text name="ads_used_fluids_deliver_confirm" text="Hand over"/>
-        <text name="ads_used_fluids_call_fee" text="Dealer call-out"/>
+        <text name="ads_disposal_pickup_loss" text="Loss from collection"/>
+        <text name="ads_disposal_pickup_warning" text="* Taking everything to the dealer is more profitable: collection pays less and costs more. The loss is already included in the prices."/>
         <text name="ads_used_fluids_pallet_count" text="(pallets: %d)"/>
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Credited"/>

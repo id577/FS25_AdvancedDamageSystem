@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Stoß beim Zuschalten der Zapfwelle"/>
         <text name="ads_debug_event_impact_format" text="%s [Ereignis: -%.3f Pp. Lebensdauer / +%.3f Pp. Belastung; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Gesamte Betriebsbelastung"/>
+        <text name="ads_debug_stress_history_title" text="Gesamtbelastung nach Faktoren"/>
+        <text name="ads_debug_stress_history_factor" text="Faktor"/>
+        <text name="ads_debug_stress_history_stress" text="Belastung, pp"/>
+        <text name="ads_debug_stress_history_share" text="Anteil an TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Vor Beginn der Faktoraufzeichnung"/>
+        <text name="ads_debug_stress_history_empty" text="Noch keine Belastung erfasst"/>
         <text name="ads_factor_cooling_fan_speed" text="Kühlerlüfterdrehzahl"/>
         <text name="ads_factor_pto_load" text="Zapfwellenlast"/>
         <text name="ads_debug_dt_pto_load" text="Zapfwellenlast"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Schließzeit Des Händlers"/>
         <text name="ads_workshopCloseHour_tooltip" text="Die Stunde, zu der die Händlerwerkstatt schließt. Danach werden Händlerarbeiten pausiert; die mobile und die eigene Werkstatt arbeiten rund um die Uhr."/>
         <text name="ads_cloggingSpeed_label" text="Verschmutzungstempo"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Regelt, wie schnell sich Kühler und Lufteinlass bei der Arbeit in Staub, Spreu und Ernteresten zusetzen. Höhere Werte beschleunigen die Verschmutzung. Bei 100 % entspricht die Verschmutzungsgeschwindigkeit ungefähr einem Drittel des Wartungsintervalls."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Regelt, wie schnell sich Kühler und Lufteinlass zusetzen. Richtwert für den Lufteinlass auf einem trockenen, staubigen Feld bei vollständig verschmutztem Fahrzeug: Bei 100% dauert die Verstopfung bis 50% etwa 50% der Ölstandzeit, bei 200% etwa 25%. Bei der standardmäßigen Ölstandzeit von 5 h sind das etwa 2 h 30 min bzw. 1 h 15 min. Die tatsächliche Geschwindigkeit hängt von Fahrzeug, Feuchtigkeit und äußerer Verschmutzung ab."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Austrocknungsgeschwindigkeit des Schmierfetts"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Regelt den Fettverlust an allen vier Baugruppen: Arbeitsaggregat, Vorderachse und Lenkung, Ladeeinrichtung und Anbauvorrichtung. Gilt für Verbrauch bei der Arbeit, Austrocknung im Stand und Auswaschen durch Regen. 100% ist die normale Rate; bei 200% hält das Fett halb so lange, bei 50% doppelt so lange."/>
         <text name="ads_fieldInspectionDuration_label" text="Dauer Der Inspektion"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Legt fest, wie lange eine Feldinspektion vor Schichtbeginn in Echtzeitsekunden dauert."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache Der Vorschichtprüfung"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="WARTUNGSINTERVALL FESTLEGEN"/>
         <text name="ads_service_interval_apply" text="Änderungen übernehmen"/>
         <text name="ads_service_interval_hint" text="Das Wartungsintervall ist Ihre eigene Wartungserinnerung: Ist die Betriebszeit seit dem letzten Zurücksetzen des Zählers überschritten, erinnert der Mod Sie daran, dass das Fahrzeug fällig ist."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: Hier gelten reale Stunden. Anderswo werden vergangenes und gesamtes Intervall mit dem Zeitfaktor angezeigt (aktuell ×%g). Die Skalierung ist rein visuell; Verschleiß folgt der Echtzeit."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="WECHSELSTUNDEN"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Altkühlmittel"/>
         <text name="ads_used_fluids_no_spot_title" text="Kein Platz für ein Fass"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Neben dem Fahrzeug (5 m) ist kein freier Platz für ein Altflüssigkeits-Fass. Trotzdem ablassen? Die Flüssigkeit geht verloren!"/>
-        <text name="ads_used_fluids_pickup_action" text="Händler zur Abholung der Altflüssigkeiten rufen"/>
+        <text name="ads_used_fluids_pickup_action" text="Händler zur Abholung rufen"/>
         <text name="ads_used_fluids_deliver_action" text="Teile verkaufen und Altflüssigkeiten abgeben"/>
-        <text name="ads_used_fluids_pickup_title" text="Abholung und Entsorgung"/>
-        <text name="ads_used_fluids_pickup_question" text="Gegenstände zur Abholung und Entsorgung auswählen."/>
+        <text name="ads_used_fluids_pickup_title" text="Abholung durch Händler"/>
+        <text name="ads_used_fluids_pickup_question" text="Abholpreise sind um %.0f%% ungünstiger."/>
         <text name="ads_used_fluids_pickup_confirm" text="Händler rufen"/>
         <text name="ads_used_fluids_deliver_title" text="Abgabe beim Händler"/>
         <text name="ads_disposal_available" text="Gegenstände in der Nähe"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Teil entsorgen"/>
         <text name="ads_parts_dispose_question" text="%s kostenlos zerstören? Das Teil wird endgültig entfernt. Es gibt keine Auszahlung."/>
         <text name="ads_used_fluids_deliver_confirm" text="Abgeben"/>
-        <text name="ads_used_fluids_call_fee" text="Anfahrt des Händlers"/>
+        <text name="ads_disposal_pickup_loss" text="Verlust durch Abholung"/>
+        <text name="ads_disposal_pickup_warning" text="* Selbst zum Händler zu fahren ist günstiger: Abholung bringt weniger Erlös und höhere Kosten. Der Verlust ist bereits in den Preisen enthalten."/>
         <text name="ads_used_fluids_pallet_count" text="(Paletten: %d)"/>
         <text name="ads_used_fluids_total" text="Gesamt"/>
         <text name="ads_used_fluids_income" text="Gutschrift"/>

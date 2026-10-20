@@ -1,9 +1,13 @@
 -- Service state, work orders, history and fleet interval scaling. Interval scaling
 -- preserves elapsed progress using a virtual counter origin and a saved server
 -- wear-rate baseline; the existing streams synchronize the resulting state.
+-- Service origins and elapsed intervals use real operating hours. IOT scaling
+-- belongs to presentation only; historical odometer readings stay unchanged.
 -- Manual material use shares the history model and groups by calendar date;
 -- its price allocates an existing purchase and never charges the farm again.
 -- Manual receipts contain works and timestamps only, never inspection data.
+-- Installing a used air filter preserves its replacement counter and creates
+-- no replacement receipt, whether installed by hand or from workshop stock.
 -- Service fields share an XML/network description; full log packets replace
 -- the client history only after every record has been read.
 -- Physical component replacements read condition from the reserved box at
@@ -400,31 +404,19 @@ local function setRunningWorkOrderState(vehicle)
     return changed
 end
 
-local function getServiceStateValue(vehicle, operatingHours)
+local function getServiceStateValue(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
         return nil
     end
 
-    local interval = AdvancedDamageSystem.sanitizeNumber(
-        spec.serviceIntervalHours,
-        getDefaultServiceInterval(),
-        M.MIN_SERVICE_INTERVAL_HOURS,
-        M.MAX_SERVICE_INTERVAL_HOURS
-    )
-    local resetHours = AdvancedDamageSystem.sanitizeNumber(
-        spec.serviceIntervalResetOperatingHours,
-        0
-    )
+    local interval = M.getServiceInterval(vehicle)
     local threshold = math.clamp(
         tonumber(ADS_Config.MAINTENANCE.SERVICE_EXPIRED_THRESHOLD) or 0.5,
         0,
         0.9999
     )
-    local elapsed = math.max(
-        (tonumber(operatingHours) or getServiceCounterOperatingHours(vehicle)) - resetHours,
-        0
-    )
+    local elapsed = M.getServiceIntervalElapsedHours(vehicle)
     return math.clamp(1 - (elapsed / interval) * (1 - threshold), 0, 1)
 end
 
@@ -569,9 +561,10 @@ end
 
 function M.registerSavegameSchema(schemaSavegame, baseKey)
     registerXMLFields(schemaSavegame, baseKey, SERVICE_STATE_FIELDS)
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalHours", "Player-selected service interval")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalHours", "Player-selected service interval in real hours")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalWearMultiplier", "Server-only wear rate used for the service interval")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalResetOperatingHours", "Service counter origin (may be negative after scaling)")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalResetOperatingHours", "Real-hour service counter origin (may be negative after scaling)")
+    schemaSavegame:register(XMLValueType.BOOL, baseKey .. "#serviceIntervalUsesRealHours", "Service origin uses real hours instead of the IOT odometer")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#lastMaintenanceOperatingHours", "Legacy service interval baseline")
     schemaSavegame:register(XMLValueType.INT, baseKey .. "#nextWorkOrderId", "Next work order identifier")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#workOrder", "Active workshop work order")
@@ -1155,6 +1148,8 @@ function M.saveState(vehicle, xmlFile, key)
         spec.serviceIntervalResetOperatingHours,
         0
     ))
+    -- Save-format metadata only; the existing streams carry the converted origin.
+    xmlFile:setValue(key .. "#serviceIntervalUsesRealHours", true)
     xmlFile:setValue(key .. "#nextWorkOrderId", spec.nextWorkOrderId or 1)
     xmlFile:setValue(key .. "#workOrder", serializeWorkOrder(spec.workOrder))
     xmlFile:setValue(
@@ -1179,24 +1174,17 @@ function M.loadState(vehicle, xmlFile, key)
     )
 
     local savedResetOperatingHours = xmlFile:getValue(key .. "#serviceIntervalResetOperatingHours")
-    if savedResetOperatingHours == nil then
-        local legacyResetOperatingHours = xmlFile:getValue(key .. "#lastMaintenanceOperatingHours")
-        if legacyResetOperatingHours ~= nil then
-            local currentCounterHours = getServiceCounterOperatingHours(vehicle)
-            local legacyRealHours = math.max(
-                (tonumber(spec.realOperatingTime) or 0) / (60 * 60 * 1000),
-                0
-            )
-            local legacyScale = 1
-            if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
-                legacyScale = getSafeMissionTimeScale()
-            end
-            local legacyElapsedHours = math.max(
-                (legacyRealHours - (tonumber(legacyResetOperatingHours) or 0)) * legacyScale,
-                0
-            )
-            savedResetOperatingHours = math.max(currentCounterHours - legacyElapsedHours, 0)
-        end
+    if savedResetOperatingHours ~= nil
+        and not xmlFile:getValue(key .. "#serviceIntervalUsesRealHours", false) then
+        -- Older origins used the displayed odometer. Its historic time-scale
+        -- changes were not saved, so convert elapsed hours at the loaded scale.
+        local elapsedHours = math.max(
+            getServiceCounterOperatingHours(vehicle) - (tonumber(savedResetOperatingHours) or 0), 0
+        ) / ADS_Utils.getServiceIntervalDisplayScale()
+        savedResetOperatingHours = ADS_Utils.getOperatingHours(vehicle) - elapsedHours
+    elseif savedResetOperatingHours == nil then
+        -- Before per-vehicle intervals this origin already used real hours.
+        savedResetOperatingHours = xmlFile:getValue(key .. "#lastMaintenanceOperatingHours")
     end
     spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
         savedResetOperatingHours,
@@ -5214,7 +5202,13 @@ local function getLatestConfirmedMeasurement(vehicle, field)
     return nil, nil
 end
 
+local function isUsedAirFilterReplacement(vehicle, procedureType, targetId)
+    return procedureType == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE and targetId == "airFilter"
+        and ADS_Consumables.isUsedAirFilter(ADS_Consumables.getConsumableState(vehicle, targetId))
+end
+
 local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot)
+    if isUsedAirFilterReplacement(vehicle, procedure.type, procedure.targetId) then return end
     local inspectionType = getInspectionType(procedure.inspectionLevel)
     local handler = M.getProcedureTypeHandler(procedure.type)
     local serviceType = handler ~= nil and handler.getLogServiceType ~= nil
@@ -6284,7 +6278,7 @@ function M.processWorkOrder(vehicle, dt, options)
     if #workOrder.procedures == 0 then
         local notifyWorkCompleted = workOrderHasNonInspectionWork(workOrder)
         if workOrder.resetServiceInterval == true then
-            spec.serviceIntervalResetOperatingHours = getServiceCounterOperatingHours(vehicle)
+            spec.serviceIntervalResetOperatingHours = ADS_Utils.getOperatingHours(vehicle)
         end
         finishWorkOrderLifecycle(vehicle, M.WORK_ORDER_STATUS.COMPLETED)
         if notifyWorkCompleted
@@ -6986,6 +6980,7 @@ end
 function M.recordManualService(vehicle, procedureType, targetId, tier, price, liters, isCompleted, deferSync)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer then return nil end
+    if isUsedAirFilterReplacement(vehicle, procedureType, targetId) then return nil end
 
     local environment = g_currentMission.environment
     local date = {
@@ -7198,7 +7193,7 @@ function M.getServiceIntervalElapsedHours(vehicle)
         return 0
     end
     return math.max(
-        getServiceCounterOperatingHours(vehicle) - M.getServiceIntervalResetOperatingHours(vehicle),
+        ADS_Utils.getOperatingHours(vehicle) - M.getServiceIntervalResetOperatingHours(vehicle),
         0
     )
 end
@@ -7242,7 +7237,7 @@ function M.updateServiceInterval(vehicle, intervalHours, shouldSetInterval, shou
         )
     end
     if shouldResetCounter == true then
-        spec.serviceIntervalResetOperatingHours = getServiceCounterOperatingHours(vehicle)
+        spec.serviceIntervalResetOperatingHours = ADS_Utils.getOperatingHours(vehicle)
     end
 
     M.raiseDirty(vehicle)
@@ -7272,7 +7267,7 @@ function M.rescaleServiceIntervals()
                 )
                 local elapsedHours = M.getServiceIntervalElapsedHours(vehicle) * newInterval / oldInterval
                 M.applyServiceIntervalState(
-                    vehicle, newInterval, getServiceCounterOperatingHours(vehicle) - elapsedHours
+                    vehicle, newInterval, ADS_Utils.getOperatingHours(vehicle) - elapsedHours
                 )
                 spec.serviceIntervalWearMultiplier = multiplier
                 M.raiseDirty(vehicle)
@@ -7288,7 +7283,7 @@ end
 function M.initializeServiceIntervalFromHistory(vehicle, elapsedHours)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer then return false end
-    spec.serviceIntervalResetOperatingHours = math.max(getServiceCounterOperatingHours(vehicle)
+    spec.serviceIntervalResetOperatingHours = math.max(ADS_Utils.getOperatingHours(vehicle)
         - AdvancedDamageSystem.sanitizeNumber(elapsedHours, 0, 0), 0)
     M.raiseDirty(vehicle)
     return true

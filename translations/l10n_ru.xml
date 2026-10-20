@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Ударное включение ВОМ"/>
         <text name="ads_debug_event_impact_format" text="%s [разово: -%.3f п.п. ресурса / +%.3f п.п. стресса; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Стресс за всё время эксплуатации"/>
+        <text name="ads_debug_stress_history_title" text="Накопленный стресс по факторам"/>
+        <text name="ads_debug_stress_history_factor" text="Фактор"/>
+        <text name="ads_debug_stress_history_stress" text="Стресс, п.п."/>
+        <text name="ads_debug_stress_history_share" text="Доля от TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="До начала учёта факторов"/>
+        <text name="ads_debug_stress_history_empty" text="Стресс ещё не накоплен"/>
         <text name="ads_factor_cooling_fan_speed" text="Обороты вентилятора охлаждения"/>
         <text name="ads_factor_pto_load" text="Нагрузка ВОМ"/>
         <text name="ads_debug_dt_pto_load" text="Нагрузка ВОМ"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Время Закрытия Дилера"/>
         <text name="ads_workshopCloseHour_tooltip" text="Час, когда закрывается дилерская мастерская. После этого работы у дилера приостанавливаются; мобильная и собственная мастерские работают круглосуточно."/>
         <text name="ads_cloggingSpeed_label" text="Скорость Засорения"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Регулирует, как быстро радиатор и воздухозаборник засоряются во время работы в пыли, полове и растительных остатках. Более высокие значения ускоряют накопление засорения. При 100% скорость засорения составляет примерно треть от сервисного интервала."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Регулирует скорость засорения радиатора и воздухозаборника. Ориентир для воздухозаборника в сухом пыльном поле на полностью грязной технике: при 100% засорение до 50% занимает около 50% ресурса масла, при 200% — около 25%. При стандартном ресурсе масла 5 ч это примерно 2 ч 30 мин и 1 ч 15 мин соответственно. Фактическая скорость зависит от техники, влажности и внешней грязи."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Скорость Высыхания Смазки"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Регулирует потерю смазки во всех четырёх узлах: рабочем узле, передней оси и рулевом управлении, погрузочном оборудовании и навеске. Влияет на расход при работе, высыхание на стоянке и вымывание дождём. 100% — обычная скорость; при 200% смазки хватает на половину времени, при 50% — вдвое дольше."/>
         <text name="ads_fieldInspectionDuration_label" text="Длительность Осмотра"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Задает длительность предсменного осмотра техники в реальных секундах."/>
         <text name="ads_preShiftInspectionCache_label" text="Кэш Предсменного Осмотра"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="НАСТРОЙКА СЕРВИСНОГО ИНТЕРВАЛА"/>
         <text name="ads_service_interval_apply" text="Применить изменения"/>
         <text name="ads_service_interval_hint" text="Сервисный интервал — это ваш личный таймер напоминания о ТО: когда наработка с момента сброса счётчика превысит заданное значение, мод напомнит, что технику пора обслужить."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: здесь указаны реальные часы. В остальных окнах пройденный и полный интервал отображаются с множителем времени (сейчас ×%g). Масштабирование только визуальное; износ идёт в реальном времени."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="МОТОЧАСЫ ЗАМЕНЫ"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Отработанный антифриз"/>
         <text name="ads_used_fluids_no_spot_title" text="Нет места для бочки"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Рядом с техникой (5 м) нет свободного места для бочки с отработкой. Всё равно слить? Жидкость будет утеряна!"/>
-        <text name="ads_used_fluids_pickup_action" text="Вызвать дилера для вывоза отработки"/>
+        <text name="ads_used_fluids_pickup_action" text="Вызвать дилера для вывоза"/>
         <text name="ads_used_fluids_deliver_action" text="Продать запчасти и сдать отработку"/>
-        <text name="ads_used_fluids_pickup_title" text="Вывоз и утилизация"/>
-        <text name="ads_used_fluids_pickup_question" text="Выберите предметы для вывоза и утилизации."/>
+        <text name="ads_used_fluids_pickup_title" text="Вывоз дилером"/>
+        <text name="ads_used_fluids_pickup_question" text="Цены при вывозе на %.0f%% менее выгодны."/>
         <text name="ads_used_fluids_pickup_confirm" text="Вызвать дилера"/>
         <text name="ads_used_fluids_deliver_title" text="Сдача дилеру"/>
         <text name="ads_disposal_available" text="Предметы рядом"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Утилизация запчасти"/>
         <text name="ads_parts_dispose_question" text="Бесплатно уничтожить %s? Запчасть будет удалена навсегда, деньги не выплачиваются."/>
         <text name="ads_used_fluids_deliver_confirm" text="Сдать"/>
-        <text name="ads_used_fluids_call_fee" text="Выезд дилера"/>
+        <text name="ads_disposal_pickup_loss" text="Потери при вывозе"/>
+        <text name="ads_disposal_pickup_warning" text="* Выгоднее отвозить всё дилеру: при вывозе выплаты ниже, а расходы выше. Потери уже учтены в ценах."/>
         <text name="ads_used_fluids_pallet_count" text="(паллет: %d)"/>
         <text name="ads_used_fluids_total" text="Итого"/>
         <text name="ads_used_fluids_income" text="Начисление"/>

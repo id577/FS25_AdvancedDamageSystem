@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Impacto ao engatar a TDP"/>
         <text name="ads_debug_event_impact_format" text="%s [evento: -%.3f p.p. de vida útil / +%.3f p.p. de estresse; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Estresse operacional acumulado"/>
+        <text name="ads_debug_stress_history_title" text="Estresse acumulado por fator"/>
+        <text name="ads_debug_stress_history_factor" text="Fator"/>
+        <text name="ads_debug_stress_history_stress" text="Estresse, p.p."/>
+        <text name="ads_debug_stress_history_share" text="Parcela do TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Antes do registro de fatores"/>
+        <text name="ads_debug_stress_history_empty" text="Ainda sem estresse acumulado"/>
         <text name="ads_factor_cooling_fan_speed" text="Rotação do ventilador de arrefecimento"/>
         <text name="ads_factor_pto_load" text="Carga da TDP"/>
         <text name="ads_debug_dt_pto_load" text="Carga da TDP"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Hora de Fechamento da Concessionária"/>
         <text name="ads_workshopCloseHour_tooltip" text="Hora em que a oficina da concessionária fecha. Depois desse horário os serviços da concessionária são suspensos; a oficina móvel e a oficina própria funcionam 24 horas."/>
         <text name="ads_cloggingSpeed_label" text="Velocidade de Entupimento"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Define a velocidade com que o radiador e a admissão de ar entopem ao trabalhar em poeira, palha fina e resíduos de colheita. Valores mais altos aceleram o entupimento. A 100%, a velocidade de entupimento corresponde a cerca de um terço do intervalo de manutenção."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Ajusta a velocidade de entupimento do radiador e da admissão de ar. Referência para a admissão em campo seco e empoeirado, com veículo totalmente sujo: a 100%, o entupimento até 50% leva cerca de 50% da vida útil do óleo; a 200%, cerca de 25%. Com a vida útil padrão de 5 h, são aproximadamente 2 h 30 min e 1 h 15 min, respectivamente. A velocidade real depende do veículo, da umidade e da sujeira externa."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Velocidade de Secagem da Graxa"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Ajusta a perda de graxa nos quatro conjuntos: unidade de trabalho, eixo dianteiro e direção, equipamento de carregamento e engate. Afeta o consumo em trabalho, a secagem com o veículo parado e a lavagem pela chuva. 100% é a velocidade normal; a 200%, a graxa dura metade do tempo; a 50%, o dobro."/>
         <text name="ads_fieldInspectionDuration_label" text="Duração da Inspeção"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Define quanto tempo uma inspeção de campo pré-turno leva, em segundos reais."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache da Inspeção Pré-Turno"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="DEFINIR INTERVALO DE MANUTENÇÃO"/>
         <text name="ads_service_interval_apply" text="Aplicar alterações"/>
         <text name="ads_service_interval_hint" text="O intervalo de manutenção é seu próprio lembrete: quando o tempo de operação desde a última reinicialização do contador o ultrapassa, o mod avisa que o veículo precisa passar por manutenção."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: aqui as horas são reais. Nas outras telas, os intervalos decorrido e total usam o multiplicador de tempo (atualmente ×%g). Só a exibição muda; o desgaste segue o tempo real."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="HORAS DE SUBSTITUIÇÃO"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Fluido de arrefecimento usado"/>
         <text name="ads_used_fluids_no_spot_title" text="Sem espaço para um tambor"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Não há espaço livre para um tambor de fluidos usados perto do veículo (5 m). Drenar mesmo assim? O fluido será perdido!"/>
-        <text name="ads_used_fluids_pickup_action" text="Chamar a concessionária para recolher os fluidos usados"/>
+        <text name="ads_used_fluids_pickup_action" text="Chamar a concessionária para coleta"/>
         <text name="ads_used_fluids_deliver_action" text="Vender peças e entregar fluidos usados"/>
-        <text name="ads_used_fluids_pickup_title" text="Recolha e descarte"/>
-        <text name="ads_used_fluids_pickup_question" text="Selecione os itens para coleta e descarte."/>
+        <text name="ads_used_fluids_pickup_title" text="Coleta pela concessionária"/>
+        <text name="ads_used_fluids_pickup_question" text="Os preços de coleta são %.0f%% menos vantajosos."/>
         <text name="ads_used_fluids_pickup_confirm" text="Chamar a concessionária"/>
         <text name="ads_used_fluids_deliver_title" text="Entrega à concessionária"/>
         <text name="ads_disposal_available" text="Itens próximos"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Descartar peça"/>
         <text name="ads_parts_dispose_question" text="Destruir %s de graça? A peça será removida permanentemente sem pagamento."/>
         <text name="ads_used_fluids_deliver_confirm" text="Entregar"/>
-        <text name="ads_used_fluids_call_fee" text="Deslocamento da concessionária"/>
+        <text name="ads_disposal_pickup_loss" text="Perda com a coleta"/>
+        <text name="ads_disposal_pickup_warning" text="* Levar tudo à concessionária é mais vantajoso: a coleta paga menos e custa mais. A perda já está incluída nos preços."/>
         <text name="ads_used_fluids_pallet_count" text="(paletes: %d)"/>
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Creditado"/>

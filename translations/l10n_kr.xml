@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="PTO 연결 충격"/>
         <text name="ads_debug_event_impact_format" text="%s [이벤트: 수명 -%.3f pp / 스트레스 +%.3f pp; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="누적 운용 스트레스"/>
+        <text name="ads_debug_stress_history_title" text="요인별 누적 스트레스"/>
+        <text name="ads_debug_stress_history_factor" text="요인"/>
+        <text name="ads_debug_stress_history_stress" text="스트레스, %p"/>
+        <text name="ads_debug_stress_history_share" text="TS 비율"/>
+        <text name="ads_debug_stress_history_unattributed" text="요인 기록 시작 전"/>
+        <text name="ads_debug_stress_history_empty" text="아직 누적된 스트레스 없음"/>
         <text name="ads_factor_cooling_fan_speed" text="냉각 팬 회전 속도"/>
         <text name="ads_factor_pto_load" text="PTO 부하"/>
         <text name="ads_debug_dt_pto_load" text="PTO 부하"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="딜러 닫는 시간"/>
         <text name="ads_workshopCloseHour_tooltip" text="딜러 정비소가 닫는 시간입니다. 이 시간 이후에는 딜러 작업이 중지되며, 이동식 정비소와 자체 정비소는 24시간 운영됩니다."/>
         <text name="ads_cloggingSpeed_label" text="이물질 축적 속도"/>
-        <text name="ads_cloggingSpeed_tooltip" text="먼지나 왕겨, 작물 잔여물 속에서 작업할 때 라디에이터와 흡기구가 얼마나 빨리 막히는지를 조정합니다. 값이 높을수록 더 빨리 막힙니다. 100%일 때, 막힘 속도는 정비 주기의 약 1/3입니다."/>
+        <text name="ads_cloggingSpeed_tooltip" text="라디에이터와 흡기구의 막힘 속도를 조절합니다. 차량이 완전히 더러운 상태로 건조하고 먼지 많은 밭에서 작업할 때 흡기구의 예시: 설정 100%에서는 50%까지 막히는 데 오일 수명의 약 50%, 설정 200%에서는 약 25%가 걸립니다. 기본 오일 수명 5시간 기준으로 각각 약 2시간 30분과 1시간 15분입니다. 실제 속도는 차량, 습도 및 외부 오염도에 따라 달라집니다."/>
+        <text name="ads_lubricationDryingSpeed_label" text="그리스 건조 속도"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="작업 장치, 전륜 및 조향 장치, 로더 장비, 히치의 네 부분 모두에서 그리스 감소 속도를 조절합니다. 작업 중 소모, 주차 중 건조, 빗물에 의한 유실에 모두 적용됩니다. 100%는 기본 속도이며, 200%에서는 그리스가 절반의 시간 동안, 50%에서는 두 배의 시간 동안 유지됩니다."/>
         <text name="ads_fieldInspectionDuration_label" text="점검 소요 시간"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="작업 시작 전 현장 점검에 걸리는 시간을 실제 초 단위로 설정합니다."/>
         <text name="ads_preShiftInspectionCache_label" text="근무 전 점검 캐시"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="정비 주기 설정"/>
         <text name="ads_service_interval_apply" text="변경 사항 적용"/>
         <text name="ads_service_interval_hint" text="정비 주기는 당신만의 정비 알림 타이머입니다. 카운터 마지막 초기화 이후 운행 시간을 초과하면 모드가 차량 정비 알림을 표시합니다."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: 여기의 시간은 실제 시간입니다. 다른 화면에서는 경과 시간과 전체 정비 주기에 시간 배율(현재 ×%g)이 적용됩니다. 표시만 바뀌며 마모는 실제 시간을 따릅니다."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="교체 시각"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="폐냉각수"/>
         <text name="ads_used_fluids_no_spot_title" text="드럼을 놓을 자리 없음"/>
         <text name="ads_used_fluids_no_spot_confirm" text="차량 근처(5 m)에 폐유체 드럼을 놓을 빈 자리가 없습니다. 그래도 배출하시겠습니까? 유체가 손실됩니다!"/>
-        <text name="ads_used_fluids_pickup_action" text="딜러를 불러 폐유체 수거"/>
+        <text name="ads_used_fluids_pickup_action" text="딜러에게 수거 요청"/>
         <text name="ads_used_fluids_deliver_action" text="부품 판매 및 폐액 인계"/>
-        <text name="ads_used_fluids_pickup_title" text="수거 및 폐기"/>
-        <text name="ads_used_fluids_pickup_question" text="수거 및 폐기할 물품을 선택하세요."/>
+        <text name="ads_used_fluids_pickup_title" text="딜러 수거"/>
+        <text name="ads_used_fluids_pickup_question" text="수거 가격은 %.0f%% 더 불리합니다."/>
         <text name="ads_used_fluids_pickup_confirm" text="딜러 호출"/>
         <text name="ads_used_fluids_deliver_title" text="대리점 인계"/>
         <text name="ads_disposal_available" text="주변 물품"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="부품 폐기"/>
         <text name="ads_parts_dispose_question" text="%s을(를) 무료로 폐기하시겠습니까? 부품이 영구 삭제되며 대금은 지급되지 않습니다."/>
         <text name="ads_used_fluids_deliver_confirm" text="인도"/>
-        <text name="ads_used_fluids_call_fee" text="딜러 출장비"/>
+        <text name="ads_disposal_pickup_loss" text="수거로 인한 손실"/>
+        <text name="ads_disposal_pickup_warning" text="* 모두 딜러에게 직접 가져가는 편이 유리합니다. 수거 시 수입은 줄고 비용은 늘어납니다. 손실은 이미 가격에 반영되어 있습니다."/>
         <text name="ads_used_fluids_pallet_count" text="(팔레트: %d)"/>
         <text name="ads_used_fluids_total" text="합계"/>
         <text name="ads_used_fluids_income" text="입금"/>

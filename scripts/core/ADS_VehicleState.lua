@@ -20,14 +20,12 @@
 -- both are derived data with no saved or networked fields.
 -- Trailer couplings exclude chassis/payload mass from hydraulic lift and motion
 -- loads. Their own moving mechanisms still signal hydraulic activity.
--- Hydraulic tool motion uses local transforms/animation time in the 500 ms
--- attachment snapshot, excluding steering and passive suspension/bounce nodes.
--- Physical component roots can be registered as tools for wheel updates;
--- their world motion while towing is not an actuator stroke.
--- Ground-adjustment probes and their dependent alignment geometry are passive;
--- directly driven actuators still count, including automatic tool commands.
--- Sound/dirty flags are not pump activity. Tool samples are transient and pruned
--- with the attachment chain; they have no saved or networked fields.
+-- Hydraulic motion combines controlled hitch height, named folding/plow/tool
+-- animations and confirmed Cylindered actuator events. Arbitrary node transforms,
+-- sound/dirty flags and passive hold drift do not establish hydraulic activity.
+-- Events bridge short control strokes between the 500 ms attachment snapshots;
+-- loading, reattachment and configuration changes establish fresh baselines.
+-- These samples are transient, pruned with the chain, and never saved/networked.
 -- Main-simulation inactivity is decided here from live signals and those caches;
 -- the specialization saves its mode; timing stays transient and independent of snapshots.
 -- Selecting a parked vehicle with Tab does not interrupt its idle period.
@@ -46,7 +44,9 @@
 ADS_VehicleState = ADS_VehicleState or {}
 
 local M = ADS_VehicleState
+M.className = "ADS_VehicleState"
 local ptoEngagementHookInstalled = false
+local hydraulicMotionHooksInstalled = {}
 
 -- ==========================================================
 --                    SIMULATION ACTIVITY
@@ -1346,106 +1346,137 @@ function M.getWorkEquipmentLoadMass(vehicle)
     return total, supportTargets
 end
 
-local function getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then
-        return false
+-- ==========================================================
+--                  HYDRAULIC MOTION TRACKING
+-- ==========================================================
+
+local function getHydraulicMotionSpec(vehicle)
+    if vehicle == nil or vehicle.isServer ~= true then return nil end
+    local root = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle.rootVehicle or vehicle
+    if root == nil or root.isServer ~= true
+        or (root.getIsADSExcluded ~= nil and root:getIsADSExcluded()) then
+        return nil
     end
-    local moveAlpha = jointDesc ~= nil and (jointDesc.moveAlpha or 0) or 0
-    local prevMoveAlphaCache = spec.hydraulicsMoveAlphaCache or {}
-
-    local prevMoveAlpha = prevMoveAlphaCache[moveKey]
-    nextMoveAlphaCache[moveKey] = moveAlpha
-
-    if prevMoveAlpha ~= nil then
-        return math.abs(moveAlpha - prevMoveAlpha) > 0.05
-    end
-
-    local isMovingRaw = jointDesc ~= nil and jointDesc.isMoving == true
-    return isMovingRaw and moveAlpha > 0.001 and moveAlpha < 0.999
+    return root.spec_AdvancedDamageSystem
 end
 
-local function getPassiveToolMotionNodes(vehicle)
-    local nodes = {}
-    local function addNode(node)
-        if node ~= nil and node ~= 0 then nodes[node] = true end
-    end
-    -- A component root's transform follows the rigid body in world space.
-    -- Sample the actuator/animation that drives it, not the body's travel.
-    for _, component in ipairs(vehicle.components or {}) do addNode(component.node) end
-    local attachable = vehicle.spec_attachable
-    if attachable ~= nil then
-        addNode(attachable.steeringAxleTargetNode)
-        for _, entry in ipairs(attachable.steeringAngleNodes or {}) do addNode(entry.node) end
-    end
-    local suspensions = vehicle.spec_suspensions
-    for _, entry in ipairs(suspensions ~= nil and suspensions.suspensionNodes or {}) do
-        addNode(entry.node)
-    end
-    local randomParts = vehicle.spec_randomlyMovingParts
-    for _, part in ipairs(randomParts ~= nil and randomParts.nodes or {}) do
-        addNode(part.node)
-        for _, entry in ipairs(part.nodes or {}) do addNode(entry.node) end
-    end
+local function isHydraulicActuator(tool)
+    -- MovingTools also register passive wheel/brake/body geometry. Only an
+    -- authored drive or named tool animation can establish actuator activity.
+    -- Easy-control targets are virtual handles; their driven arm joints count.
+    return tool ~= nil and tool.isEasyControlTarget ~= true
+        and ((tool.rotSpeed ~= nil and tool.rotationAxis ~= nil)
+            or (tool.transSpeed ~= nil and tool.translationAxis ~= nil)
+            or tool.animName ~= nil)
+end
 
-    -- GroundAdjustedNodes adds terrain/noise motion to probes; Cylindered then
-    -- aligns dependent arm sections. Those sections can also be movingTools,
-    -- so excluding only the probes would still report continuous pump work.
+local function hasRecentHydraulicMotion(sample)
+    local now = g_time
+    local time = sample ~= nil and sample.motionTime or nil
+    return now ~= nil and time ~= nil and now >= time
+        and now - time <= ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION.EVENT_WINDOW_MS
+end
+
+function M.onMovingToolChanged(vehicle, tool, speed, dt)
     local cylindered = vehicle.spec_cylindered
-    local toolsByNode = cylindered ~= nil and cylindered.nodesToMovingTools or {}
-    local visited = {}
-    local function excludeGroundAlignment(part)
-        if part == nil or visited[part] then return end
-        visited[part] = true
-        local tool = toolsByNode[part.node]
-        if tool == nil or (tool.rotSpeed == nil and tool.transSpeed == nil and tool.animName == nil) then
-            addNode(part.node)
-        end
-        for _, data in pairs(part.dependentPartData or {}) do excludeGroundAlignment(data.part) end
+    -- Native load/network/limit corrections use zero speed/time. Absolute
+    -- runtime positioning uses nil speed and remains valid (e.g. easy control).
+    if cylindered == nil or cylindered.adsPassiveToolMotion == true
+        or speed == 0 or (dt == 0 and speed ~= nil) then
+        return
     end
-    local groundAdjusted = vehicle.spec_groundAdjustedNodes
-    for _, group in ipairs(groundAdjusted ~= nil and groundAdjusted.groundAdjustedNodes or {}) do
-        for _, adjust in ipairs(group.adjustNodes or {}) do
-            addNode(adjust.node)
-            excludeGroundAlignment(toolsByNode[adjust.node])
+    local spec = getHydraulicMotionSpec(vehicle)
+    local samples = spec ~= nil and spec.hydraulicToolMotionCache or nil
+    local sample = samples ~= nil and samples[tool] or nil
+    if sample ~= nil and sample.owner == vehicle and sample.isActuator
+        and sample.node == tool.node
+        and sample.rotationAxis == tool.rotationAxis and sample.translationAxis == tool.translationAxis
+        and sample.animationName == tool.animName and isHydraulicActuator(tool) then
+        -- The native setter raises this only after a real stroke. Retain the
+        -- signal until the next snapshot even if input/position has returned.
+        sample.motionTime = g_time
+    end
+end
+
+function M.onFoldTimeChanged(vehicle, foldTime)
+    local fold = vehicle.spec_foldable
+    if fold == nil or math.abs(fold.foldMoveDirection or 0) <= 0.1 then return end
+    local spec = getHydraulicMotionSpec(vehicle)
+    local samples = spec ~= nil and spec.hydraulicToolMotionCache or nil
+    local sample = samples ~= nil and samples[fold] or nil
+    if sample ~= nil and sample.owner == vehicle and sample.value ~= nil
+        and math.abs(foldTime - (sample.eventValue or sample.value))
+            > ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION.ANIMATION_EPSILON then
+        sample.motionTime = g_time
+        sample.eventValue = foldTime
+    end
+end
+
+function M.installHydraulicMotionTracking()
+    if Utils == nil or Utils.appendedFunction == nil then return end
+    -- Implements need these listeners too, despite having no ADS specialization.
+    -- Install before vehicle types copy the native registration callbacks.
+    for name, target in pairs({Cylindered = Cylindered, Foldable = Foldable}) do
+        if not hydraulicMotionHooksInstalled[name] and target.registerEventListeners ~= nil then
+            local event = name == "Cylindered" and "onMovingToolChanged" or "onFoldTimeChanged"
+            target.registerEventListeners = Utils.appendedFunction(target.registerEventListeners,
+                function(vehicleType)
+                    SpecializationUtil.registerEventListener(vehicleType, event, M)
+                end)
+            hydraulicMotionHooksInstalled[name] = true
         end
     end
-    return nodes
+end
+
+local function getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then return false end
+    local moveAlpha = jointDesc ~= nil and jointDesc.moveAlpha or nil
+    local previous = (spec.hydraulicsMoveAlphaCache or {})[moveKey]
+    nextMoveAlphaCache[moveKey] = moveAlpha
+    -- A command alone (including a blocked lowering request) is not a stroke.
+    -- Hold drift is gravity/leakage rather than powered hitch movement.
+    return previous ~= nil and moveAlpha ~= nil and jointDesc.ads_holdDriftForced ~= true
+        and math.abs(moveAlpha - previous)
+            > ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION.JOINT_ALPHA_EPSILON
+end
+
+local function sampleHydraulicAnimation(vehicle, key, animationName, value, previousSamples, nextSamples)
+    local previous = previousSamples[key]
+    local sameSource = previous ~= nil and previous.owner == vehicle
+        and previous.animationName == animationName
+    local sample = {owner = vehicle, animationName = animationName, value = value}
+    nextSamples[key] = sample
+    return sameSource and ((value ~= nil and previous.value ~= nil
+        and math.abs(value - previous.value)
+            > ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION.ANIMATION_EPSILON)
+        or hasRecentHydraulicMotion(previous)) or false
 end
 
 local function sampleHydraulicToolMotion(vehicle, previousSamples, nextSamples)
     local cylindered = vehicle.spec_cylindered
-    if cylindered == nil or next(cylindered.movingTools or {}) == nil then return false end
-
-    local excludedNodes = getPassiveToolMotionNodes(vehicle)
-    local C = ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION
+    if cylindered == nil then return false end
     local isMoving = false
-    for _, tool in ipairs(cylindered.movingTools) do
-        if tool.node ~= nil and tool.node ~= 0 and not excludedNodes[tool.node] then
-            -- Local transforms also cover animation-driven tools without speed
-            -- fields. Driving the machine does not change these coordinates.
-            local x, y, z = getTranslation(tool.node)
-            local rx, ry, rz = getRotation(tool.node)
+    for _, tool in ipairs(cylindered.movingTools or {}) do
+        if isHydraulicActuator(tool) then
             local animationTime = tool.animName ~= nil and vehicle.getAnimationTime ~= nil
                 and vehicle:getAnimationTime(tool.animName) or tool.curAnimTime
-            local current = {x, y, z, rx, ry, rz, animationTime}
+            -- Only the declared animation is sampled. Local rotations/translations
+            -- can be changed by towing, terrain alignment or another mechanism.
+            local moved = sampleHydraulicAnimation(vehicle, tool, tool.animName,
+                tool.animName ~= nil and animationTime or nil, previousSamples, nextSamples)
             local previous = previousSamples[tool]
-            nextSamples[tool] = current
-            -- First sighting establishes a baseline, including load/reattach.
-            if previous ~= nil then
-                for axis = 1, 3 do
-                    if math.abs(current[axis] - previous[axis]) > C.TRANSLATION_EPSILON then
-                        isMoving = true
-                    end
-                    local rotationDelta = (current[axis + 3] - previous[axis + 3] + math.pi)
-                        % (2 * math.pi) - math.pi
-                    if math.abs(rotationDelta) > C.ROTATION_EPSILON then isMoving = true end
-                end
-                if animationTime ~= nil and previous[7] ~= nil
-                    and math.abs(animationTime - previous[7]) > C.ANIMATION_EPSILON then
-                    isMoving = true
-                end
+            if previous ~= nil and (previous.node ~= tool.node
+                or previous.rotationAxis ~= tool.rotationAxis
+                or previous.translationAxis ~= tool.translationAxis) then
+                moved = false
             end
+            local sample = nextSamples[tool]
+            sample.isActuator = true
+            sample.node = tool.node
+            sample.rotationAxis = tool.rotationAxis
+            sample.translationAxis = tool.translationAxis
+            isMoving = moved or isMoving
         end
     end
     return isMoving
@@ -1453,21 +1484,30 @@ end
 
 local function getToolMotionFlags(vehicle, previousToolSamples, nextToolSamples)
     local isFoldMoving = false
+    local fold = vehicle.spec_foldable
+    if fold ~= nil then
+        local changed = sampleHydraulicAnimation(vehicle, fold, nil, fold.foldAnimTime,
+            previousToolSamples, nextToolSamples)
+        local previous = previousToolSamples[fold]
+        isFoldMoving = (changed and math.abs(fold.foldMoveDirection or 0) > 0.1)
+            or hasRecentHydraulicMotion(previous)
+        -- Also cover named folding animations driven directly by custom controls.
+        for _, part in ipairs(fold.foldingParts or {}) do
+            if part.animationName ~= nil and vehicle.getAnimationTime ~= nil then
+                local moved = sampleHydraulicAnimation(vehicle, part, part.animationName,
+                    vehicle:getAnimationTime(part.animationName), previousToolSamples, nextToolSamples)
+                isFoldMoving = moved or isFoldMoving
+            end
+        end
+    end
+
     local isPlowRotationMoving = false
-    local isCylinderedMoving = false
-
-    if vehicle ~= nil and vehicle.spec_foldable ~= nil then
-        isFoldMoving = math.abs(vehicle.spec_foldable.foldMoveDirection or 0) > 0.0001
+    local part = vehicle.spec_plow ~= nil and vehicle.spec_plow.rotationPart or nil
+    if part ~= nil and part.turnAnimation ~= nil and vehicle.getAnimationTime ~= nil then
+        isPlowRotationMoving = sampleHydraulicAnimation(vehicle, part, part.turnAnimation,
+            vehicle:getAnimationTime(part.turnAnimation), previousToolSamples, nextToolSamples)
     end
-
-    if vehicle ~= nil and vehicle.spec_plow ~= nil and vehicle.spec_plow.rotationPart ~= nil and vehicle.spec_plow.rotationPart.turnAnimation ~= nil and vehicle.getIsAnimationPlaying ~= nil then
-        isPlowRotationMoving = vehicle:getIsAnimationPlaying(vehicle.spec_plow.rotationPart.turnAnimation)
-    end
-
-    if vehicle ~= nil and vehicle.spec_cylindered ~= nil then
-        isCylinderedMoving = sampleHydraulicToolMotion(vehicle, previousToolSamples, nextToolSamples)
-    end
-
+    local isCylinderedMoving = sampleHydraulicToolMotion(vehicle, previousToolSamples, nextToolSamples)
     return isFoldMoving, isPlowRotationMoving, isCylinderedMoving
 end
 
@@ -1564,7 +1604,8 @@ local function updateImplementChainState(vehicle)
         if isHead then
             if vehicleObj.spec_attacherJoints ~= nil and vehicleObj.spec_attacherJoints.attacherJoints ~= nil then
                 for index, headJointDesc in pairs(vehicleObj.spec_attacherJoints.attacherJoints) do
-                    isMoving = isMoving or getMoveState(vehicleObj, "__head:" .. tostring(index), headJointDesc, nextMoveAlphaCache)
+                    local jointMoving = getMoveState(vehicleObj, "__head:" .. tostring(index), headJointDesc, nextMoveAlphaCache)
+                    isMoving = jointMoving or isMoving
                 end
             end
         else
@@ -2601,6 +2642,7 @@ end
 
 function M.installCompatibilityAliases()
     M.installPtoEngagementTracking()
+    M.installHydraulicMotionTracking()
     AdvancedDamageSystem.updateVehicleStateSnapshot = M.updateVehicleStateSnapshot
     AdvancedDamageSystem.isUnderRoof = M.isUnderRoof
     AdvancedDamageSystem.isUnderRoofRaycastCallback = M.isUnderRoofRaycastCallback
@@ -2612,3 +2654,4 @@ end
 -- Install before vehicle types copy specialization callbacks. Initialization
 -- also retries through installCompatibilityAliases if vanilla is not ready yet.
 M.installPtoEngagementTracking()
+M.installHydraulicMotionTracking()

@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Inschakelschok aftakas"/>
         <text name="ads_debug_event_impact_format" text="%s [gebeurtenis: -%.3f pp levensduur / +%.3f pp belasting; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Totale bedrijfsbelasting"/>
+        <text name="ads_debug_stress_history_title" text="Totale belasting per factor"/>
+        <text name="ads_debug_stress_history_factor" text="Factor"/>
+        <text name="ads_debug_stress_history_stress" text="Belasting, pp"/>
+        <text name="ads_debug_stress_history_share" text="Aandeel TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Vóór de factorregistratie"/>
+        <text name="ads_debug_stress_history_empty" text="Nog geen belasting opgebouwd"/>
         <text name="ads_factor_cooling_fan_speed" text="Toerental koelventilator"/>
         <text name="ads_factor_pto_load" text="Belasting aftakas"/>
         <text name="ads_debug_dt_pto_load" text="Belasting aftakas"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Sluitingstijd Dealer"/>
         <text name="ads_workshopCloseHour_tooltip" text="Het uur waarop de dealerwerkplaats sluit. Werk bij de dealer wordt na dit tijdstip gepauzeerd; de mobiele en eigen werkplaats werken de klok rond."/>
         <text name="ads_cloggingSpeed_label" text="Verstoppingssnelheid"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Bepaalt hoe snel de radiateur en luchtinlaat verstoppen tijdens werk in stof, kaf en gewasresten. Hogere waarden laten de vervuiling sneller oplopen. Bij 100% is de verstoppingssnelheid ongeveer een derde van het onderhoudsinterval."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Regelt hoe snel de radiateur en luchtinlaat verstoppen. Richtlijn voor de luchtinlaat op een droog, stoffig veld met een volledig vuil voertuig: bij 100% duurt voor 50% verstoppen ongeveer 50% van de olielevensduur; bij 200% ongeveer 25%. Bij de standaard olielevensduur van 5 uur is dat respectievelijk ongeveer 2 uur 30 min en 1 uur 15 min. De werkelijke snelheid hangt af van het voertuig, vocht en vuil aan de buitenkant."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Droogsnelheid van Smeervet"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Regelt het vetverlies bij alle vier de groepen: werkeenheid, vooras en stuurinrichting, laadapparatuur en hefinrichting. Geldt voor verbruik tijdens werk, uitdrogen bij stilstand en uitspoelen door regen. 100% is de normale snelheid; bij 200% gaat het vet half zo lang mee, bij 50% twee keer zo lang."/>
         <text name="ads_fieldInspectionDuration_label" text="Inspectieduur"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Bepaalt hoe lang een inspectie vóór de dienst duurt, in echte seconden."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache Inspectie Vóór Dienst"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="ONDERHOUDSINTERVAL INSTELLEN"/>
         <text name="ads_service_interval_apply" text="Wijzigingen toepassen"/>
         <text name="ads_service_interval_hint" text="Het onderhoudsinterval is je eigen herinneringstimer voor onderhoud: zodra de bedrijfstijd sinds de laatste reset van de teller dit interval overschrijdt, herinnert de mod je eraan dat het voertuig toe is aan een beurt."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: hier staan echte uren. Elders worden het verstreken en volledige interval met de tijdsfactor weergegeven (nu ×%g). Alleen de weergave verandert; slijtage volgt de werkelijke tijd."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="VERVANGINGSUREN"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Afgewerkte koelvloeistof"/>
         <text name="ads_used_fluids_no_spot_title" text="Geen plek voor een vat"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Geen vrije plek voor een vat afgewerkte vloeistoffen bij het voertuig (5 m). Toch aftappen? De vloeistof gaat verloren!"/>
-        <text name="ads_used_fluids_pickup_action" text="Dealer bellen om afgewerkte vloeistoffen op te halen"/>
+        <text name="ads_used_fluids_pickup_action" text="Dealer bellen voor ophalen"/>
         <text name="ads_used_fluids_deliver_action" text="Onderdelen verkopen en gebruikte vloeistoffen inleveren"/>
-        <text name="ads_used_fluids_pickup_title" text="Ophalen en afvoeren"/>
-        <text name="ads_used_fluids_pickup_question" text="Selecteer voorwerpen om op te halen en af te voeren."/>
+        <text name="ads_used_fluids_pickup_title" text="Ophalen door dealer"/>
+        <text name="ads_used_fluids_pickup_question" text="Ophaalprijzen zijn %.0f%% ongunstiger."/>
         <text name="ads_used_fluids_pickup_confirm" text="Dealer bellen"/>
         <text name="ads_used_fluids_deliver_title" text="Inleveren bij de dealer"/>
         <text name="ads_disposal_available" text="Voorwerpen in de buurt"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Onderdeel afvoeren"/>
         <text name="ads_parts_dispose_question" text="%s gratis vernietigen? Het onderdeel wordt definitief verwijderd zonder betaling."/>
         <text name="ads_used_fluids_deliver_confirm" text="Inleveren"/>
-        <text name="ads_used_fluids_call_fee" text="Voorrijkosten dealer"/>
+        <text name="ads_disposal_pickup_loss" text="Verlies door ophalen"/>
+        <text name="ads_disposal_pickup_warning" text="* Alles zelf naar de dealer brengen is voordeliger: ophalen levert minder op en kost meer. Het verlies is al in de prijzen verwerkt."/>
         <text name="ads_used_fluids_pallet_count" text="(pallets: %d)"/>
         <text name="ads_used_fluids_total" text="Totaal"/>
         <text name="ads_used_fluids_income" text="Bijgeschreven"/>

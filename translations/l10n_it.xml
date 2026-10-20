@@ -28,6 +28,14 @@
 
         <text name="ads_factor_pto_engagement_shock" text="Urto all&apos;innesto della PDF"/>
         <text name="ads_debug_event_impact_format" text="%s [evento: -%.3f p.p. di vita utile / +%.3f p.p. di stress; I=%.2f]"/>
+        <text name="ads_debug_total_stress_short" text="TS%"/>
+        <text name="ads_debug_total_stress_label" text="Stress operativo totale"/>
+        <text name="ads_debug_stress_history_title" text="Stress accumulato per fattore"/>
+        <text name="ads_debug_stress_history_factor" text="Fattore"/>
+        <text name="ads_debug_stress_history_stress" text="Stress, p.p."/>
+        <text name="ads_debug_stress_history_share" text="Quota del TS"/>
+        <text name="ads_debug_stress_history_unattributed" text="Prima del monitoraggio dei fattori"/>
+        <text name="ads_debug_stress_history_empty" text="Nessuno stress accumulato"/>
         <text name="ads_factor_cooling_fan_speed" text="Regime della ventola di raffreddamento"/>
         <text name="ads_factor_pto_load" text="Carico della PDF"/>
         <text name="ads_debug_dt_pto_load" text="Carico della PDF"/>
@@ -189,7 +197,9 @@
         <text name="ads_workshopCloseHour_label" text="Orario di Chiusura del Concessionario"/>
         <text name="ads_workshopCloseHour_tooltip" text="Ora in cui chiude l'officina del concessionario. Dopo quest'ora i lavori del concessionario vengono sospesi; l'officina mobile e quella personale funzionano a ogni ora."/>
         <text name="ads_cloggingSpeed_label" text="Velocita di Intasamento"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Regola la velocita con cui radiatore e presa d'aria si intasano durante il lavoro in polvere, pula e residui colturali. Valori piu alti accelerano l'accumulo di intasamento. Al 100%, la velocita di intasamento corrisponde a circa un terzo dell'intervallo di manutenzione."/>
+        <text name="ads_cloggingSpeed_tooltip" text="Regola la velocità di intasamento del radiatore e della presa d’aria. Riferimento per la presa d’aria in un campo asciutto e polveroso con veicolo completamente sporco: al 100%, l’intasamento al 50% richiede circa il 50% della durata dell’olio; al 200%, circa il 25%. Con la durata predefinita di 5 h, sono circa 2 h 30 min e 1 h 15 min rispettivamente. La velocità effettiva dipende da veicolo, umidità e sporco esterno."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Velocità di Essiccazione del Grasso"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Regola la perdita di grasso nei quattro gruppi: unità di lavoro, assale anteriore e sterzo, attrezzatura di carico e attacco. Influisce sul consumo durante il lavoro, sull’essiccazione da fermo e sul dilavamento da pioggia. 100% è la velocità normale; al 200%, il grasso dura la metà del tempo; al 50%, il doppio."/>
         <text name="ads_fieldInspectionDuration_label" text="Durata Ispezione"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Imposta quanto dura un'ispezione sul campo pre-turno, in secondi reali."/>
         <text name="ads_preShiftInspectionCache_label" text="Cache Ispezione Pre-Turno"/>
@@ -847,6 +857,7 @@
         <text name="ads_service_interval_set_title" text="IMPOSTA INTERVALLO DI MANUTENZIONE"/>
         <text name="ads_service_interval_apply" text="Applica modifiche"/>
         <text name="ads_service_interval_hint" text="L'intervallo di manutenzione è un promemoria personale: quando il tempo di utilizzo dall'ultimo azzeramento del contatore lo supera, la mod ti ricorda che il veicolo deve essere sottoposto a manutenzione."/>
+        <text name="ads_service_interval_iot_hint" text="* IOT: qui le ore sono reali. Altrove, gli intervalli trascorso e totale seguono il moltiplicatore del tempo (ora ×%g). Cambia solo la visualizzazione; l’usura segue il tempo reale."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="ORE DI SOSTITUZIONE"/>
@@ -1030,10 +1041,10 @@
         <text name="ads_filltype_used_coolant" text="Refrigerante esausto"/>
         <text name="ads_used_fluids_no_spot_title" text="Nessuno spazio per un fusto"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Nessuno spazio libero per un fusto di fluidi esausti vicino al veicolo (5 m). Scaricare comunque? Il fluido andrà perso!"/>
-        <text name="ads_used_fluids_pickup_action" text="Chiama il concessionario per ritirare i fluidi esausti"/>
+        <text name="ads_used_fluids_pickup_action" text="Chiama il concessionario per il ritiro"/>
         <text name="ads_used_fluids_deliver_action" text="Vendere ricambi e consegnare fluidi usati"/>
-        <text name="ads_used_fluids_pickup_title" text="Ritiro e smaltimento"/>
-        <text name="ads_used_fluids_pickup_question" text="Seleziona gli oggetti da ritirare e smaltire."/>
+        <text name="ads_used_fluids_pickup_title" text="Ritiro del concessionario"/>
+        <text name="ads_used_fluids_pickup_question" text="I prezzi di ritiro sono meno vantaggiosi del %.0f%%."/>
         <text name="ads_used_fluids_pickup_confirm" text="Chiama il concessionario"/>
         <text name="ads_used_fluids_deliver_title" text="Consegna al concessionario"/>
         <text name="ads_disposal_available" text="Oggetti vicini"/>
@@ -1052,7 +1063,8 @@
         <text name="ads_parts_dispose_title" text="Smaltire il ricambio"/>
         <text name="ads_parts_dispose_question" text="Distruggere %s gratis? Il ricambio verrà eliminato definitivamente senza pagamento."/>
         <text name="ads_used_fluids_deliver_confirm" text="Consegna"/>
-        <text name="ads_used_fluids_call_fee" text="Uscita del concessionario"/>
+        <text name="ads_disposal_pickup_loss" text="Perdita per il ritiro"/>
+        <text name="ads_disposal_pickup_warning" text="* Portare tutto al concessionario conviene di più: il ritiro paga meno e costa di più. La perdita è già inclusa nei prezzi."/>
         <text name="ads_used_fluids_pallet_count" text="(pallet: %d)"/>
         <text name="ads_used_fluids_total" text="Totale"/>
         <text name="ads_used_fluids_income" text="Accreditato"/>

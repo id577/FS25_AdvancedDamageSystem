@@ -75,6 +75,7 @@ end
 
 function ADS_ServiceIntervalDialog:updateContent()
     self.vehicleNameText:setText(getVehicleName(self.vehicle))
+    self:updateTimeScaleHint()
 
     local hoursSinceMaintenance = 0
     local currentInterval = ADS_Config.getConsumablesWearIntervalHours()
@@ -103,6 +104,37 @@ function ADS_ServiceIntervalDialog:updateContent()
     self.selectedInterval = self.intervalValues[closestIndex]
     self.intervalOption:setTexts(self.intervalTexts)
     self.intervalOption:setState(closestIndex)
+end
+
+function ADS_ServiceIntervalDialog:updateTimeScaleHint()
+    local hasIOT = g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] == true
+    self.iotHintText:setVisible(hasIOT)
+    self.iotHintText:setText(string.format(
+        g_i18n:getText("ads_service_interval_iot_hint"), ADS_Utils.getServiceIntervalDisplayScale()
+    ))
+
+    if self.baseLayout == nil then
+        self.baseLayout = {
+            height = self.dialogElement.size[2],
+            hintHeight = self.hintBox.size[2],
+            hintSurfaceHeight = self.hintSurface.size[2],
+            hintTextY = self.hintText.position[2],
+            positions = {}
+        }
+        for _, element in ipairs({self.headerIcon, self.titleText, self.vehicleNameText,
+                self.counterSection, self.intervalSection}) do
+            self.baseLayout.positions[element] = element.position[2]
+        end
+    end
+    -- Expand the shared black block for IOT without accumulating height on refresh.
+    local offset = hasIOT and self.baseLayout.hintHeight or 0
+    self.hintBox:setSize(nil, self.baseLayout.hintHeight + offset)
+    self.hintSurface:setSize(nil, self.baseLayout.hintSurfaceHeight + offset)
+    self.hintText:setPosition(nil, self.baseLayout.hintTextY + offset)
+    for element, y in pairs(self.baseLayout.positions) do
+        element:setPosition(nil, y + offset)
+    end
+    self.dialogElement:setSize(nil, self.baseLayout.height + offset)
 end
 
 function ADS_ServiceIntervalDialog:onClickIntervalOption(state)

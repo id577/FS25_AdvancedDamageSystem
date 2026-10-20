@@ -233,6 +233,8 @@
                         <RoundCorner profile="adsWsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsWsServicePartIcon" name="partIcon"/>
                         <Text profile="adsWsCell" position="47px 0px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <RoundCorner profile="adsWsReplacementHoursSurface" name="replacementHoursSurface" visible="false"/>
+                        <Text profile="adsWsReplacementHours" name="replacementHours" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 12px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 12px" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 12px" visible="false"/>
@@ -254,6 +256,8 @@
                         <RoundCorner profile="adsWsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsWsRepairExpandedPartIcon" name="partIcon"/>
                         <Text profile="adsWsRepairExpandedHeaderCell" position="47px 188px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <RoundCorner profile="adsWsReplacementHoursSurface" position="326px 198.5px" name="replacementHoursSurface" visible="false"/>
+                        <Text profile="adsWsReplacementHours" position="326px 195.5px" name="replacementHours" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 200px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 200px" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 200px" visible="false"/>
@@ -363,6 +367,8 @@
                         <RoundCorner profile="adsWsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsWsServicePartIcon" name="partIcon"/>
                         <Text profile="adsWsCell" position="47px 0px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <RoundCorner profile="adsWsReplacementHoursSurface" name="replacementHoursSurface" visible="false"/>
+                        <Text profile="adsWsReplacementHours" name="replacementHours" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 12px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 12px" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 12px" visible="false"/>
@@ -379,6 +385,8 @@
                         <RoundCorner profile="adsWsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsWsRepairExpandedPartIcon" name="partIcon"/>
                         <Text profile="adsWsRepairExpandedHeaderCell" position="47px 188px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <RoundCorner profile="adsWsReplacementHoursSurface" position="326px 198.5px" name="replacementHoursSurface" visible="false"/>
+                        <Text profile="adsWsReplacementHours" position="326px 195.5px" name="replacementHours" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 200px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 200px" visible="false"/>
                         <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 200px" visible="false"/>
@@ -1159,6 +1167,8 @@
         <Profile name="adsWsCellNotice" extends="adsWsCell"><textColor value="0.95 0.78 0.02 1"/></Profile>
         <Profile name="adsWsCellOk" extends="adsWsCell"><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
         <Profile name="adsWsRepairExpandedHeaderCell" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/></Profile>
+        <Profile name="adsWsReplacementHoursSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="326px 10.5px"/><size value="72px 16px"/><color value="0.015 0.015 0.015 0.98"/><cornerSize value="0.4"/></Profile>
+        <Profile name="adsWsReplacementHours" extends="adsWsRepairExpandedHeaderCell"><position value="326px 7.5px"/><size value="72px 22px"/><textSize value="12px"/><textAlignment value="center"/></Profile>
         <Profile name="adsWsRepairExpandedHeaderNotice" extends="adsWsRepairExpandedHeaderCell"><textColor value="0.95 0.78 0.02 1"/></Profile>
         <Profile name="adsWsActionButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="645px 7px"/><size value="115px 32px"/><focusOnHighlight value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsRowActionButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="34px 34px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>

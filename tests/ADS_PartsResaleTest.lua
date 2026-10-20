@@ -1,4 +1,4 @@
--- Residual prices, shared dealer/outside handover, R actions, free destruction and
+-- Residual prices, shared dealer/outside handover, R actions, discounted pickup and
 -- server validation. Run: node tmp/lua-check/run-lua.js tests/ADS_PartsResaleTest.lua
 local checks = 0
 local function equal(actual, expected, message)
@@ -50,7 +50,7 @@ g_server = {}
 FillType = {UNKNOWN = 0}
 g_fillTypeManager = {getFillTypeIndexByName = function(_, name) return name == "ADS_USED_OIL" and 1 or 2 end}
 g_i18n = {getText = function(_, key)
-    if key == "ads_parts_dispose_question" then return "Destroy %s?" end
+    if key == "ads_used_fluids_pickup_question" then return "Collection prices are %.0f%% less favorable." end
     if key == "ads_used_fluids_pallet_count" then return "(%d pallets)" end
     return key
 end, formatMoney = function(_, amount) return tostring(amount) end}
@@ -139,8 +139,8 @@ local function element()
 end
 local dialog = setmetatable({close = function(self) self.closed = true end}, {__index = ADS_DisposalDialog})
 for _, name in ipairs({"headerIcon", "titleText", "contextText", "catalogList", "confirmButton",
-    "totalText", "incomeText", "expenseText", "feeText", "addFluidsButton", "addPartsButton", "addAllButton",
-    "totalRow", "incomeRow", "expenseRow", "feeRow", "summarySurface", "bulkSection", "catalogSection", "catalogSurface",
+    "totalText", "incomeText", "expenseText", "lossText", "addFluidsButton", "addPartsButton", "addAllButton",
+    "totalRow", "incomeRow", "expenseRow", "lossRow", "warningSurface", "summarySurface", "bulkSection", "catalogSection", "catalogSurface",
     "catalogTitle", "catalogDivider", "dialogElement"}) do dialog[name] = element() end
 ADS_DisposalDialog.INSTANCE = dialog
 local dialogOpenCount, infoCount = 0, 0
@@ -150,6 +150,8 @@ g_gui = {showDialog = function(_, name)
 end}
 InfoDialog = {show = function() infoCount = infoCount + 1 end}
 F.showActionDialog(fresh)
+equal(dialog.warningSurface.visible, false, "dealer delivery hides the collection warning")
+equal(dialog.lossRow.visible, false, "dealer delivery hides the collection loss")
 equal(#dialog.catalog, 4, "one catalog shows all nearby parts and fluid pallets")
 equal(#dialog.orderLines, 1, "only the opening part starts in the cart")
 equal(dialog.orderLines[1].object, fresh, "opening item is selected")
@@ -207,24 +209,30 @@ local outside, otherOutside = box("outside", 0.5, 50), box("otherOutside", 1, 51
 position.x = 51
 O.pallets = {[outside] = true, [otherOutside] = true}
 F.showActionDialog(outside)
-equal(outside.isDeleted, nil, "free disposal needs confirmation")
-equal(#dialog.catalog, 2, "outside disposal lists nearby parts")
+equal(outside.isDeleted, nil, "discounted pickup needs confirmation")
+equal(#dialog.catalog, 2, "outside collection lists nearby parts")
 equal(#dialog.orderLines, 1, "only the opening outside part is selected")
+equal(dialog.quote.summary.total, "+50", "pickup pays half the condition-based dealer value")
+equal(dialog.quote.summary.loss, "-50", "pickup displays forgone dealer income")
+equal(dialog.contextText.text, "Collection prices are 50% less favorable.", "dialog explains pickup pricing")
+equal(dialog.warningSurface.visible, true, "pickup shows the bottom warning")
+equal(dialog.lossRow.visible, true, "pickup shows the informational loss row")
 dialog:onClickRemove({adsObject = otherOutside})
 equal(otherOutside.isDeleted, nil, "excluding a part keeps it in the world")
 dialog:onClickConfirm()
-equal(outside.isDeleted, true, "confirmed disposal destroys the selected part")
+equal(outside.isDeleted, true, "confirmed pickup removes the sold part")
 equal(otherOutside.isDeleted, nil, "excluded nearby part remains")
-equal(#balanceChanges, 1, "free disposal changes no balance")
-equal(F.disposePartServer(otherOutside, connection), true, "owner client can dispose nearby part")
+equal(#balanceChanges, 2, "parts-only pickup credits the farm once")
+equal(balanceChanges[2].amount, 50, "server credits the discounted value without charging the loss again")
+equal(F.disposePartServer(otherOutside, connection), false, "legacy destruction cannot bypass the buy-back quote")
 local moved = box("moved", 1, 50)
 O.pallets = {[moved] = true}
 F.showActionDialog(moved)
 moved.rootNode.x = 0
 dialog:onClickConfirm()
-equal(moved.isDeleted, nil, "moving into dealer zone invalidates local disposal")
+equal(moved.isDeleted, nil, "moving into dealer zone invalidates the pickup price")
 local ownZone = box("ownZone", 1, 200)
-equal(F.getPartAction(ownZone), F.ACTION_DISPOSE, "own workshop is not a dealer buyer")
+equal(F.getPartAction(ownZone), F.ACTION_PICKUP, "own workshop still requires dealer collection")
 
 -- R action reuses the existing 250 ms pairing cycle, without another timer.
 local promptPart = box("prompt", 1, 50)
@@ -243,7 +251,7 @@ equal(candidate, promptPart, "R scan finds a part")
 equal(mode, O.MODE_PART, "part uses the dealer/disposal action")
 O:update(250)
 equal(O.activatable:getIsActivatable(), true, "R action is active while looking at the nearby part")
-equal(O.activatable.activateText, "ads_parts_dispose_action", "R offers free disposal outside dealer")
+equal(O.activatable.activateText, "ads_used_fluids_pickup_action", "R offers dealer collection outside dealer")
 local beforeLookAway = dialogOpenCount
 lookTarget = nil
 equal(O.activatable:getIsActivatable(), false, "looking away immediately hides part disposal")
@@ -326,19 +334,18 @@ equal(received.pallet, promptPart, "event carries the selected part")
 equal(received.quoteSignature, "confirmed quote", "event carries the confirmed contents")
 equal(cursor, #stream, "event consumes every written field")
 
--- The existing event's false flag means local disposal for parts, not a
--- collector call. The server still checks the current dealer zone.
+-- Legacy unsigned part destruction must not bypass the confirmed pickup.
 local clientPart = box("clientDisposal", 1, 50)
 position.x = 51
 event.pallet, event.isDelivery = clientPart, false
 event.quoteSignature, event.selection = "", nil
 event:run(connection)
-equal(clientPart.isDeleted, true, "client part disposal routes through the server event")
+equal(clientPart.isDeleted, nil, "unsigned client part disposal is rejected")
 local dealerPart = box("dealerDisposal", 1, 0)
 event.pallet, position.x = dealerPart, 1
 event:run(connection)
 equal(dealerPart.isDeleted, nil, "forged disposal at a dealer is rejected")
-equal(#balanceChanges, 1, "disposal requests never change the balance")
+equal(#balanceChanges, 2, "unsigned disposal requests never change the balance")
 
 -- Excluding a row changes only the deal, never the physical object. The
 -- selected list remains explicit if other items arrive before confirmation.
@@ -388,8 +395,8 @@ equal(#received.selection, 1, "network carries only selected items")
 equal(received.selection[1], keepCoolant, "selected object is preserved")
 equal(cursor, #stream, "selection reader consumes every field")
 
--- Outside a dealer, the same selection combines free part destruction and
--- nearby waste collection. One call-out covers all selected fluid pallets.
+-- Outside a dealer, the same selection combines discounted part buy-back and
+-- nearby waste collection. The loss compares exactly the same selected items.
 local localPart, localKeep = box("localPart", 0.5, 50), box("localKeep", 1, 51)
 local localOil, localMoreOil = fluid("localOil", "oil", 100, 50), fluid("localMoreOil", "oil", 50, 52)
 local localCoolant = fluid("localCoolant", "coolant", 20, 51)
@@ -406,8 +413,10 @@ position.x = 51
 quote = F.getPickupQuote(localPart)
 equal(#quote.parts, 2, "outside collection excludes foreign, distant, held, preview and reserved parts")
 equal(#quote.pallets, 3, "outside collection combines both streams and excludes empty drums")
-equal(quote.fee, 60, "one call-out for all nearby drums")
-equal(quote.total, -67, "outside collection preserves pickup rates and free part disposal")
+equal(quote.fee, nil, "collection has no call-out fee")
+equal(quote.total, 449, "all pickup prices are 50 percent less favorable")
+equal(quote.dealerTotal, 909, "dealer comparison uses the same parts and fluid volumes")
+equal(quote.pickupLoss, 460, "loss combines forgone income and extra disposal expense")
 equal(F.getPickupQuote(localOil).total, quote.total, "part and fluid anchors show the same nearby selection")
 for _, invalid in ipairs({distant, localForeign, localReserved, localHeld, localPreview, emptyDrums}) do
     equal(F.getPickupQuote(localPart, {invalid}), nil, "outside selection rejects ineligible objects")
@@ -423,7 +432,7 @@ equal(F.pickupServer(emptyDrums, nil, F.getQuoteSignature(emptyAnchorQuote), {lo
     "an empty drum cannot authorize nearby collection")
 equal(F.pickupServer(localPart, nil, nil), false, "batch pickup requires a confirmed quote")
 local emptyPickup = F.getPickupQuote(localPart, {})
-equal(emptyPickup.fee, 0, "empty pickup has no call-out fee")
+equal(emptyPickup.pickupLoss, 0, "empty pickup has no loss")
 equal(F.pickupServer(localPart, nil, F.getQuoteSignature(emptyPickup), {}), false, "empty pickup cannot settle")
 local batchSignature = F.getQuoteSignature(quote)
 localOil.liters = 110
@@ -443,30 +452,32 @@ paymentAllowed = true
 F.showActionDialog(localPart)
 equal(#dialog.catalog, 5, "outside catalog shows each physical fluid pallet and part")
 equal(#dialog.orderLines, 1, "outside cart starts with only the anchor")
-equal(dialog.quote.fee, 0, "a part anchor starts without a collection fee")
+equal(dialog.quote.pickupLoss, 50, "part anchor shows its forgone income")
 dialog:onClickAddAll()
-equal(dialog.quote.fee, 60, "adding all drums adds one shared fee")
-equal(dialog.quote.summary.expense, "-7", "disposal expense excludes the separately displayed call-out")
+equal(dialog.quote.pickupLoss, 460, "adding drums includes their price difference in the loss")
+equal(dialog.quote.summary.expense, "-9", "disposal expense contains only the actual coolant charge")
 changed = removeObject(dialog, dialog.orderLines, localPart)
 changed = removeObject(dialog, changed.orderLines, localCoolant)
-equal(changed.summary.total, "-60", "excluding coolant removes only its disposal charge")
+equal(changed.summary.total, "+408", "excluding coolant leaves part and oil income without an extra fee")
+equal(changed.summary.loss, "-407", "loss follows the remaining selected items")
 local localArrival = box("localArrival", 1, 51)
 O.pallets[localArrival] = true
 dialog:onClickConfirm()
-equal(localKeep.isDeleted, true, "confirmed nearby part is disposed")
+equal(localKeep.isDeleted, true, "confirmed nearby part is bought")
 equal(localOil.isDeleted, true, "confirmed oil is collected")
 equal(localMoreOil.isDeleted, true, "all drums of the selected stream are collected")
 equal(localPart.isDeleted, nil, "excluded outside anchor remains")
 equal(localCoolant.isDeleted, nil, "excluded coolant remains")
 equal(localArrival.isDeleted, nil, "later arrival is excluded from outside handover")
-equal(balanceChanges[#balanceChanges].amount, -60, "one payment for the confirmed outside collection")
+equal(balanceChanges[#balanceChanges].amount, 408, "one net payment for the confirmed outside collection")
 
 F.showActionDialog(localPart)
 dialog:onClickAddAll()
 changed = removeObject(dialog, dialog.orderLines, localCoolant)
-equal(changed.summary.total, "0", "removing the last fluid also removes the call-out fee")
-equal(#changed.orderLines, 2, "parts-only collection contains no fee row")
-local beforeFreeDisposal = #balanceChanges
+equal(changed.summary.total, "+450", "removing the last fluid leaves only discounted part income")
+equal(changed.summary.loss, "-450", "parts-only collection keeps its informational loss")
+equal(#changed.orderLines, 2, "parts-only collection contains both selected parts")
+local beforePartsPickup = #balanceChanges
 event.pallet, event.isDelivery, event.selection = localPart, false, {localArrival}
 event.quoteSignature = F.getQuoteSignature(F.getPickupQuote(localPart, event.selection))
 stream, cursor = {}, 0
@@ -477,9 +488,10 @@ equal(received.isDelivery, false, "outside batch keeps the existing event flag")
 equal(received.selection[1], localArrival, "outside batch selection round-trips")
 equal(cursor, #stream, "outside batch stream is symmetrical")
 received:run(connection)
-equal(localArrival.isDeleted, true, "part anchor routes batch disposal through server event")
+equal(localArrival.isDeleted, true, "part anchor routes discounted collection through server event")
 equal(localPart.isDeleted, nil, "server event preserves excluded anchor")
-equal(#balanceChanges, beforeFreeDisposal, "parts-only batch is free")
+equal(#balanceChanges, beforePartsPickup + 1, "parts-only batch credits once")
+equal(balanceChanges[#balanceChanges].amount, 400, "remote pickup credits the authoritative discounted price")
 equal(F.pickupServer(localPart, nil, received.quoteSignature, received.selection), false, "repeated outside request is rejected")
 localCoolant.liters = 21
 event.pallet, event.selection = localCoolant, {localCoolant}
@@ -489,7 +501,7 @@ equal(F.pickupServer(localPart, nil, event.quoteSignature, event.selection), fal
 localCoolant.rootNode.x = 51
 event:run(connection)
 equal(localCoolant.isDeleted, true, "fluid anchor routes batch collection through server event")
-equal(balanceChanges[#balanceChanges].amount, -67, "fluid collection event uses authoritative rounded charge")
+equal(balanceChanges[#balanceChanges].amount, -9, "fluid collection event charges only the rounded coolant price")
 
 -- Catalog cells are recycled. Selection, button payloads and colors
 -- must reset in both directions, and bulk actions never duplicate objects.
@@ -567,17 +579,17 @@ F.showActionDialog(guiOil)
 equal(#dialog.catalog, 3, "each drum pallet has its own catalog row")
 equal(#dialog.orderLines, 1, "opening a fluid does not select other pallets of its stream")
 equal(dialog.orderLines[1].object, guiOil, "fluid anchor alone is preselected")
-equal(dialog.quote.fee, 60, "selected fluid incurs one call-out")
+equal(dialog.quote.pickupLoss, 0, "tiny oil pickup can round to the same whole-money dealer value")
 dialog:onClickAddParts()
 equal(#dialog.orderLines, 2, "parts bulk action preserves the fluid anchor")
 dialog:onClickAddFluids()
 equal(#dialog.orderLines, 3, "fluids bulk action adds the other pallet")
-equal(dialog.quote.fee, 60, "bulk fluid selection keeps one call-out")
+equal(dialog.quote.pickupLoss, 51, "bulk fluid selection recalculates the combined loss")
 dialog:onClickClear()
-equal(dialog.quote.fee, 0, "clearing all fluids removes the fee")
-equal(dialog.feeRow.visible, false, "zero fee is hidden from summary")
+equal(dialog.quote.pickupLoss, 0, "clearing the cart resets the loss")
+equal(dialog.lossRow.visible, true, "pickup loss row remains visible with a zero value")
 dialog:onClickAddParts()
-equal(dialog.quote.summary.total, "0", "parts-only disposal remains free")
+equal(dialog.quote.summary.total, "+50", "parts-only selection shows discounted income")
 equal(#dialog.orderLines, 1, "parts-only bulk selection contains no fluids")
 
 -- Prices may change while the window is open. Confirmation first shows the
@@ -594,7 +606,7 @@ equal(guiOil.isDeleted, nil, "stale confirmation keeps the physical item")
 equal(dialog.orderLines[1].name:find("20.0", 1, true) ~= nil, true, "changed quantity is visible in the refreshed cart")
 dialog:onClickConfirm()
 equal(guiOil.isDeleted, true, "reviewed updated quote can be confirmed")
-equal(localPart.isDeleted, true, "confirmed selected part is disposed together")
+equal(localPart.isDeleted, true, "confirmed selected part is bought together")
 equal(guiMoreOil.isDeleted, nil, "unselected same-stream pallet remains")
 
 -- Lists scroll after their visible-row cap; the dialog remains within the
@@ -610,7 +622,7 @@ equal(dialog.layoutHeight < 1000, true, "large lists keep dialog below 1000 layo
 equal(dialog:getNumberOfItemsInSection(dialog.catalogList, 1), 20, "catalog exposes all items for scrolling")
 equal(dialog.orderList, nil, "selection is not duplicated into another list")
 local previousTop = 0
-for _, name in ipairs({"summarySurface", "bulkSection", "catalogSection"}) do
+for _, name in ipairs({"warningSurface", "summarySurface", "bulkSection", "catalogSection"}) do
     local section = dialog[name]
     equal(section.position[2] > previousTop, true, "stacked sections do not overlap: " .. name)
     previousTop = section.position[2] + section.size[2]
@@ -666,11 +678,104 @@ received:readStream(1, {getIsServer = function() return true end})
 equal(cursor, #stream, "mixed-oil request retains the existing network layout")
 received:run(connection)
 equal(mixedOil.isDeleted, true, "remote mixed-oil collection succeeds with float32 level")
-equal(balanceChanges[#balanceChanges].amount, -60, "remote collection charges one call-out")
+equal(balanceChanges[#balanceChanges].amount, 6, "remote oil collection pays half the dealer rate without a call-out fee")
 local changedOil = fluid("changedOil", "oil", 123.456789, 50)
 O.pallets = {[changedOil] = true}
 local signature = F.getQuoteSignature(F.getPickupQuote(changedOil, {changedOil}))
 changedOil.liters = changedOil.liters + 0.25
 equal(F.pickupServer(changedOil, connection, signature, {changedOil}), false, "another drain invalidates confirmed litres")
 equal(changedOil.isDeleted, nil, "stale quote retains the oil")
+
+-- Collection applies the same discount to every physical part kind, using
+-- its existing condition/tier value rather than purchase cost or charge.
+local pickupComponent, pickupFilter = box("pickupComponent", 0.5, 50), box("pickupFilter", 0.5, 50)
+pickupFilter[BOX].state.componentId = "oilFilter"
+local pickupBroken = box("pickupBroken", 0, 50)
+local pickupItems = {pickupComponent, pickupFilter, pickupBroken}
+local pickupValues = {50, 5, 0}
+for _, entry in ipairs({
+    {id = "pickupBattery", kind = "battery", quality = 3, count = 1,
+        state = {health = 0.5, soc = 0.1}, value = 8},
+    {id = "pickupAirFilter", kind = "airFilter", quality = 2, count = 1,
+        state = {clogging = 0.25, permanentClogging = 0.1}, value = 17},
+    {id = "pickupBatteryPallet", kind = "battery", quality = 2, count = 3,
+        state = {health = 1, soc = 1}, value = 120}
+}) do
+    local object = item(entry.id, 50)
+    object.configurations = {design = 2, design2 = entry.quality}
+    object[PACK] = {targetId = entry.kind, grades = {{}, {}, {}}, isPallet = entry.count > 1,
+        remainingCount = entry.count, handToolFilename = entry.kind .. "Hand.xml", state = entry.state}
+    table.insert(pickupItems, object)
+    table.insert(pickupValues, entry.value)
+end
+O.pallets, position.x = {}, 51
+for _, object in ipairs(pickupItems) do O.pallets[object] = true end
+for index, object in ipairs(pickupItems) do
+    equal(F.getPartAction(object), F.ACTION_PICKUP, "every part kind offers collection")
+    equal(F.getPickupQuote(object, {object}).total, pickupValues[index], "pickup value for " .. object.uniqueId)
+end
+local pickupSelection = F.getPickupQuote(pickupComponent, pickupItems)
+equal(pickupSelection.total, 200, "mixed parts-only pickup pays per-item rounded values")
+equal(pickupSelection.pickupLoss, 200, "mixed parts-only pickup shows the forgone income")
+local pickupSignature = F.getQuoteSignature(pickupSelection)
+ADS_Config.USED_FLUIDS.PRICES.PICKUP_PRICE_PENALTY = 0.25
+equal(F.getPickupQuote(pickupComponent, {pickupComponent}).total, 75, "pickup penalty is configurable")
+equal(F.pickupServer(pickupComponent, connection, pickupSignature, pickupItems), false,
+    "a changed pickup ratio invalidates the confirmed price")
+ADS_Config.USED_FLUIDS.PRICES.PICKUP_PRICE_PENALTY = 2
+equal(F.getPickupQuote(pickupComponent, {pickupComponent}).total, 0, "pickup penalty cannot charge for parts")
+ADS_Config.USED_FLUIDS.PRICES.PICKUP_PRICE_PENALTY = -1
+equal(F.getPickupQuote(pickupComponent, {pickupComponent}).total, 100, "pickup never exceeds dealer value")
+ADS_Config.USED_FLUIDS.PRICES.PICKUP_PRICE_PENALTY = nil
+equal(F.getPickupQuote(pickupComponent, {pickupComponent}).total, 50, "missing pickup penalty uses the default")
+ADS_Config.USED_FLUIDS.PRICES.PICKUP_PRICE_PENALTY = 0.5
+
+-- The comparison must use the exact cart, including both fluid streams.
+-- The informational loss is already in the worse rates, never another fee.
+local pricingOil, pricingCoolant = fluid("pricingOil", "oil", 100, 50), fluid("pricingCoolant", "coolant", 100, 50)
+O.pallets[pricingOil], O.pallets[pricingCoolant] = true, true
+local pricingSelection = {pickupComponent, pricingOil, pricingCoolant}
+local pricingQuote = F.getPickupQuote(pickupComponent, pricingSelection)
+equal(F.getPickupQuote(pricingOil, {pricingOil}).total, 5, "oil collection pays 0.05 per litre")
+equal(F.getPickupQuote(pricingOil, {pricingOil}).pickupLoss, 5, "oil loss is forgone dealer income")
+equal(F.getPickupQuote(pricingCoolant, {pricingCoolant}).total, -45, "coolant collection costs 0.45 per litre")
+equal(F.getPickupQuote(pricingCoolant, {pricingCoolant}).pickupLoss, 15, "coolant loss is extra disposal expense")
+equal(pricingQuote.total, 10, "mixed cart nets income and actual expenses")
+equal(pricingQuote.dealerTotal, 80, "mixed cart dealer comparison uses identical contents")
+equal(pricingQuote.pickupLoss, 70, "mixed cart combines both kinds of loss")
+F.showActionDialog(pickupComponent)
+dialog:onClickAddFluids()
+equal(dialog.quote.summary.total, "+10", "GUI total excludes a second loss deduction")
+equal(dialog.quote.summary.income, "+55", "GUI income includes parts and oil")
+equal(dialog.quote.summary.expense, "-45", "GUI expense includes only coolant disposal")
+equal(dialog.quote.summary.loss, "-70", "GUI loss compares the same selected items")
+local pricingSignature = F.getQuoteSignature(pricingQuote)
+ADS_Config.USED_FLUIDS.PRICES.DELIVERY.oil = 0.109
+equal(F.getPickupQuote(pickupComponent, pricingSelection).total, 10, "rounding can preserve the actual pickup total")
+equal(F.pickupServer(pickupComponent, connection, pricingSignature, pricingSelection), false,
+    "changed dealer comparison still invalidates the displayed loss")
+ADS_Config.USED_FLUIDS.PRICES.DELIVERY.oil = 0.10
+for _, object in ipairs(pricingSelection) do object.rootNode.x = 0 end
+position.x = 1
+local directQuote = F.getDeliveryQuote(pickupComponent, pricingSelection)
+equal(directQuote.total, 80, "actual direct delivery agrees with the pickup comparison")
+equal(directQuote.pickupLoss, 0, "direct delivery has no loss")
+F.showActionDialog(pickupComponent)
+equal(dialog.warningSurface.visible, false, "reopening at dealer hides the old pickup warning")
+equal(dialog.lossRow.visible, false, "reopening at dealer hides the old loss row")
+for _, object in ipairs(pricingSelection) do object.rootNode.x = 50 end
+position.x = 51
+O.pallets[pricingOil], O.pallets[pricingCoolant] = nil, nil
+local beforePickup = #balanceChanges
+paymentAllowed = false
+equal(F.pickupServer(pickupComponent, connection, pickupSignature, pickupItems), false,
+    "failed parts-only credit keeps all selected items")
+for _, object in ipairs(pickupItems) do equal(object.isDeleted, nil, "failed pickup keeps " .. object.uniqueId) end
+paymentAllowed = true
+equal(F.pickupServer(pickupComponent, connection, pickupSignature, pickupItems), true, "remote mixed-part pickup settles")
+equal(#balanceChanges, beforePickup + 1, "mixed-part pickup makes one payment")
+equal(balanceChanges[#balanceChanges].amount, 200, "mixed-part pickup credits the confirmed amount")
+for _, object in ipairs(pickupItems) do equal(object.isDeleted, true, "confirmed pickup removes " .. object.uniqueId) end
+equal(F.pickupServer(pickupComponent, connection, pickupSignature, pickupItems), false, "repeated pickup cannot pay twice")
+equal(#balanceChanges, beforePickup + 1, "duplicate mixed-part pickup makes no payment")
 print("ADS_PartsResale: " .. checks .. " price, catalog, cart, input and network checks passed")

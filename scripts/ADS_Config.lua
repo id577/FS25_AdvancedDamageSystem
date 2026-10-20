@@ -61,11 +61,11 @@ ADS_Config = {
         },
         -- Track belt speed in m/s; ignores resting physics jitter.
         CRAWLER_MOVEMENT_SPEED_LIMIT = 0.01,
-        -- Local tool changes between the 500 ms attachment snapshots; ignore jitter.
+        -- Confirmed actuator/animation motion between attachment snapshots.
         HYDRAULIC_TOOL_MOTION = {
-            TRANSLATION_EPSILON = 0.0001,
-            ROTATION_EPSILON = 0.0001,
-            ANIMATION_EPSILON = 0.0001
+            JOINT_ALPHA_EPSILON = 0.0001,
+            ANIMATION_EPSILON = 0.0001,
+            EVENT_WINDOW_MS = 1000
         },
         RELEASED_THROTTLE_COMPENSATION = {
             ENABLED = true,
@@ -1518,6 +1518,8 @@ ADS_Config = {
         AIR_FILTER_REMOVABLE_CLOGGING_MULTIPLIER = 2.0,
         -- Fraction of current clogging removed per second from a loose filter.
         AIR_FILTER_CLEANING_SPEED = 0.05,
+        -- Installing a filter at or above this clogging keeps replacement history.
+        AIR_FILTER_USED_CLOGGING_THRESHOLD = 0.01,
         AIR_FILTER_FIELD_CLOGGING_MULTIPLIER = 1.5,
         AIR_FILTER_HARVEST_CLOGGING_MULTIPLIER = 2.0,
         AIR_FILTER_DEFAULT_TIER = "ORIGINAL",
@@ -1534,7 +1536,16 @@ ADS_Config = {
                 CLOGGING_RATE_MULTIPLIER = 0.50
             }
         },
-        AIR_INTAKE_CLOGGING_RATE = 1.0,
+        AIR_INTAKE_CLOGGING_RATE = 0.5,
+        -- Fraction of the vehicle's native dirt rate used for radiator clogging.
+        RADIATOR_CLOGGING_RATE = 0.125,
+        -- Total environment multipliers shared by the radiator and air intake.
+        CLOGGING_ENVIRONMENT = {
+            OUTSIDE_FIELD = 1.0,
+            FIELD = 1.5,
+            WORKING = 2.0,
+            HARVESTING = 3.0
+        },
 
         HYDRAULIC_OIL_BURN_RATE = 0.01,
         -- Tuned so that Lizard oil reaches the bad-quality threshold after
@@ -1912,6 +1923,8 @@ ADS_Config = {
         GREASE_HARVEST_WORK_UNIT_MULTIPLIER = 3,
 
         CLOGGING_SPEED = 1.0,
+        -- Shared grease loss multiplier for all four points, including parked drying and rain washout.
+        LUBRICATION_DRYING_SPEED = 1.0,
         CLEANING_SPEED = 0.05,
         -- Simulation milliseconds; cooldown is measured from cycle start.
         -- Global availability does not install the reversible fan on any
@@ -3419,6 +3432,8 @@ ADS_Config = {
         -- Gameplay setting: drained fluids go into waste drums; off = the
         -- fluid simply disappears (no drums, no question before a drain).
         ENABLED = true,
+        -- Maximum hand-carried mass of a waste pallet, including drums and fluid.
+        MAX_CARRY_MASS_KG = 100,
         -- A pallet of the vehicle's farm this close takes the fluid first
         -- (the fullest one first).
         SEARCH_DISTANCE = 6.0,
@@ -3438,10 +3453,10 @@ ADS_Config = {
         PRICES = {
             -- Drums delivered into the trigger of a dealer workshop.
             DELIVERY = {oil = 0.10, coolant = -0.30},
-            -- The dealer collects nearby selected pallets: nothing paid for
-            -- the oil, one call-out fee per collection.
-            PICKUP = {oil = 0.0, coolant = -0.35},
-            PICKUP_CALL_FEE = 60,
+            -- Collection uses dealer prices with lower income and higher
+            -- expenses by this fraction, for parts and fluids alike.
+            -- There is no separate call-out fee.
+            PICKUP_PRICE_PENALTY = 0.5,
             -- The own workshop storekeeper (levels 1..3) disposes of the fluid
             -- drained by the workshop's own service, without drums.
             STOREKEEPER = {
@@ -3769,6 +3784,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "ALT_MAX_OUTPUT", valueType = "float", configPath = "ELECTRICAL.ALT_MAX_OUTPUT" },
     { xmlKey = "IDLE_CURRENT_A", valueType = "float", configPath = "ELECTRICAL.IDLE_CURRENT_A" },
     { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
+    { xmlKey = "LUBRICATION_DRYING_SPEED", valueType = "float", configPath = "CONSUMABLES.LUBRICATION_DRYING_SPEED" },
     { xmlKey = "VISUAL_INSPECTION_DURATION", valueType = "float", configPath = "CONSUMABLES.VISUAL_INSPECTION_DURATION" },
     { xmlKey = "PRESHIFT_INSPECTION_CACHE", valueType = "bool", configPath = "CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED" },
     { xmlKey = "RAYCAST_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.RAYCAST_DISTANCE", aliases = { "JUMPER_CABLES_RAYCAST_DISTANCE" } },
