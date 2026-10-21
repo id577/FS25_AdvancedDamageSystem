@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Vlastní Dílna: Personál a Vybavení"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Správa personálu a nákup vybavení. Při vypnutí je veškerý personál na nejvyšší úrovni a všechno vybavení dostupné bez mezd. Zůstanou pouze díly a materiály a sklad. Zapnutí obnoví původní personál, vybavení a postup vylepšení."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Vlastní dílna: personál přes Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Spravovat personál přes The Contractor. Personál ADS, nábor a školení zůstanou uloženy a pozastaveny bez mezd. Vybavení se nadále spravuje v ADS. Vypnutím obnovíte personál ADS."/>
+        <text name="ads_own_staff_contractor_paused" text="Personál ADS pozastaven"/>
+        <text name="ads_own_staff_contractor_note" text="Správa: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Personál se spravuje přes The Contractor. Personál ADS a školení zůstávají uloženy a pozastaveny."/>
         <text name="ads_ownWorkshopSalary_label" text="Vlastní Dílna: Mzdy a Školení"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Měsíční mzdy a náklady na školení zaokrouhlené na desítky. 100% jsou běžné částky."/>
         <text name="ads_ownWorkshopSalary_zero" text="Bez mzdy a poplatků za školení"/>

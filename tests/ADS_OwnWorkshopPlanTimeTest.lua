@@ -393,4 +393,156 @@ equal(O.getRecord(1).equipment.lift, true, "resumed installation completes norma
 environment.currentPeriod = environment.currentPeriod + 1
 O.processServer()
 equal(balance, beforeDisable - O.getMonthlySalary(O.getRecord(1)), "normal wages resume")
+
+-- Contractor pauses only the internal roster and its paid plans. Equipment,
+-- save/load and client snapshots continue through the same state module.
+local function setHours(hours)
+    environment.currentMonotonicDay = math.floor(hours / 24)
+    environment.dayTime = (hours % 24) * 3600000
+end
+local function setModes(management, contractor)
+    config.MANAGEMENT_ENABLED = management
+    config.CONTRACTOR_STAFF_ENABLED = contractor
+    ADS_Config.notifyConfigValuesChanged()
+end
+local function prepareContractorPlan()
+    g_modIsLoaded = {FS25_TheContractor = true}
+    setModes(true, false)
+    setHours(2400)
+    environment.currentYear, environment.currentPeriod = 10, 1
+    equal(S.update(O.STATE_MODULE, 1, function(data)
+        data.staff = {mechanic = 1, bodyworker = 2}
+        data.equipment, data.plan, data.bays = {}, {}, {}
+        data.nextPlanId, data.paidMonth = 1, O.getMonthIndex()
+        data.managementPausedAtHours, data.staffPausedAtHours = nil, nil
+    end), true, "prepare saved ADS roster")
+    equal(S.executeServerAction(O.ACTION_START_PLAN, {items = {
+        {kind = "train", target = "mechanic"},
+        {kind = "buy", target = "lift"},
+        {kind = "hire", target = "diagnostician"},
+        {kind = "train", target = "diagnostician"}
+    }}, {farmId = 1}), true, "prepare mixed equipment and staff plan")
+    return balance
+end
+
+g_modIsLoaded = nil
+equal(O.isContractorInstalled(), false, "missing mod registry is safe")
+config.CONTRACTOR_STAFF_ENABLED = true
+equal(O.isContractorStaffEnabled(), false, "default preference alone enables no integration")
+equal(O.isInternalStaffEnabled(), true, "ADS staff stays active without Contractor")
+local contractorBalance = prepareContractorPlan()
+setHours(2406)
+setModes(true, true)
+record = O.getRecord(1)
+equal(record.staffPausedAtHours, 2406, "external mode pauses staff at toggle time")
+equal(record.managementPausedAtHours, nil, "equipment has no global pause")
+equal(record.staff.mechanic, 1, "stored mechanic is not transferred or removed")
+equal(record.staff.bodyworker, 2, "other stored professions are preserved")
+equal(O.getStaffLevel(record, "mechanic"), 0, "saved staff grants no external-mode benefits")
+equal(O.getMonthlySalary(record), 0, "saved staff draws no salary")
+local preservedPlan = S.serializeData({record.plan[1], record.plan[3], record.plan[4]})
+for _, kind in ipairs({"hire", "train", "fire"}) do
+    local ok, reason = S.executeServerAction(O.ACTION_START_PLAN,
+        {items = {{kind = kind, target = "mechanic"}}}, {farmId = 1})
+    equal(ok, false, "external mode rejects internal " .. kind)
+    equal(reason, "ownStaffManagedByContractor", "rejected staff action explains external management")
+end
+equal(S.executeServerAction(O.ACTION_CANCEL_PLAN_ITEM, {id = record.plan[1].id}, {farmId = 1}),
+    false, "paused staff plans cannot be cancelled")
+equal(S.executeServerAction(O.ACTION_START_PLAN, {items = {
+    {kind = "buy", target = "crane"}
+}}, {farmId = 1}), true, "equipment can still be purchased")
+equal(S.executeServerAction(O.ACTION_CANCEL_PLAN_ITEM,
+    {id = O.getRecord(1).plan[5].id}, {farmId = 1}), true, "equipment plans can still be cancelled")
+equal(balance, contractorBalance, "cancelled equipment refunds its payment")
+setHours(2880)
+environment.currentPeriod = 3
+O.processServer()
+record = O.getRecord(1)
+equal(record.equipment.lift, true, "equipment installation completes during external management")
+equal(S.serializeData(record.plan), preservedPlan, "running and queued staff plans remain unchanged")
+equal(balance, contractorBalance, "paused months incur no ADS wages")
+page:buildManageData()
+equal(page.manageSections[2].cards[1].status, "ADS staff paused", "GUI explains paused staff")
+equal(page.manageSections[2].cards[1].actionEnabled, false, "GUI disables internal hiring and training")
+equal(page.planSections[1].rows[1].running, false, "paused staff has no progress spinner")
+equal(page.planSections[1].rows[1].planId, nil, "paused staff has no cancel button")
+equal(page.planSummary.salary, "0/month", "GUI forecasts no internal wages")
+
+equal(S.saveToXMLFile(), true, "paused staff saved")
+equal(S.loadFromXMLFile(), true, "paused staff restored")
+equal(O.getRecord(1).staffPausedAtHours, 2406, "staff pause survives save/load")
+joining = {}
+S.synchronize({sendEvent = function(_, event) joining[#joining + 1] = event end})
+stream = {}
+joining[1]:writeStream(stream)
+isServer = false
+ADS_WorkshopStateSyncEvent.emptyNew():readStream(stream, {getIsServer = function() return true end})
+equal(stream.cursor, #stream, "paused-state stream fully consumed")
+equal(O.getRecord(1).staffPausedAtHours, 2406, "client receives exact staff pause")
+equal(O.getRecord(1).staff.bodyworker, 2, "client receives preserved internal roster")
+isServer = true
+setModes(true, false)
+record = O.getRecord(1)
+equal(record.staffPausedAtHours, nil, "switching back clears staff pause")
+equal(O.getStaffLevel(record, "mechanic"), 1, "original mechanic is effective again")
+equal(record.plan[1].untilHours - O.getPlanAbsoluteHours(), 42, "training resumes with original remainder")
+equal(record.plan[2].untilHours - O.getPlanAbsoluteHours(), 18, "hiring resumes with original remainder")
+equal(record.plan[3].status, "waiting", "queued training still waits for hire")
+equal(balance, contractorBalance, "switching back incurs no back pay")
+environment.currentPeriod = 4
+O.processServer()
+equal(balance, contractorBalance - O.getMonthlySalary(record), "normal payroll resumes next month")
+setHours(2922)
+O.processServer()
+equal(O.getRecord(1).staff.mechanic, 2, "resumed training finishes")
+equal(O.getRecord(1).staff.diagnostician, 1, "resumed hiring finishes")
+
+-- Full management disable takes precedence. Every overlap order preserves
+-- the same remainder, without applying the shared pause to staff twice.
+for _, fullFirst in ipairs({false, true}) do
+    contractorBalance = prepareContractorPlan()
+    setHours(2406)
+    if fullFirst then setModes(false, false) else setModes(true, true) end
+    setHours(2412)
+    setModes(false, true)
+    equal(O.isContractorStaffEnabled(), false, "global disable overrides external management")
+    equal(O.getStaffLevel(O.getRecord(1), "mechanic"), 3, "global disable retains virtual full staff")
+    setHours(2880)
+    environment.currentPeriod = 5
+    O.processServer()
+    equal(S.saveToXMLFile(), true, "overlapping pauses saved")
+    equal(S.loadFromXMLFile(), true, "overlapping pauses restored")
+    setModes(true, true)
+    record = O.getRecord(1)
+    local equipmentRemainder = fullFirst and 18 or 12
+    equal(record.plan[2].untilHours - O.getPlanAbsoluteHours(), equipmentRemainder,
+        "equipment resumes only its global pause")
+    setHours(2904)
+    O.processServer()
+    equal(O.getRecord(1).equipment.lift, true, "equipment progresses while staff stays paused")
+    -- Removing the mod restores ADS staff without erasing the saved preference.
+    g_modIsLoaded.FS25_TheContractor = false
+    ADS_Config.notifyConfigValuesChanged()
+    record = O.getRecord(1)
+    equal(config.CONTRACTOR_STAFF_ENABLED, true, "removing mod preserves integration preference")
+    equal(O.isInternalStaffEnabled(), true, "removing mod restores internal staff")
+    equal(record.plan[1].untilHours - O.getPlanAbsoluteHours(), 42, "overlap counts each paused hour once")
+    equal(record.plan[2].untilHours - O.getPlanAbsoluteHours(), 18, "paused hire remainder survives overlap")
+    equal(balance, contractorBalance, "overlap and mod removal incur no wages")
+end
+
+contractorBalance = prepareContractorPlan()
+setHours(2406)
+setModes(true, true)
+setHours(2412)
+setModes(false, true)
+setHours(2880)
+setModes(false, false)
+setModes(true, false)
+equal(O.getRecord(1).plan[1].untilHours - O.getPlanAbsoluteHours(), 42,
+    "disabling Contractor during global pause preserves staff remainder")
+equal(O.getRecord(1).plan[2].untilHours - O.getPlanAbsoluteHours(), 12,
+    "disabling Contractor during global pause preserves equipment remainder")
+equal(balance, contractorBalance, "nested mode changes never charge back pay")
 print("Own workshop plan time: " .. assertions .. " assertions passed")

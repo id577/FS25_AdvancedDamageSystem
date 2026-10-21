@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Eigen Werkplaats: Personeel en Uitrusting"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Beheer personeel en koop uitrusting. Uitgeschakeld zijn volledig opgeleid personeel en alle uitrusting beschikbaar zonder lonen. Alleen onderdelen en materialen en opslag blijven zichtbaar. Inschakelen herstelt het vorige personeel, de uitrusting en de voortgang."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Eigen werkplaats: personeel via Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Beheer personeel via The Contractor. ADS-personeel, werving en opleiding blijven bewaard en gepauzeerd zonder loon. Uitrusting blijft beheerd in ADS. Schakel uit om je ADS-personeel te herstellen."/>
+        <text name="ads_own_staff_contractor_paused" text="ADS-personeel gepauzeerd"/>
+        <text name="ads_own_staff_contractor_note" text="Beheer: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Personeel wordt beheerd via The Contractor. ADS-personeel en opleidingen blijven bewaard en gepauzeerd."/>
         <text name="ads_ownWorkshopSalary_label" text="Eigen Werkplaats: Salarissen en Opleiding"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Maandsalarissen en opleidingskosten, afgerond op tientallen. 100% zijn de standaard bedragen."/>
         <text name="ads_ownWorkshopSalary_zero" text="Geen salaris of opleidingskosten"/>

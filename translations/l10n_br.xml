@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Oficina Própria: Pessoal e Equipamentos"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Gerencie funcionários e compre equipamentos. Quando desativado, toda a equipe tem nível máximo e todos os equipamentos ficam disponíveis sem salários. Restam apenas peças e materiais e estoque. Ao ativar, a equipe, os equipamentos e o progresso anteriores são restaurados."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Oficina própria: equipe pelo Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Gerencie a equipe pelo The Contractor. A equipe ADS, as contratações e os treinamentos são salvos e pausados sem salários. Os equipamentos continuam sendo gerenciados no ADS. Desative para restaurar a equipe ADS."/>
+        <text name="ads_own_staff_contractor_paused" text="Equipe ADS em pausa"/>
+        <text name="ads_own_staff_contractor_note" text="Gestão: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="A equipe é gerenciada pelo The Contractor. A equipe ADS e os treinamentos são salvos e pausados."/>
         <text name="ads_ownWorkshopSalary_label" text="Oficina Própria: Salários e Treinamento"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Salários mensais e custos de treinamento, arredondados às dezenas. 100% corresponde aos valores normais."/>
         <text name="ads_ownWorkshopSalary_zero" text="Sem salário nem custo de treinamento"/>

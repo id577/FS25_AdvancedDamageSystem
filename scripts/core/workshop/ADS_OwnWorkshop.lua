@@ -39,6 +39,9 @@ local M = ADS_OwnWorkshop
 -- With management disabled, effective staff/equipment are fully upgraded;
 -- the purchased composition stays untouched. Plans pause using the optional
 -- managementPausedAtHours in the shared save/network record; no wages accrue.
+-- With Contractor staff enabled, the internal roster is preserved but has
+-- no effects or wages. Only hire/training plans pause (staffPausedAtHours);
+-- equipment keeps progressing. Overlapping pauses never shift a deadline twice.
 -- A hired storekeeper can sell removed parts immediately at their residual
 -- value, with a level bonus; otherwise successful replacements return them.
 
@@ -108,6 +111,24 @@ end
 
 function M.isManagementEnabled()
     return getConfig().MANAGEMENT_ENABLED ~= false
+end
+
+function M.isContractorInstalled()
+    return g_modIsLoaded ~= nil and g_modIsLoaded.FS25_TheContractor == true
+end
+
+function M.isContractorStaffEnabled()
+    return M.isManagementEnabled() and M.isContractorInstalled()
+        and getConfig().CONTRACTOR_STAFF_ENABLED ~= false
+end
+
+function M.isInternalStaffEnabled()
+    return M.isManagementEnabled() and not M.isContractorStaffEnabled()
+end
+
+function M.isStaffPlanItem(item)
+    return item.kind == M.PLAN_KINDS.HIRE or item.kind == M.PLAN_KINDS.TRAIN
+        or item.kind == M.PLAN_KINDS.FIRE
 end
 
 local function hasUpgrades(ctx)
@@ -268,6 +289,7 @@ ADS_WorkshopState.registerModule(M.STATE_MODULE, {
 
 --- Upgrade record of a farm (read only): staff[role] = level,
 --- equipment[id] = true, plan = items, paidMonth, bays = vehicle ids.
+--- Optional managementPausedAtHours/staffPausedAtHours preserve plan remainders.
 function M.getRecord(farmId)
     if farmId == nil then
         return {staff = {}, equipment = {}, plan = {}, bays = {}}
@@ -279,12 +301,19 @@ local function getContextRecord(ctx)
     return ADS_WorkshopState.getForContext(ctx, M.STATE_MODULE) or {}
 end
 
+local function getStoredStaffLevel(record, role)
+    return math.clamp(math.floor(tonumber(record ~= nil and record.staff ~= nil
+        and record.staff[role]) or 0), 0, M.MAX_LEVEL)
+end
+
 function M.getStaffLevel(record, role)
     if not M.isManagementEnabled() and M.getRoleConfig(role) ~= nil then
         return M.MAX_LEVEL
     end
-    return math.clamp(math.floor(tonumber(record ~= nil and record.staff ~= nil
-        and record.staff[role]) or 0), 0, M.MAX_LEVEL)
+    if M.isContractorStaffEnabled() then
+        return 0
+    end
+    return getStoredStaffLevel(record, role)
 end
 
 function M.hasEquipment(record, equipmentId)
@@ -316,7 +345,7 @@ end
 
 --- Monthly salary of all hired staff.
 function M.getMonthlySalary(record)
-    if not M.isManagementEnabled() then
+    if not M.isInternalStaffEnabled() then
         return 0
     end
     local total = 0
@@ -509,7 +538,8 @@ end})
 local function getProjection(record)
     local projection = {staff = {}, equipment = {}, roleBusy = {}, equipmentBusy = {}}
     for _, role in ipairs(M.getRoles()) do
-        projection.staff[role] = M.getStaffLevel(record, role)
+        -- Keep equipment dependencies of the saved roster while it is paused.
+        projection.staff[role] = getStoredStaffLevel(record, role)
     end
     for _, equipmentId in ipairs(M.getEquipmentIds()) do
         projection.equipment[equipmentId] = M.hasEquipment(record, equipmentId)
@@ -558,6 +588,9 @@ function M.priceItems(record, items, allowEmpty)
         local target = type(item) == "table" and item.target or nil
         local entry = {kind = kind, target = target, cost = 0}
         if kind == M.PLAN_KINDS.HIRE or kind == M.PLAN_KINDS.TRAIN or kind == M.PLAN_KINDS.FIRE then
+            if not M.isInternalStaffEnabled() then
+                return false, "ownStaffManagedByContractor"
+            end
             if M.getRoleConfig(target) == nil then
                 return false, "ownPlanInvalid"
             end
@@ -656,6 +689,9 @@ end
 -- A training starts once the employee holds the level below it and no
 -- other plan item of the profession runs.
 local function canStartItem(data, item)
+    if M.isStaffPlanItem(item) and not M.isInternalStaffEnabled() then
+        return false
+    end
     if item.kind ~= M.PLAN_KINDS.TRAIN then
         return true
     end
@@ -688,6 +724,7 @@ local function advancePlan(data, now)
                 startItem(item, now)
             end
             if item.status == M.PLAN_STATUS.RUNNING
+                and (not M.isStaffPlanItem(item) or M.isInternalStaffEnabled())
                 and (tonumber(item.untilHours) or 0) <= now then
                 if item.kind == M.PLAN_KINDS.HIRE then
                     data.staff[item.target] = 1
@@ -780,14 +817,25 @@ ADS_WorkshopState.registerAction(M.ACTION_CANCEL_PLAN_ITEM, {
         local id = tonumber(payload ~= nil and payload.id)
         for _, item in ipairs(record.plan or {}) do
             if item.id == id then
+                if M.isStaffPlanItem(item) and not M.isInternalStaffEnabled() then
+                    return false, "ownStaffManagedByContractor"
+                end
                 return true
             end
         end
         return false, "ownPlanItemNotFound"
     end,
     apply = function(context, payload)
+        if not M.isManagementEnabled() then
+            return false, "ownPlanInvalid"
+        end
         local farmId = context.farmId
         local id = tonumber(payload.id)
+        for _, item in ipairs(M.getRecord(farmId).plan or {}) do
+            if item.id == id and M.isStaffPlanItem(item) and not M.isInternalStaffEnabled() then
+                return false, "ownStaffManagedByContractor"
+            end
+        end
         local refund = 0
         local updated, reason = updateRecord(farmId, function(data)
             local cancelled = nil
@@ -898,7 +946,8 @@ local function processFarm(farmId, record, now, month)
         local updated = updateRecord(farmId, function(data)
             local pausedHours = math.max(now - data.managementPausedAtHours, 0)
             for _, item in ipairs(data.plan) do
-                if item.status == M.PLAN_STATUS.RUNNING then
+                if item.status == M.PLAN_STATUS.RUNNING
+                    and (not M.isStaffPlanItem(item) or data.staffPausedAtHours == nil) then
                     item.untilHours = (tonumber(item.untilHours) or now) + pausedHours
                 end
             end
@@ -910,9 +959,32 @@ local function processFarm(farmId, record, now, month)
         end
         record = M.getRecord(farmId)
     end
+    local pauseStaff = not M.isInternalStaffEnabled()
+    if pauseStaff ~= (record.staffPausedAtHours ~= nil) then
+        local updated = updateRecord(farmId, function(data)
+            if pauseStaff then
+                data.staffPausedAtHours = now
+            else
+                local pausedHours = math.max(now - data.staffPausedAtHours, 0)
+                for _, item in ipairs(data.plan) do
+                    if M.isStaffPlanItem(item) and item.status == M.PLAN_STATUS.RUNNING then
+                        item.untilHours = (tonumber(item.untilHours) or now) + pausedHours
+                    end
+                end
+                data.staffPausedAtHours = nil
+            end
+            -- Resuming starts a fresh payroll period; paused months never accrue.
+            data.paidMonth = month
+        end)
+        if not updated then
+            return
+        end
+        record = M.getRecord(farmId)
+    end
     local due = false
     for _, item in ipairs(record.plan or {}) do
         if item.status == M.PLAN_STATUS.RUNNING
+            and (not M.isStaffPlanItem(item) or not pauseStaff)
             and (tonumber(item.untilHours) or 0) <= now then
             due = true
         elseif item.status == M.PLAN_STATUS.WAITING and canStartItem(record, item) then
@@ -1148,12 +1220,15 @@ function M.processServer()
 end
 
 local managementEnabled = M.isManagementEnabled()
+local internalStaffEnabled = M.isInternalStaffEnabled()
 
 -- Capture the toggle time immediately, including changes between server scans.
 function M.onConfigChanged()
     local enabled = M.isManagementEnabled()
-    if enabled ~= managementEnabled then
+    local staffEnabled = M.isInternalStaffEnabled()
+    if enabled ~= managementEnabled or staffEnabled ~= internalStaffEnabled then
         managementEnabled = enabled
+        internalStaffEnabled = staffEnabled
         M.processServer()
     end
 end

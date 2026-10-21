@@ -113,16 +113,19 @@ streamReadFloat32 = function() return read("float") end
 dofile("scripts/events/ADS_SettingsSyncEvent.lua")
 local defaults = ADS_SettingsSyncEvent.captureDefaultConfig()
 equal(defaults.ownWorkshopManagement, true)
+equal(defaults.ownWorkshopContractorStaff, true)
 equal(defaults.ownWorkshopSalary, 1)
 equal(defaults.ownWorkshopEquipmentPrice, 1)
 equal(defaults.ownWorkshopUpgradeDuration, 1)
 config.MANAGEMENT_ENABLED = false
+config.CONTRACTOR_STAFF_ENABLED = false
 local event = ADS_SettingsSyncEvent.new()
 event:writeStream(1)
 local received = ADS_SettingsSyncEvent.emptyNew()
 received:readStream(1, nil)
 equal(cursor, #stream)
 equal(received.ownWorkshopManagement, false)
+equal(received.ownWorkshopContractorStaff, false)
 equal(received.ownWorkshopSalary, 0)
 equal(received.ownWorkshopEquipmentPrice, 0)
 equal(received.ownWorkshopUpgradeDuration, 3)
@@ -151,21 +154,24 @@ getXMLBool = getXMLFloat
 equal(ADS_Config.saveToXMLFile(), true)
 config.MANAGEMENT_ENABLED = true
 config.SALARY_MULTIPLIER = 1
+config.CONTRACTOR_STAFF_ENABLED = true
 config.EQUIPMENT_PRICE_MULTIPLIER = 1
 config.UPGRADE_TIME_MULTIPLIER = 3
 ADS_Config.loadFromXMLFile()
 equal(config.MANAGEMENT_ENABLED, false)
+equal(config.CONTRACTOR_STAFF_ENABLED, false)
 equal(config.SALARY_MULTIPLIER, 0)
 equal(config.EQUIPMENT_PRICE_MULTIPLIER, 3)
 equal(config.UPGRADE_TIME_MULTIPLIER, 1)
 -- Older savegames omit the new fields and retain the standard defaults.
-for _, key in ipairs({"MANAGEMENT_ENABLED", "SALARY_MULTIPLIER", "EQUIPMENT_PRICE_MULTIPLIER", "UPGRADE_TIME_MULTIPLIER"}) do
+for _, key in ipairs({"MANAGEMENT_ENABLED", "CONTRACTOR_STAFF_ENABLED", "SALARY_MULTIPLIER", "EQUIPMENT_PRICE_MULTIPLIER", "UPGRADE_TIME_MULTIPLIER"}) do
     xmlValues["advancedDamageSystem.OWN_WORKSHOP_" .. key] = nil
     config[key] = ADS_Config.getDefaultSettingValue("MAINTENANCE.OWN_WORKSHOP." .. key)
 end
 ADS_Config._loaded = false
 ADS_Config.loadFromXMLFile()
 equal(config.MANAGEMENT_ENABLED, true)
+equal(config.CONTRACTOR_STAFF_ENABLED, true)
 equal(config.SALARY_MULTIPLIER, 1)
 equal(config.EQUIPMENT_PRICE_MULTIPLIER, 1)
 equal(config.UPGRADE_TIME_MULTIPLIER, 1)
@@ -312,4 +318,57 @@ equal(ADS_WorkshopState.serializeData(decoded), encoded)
 equal(own.getRemovedPartsMode(decoded), own.REMOVED_PARTS.SELL)
 decoded.settings = nil
 equal(own.getRemovedPartsMode(decoded), own.REMOVED_PARTS.KEEP)
+
+-- The real settings page conditionally creates the toggle, edits pending
+-- values and enforces management dependencies and multiplayer permissions.
+local settingsPage = ADS_SettingsPage
+local function control(_, _, callback)
+    return {callback = callback,
+        setDisabled = function(self, value) self.disabled = value end,
+        setIsChecked = function(self, value) self.checked = value end,
+        setState = function(self, value) self.state = value end}
+end
+settingsPage.addBinaryOption = control
+settingsPage.addMultiTextOption = control
+settingsPage.addButtonOption = control
+settingsPage.addSectionHeader = ignore
+local function newSettingsPage()
+    local result = {settingsLayout = {getDescendantById = function() end, invalidateLayout = ignore}}
+    settingsPage:initializeSettingsPageControls(result)
+    return result
+end
+g_currentMission.getIsClient = function() return true end
+g_modIsLoaded = nil
+local absent = newSettingsPage()
+equal(absent.ads_ownWorkshopContractorStaff, nil)
+g_modIsLoaded = {FS25_TheContractor = true}
+local installed = newSettingsPage()
+equal(installed.ads_ownWorkshopContractorStaff.callback, "onOwnWorkshopContractorStaffChanged")
+config.CONTRACTOR_STAFF_ENABLED = true
+settingsPage.beginSettingsSession()
+settingsPage:updateADSSettings(installed)
+equal(installed.ads_ownWorkshopContractorStaff.checked, true)
+equal(installed.ads_ownWorkshopContractorStaff.disabled, false)
+equal(installed.ads_ownWorkshopSalary.disabled, true)
+equal(installed.ads_ownWorkshopEquipmentPrice.disabled, false)
+equal(installed.ads_ownWorkshopUpgradeDuration.disabled, false)
+BinaryOptionElement = {STATE_RIGHT = 2}
+settingsPage:onOwnWorkshopContractorStaffChanged(1)
+settingsPage:updateADSSettings(installed)
+equal(settingsPage.pendingConfig.ownWorkshopContractorStaff, false)
+equal(config.CONTRACTOR_STAFF_ENABLED, true)
+equal(installed.ads_ownWorkshopSalary.disabled, false)
+settingsPage:onOwnWorkshopManagementChanged(1)
+settingsPage:updateADSSettings(installed)
+equal(installed.ads_ownWorkshopContractorStaff.disabled, true)
+equal(installed.ads_ownWorkshopEquipmentPrice.disabled, true)
+settingsPage:onOwnWorkshopManagementChanged(2)
+g_currentMission.missionDynamicInfo = {isMultiplayer = true}
+g_currentMission.getIsServer = function() return false end
+g_currentMission.isMasterUser = false
+settingsPage:updateADSSettings(installed)
+equal(installed.ads_ownWorkshopContractorStaff.disabled, true)
+g_currentMission.isMasterUser = true
+settingsPage:updateADSSettings(installed)
+equal(installed.ads_ownWorkshopContractorStaff.disabled, false)
 print("Own workshop settings: " .. assertions .. " assertions passed")

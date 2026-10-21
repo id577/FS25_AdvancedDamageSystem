@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Własny Warsztat: Personel i Wyposażenie"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Zarządzaj personelem i kupuj wyposażenie. Po wyłączeniu cały personel ma maksymalny poziom, a sprzęt jest dostępny bez pensji. Pozostają tylko części i materiały oraz magazyn. Włączenie przywraca poprzedni personel, sprzęt i postęp ulepszeń."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Własny warsztat: personel przez Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Zarządzaj personelem przez The Contractor. Personel ADS, zatrudnianie i szkolenia są zachowane i wstrzymane bez naliczania pensji. Wyposażenie nadal jest zarządzane w ADS. Wyłącz, aby przywrócić personel ADS."/>
+        <text name="ads_own_staff_contractor_paused" text="Personel ADS wstrzymany"/>
+        <text name="ads_own_staff_contractor_note" text="Zarządzanie: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Personel jest zarządzany przez The Contractor. Personel ADS i szkolenia są zachowane i wstrzymane."/>
         <text name="ads_ownWorkshopSalary_label" text="Własny Warsztat: Pensje i Szkolenia"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Miesięczne pensje i koszty szkoleń, zaokrąglone do dziesiątek. 100% oznacza standardowe kwoty."/>
         <text name="ads_ownWorkshopSalary_zero" text="Bez pensji i opłat za szkolenia"/>

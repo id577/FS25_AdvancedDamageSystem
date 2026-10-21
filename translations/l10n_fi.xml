@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Oma Korjaamo: Henkilöstö ja Laitteet"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Hallitse henkilöstöä ja osta laitteita. Kun pois käytöstä, henkilöstö on täysin koulutettu ja kaikki laitteet käytettävissä ilman palkkoja. Vain osat ja materiaalit sekä varasto näkyvät. Käyttöönotto palauttaa aiemman henkilöstön, laitteet ja kehityksen."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Oma korjaamo: henkilöstö Contractorin kautta"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Hallitse henkilöstöä The Contractorin kautta. ADS-henkilöstö, rekrytointi ja koulutus säilytetään ja keskeytetään ilman palkkoja. Varusteita hallitaan edelleen ADS:ssä. Poista käytöstä palauttaaksesi ADS-henkilöstön."/>
+        <text name="ads_own_staff_contractor_paused" text="ADS-henkilöstö tauolla"/>
+        <text name="ads_own_staff_contractor_note" text="Hallinta: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Henkilöstöä hallitaan The Contractorin kautta. ADS-henkilöstö ja koulutus säilytetään ja keskeytetään."/>
         <text name="ads_ownWorkshopSalary_label" text="Oma Korjaamo: Palkat ja Koulutus"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Kuukausipalkat ja koulutuskulut pyöristettyinä kymmeniin. 100% tarkoittaa normaaleja summia."/>
         <text name="ads_ownWorkshopSalary_zero" text="Ei palkkaa eikä koulutusmaksua"/>

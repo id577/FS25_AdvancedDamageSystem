@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Officina Propria: Personale e Attrezzature"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Gestisci il personale e acquista attrezzature. Se disattivato, personale al livello massimo e tutte le attrezzature sono disponibili senza stipendi. Restano solo ricambi e materiali e magazzino. La riattivazione ripristina personale, attrezzature e progressi precedenti."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Officina propria: personale tramite Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Gestisci il personale tramite The Contractor. Il personale ADS, le assunzioni e la formazione vengono conservati e sospesi senza stipendi. Le attrezzature restano gestite in ADS. Disattiva per ripristinare il personale ADS."/>
+        <text name="ads_own_staff_contractor_paused" text="Personale ADS in pausa"/>
+        <text name="ads_own_staff_contractor_note" text="Gestione: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Il personale è gestito tramite The Contractor. Il personale ADS e la formazione vengono conservati e sospesi."/>
         <text name="ads_ownWorkshopSalary_label" text="Officina Propria: Stipendi e Formazione"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Stipendi mensili e costi di formazione, arrotondati alle decine. 100% corrisponde agli importi normali."/>
         <text name="ads_ownWorkshopSalary_zero" text="Senza stipendio né costi di formazione"/>

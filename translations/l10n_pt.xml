@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Oficina Própria: Pessoal e Equipamento"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Gerir pessoal e comprar equipamento. Quando desativado, todo o pessoal tem nível máximo e todo o equipamento está disponível sem salários. Restam apenas peças e materiais e armazém. Ao ativar, o pessoal, equipamento e progresso anteriores são restaurados."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Oficina própria: pessoal pelo Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Gerir o pessoal pelo The Contractor. O pessoal ADS, as contratações e a formação são guardados e suspensos sem salários. O equipamento continua a ser gerido no ADS. Desative para recuperar o pessoal ADS."/>
+        <text name="ads_own_staff_contractor_paused" text="Pessoal ADS em pausa"/>
+        <text name="ads_own_staff_contractor_note" text="Gestão: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="O pessoal é gerido pelo The Contractor. O pessoal ADS e a formação são guardados e suspensos."/>
         <text name="ads_ownWorkshopSalary_label" text="Oficina Própria: Salários e Formação"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Salários mensais e custos de formação, arredondados às dezenas. 100% corresponde aos valores normais."/>
         <text name="ads_ownWorkshopSalary_zero" text="Sem salário nem custo de formação"/>

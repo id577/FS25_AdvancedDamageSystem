@@ -80,7 +80,7 @@ ADS_Hud.DASHBOARD_ARC = {
     separatorColor = {1, 1, 1, 0.1}
 }
 
--- Service interval above the SERVICE lamp, written as a stacked fraction:
+-- While the SERVICE lamp is lit, keep the compact stacked fraction above it:
 -- hours since the last service over a short rule, the interval under it
 -- (gauge-centre HUD pixels). The elapsed hours turn amber near the end of
 -- the interval (configured in MAINTENANCE) and red once it is overdue.
@@ -92,6 +92,19 @@ ADS_Hud.SERVICE_INTERVAL_FRACTION = {
     elapsedTextSize = 8.5,
     intervalTextSize = 6,
     secondaryColor = {0.55, 0.55, 0.55, 1}
+}
+
+-- With the lamp unlit, use its space for a larger inline fraction and a bar.
+-- All coordinates stay above the unchanged speed readout (gauge-centre pixels).
+ADS_Hud.SERVICE_INTERVAL_READOUT = {
+    textY = 35,
+    elapsedTextSize = 13.3,
+    intervalTextSize = 7.7,
+    width = 46.2,
+    barY = 27,
+    barHeight = 2.5,
+    secondaryColor = {1, 1, 1, 0.7},
+    trackColor = {1, 1, 1, 0.18}
 }
 
 -- Three compact readouts replace only the vanilla repair column, centred beside
@@ -1415,6 +1428,57 @@ function ADS_Hud:drawServiceIntervalFraction(centerX, centerY, elapsedHours, int
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
 end
 
+function ADS_Hud:drawServiceIntervalReadout(centerX, centerY, elapsedHours, intervalHours)
+    local layout = ADS_Hud.SERVICE_INTERVAL_READOUT
+    local elapsedText = string.format("%.1f", elapsedHours)
+    local intervalText = " / " .. formatServiceHours(intervalHours) .. " " .. g_i18n:getText("ads_ws_hours_unit")
+    local elapsedSize = self:scalePixelToScreenHeight(layout.elapsedTextSize)
+    local intervalSize = self:scalePixelToScreenHeight(layout.intervalTextSize)
+    local width = self:scalePixelToScreenWidth(layout.width)
+    local geometry = self.serviceIntervalReadoutGeometry
+
+    -- Re-measure only when the displayed tenth, interval, language or HUD scale changes.
+    if geometry == nil or geometry.elapsedText ~= elapsedText or geometry.intervalText ~= intervalText
+        or geometry.elapsedSize ~= elapsedSize or geometry.intervalSize ~= intervalSize or geometry.width ~= width then
+        setTextBold(true)
+        local elapsedWidth = getTextWidth(elapsedSize, elapsedText)
+        setTextBold(false)
+        local intervalWidth = getTextWidth(intervalSize, intervalText)
+        local fit = math.min(1, width / math.max(elapsedWidth + intervalWidth, 0.000001))
+        geometry = {elapsedText = elapsedText, intervalText = intervalText,
+            elapsedSize = elapsedSize, intervalSize = intervalSize, width = width,
+            fit = fit, elapsedWidth = elapsedWidth * fit, textWidth = (elapsedWidth + intervalWidth) * fit}
+        self.serviceIntervalReadoutGeometry = geometry
+    end
+
+    local elapsedColor = ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours)
+    local textX = centerX - geometry.textWidth * 0.5
+    local textY = centerY + self:scalePixelToScreenHeight(layout.textY)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextBold(true)
+    setTextColor(unpack(elapsedColor))
+    renderText(textX, textY, elapsedSize * geometry.fit, elapsedText)
+    setTextBold(false)
+    setTextColor(unpack(layout.secondaryColor))
+    renderText(textX + geometry.elapsedWidth, textY, intervalSize * geometry.fit, intervalText)
+
+    local barX = centerX - width * 0.5
+    local barY = centerY + self:scalePixelToScreenHeight(layout.barY)
+    barY = math.floor(barY * g_screenHeight + 0.5) / g_screenHeight
+    local barHeight = math.max(self:scalePixelToScreenHeight(layout.barHeight), 1 / g_screenHeight)
+    drawFilledRect(barX, barY, width, barHeight, unpack(layout.trackColor))
+    local progress = intervalHours > 0 and math.clamp(elapsedHours / intervalHours, 0, 1) or 0
+    if progress > 0 then
+        local colors = ADS_VehiclePerformance.COLORS
+        local fillColor = (elapsedColor == colors.WARNING or elapsedColor == colors.CRITICAL)
+            and elapsedColor or ADS_Hud.COLOR_GAME_GREEN
+        drawFilledRect(barX, barY, width * progress, barHeight, unpack(fillColor))
+    end
+
+    setTextColor(1, 1, 1, 1)
+end
+
 function ADS_Hud:drawDashboard()
     if self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystem == nil or self.vehicle:getIsADSExcluded() then
         return
@@ -1476,7 +1540,9 @@ function ADS_Hud:drawDashboard()
                 targetColor = colors.WARNING
             end
 
-            if vehicle:getMotorState() == 2 or vehicle:getMotorState() == 3 then
+            -- SERVICE reports actual maintenance needs, not the ignition lamp check.
+            if hudIndicatorId ~= self.indicators.service.name
+                and (vehicle:getMotorState() == 2 or vehicle:getMotorState() == 3) then
                 targetColor = colors.WARNING
             end
         else
@@ -1510,6 +1576,8 @@ function ADS_Hud:drawDashboard()
         isReadingVisible.transmission = hasTransmissionLamp
     end
     local showsCompactReading = {}
+    local hasServiceInterval = maintenanceInterval > 0 and self.indicators.service.year < spec.year
+    local isServiceLit = false
 
     for hudIndicatorId, hudIndicatorData in pairs(self.indicators) do
         local icon = hudIndicatorData.icon
@@ -1542,7 +1610,13 @@ function ADS_Hud:drawDashboard()
             hudIndicatorId, isReadingVisible[hudIndicatorId], targetColor ~= colors.DEFAULT)
         showsCompactReading[hudIndicatorId] = isCompact
 
-        if not isCompact then
+        local hidesServiceLamp = false
+        if hudIndicatorId == self.indicators.service.name then
+            isServiceLit = isIndicatorVisible and targetColor ~= colors.DEFAULT
+            hidesServiceLamp = hasServiceInterval and not isServiceLit
+        end
+
+        if not isCompact and not hidesServiceLamp then
             icon:setColor(unpack(displayColor))
             icon:render()
         end
@@ -1554,8 +1628,12 @@ function ADS_Hud:drawDashboard()
         end
     end
 
-    if maintenanceInterval > 0 and self.indicators.service.year < spec.year then
-        self:drawServiceIntervalFraction(posX, posY, ADS_Utils.getServiceIntervalDisplayHours(vehicle))
+    if hasServiceInterval then
+        if isServiceLit then
+            self:drawServiceIntervalFraction(posX, posY, ADS_Utils.getServiceIntervalDisplayHours(vehicle))
+        else
+            self:drawServiceIntervalReadout(posX, posY, ADS_Utils.getServiceIntervalDisplayHours(vehicle))
+        end
     end
 
     if isElectric then

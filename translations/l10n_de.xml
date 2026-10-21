@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Eigene Werkstatt: Personal und Ausrüstung"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Personal verwalten und Ausrüstung kaufen. Deaktiviert stehen voll ausgebildetes Personal und alle Geräte ohne Löhne bereit. Nur Teile und Materialien sowie das Lager bleiben sichtbar. Beim Aktivieren werden Personal, Ausrüstung und Ausbaufortschritt wiederhergestellt."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Eigene Werkstatt: Personal über Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Personal über The Contractor verwalten. ADS-Personal, Einstellungen und Schulungen bleiben ohne Lohnzahlung pausiert und gespeichert. Ausrüstung wird weiterhin in ADS verwaltet. Deaktivieren, um das ADS-Personal wieder einzusetzen."/>
+        <text name="ads_own_staff_contractor_paused" text="ADS-Personal pausiert"/>
+        <text name="ads_own_staff_contractor_note" text="Verwaltung: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Personal wird über The Contractor verwaltet. ADS-Personal und Schulungen bleiben gespeichert und pausiert."/>
         <text name="ads_ownWorkshopSalary_label" text="Eigene Werkstatt: Gehälter und Schulung"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Monatliche Gehälter und Schulungskosten, auf Zehner gerundet. 100% entspricht den Standardkosten."/>
         <text name="ads_ownWorkshopSalary_zero" text="Ohne Gehalt und Schulungskosten"/>

@@ -242,6 +242,15 @@ local function buildRoleCard(record, cart, projection, role, now)
             end
         end
     end
+    if O.isContractorStaffEnabled() then
+        card.status = text("ads_own_staff_contractor_paused", "ADS staff paused")
+        card.note = text("ads_own_staff_contractor_note", "Managed via Contractor")
+        card.action = nil
+        card.actionText = card.status
+        card.actionEnabled = false
+        card.remove = nil
+        card.removeEnabled = false
+    end
     return card
 end
 
@@ -332,10 +341,12 @@ local function getReadyHours(record, priced, now)
     local O = ADS_OwnWorkshop
     local byTarget = {}
     for _, item in ipairs(record.plan or {}) do
-        local hours = item.status == O.PLAN_STATUS.RUNNING
-            and math.max((tonumber(item.untilHours) or now) - now, 0)
-            or O.getItemHours(item)
-        byTarget[item.target] = (byTarget[item.target] or 0) + hours
+        if not O.isStaffPlanItem(item) or O.isInternalStaffEnabled() then
+            local hours = item.status == O.PLAN_STATUS.RUNNING
+                and math.max((tonumber(item.untilHours) or now) - now, 0)
+                or O.getItemHours(item)
+            byTarget[item.target] = (byTarget[item.target] or 0) + hours
+        end
     end
     for _, item in ipairs(priced or {}) do
         if item.kind ~= O.PLAN_KINDS.FIRE and item.kind ~= O.PLAN_KINDS.SELL then
@@ -351,6 +362,9 @@ end
 
 local function getProjectedSalary(projection)
     local O = ADS_OwnWorkshop
+    if not O.isInternalStaffEnabled() then
+        return 0
+    end
     local total = 0
     for _, role in ipairs(O.getRoles()) do
         total = total + O.getSalary(role, projection ~= nil and projection.staff[role] or 0)
@@ -411,16 +425,17 @@ function W:buildManageData()
     end
     local activeRows = {}
     for _, item in ipairs(record.plan or {}) do
-        local running = item.status == O.PLAN_STATUS.RUNNING
+        local paused = O.isStaffPlanItem(item) and not O.isInternalStaffEnabled()
+        local running = item.status == O.PLAN_STATUS.RUNNING and not paused
         activeRows[#activeRows + 1] = {
             running = running,
             icon = "own_plan_" .. item.kind .. ".dds",
             name = getPlanItemName(item),
-            status = running
-                and format("ads_own_plan_left", "%s left", getRemainingText(item, now))
-                or text("ads_own_plan_waiting", "waiting"),
+            status = paused and text("ads_own_staff_contractor_paused", "ADS staff paused")
+                or (running and format("ads_own_plan_left", "%s left", getRemainingText(item, now))
+                    or text("ads_own_plan_waiting", "waiting")),
             price = "",
-            planId = item.id
+            planId = not paused and item.id or nil
         }
     end
     self.planSections = {}

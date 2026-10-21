@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Atelier Personnel : Personnel et Équipement"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Gérer le personnel et acheter du matériel. Désactivé : personnel au niveau maximal et équipement complet, sans salaires. Seuls les pièces et matériaux et le stock restent visibles. La réactivation restaure le personnel, le matériel et la progression précédents."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Atelier personnel : personnel via Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Gérer le personnel via The Contractor. Le personnel ADS, les recrutements et les formations sont conservés et suspendus sans salaire. Les équipements restent gérés dans ADS. Désactivez pour retrouver votre personnel ADS."/>
+        <text name="ads_own_staff_contractor_paused" text="Personnel ADS suspendu"/>
+        <text name="ads_own_staff_contractor_note" text="Gestion : Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Le personnel est géré via The Contractor. Le personnel ADS et les formations sont conservés et suspendus."/>
         <text name="ads_ownWorkshopSalary_label" text="Atelier Personnel : Salaires et Formation"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Salaires mensuels et coûts de formation, arrondis aux dizaines. 100% correspond aux montants normaux."/>
         <text name="ads_ownWorkshopSalary_zero" text="Sans salaire ni frais de formation"/>

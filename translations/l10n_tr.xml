@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Kendi Atölyesi: Personel ve Ekipman"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Personeli yönetin ve ekipman satın alın. Kapatıldığında tüm personel en yüksek seviyede ve tüm ekipman maaş ödemeden kullanılabilir. Yalnızca parça ve malzemeler ile depo görünür. Açıldığında önceki personel, ekipman ve geliştirme ilerlemesi geri gelir."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Kendi Atölyen: Contractor ile Personel"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Personeli The Contractor üzerinden yönet. ADS personeli, işe alım ve eğitim korunur ve maaş işlemeden duraklatılır. Ekipman ADS üzerinden yönetilmeye devam eder. ADS personeline dönmek için kapat."/>
+        <text name="ads_own_staff_contractor_paused" text="ADS personeli duraklatıldı"/>
+        <text name="ads_own_staff_contractor_note" text="Yönetim: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Personel The Contractor üzerinden yönetiliyor. ADS personeli ve eğitim korunuyor ve duraklatılıyor."/>
         <text name="ads_ownWorkshopSalary_label" text="Kendi Atölyesi: Maaşlar ve Eğitim"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Aylık maaşlar ve eğitim maliyetleri en yakın onluğa yuvarlanır. 100% normal tutarlardır."/>
         <text name="ads_ownWorkshopSalary_zero" text="Maaş ve eğitim ücreti yok"/>

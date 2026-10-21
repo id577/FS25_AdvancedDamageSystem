@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d мс"/>
         <text name="ads_ownWorkshopManagement_label" text="Своя Мастерская: Персонал и Оборудование"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Управление персоналом и покупкой оборудования. При отключении весь персонал имеет максимальный уровень, всё оборудование доступно, зарплата не начисляется. В мастерской остаются только детали и материалы и склад. При включении прежний состав и прогресс улучшений восстанавливаются."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Своя Мастерская: Персонал через Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Управлять персоналом через The Contractor. Персонал ADS, найм и обучение сохраняются и приостанавливаются без начисления зарплаты. Оборудование остаётся под управлением ADS. Отключите, чтобы вернуться к персоналу ADS."/>
+        <text name="ads_own_staff_contractor_paused" text="Персонал ADS на паузе"/>
+        <text name="ads_own_staff_contractor_note" text="Управление: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Персонал управляется через The Contractor. Состав и обучение персонала ADS сохранены и приостановлены."/>
         <text name="ads_ownWorkshopSalary_label" text="Своя Мастерская: Зарплаты и Обучение"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Ежемесячные зарплаты и стоимость обучения с округлением до десятков. 100% — обычные суммы."/>
         <text name="ads_ownWorkshopSalary_zero" text="Без зарплаты и платы за обучение"/>

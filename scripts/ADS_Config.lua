@@ -2550,6 +2550,7 @@ ADS_Config = {
         -- to level 3 in this order.
         OWN_WORKSHOP = {
             MANAGEMENT_ENABLED = true, -- Off: full staff/equipment without changing the farm's purchases.
+            CONTRACTOR_STAFF_ENABLED = true, -- Loaded Contractor manages staff; ADS staff and training stay paused.
             -- Management UI refresh, including on-foot building access.
             MANAGEMENT_UPDATE_DELAY = 1000,
             -- Adjustable costs and plan durations; 0 disables the cost or wait.
@@ -3767,6 +3768,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER" },
     { xmlKey = "TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER" },
     { xmlKey = "OWN_WORKSHOP_MANAGEMENT_ENABLED", valueType = "bool", configPath = "MAINTENANCE.OWN_WORKSHOP.MANAGEMENT_ENABLED" },
+    { xmlKey = "OWN_WORKSHOP_CONTRACTOR_STAFF_ENABLED", valueType = "bool", configPath = "MAINTENANCE.OWN_WORKSHOP.CONTRACTOR_STAFF_ENABLED" },
     { xmlKey = "OWN_WORKSHOP_SALARY_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.SALARY_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },
     { xmlKey = "OWN_WORKSHOP_EQUIPMENT_PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.EQUIPMENT_PRICE_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },
     { xmlKey = "OWN_WORKSHOP_UPGRADE_TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.OWN_WORKSHOP.UPGRADE_TIME_MULTIPLIER", normalize = function(value) return math.clamp(value, 0, 3) end },

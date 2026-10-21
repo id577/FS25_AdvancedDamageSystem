@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Taller Propio: Personal y Equipamiento"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Gestionar personal y comprar equipo. Al desactivarlo, todo el personal alcanza el nivel máximo y todo el equipo está disponible sin salarios. Solo quedan piezas y materiales y almacén. Al activarlo se restauran la plantilla, el equipo y el progreso anteriores."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Taller propio: personal mediante Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Gestionar el personal mediante The Contractor. El personal ADS, la contratación y la formación se guardan y pausan sin salarios. El equipo sigue gestionándose en ADS. Desactiva para recuperar tu personal ADS."/>
+        <text name="ads_own_staff_contractor_paused" text="Personal ADS en pausa"/>
+        <text name="ads_own_staff_contractor_note" text="Gestión: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="El personal se gestiona mediante The Contractor. El personal ADS y su formación se guardan y pausan."/>
         <text name="ads_ownWorkshopSalary_label" text="Taller Propio: Salarios y Formación"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Salarios mensuales y costes de formación, redondeados a decenas. 100% corresponde a los importes normales."/>
         <text name="ads_ownWorkshopSalary_zero" text="Sin salario ni coste de formación"/>

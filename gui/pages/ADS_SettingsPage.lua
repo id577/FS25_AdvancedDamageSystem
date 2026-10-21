@@ -216,7 +216,8 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_maintenanceDuration"},
     {"ads_selfRepairDuration"},
     {"ads_ownWorkshopManagement"},
-    {"ads_ownWorkshopSalary", "ownWorkshopManagement"},
+    {"ads_ownWorkshopContractorStaff", "ownWorkshopManagement"},
+    {"ads_ownWorkshopSalary", "ownWorkshopInternalStaff"},
     {"ads_ownWorkshopEquipmentPrice", "ownWorkshopManagement"},
     {"ads_ownWorkshopUpgradeDuration", "ownWorkshopManagement"},
     {"ads_dealerWorkshopAvailable"},
@@ -246,6 +247,9 @@ local function updateSettingsAccess(page, pending)
     local permitted = canChangeADSSettings()
     local availability = {
         ownWorkshopManagement = pending.ownWorkshopManagement ~= false,
+        ownWorkshopInternalStaff = pending.ownWorkshopManagement ~= false
+            and not (ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.isContractorInstalled()
+                and pending.ownWorkshopContractorStaff ~= false),
         aiControl = pending.aiOverloadControl == true,
         dealerSchedule = pending.dealerAlwaysAvailable ~= true,
         exhaustSmoke = pending.exhaustSmokeEnabled ~= false
@@ -388,6 +392,7 @@ function M.commitPendingConfig(current, pending)
     local batteryFactorChanged = valuesDiffer(pending.batteryUsableCapacityFactor, current.batteryUsableCapacityFactor)
     local workshopChanged =
         valuesDiffer(pending.ownWorkshopManagement, current.ownWorkshopManagement) or
+        valuesDiffer(pending.ownWorkshopContractorStaff, current.ownWorkshopContractorStaff) or
         valuesDiffer(pending.dealerAlwaysAvailable, current.dealerAlwaysAvailable) or
         valuesDiffer(pending.openHour, current.openHour) or
         valuesDiffer(pending.closeHour, current.closeHour)
@@ -616,6 +621,14 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_ownWorkshopManagement_label"),
         g_i18n:getText("ads_ownWorkshopManagement_tooltip")
     )
+
+    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.isContractorInstalled() then
+        page.ads_ownWorkshopContractorStaff = M:addBinaryOption(
+            page, "onOwnWorkshopContractorStaffChanged",
+            g_i18n:getText("ads_ownWorkshopContractorStaff_label"),
+            g_i18n:getText("ads_ownWorkshopContractorStaff_tooltip")
+        )
+    end
 
     page.ads_ownWorkshopSalary = M:addMultiTextOption(
         page, "onOwnWorkshopSalaryChanged",
@@ -966,6 +979,9 @@ function M:updateADSSettings(currentPage)
     if currentPage.ads_ownWorkshopManagement ~= nil then
         currentPage.ads_ownWorkshopManagement:setIsChecked(pending.ownWorkshopManagement ~= false, false, false)
     end
+    if currentPage.ads_ownWorkshopContractorStaff ~= nil then
+        currentPage.ads_ownWorkshopContractorStaff:setIsChecked(pending.ownWorkshopContractorStaff ~= false, false, false)
+    end
     currentPage.ads_parkVehicle:setIsChecked(pending.parkVehicle, false, false)
     currentPage.ads_passiveWear:setIsChecked(pending.passiveWearEnabled, false, false)
     currentPage.ads_warningMessages:setIsChecked(pending.enableWarningMessages, false, false)
@@ -1118,6 +1134,10 @@ end
 
 function M:onOwnWorkshopManagementChanged(state)
     setPendingValue("ownWorkshopManagement", state == BinaryOptionElement.STATE_RIGHT)
+end
+
+function M:onOwnWorkshopContractorStaffChanged(state)
+    setPendingValue("ownWorkshopContractorStaff", state == BinaryOptionElement.STATE_RIGHT)
 end
 
 function M:onOwnWorkshopSalaryChanged(state)

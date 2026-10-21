@@ -1626,6 +1626,11 @@
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Saját Műhely: Személyzet és Felszerelés"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Személyzet kezelése és felszerelés vásárlása. Kikapcsolva minden dolgozó maximális szintű, minden felszerelés elérhető bérek nélkül. Csak az alkatrészek és anyagok, valamint a raktár marad látható. Bekapcsoláskor visszaáll a korábbi személyzet, felszerelés és fejlesztési állapot."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Saját műhely: személyzet a Contractor révén"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Személyzet kezelése a The Contractor révén. Az ADS személyzete, a felvétel és a képzés megmarad, de szünetel, bérfizetés nélkül. A felszerelést továbbra is az ADS kezeli. Kikapcsolva visszaáll az ADS személyzete."/>
+        <text name="ads_own_staff_contractor_paused" text="ADS-személyzet szünetel"/>
+        <text name="ads_own_staff_contractor_note" text="Kezelés: Contractor"/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="A személyzetet a The Contractor kezeli. Az ADS személyzete és a képzés megmarad, de szünetel."/>
         <text name="ads_ownWorkshopSalary_label" text="Saját Műhely: Fizetések és Képzés"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Havi fizetések és képzési költségek tízesekre kerekítve. 100% a szokásos összeg."/>
         <text name="ads_ownWorkshopSalary_zero" text="Fizetés és képzési díj nélkül"/>
