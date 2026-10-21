@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="냉각수"/>
         <text name="ads_ws_consumable_oil_filter" text="오일 필터"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="변속/유압 필터"/>
+        <text name="ads_ws_consumable_transmission_filter" text="변속기 필터"/>
         <text name="ads_ws_consumable_air_filter" text="에어 필터"/>
         <text name="ads_ws_consumable_fuel_filter" text="연료 필터"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="작업 장치 윤활"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="엔진 오일"/>
         <text name="ads_inspection_coolant" text="냉각수"/>
         <text name="ads_inspection_hydraulic_fluid" text="유압유"/>
+        <text name="ads_inspection_transmission_fluid" text="변속기 오일"/>
         <text name="ads_inspection_radiator" text="라디에이터"/>
         <text name="ads_inspection_air_duct" text="흡기 덕트"/>
         <text name="ads_inspection_air_filter" text="에어 필터"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="The Contractor로 직원을 관리합니다. ADS 직원, 채용 및 교육은 보존되며 급여 없이 일시 중지됩니다. 장비는 계속 ADS에서 관리합니다. 끄면 ADS 직원 관리가 복원됩니다."/>
         <text name="ads_own_staff_contractor_paused" text="ADS 직원 일시 중지"/>
         <text name="ads_own_staff_contractor_note" text="관리: Contractor"/>
+        <text name="ads_own_staff_status_available" text="배정 가능"/>
+        <text name="ads_own_staff_status_working" text="다른 작업 중"/>
+        <text name="ads_own_staff_status_sick" text="병가 중"/>
+        <text name="ads_own_staff_status_holiday" text="휴가 중"/>
+        <text name="ads_own_staff_status_training" text="교육 중"/>
+        <text name="ads_own_staff_status_unavailable" text="배정 불가"/>
+        <text name="ads_own_staff_status_notConnected" text="연결 대기 중"/>
+        <text name="ads_own_staff_status_notReady" text="직원 대기 중"/>
+        <text name="ads_own_staff_status_unassigned" text="배정되지 않음"/>
+        <text name="ads_own_staff_manage" text="직원 관리"/>
+        <text name="ads_ws_hold_own_mechanic" text="정비사 대기 중"/>
+        <text name="ads_ws_hold_own_diagnostician" text="진단사 대기 중"/>
+        <text name="ads_ws_hold_own_bodyworker" text="차체 정비사 대기 중"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="필요한 정비소 전문가를 현재 배정할 수 없습니다."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor 직원 메뉴를 열 수 없습니다."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="The Contractor에서 직원을 관리합니다. ADS 직원과 교육은 보존되고 일시 중지됩니다."/>
         <text name="ads_ownWorkshopSalary_label" text="자체 정비소: 급여 및 교육"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="월급과 교육 비용을 10 단위로 반올림합니다. 100%는 기본 금액입니다."/>

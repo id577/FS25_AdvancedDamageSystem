@@ -76,13 +76,14 @@ function M.isSelfService(ctx)
 end
 
 --- Whether the work of this context takes its parts from physical boxes:
---- the player, and the own workshop staff without a storekeeper (C3).
+--- the player, and the own workshop staff without a storekeeper (C3); a
+--- running staff order keeps the source it started with.
 function M.usesPhysicalParts(ctx, vehicle)
     if M.isSelfService(ctx) then
         return true
     end
     return ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.needsPhysicalParts ~= nil
-        and ADS_OwnWorkshop.needsPhysicalParts(ctx) == true
+        and ADS_OwnWorkshop.needsPhysicalParts(ctx, vehicle) == true
 end
 
 --- Where the player works on the vehicle (M.LOCATIONS): inside the area of

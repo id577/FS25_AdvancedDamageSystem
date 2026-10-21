@@ -42,6 +42,17 @@ local M = ADS_OwnWorkshop
 -- With Contractor staff enabled, the internal roster is preserved but has
 -- no effects or wages. Only hire/training plans pause (staffPausedAtHours);
 -- equipment keeps progressing. Overlapping pauses never shift a deadline twice.
+-- External staff are supplied through the versioned STAFF PROVIDER API below.
+-- Its farm snapshots use the shared network codec but are not saved: the
+-- provider owns people, qualifications and assignments and rebuilds them.
+-- External qualifications use the same role effects and work requirements as
+-- internal staff. Required trades may queue while their assigned person is
+-- away; progress waits for that person. Reception/storekeeping bonuses apply
+-- only while those workers are available; an assigned storekeeper also needs
+-- the parts storage, as for hiring. The required-trade check holds execution
+-- for either staff source. Started work keeps its bay, and every order keeps
+-- the parts source chosen at its start, so support staff coming and going
+-- never stops, re-sources or re-bills work in progress.
 -- A hired storekeeper can sell removed parts immediately at their residual
 -- value, with a level bonus; otherwise successful replacements return them.
 
@@ -94,6 +105,12 @@ M.EQUIPMENT = {
 }
 
 M.MAX_LEVEL = 3
+M.STAFF_API_VERSION = 1
+M.STAFF_STATE_MODULE = "ownWorkshopStaff"
+M.STAFF_STATUSES = {
+    AVAILABLE = "available", WORKING = "working", SICK = "sick",
+    HOLIDAY = "holiday", TRAINING = "training", UNAVAILABLE = "unavailable"
+}
 
 local SCAN_INTERVAL_MS = 1000
 
@@ -288,7 +305,8 @@ ADS_WorkshopState.registerModule(M.STATE_MODULE, {
 })
 
 --- Upgrade record of a farm (read only): staff[role] = level,
---- equipment[id] = true, plan = items, paidMonth, bays = vehicle ids.
+--- equipment[id] = true, plan = items, paidMonth, bays = vehicle ids,
+--- orderParts[vehicle id] = {id = work order id, storage = parts from storage}.
 --- Optional managementPausedAtHours/staffPausedAtHours preserve plan remainders.
 function M.getRecord(farmId)
     if farmId == nil then
@@ -306,12 +324,24 @@ local function getStoredStaffLevel(record, role)
         and record.staff[role]) or 0), 0, M.MAX_LEVEL)
 end
 
-function M.getStaffLevel(record, role)
+--- Effective qualification. External staff require the farm id; includeUnavailable
+--- is for employment/capability checks and quotes for work that must wait for its trade.
+function M.getStaffLevel(record, role, farmId, includeUnavailable)
     if not M.isManagementEnabled() and M.getRoleConfig(role) ~= nil then
         return M.MAX_LEVEL
     end
     if M.isContractorStaffEnabled() then
-        return 0
+        local worker = farmId ~= nil and M.getExternalStaff(farmId, role) or nil
+        if worker == nil or not (worker.available or includeUnavailable == true) then
+            return 0
+        end
+        -- The internal plan cannot hire this profession without its equipment
+        -- (F2); an assigned person likewise works only once it is installed.
+        local required = (M.getRoleConfig(role) or {}).REQUIRES_EQUIPMENT
+        if required ~= nil and not M.hasEquipment(record, required) then
+            return 0
+        end
+        return worker.level
     end
     return getStoredStaffLevel(record, role)
 end
@@ -355,10 +385,10 @@ function M.getMonthlySalary(record)
     return total
 end
 
-function M.getStaffCount(record)
+function M.getStaffCount(record, farmId)
     local count = 0
     for _, role in ipairs(M.getRoles()) do
-        if M.getStaffLevel(record, role) > 0 then
+        if M.getStaffLevel(record, role, farmId, true) > 0 then
             count = count + 1
         end
     end
@@ -366,11 +396,11 @@ function M.getStaffCount(record)
 end
 
 --- Vehicles the workshop works on at the same time.
-function M.getBayCount(record)
+function M.getBayCount(record, farmId)
     local config = M.getRoleConfig(M.ROLES.RECEPTIONIST) or {}
     return math.max(math.floor(tonumber(getLevelValue(
         config.BAYS,
-        M.getStaffLevel(record, M.ROLES.RECEPTIONIST),
+        M.getStaffLevel(record, M.ROLES.RECEPTIONIST, farmId),
         1
     )) or 1), 1)
 end
@@ -392,9 +422,12 @@ end
 
 local TRADES = ADS_Workshop.TRADES
 
-local function getRoleValue(record, role, key, default)
+local function getRoleValue(record, role, key, default, farmId)
     local config = M.getRoleConfig(role) or {}
-    return getLevelValue(config[key], M.getStaffLevel(record, role), default)
+    -- A trade's work is held until its specialist returns, so quote that
+    -- person's qualification. Optional support staff contribute only while free.
+    local requiredTrade = role == M.ROLES.MECHANIC or role == M.ROLES.DIAGNOSTICIAN or role == M.ROLES.BODYWORKER
+    return getLevelValue(config[key], M.getStaffLevel(record, role, farmId, requiredTrade), default)
 end
 
 ADS_Workshop.registerModifierProvider(M.STATE_MODULE, function(ctx)
@@ -404,10 +437,10 @@ ADS_Workshop.registerModifierProvider(M.STATE_MODULE, function(ctx)
     local record = getContextRecord(ctx)
     local roles = M.ROLES
     -- The reception speeds up every work of the workshop (F2).
-    local reception = tonumber(getRoleValue(record, roles.RECEPTIONIST, "DURATION", 1)) or 1
+    local reception = tonumber(getRoleValue(record, roles.RECEPTIONIST, "DURATION", 1, ctx.farmId)) or 1
     local function trade(tradeId, role)
         return {param = "tradeDurationMultiplier", category = tradeId, op = "mul",
-            value = (tonumber(getRoleValue(record, role, "DURATION", 1)) or 1) * reception}
+            value = (tonumber(getRoleValue(record, role, "DURATION", 1, ctx.farmId)) or 1) * reception}
     end
     local effects = {
         -- The mechanic: mechanical work and the replacement of electrical
@@ -419,16 +452,16 @@ ADS_Workshop.registerModifierProvider(M.STATE_MODULE, function(ctx)
         trade(TRADES.BODY, roles.BODYWORKER),
         -- The bodyworker paints for a share of the dealer price (F3).
         {param = "repaintPriceMultiplier", op = "set",
-            value = tonumber(getRoleValue(record, roles.BODYWORKER, "REPAINT_PRICE", 1)) or 1},
+            value = tonumber(getRoleValue(record, roles.BODYWORKER, "REPAINT_PRICE", 1, ctx.farmId)) or 1},
         {param = "installDefectMultiplier", op = "set",
-            value = getRoleValue(record, roles.MECHANIC, "INSTALL_DEFECT_MULTIPLIER", 1)}
+            value = getRoleValue(record, roles.MECHANIC, "INSTALL_DEFECT_MULTIPLIER", 1, ctx.farmId)}
     }
     -- A skilled repair restores some resource of the component (F2); the
     -- same specialist decides the poor repair chance (F2b).
     for tradeId, role in pairs({[TRADES.MECHANICAL] = roles.MECHANIC, [TRADES.ELECTRICAL] = roles.DIAGNOSTICIAN}) do
         effects[#effects + 1] = {param = "repairDefectMultiplier", category = tradeId, op = "set",
-            value = tonumber(getRoleValue(record, role, "INSTALL_DEFECT_MULTIPLIER", 1)) or 1}
-        local restore = getRoleValue(record, role, "REPAIR_RESTORE", false)
+            value = tonumber(getRoleValue(record, role, "INSTALL_DEFECT_MULTIPLIER", 1, ctx.farmId)) or 1}
+        local restore = getRoleValue(record, role, "REPAIR_RESTORE", false, ctx.farmId)
         if type(restore) == "table" then
             effects[#effects + 1] = {param = "repairRestoreMin", category = tradeId, op = "set",
                 value = tonumber(restore[1]) or 0}
@@ -442,7 +475,7 @@ ADS_Workshop.registerModifierProvider(M.STATE_MODULE, function(ctx)
     end
     -- The storekeeper buys the parts cheaper.
     local discount = math.clamp(tonumber(getRoleValue(
-        record, roles.STOREKEEPER, "PART_DISCOUNT", 0)) or 0, 0, 1)
+        record, roles.STOREKEEPER, "PART_DISCOUNT", 0, ctx.farmId)) or 0, 0, 1)
     if discount > 0 then
         effects[#effects + 1] = {param = "partPriceMultiplier", op = "mul", value = 1 - discount}
     end
@@ -502,7 +535,7 @@ function M.isAdditionalWorkAvailable(ctx, definition)
     local need = getWorkNeed(nil, {targetId = definition.id},
         {serviceClass = "additionalWork", trade = trade})
     local record = getContextRecord(ctx)
-    return M.getStaffLevel(record, need.role) >= need.level
+    return M.getStaffLevel(record, need.role, ctx.farmId, true) >= need.level
         and (need.equipment == nil or M.hasEquipment(record, need.equipment))
 end
 
@@ -515,7 +548,7 @@ ADS_Workshop.registerRule(M.STATE_MODULE, {priority = 45, check = function(ctx, 
     local need = getWorkNeed(vehicle, procedure, requirements)
         or {role = M.ROLES.MECHANIC, level = 1}
     local record = getContextRecord(ctx)
-    local hasStaff = M.getStaffLevel(record, need.role) >= need.level
+    local hasStaff = M.getStaffLevel(record, need.role, ctx.farmId, true) >= need.level
     local hasEquipment = need.equipment == nil or M.hasEquipment(record, need.equipment)
     if hasStaff and hasEquipment then
         return true
@@ -528,6 +561,25 @@ ADS_Workshop.registerRule(M.STATE_MODULE, {priority = 45, check = function(ctx, 
         return false, "ownNeedsStaff", {roleName, need.level}
     end
     return false, "ownNeedsEquipment", {equipmentName}
+end})
+
+-- Keep the existing profession requirements during execution as well as
+-- quoting, whatever the staff source: an order started with Contractor
+-- staff can continue after switching back to an ADS roster without that
+-- trade. An absent trade holds its operation; optional support staff do not.
+-- Forced completion (ignoreSchedule) is never held, like the parts rules.
+ADS_Workshop.registerProgressRule("ownWorkshopStaff", {priority = 20, check = function(ctx, vehicle, workOrder, options)
+    if not hasUpgrades(ctx) or (type(options) == "table" and options.ignoreSchedule == true) then
+        return true
+    end
+    local procedure = (workOrder.procedures or {})[1]
+    if procedure == nil then return true end
+    local handler = ADS_Maintenance.getProcedureTypeHandler(procedure.type)
+    if handler == nil or handler.getRequirements == nil then return true end
+    local requirements = handler.getRequirements(vehicle, procedure) or {}
+    local need = getWorkNeed(vehicle, procedure, requirements)
+    if M.getStaffLevel(getContextRecord(ctx), need.role, ctx.farmId) >= need.level then return true end
+    return false, "ownWorkshopStaffUnavailable", {labelKey = "ads_ws_hold_own_" .. need.role}
 end})
 
 -- ==========================================================
@@ -884,7 +936,7 @@ ADS_WorkshopState.registerAction(M.ACTION_SET_SETTING, {
         end
         if key == M.SETTINGS.REMOVED_PARTS
             and (value == M.REMOVED_PARTS.KEEP or value == M.REMOVED_PARTS.SELL)
-            and M.getStaffLevel(M.getRecord(context.farmId), M.ROLES.STOREKEEPER) > 0 then
+            and M.getStaffLevel(M.getRecord(context.farmId), M.ROLES.STOREKEEPER, context.farmId) > 0 then
             return true
         end
         return false, "ownSettingInvalid"
@@ -1028,6 +1080,260 @@ local function getFarmIds()
 end
 
 -- ==========================================================
+--                     STAFF PROVIDER API
+-- ==========================================================
+--
+-- Register on every machine after both mods have loaded:
+--   ADS_OwnWorkshop.registerStaffProvider("contractor", {
+--       version = ADS_OwnWorkshop.STAFF_API_VERSION,
+--       getAssignments = function(farmId)
+--           return {mechanic = {id = "42", name = "Alex", level = 2,
+--               status = ADS_OwnWorkshop.STAFF_STATUSES.AVAILABLE}}
+--       end,
+--       openStaffMenu = function(farmId, role, workerId) ... end -- optional
+--   })
+-- getAssignments(farmId) runs on the server only: on registration, on
+-- refreshStaffProvider and once per second per farm while Contractor staff is
+-- enabled. It returns the farm's complete roster every time. Return nil until
+-- the roster is ready; {} means ready with nobody assigned. Role keys come
+-- from getRoles(); each person occupies at most one role of a farm. IDs are
+-- strings or positive integers (normalized to strings), levels 1-3, statuses
+-- come from STAFF_STATUSES and only "available" counts as present. Names are
+-- display text (UTF-8, up to 128 bytes), not l10n keys. The callback must only
+-- read the provider's data; salary, training and saving stay there. An error
+-- or an invalid roster makes the whole farm notReady (nobody available) and
+-- logs one warning per farm and problem.
+--
+-- refreshStaffProvider(farmId) immediately rereads one farm after a change;
+-- omitting farmId refreshes all farms. Removing a role from the returned
+-- table clears that assignment. unregisterStaffProvider(id) disconnects it.
+-- Both return ok, reason; mutation and refresh are server only. Registration
+-- itself is local so the client's optional menu callback remains available;
+-- a mission end drops it. A changed roster reaches every client once; an
+-- unchanged poll sends nothing. ADS never saves the snapshot, so a loaded
+-- game starts notConnected and rebuilds it from the provider.
+-- getStaffProviderInfo(farmId) and getExternalStaff(farmId, role) return copies
+-- of the synchronized snapshot. States distinguish disabled, notConnected,
+-- notReady, ready and unassigned (the last is returned by getExternalStaff).
+-- openStaffMenu receives the farm, profession and normalized worker id on
+-- the local client. Without that callback the existing Contractor Staff tab
+-- opens directly. Gameplay effects/progress consume this API separately.
+
+local staffProvider = nil
+
+ADS_WorkshopState.registerModule(M.STAFF_STATE_MODULE, {
+    scope = ADS_WorkshopState.SCOPES.FARM,
+    version = 1,
+    persistent = false,
+    createDefault = function()
+        return {providerId = "", state = "notConnected", assignments = {}}
+    end
+})
+
+local function getStaffSnapshot(farmId)
+    return ADS_WorkshopState.get(M.STAFF_STATE_MODULE, farmId)
+        or {providerId = "", state = "notConnected", assignments = {}}
+end
+
+local function isStaffServer()
+    return g_currentMission ~= nil and g_currentMission.getIsServer ~= nil
+        and g_currentMission:getIsServer()
+end
+
+local function validStaffText(value, maxLength)
+    return type(value) == "string" and #value > 0 and #value <= maxLength
+        and string.find(value, "%S") ~= nil and string.find(value, "%c") == nil
+end
+
+local function normalizeStaffAssignments(assignments)
+    if type(assignments) ~= "table" then
+        return nil, "invalidStaffAssignments"
+    end
+    local normalized, people = {}, {}
+    for role, worker in pairs(assignments) do
+        if M.getRoleConfig(role) == nil or type(worker) ~= "table" then
+            return nil, "invalidStaffRole", tostring(role)
+        end
+        local id = worker.id
+        if type(id) == "number" and id > 0 and id < math.huge and id == math.floor(id) then
+            id = tostring(id)
+        end
+        local statusValid = false
+        for _, status in pairs(M.STAFF_STATUSES) do
+            if worker.status == status then statusValid = true; break end
+        end
+        if not validStaffText(id, 64) or not validStaffText(worker.name, 128)
+            or type(worker.level) ~= "number" or worker.level ~= math.floor(worker.level)
+            or worker.level < 1 or worker.level > M.MAX_LEVEL or not statusValid then
+            return nil, "invalidStaffWorker", role
+        end
+        if people[id] then return nil, "duplicateStaffWorker", role end
+        people[id] = true
+        normalized[role] = {id = id, name = worker.name, level = worker.level, status = worker.status}
+    end
+    return normalized
+end
+
+local function sameStaffSnapshot(first, second)
+    if first.providerId ~= second.providerId or first.state ~= second.state then return false end
+    for _, role in ipairs(M.getRoles()) do
+        local a, b = first.assignments[role], second.assignments[role]
+        if (a == nil) ~= (b == nil) then return false end
+        if a ~= nil and (a.id ~= b.id or a.name ~= b.name or a.level ~= b.level or a.status ~= b.status) then
+            return false
+        end
+    end
+    return true
+end
+
+-- A rejected or failing roster makes the farm's staff unavailable. Warn
+-- once per farm and problem so the provider author sees why, without a log
+-- line on every scan.
+local staffProviderIssues = {}
+
+local function reportStaffProviderIssue(farmId, reason, detail)
+    local issue = reason ~= nil and (detail ~= nil and (reason .. ": " .. tostring(detail)) or reason) or nil
+    if staffProviderIssues[farmId] == issue then
+        return
+    end
+    staffProviderIssues[farmId] = issue
+    if issue == nil then
+        return
+    end
+    local message = string.format("ADS staff provider '%s', farm %s: %s",
+        tostring(staffProvider ~= nil and staffProvider.id or ""), tostring(farmId), issue)
+    if Logging ~= nil and Logging.warning ~= nil then
+        Logging.warning(message)
+    else
+        print("Warning: " .. message)
+    end
+end
+
+local function refreshFarmStaff(farmId)
+    local snapshot = {providerId = "", state = "notConnected", assignments = {}}
+    local reason, detail
+    if staffProvider ~= nil then
+        snapshot.providerId, snapshot.state = staffProvider.id, "notReady"
+        local ok, assignments = pcall(staffProvider.getAssignments, farmId)
+        if not ok then
+            reason, detail = "staffProviderFailed", assignments
+        elseif assignments ~= nil then
+            snapshot.assignments, reason, detail = normalizeStaffAssignments(assignments)
+            if snapshot.assignments ~= nil then
+                snapshot.state = "ready"
+            else
+                snapshot.assignments = {}
+            end
+        end
+    end
+    local current = getStaffSnapshot(farmId)
+    if not sameStaffSnapshot(current, snapshot) then
+        local updated, updateReason = ADS_WorkshopState.update(M.STAFF_STATE_MODULE, farmId, function(data)
+            data.providerId, data.state, data.assignments = snapshot.providerId, snapshot.state, snapshot.assignments
+        end)
+        if not updated then return false, updateReason end
+    end
+    reportStaffProviderIssue(farmId, reason, detail)
+    return reason == nil, reason
+end
+
+function M.refreshStaffProvider(farmId)
+    if not isStaffServer() then return false, "serverOnly" end
+    if farmId == nil then
+        local result, reason = true, nil
+        for _, id in ipairs(getFarmIds()) do
+            local ok, farmReason = refreshFarmStaff(id)
+            if not ok then result, reason = false, farmReason end
+        end
+        return result, reason
+    end
+    if type(farmId) ~= "number" or farmId ~= math.floor(farmId) or farmId <= 0
+        or g_farmManager == nil or g_farmManager.getFarmById == nil
+        or g_farmManager:getFarmById(farmId) == nil
+        or (FarmManager ~= nil and farmId == FarmManager.SPECTATOR_FARM_ID) then
+        return false, "invalidStaffFarm"
+    end
+    return refreshFarmStaff(farmId)
+end
+
+function M.registerStaffProvider(id, definition)
+    if not validStaffText(id, 64) or type(definition) ~= "table"
+        or type(definition.getAssignments) ~= "function"
+        or (definition.openStaffMenu ~= nil and type(definition.openStaffMenu) ~= "function") then
+        return false, "invalidStaffProvider"
+    end
+    if definition.version ~= M.STAFF_API_VERSION then return false, "unsupportedStaffAPIVersion" end
+    if staffProvider ~= nil and staffProvider.id ~= id then return false, "staffProviderAlreadyRegistered" end
+    staffProvider = {id = id, getAssignments = definition.getAssignments, openStaffMenu = definition.openStaffMenu}
+    staffProviderIssues = {}
+    if isStaffServer() then M.refreshStaffProvider() end
+    return true
+end
+
+function M.unregisterStaffProvider(id)
+    if staffProvider == nil or staffProvider.id ~= id then return false, "unknownStaffProvider" end
+    staffProvider = nil
+    staffProviderIssues = {}
+    if isStaffServer() then M.refreshStaffProvider() end
+    return true
+end
+
+function M.getStaffProviderInfo(farmId)
+    local snapshot = getStaffSnapshot(farmId)
+    return {version = M.STAFF_API_VERSION, enabled = M.isContractorStaffEnabled(),
+        providerId = snapshot.providerId,
+        state = M.isContractorStaffEnabled() and snapshot.state or "disabled"}
+end
+
+function M.getExternalStaff(farmId, role)
+    local info = M.getStaffProviderInfo(farmId)
+    if info.state ~= "ready" then return nil, info.state end
+    local worker = getStaffSnapshot(farmId).assignments[role]
+    if worker == nil then return nil, "unassigned" end
+    return {id = worker.id, name = worker.name, level = worker.level,
+        status = worker.status, available = worker.status == M.STAFF_STATUSES.AVAILABLE}, "ready"
+end
+
+local function getContractorStaffMenu()
+    local tc = g_currentMission ~= nil and g_currentMission.TheContractor or nil
+    return tc ~= nil and tc.MenuContractor or nil
+end
+
+function M.canOpenStaffMenu()
+    if not M.isContractorStaffEnabled() or g_currentMission == nil
+        or g_currentMission.getIsClient == nil or not g_currentMission:getIsClient() then return false end
+    if staffProvider ~= nil and staffProvider.openStaffMenu ~= nil then return true end
+    local menu = getContractorStaffMenu()
+    return menu ~= nil and type(menu.onClickStaff) == "function"
+        and g_gui ~= nil and type(g_gui.showGui) == "function"
+        and g_inGameMenu ~= nil and type(g_inGameMenu.goToPage) == "function"
+end
+
+function M.openStaffMenu(farmId, role)
+    if not M.canOpenStaffMenu() then return false, "staffMenuUnavailable" end
+    if g_currentMission.getFarmId == nil or g_currentMission:getFarmId() ~= farmId
+        or M.getRoleConfig(role) == nil then return false, "staffMenuUnavailable" end
+    local worker = M.getExternalStaff(farmId, role)
+    local ok, result = pcall(function()
+        if staffProvider ~= nil and staffProvider.openStaffMenu ~= nil then
+            return staffProvider.openStaffMenu(farmId, role, worker ~= nil and worker.id or nil)
+        end
+        local menu = getContractorStaffMenu()
+        if g_gui.currentGuiName ~= "InGameMenu" then g_gui:showGui("InGameMenu") end
+        g_inGameMenu:goToPage(menu)
+        menu:onClickStaff()
+        if menu.staffView ~= "roster" and menu.staffViewSelector ~= nil
+            and type(menu.onClickStaffView) == "function" then
+            menu.staffViewSelector:setState(1)
+            menu:onClickStaffView()
+        end
+        return true
+    end)
+    if not ok or result == false then return false, "staffMenuUnavailable" end
+    return true
+end
+
+-- ==========================================================
 --                            BAYS
 -- ==========================================================
 
@@ -1056,13 +1362,20 @@ local function getVehicleFarmId(vehicle)
 end
 
 -- The bay list keeps the running own workshop orders of a farm in start
--- order; the first BAYS of them are in work.
+-- order; the first BAYS of them are in work. The parts sources fixed at
+-- their start (orderParts) follow the same running set.
 local function reconcileBays(farmId, record)
     local running = {}
     for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
         if vehicle.uniqueId ~= nil and getVehicleFarmId(vehicle) == farmId
             and isOwnWorkOrder(vehicle) then
             running[vehicle.uniqueId] = true
+        end
+    end
+    local staleParts = {}
+    for uniqueId in pairs(record.orderParts or {}) do
+        if not running[uniqueId] then
+            staleParts[#staleParts + 1] = uniqueId
         end
     end
     local bays = {}
@@ -1089,9 +1402,12 @@ local function reconcileBays(farmId, record)
             changed = true
         end
     end
-    if changed then
+    if changed or #staleParts > 0 then
         updateRecord(farmId, function(data)
             data.bays = bays
+            for _, uniqueId in ipairs(staleParts) do
+                data.orderParts[uniqueId] = nil
+            end
         end)
     end
 end
@@ -1111,11 +1427,20 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_STARTED,
             or not hasUpgrades(ctx) or ctx.farmId == nil then
             return
         end
-        if getBayIndex(getContextRecord(ctx), vehicle.uniqueId) == nil then
-            updateRecord(ctx.farmId, function(data)
+        -- startWorkOrder priced and reserved the parts by the storekeeper of
+        -- this tick. Keep that source for the whole order, so a storekeeper
+        -- leaving or returning never re-sources or re-bills started work.
+        local storage = M.needsPhysicalParts(ctx)
+        local workOrderId = workOrder ~= nil and tonumber(workOrder.id) or nil
+        updateRecord(ctx.farmId, function(data)
+            if getBayIndex(data, vehicle.uniqueId) == nil then
                 data.bays[#data.bays + 1] = vehicle.uniqueId
-            end)
-        end
+            end
+            if workOrderId ~= nil then
+                data.orderParts = data.orderParts or {}
+                data.orderParts[vehicle.uniqueId] = {id = workOrderId, storage = storage}
+            end
+        end)
     end)
 
 ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED,
@@ -1124,7 +1449,9 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED,
             or ctx == nil or ctx.farmId == nil or not hasUpgrades(ctx) then
             return
         end
-        if getBayIndex(getContextRecord(ctx), vehicle.uniqueId) ~= nil then
+        local record = getContextRecord(ctx)
+        if getBayIndex(record, vehicle.uniqueId) ~= nil
+            or (record.orderParts ~= nil and record.orderParts[vehicle.uniqueId] ~= nil) then
             updateRecord(ctx.farmId, function(data)
                 local bays = {}
                 for _, uniqueId in ipairs(data.bays) do
@@ -1133,9 +1460,26 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED,
                     end
                 end
                 data.bays = bays
+                if data.orderParts ~= nil then
+                    data.orderParts[vehicle.uniqueId] = nil
+                end
             end)
         end
     end)
+
+-- Work that has begun keeps its bay: a smaller reception (its receptionist
+-- away or dismissed) only delays the vehicles that have not started yet.
+local function hasWorkStarted(workOrder)
+    if workOrder == nil then
+        return false
+    end
+    if #(workOrder.completedProcedures or {}) > 0 then
+        return true
+    end
+    local procedure = (workOrder.procedures or {})[1]
+    return procedure ~= nil
+        and (tonumber(procedure.remainingTime) or 0) < (tonumber(procedure.duration) or 0)
+end
 
 ADS_Workshop.registerProgressRule("ownWorkshopBays", {priority = 30, check = function(ctx, vehicle, workOrder, options)
     local key = ADS_WorkshopState.getVehicleKey(vehicle)
@@ -1144,7 +1488,7 @@ ADS_Workshop.registerProgressRule("ownWorkshopBays", {priority = 30, check = fun
     end
     local record = getContextRecord(ctx)
     local index = getBayIndex(record, key)
-    if index ~= nil and index > M.getBayCount(record) then
+    if index ~= nil and index > M.getBayCount(record, ctx.farmId) and not hasWorkStarted(workOrder) then
         return false, "ownWorkshopBaysFull", {labelKey = M.BAY_HOLD_LABEL}
     end
     return true
@@ -1182,7 +1526,7 @@ function M.getBayWaitHours(ctx, vehicle)
             remaining[#remaining + 1] = getRemainingHours(getVehicleByUniqueId(uniqueId))
         end
     end
-    local bays = M.getBayCount(record)
+    local bays = M.getBayCount(record, ctx.farmId)
     if #remaining < bays then
         return 0
     end
@@ -1202,7 +1546,7 @@ ADS_Workshop.registerStartDelay("ownWorkshopBay", {
 --                        SERVER SCAN
 -- ==========================================================
 
---- One server pass over all farms: plan, salary and bays. Exposed for the
+--- One server pass over all farms: external staff, plan, salary and bays. Exposed for the
 --- console commands and tests.
 function M.processServer()
     if not isEnabled() or g_currentMission == nil
@@ -1213,6 +1557,7 @@ function M.processServer()
     local now = M.getPlanAbsoluteHours()
     local month = M.getMonthIndex()
     for _, farmId in ipairs(getFarmIds()) do
+        if M.isContractorStaffEnabled() then refreshFarmStaff(farmId) end
         local record = M.getRecord(farmId)
         processFarm(farmId, record, now, month)
         reconcileBays(farmId, M.getRecord(farmId))
@@ -1241,6 +1586,8 @@ end
 
 function scanner:deleteMap()
     self.elapsed = 0
+    staffProvider = nil
+    staffProviderIssues = {}
 end
 
 function scanner:update(dt)
@@ -1285,7 +1632,7 @@ ADS_Workshop.registerBadge("ownStaff", {
             return nil
         end
         local record = getContextRecord(ctx)
-        local count = M.getStaffCount(record)
+        local count = M.getStaffCount(record, ctx.farmId)
         if count == 0 then
             return {textKey = "ads_ws_badge_own_no_staff", tone = ADS_Workshop.BADGE_TONES.NOTICE}
         end
@@ -1304,7 +1651,7 @@ ADS_Workshop.registerBadge("ownBays", {
             return nil
         end
         local record = getContextRecord(ctx)
-        local bays = M.getBayCount(record)
+        local bays = M.getBayCount(record, ctx.farmId)
         local busy = math.min(#(record.bays or {}), bays)
         return {
             textKey = "ads_ws_badge_own_bays",
@@ -1441,14 +1788,23 @@ end)
 
 --- Whether the staff of this context works only with the parts boxes in
 --- the workshop storage: no storekeeper buys them. With a storekeeper the
---- part is bought at the catalog price when the work starts.
-function M.needsPhysicalParts(ctx)
+--- part is bought at the catalog price when the work starts. A running
+--- order of the vehicle keeps the source fixed at its start (orderParts).
+function M.needsPhysicalParts(ctx, vehicle)
     if not hasUpgrades(ctx) then
         return false
     end
     local record = getContextRecord(ctx)
-    return M.getStaffLevel(record, M.ROLES.STOREKEEPER) <= 0
-        or M.getPartsSource(record) == M.PARTS_SOURCES.STORAGE
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local workOrder = spec ~= nil and spec.workOrder or nil
+    local key = ADS_WorkshopState.getVehicleKey(vehicle)
+    local fixed = key ~= nil and record.orderParts ~= nil and record.orderParts[key] or nil
+    if fixed ~= nil and workOrder ~= nil and workOrder.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
+        and fixed.id == tonumber(workOrder.id) then
+        return fixed.storage == true
+    end
+    return M.getStaffLevel(record, M.ROLES.STOREKEEPER, ctx.farmId) <= 0
+        or M.getPartsSource(record, ctx.farmId) == M.PARTS_SOURCES.STORAGE
 end
 
 --- Storekeeper level (0..3) of the own workshop of this context, 0 for any
@@ -1458,13 +1814,13 @@ function M.getStorekeeperLevel(ctx)
     if not hasUpgrades(ctx) then
         return 0
     end
-    return M.getStaffLevel(getContextRecord(ctx), M.ROLES.STOREKEEPER)
+    return M.getStaffLevel(getContextRecord(ctx), M.ROLES.STOREKEEPER, ctx.farmId)
 end
 
 --- Where the staff takes parts and materials: the storage (default) or new
 --- ones bought by the storekeeper. Without a storekeeper always the storage.
-function M.getPartsSource(record)
-    if M.getStaffLevel(record, M.ROLES.STOREKEEPER) <= 0 then
+function M.getPartsSource(record, farmId)
+    if M.getStaffLevel(record, M.ROLES.STOREKEEPER, farmId) <= 0 then
         return M.PARTS_SOURCES.STORAGE
     end
     local settings = record ~= nil and record.settings or nil
@@ -1478,16 +1834,16 @@ end
 
 --- Safe default for old saves and after dismissing the storekeeper. The
 --- preference stays saved so hiring him again restores the chosen mode.
-function M.getRemovedPartsMode(record)
+function M.getRemovedPartsMode(record, farmId)
     local settings = record ~= nil and record.settings or nil
-    return M.getStaffLevel(record, M.ROLES.STOREKEEPER) > 0
+    return M.getStaffLevel(record, M.ROLES.STOREKEEPER, farmId) > 0
         and settings ~= nil and settings[M.SETTINGS.REMOVED_PARTS] == M.REMOVED_PARTS.SELL
         and M.REMOVED_PARTS.SELL or M.REMOVED_PARTS.KEEP
 end
 
-function M.getPartsSaleBonus(record)
+function M.getPartsSaleBonus(record, farmId)
     return math.max(tonumber(getLevelValue((M.getRoleConfig(M.ROLES.STOREKEEPER) or {}).PART_SALE_BONUS,
-        M.getStaffLevel(record, M.ROLES.STOREKEEPER), 0)) or 0, 0)
+        M.getStaffLevel(record, M.ROLES.STOREKEEPER, farmId), 0)) or 0, 0)
 end
 
 --- Server: sell only the old part of a successful staff replacement. A
@@ -1495,7 +1851,7 @@ end
 function M.sellRemovedPartServer(ctx, vehicle, procedure, removed)
     if g_server == nil or vehicle == nil or not vehicle.isServer or removed == nil
         or not hasUpgrades(ctx) or ctx.type ~= AdvancedDamageSystem.WORKSHOP.OWN
-        or M.getRemovedPartsMode(getContextRecord(ctx)) ~= M.REMOVED_PARTS.SELL then
+        or M.getRemovedPartsMode(getContextRecord(ctx), ctx.farmId) ~= M.REMOVED_PARTS.SELL then
         return false
     end
     local record = getContextRecord(ctx)
@@ -1508,7 +1864,7 @@ function M.sellRemovedPartServer(ctx, vehicle, procedure, removed)
     if removed.boxed and target == nil then return false end
     local info = ADS_PartsShop.getPartResaleInfo(target, procedure.targetId, tier, resource, state.grade)
     if info == nil then return false end
-    local amount = math.floor(info.value * (1 + M.getPartsSaleBonus(record)) + 0.5)
+    local amount = math.floor(info.value * (1 + M.getPartsSaleBonus(record, ctx.farmId)) + 0.5)
     return amount == 0 or ADS_Workshop.changeFarmBalance(vehicle:getOwnerFarmId(), amount,
         getMoneyType("partsSale")) == true
 end

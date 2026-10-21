@@ -128,6 +128,8 @@ local M = ADS_WorkshopState
 -- version and one record per module + scope key, carrying the module version
 -- for migrations. Records of unregistered modules (a disabled mod) survive
 -- load and save untouched.
+-- A module registered with persistent = false is synchronized normally but
+-- never saved or restored: its owner rebuilds the data for each mission.
 --
 -- One record accepts at most 4096 data nodes, strings up to 256 bytes and a
 -- 60000-byte encoded payload. The payload limit stays below the FS25
@@ -617,6 +619,7 @@ end
 --- moves old records forward; onChanged(scopeKey, data) runs after every
 --- change on the server and on the clients; shouldKeep(scopeKey, data) can
 --- keep records the default pruning would drop at save time.
+--- persistent = false excludes a derived snapshot from save/load only.
 function M.registerModule(id, definition)
     definition = type(definition) == "table" and definition or {}
     if id == nil then
@@ -634,6 +637,7 @@ function M.registerModule(id, definition)
         createDefault = definition.createDefault,
         migrate = definition.migrate,
         onChanged = definition.onChanged,
+        persistent = definition.persistent ~= false,
         shouldKeep = definition.shouldKeep
     }
     return stateModules[id]
@@ -930,7 +934,12 @@ function M.saveToXMLFile()
         local moduleStore = store[moduleId]
         local moduleKey = string.format("%s.module(%d)", STATE_FILE_ROOT, moduleIndex)
         local entryIndex = 0
-        for _, key in ipairs(sortedKeys(moduleStore)) do
+        local module = stateModules[moduleId]
+        local keys = {}
+        if module == nil or module.persistent then
+            keys = sortedKeys(moduleStore)
+        end
+        for _, key in ipairs(keys) do
             local entry = moduleStore[key]
             if getShouldKeepEntry(moduleId, entry, key, vehicleIds, vehicleCount) then
                 local entryKey = string.format("%s.entry(%d)", moduleKey, entryIndex)
@@ -992,14 +1001,17 @@ function M.loadFromXMLFile()
             if not xmlFile:hasProperty(entryKey) then
                 break
             end
-            applyEntry(
-                moduleId,
-                xmlFile:getString(entryKey .. "#scope", M.SCOPES.GLOBAL),
-                xmlFile:getString(entryKey .. "#key", "global"),
-                xmlFile:getInt(entryKey .. "#version", 1),
-                xmlFile:getString(entryKey, ""),
-                true
-            )
+            local module = stateModules[moduleId]
+            if module == nil or module.persistent then
+                applyEntry(
+                    moduleId,
+                    xmlFile:getString(entryKey .. "#scope", M.SCOPES.GLOBAL),
+                    xmlFile:getString(entryKey .. "#key", "global"),
+                    xmlFile:getInt(entryKey .. "#version", 1),
+                    xmlFile:getString(entryKey, ""),
+                    true
+                )
+            end
             entryIndex = entryIndex + 1
         end
         moduleIndex = moduleIndex + 1

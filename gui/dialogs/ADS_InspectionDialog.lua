@@ -761,7 +761,8 @@ function ADS_InspectionDialog:updateScreen()
             consumableKey = "transmissionHydraulicOil",
             iconKey = "hydraulicFluid",
             tierBadge = getConsumableTierBadge(consumables, "transmissionHydraulicOil"),
-            title = g_i18n:getText("ads_inspection_hydraulic_fluid"),
+            title = g_i18n:getText(ADS_Consumables.getConsumableNameKey(
+                vehicle, "transmissionHydraulicOil", "ads_inspection_hydraulic_fluid")),
             value = tonumber(hydraulicOil.level) or 1,
             conditionStatusKey = getFluidCondition(
                 hydraulicOil.quality,
@@ -809,7 +810,7 @@ function ADS_InspectionDialog:updateScreen()
             iconKey = part.key,
             sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, part.key),
             tierBadge = getConsumableTierBadge(consumables, part.key),
-            title = g_i18n:getText(part.titleKey),
+            title = g_i18n:getText(ADS_Consumables.getConsumableNameKey(vehicle, part.key, part.titleKey)),
             conditionStatusKey = conditionKey,
             replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, state),
             installed = state.installed ~= false,

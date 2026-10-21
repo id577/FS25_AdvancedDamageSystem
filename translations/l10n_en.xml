@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Coolant"/>
         <text name="ads_ws_consumable_oil_filter" text="Oil filter"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Trans./hyd. filter"/>
+        <text name="ads_ws_consumable_transmission_filter" text="Transmission filter"/>
         <text name="ads_ws_consumable_air_filter" text="Air filter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Fuel filter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Work unit lubrication"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Engine Oil"/>
         <text name="ads_inspection_coolant" text="Coolant"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydraulic Fluid"/>
+        <text name="ads_inspection_transmission_fluid" text="Transmission Fluid"/>
         <text name="ads_inspection_radiator" text="Radiator"/>
         <text name="ads_inspection_air_duct" text="Air Intake Duct"/>
         <text name="ads_inspection_air_filter" text="Air Filter"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Manage staff through The Contractor. ADS staff, hiring and training are saved and paused without wages. Equipment remains managed in ADS. Disable to restore your ADS staff."/>
         <text name="ads_own_staff_contractor_paused" text="ADS staff paused"/>
         <text name="ads_own_staff_contractor_note" text="Managed via Contractor"/>
+        <text name="ads_own_staff_status_available" text="Available"/>
+        <text name="ads_own_staff_status_working" text="On another task"/>
+        <text name="ads_own_staff_status_sick" text="Sick"/>
+        <text name="ads_own_staff_status_holiday" text="On holiday"/>
+        <text name="ads_own_staff_status_training" text="Training"/>
+        <text name="ads_own_staff_status_unavailable" text="Unavailable"/>
+        <text name="ads_own_staff_status_notConnected" text="Awaiting connection"/>
+        <text name="ads_own_staff_status_notReady" text="Awaiting staff"/>
+        <text name="ads_own_staff_status_unassigned" text="Not assigned"/>
+        <text name="ads_own_staff_manage" text="Manage employee"/>
+        <text name="ads_ws_hold_own_mechanic" text="Waiting for mechanic"/>
+        <text name="ads_ws_hold_own_diagnostician" text="Waiting for diagnostician"/>
+        <text name="ads_ws_hold_own_bodyworker" text="Waiting for bodyworker"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="The required workshop specialist is currently unavailable."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor staff menu is unavailable."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Staff are managed through The Contractor. ADS staff and training are saved and paused."/>
         <text name="ads_ownWorkshopSalary_label" text="Own Workshop: Salaries and Training"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Monthly staff salaries and training costs, rounded to tens. 100% is the standard cost."/>

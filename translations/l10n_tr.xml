@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Soğutma sıvısı"/>
         <text name="ads_ws_consumable_oil_filter" text="Yağ filtresi"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Şanz./hidr. filtresi"/>
+        <text name="ads_ws_consumable_transmission_filter" text="Şanzıman filtresi"/>
         <text name="ads_ws_consumable_air_filter" text="Hava filtresi"/>
         <text name="ads_ws_consumable_fuel_filter" text="Yakıt filtresi"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="İş ünitesi yağlaması"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Motor Yağı"/>
         <text name="ads_inspection_coolant" text="Soğutma sıvısı"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hidrolik Yağı"/>
+        <text name="ads_inspection_transmission_fluid" text="Şanzıman yağı"/>
         <text name="ads_inspection_radiator" text="Radyatör"/>
         <text name="ads_inspection_air_duct" text="Hava Giriş Kanalı"/>
         <text name="ads_inspection_air_filter" text="Hava Filtresi"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Personeli The Contractor üzerinden yönet. ADS personeli, işe alım ve eğitim korunur ve maaş işlemeden duraklatılır. Ekipman ADS üzerinden yönetilmeye devam eder. ADS personeline dönmek için kapat."/>
         <text name="ads_own_staff_contractor_paused" text="ADS personeli duraklatıldı"/>
         <text name="ads_own_staff_contractor_note" text="Yönetim: Contractor"/>
+        <text name="ads_own_staff_status_available" text="Müsait"/>
+        <text name="ads_own_staff_status_working" text="Başka görevde"/>
+        <text name="ads_own_staff_status_sick" text="Hasta"/>
+        <text name="ads_own_staff_status_holiday" text="İzinde"/>
+        <text name="ads_own_staff_status_training" text="Eğitimde"/>
+        <text name="ads_own_staff_status_unavailable" text="Müsait değil"/>
+        <text name="ads_own_staff_status_notConnected" text="Bağlantı bekleniyor"/>
+        <text name="ads_own_staff_status_notReady" text="Personel bekleniyor"/>
+        <text name="ads_own_staff_status_unassigned" text="Atanmamış"/>
+        <text name="ads_own_staff_manage" text="Çalışanı yönet"/>
+        <text name="ads_ws_hold_own_mechanic" text="Tamirci bekleniyor"/>
+        <text name="ads_ws_hold_own_diagnostician" text="Teşhis uzmanı bekleniyor"/>
+        <text name="ads_ws_hold_own_bodyworker" text="Kaportacı bekleniyor"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Gereken atölye uzmanı şu anda müsait değil."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor personel menüsü kullanılamıyor."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personel The Contractor üzerinden yönetiliyor. ADS personeli ve eğitim korunuyor ve duraklatılıyor."/>
         <text name="ads_ownWorkshopSalary_label" text="Kendi Atölyesi: Maaşlar ve Eğitim"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Aylık maaşlar ve eğitim maliyetleri en yakın onluğa yuvarlanır. 100% normal tutarlardır."/>

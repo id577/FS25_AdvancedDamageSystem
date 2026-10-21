@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Антифриз"/>
         <text name="ads_ws_consumable_oil_filter" text="Оливний фільтр"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Трансм./гідр. фільтр"/>
+        <text name="ads_ws_consumable_transmission_filter" text="Трансм. фільтр"/>
         <text name="ads_ws_consumable_air_filter" text="Повітряний фільтр"/>
         <text name="ads_ws_consumable_fuel_filter" text="Паливний фільтр"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Змащування робочого агрегату"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Моторне масло"/>
         <text name="ads_inspection_coolant" text="Антифриз"/>
         <text name="ads_inspection_hydraulic_fluid" text="Гідр. олива"/>
+        <text name="ads_inspection_transmission_fluid" text="Трансм. рідина"/>
         <text name="ads_inspection_radiator" text="Радіатор"/>
         <text name="ads_inspection_air_duct" text="Повітропровід"/>
         <text name="ads_inspection_air_filter" text="Повітр. фільтр"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Керувати персоналом через The Contractor. Персонал ADS, найм і навчання зберігаються та призупиняються без нарахування зарплати. Обладнання залишається під керуванням ADS. Вимкніть, щоб повернутися до персоналу ADS."/>
         <text name="ads_own_staff_contractor_paused" text="Персонал ADS на паузі"/>
         <text name="ads_own_staff_contractor_note" text="Керування: Contractor"/>
+        <text name="ads_own_staff_status_available" text="Доступний"/>
+        <text name="ads_own_staff_status_working" text="На іншому завданні"/>
+        <text name="ads_own_staff_status_sick" text="Хворіє"/>
+        <text name="ads_own_staff_status_holiday" text="У відпустці"/>
+        <text name="ads_own_staff_status_training" text="На навчанні"/>
+        <text name="ads_own_staff_status_unavailable" text="Недоступний"/>
+        <text name="ads_own_staff_status_notConnected" text="Очікування з’єднання"/>
+        <text name="ads_own_staff_status_notReady" text="Очікування персоналу"/>
+        <text name="ads_own_staff_status_unassigned" text="Не призначений"/>
+        <text name="ads_own_staff_manage" text="Керувати працівником"/>
+        <text name="ads_ws_hold_own_mechanic" text="Очікування механіка"/>
+        <text name="ads_ws_hold_own_diagnostician" text="Очікування діагноста"/>
+        <text name="ads_ws_hold_own_bodyworker" text="Очікування кузовника"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Потрібний спеціаліст майстерні зараз недоступний."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="Не вдалося відкрити вікно персоналу The Contractor."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Персонал керується через The Contractor. Склад і навчання персоналу ADS збережено та призупинено."/>
         <text name="ads_ownWorkshopSalary_label" text="Власна Майстерня: Зарплати й Навчання"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Щомісячні зарплати й вартість навчання з округленням до десятків. 100% — звичайні суми."/>

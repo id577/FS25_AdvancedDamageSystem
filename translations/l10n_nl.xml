@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Koelvloeistof"/>
         <text name="ads_ws_consumable_oil_filter" text="Oliefilter"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Transm./hydr. filter"/>
+        <text name="ads_ws_consumable_transmission_filter" text="Transmissiefilter"/>
         <text name="ads_ws_consumable_air_filter" text="Luchtfilter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Brandstoffilter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Smering werkeenheid"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Motorolie"/>
         <text name="ads_inspection_coolant" text="Koelvloeistof"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydrauliekolie"/>
+        <text name="ads_inspection_transmission_fluid" text="Transmissieolie"/>
         <text name="ads_inspection_radiator" text="Radiateur"/>
         <text name="ads_inspection_air_duct" text="Luchtinlaatkanaal"/>
         <text name="ads_inspection_air_filter" text="Luchtfilter"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Beheer personeel via The Contractor. ADS-personeel, werving en opleiding blijven bewaard en gepauzeerd zonder loon. Uitrusting blijft beheerd in ADS. Schakel uit om je ADS-personeel te herstellen."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-personeel gepauzeerd"/>
         <text name="ads_own_staff_contractor_note" text="Beheer: Contractor"/>
+        <text name="ads_own_staff_status_available" text="Beschikbaar"/>
+        <text name="ads_own_staff_status_working" text="Andere taak"/>
+        <text name="ads_own_staff_status_sick" text="Ziek"/>
+        <text name="ads_own_staff_status_holiday" text="Op vakantie"/>
+        <text name="ads_own_staff_status_training" text="In opleiding"/>
+        <text name="ads_own_staff_status_unavailable" text="Niet beschikbaar"/>
+        <text name="ads_own_staff_status_notConnected" text="Wacht op verbinding"/>
+        <text name="ads_own_staff_status_notReady" text="Wacht op personeel"/>
+        <text name="ads_own_staff_status_unassigned" text="Niet toegewezen"/>
+        <text name="ads_own_staff_manage" text="Medewerker beheren"/>
+        <text name="ads_ws_hold_own_mechanic" text="Wacht op monteur"/>
+        <text name="ads_ws_hold_own_diagnostician" text="Wacht op diagnosticus"/>
+        <text name="ads_ws_hold_own_bodyworker" text="Wacht op carrosseriebouwer"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="De vereiste werkplaatsspecialist is momenteel niet beschikbaar."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="Het personeelsmenu van The Contractor is niet beschikbaar."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personeel wordt beheerd via The Contractor. ADS-personeel en opleidingen blijven bewaard en gepauzeerd."/>
         <text name="ads_ownWorkshopSalary_label" text="Eigen Werkplaats: Salarissen en Opleiding"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Maandsalarissen en opleidingskosten, afgerond op tientallen. 100% zijn de standaard bedragen."/>

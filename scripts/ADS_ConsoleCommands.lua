@@ -2309,8 +2309,9 @@ function AdvancedDamageSystem.ConsoleCommands:ownWorkshop(command, target)
         local record = O.getRecord(farmId)
         print(string.format("--- ADS own workshop of farm %s ---", tostring(farmId)))
         for _, role in ipairs(O.getRoles()) do
-            local level = O.getStaffLevel(record, role)
-            print(string.format("staff %-14s level %d salary %d", role, level, O.getSalary(role, level)))
+            local level = O.getStaffLevel(record, role, farmId)
+            print(string.format("staff %-14s level %d salary %d", role, level,
+                O.isInternalStaffEnabled() and O.getSalary(role, level) or 0))
         end
         for _, equipmentId in ipairs(O.getEquipmentIds()) do
             print(string.format("equipment %-16s %s", equipmentId,
@@ -2324,7 +2325,7 @@ function AdvancedDamageSystem.ConsoleCommands:ownWorkshop(command, target)
         end
         print(string.format("monthly salary %d, paid month %s (now %s), bays %d/%d: %s",
             O.getMonthlySalary(record), tostring(record.paidMonth), tostring(O.getMonthIndex()),
-            #(record.bays or {}), O.getBayCount(record), table.concat(record.bays or {}, ", ")))
+            #(record.bays or {}), O.getBayCount(record, farmId), table.concat(record.bays or {}, ", ")))
     elseif command == "cancel" then
         O.requestCancelPlanItem(vehicle, tonumber(target), printResult)
     elseif command == "finish" or command == "pay" then
@@ -2348,6 +2349,93 @@ function AdvancedDamageSystem.ConsoleCommands:ownWorkshop(command, target)
     else
         O.requestPlan(vehicle, {{kind = command, target = target}}, printResult)
     end
+end
+
+-- A mission-local provider exercises the public API without changing any
+-- Contractor worker. It cannot replace a provider registered by another mod.
+local staffTestProviderId = "adsConsoleStaff"
+local staffTestAssignments = {}
+
+function AdvancedDamageSystem.ConsoleCommands:staffProvider(rawArgs, ...)
+    local O = ADS_OwnWorkshop
+    if O == nil or g_currentMission == nil or g_currentMission.getFarmId == nil then
+        print("ADS: staff API or current farm is unavailable.")
+        return
+    end
+    local farmId = g_currentMission:getFarmId()
+    if type(farmId) ~= "number" or farmId <= 0 or g_farmManager == nil
+        or g_farmManager:getFarmById(farmId) == nil then
+        print("ADS: join a farm before using staff test commands.")
+        return
+    end
+    local args = parseArguments(rawArgs, ...)
+    local command = args[1] or "info"
+    if command == "info" then
+        local info = O.getStaffProviderInfo(farmId)
+        print(string.format("ADS staff API v%d: farm=%s enabled=%s provider=%s state=%s",
+            info.version, tostring(farmId), tostring(info.enabled), info.providerId, info.state))
+        for _, role in ipairs(O.getRoles()) do
+            local worker, state = O.getExternalStaff(farmId, role)
+            print(worker ~= nil and string.format("%s: %s (%s), level %d, %s",
+                role, worker.name, worker.id, worker.level, worker.status) or (role .. ": " .. state))
+        end
+        return
+    end
+    if not g_currentMission:getIsServer() then
+        print("ADS: staff test commands run on the host/server only.")
+        return
+    end
+    if command == "stop" then
+        local ok, reason = O.unregisterStaffProvider(staffTestProviderId)
+        if ok then staffTestAssignments = {} end
+        print(ok and "ADS: staff test provider disconnected." or ("ADS: " .. tostring(reason)))
+        return
+    end
+    local role = args[2]
+    if command ~= "clear" and command ~= "set" and command ~= "remove" then
+        print("Usage: ads_staffProvider [info | set <role> <level> [available|working|sick|holiday|training|unavailable] [name...] | remove <role> | clear | stop]")
+        return
+    end
+    if command ~= "clear" and O.getRoleConfig(role) == nil then
+        print("ADS: role must be one of " .. table.concat(O.getRoles(), ", "))
+        return
+    end
+    -- Fixture people live only while the fixture is connected; a new mission
+    -- starts without the previous mission's test people.
+    if O.getStaffProviderInfo(farmId).providerId ~= staffTestProviderId then
+        staffTestAssignments = {}
+    end
+    local worker
+    if command == "set" then
+        local level, status = tonumber(args[3]), args[4] or O.STAFF_STATUSES.AVAILABLE
+        local validStatus = false
+        for _, value in pairs(O.STAFF_STATUSES) do
+            if value == status then validStatus = true; break end
+        end
+        if level == nil or level ~= math.floor(level) or level < 1 or level > O.MAX_LEVEL or not validStatus then
+            print("ADS: expected a level from 1 to 3 and a supported staff status (ads_staffProvider help).")
+            return
+        end
+        local previous = (staffTestAssignments[farmId] or {})[role]
+        local name = args[5] ~= nil and table.concat(args, " ", 5)
+            or (previous ~= nil and previous.name or ("ADS " .. role))
+        if #name > 128 then print("ADS: staff name must not exceed 128 bytes."); return end
+        worker = {id = "adsTest:" .. tostring(farmId) .. ":" .. role, name = name, level = level, status = status}
+    end
+    local ok, reason = O.registerStaffProvider(staffTestProviderId, {
+        version = O.STAFF_API_VERSION,
+        getAssignments = function(id) return staffTestAssignments[id] or {} end
+    })
+    if not ok then print("ADS: " .. tostring(reason)); return end
+    if command == "clear" then
+        staffTestAssignments[farmId] = {}
+    else
+        staffTestAssignments[farmId] = staffTestAssignments[farmId] or {}
+        staffTestAssignments[farmId][role] = worker
+    end
+    ok, reason = O.refreshStaffProvider(farmId)
+    print(ok and "ADS: test staff updated; open the workshop staff cards."
+        or ("ADS: " .. tostring(reason)))
 end
 
 function AdvancedDamageSystem.ConsoleCommands:workshopState()
@@ -2750,6 +2838,7 @@ addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_s
 addConsoleCommand("ads_setComponentDefect", "Marks the installed part of a component as defective. Usage: ads_setComponentDefect [componentId] [true|false]", "setComponentDefect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_dealerQueueInfo", "Prints the current dealer queue for work and inspections.", "dealerQueueInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_ownWorkshop", "Own workshop upgrades of the farm of the current vehicle. Usage: ads_ownWorkshop [info | hire|train|fire <mechanic|diagnostician|receptionist|storekeeper|bodyworker> | buy|sell <lift|crane|diagnosticBench|partsStorage|paintBooth> | cancel <planId> | finish | pay]", "ownWorkshop", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_staffProvider", "Test the external staff API without editing Contractor. Usage: ads_staffProvider [info | set <role> <level> [status] [name...] | remove <role> | clear | stop]", "staffProvider", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_warrantyInfo", "Prints the warranty record of the current vehicle.", "warrantyInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for all installed components.", "randomizeComponents", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)

@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Kühlmittel"/>
         <text name="ads_ws_consumable_oil_filter" text="Ölfilter"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Getr./Hydr.-Filter"/>
+        <text name="ads_ws_consumable_transmission_filter" text="Getriebefilter"/>
         <text name="ads_ws_consumable_air_filter" text="Luftfilter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Kraftstofffilter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Schmierung der Arbeitsvorrichtung"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Motoröl"/>
         <text name="ads_inspection_coolant" text="Kühlmittel"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydrauliköl"/>
+        <text name="ads_inspection_transmission_fluid" text="Getriebeöl"/>
         <text name="ads_inspection_radiator" text="Kühler"/>
         <text name="ads_inspection_air_duct" text="Lufttrakt"/>
         <text name="ads_inspection_air_filter" text="Luftfilter"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Personal über The Contractor verwalten. ADS-Personal, Einstellungen und Schulungen bleiben ohne Lohnzahlung pausiert und gespeichert. Ausrüstung wird weiterhin in ADS verwaltet. Deaktivieren, um das ADS-Personal wieder einzusetzen."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-Personal pausiert"/>
         <text name="ads_own_staff_contractor_note" text="Verwaltung: Contractor"/>
+        <text name="ads_own_staff_status_available" text="Verfügbar"/>
+        <text name="ads_own_staff_status_working" text="Andere Aufgabe"/>
+        <text name="ads_own_staff_status_sick" text="Krank"/>
+        <text name="ads_own_staff_status_holiday" text="Im Urlaub"/>
+        <text name="ads_own_staff_status_training" text="In Schulung"/>
+        <text name="ads_own_staff_status_unavailable" text="Nicht verfügbar"/>
+        <text name="ads_own_staff_status_notConnected" text="Verbindung ausstehend"/>
+        <text name="ads_own_staff_status_notReady" text="Warte auf Personal"/>
+        <text name="ads_own_staff_status_unassigned" text="Nicht zugewiesen"/>
+        <text name="ads_own_staff_manage" text="Mitarbeiter verwalten"/>
+        <text name="ads_ws_hold_own_mechanic" text="Warte auf Mechaniker"/>
+        <text name="ads_ws_hold_own_diagnostician" text="Warte auf Diagnostiker"/>
+        <text name="ads_ws_hold_own_bodyworker" text="Warte auf Karosseriebauer"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Der benötigte Werkstattspezialist ist derzeit nicht verfügbar."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="Das Personalmenü von The Contractor ist nicht verfügbar."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personal wird über The Contractor verwaltet. ADS-Personal und Schulungen bleiben gespeichert und pausiert."/>
         <text name="ads_ownWorkshopSalary_label" text="Eigene Werkstatt: Gehälter und Schulung"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Monatliche Gehälter und Schulungskosten, auf Zehner gerundet. 100% entspricht den Standardkosten."/>

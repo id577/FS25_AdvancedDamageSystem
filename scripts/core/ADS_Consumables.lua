@@ -5,6 +5,7 @@
 -- related-component exposure drives leasing and warranty immediately.
 -- Battery condition is excluded from maintenance violations and return charges.
 -- Pre-shift inspection and loose parts share visual battery/filter condition keys.
+-- Vehicle-specific fluid/filter labels use the resolved hydraulics capability.
 -- Parked vehicles use the simulation's inactivity rules immediately, including
 -- its physics deadzone, before the scheduler switches to slower updates.
 -- The tutorial shares current violation rules without periodic side notices.
@@ -1292,6 +1293,19 @@ function M.getConsumableKind(consumableKey)
         return "battery"
     end
     return "filter"
+end
+
+function M.getConsumableNameKey(vehicle, consumableKey, defaultKey)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
+    if capabilities ~= nil and capabilities.hydraulicsEnabled == false then
+        if consumableKey == "transmissionHydraulicOil" then
+            return "ads_inspection_transmission_fluid"
+        elseif consumableKey == "transmissionHydraulicOilFilter" then
+            return "ads_ws_consumable_transmission_filter"
+        end
+    end
+    return defaultKey
 end
 
 function M.isConsumableApplicable(vehicle, consumableKey)

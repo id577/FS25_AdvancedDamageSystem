@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Jäähdytysneste"/>
         <text name="ads_ws_consumable_oil_filter" text="Öljynsuodatin"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Vaiht./hydr. suod."/>
+        <text name="ads_ws_consumable_transmission_filter" text="Vaihteistosuodatin"/>
         <text name="ads_ws_consumable_air_filter" text="Ilmansuodatin"/>
         <text name="ads_ws_consumable_fuel_filter" text="Polttoainesuodatin"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Työkoneen voitelu"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Moottoriöljy"/>
         <text name="ads_inspection_coolant" text="Jäähdytysneste"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydraulineste"/>
+        <text name="ads_inspection_transmission_fluid" text="Vaihteistoöljy"/>
         <text name="ads_inspection_radiator" text="Jäähdytin"/>
         <text name="ads_inspection_air_duct" text="Ilmanottoletkusto"/>
         <text name="ads_inspection_air_filter" text="Ilmasuodatin"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Hallitse henkilöstöä The Contractorin kautta. ADS-henkilöstö, rekrytointi ja koulutus säilytetään ja keskeytetään ilman palkkoja. Varusteita hallitaan edelleen ADS:ssä. Poista käytöstä palauttaaksesi ADS-henkilöstön."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-henkilöstö tauolla"/>
         <text name="ads_own_staff_contractor_note" text="Hallinta: Contractor"/>
+        <text name="ads_own_staff_status_available" text="Käytettävissä"/>
+        <text name="ads_own_staff_status_working" text="Toisessa tehtävässä"/>
+        <text name="ads_own_staff_status_sick" text="Sairaana"/>
+        <text name="ads_own_staff_status_holiday" text="Lomalla"/>
+        <text name="ads_own_staff_status_training" text="Koulutuksessa"/>
+        <text name="ads_own_staff_status_unavailable" text="Ei käytettävissä"/>
+        <text name="ads_own_staff_status_notConnected" text="Odottaa yhteyttä"/>
+        <text name="ads_own_staff_status_notReady" text="Odottaa henkilöstöä"/>
+        <text name="ads_own_staff_status_unassigned" text="Ei määrätty"/>
+        <text name="ads_own_staff_manage" text="Hallitse työntekijää"/>
+        <text name="ads_ws_hold_own_mechanic" text="Odottaa mekaanikkoa"/>
+        <text name="ads_ws_hold_own_diagnostician" text="Odottaa diagnostiikkaa"/>
+        <text name="ads_ws_hold_own_bodyworker" text="Odottaa korikorjaajaa"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Tarvittava korjaamon asiantuntija ei ole nyt käytettävissä."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="The Contractorin henkilöstövalikko ei ole käytettävissä."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Henkilöstöä hallitaan The Contractorin kautta. ADS-henkilöstö ja koulutus säilytetään ja keskeytetään."/>
         <text name="ads_ownWorkshopSalary_label" text="Oma Korjaamo: Palkat ja Koulutus"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Kuukausipalkat ja koulutuskulut pyöristettyinä kymmeniin. 100% tarkoittaa normaaleja summia."/>

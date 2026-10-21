@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Hűtőfolyadék"/>
         <text name="ads_ws_consumable_oil_filter" text="Olajszűrő"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Váltó-/hidr. szűrő"/>
+        <text name="ads_ws_consumable_transmission_filter" text="Váltóolajszűrő"/>
         <text name="ads_ws_consumable_air_filter" text="Légszűrő"/>
         <text name="ads_ws_consumable_fuel_filter" text="Üzemanyagszűrő"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Munkagép kenése"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Motorolaj"/>
         <text name="ads_inspection_coolant" text="Hűtőfolyadék"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hidraulikaolaj"/>
+        <text name="ads_inspection_transmission_fluid" text="Sebességváltó-olaj"/>
         <text name="ads_inspection_radiator" text="Hűtő"/>
         <text name="ads_inspection_air_duct" text="Levegőbeömlő csatorna"/>
         <text name="ads_inspection_air_filter" text="Légszűrő"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Személyzet kezelése a The Contractor révén. Az ADS személyzete, a felvétel és a képzés megmarad, de szünetel, bérfizetés nélkül. A felszerelést továbbra is az ADS kezeli. Kikapcsolva visszaáll az ADS személyzete."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-személyzet szünetel"/>
         <text name="ads_own_staff_contractor_note" text="Kezelés: Contractor"/>
+        <text name="ads_own_staff_status_available" text="Elérhető"/>
+        <text name="ads_own_staff_status_working" text="Más feladaton"/>
+        <text name="ads_own_staff_status_sick" text="Beteg"/>
+        <text name="ads_own_staff_status_holiday" text="Szabadságon"/>
+        <text name="ads_own_staff_status_training" text="Képzésen"/>
+        <text name="ads_own_staff_status_unavailable" text="Nem elérhető"/>
+        <text name="ads_own_staff_status_notConnected" text="Kapcsolatra vár"/>
+        <text name="ads_own_staff_status_notReady" text="Személyzetre vár"/>
+        <text name="ads_own_staff_status_unassigned" text="Nincs beosztva"/>
+        <text name="ads_own_staff_manage" text="Dolgozó kezelése"/>
+        <text name="ads_ws_hold_own_mechanic" text="Szerelőre vár"/>
+        <text name="ads_ws_hold_own_diagnostician" text="Diagnosztára vár"/>
+        <text name="ads_ws_hold_own_bodyworker" text="Karosszérialakatosra vár"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="A szükséges műhelyszakember jelenleg nem elérhető."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="A The Contractor személyzeti menüje nem érhető el."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="A személyzetet a The Contractor kezeli. Az ADS személyzete és a képzés megmarad, de szünetel."/>
         <text name="ads_ownWorkshopSalary_label" text="Saját Műhely: Fizetések és Képzés"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Havi fizetések és képzési költségek tízesekre kerekítve. 100% a szokásos összeg."/>

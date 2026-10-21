@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Płyn chłodniczy"/>
         <text name="ads_ws_consumable_oil_filter" text="Filtr oleju"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtr skrz./hydr."/>
+        <text name="ads_ws_consumable_transmission_filter" text="Filtr przekładniowy"/>
         <text name="ads_ws_consumable_air_filter" text="Filtr powietrza"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtr paliwa"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Smarowanie osprzętu roboczego"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Olej silnikowy"/>
         <text name="ads_inspection_coolant" text="Płyn chłodniczy"/>
         <text name="ads_inspection_hydraulic_fluid" text="Olej hydrauliczny"/>
+        <text name="ads_inspection_transmission_fluid" text="Olej przekładniowy"/>
         <text name="ads_inspection_radiator" text="Chłodnica"/>
         <text name="ads_inspection_air_duct" text="Wlot powietrza"/>
         <text name="ads_inspection_air_filter" text="Filtr powietrza"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Zarządzaj personelem przez The Contractor. Personel ADS, zatrudnianie i szkolenia są zachowane i wstrzymane bez naliczania pensji. Wyposażenie nadal jest zarządzane w ADS. Wyłącz, aby przywrócić personel ADS."/>
         <text name="ads_own_staff_contractor_paused" text="Personel ADS wstrzymany"/>
         <text name="ads_own_staff_contractor_note" text="Zarządzanie: Contractor"/>
+        <text name="ads_own_staff_status_available" text="Dostępny"/>
+        <text name="ads_own_staff_status_working" text="Inne zadanie"/>
+        <text name="ads_own_staff_status_sick" text="Chory"/>
+        <text name="ads_own_staff_status_holiday" text="Na urlopie"/>
+        <text name="ads_own_staff_status_training" text="Na szkoleniu"/>
+        <text name="ads_own_staff_status_unavailable" text="Niedostępny"/>
+        <text name="ads_own_staff_status_notConnected" text="Oczekiwanie na łącze"/>
+        <text name="ads_own_staff_status_notReady" text="Oczekiwanie na załogę"/>
+        <text name="ads_own_staff_status_unassigned" text="Nieprzydzielony"/>
+        <text name="ads_own_staff_manage" text="Zarządzaj pracownikiem"/>
+        <text name="ads_ws_hold_own_mechanic" text="Oczekiwanie na mechanika"/>
+        <text name="ads_ws_hold_own_diagnostician" text="Oczekiwanie na diagnostę"/>
+        <text name="ads_ws_hold_own_bodyworker" text="Oczekiwanie na blacharza"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Wymagany specjalista warsztatu jest obecnie niedostępny."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="Menu personelu The Contractor jest niedostępne."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personel jest zarządzany przez The Contractor. Personel ADS i szkolenia są zachowane i wstrzymane."/>
         <text name="ads_ownWorkshopSalary_label" text="Własny Warsztat: Pensje i Szkolenia"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Miesięczne pensje i koszty szkoleń, zaokrąglone do dziesiątek. 100% oznacza standardowe kwoty."/>

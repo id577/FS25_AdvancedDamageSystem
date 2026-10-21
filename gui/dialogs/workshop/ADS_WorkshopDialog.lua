@@ -1702,7 +1702,7 @@ local function getProcedureStatusPresentation(procedureType)
     return PROCEDURE_STATUS_PRESENTATIONS[procedureType]
 end
 
-local function getProcedureTargetName(procedure)
+local function getProcedureTargetName(procedure, vehicle)
     if procedure == nil or procedure.targetId == nil or procedure.targetId == "" then
         return nil
     end
@@ -1714,7 +1714,8 @@ local function getProcedureTargetName(procedure)
     end
     for _, consumable in ipairs(CONSUMABLE_CATALOG) do
         if consumable.id == procedure.targetId then
-            return getLocalizedText(consumable.nameKey, consumable.name)
+            return getLocalizedText(ADS_Consumables.getConsumableNameKey(
+                vehicle, consumable.id, consumable.nameKey), consumable.name)
         end
     end
     local additionalWork = getAdditionalWorkDefinition(procedure.targetId)
@@ -1724,7 +1725,7 @@ local function getProcedureTargetName(procedure)
     return tostring(procedure.targetId)
 end
 
-local function getProcedureOperationText(procedure)
+local function getProcedureOperationText(procedure, vehicle)
     if procedure == nil then
         return getLocalizedText(
             "ads_ws_work_status_active_unknown",
@@ -1735,7 +1736,7 @@ local function getProcedureOperationText(procedure)
     local action = presentation ~= nil
         and getLocalizedText(presentation.key, presentation.fallback)
         or tostring(procedure.type or "-")
-    local target = getProcedureTargetName(procedure)
+    local target = getProcedureTargetName(procedure, vehicle)
     return target ~= nil and string.format("%s — %s", action, target) or action
 end
 
@@ -1904,7 +1905,7 @@ function ADS_WorkshopDialog:updateManagementHeader()
         and getLocalizedText("ads_own_info_hours_always", "around the clock")
         or formatClock(openHour) .. "–" .. formatClock(closeHour))
     self.managementBaysValue:setText(string.format("%d/%d", #(record.bays or {}),
-        ADS_OwnWorkshop.getBayCount(record)))
+        ADS_OwnWorkshop.getBayCount(record, self.managementFarmId)))
     self.managementImage:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_type_owned.dds")
 end
 
@@ -1936,7 +1937,7 @@ function ADS_WorkshopDialog.resolveExecutor(dialog, vehicle)
     if switchable and workshopType == types.OWN then
         local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
         local record = ADS_OwnWorkshop.getRecord(farmId)
-        if ADS_OwnWorkshop.getStaffCount(record) == 0 then
+        if ADS_OwnWorkshop.getStaffCount(record, farmId) == 0 then
             dialog.workshopType = types.PLAYER
         end
     end
@@ -2220,7 +2221,8 @@ function ADS_WorkshopDialog:updateServiceProgressText()
                         "Current operation: %s"
                     ),
                     getProcedureOperationText(
-                        workOrder.procedures ~= nil and workOrder.procedures[1] or nil
+                        workOrder.procedures ~= nil and workOrder.procedures[1] or nil,
+                        self.vehicle
                     )
                 )
             )
@@ -2359,7 +2361,8 @@ function ADS_WorkshopDialog:buildServiceData()
         end
     end
     for _, definition in ipairs(applicableConsumables) do
-        local displayName = getLocalizedText(definition.nameKey, definition.name)
+        local displayName = getLocalizedText(ADS_Consumables.getConsumableNameKey(
+            self.vehicle, definition.id, definition.nameKey), definition.name)
         local consumableRecord = consumableRecords[definition.id]
         local consumableState = consumableRecord ~= nil
             and consumableRecord.fields or nil
@@ -6031,7 +6034,7 @@ function ADS_WorkshopDialog:onClickStartWork()
         for _, procedure in ipairs(runningWorkOrder.completedProcedures or {}) do
             local item = getOrderItemForProcedure(procedure)
             completedItems[#completedItems + 1] = {
-                name = item ~= nil and item.name or getProcedureOperationText(procedure)
+                name = item ~= nil and item.name or getProcedureOperationText(procedure, self.vehicle)
             }
             if procedure.paid == true then
                 chargedForCompleted = chargedForCompleted
@@ -6048,7 +6051,7 @@ function ADS_WorkshopDialog:onClickStartWork()
                 refund = refund + refundablePrice
             end
             remainingItems[#remainingItems + 1] = {
-                name = item ~= nil and item.name or getProcedureOperationText(procedure),
+                name = item ~= nil and item.name or getProcedureOperationText(procedure, self.vehicle),
                 refund = g_i18n:formatMoney(refundablePrice, 0, true, false)
             }
         end

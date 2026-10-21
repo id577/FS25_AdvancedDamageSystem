@@ -86,6 +86,7 @@ tests/*
 !tests/ADS_PartDismantleTest.lua
 !tests/ADS_OwnWorkshopSettingsTest.lua
 !tests/ADS_OwnWorkshopPlanTimeTest.lua
+!tests/ADS_WorkshopStaffProviderTest.lua
 !tests/ADS_ServiceIntervalIOTTest.lua
 !tests/ADS_ServiceIntervalHudTest.lua
 !tests/ADS_ComponentTotalStressTest.lua

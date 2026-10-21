@@ -6157,23 +6157,7 @@ function M.clearWorkOrderHold(vehicle)
     return true, true
 end
 
---- Advances a running work order. options.ignoreSchedule skips the working
---- hours check (the forced completion path); see
---- ADS_Workshop.canProgressWorkOrder.
-function M.processWorkOrder(vehicle, dt, options)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
-        return false
-    end
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local workOrder = spec.workOrder
-    if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING then
-        return false
-    end
-    spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
-    local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
-    if ADS_PlayerWorkshop ~= nil then
-        ADS_PlayerWorkshop.updateServerSession(ctx, vehicle)
-    end
+local function updateWorkOrderProgressHold(vehicle, ctx, workOrder, options)
     local canProgress, progressReason, holdInfo = ADS_Workshop.canProgressWorkOrder(
         ctx,
         vehicle,
@@ -6192,12 +6176,34 @@ function M.processWorkOrder(vehicle, dt, options)
             workOrder.hold = copyWorkOrderHold(holdInfo)
             M.raiseDirty(vehicle)
         end
-        return true
+        return false
     end
     if workOrder.hold ~= nil then
         workOrder.hold = nil
         M.raiseDirty(vehicle)
     end
+    return true
+end
+
+--- Advances a running work order. options.ignoreSchedule skips the working
+--- hours check (the forced completion path); see
+--- ADS_Workshop.canProgressWorkOrder.
+function M.processWorkOrder(vehicle, dt, options)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+        return false
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local workOrder = spec.workOrder
+    if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING then
+        return false
+    end
+    spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
+    local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
+    if ADS_PlayerWorkshop ~= nil then
+        ADS_PlayerWorkshop.updateServerSession(ctx, vehicle)
+    end
+    if not updateWorkOrderProgressHold(vehicle, ctx, workOrder, options) then return true end
+    local firstProcedure = workOrder.procedures[1]
 
     -- A workshop that works in real time (the player in person) is not
     -- sped up by the time scale: one norm hour takes realSecondsPerWorkHour.
@@ -6211,6 +6217,12 @@ function M.processWorkOrder(vehicle, dt, options)
     while elapsed > 0 and #workOrder.procedures > 0 and guard > 0 do
         guard = guard - 1
         local procedure = workOrder.procedures[1]
+        -- A single tick can finish several operations. Recheck the next
+        -- trade before spending the remaining time on a different specialist.
+        if procedure ~= firstProcedure
+            and not updateWorkOrderProgressHold(vehicle, ctx, workOrder, options) then
+            break
+        end
         -- Self-service: a procedure begins only with its parts box at hand.
         if ADS_PlayerWorkshop ~= nil
             and not ADS_PlayerWorkshop.canBeginProcedure(ctx, vehicle, workOrder, procedure, options) then

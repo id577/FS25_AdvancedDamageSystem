@@ -407,7 +407,7 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
             local recommendation, statusKind = ADS_Maintenance.getConsumableRecommendation(
                 state, kind, id)
             local row = {
-                name = getText(CONSUMABLE_NAMES[id], id),
+                name = getText(ADS_Consumables.getConsumableNameKey(vehicle, id, CONSUMABLE_NAMES[id]), id),
                 sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, id),
                 tierBadge = ADS_Utils.getTierBadge("consumable",
                     getConsumableTier(vehicle, id, state), id),
@@ -535,7 +535,7 @@ local function buildWorkRow(vehicle, entry)
     return {
         name = component ~= nil
             and getText(component.name, entry.targetId)
-            or getText(consumableKey, entry.targetId),
+            or getText(ADS_Consumables.getConsumableNameKey(vehicle, entry.targetId, consumableKey), entry.targetId),
         icon = component ~= nil
             and (SERVICE_ICON_DIRECTORY .. "components/" .. entry.targetId .. ".dds")
             or (SERVICE_ICON_DIRECTORY .. "consumables/" .. entry.targetId .. ".dds"),

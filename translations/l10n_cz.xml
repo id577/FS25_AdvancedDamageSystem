@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Chladicí kapalina"/>
         <text name="ads_ws_consumable_oil_filter" text="Olejový filtr"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtr přev./hydr."/>
+        <text name="ads_ws_consumable_transmission_filter" text="Převodový filtr"/>
         <text name="ads_ws_consumable_air_filter" text="Vzduchový filtr"/>
         <text name="ads_ws_consumable_fuel_filter" text="Palivový filtr"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Mazání pracovního ústrojí"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Motorový olej"/>
         <text name="ads_inspection_coolant" text="Chladicí kapalina"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydr. kapalina"/>
+        <text name="ads_inspection_transmission_fluid" text="Převodová kapalina"/>
         <text name="ads_inspection_radiator" text="Chladič"/>
         <text name="ads_inspection_air_duct" text="Sací potrubí"/>
         <text name="ads_inspection_air_filter" text="Vzduchový filtr"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Spravovat personál přes The Contractor. Personál ADS, nábor a školení zůstanou uloženy a pozastaveny bez mezd. Vybavení se nadále spravuje v ADS. Vypnutím obnovíte personál ADS."/>
         <text name="ads_own_staff_contractor_paused" text="Personál ADS pozastaven"/>
         <text name="ads_own_staff_contractor_note" text="Správa: Contractor"/>
+        <text name="ads_own_staff_status_available" text="Dostupný"/>
+        <text name="ads_own_staff_status_working" text="Jiný úkol"/>
+        <text name="ads_own_staff_status_sick" text="Nemocný"/>
+        <text name="ads_own_staff_status_holiday" text="Na dovolené"/>
+        <text name="ads_own_staff_status_training" text="Na školení"/>
+        <text name="ads_own_staff_status_unavailable" text="Nedostupný"/>
+        <text name="ads_own_staff_status_notConnected" text="Čekání na připojení"/>
+        <text name="ads_own_staff_status_notReady" text="Čekání na personál"/>
+        <text name="ads_own_staff_status_unassigned" text="Nepřiřazen"/>
+        <text name="ads_own_staff_manage" text="Správa zaměstnance"/>
+        <text name="ads_ws_hold_own_mechanic" text="Čekání na mechanika"/>
+        <text name="ads_ws_hold_own_diagnostician" text="Čekání na diagnostika"/>
+        <text name="ads_ws_hold_own_bodyworker" text="Čekání na karosáře"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Požadovaný specialista dílny momentálně není dostupný."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="Nabídka personálu The Contractor není dostupná."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personál se spravuje přes The Contractor. Personál ADS a školení zůstávají uloženy a pozastaveny."/>
         <text name="ads_ownWorkshopSalary_label" text="Vlastní Dílna: Mzdy a Školení"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Měsíční mzdy a náklady na školení zaokrouhlené na desítky. 100% jsou běžné částky."/>

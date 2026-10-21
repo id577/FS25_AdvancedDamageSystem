@@ -17,6 +17,9 @@
 -- On-foot management supplies the farm and building explicitly, without a vehicle.
 -- With management disabled the summary becomes a warning above the workshop
 -- settings and storage, pointing to the mod setting that restores management.
+-- With Contractor management, profession cards show the synchronized person's
+-- name, qualification and status. Their action opens Contractor staff instead
+-- of adding a hire/training to the internal ADS upgrade cart.
 
 local W = ADS_WorkshopDialog
 
@@ -25,6 +28,8 @@ local LEVEL_COUNT = 3
 local CARD_HEIGHT = 386
 local EQUIPMENT_CARD_HEIGHT = 192
 local LEVEL_HEIGHT = 88
+local BUSY_BANNER_COLOR = {0.60, 0.28, 0.045, 1}
+local BUSY_ICON_COLOR = {0.95, 0.50, 0.10, 1}
 
 -- Equipment named by the level descriptions; these hints describe unlocks,
 -- while the workshop API remains responsible for validating each job.
@@ -153,9 +158,12 @@ local function getRemainingText(item, now)
     return formatHours((tonumber(item.untilHours) or now) - now)
 end
 
-local function buildRoleCard(record, cart, projection, role, now)
+local function buildRoleCard(record, cart, projection, role, now, farmId)
     local O = ADS_OwnWorkshop
-    local level = O.getStaffLevel(record, role)
+    local external = O.isContractorStaffEnabled()
+    local worker, providerState
+    if external then worker, providerState = O.getExternalStaff(farmId, role) end
+    local level = external and (worker ~= nil and worker.level or 0) or O.getStaffLevel(record, role)
     local projected = projection ~= nil and projection.staff[role] or level
     local card = {
         target = role,
@@ -202,7 +210,7 @@ local function buildRoleCard(record, cart, projection, role, now)
         card.levels[staffLevel] = {
             title = format("ads_own_card_level", "Level %d", staffLevel),
             state = requirement ~= "" and requirement
-                or ((salaryIncrease < 0 and "-" or "+") .. formatMoney(math.abs(salaryIncrease))),
+                or (external and "" or ((salaryIncrease < 0 and "-" or "+") .. formatMoney(math.abs(salaryIncrease)))),
             description = table.concat(benefits, "\n"),
             reached = reached,
             current = staffLevel == level,
@@ -242,12 +250,16 @@ local function buildRoleCard(record, cart, projection, role, now)
             end
         end
     end
-    if O.isContractorStaffEnabled() then
-        card.status = text("ads_own_staff_contractor_paused", "ADS staff paused")
-        card.note = text("ads_own_staff_contractor_note", "Managed via Contractor")
-        card.action = nil
-        card.actionText = card.status
-        card.actionEnabled = false
+    if external then
+        local status = worker ~= nil and worker.status or providerState
+        card.status = text("ads_own_staff_status_" .. tostring(status), "Staff unavailable")
+        card.note = worker ~= nil and worker.name or text("ads_own_staff_contractor_note", "Managed via Contractor")
+        card.active = worker ~= nil
+        card.busy = worker ~= nil and not worker.available
+        card.action = {kind = "staffMenu", target = role}
+        card.actionText = worker == nil and text("ads_own_action_hire", "Hire")
+            or text("ads_own_staff_manage", "Manage employee")
+        card.actionEnabled = O.canOpenStaffMenu()
         card.remove = nil
         card.removeEnabled = false
     end
@@ -376,7 +388,8 @@ end
 --- the plan cart of the window.
 function W:buildManageData()
     local O = ADS_OwnWorkshop
-    local record = O.getRecord(getFarmId(self))
+    local farmId = getFarmId(self)
+    local record = O.getRecord(farmId)
     if not O.isManagementEnabled() then
         self.planCart = {}
         self.planSections = {}
@@ -396,7 +409,7 @@ function W:buildManageData()
 
     local staffCards = {}
     for _, role in ipairs(O.getRoles()) do
-        staffCards[#staffCards + 1] = buildRoleCard(record, cart, projection, role, now)
+        staffCards[#staffCards + 1] = buildRoleCard(record, cart, projection, role, now, farmId)
     end
     local equipmentCards = {}
     for _, equipmentId in ipairs(O.getEquipmentIds()) do
@@ -461,9 +474,9 @@ function W:buildManageData()
     local dayInPeriod = environment ~= nil and tonumber(environment.currentDayInPeriod) or 1
     self.manageInfo = {
         hoursText,
-        string.format("%d/%d", math.min(#(record.bays or {}), O.getBayCount(record)),
-            O.getBayCount(record)),
-        string.format("%d/%d", O.getStaffCount(record), #O.getRoles()),
+        string.format("%d/%d", math.min(#(record.bays or {}), O.getBayCount(record, farmId)),
+            O.getBayCount(record, farmId)),
+        string.format("%d/%d", O.getStaffCount(record, farmId), #O.getRoles()),
         format("ads_own_info_salary_value", "%s/month", formatMoney(O.getMonthlySalary(record))),
         format("ads_own_info_payday_value", "in %d d", math.max(daysPerPeriod - dayInPeriod + 1, 1))
     }
@@ -708,10 +721,11 @@ end
 
 function W:buildSettingsSection(record)
     local O = ADS_OwnWorkshop
-    local hasStorekeeper = O.getStaffLevel(record, O.ROLES.STOREKEEPER) > 0
-    local fromStorage = O.getPartsSource(record) == O.PARTS_SOURCES.STORAGE
+    local farmId = getFarmId(self)
+    local hasStorekeeper = O.getStaffLevel(record, O.ROLES.STOREKEEPER, farmId) > 0
+    local fromStorage = O.getPartsSource(record, farmId) == O.PARTS_SOURCES.STORAGE
     local saleText = text("ads_own_setting_parts_sell", "Sell immediately")
-    local bonus = O.getPartsSaleBonus(record)
+    local bonus = O.getPartsSaleBonus(record, farmId)
     if bonus > 0 then
         saleText = format("ads_own_setting_parts_sell_bonus", "Sell immediately (+%.0f%%)", bonus * 100)
     end
@@ -726,7 +740,7 @@ function W:buildSettingsSection(record)
             disabledReason = not hasStorekeeper and text("ads_own_setting_requires_storekeeper", "requires a storekeeper") or nil},
         {key = O.SETTINGS.REMOVED_PARTS, label = text("ads_own_setting_removed_parts", "Removed parts"),
             texts = {text("ads_own_setting_parts_keep", "Keep"), saleText},
-            state = O.getRemovedPartsMode(record) == O.REMOVED_PARTS.SELL and 2 or 1,
+            state = O.getRemovedPartsMode(record, farmId) == O.REMOVED_PARTS.SELL and 2 or 1,
             disabled = not hasStorekeeper,
             disabledReason = not hasStorekeeper and text("ads_own_setting_requires_storekeeper", "requires a storekeeper") or nil}
     }
@@ -754,14 +768,15 @@ end
 function W:onClickManageSetting(state, element)
     local key = element ~= nil and element.adsSettingKey or nil
     local O = ADS_OwnWorkshop
-    local record = O.getRecord(getFarmId(self))
+    local farmId = getFarmId(self)
+    local record = O.getRecord(farmId)
     local value, current
     if key == O.SETTINGS.PARTS_SOURCE then
         value = state == 2 and O.PARTS_SOURCES.BUY or O.PARTS_SOURCES.STORAGE
-        current = O.getPartsSource(record)
+        current = O.getPartsSource(record, farmId)
     elseif key == O.SETTINGS.REMOVED_PARTS then
         value = state == 2 and O.REMOVED_PARTS.SELL or O.REMOVED_PARTS.KEEP
-        current = O.getRemovedPartsMode(record)
+        current = O.getRemovedPartsMode(record, farmId)
     else
         return
     end
@@ -921,7 +936,7 @@ local function getManageSignature(self)
             parts[#parts + 1] = table.concat({card.status or "", card.note or "",
                 card.value or "", card.description or "",
                 card.actionText or "", tostring(card.actionEnabled), tostring(card.pips),
-                tostring(card.remove ~= nil), tostring(card.removeEnabled)}, "|")
+                tostring(card.remove ~= nil), tostring(card.removeEnabled), tostring(card.busy)}, "|")
         end
     end
     for _, section in ipairs(self.planSections or {}) do
@@ -1122,9 +1137,18 @@ local function populateCard(cell, slot, card)
     if card == nil then
         return
     end
+    local installedFrame = cell:getAttribute(prefix .. "InstalledFrame")
+    -- List cells are reused, so retain the profile color before tinting a busy worker.
+    installedFrame.adsManageDefaultColor = installedFrame.adsManageDefaultColor or {unpack(installedFrame.color)}
+    local installedColor = card.busy and BUSY_ICON_COLOR or installedFrame.adsManageDefaultColor
+    installedFrame.color = {unpack(installedColor)}
+    installedFrame.colorFocused = installedFrame.color
+    installedFrame.colorHighlighted = installedFrame.color
+    installedFrame.colorSelected = installedFrame.color
+    installedFrame.colorDisabled = installedFrame.color
     local icon = cell:getAttribute(prefix .. "Icon")
     icon:setImageFilename(iconPath(card.icon))
-    local iconColor = card.active and cell:getAttribute(prefix .. "InstalledFrame").color
+    local iconColor = card.active and installedColor
         or {0.64, 0.64, 0.64, 1}
     icon:setImageColor(nil, unpack(iconColor))
     for _, state in ipairs({GuiOverlay.STATE_FOCUSED, GuiOverlay.STATE_HIGHLIGHTED,
@@ -1143,7 +1167,7 @@ local function populateCard(cell, slot, card)
     local banner = cell:getAttribute(prefix .. "Banner")
     -- RoundCornerElement reads color tables; it has no setColor method.
     local frame = cell:getAttribute(prefix .. (card.active and "InstalledFrame" or "Border"))
-    banner.color = {unpack(frame.color)}
+    banner.color = {unpack(card.busy and BUSY_BANNER_COLOR or frame.color)}
     banner.colorFocused = banner.color
     banner.colorHighlighted = banner.color
     banner.colorSelected = banner.color
@@ -1257,7 +1281,16 @@ end
 
 function W:onClickManageCardAction(button)
     if button ~= nil and (button.getIsDisabled == nil or not button:getIsDisabled()) then
-        addToCart(self, button.adsManageItem)
+        local item = button.adsManageItem
+        if item ~= nil and item.kind == "staffMenu" then
+            local farmId = getFarmId(self)
+            if not ADS_OwnWorkshop.canOpenStaffMenu() then return end
+            self:close()
+            local ok, reason = ADS_OwnWorkshop.openStaffMenu(farmId, item.target)
+            if not ok then InfoDialog.show(ADS_Workshop.formatReason(reason)) end
+        else
+            addToCart(self, item)
+        end
     end
 end
 

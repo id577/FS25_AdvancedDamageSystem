@@ -370,6 +370,7 @@
         <text name="ads_ws_consumable_coolant" text="Líquido de refrigeração"/>
         <text name="ads_ws_consumable_oil_filter" text="Filtro de óleo"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtro transm./hidr."/>
+        <text name="ads_ws_consumable_transmission_filter" text="Filtro de transmissão"/>
         <text name="ads_ws_consumable_air_filter" text="Filtro de ar"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtro de combustível"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Lubrificação do conjunto de trabalho"/>
@@ -718,6 +719,7 @@
         <text name="ads_inspection_engine_oil" text="Óleo do motor"/>
         <text name="ads_inspection_coolant" text="Refrigerante"/>
         <text name="ads_inspection_hydraulic_fluid" text="Fluido hidr."/>
+        <text name="ads_inspection_transmission_fluid" text="Fluido de transmissão"/>
         <text name="ads_inspection_radiator" text="Radiador"/>
         <text name="ads_inspection_air_duct" text="Duto de ar"/>
         <text name="ads_inspection_air_filter" text="Filtro de ar"/>
@@ -1630,6 +1632,21 @@
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Gerir o pessoal pelo The Contractor. O pessoal ADS, as contratações e a formação são guardados e suspensos sem salários. O equipamento continua a ser gerido no ADS. Desative para recuperar o pessoal ADS."/>
         <text name="ads_own_staff_contractor_paused" text="Pessoal ADS em pausa"/>
         <text name="ads_own_staff_contractor_note" text="Gestão: Contractor"/>
+        <text name="ads_own_staff_status_available" text="Disponível"/>
+        <text name="ads_own_staff_status_working" text="Noutra tarefa"/>
+        <text name="ads_own_staff_status_sick" text="Doente"/>
+        <text name="ads_own_staff_status_holiday" text="De férias"/>
+        <text name="ads_own_staff_status_training" text="Em formação"/>
+        <text name="ads_own_staff_status_unavailable" text="Indisponível"/>
+        <text name="ads_own_staff_status_notConnected" text="A aguardar ligação"/>
+        <text name="ads_own_staff_status_notReady" text="A aguardar pessoal"/>
+        <text name="ads_own_staff_status_unassigned" text="Não atribuído"/>
+        <text name="ads_own_staff_manage" text="Gerir funcionário"/>
+        <text name="ads_ws_hold_own_mechanic" text="A aguardar mecânico"/>
+        <text name="ads_ws_hold_own_diagnostician" text="A aguardar diagnóstico"/>
+        <text name="ads_ws_hold_own_bodyworker" text="A aguardar bate-chapas"/>
+        <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="O especialista de oficina necessário está indisponível."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="O menu de pessoal do The Contractor está indisponível."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="O pessoal é gerido pelo The Contractor. O pessoal ADS e a formação são guardados e suspensos."/>
         <text name="ads_ownWorkshopSalary_label" text="Oficina Própria: Salários e Formação"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Salários mensais e custos de formação, arredondados às dezenas. 100% corresponde aos valores normais."/>
