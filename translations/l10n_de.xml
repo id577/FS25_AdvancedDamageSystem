@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Kanister aufnehmen / abstellen"/>
         <text name="input_ADS_ITEM_DESTROY" text="Gehaltenen Gegenstand zerstören"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Gegenstände verkaufen / entsorgen"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS EINSTELLUNGEN"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Eine vollständige Inspektion kann von einer mobilen Werkstatt nicht durchgeführt werden."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Diese Werkstatt verfügt nicht über die Ausrüstung für die gewählte Arbeit."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Werkstatt nötig: Die Feldausrüstung reicht für diese Arbeit nicht."/>
-        <text name="ads_ws_hold_player_work" text="Wartet auf Arbeitsbeginn"/>
+        <text name="ads_ws_hold_player_work" text="Beginne die Arbeit mit dem Schlagschrauber!"/>
         <text name="ads_ws_hold_player_pause" text="Pausiert"/>
         <text name="ads_ws_hold_player_pause_zone" text="Pausiert: du hast dich vom Fahrzeug entfernt"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Pausiert: der Schlagschrauber wurde weggelegt"/>

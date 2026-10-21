@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Jerrycan oppakken / neerzetten"/>
         <text name="input_ADS_ITEM_DESTROY" text="Vastgehouden voorwerp vernietigen"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Voorwerpen verkopen / afvoeren"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS-INSTELLINGEN"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Een volledige inspectie kan niet door een mobiele werkplaats worden uitgevoerd."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Deze werkplaats heeft niet de uitrusting voor het gekozen werk."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Werkplaats nodig: de veldset is niet genoeg voor dit werk."/>
-        <text name="ads_ws_hold_player_work" text="Wacht op start van het werk"/>
+        <text name="ads_ws_hold_player_work" text="Ga aan het werk met de slagmoersleutel!"/>
         <text name="ads_ws_hold_player_pause" text="Gepauzeerd"/>
         <text name="ads_ws_hold_player_pause_zone" text="Gepauzeerd: je bent van het voertuig weggelopen"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Gepauzeerd: de slagmoersleutel is opgeborgen"/>

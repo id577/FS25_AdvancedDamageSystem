@@ -153,10 +153,11 @@ end
 --- finished on it the same game day and it ran at most
 --- ON_SITE_OPERATING_HOURS since.
 function M.isMechanicOnSite(vehicle)
-    if vehicle == nil or vehicle.uniqueId == nil then
+    local key = ADS_WorkshopState.getVehicleKey(vehicle)
+    if key == nil then
         return false
     end
-    local visit = ADS_WorkshopState.get(M.VISIT_STATE_MODULE, vehicle.uniqueId) or {}
+    local visit = ADS_WorkshopState.get(M.VISIT_STATE_MODULE, key) or {}
     local day = getCurrentDay()
     if visit.day == nil or day == nil or tonumber(visit.day) ~= day then
         return false
@@ -258,10 +259,11 @@ ADS_WorkshopState.registerModule(M.STATE_MODULE, {
 -- Faults of the vehicle that already had their quick fix: {[breakdownId] =
 -- true} (read only).
 local function getFixedBreakdowns(vehicle)
-    if vehicle == nil or vehicle.uniqueId == nil then
+    local key = ADS_WorkshopState.getVehicleKey(vehicle)
+    if key == nil then
         return {}
     end
-    return ADS_WorkshopState.get(M.STATE_MODULE, vehicle.uniqueId) or {}
+    return ADS_WorkshopState.get(M.STATE_MODULE, key) or {}
 end
 
 -- Active faults of a component, sorted by id, with their progress.

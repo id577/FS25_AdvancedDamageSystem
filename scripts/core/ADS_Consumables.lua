@@ -1358,8 +1358,9 @@ function M.resetMaintenanceHistory(vehicle)
 end
 
 function M.getMaintenanceRecord(vehicle)
-    if vehicle == nil or vehicle.uniqueId == nil then return {} end
-    return ADS_WorkshopState.get(M.MAINTENANCE_STATE_MODULE, vehicle.uniqueId) or {}
+    local key = ADS_WorkshopState ~= nil and ADS_WorkshopState.getVehicleKey(vehicle) or nil
+    if key == nil then return {} end
+    return ADS_WorkshopState.get(M.MAINTENANCE_STATE_MODULE, key) or {}
 end
 
 function M.getMaintenanceComponentHours(vehicle, componentId)

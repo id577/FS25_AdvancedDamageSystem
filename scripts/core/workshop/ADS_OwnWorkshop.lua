@@ -968,9 +968,11 @@ local function isOwnWorkOrder(vehicle)
     return hasUpgrades(ADS_Workshop.resolveContext(workOrder.workshopType, vehicle))
 end
 
+-- Bays store the network-stable vehicle key (ADS_WorkshopState.getVehicleKey),
+-- so clients match them as well.
 local function getVehicleByUniqueId(uniqueId)
     for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
-        if vehicle.uniqueId == uniqueId then
+        if ADS_WorkshopState.getVehicleKey(vehicle) == uniqueId then
             return vehicle
         end
     end
@@ -1064,11 +1066,12 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED,
     end)
 
 ADS_Workshop.registerProgressRule("ownWorkshopBays", {priority = 30, check = function(ctx, vehicle, workOrder, options)
-    if not hasUpgrades(ctx) or vehicle == nil or vehicle.uniqueId == nil then
+    local key = ADS_WorkshopState.getVehicleKey(vehicle)
+    if not hasUpgrades(ctx) or key == nil then
         return true
     end
     local record = getContextRecord(ctx)
-    local index = getBayIndex(record, vehicle.uniqueId)
+    local index = getBayIndex(record, key)
     if index ~= nil and index > M.getBayCount(record) then
         return false, "ownWorkshopBaysFull", {labelKey = M.BAY_HOLD_LABEL}
     end
@@ -1101,8 +1104,9 @@ function M.getBayWaitHours(ctx, vehicle)
     end
     local record = getContextRecord(ctx)
     local remaining = {}
+    local vehicleKey = ADS_WorkshopState.getVehicleKey(vehicle)
     for _, uniqueId in ipairs(record.bays or {}) do
-        if vehicle == nil or uniqueId ~= vehicle.uniqueId then
+        if vehicle == nil or uniqueId ~= vehicleKey then
             remaining[#remaining + 1] = getRemainingHours(getVehicleByUniqueId(uniqueId))
         end
     end

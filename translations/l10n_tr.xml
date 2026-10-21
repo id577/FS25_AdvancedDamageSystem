@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Bidonu al / bırak"/>
         <text name="input_ADS_ITEM_DESTROY" text="Tutulan eşyayı yok et"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Eşyaları sat / bertaraf et"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="GHS AYARLARI"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Mobil servisle tam denetim yapılamıyor."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Bu serviste seçilen iş için ekipman yok."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Atölye gerekli: saha takımı bu iş için yetmez."/>
-        <text name="ads_ws_hold_player_work" text="İşin başlamasını bekliyor"/>
+        <text name="ads_ws_hold_player_work" text="Darbeli somun sıkma aletiyle çalışmaya başlayın!"/>
         <text name="ads_ws_hold_player_pause" text="Duraklatıldı"/>
         <text name="ads_ws_hold_player_pause_zone" text="Duraklatıldı: araçtan uzaklaştın"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Duraklatıldı: darbeli somun sıkma bırakıldı"/>

@@ -763,6 +763,44 @@ function AdvancedDamageSystem.ConsoleCommands:harvestInfo()
         tostring(state.isUnloading == true), tostring(capabilities.isADSExcluded == true)))
 end
 
+-- Reads the same attachment snapshot and thermal debug data that drive the
+-- hydraulic heat and wear, so a report shows which command source was active.
+function AdvancedDamageSystem.ConsoleCommands:hydraulicInfo()
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local speed = vehicle.getLastSpeed ~= nil and (tonumber(vehicle:getLastSpeed()) or 0) or 0
+    print(string.format("ADS Hydraulics: %s | speed=%.1f km/h", vehicle:getFullName(), speed))
+    if not vehicle.isServer then
+        print("ADS Hydraulics: the attachment snapshot is server-only; check it on the host.")
+        return
+    end
+    print(string.format("operating=%s | operatingMass=%.3f t | lifted=%s | liftedMass=%.3f t | lowered=%s",
+        tostring(spec.isImplementOperating == true), tonumber(spec.operatingMass) or 0,
+        tostring(spec.isImplementLifted == true), tonumber(spec.liftedMass) or 0,
+        tostring(spec.isImplementLowered == true)))
+    for index, impl in ipairs(spec.implements or {}) do
+        print(string.format(
+            "  [%d] %s | head=%s lowered=%s wheels=%d mass=%.3f t | joint=%s fold=%s plow=%s cylinders=%s | source=%s stroke=%.1f s suppressed=%s",
+            index, tostring(impl.name), tostring(impl.isHead == true), tostring(impl.isLowered == true),
+            math.floor(tonumber(impl.supportWheelCount) or 0), tonumber(impl.mass) or 0,
+            tostring(impl.moveSource or "-"), tostring(impl.isFoldMoving == true),
+            tostring(impl.isPlowRotationMoving == true), tostring(impl.isCylinderedMoving == true),
+            tostring(impl.workSource or "-"), (tonumber(impl.strokeDurationMs) or 0) / 1000,
+            tostring(impl.isStrokeSuppressed == true)))
+    end
+    local dbg = spec.debugData ~= nil and spec.debugData.transmissionTemp or nil
+    if dbg ~= nil then
+        print(string.format("heat: steering=%.3f hold=%.3f movement=%.3f total=%.3f | transmission=%.1f C",
+            tonumber(dbg.hydraulicSteeringHeat) or 0, tonumber(dbg.hydraulicHoldHeat) or 0,
+            tonumber(dbg.hydraulicMovementHeat) or 0, tonumber(dbg.hydraulicHeat) or 0,
+            tonumber(spec.transmissionTemperature) or 0))
+    end
+    local guard = ADS_Config.VEHICLE_STATE.HYDRAULIC_STROKE_GUARD or {}
+    print(string.format("guard: max continuous stroke %.0f s above %.1f km/h",
+        (tonumber(guard.MAX_CONTINUOUS_STROKE_MS) or 0) / 1000, tonumber(guard.MIN_SPEED_KMH) or 0))
+end
+
 function AdvancedDamageSystem.ConsoleCommands:vehicleProfileInfo()
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then return end
@@ -2720,6 +2758,7 @@ addConsoleCommand("ads_reinitializeVehicle", "Generates ownership history and re
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_vehicleProfileInfo", "Prints construction features, catalog identity, configurations and resolution sources.", "vehicleProfileInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_harvestInfo", "Prints harvest profile and cached drive/crop/unloading activity on the host.", "harvestInfo", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_hydraulicInfo", "Prints implement hydraulic strokes, their command source, the stroke guard and hydraulic heat on the host.", "hydraulicInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setDirtAmount", "Sets vehicle dirt amount. Usage: ads_setDirtAmount [0.0-1.0]", "setDirtAmount", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setFuelLevel", "Sets vehicle fuel level. Usage: ads_setFuelLevel [0.0-1.0 or 0..100]", "setFuelLevel", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setHorsePower", "Sets horsepower on current vehicle. Usage: ads_setHorsePower [hp]", "setHorsePower", AdvancedDamageSystem.ConsoleCommands)

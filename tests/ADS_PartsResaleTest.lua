@@ -1,4 +1,4 @@
--- Residual prices, shared dealer/outside handover, R actions, discounted pickup and
+-- Residual prices, shared dealer/outside handover, G actions, discounted pickup and
 -- server validation. Run: node tmp/lua-check/run-lua.js tests/ADS_PartsResaleTest.lua
 local checks = 0
 local function equal(actual, expected, message)
@@ -234,7 +234,7 @@ equal(moved.isDeleted, nil, "moving into dealer zone invalidates the pickup pric
 local ownZone = box("ownZone", 1, 200)
 equal(F.getPartAction(ownZone), F.ACTION_PICKUP, "own workshop still requires dealer collection")
 
--- R action reuses the existing 250 ms pairing cycle, without another timer.
+-- G action reuses the existing 250 ms pairing cycle, leaving R for interaction.
 local promptPart = box("prompt", 1, 50)
 local lookTarget = promptPart
 PlayerInputComponent = {}
@@ -247,16 +247,23 @@ g_currentMission.getNodeObject = function(_, node)
 end
 O.pallets, O.dispensers = {[promptPart] = true}, {}
 local candidate, _, mode = O.findCandidate()
-equal(candidate, promptPart, "R scan finds a part")
+equal(candidate, promptPart, "handover scan finds a part")
 equal(mode, O.MODE_PART, "part uses the dealer/disposal action")
 O:update(250)
-equal(O.activatable:getIsActivatable(), true, "R action is active while looking at the nearby part")
-equal(O.activatable.activateText, "ads_used_fluids_pickup_action", "R offers dealer collection outside dealer")
+equal(O.activatable:getIsActivatable(), false, "part sale never reserves the vanilla R action")
+equal(O.activatableAdded == true, false, "sale is absent from the vanilla activatable list")
+equal(O.getHandoverActionText(g_localPlayer), "ads_used_fluids_pickup_action", "G offers dealer collection outside dealer")
+local beforeR = dialogOpenCount
+O.activatable:run()
+equal(dialogOpenCount, beforeR, "R cannot open a sale even with a cached part target")
+O.requestHandover(g_localPlayer)
+equal(dialogOpenCount, beforeR + 1, "G opens the handover dialog")
 local beforeLookAway = dialogOpenCount
 lookTarget = nil
 equal(O.activatable:getIsActivatable(), false, "looking away immediately hides part disposal")
 equal(O.hasPartAction(g_localPlayer, promptPart), false, "looking away releases input priority before the scan")
-O.activatable:run()
+equal(O.getHandoverActionText(g_localPlayer), nil, "looking away hides G immediately")
+O.requestHandover(g_localPlayer)
 equal(dialogOpenCount, beforeLookAway, "stale part activation does not open a dialog")
 equal(O.findCandidate(), nil, "standing beside a part without looking does not offer disposal")
 lookTarget = item("unrelated", 50)
@@ -271,15 +278,17 @@ equal(O.findCandidate(), closerPart, "scan selects the newly looked-at part")
 O.pallets[closerPart], lookTarget = nil, promptPart
 position.x, promptPart.rootNode.x, O.scanTimer = 1, 0, 0
 O:update(250)
-equal(O.activatable:getIsActivatable(), true, "R action remains active at dealer")
-equal(O.activatable.activateText, "ads_used_fluids_deliver_action", "R offers joint dealer handover")
-equal(O.hasPartAction(g_localPlayer, promptPart), true, "input can prioritize the cached R action")
+equal(O.activatable:getIsActivatable(), false, "R remains free at dealer")
+equal(O.getHandoverActionText(g_localPlayer), "ads_used_fluids_deliver_action", "G offers joint dealer handover")
+equal(O.hasPartAction(g_localPlayer, promptPart), true, "part remains eligible for handover without consuming R")
 g_localPlayer.getAreHandsHoldingObject = function() return true end
 equal(O.activatable:getIsActivatable(), false, "picked-up objects keep R for firm grip")
+equal(O.getHandoverActionText(g_localPlayer), nil, "picked-up objects hide the sale action")
 equal(O.findCandidate(), nil, "held objects do not offer a competing disposal action")
 g_localPlayer.getAreHandsHoldingObject = function() return false end
 g_localPlayer.getIsHoldingHandTool = function() return true end
 equal(O.hasPartAction(g_localPlayer, promptPart), false, "hand tools keep their own input action")
+equal(O.getHandoverActionText(g_localPlayer), nil, "hand tools hide the sale action")
 g_localPlayer.getIsHoldingHandTool = function() return false end
 
 -- Heavy waste pallets use the same look gate, including immediate dismissal
@@ -291,10 +300,11 @@ equal(candidate, promptOil, "looked-at waste pallet wins over closer parts and w
 equal(mode, O.MODE_USED_FLUIDS, "looked-at waste pallet uses the normal handover action")
 O.scanTimer = 0
 O:update(250)
-equal(O.activatable:getIsActivatable(), true, "looking at waste enables handover")
+equal(O.activatable:getIsActivatable(), false, "waste handover never reserves R")
+equal(O.getHandoverActionText(g_localPlayer), "ads_used_fluids_deliver_action", "G handles waste too")
 beforeLookAway, lookTarget = dialogOpenCount, nil
 equal(O.activatable:getIsActivatable(), false, "looking away immediately hides waste handover")
-O.activatable:run()
+O.requestHandover(g_localPlayer)
 equal(dialogOpenCount, beforeLookAway, "stale waste activation does not open a dialog")
 equal(O.findCandidate(), nil, "nearby waste does not offer handover without a look target")
 local savedTargeter = g_localPlayer.targeter
@@ -304,6 +314,29 @@ g_localPlayer.targeter, lookTarget = savedTargeter, promptOil
 promptOil.rootNode.x = 10
 equal(O.findCandidate(), nil, "looking at waste beyond interaction range does not enable handover")
 promptOil.rootNode.x = 2
+
+-- R still transfers drums; G must never perform that interaction.
+local transferCall
+local originalTransfer = O.transferBarrelServer
+O.transferBarrelServer = function(pallet, trolley, isUnload)
+    transferCall = {pallet = pallet, trolley = trolley, isUnload = isUnload}
+end
+local promptTrolley = item("promptTrolley", 0)
+for _, transferMode in ipairs({O.MODE_LOAD, O.MODE_UNLOAD}) do
+    O.setCandidate(promptOil, promptTrolley, transferMode)
+    equal(O.activatableAdded, true, "drum transfer remains in the R activatable list")
+    equal(O.activatable:getIsActivatable(), true, "drum transfer remains available on R")
+    equal(O.getHandoverActionText(g_localPlayer), nil, "G is inactive for a drum transfer")
+    transferCall = nil
+    O.requestHandover(g_localPlayer)
+    equal(transferCall, nil, "G cannot transfer a drum")
+    O.activatable:run()
+    equal(transferCall.pallet, promptOil, "R transfers the selected pallet")
+    equal(transferCall.trolley, promptTrolley, "R transfers with the selected trolley")
+    equal(transferCall.isUnload, transferMode == O.MODE_UNLOAD, "R preserves the transfer direction")
+end
+O.transferBarrelServer = originalTransfer
+O.setCandidate(nil, nil, nil)
 
 -- The delivery flag and confirmed quote signature round-trip together.
 Class = function(class) return {__index = class} end

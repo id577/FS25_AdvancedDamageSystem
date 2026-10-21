@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Podnieś / odłóż kanister"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zniszcz trzymany przedmiot"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Sprzedaż / utylizacja przedmiotów"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS USTAWIENIA"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Peilna inspekcja nie może być wykonana przez warsztat mobilny."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Ten warsztat nie ma wyposażenia do wybranej pracy."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Potrzebny warsztat: zestaw polowy nie wystarczy do tej pracy."/>
-        <text name="ads_ws_hold_player_work" text="Czeka na rozpoczęcie pracy"/>
+        <text name="ads_ws_hold_player_work" text="Rozpocznij pracę kluczem udarowym!"/>
         <text name="ads_ws_hold_player_pause" text="Wstrzymano"/>
         <text name="ads_ws_hold_player_pause_zone" text="Wstrzymano: odszedłeś od pojazdu"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Wstrzymano: klucz udarowy został odłożony"/>

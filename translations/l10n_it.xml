@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Prendere / posare il bidone"/>
         <text name="input_ADS_ITEM_DESTROY" text="Distruggi l&apos;oggetto tenuto"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Vendi / smaltisci oggetti"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS IMPOSTAZIONI"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Un&apos;ispezione completa non può essere effettuata da un&apos;officina mobile."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Questa officina non dispone dell&apos;attrezzatura per il lavoro selezionato."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Serve un'officina: l'attrezzatura da campo non basta per questo lavoro."/>
-        <text name="ads_ws_hold_player_work" text="In attesa dell'inizio del lavoro"/>
+        <text name="ads_ws_hold_player_work" text="Inizia a lavorare con l'avvitatore a impulsi!"/>
         <text name="ads_ws_hold_player_pause" text="In pausa"/>
         <text name="ads_ws_hold_player_pause_zone" text="In pausa: ti sei allontanato dal veicolo"/>
         <text name="ads_ws_hold_player_pause_wrench" text="In pausa: l'avvitatore a impulsi è stato riposto"/>

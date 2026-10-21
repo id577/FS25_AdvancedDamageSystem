@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="RODA DO RATO"/>
         <text name="input_ADS_CANISTER_GRIP" text="Tomar / largar bidão"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destruir objeto na mão"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Vender / eliminar objetos"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS DEFINIÇÕES"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Uma inspeção completa não pode ser efetuada por uma oficina móvel."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Esta oficina não dispõe do equipamento para o trabalho escolhido."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="É necessária uma oficina: o kit de campo não chega para este trabalho."/>
-        <text name="ads_ws_hold_player_work" text="Aguardando o início do trabalho"/>
+        <text name="ads_ws_hold_player_work" text="Comece a trabalhar com a chave de impacto!"/>
         <text name="ads_ws_hold_player_pause" text="Em pausa"/>
         <text name="ads_ws_hold_player_pause_zone" text="Em pausa: afastou-se do veículo"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Em pausa: a chave de impacto foi guardada"/>

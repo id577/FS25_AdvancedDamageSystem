@@ -26,6 +26,7 @@ local adsActiveInspectionVehicle = nil
 local adsCanisterActionId = nil
 local adsCanisterTarget = nil
 local adsCanisterHeldTool = nil
+local adsHandoverActionId = nil
 -- Holding R with the impact wrench opens the self-service window instead of
 -- starting the pre-shift inspection (ADS_PlayerWorkshop).
 local adsSelfRepairWrench = nil
@@ -239,14 +240,7 @@ local function adsUpdateCanisterAction(player)
         elseif not player:getIsHoldingHandTool() then
             adsCanisterTarget = ADS_Canisters.getTargetCanister(player)
             if adsCanisterTarget ~= nil then
-                -- R confirms dealer handover/disposal with empty hands.
-                -- Picking the loose part up first keeps its firm-grip action.
-                if ADS_OilBarrels ~= nil and ADS_OilBarrels.hasPartAction ~= nil
-                    and ADS_OilBarrels.hasPartAction(player, adsCanisterTarget) then
-                    adsCanisterTarget = nil
-                else
-                    text = ADS_Canisters.getTakeInHandText(adsCanisterTarget)
-                end
+                text = ADS_Canisters.getTakeInHandText(adsCanisterTarget)
             end
         end
     end
@@ -276,10 +270,33 @@ local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, ca
     if adsCanisterHeldTool ~= nil then
         ADS_Canisters.requestRelease(adsCanisterHeldTool)
     elseif adsCanisterTarget ~= nil then
-        if ADS_OilBarrels ~= nil and ADS_OilBarrels.hasPartAction ~= nil
-            and ADS_OilBarrels.hasPartAction(inputComponent.player, adsCanisterTarget) then return end
         ADS_Canisters.requestGrip(inputComponent.player, adsCanisterTarget)
     end
+end
+
+-- ==========================================================
+--                    SALE AND DISPOSAL
+-- ==========================================================
+
+-- G is independent of R: a loaded part pallet must offer extraction even
+-- while its sale is available. The existing pallet scan owns the target.
+local function adsGetHandoverText(player)
+    if not player.isControlled or player:getIsInVehicle() or adsActiveInspectionVehicle ~= nil
+        or adsSelfRepairPreparation ~= nil or ADS_OilBarrels == nil then return nil end
+    return ADS_OilBarrels.getHandoverActionText(player)
+end
+
+local function adsUpdateHandoverAction(player)
+    if adsHandoverActionId == nil then return end
+    local text = adsGetHandoverText(player)
+    g_inputBinding:setActionEventActive(adsHandoverActionId, text ~= nil)
+    if text ~= nil then g_inputBinding:setActionEventText(adsHandoverActionId, text) end
+end
+
+local function adsOnInputHandover(inputComponent, actionName, inputValue)
+    -- Ctrl+G retains the explicit held-item destruction action.
+    if inputValue <= 0 or adsIsCtrlPressed() or adsGetHandoverText(inputComponent.player) == nil then return end
+    ADS_OilBarrels.requestHandover(inputComponent.player)
 end
 
 -- ==========================================================
@@ -536,6 +553,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
 
     adsUpdateCanisterAction(inputComponent.player)
+    adsUpdateHandoverAction(inputComponent.player)
 
     if adsInspectionConsumeUntilRelease and (g_time or 0) - adsInspectionLastHeldTime > RELEASE_TIMEOUT_MS then
         adsInspectionConsumeUntilRelease = false
@@ -606,9 +624,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         and ADS_UsedVehicles.isVehicleForSale(adsInspectionVehicle) and adsInspectionVehicle or nil
     adsSetWorkAction(workTarget or saleTarget)
 
-    local hasPartAction = ADS_OilBarrels ~= nil and ADS_OilBarrels.hasPartAction ~= nil
-        and ADS_OilBarrels.hasPartAction(player)
-    local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil and not hasPartAction)
+    local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil)
         or adsInspectionConsumeUntilRelease
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
 
@@ -714,6 +730,23 @@ local function adsOnPlayerInputComponentRegisterActionEvents(inputComponent)
     if adsCanisterActionId ~= nil then
         g_inputBinding:setActionEventActive(adsCanisterActionId, false)
         g_inputBinding:setActionEventTextPriority(adsCanisterActionId, GS_PRIO_HIGH)
+    end
+
+    local _, handoverEventId = g_inputBinding:registerActionEvent(
+        InputAction.ADS_ITEM_HANDOVER,
+        inputComponent,
+        adsOnInputHandover,
+        false,
+        true,
+        false,
+        false,
+        nil,
+        true
+    )
+    adsHandoverActionId = handoverEventId
+    if adsHandoverActionId ~= nil then
+        g_inputBinding:setActionEventActive(adsHandoverActionId, false)
+        g_inputBinding:setActionEventTextPriority(adsHandoverActionId, GS_PRIO_HIGH)
     end
 
     g_inputBinding:endActionEventsModification()

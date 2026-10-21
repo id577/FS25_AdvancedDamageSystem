@@ -8,7 +8,7 @@
 --  Amount 1 is a single loose part; 2+ parts come stacked on a EUR pallet.
 --  Parts can be removed from that pallet one at a time through the same firm
 --  grip action used by loose parts. Empty pallets share the barrel-pallet
---  removal action (R), validated and deleted by the server.
+--  disposal action (G), validated and deleted by the server.
 --  The i3d (objects/<part>/<part>_pack.i3d) holds every grade, slot and label;
 --  this specialization only shows the configured ones, switches the matching
 --  colliders on and sets the component mass (a loose part gets a physical

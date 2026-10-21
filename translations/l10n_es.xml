@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Tomar / dejar bidón"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destruir objeto en mano"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Vender / desechar objetos"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS AJUSTES"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Un taller móvil no puede realizar una inspección completa."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Este taller no tiene el equipamiento para el trabajo seleccionado."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Se necesita un taller: el equipo de campo no basta para este trabajo."/>
-        <text name="ads_ws_hold_player_work" text="Esperando el inicio del trabajo"/>
+        <text name="ads_ws_hold_player_work" text="¡Empieza a trabajar con la llave de impacto!"/>
         <text name="ads_ws_hold_player_pause" text="En pausa"/>
         <text name="ads_ws_hold_player_pause_zone" text="En pausa: te has alejado del vehículo"/>
         <text name="ads_ws_hold_player_pause_wrench" text="En pausa: has guardado la llave de impacto"/>

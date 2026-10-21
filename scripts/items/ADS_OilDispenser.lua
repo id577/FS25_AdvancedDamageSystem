@@ -3,9 +3,7 @@
 --
 --  ADS_OilBarrels        shared logic: labels, colliders, pairing a barrel
 --                        pallet with a trolley ("put drum on trolley" /
---                        "put drum on pallet" / "remove empty pallet"
---                        activatable, also used to remove empty part pallets
---                        and for the used fluids pallet actions),
+--                        "put drum on pallet" activatable on R),
 --                        the server actions, and pouring from
 --                        the gun into vehicles.
 --  ADS_OilDispenser      vehicle specialization of the trolley: shows the
@@ -23,6 +21,9 @@
 --  The same periodic activatable scan includes parts: dealer handover with
 --  used fluids, or discounted collection (ADS_UsedFluids). Handover actions
 --  require the item under the player's crosshair, using vanilla targeting.
+--  ADS_PlayerInput owns G for sales, waste collection and empty-base disposal;
+--  these actions never enter the vanilla R activatable list, leaving part
+--  extraction and grip available on the same target.
 --  Used fluids pallets (ADS_UsedFluids) are barrel pallets too, but never pair
 --  with a trolley: the trolley's fill unit does not accept ADS_USED_OIL or
 --  ADS_USED_COOLANT, and the used fluids pallets accept nothing else.
@@ -335,7 +336,7 @@ local function getLookTarget(player)
     return g_currentMission:getNodeObject(node)
 end
 
---- Cached arbitration of R with the firm-grip and inspection actions. Zone
+--- Cached part handover availability, independent of R interactions. Zone
 --- detection stays in the periodic scan, not the player's per-frame input.
 function M.hasPartAction(player, object)
     return player ~= nil and hasFreeHands(player) and M.candidateMode == M.MODE_PART
@@ -420,7 +421,7 @@ function M.setCandidate(pallet, trolley, mode)
     if system == nil then
         return
     end
-    if pallet ~= nil and mode ~= nil then
+    if pallet ~= nil and (mode == M.MODE_LOAD or mode == M.MODE_UNLOAD) then
         if not M.activatableAdded then
             system:addActivatable(M.activatable)
             M.activatableAdded = true
@@ -453,19 +454,12 @@ M.activatable.activateText = "Put drum on trolley"
 
 local ACTIVATE_TEXT_KEYS = {
     [M.MODE_LOAD] = "ads_barrel_load_action",
-    [M.MODE_UNLOAD] = "ads_barrel_unload_action",
-    [M.MODE_REMOVE] = "ads_barrel_pallet_remove_action"
+    [M.MODE_UNLOAD] = "ads_barrel_unload_action"
 }
 
--- MODE_USED_FLUIDS: the text follows the pallet's action.
-local USED_FLUIDS_TEXT_KEYS = {
+local HANDOVER_TEXT_KEYS = {
     pickup = "ads_used_fluids_pickup_action",
     deliver = "ads_used_fluids_deliver_action"
-}
-
-local PART_TEXT_KEYS = {
-    deliver = "ads_used_fluids_deliver_action",
-    pickup = "ads_used_fluids_pickup_action"
 }
 
 local function isTrolleyFreeMode(mode)
@@ -485,22 +479,10 @@ local function isCandidateValid()
 end
 
 function M.activatable:getIsActivatable()
-    local ok = isCandidateValid()
-    if ok and M.candidateMode == M.MODE_PART then ok = M.hasPartAction(g_localPlayer) end
-    if ok then
-        local key = ACTIVATE_TEXT_KEYS[M.candidateMode]
-        if M.candidateMode == M.MODE_USED_FLUIDS then
-            key = USED_FLUIDS_TEXT_KEYS[M.candidateUsedFluidsAction]
-            ok = key ~= nil
-        elseif M.candidateMode == M.MODE_PART then
-            key = PART_TEXT_KEYS[M.candidatePartAction]
-            ok = key ~= nil
-        end
-        if ok then
-            self.activateText = g_i18n:getText(key)
-        end
-    end
-    return ok
+    local key = ACTIVATE_TEXT_KEYS[M.candidateMode]
+    if key == nil or not isCandidateValid() then return false end
+    self.activateText = g_i18n:getText(key)
+    return true
 end
 
 function M.activatable:getDistance(x, y, z)
@@ -514,10 +496,34 @@ function M.activatable:getDistance(x, y, z)
 end
 
 function M.activatable:run()
-    if not isCandidateValid() then
-        return
+    if not self:getIsActivatable() then return end
+    local isUnload = M.candidateMode == M.MODE_UNLOAD
+    if g_server ~= nil then
+        M.transferBarrelServer(M.candidatePallet, M.candidateTrolley, isUnload, nil)
+    else
+        ADS_OilDispenserEvent.sendBarrelTransfer(M.candidatePallet, M.candidateTrolley, isUnload)
     end
-    if M.candidateMode == M.MODE_PART and not M.hasPartAction(g_localPlayer) then return end
+    M.scanTimer = 0
+end
+
+--- Cached G prompt: no fleet scan or dealer-zone lookup in player input.
+function M.getHandoverActionText(player)
+    if player == nil or not hasFreeHands(player) or not isTrolleyFreeMode(M.candidateMode)
+        or not isCandidateValid() then return nil end
+    local x, y, z = getPlayerPosition(player)
+    if x == nil or M.activatable:getDistance(x, y, z) > M.PLAYER_RANGE then return nil end
+    local key
+    if M.candidateMode == M.MODE_REMOVE then
+        key = "ads_barrel_pallet_remove_action"
+    else
+        local action = M.candidateMode == M.MODE_PART and M.candidatePartAction or M.candidateUsedFluidsAction
+        key = HANDOVER_TEXT_KEYS[action]
+    end
+    return key ~= nil and g_i18n:getText(key) or nil
+end
+
+function M.requestHandover(player)
+    if M.getHandoverActionText(player) == nil or not canAccess(M.candidatePallet) then return end
     if M.candidateMode == M.MODE_USED_FLUIDS or M.candidateMode == M.MODE_PART then
         ADS_UsedFluids.showActionDialog(M.candidatePallet)
     elseif M.candidateMode == M.MODE_REMOVE then
@@ -525,13 +531,6 @@ function M.activatable:run()
             M.removePalletServer(M.candidatePallet, nil)
         else
             ADS_OilDispenserEvent.sendPalletRemove(M.candidatePallet)
-        end
-    else
-        local isUnload = M.candidateMode == M.MODE_UNLOAD
-        if g_server ~= nil then
-            M.transferBarrelServer(M.candidatePallet, M.candidateTrolley, isUnload, nil)
-        else
-            ADS_OilDispenserEvent.sendBarrelTransfer(M.candidatePallet, M.candidateTrolley, isUnload)
         end
     end
     M.scanTimer = 0

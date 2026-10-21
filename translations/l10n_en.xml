@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Take / put down canister"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destroy held item"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Sell / dispose of items"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS SETTINGS"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="A complete inspection cannot be performed by a mobile workshop."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="This workshop does not have the equipment for the selected work."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Needs a workshop: the field kit is not enough for this work."/>
-        <text name="ads_ws_hold_player_work" text="Waiting for work to start"/>
+        <text name="ads_ws_hold_player_work" text="Start working with the impact wrench!"/>
         <text name="ads_ws_hold_player_pause" text="Paused"/>
         <text name="ads_ws_hold_player_pause_zone" text="Paused: you moved away from the vehicle"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Paused: the impact wrench was put away"/>

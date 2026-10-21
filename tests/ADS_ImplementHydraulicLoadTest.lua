@@ -566,10 +566,16 @@ local hitchObject = makeObject(8, false)
 local hitchTractor = makeVehicle(hitchObject, AttacherJoints.JOINTTYPE_IMPLEMENT)
 local hitchSpec = hitchTractor.spec_AdvancedDamageSystem
 local hitch = hitchTractor.spec_attacherJoints.attacherJoints[1]
+-- Native ground following of lowered implements (heightNodes) moves the joint
+-- alpha while driving without any lowering command.
+hitch.moveAlpha = hitch.moveAlpha + 0.01
+sampleImplements(hitchTractor)
+equal(hitchSpec.isImplementOperating, false, "uncommanded hitch alpha change is passive")
+hitch.isMoving = true
 hitch.moveAlpha = hitch.moveAlpha + 0.001
 sampleImplements(hitchTractor)
-equal(hitchSpec.isImplementOperating, true, "slow hitch stroke below former 0.05 threshold retained")
-hitch.isMoving = true
+equal(hitchSpec.isImplementOperating, true, "slow commanded hitch stroke below former 0.05 threshold retained")
+equal(hitchSpec.implements[2].workSource, "hitch", "hitch stroke source recorded")
 sampleImplements(hitchTractor)
 equal(hitchSpec.isImplementOperating, false, "blocked hitch command without alpha progress is idle")
 hitch.ads_holdDriftForced = true
@@ -580,5 +586,114 @@ hitch.ads_holdDriftForced = nil
 hitch.moveAlpha = hitch.moveAlpha - 0.01
 sampleImplements(hitchTractor)
 equal(hitchSpec.isImplementOperating, true, "powered hitch movement resumes after drift")
+-- Native strokes can finish and clear isMoving between snapshots; the native
+-- lower command event bridges them. Ground following afterwards stays passive.
+hitch.isMoving = false
+ADS_VehicleState.onSetLowered(hitchObject, true)
+hitch.moveAlpha = hitch.moveAlpha + 0.2
+sampleImplements(hitchTractor)
+equal(hitchSpec.isImplementOperating, true, "short lowering stroke between snapshots retained")
+g_time = g_time + ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION.EVENT_WINDOW_MS
+for index = 1, 4 do
+    hitch.moveAlpha = hitch.moveAlpha + (index % 2 == 0 and 0.02 or -0.02)
+    sampleImplements(hitchTractor)
+    equal(hitchSpec.isImplementOperating, false, "ground following after lowering is passive " .. index)
+end
+hitch.isMoving = true
+hitchObject.isServer = false
+ADS_VehicleState.onSetLowered(hitchObject, false)
+hitchObject.isServer = true
+equal(next(hitchSpec.hydraulicJointCommandCache), nil, "client lower events cannot establish server commands")
+ADS_VehicleState.onSetLowered(hitchObject, true)
+equal(hitchSpec.hydraulicJointCommandCache[hitchObject] ~= nil, true, "server lower event recorded")
+hitchTractor.spec_attacherJoints.attachedImplements = {}
+sampleImplements(hitchTractor)
+equal(next(hitchSpec.hydraulicJointCommandCache), nil, "detach prunes lower commands")
+
+-- Combine headers with AttacherJointControl damping move the cutter joint on
+-- every bump while harvesting. Only manual or set-point commands are work.
+local header = makeObject(2.224, false)
+local combine = makeVehicle(header, AttacherJoints.JOINTTYPE_IMPLEMENT)
+local combineSpec = combine.spec_AdvancedDamageSystem
+local cutterJoint = combine.spec_attacherJoints.attacherJoints[1]
+local headerControl = {jointDesc = cutterJoint, nextHeightDampingUpdateTime = 0, tiltController = {moveAlpha = 0.5}}
+header.lowered = true
+header.spec_attacherJointControl = headerControl
+combine.getLastSpeed = function() return 6 end
+sampleImplements(combine)
+for index = 1, 6 do
+    local sign = index % 2 == 0 and 1 or -1
+    cutterJoint.moveAlpha = 0.5 + sign * 0.03
+    headerControl.tiltController.moveAlpha = 0.5 + sign * 0.01
+    -- Native damping also keeps the joint's isMoving flag untouched.
+    cutterJoint.isMoving = true
+    sampleImplements(combine)
+    equal(combineSpec.isImplementOperating, false, "header damping while harvesting is passive " .. index)
+    equal(combineSpec.operatingMass, 0, "header damping adds no motion mass " .. index)
+end
+local _, _, _, dampingHeat = getHydraulicHeat(combine, combineSpec, true)
+equal(dampingHeat, 0, "header damping generates no movement heat")
+headerControl.nextHeightDampingUpdateTime = g_time + 100
+cutterJoint.moveAlpha = cutterJoint.moveAlpha + 0.05
+sampleImplements(combine)
+equal(combineSpec.isImplementOperating, true, "manual header height command retained")
+equal(combineSpec.implements[2].workSource, "jointControl", "header command source recorded")
+equal(combineSpec.operatingMass, 2.224, "manual header stroke carries header mass")
+headerControl.nextHeightDampingUpdateTime = g_time + 100
+headerControl.tiltController.moveAlpha = 0.8
+sampleImplements(combine)
+equal(combineSpec.isImplementOperating, true, "manual header tilt retained")
+headerControl.nextHeightDampingUpdateTime = g_time + 100
+sampleImplements(combine)
+equal(combineSpec.isImplementOperating, false, "header command without travel is idle")
+
+-- Safety net for unknown passive sources: a stroke confirmed continuously
+-- while driving is treated as passive until its signal drops once.
+local guarded = makeObject(3, false)
+local guardTractor = makeVehicle(guarded, AttacherJoints.JOINTTYPE_IMPLEMENT)
+local guardSpec = guardTractor.spec_AdvancedDamageSystem
+local guardJoint = guardTractor.spec_attacherJoints.attacherJoints[1]
+local guardConfig = ADS_Config.VEHICLE_STATE.HYDRAULIC_STROKE_GUARD
+local guardSamples = math.floor(guardConfig.MAX_CONTINUOUS_STROKE_MS / ADS_Config.VEHICLE_STATE.UPDATE_DELAY_THREE)
+local guardStep = 0
+local function strokeGuardSample()
+    guardStep = guardStep + 1
+    guardJoint.moveAlpha = 0.5 + (guardStep % 2 == 0 and 0.01 or -0.01)
+    sampleImplements(guardTractor)
+end
+local warnings = {}
+local originalPrint = print
+print = function(message)
+    if tostring(message):find("Hydraulic stroke", 1, true) then warnings[#warnings + 1] = tostring(message) end
+end
+guardJoint.isMoving = true
+for index = 1, guardSamples + 10 do
+    strokeGuardSample()
+    equal(guardSpec.isImplementOperating, true, "stationary long stroke is never suppressed " .. index)
+end
+guardTractor.getLastSpeed = function() return guardConfig.MIN_SPEED_KMH + 7 end
+for index = 1, guardSamples do
+    strokeGuardSample()
+    equal(guardSpec.isImplementOperating, true, "stroke within the driving guard " .. index)
+end
+strokeGuardSample()
+equal(guardSpec.isImplementOperating, false, "stroke beyond the driving guard is passive")
+equal(guardSpec.operatingMass, 0, "suppressed stroke adds no motion mass")
+equal(guardSpec.implements[2].isStrokeSuppressed, true, "suppression recorded in snapshot")
+strokeGuardSample()
+equal(guardSpec.isImplementOperating, false, "suppression holds while the signal persists")
+print = originalPrint
+equal(#warnings, 1, "suppressed stroke logged once")
+guardJoint.isMoving = false
+strokeGuardSample()
+guardJoint.isMoving = true
+strokeGuardSample()
+equal(guardSpec.isImplementOperating, true, "a new stroke after the signal drops counts again")
+ADS_Config.VEHICLE_STATE.HYDRAULIC_STROKE_GUARD = {MAX_CONTINUOUS_STROKE_MS = 0, MIN_SPEED_KMH = 0}
+for index = 1, guardSamples + 2 do
+    strokeGuardSample()
+    equal(guardSpec.isImplementOperating, true, "disabled guard keeps strokes " .. index)
+end
+ADS_Config.VEHICLE_STATE.HYDRAULIC_STROKE_GUARD = guardConfig
 
 print("ADS_ImplementHydraulicLoadTest: " .. checks .. " checks passed")

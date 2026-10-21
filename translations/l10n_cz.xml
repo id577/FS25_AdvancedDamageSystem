@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Vzít / položit kanystr"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zničit držený předmět"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Prodej / likvidace předmětů"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="NASTAVENÍ ADS"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Úplnou prohlídku nemůže provést mobilní dílna."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Tato dílna nemá vybavení pro zvolenou práci."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Je potřeba dílna: polní výbava na tuto práci nestačí."/>
-        <text name="ads_ws_hold_player_work" text="Čeká na zahájení práce"/>
+        <text name="ads_ws_hold_player_work" text="Pusťte se do práce s rázovým utahovákem!"/>
         <text name="ads_ws_hold_player_pause" text="Pozastaveno"/>
         <text name="ads_ws_hold_player_pause_zone" text="Pozastaveno: vzdálili jste se od vozidla"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Pozastaveno: rázový utahovák byl odložen"/>

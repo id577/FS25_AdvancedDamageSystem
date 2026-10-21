@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Kanna felvétele / letétele"/>
         <text name="input_ADS_ITEM_DESTROY" text="Kézben lévő tárgy megsemmisítése"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Tárgyak eladása / ártalmatlanítása"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS BEÁLLÍTÁSOK"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Teljes átvizsgálást mobil műhely nem végezhet."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Ebben a műhelyben nincs meg a kiválasztott munkához szükséges felszerelés."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Műhely kell: a terepi készlet nem elég ehhez a munkához."/>
-        <text name="ads_ws_hold_player_work" text="Munka indítására vár"/>
+        <text name="ads_ws_hold_player_work" text="Kezdj dolgozni az ütvecsavarozóval!"/>
         <text name="ads_ws_hold_player_pause" text="Szünetel"/>
         <text name="ads_ws_hold_player_pause_zone" text="Szünetel: eltávolodtál a járműtől"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Szünetel: elraktad az ütvecsavarozót"/>

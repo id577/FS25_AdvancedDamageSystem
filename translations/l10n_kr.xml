@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="캐니스터 들기 / 내려놓기"/>
         <text name="input_ADS_ITEM_DESTROY" text="들고 있는 물건 파괴"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="물품 판매 / 폐기"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS 설정"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="정밀 점검은 이동식 작업장에서 수행할 수 없습니다."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="이 작업장에는 선택한 작업에 필요한 장비가 없습니다."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="정비소 필요: 이 작업에는 현장 공구로 부족합니다."/>
-        <text name="ads_ws_hold_player_work" text="작업 시작 대기 중"/>
+        <text name="ads_ws_hold_player_work" text="임팩트 렌치로 작업을 시작하세요!"/>
         <text name="ads_ws_hold_player_pause" text="일시 중지"/>
         <text name="ads_ws_hold_player_pause_zone" text="일시 중지: 차량에서 멀어졌습니다"/>
         <text name="ads_ws_hold_player_pause_wrench" text="일시 중지: 임팩트 렌치를 내려놓았습니다"/>

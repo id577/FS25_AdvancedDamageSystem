@@ -62,10 +62,20 @@ ADS_Config = {
         -- Track belt speed in m/s; ignores resting physics jitter.
         CRAWLER_MOVEMENT_SPEED_LIMIT = 0.01,
         -- Confirmed actuator/animation motion between attachment snapshots.
+        -- Joint alpha progress counts only together with a lowering/height
+        -- command inside EVENT_WINDOW_MS; ground following and damping do not.
         HYDRAULIC_TOOL_MOTION = {
             JOINT_ALPHA_EPSILON = 0.0001,
             ANIMATION_EPSILON = 0.0001,
             EVENT_WINDOW_MS = 1000
+        },
+        -- Safety net for passive sources not covered above: a single stroke
+        -- confirmed continuously for longer than this while the machine drives
+        -- is treated as passive until it stops once, and logged once per name.
+        -- 0 disables the guard.
+        HYDRAULIC_STROKE_GUARD = {
+            MAX_CONTINUOUS_STROKE_MS = 30000,
+            MIN_SPEED_KMH = 3.0
         },
         RELEASED_THROTTLE_COMPENSATION = {
             ENABLED = true,

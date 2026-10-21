@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Ota / laske kanisteri"/>
         <text name="input_ADS_ITEM_DESTROY" text="Tuhoa kädessä oleva esine"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Myy / hävitä tavaroita"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS-ASETUKSET"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Liikkuva korjaamo ei voi tehdä täydellistä tarkastusta."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Tällä korjaamolla ei ole valitun työn välineitä."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Tarvitaan korjaamo: kenttävarustus ei riitä tähän työhön."/>
-        <text name="ads_ws_hold_player_work" text="Odottaa työn aloitusta"/>
+        <text name="ads_ws_hold_player_work" text="Aloita työskentely iskuvääntimellä!"/>
         <text name="ads_ws_hold_player_pause" text="Keskeytetty"/>
         <text name="ads_ws_hold_player_pause_zone" text="Keskeytetty: siirryit pois ajoneuvon luota"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Keskeytetty: iskuväännin laitettiin pois"/>

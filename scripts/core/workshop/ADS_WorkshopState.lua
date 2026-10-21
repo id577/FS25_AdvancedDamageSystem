@@ -13,7 +13,8 @@ local M = ADS_WorkshopState
 --
 --     global  - one record ("global"), e.g. a dealer queue
 --     farm    - one record per farmId, e.g. own workshop upgrades
---     vehicle - one record per vehicle.uniqueId, e.g. a warranty contract
+--     vehicle - one record per server vehicle uniqueId (M.getVehicleKey),
+--               e.g. a warranty contract
 --     site    - one record per stable workshop building key, e.g. type override
 --
 -- The data of a module is plain data only: nested tables with string keys or
@@ -658,6 +659,24 @@ end
 --                        DATA ACCESS
 -- ==========================================================
 
+--- Network-stable key of a vehicle for the "vehicle" scope. FS25 does not
+--- stream Vehicle.uniqueId: a client generates its own local id in
+--- VehicleSystem:addVehicle, so records keyed by the server id never match
+--- it there. The server id travels in the ADS vehicle stream
+--- (spec.serverUniqueId); on the server it is the vehicle's own uniqueId.
+--- Every read that can run on a client (quotes, rules, badges, the workshop
+--- window) uses this key; server-only writes get the same value either way.
+function M.getVehicleKey(vehicle)
+    if vehicle == nil then
+        return nil
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec ~= nil and spec.serverUniqueId ~= nil then
+        return spec.serverUniqueId
+    end
+    return vehicle.uniqueId
+end
+
 --- Module data for one scope key ("global" ignores the key). Works on the
 --- server and on the clients; the returned table is shared state and must
 --- never be mutated (use M.update on the server).
@@ -684,7 +703,7 @@ function M.getForContext(ctx, moduleId)
         return nil
     end
     if module.scope == M.SCOPES.VEHICLE then
-        return M.get(moduleId, ctx.vehicle ~= nil and ctx.vehicle.uniqueId or nil)
+        return M.get(moduleId, M.getVehicleKey(ctx.vehicle))
     elseif module.scope == M.SCOPES.FARM then
         return M.get(moduleId, ctx.farmId)
     elseif module.scope == M.SCOPES.SITE then

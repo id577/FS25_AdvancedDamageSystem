@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Pegar / largar galão"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destruir item na mão"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Vender / descartar objetos"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS CONFIGURAÇÕES"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Uma inspeção completa não pode ser feita por uma oficina móvel."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Esta oficina não tem o equipamento para o trabalho selecionado."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Precisa de uma oficina: o kit de campo não basta para este trabalho."/>
-        <text name="ads_ws_hold_player_work" text="Aguardando o início do trabalho"/>
+        <text name="ads_ws_hold_player_work" text="Comece a trabalhar com a chave de impacto!"/>
         <text name="ads_ws_hold_player_pause" text="Pausado"/>
         <text name="ads_ws_hold_player_pause_zone" text="Pausado: você se afastou do veículo"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Pausado: a chave de impacto foi guardada"/>

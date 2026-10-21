@@ -840,6 +840,9 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
         return
     end
 
+    -- The server uniqueId first: clients get a local one (see
+    -- ADS_WorkshopState.getVehicleKey).
+    streamWriteString(streamId, tostring(self.uniqueId or ""))
     streamWriteBool(streamId, spec.isExcludedByPlayer == true)
     if self:getIsADSExcluded() then
         return
@@ -863,6 +866,8 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
         return
     end
 
+    local serverUniqueId = streamReadString(streamId)
+    spec.serverUniqueId = serverUniqueId ~= "" and serverUniqueId or nil
     spec.isExcludedByPlayer = streamReadBool(streamId)
     AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
     if self:getIsADSExcluded() then

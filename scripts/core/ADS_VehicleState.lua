@@ -20,11 +20,15 @@
 -- both are derived data with no saved or networked fields.
 -- Trailer couplings exclude chassis/payload mass from hydraulic lift and motion
 -- loads. Their own moving mechanisms still signal hydraulic activity.
--- Hydraulic motion combines controlled hitch height, named folding/plow/tool
--- animations and confirmed Cylindered actuator events. Arbitrary node transforms,
--- sound/dirty flags and passive hold drift do not establish hydraulic activity.
+-- Hydraulic motion combines commanded hitch height, named folding/plow/tool
+-- animations and confirmed Cylindered actuator events. Every channel needs a
+-- native command signal: observed motion alone is never pump work. Arbitrary
+-- node transforms, sound/dirty flags, passive hold drift, ground following of
+-- lowered implements and automatic header damping do not establish activity.
 -- Events bridge short control strokes between the 500 ms attachment snapshots;
 -- loading, reattachment and configuration changes establish fresh baselines.
+-- A stroke confirmed continuously while driving beyond the configured guard is
+-- treated as passive and logged once; each row records its command source.
 -- These samples are transient, pruned with the chain, and never saved/networked.
 -- Main-simulation inactivity is decided here from live signals and those caches;
 -- the specialization saves its mode; timing stays transient and independent of snapshots.
@@ -496,6 +500,8 @@ function M.initializeState(vehicle)
     spec.hasConnectedPto = false
     spec.hydraulicsMoveAlphaCache = {}
     spec.hydraulicToolMotionCache = {}
+    spec.hydraulicJointCommandCache = {}
+    spec.hydraulicStrokeStates = {}
 
     spec.chassisVibState = createChassisVibrationState()
     spec.chassisSteerState = createChassisSteeringState()
@@ -522,6 +528,8 @@ function M.finalizeLoadedState(vehicle)
 
     spec.hydraulicsMoveAlphaCache = {}
     spec.hydraulicToolMotionCache = {}
+    spec.hydraulicJointCommandCache = {}
+    spec.hydraulicStrokeStates = {}
     spec.isCrawlerMoving = false
     spec.crawlerMotionSpeed = 0
     spec.crawlerMotionPositions = {}
@@ -1412,13 +1420,28 @@ function M.onFoldTimeChanged(vehicle, foldTime)
     end
 end
 
+-- Native lower/raise command of an implement (setJointMoveDown -> setLowered).
+-- Bridges strokes that start and finish between two attachment snapshots.
+function M.onSetLowered(vehicle, lowered)
+    local spec = getHydraulicMotionSpec(vehicle)
+    if spec == nil or g_time == nil then return end
+    spec.hydraulicJointCommandCache = spec.hydraulicJointCommandCache or {}
+    spec.hydraulicJointCommandCache[vehicle] = g_time
+end
+
+local HYDRAULIC_MOTION_EVENTS = {
+    Cylindered = "onMovingToolChanged",
+    Foldable = "onFoldTimeChanged",
+    Attachable = "onSetLowered"
+}
+
 function M.installHydraulicMotionTracking()
     if Utils == nil or Utils.appendedFunction == nil then return end
     -- Implements need these listeners too, despite having no ADS specialization.
     -- Install before vehicle types copy the native registration callbacks.
-    for name, target in pairs({Cylindered = Cylindered, Foldable = Foldable}) do
+    for name, target in pairs({Cylindered = Cylindered, Foldable = Foldable, Attachable = Attachable}) do
         if not hydraulicMotionHooksInstalled[name] and target.registerEventListeners ~= nil then
-            local event = name == "Cylindered" and "onMovingToolChanged" or "onFoldTimeChanged"
+            local event = HYDRAULIC_MOTION_EVENTS[name]
             target.registerEventListeners = Utils.appendedFunction(target.registerEventListeners,
                 function(vehicleType)
                     SpecializationUtil.registerEventListener(vehicleType, event, M)
@@ -1428,17 +1451,98 @@ function M.installHydraulicMotionTracking()
     end
 end
 
-local function getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache)
+local function isRecentCommandTime(time)
+    local now = g_time
+    return now ~= nil and time ~= nil
+        and now - time <= ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION.EVENT_WINDOW_MS
+end
+
+-- Joint alpha also changes without any command: native ground following of
+-- lowered implements (heightNodes) and header damping (AttacherJointControl)
+-- move it continuously while driving. Only a commanded stroke is pump work:
+-- a native lower/raise command (isMoving or a recent onSetLowered), or a
+-- manual/set-point height command of a controllable header. Automatic
+-- damping never qualifies. Returns the command source name or nil.
+local function getJointCommandSource(spec, jointDesc, implement)
+    if jointDesc == nil then return nil end
+    local control = implement ~= nil and implement.spec_attacherJointControl or nil
+    if control ~= nil and control.jointDesc == jointDesc then
+        -- Native manual input and set-point travel push this deadline ahead;
+        -- automatic damping runs only after it has expired.
+        return isRecentCommandTime(tonumber(control.nextHeightDampingUpdateTime)) and "jointControl" or nil
+    end
+    if jointDesc.isMoving == true then return "hitch" end
+    local commands = spec.hydraulicJointCommandCache
+    if implement ~= nil and commands ~= nil and isRecentCommandTime(commands[implement]) then
+        return "hitch"
+    end
+    return nil
+end
+
+local function hasJointAlphaProgress(spec, key, value, nextMoveAlphaCache)
+    local previous = (spec.hydraulicsMoveAlphaCache or {})[key]
+    nextMoveAlphaCache[key] = value
+    return previous ~= nil and value ~= nil
+        and math.abs(value - previous) > ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION.JOINT_ALPHA_EPSILON
+end
+
+-- Returns the command source of a confirmed joint stroke, or nil.
+local function getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache, implement)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then return false end
-    local moveAlpha = jointDesc ~= nil and jointDesc.moveAlpha or nil
-    local previous = (spec.hydraulicsMoveAlphaCache or {})[moveKey]
-    nextMoveAlphaCache[moveKey] = moveAlpha
+    if spec == nil or jointDesc == nil then return nil end
+    local moved = hasJointAlphaProgress(spec, moveKey, jointDesc.moveAlpha, nextMoveAlphaCache)
+    -- Header tilt changes rotation offsets, not moveAlpha.
+    local control = implement ~= nil and implement.spec_attacherJointControl or nil
+    local tilt = control ~= nil and control.jointDesc == jointDesc and control.tiltController or nil
+    if tilt ~= nil then
+        moved = hasJointAlphaProgress(spec, moveKey .. ":tilt", tilt.moveAlpha, nextMoveAlphaCache) or moved
+    end
     -- A command alone (including a blocked lowering request) is not a stroke.
     -- Hold drift is gravity/leakage rather than powered hitch movement.
-    return previous ~= nil and moveAlpha ~= nil and jointDesc.ads_holdDriftForced ~= true
-        and math.abs(moveAlpha - previous)
-            > ADS_Config.VEHICLE_STATE.HYDRAULIC_TOOL_MOTION.JOINT_ALPHA_EPSILON
+    if not moved or jointDesc.ads_holdDriftForced == true then return nil end
+    return getJointCommandSource(spec, jointDesc, implement)
+end
+
+-- ----------------------------------------------------------
+--                   STROKE PLAUSIBILITY GUARD
+-- ----------------------------------------------------------
+
+local function logSuppressedStroke(spec, impl, durationMs)
+    spec.hydraulicStrokeWarnings = spec.hydraulicStrokeWarnings or {}
+    local key = tostring(impl.name) .. "|" .. tostring(impl.workSource)
+    if spec.hydraulicStrokeWarnings[key] then return end
+    spec.hydraulicStrokeWarnings[key] = true
+    local message = string.format(
+        "[ADS_VEHICLE_STATE] Hydraulic stroke on '%s' (source=%s) confirmed for %.0f s while driving; treated as passive motion. Please report this vehicle.",
+        tostring(impl.name), tostring(impl.workSource), durationMs / 1000)
+    if Logging ~= nil and Logging.warning ~= nil then
+        Logging.warning("%s", message)
+    else
+        print(message)
+    end
+end
+
+-- Real strokes end at their limits within seconds. A stroke that stays
+-- confirmed while driving comes from a passive source the detectors above do
+-- not know yet; it stops heating until the signal drops once.
+local function isPlausibleStroke(spec, impl, object, previousStates, nextStates, speedKmh)
+    local guard = ADS_Config.VEHICLE_STATE.HYDRAULIC_STROKE_GUARD or {}
+    local maxDuration = math.max(tonumber(guard.MAX_CONTINUOUS_STROKE_MS) or 0, 0)
+    local now = g_time or 0
+    if maxDuration <= 0 or object == nil then return true end
+    local state = previousStates[object] or {startTime = now}
+    nextStates[object] = state
+    if speedKmh < math.max(tonumber(guard.MIN_SPEED_KMH) or 0, 0) and not state.suppressed then
+        state.startTime = now
+    end
+    local duration = now - state.startTime
+    impl.strokeDurationMs = duration
+    if not state.suppressed and duration > maxDuration then
+        state.suppressed = true
+        logSuppressedStroke(spec, impl, duration)
+    end
+    impl.isStrokeSuppressed = state.suppressed == true
+    return not state.suppressed
 end
 
 local function sampleHydraulicAnimation(vehicle, key, animationName, value, previousSamples, nextSamples)
@@ -1539,7 +1643,14 @@ local function updateImplementChainState(vehicle)
     local nextMoveAlphaCache = {}
     local previousToolSamples = spec.hydraulicToolMotionCache or {}
     local nextToolSamples = {}
+    -- Command events arrive between snapshots; read them from the live cache.
+    local previousJointCommands = spec.hydraulicJointCommandCache or {}
+    spec.hydraulicJointCommandCache = previousJointCommands
+    local nextJointCommands = {}
+    local previousStrokeStates = spec.hydraulicStrokeStates or {}
+    local nextStrokeStates = {}
     local implements = {}
+    local implementObjects = {}
     local visited = {}
     local maxConnectedPtoAngleDeg = 0
     local hasConnectedPto = false
@@ -1600,17 +1711,27 @@ local function updateImplementChainState(vehicle)
         visited[vehicleObj] = true
         local isPtoActive = isMotorStarted and getIsPtoConsumerActive(vehicleObj, vehicle) or false
 
-        local isMoving = false
+        local moveSource = nil
         if isHead then
             if vehicleObj.spec_attacherJoints ~= nil and vehicleObj.spec_attacherJoints.attacherJoints ~= nil then
+                -- Same command rules as the attached rows (e.g. header damping).
+                local attachedByJoint = {}
+                for _, entry in pairs(attachedHydraulicObjects(vehicleObj)) do
+                    if entry.jointDescIndex ~= nil then attachedByJoint[entry.jointDescIndex] = entry.object end
+                end
                 for index, headJointDesc in pairs(vehicleObj.spec_attacherJoints.attacherJoints) do
-                    local jointMoving = getMoveState(vehicleObj, "__head:" .. tostring(index), headJointDesc, nextMoveAlphaCache)
-                    isMoving = jointMoving or isMoving
+                    moveSource = getMoveState(vehicleObj, "__head:" .. tostring(index), headJointDesc,
+                        nextMoveAlphaCache, attachedByJoint[index]) or moveSource
                 end
             end
         else
             local moveKey = string.format("%s:%s", tostring(vehicleObj), tostring(jointDescIndex or -1))
-            isMoving = getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache)
+            moveSource = getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache, vehicleObj)
+        end
+        local isMoving = moveSource ~= nil
+        local recentCommand = previousJointCommands[vehicleObj]
+        if isRecentCommandTime(recentCommand) then
+            nextJointCommands[vehicleObj] = recentCommand
         end
 
         local isFoldMoving, isPlowRotationMoving, isCylinderedMoving = getToolMotionFlags(
@@ -1630,11 +1751,14 @@ local function updateImplementChainState(vehicle)
             isLowered = isLowered,
             supportWheelCount = getSupportWheelCount(vehicleObj),
             isMoving = isMoving,
+            moveSource = moveSource,
             isFoldMoving = isFoldMoving,
             isPlowRotationMoving = isPlowRotationMoving,
             isCylinderedMoving = isCylinderedMoving,
             isHead = isHead == true
         })
+        -- Kept outside the snapshot rows: those are printed by console commands.
+        implementObjects[#implements] = vehicleObj
 
         local attachedImplements = vehicleObj.getAttachedImplements ~= nil and vehicleObj:getAttachedImplements() or nil
         if attachedImplements ~= nil then
@@ -1657,8 +1781,9 @@ local function updateImplementChainState(vehicle)
     end
 
     local isPtoActive = collectImplementState(vehicle, nil, nil, nil, true)
+    local speedKmh = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
 
-    for _, impl in ipairs(implements) do
+    for index, impl in ipairs(implements) do
         local isTrailer = isTrailerJointType(impl.jointTypeId)
         if impl.isLowered then
             spec.isImplementLowered = true
@@ -1667,7 +1792,15 @@ local function updateImplementChainState(vehicle)
             spec.liftedMass = spec.liftedMass + (impl.mass or 0)
             spec.isImplementLifted = true
         end
-        if (impl.isMoving and not impl.isHead and not isTrailer) or impl.isFoldMoving or impl.isPlowRotationMoving or (impl.isCylinderedMoving and not impl.isHead) then
+        local isJointStroke = impl.isMoving and not impl.isHead and not isTrailer
+        local isCylinderStroke = impl.isCylinderedMoving and not impl.isHead
+        impl.workSource = (isJointStroke and impl.moveSource)
+            or (impl.isFoldMoving and "fold")
+            or (impl.isPlowRotationMoving and "plowRotation")
+            or (isCylinderStroke and "cylinders")
+            or nil
+        if impl.workSource ~= nil and isPlausibleStroke(spec, impl, implementObjects[index],
+                previousStrokeStates, nextStrokeStates, speedKmh) then
             spec.isImplementOperating  = true
             -- Trailer hydraulics can be active without lifting the trailer's
             -- entire chassis and cargo, even when wheel contact is lost.
@@ -1680,6 +1813,8 @@ local function updateImplementChainState(vehicle)
 
     spec.hydraulicsMoveAlphaCache = nextMoveAlphaCache
     spec.hydraulicToolMotionCache = nextToolSamples
+    spec.hydraulicJointCommandCache = nextJointCommands
+    spec.hydraulicStrokeStates = nextStrokeStates
     spec.maxConnectedPtoAngleDeg = maxConnectedPtoAngleDeg
     spec.hasConnectedPto = hasConnectedPto
     spec.isPtoActive = isPtoActive

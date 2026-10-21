@@ -69,10 +69,11 @@ end
 -- ==========================================================
 
 function M.getServiceRecord(vehicle)
-    if vehicle == nil or vehicle.uniqueId == nil then
+    local key = ADS_WorkshopState.getVehicleKey(vehicle)
+    if key == nil then
         return {}
     end
-    return ADS_WorkshopState.get(STATE_MODULE, vehicle.uniqueId) or {}
+    return ADS_WorkshopState.get(STATE_MODULE, key) or {}
 end
 
 --- Keep the public name for other integrations. Quotes initialize the new

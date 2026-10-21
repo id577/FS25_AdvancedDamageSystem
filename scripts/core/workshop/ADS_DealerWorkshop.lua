@@ -178,10 +178,11 @@ ADS_WorkshopState.registerModule(M.STATE_MODULE, {
 --- it). Fields: initialized, baselineOpHours, factory,
 --- components[componentId].
 function M.getRecord(vehicle)
-    if vehicle == nil or vehicle.uniqueId == nil then
+    local key = ADS_WorkshopState.getVehicleKey(vehicle)
+    if key == nil then
         return {}
     end
-    return ADS_WorkshopState.get(M.STATE_MODULE, vehicle.uniqueId) or {}
+    return ADS_WorkshopState.get(M.STATE_MODULE, key) or {}
 end
 
 --- Coverage that applies to a component: the record of its installed part

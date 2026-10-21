@@ -150,6 +150,7 @@
         <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
         <text name="input_ADS_CANISTER_GRIP" text="Взять / поставить канистру"/>
         <text name="input_ADS_ITEM_DESTROY" text="Уничтожить предмет в руках"/>
+        <text name="input_ADS_ITEM_HANDOVER" text="Продажа / утилизация предметов"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_settings_title" text="ADS НАСТРОЙКИ"/>
@@ -1358,7 +1359,7 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Полную дефектоскопию нельзя выполнить в мобильной мастерской."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="У этой мастерской нет оборудования для выбранной работы."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Нужна мастерская: полевого набора инструментов для этой работы мало."/>
-        <text name="ads_ws_hold_player_work" text="Ожидает начала работы"/>
+        <text name="ads_ws_hold_player_work" text="Приступайте к работе с помощью гайковерта!"/>
         <text name="ads_ws_hold_player_pause" text="Пауза"/>
         <text name="ads_ws_hold_player_pause_zone" text="Пауза: вы отошли от техники"/>
         <text name="ads_ws_hold_player_pause_wrench" text="Пауза: гайковёрт убран"/>
