@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Ustawienie do transportu drogowego i ciągnięcia.&#10;Efektywne przełożenie -8% powyżej 20 km/h&#10;Prędkość maksymalna +8% (maks. +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Wentylator rewersyjny"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Wymienia napęd wentylatora chłodnicy na nowy wentylator rewersyjny.&#10;Przytrzymaj R w kabinie przy pracującym silniku, aby wydmuchać kurz z chłodnicy i wlotów powietrza."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="System antykradzieżowy"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Ustawienia fabryczne"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Fabryczna strategia zmiany biegów producenta.&#10;Oryginalna trakcja przy niskiej prędkości i prędkość maksymalna."/>
         <text name="ads_own_status_hired" text="Hired"/>

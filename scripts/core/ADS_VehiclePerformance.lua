@@ -27,6 +27,8 @@ local modDirectory = g_currentModDirectory or ""
 -- smoke profiles starting at 0.1, with maxima above their own wear smoke.
 -- Passive boom leakage suppresses actuator-activity signals while native
 -- setters keep the actual pose and its existing network flags consistent.
+-- ANTI_THEFT_SYSTEM is a persistent installation mark for The Contractor;
+-- ADS adds no theft behavior and retains the mark when that mod is disabled.
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -2556,6 +2558,26 @@ M.ConditionRegistry = {
         }
     },
 
+    -- Contractor steals drivable vehicles. Only installation depends on that
+    -- mod being loaded; the purchased system survives disabling it in a save.
+    ANTI_THEFT_SYSTEM = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {},
+        indicators = {},
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return vehicle ~= nil and vehicle.spec_drivable ~= nil
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                return spec ~= nil and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.ANTI_THEFT_SYSTEM ~= nil
+            end
+        }
+    },
+
 -- ----------------------------------------------------------
 --                 SELECTABLE: ELECTRICAL
 -- ----------------------------------------------------------
@@ -4962,7 +4984,7 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     "ECU_UNDERVOLTAGE", "FUEL_SOLENOID_UNDERVOLTAGE", "TCU_UNDERVOLTAGE",
     "VALVES_UNDERVOLTAGE", "STARTER_UNDERVOLTAGE",
     -- Append only: registry ids are part of the network protocol.
-    "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP"
+    "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP", "ANTI_THEFT_SYSTEM"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}

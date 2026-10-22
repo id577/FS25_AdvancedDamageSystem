@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Налаштування для дорожніх перевезень і буксирування.&#10;Ефективне передаточне відношення -8% понад 20 км/ч&#10;Максимальна швидкість +8% (не більше +5 км/ч)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Реверсивний вентилятор"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Заміна приводу вентилятора охолодження на новий реверсивний.&#10;Утримуйте R у кабіні при працюючому двигуні, щоб видути пил із радіатора та повітрозабірників."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="Протиугінна система"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Штатні налаштування"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводська стратегія перемикань виробника.&#10;Початкова тяга на низькій швидкості та максимальна швидкість."/>
         <text name="ads_own_status_hired" text="Hired"/>

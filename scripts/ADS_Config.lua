@@ -2837,7 +2837,8 @@ ADS_Config = {
         -- them can be installed on a vehicle and only one can enter an order.
         -- A work with a stateId installs that condition state when completed;
         -- the factory choice has no state of its own and removes the states
-        -- of its alternatives. A work with repaintsVehicle resets the paint
+        -- of its alternatives. requiredMod gates installation without removing
+        -- an installed state. A work with repaintsVehicle resets the paint
         -- wear. A work with repaintPrice is a full repaint priced like a real
         -- one (F3): BASE + NEW_PRICE_RATIO of the new vehicle price, clamped
         -- to MIN..MAX and rounded to ROUND, whatever the paint wear; the own
@@ -2976,6 +2977,22 @@ ADS_Config = {
                 laborMultiplier = 1.5,
                 exclusiveGroup = "reversibleCoolingFan",
                 stateId = "REVERSIBLE_COOLING_FAN"
+            },
+            {
+                id = "antiTheftSystem",
+                section = "upgrades",
+                icon = "workshop_anti_theft.dds",
+                nameKey = "ads_ws_additional_anti_theft_system_name",
+                name = "Anti-theft system",
+                descriptionKey = "ads_ws_additional_anti_theft_system_description",
+                description = "",
+                requiredMod = "FS25_TheContractor",
+                priceRatio = 0.006,
+                minPrice = 800,
+                maxPrice = 1500,
+                baseHours = 2.0,
+                exclusiveGroup = "antiTheftSystem",
+                stateId = "ANTI_THEFT_SYSTEM"
             }
         },
     },

@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Configurazione per trasporto stradale e traino.&#10;Rapporto effettivo -8% oltre 20 km/h&#10;Velocità massima +8% (limitata a +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventola reversibile"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Sostituisce il comando della ventola con una nuova ventola reversibile.&#10;Tieni premuto R in cabina a motore acceso per espellere la polvere dal radiatore e dalle prese d'aria."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="Sistema antifurto"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Impostazioni di serie"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Strategia di cambiata originale del costruttore.&#10;Trazione a bassa velocità e velocità massima originali."/>
         <text name="ads_own_status_hired" text="Hired"/>

@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afstelling voor wegtransport en vervoer.&#10;Effectieve overbrenging -8% boven 20 km/u&#10;Topsnelheid +8% (maximaal +5 km/u)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Omkeerbare koelventilator"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vervangt de ventilatoraandrijving door een nieuwe omkeerbare ventilator.&#10;Houd R ingedrukt in de cabine met draaiende motor om stof uit de radiateur en de luchtinlaten te blazen."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="Antidiefstalsysteem"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Standaardinstellingen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Originele schakelstrategie van de fabrikant.&#10;Oorspronkelijke tractie bij lage snelheid en topsnelheid."/>
         <text name="ads_own_status_hired" text="Hired"/>

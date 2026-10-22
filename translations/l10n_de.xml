@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Einstellung für Straßentransport und Zugarbeit.&#10;Effektive Übersetzung -8% über 20 km/h&#10;Höchstgeschwindigkeit +8% (begrenzt auf +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Umkehrlüfter"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Ersetzt den Lüfterantrieb durch einen neuen Umkehrlüfter.&#10;Bei laufendem Motor in der Kabine R halten, um Staub aus dem Kühler und den Lufteinlässen zu blasen."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="Diebstahlsicherung"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Serieneinstellungen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Werks-Schaltstrategie des Herstellers.&#10;Originale Traktion bei niedriger Geschwindigkeit und Höchstgeschwindigkeit."/>
         <text name="ads_own_status_hired" text="Hired"/>

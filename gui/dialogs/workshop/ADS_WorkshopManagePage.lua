@@ -256,6 +256,13 @@ local function buildRoleCard(record, cart, projection, role, now, farmId)
         card.note = worker ~= nil and worker.name or text("ads_own_staff_contractor_note", "Managed via Contractor")
         card.active = worker ~= nil
         card.busy = worker ~= nil and not worker.available
+        -- An assigned person whose profession lacks its equipment (the
+        -- storekeeper without the parts storage) is employed but cannot work.
+        local required = (O.getRoleConfig(role) or {}).REQUIRES_EQUIPMENT
+        if worker ~= nil and required ~= nil and not O.hasEquipment(record, required) then
+            card.status = format("ads_own_card_equipment_needed", "Required: %s", getEquipmentName(required))
+            card.busy = true
+        end
         card.action = {kind = "staffMenu", target = role}
         card.actionText = worker == nil and text("ads_own_action_hire", "Hire")
             or text("ads_own_staff_manage", "Manage employee")

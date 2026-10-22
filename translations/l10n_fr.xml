@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Réglage pour le transport routier et le remorquage.&#10;Rapport de transmission effectif -8% au-delà de 20 km/h&#10;Vitesse maximale +8% (plafonnée à +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventilateur réversible"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Remplace l'entraînement du ventilateur par un ventilateur réversible neuf.&#10;Maintenez R dans la cabine, moteur en marche, pour chasser la poussière du radiateur et des prises d'air."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="Système antivol"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Réglages d’origine"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Stratégie de passage d'usine du constructeur.&#10;Traction d'origine à basse vitesse et vitesse maximale."/>
         <text name="ads_own_status_hired" text="Hired"/>

@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Nastavení pro silniční dopravu a tahání.&#10;Efektivní převod -8% nad 20 km/h&#10;Maximální rychlost +8% (max. +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Reverzní ventilátor"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Nahradí pohon chladicího ventilátoru novým reverzním.&#10;Podržte R v kabině při běžícím motoru a vyfoukejte prach z chladiče a přívodů vzduchu."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="Systém proti krádeži"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Sériové nastavení"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Tovární řadicí strategie výrobce.&#10;Původní trakce v nízké rychlosti a maximální rychlost."/>
         <text name="ads_own_status_hired" text="Hired"/>

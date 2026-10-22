@@ -513,6 +513,16 @@ equal(target.spec_AdvancedDamageSystem.workOrder.procedures[1].remainingTime, 25
 -- The storekeeper works with the parts storage only, as for hiring.
 S.update(O.STATE_MODULE, 1, function(data) data.equipment.partsStorage = nil end)
 equal(O.getStorekeeperLevel(ctx), 0, "assigned storekeeper needs the parts storage")
+-- The counter and the card agree: he is employed, the card names the need.
+equal(O.getStaffCount(O.getRecord(1), 1), 5, "storekeeper without storage still counts as staff")
+page.managementFarmId = 1
+page:buildManageData()
+local storekeeperCard
+for _, staffCard in ipairs(page.manageSections[2].cards) do
+    if staffCard.target == "storekeeper" then storekeeperCard = staffCard end
+end
+equal(storekeeperCard.status, "Required: partsStorage", "storekeeper card names the missing storage")
+equal(storekeeperCard.busy, true, "storekeeper without storage uses the warning color")
 S.update(O.STATE_MODULE, 1, function(data)
     data.equipment.partsStorage = true
     data.settings = {[O.SETTINGS.PARTS_SOURCE] = O.PARTS_SOURCES.BUY}

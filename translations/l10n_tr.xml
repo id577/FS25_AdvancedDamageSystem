@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Karayolu taşımacılığı ve çekme için ayar.&#10;20 km/sa üzerinde etkin dişli oranı -8%&#10;Maksimum hız +8% (en fazla +5 km/sa)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ters dönebilen soğutma fanı"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Soğutma fanı tahrikini yeni, ters dönebilen bir fanla değiştirir.&#10;Radyatördeki ve hava girişlerindeki tozu üflemek için motor çalışırken kabinde R tuşunu basılı tutun."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="Hırsızlık önleme sistemi"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Standart ayarlar"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Üreticinin fabrika vites stratejisi.&#10;Orijinal düşük hız çekişi ve maksimum hız."/>
         <text name="ads_own_status_hired" text="Hired"/>

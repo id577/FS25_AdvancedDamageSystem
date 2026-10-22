@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Setup for road transport and hauling.&#10;Effective gearing -8% above 20 km/h&#10;Top speed +8% (capped at +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Reversible cooling fan"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Replaces the cooling fan drive with a new reversible one.&#10;Hold R in the cab with the engine running to blow dust out of the radiator and air intakes."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="Anti-theft system"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Stock settings"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Stock manufacturer shift strategy.&#10;Original low-speed traction and top speed."/>
         <text name="ads_own_status_hired" text="Hired"/>

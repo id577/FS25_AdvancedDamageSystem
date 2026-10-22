@@ -385,10 +385,19 @@ function M.getMonthlySalary(record)
     return total
 end
 
+--- People employed in the workshop. Contractor staff count while assigned,
+--- also when absent or missing their equipment, matching the staff cards.
 function M.getStaffCount(record, farmId)
+    local external = M.isContractorStaffEnabled()
     local count = 0
     for _, role in ipairs(M.getRoles()) do
-        if M.getStaffLevel(record, role, farmId, true) > 0 then
+        local employed
+        if external then
+            employed = farmId ~= nil and M.getExternalStaff(farmId, role) ~= nil
+        else
+            employed = M.getStaffLevel(record, role, farmId, true) > 0
+        end
+        if employed then
             count = count + 1
         end
     end

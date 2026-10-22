@@ -73,6 +73,7 @@ tests/*
 !tests/ADS_ConfigPersistenceTest.lua
 !tests/ADS_SettingsResetTest.lua
 !tests/ADS_RadiatorFanReversalTest.lua
+!tests/ADS_AntiTheftSystemTest.lua
 !tests/ADS_RadiatorFanDustTest.lua
 !tests/ADS_RadiatorFanAudioTest.lua
 !tests/ADS_ExhaustPuffsTest.lua

@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Säätö tiekuljetuksiin ja vetoon.&#10;Tehollinen välitys -8% yli 20 km/h&#10;Huippunopeus +8% (enintään +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Suunnanvaihtotuuletin"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Vaihtaa jäähdytystuulettimen käytön uuteen suunnanvaihtotuulettimeen.&#10;Pidä R pohjassa ohjaamossa moottorin käydessä puhaltaaksesi pölyn jäähdyttimestä ja ilmanottoaukoista."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="Varkaudenestojärjestelmä"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Vakioasetukset"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Valmistajan tehdasvaihtostrategia.&#10;Alkuperäinen vetokyky matalalla nopeudella ja huippunopeus."/>
         <text name="ads_own_status_hired" text="Hired"/>

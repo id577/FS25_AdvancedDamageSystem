@@ -1599,6 +1599,8 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="도로 수송과 견인을 위한 설정.&#10;20 km/h 초과 시 실효 기어비 -8%&#10;최고 속도 +8% (최대 +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="역회전 냉각 팬"/>
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="냉각 팬 구동부를 새 역회전 팬으로 교체합니다.&#10;엔진이 켜진 상태에서 캐빈 안에서 R을 길게 눌러 라디에이터와 공기 흡입구의 먼지를 불어냅니다."/>
+        <text name="ads_ws_additional_anti_theft_system_name" text="도난 방지 시스템"/>
+        <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="기본 설정"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="제조사 공장 변속 전략.&#10;원래 저속 견인력과 최고 속도."/>
         <text name="ads_own_status_hired" text="Hired"/>

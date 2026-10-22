@@ -2296,6 +2296,10 @@ function M.isAdditionalWorkApplicable(vehicle, targetId)
     if definition == nil or vehicle == nil then
         return false
     end
+    if definition.requiredMod ~= nil
+        and (g_modIsLoaded == nil or g_modIsLoaded[definition.requiredMod] ~= true) then
+        return false
+    end
     if definition.repaintsVehicle == true then
         return vehicle.spec_wearable ~= nil
     end
@@ -2356,6 +2360,8 @@ function M.applyAdditionalWork(vehicle, targetId, ctx)
     elseif vehicle == nil or vehicle.addBreakdown == nil
         or vehicle.removeBreakdown == nil then
         return false, "invalidVehicle"
+    elseif not M.isAdditionalWorkApplicable(vehicle, targetId) then
+        return false, "additionalWorkNotApplicable"
     end
 
     local removalIds = {}
