@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="MÄÄRITÄ HUOLTOVÄLI"/>
         <text name="ads_service_interval_apply" text="Ota muutokset käyttöön"/>
         <text name="ads_service_interval_hint" text="Huoltoväli on oma huoltomuistutuksesi: kun mittarin viimeisestä nollauksesta kulunut aika ylittää sen, mod muistuttaa, että ajoneuvo on huollettava."/>
+        <text name="ads_service_interval_warning" text="Huoltolaskuri on vain muistutus. Sen muuttaminen tai nollaaminen ei vaikuta kulumiseen, tarvikkeiden kuntoon, ajoneuvon suorituskykyyn tai vikariskiin. Se ei tarkista öljyä tai muita tarvikkeita, eikä nollaaminen palauta niiden kuntoa. Muuta kulumisnopeutta modin asetuksella ”Kuluvien Tarvikkeiden Kulumisen Kerroin”."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: tässä tunnit ovat reaaliaikaisia. Muualla kulunut ja koko huoltoväli näytetään aikakertoimella (nyt ×%g). Vain näyttö muuttuu; kuluminen noudattaa reaaliaikaa."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Odottaa henkilöstöä"/>
         <text name="ads_own_staff_status_unassigned" text="Ei määrätty"/>
         <text name="ads_own_staff_manage" text="Hallitse työntekijää"/>
+        <text name="ads_own_contractor_staff_hint" text="Henkilöstö palkataan, koulutetaan ja määrätään korjaamolle The Contractor -valikossa."/>
+        <text name="ads_own_contractor_staff_open" text="Contractor-henkilöstö"/>
         <text name="ads_ws_hold_own_mechanic" text="Odottaa mekaanikkoa"/>
         <text name="ads_ws_hold_own_diagnostician" text="Odottaa diagnostiikkaa"/>
         <text name="ads_ws_hold_own_bodyworker" text="Odottaa korikorjaajaa"/>

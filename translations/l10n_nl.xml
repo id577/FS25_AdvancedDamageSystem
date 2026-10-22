@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="ONDERHOUDSINTERVAL INSTELLEN"/>
         <text name="ads_service_interval_apply" text="Wijzigingen toepassen"/>
         <text name="ads_service_interval_hint" text="Het onderhoudsinterval is je eigen herinneringstimer voor onderhoud: zodra de bedrijfstijd sinds de laatste reset van de teller dit interval overschrijdt, herinnert de mod je eraan dat het voertuig toe is aan een beurt."/>
+        <text name="ads_service_interval_warning" text="De serviceteller is alleen een herinnering. Wijzigen of resetten heeft geen invloed op slijtage, de staat van verbruiksmiddelen, voertuigprestaties of de kans op storingen. Hij controleert geen olie of andere verbruiksmiddelen; resetten herstelt hun staat niet. Pas “Vermenigvuldiger Slijtage Verbruiksmiddelen” in de modinstellingen aan om de slijtagesnelheid te veranderen."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: hier staan echte uren. Elders worden het verstreken en volledige interval met de tijdsfactor weergegeven (nu ×%g). Alleen de weergave verandert; slijtage volgt de werkelijke tijd."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Wacht op personeel"/>
         <text name="ads_own_staff_status_unassigned" text="Niet toegewezen"/>
         <text name="ads_own_staff_manage" text="Medewerker beheren"/>
+        <text name="ads_own_contractor_staff_hint" text="Personeel wordt in het menu van The Contractor aangenomen, opgeleid en aan de werkplaats toegewezen."/>
+        <text name="ads_own_contractor_staff_open" text="Contractor-personeel"/>
         <text name="ads_ws_hold_own_mechanic" text="Wacht op monteur"/>
         <text name="ads_ws_hold_own_diagnostician" text="Wacht op diagnosticus"/>
         <text name="ads_ws_hold_own_bodyworker" text="Wacht op carrosseriebouwer"/>

@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="정비 주기 설정"/>
         <text name="ads_service_interval_apply" text="변경 사항 적용"/>
         <text name="ads_service_interval_hint" text="정비 주기는 당신만의 정비 알림 타이머입니다. 카운터 마지막 초기화 이후 운행 시간을 초과하면 모드가 차량 정비 알림을 표시합니다."/>
+        <text name="ads_service_interval_warning" text="정비 카운터는 알림용입니다. 설정을 변경하거나 초기화해도 마모, 소모품 상태, 차량 성능 또는 고장 위험에는 영향을 주지 않습니다. 오일이나 다른 소모품을 점검하지 않으며 초기화해도 상태가 복구되지 않습니다. 소모품의 마모 속도를 변경하려면 모드 설정에서 “소모품 마모 배속”을 조정하세요."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: 여기의 시간은 실제 시간입니다. 다른 화면에서는 경과 시간과 전체 정비 주기에 시간 배율(현재 ×%g)이 적용됩니다. 표시만 바뀌며 마모는 실제 시간을 따릅니다."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="직원 대기 중"/>
         <text name="ads_own_staff_status_unassigned" text="배정되지 않음"/>
         <text name="ads_own_staff_manage" text="직원 관리"/>
+        <text name="ads_own_contractor_staff_hint" text="직원 고용, 교육 및 정비소 배정은 The Contractor 메뉴에서 합니다."/>
+        <text name="ads_own_contractor_staff_open" text="Contractor 직원"/>
         <text name="ads_ws_hold_own_mechanic" text="정비사 대기 중"/>
         <text name="ads_ws_hold_own_diagnostician" text="진단사 대기 중"/>
         <text name="ads_ws_hold_own_bodyworker" text="차체 정비사 대기 중"/>

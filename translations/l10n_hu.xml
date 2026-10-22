@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="SZERVIZINTERVALLUM BEÁLLÍTÁSA"/>
         <text name="ads_service_interval_apply" text="Módosítások alkalmazása"/>
         <text name="ads_service_interval_hint" text="A szervizintervallum a saját karbantartási emlékeztetőd: ha az utolsó nullázás óta eltelt üzemidő átlépi, a mod figyelmeztet, hogy a jármű szervizre szorul."/>
+        <text name="ads_service_interval_warning" text="A szervizszámláló csak emlékeztető. Módosítása vagy nullázása nem befolyásolja a kopást, a fogyóeszközök állapotát, a jármű teljesítményét vagy a meghibásodás kockázatát. Nem ellenőrzi az olajat vagy más fogyóeszközöket, és a nullázás nem állítja helyre az állapotukat. A kopás ütemét a mod beállításaiban, a „Fogyóeszközök Kopásának Szorzója” értékével módosíthatod."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: itt valós órák szerepelnek. Máshol az eltelt és teljes intervallum az időszorzóval jelenik meg (jelenleg ×%g). Csak a kijelzés változik; a kopás valós időben történik."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Személyzetre vár"/>
         <text name="ads_own_staff_status_unassigned" text="Nincs beosztva"/>
         <text name="ads_own_staff_manage" text="Dolgozó kezelése"/>
+        <text name="ads_own_contractor_staff_hint" text="A személyzetet a The Contractor menüjében lehet felvenni, képezni és a műhelyhez rendelni."/>
+        <text name="ads_own_contractor_staff_open" text="Contractor személyzet"/>
         <text name="ads_ws_hold_own_mechanic" text="Szerelőre vár"/>
         <text name="ads_ws_hold_own_diagnostician" text="Diagnosztára vár"/>
         <text name="ads_ws_hold_own_bodyworker" text="Karosszérialakatosra vár"/>

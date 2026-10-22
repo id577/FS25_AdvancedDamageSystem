@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="ESTABLECER INTERVALO DE SERVICIO"/>
         <text name="ads_service_interval_apply" text="Aplicar cambios"/>
         <text name="ads_service_interval_hint" text="El intervalo de servicio es tu propio recordatorio de mantenimiento: cuando el tiempo de funcionamiento desde el último reinicio del contador lo supera, el mod te recuerda que el vehículo toca servicio."/>
+        <text name="ads_service_interval_warning" text="El contador de servicio solo es un recordatorio. Cambiarlo o reiniciarlo no afecta al desgaste, al estado de los consumibles, al rendimiento del vehículo ni al riesgo de averías. No comprueba el aceite ni otros consumibles, y reiniciarlo no restaura su estado. Para cambiar su velocidad de desgaste, ajusta «Multiplicador de Desgaste de Consumibles» en la configuración del mod."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: aquí se usan horas reales. En otras pantallas, el intervalo transcurrido y el total se muestran con el multiplicador de tiempo (actualmente ×%g). Solo cambia la visualización; el desgaste sigue el tiempo real."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Esperando personal"/>
         <text name="ads_own_staff_status_unassigned" text="Sin asignar"/>
         <text name="ads_own_staff_manage" text="Gestionar empleado"/>
+        <text name="ads_own_contractor_staff_hint" text="El personal se contrata, se forma y se asigna al taller en el menú de The Contractor."/>
+        <text name="ads_own_contractor_staff_open" text="Personal de Contractor"/>
         <text name="ads_ws_hold_own_mechanic" text="Esperando al mecánico"/>
         <text name="ads_ws_hold_own_diagnostician" text="Esperando al diagnosticador"/>
         <text name="ads_ws_hold_own_bodyworker" text="Esperando al carrocero"/>

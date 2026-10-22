@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="USTAW INTERWAŁ SERWISOWY"/>
         <text name="ads_service_interval_apply" text="Zastosuj zmiany"/>
         <text name="ads_service_interval_hint" text="Interwał serwisowy to twoja własna przypominajka o serwisie: gdy czas pracy od ostatniego wyzerowania licznika go przekroczy, mod przypomina, że pojazd wymaga serwisu."/>
+        <text name="ads_service_interval_warning" text="Licznik serwisowy to tylko przypomnienie. Jego zmiana lub wyzerowanie nie wpływa na zużycie, stan materiałów eksploatacyjnych, osiągi pojazdu ani ryzyko awarii. Nie sprawdza oleju ani innych materiałów, a wyzerowanie nie przywraca ich stanu. Aby zmienić tempo zużycia, dostosuj „Mnożnik Zużycia Materiałów Eksploatacyjnych” w ustawieniach moda."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: tutaj godziny są rzeczywiste. W innych oknach przebyty i pełny interwał są wyświetlane z mnożnikiem czasu (obecnie ×%g). Zmienia się tylko wygląd; zużycie przebiega w czasie rzeczywistym."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Oczekiwanie na załogę"/>
         <text name="ads_own_staff_status_unassigned" text="Nieprzydzielony"/>
         <text name="ads_own_staff_manage" text="Zarządzaj pracownikiem"/>
+        <text name="ads_own_contractor_staff_hint" text="Personel zatrudnia się, szkoli i przydziela do warsztatu w menu The Contractor."/>
+        <text name="ads_own_contractor_staff_open" text="Personel Contractor"/>
         <text name="ads_ws_hold_own_mechanic" text="Oczekiwanie na mechanika"/>
         <text name="ads_ws_hold_own_diagnostician" text="Oczekiwanie na diagnostę"/>
         <text name="ads_ws_hold_own_bodyworker" text="Oczekiwanie na blacharza"/>

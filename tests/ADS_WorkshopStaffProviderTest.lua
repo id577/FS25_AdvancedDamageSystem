@@ -523,6 +523,32 @@ for _, staffCard in ipairs(page.manageSections[2].cards) do
 end
 equal(storekeeperCard.status, "Required: partsStorage", "storekeeper card names the missing storage")
 equal(storekeeperCard.busy, true, "storekeeper without storage uses the warning color")
+-- The same holds for every profession whose level names equipment, and the
+-- missing equipment takes priority over an absence status.
+S.update(O.STATE_MODULE, 1, function(data)
+    data.equipment.diagnosticBench, data.equipment.paintBooth = nil, nil
+end)
+setRoster("bodyworker", person("b1", 2, "holiday"))
+page:buildManageData()
+local cardsByRole = {}
+for _, staffCard in ipairs(page.manageSections[2].cards) do cardsByRole[staffCard.target] = staffCard end
+equal(cardsByRole.diagnostician.status, "Required: diagnosticBench", "diagnostician card names the bench")
+equal(cardsByRole.diagnostician.busy, true, "diagnostician without bench uses the warning color")
+equal(cardsByRole.bodyworker.status, "Required: paintBooth", "missing booth outranks the holiday status")
+equal(cardsByRole.mechanic.busy, false, "mechanic needs no equipment")
+for _, role in ipairs({"diagnostician", "bodyworker"}) do
+    for level = 1, O.MAX_LEVEL do
+        equal(cardsByRole[role].levels[level].requirement ~= "", true,
+            role .. " level " .. level .. " names its equipment")
+    end
+end
+S.update(O.STATE_MODULE, 1, function(data)
+    data.equipment.diagnosticBench, data.equipment.paintBooth = true, true
+end)
+setRoster("bodyworker", person("b1", 2))
+page:buildManageData()
+for _, staffCard in ipairs(page.manageSections[2].cards) do cardsByRole[staffCard.target] = staffCard end
+equal(cardsByRole.diagnostician.busy, false, "installed bench restores the normal color")
 S.update(O.STATE_MODULE, 1, function(data)
     data.equipment.partsStorage = true
     data.settings = {[O.SETTINGS.PARTS_SOURCE] = O.PARTS_SOURCES.BUY}
@@ -617,6 +643,52 @@ equal(updates[1].moduleId, O.STAFF_STATE_MODULE, "update carries the staff snaps
 equal(tostring(updates[1].key), "2", "update addresses farm two")
 equal(O.getExternalStaff(1, "mechanic").status, "sick", "farm one keeps its own person")
 equal(O.getExternalStaff(2, "mechanic").name, "Person f2", "farm two receives its person")
+
+-- Contractor staff have no working hours: the workshop runs around the clock,
+-- the overtime setting disappears and the summary points to Contractor.
+local overviewRequest
+O.registerStaffProvider("contractor", {version = 1, getAssignments = provider,
+    openStaffMenu = function(farmId, role, workerId) overviewRequest = {farmId, role, workerId} end})
+W.invalidateContexts()
+local ownCtx = W.getContext(AdvancedDamageSystem.WORKSHOP.OWN, nil, {farmId = 1})
+equal(W.isAlwaysAvailable(ownCtx), true, "Contractor workshop works around the clock")
+g_currentMission.environment.dayTime = 2 * 3600000
+equal(W.isOpen(ownCtx), true, "Contractor workshop is open at night")
+page.managementFarmId = 1
+page:buildManageData()
+local settingKeys = {}
+for _, setting in ipairs(page.manageSections[1].rows[2].settings) do settingKeys[#settingKeys + 1] = setting.key end
+equal(table.concat(settingKeys, ","), O.SETTINGS.PARTS_SOURCE .. "," .. O.SETTINGS.REMOVED_PARTS,
+    "overtime setting hidden with Contractor staff")
+equal(page.manageSections[1].rows[2].template, "settingsBlockCompactTemplate",
+    "two settings use the block without an empty row")
+equal(table.concat(page.manageInfoSlots, ","), "2,3", "summary keeps only bays and staff")
+for id in pairs(elements) do elements[id] = nil end
+page:populateManageCell({}, 1, 1, cell)
+equal(elements.ownInfoLabel1.visible, true, "first slot shows bays")
+equal(elements.ownInfoValue2.visible, true, "second slot shows staff")
+equal(elements.ownInfoIcon3.visible, false, "hours, salary and payday slots hidden")
+equal(elements.ownInfoValue5.visible, false, "payday slot hidden")
+equal(elements.ownContractorHint.visible, true, "Contractor note shown")
+equal(elements.ownContractorButton.visible, true, "Contractor staff button shown")
+page.closed = nil
+page:onClickManageContractorStaff(elements.ownContractorButton)
+equal(page.closed, true, "workshop closes before opening Contractor staff")
+equal(overviewRequest[1], 1, "staff overview opens for the farm")
+equal(overviewRequest[2], nil, "staff overview opens without a profession")
+config.CONTRACTOR_STAFF_ENABLED = false
+ADS_Config.notifyConfigValuesChanged()
+ownCtx = W.getContext(AdvancedDamageSystem.WORKSHOP.OWN, nil, {farmId = 1})
+equal(W.isAlwaysAvailable(ownCtx), false, "ADS staff keep the working hours")
+page:buildManageData()
+equal(#page.manageSections[1].rows[2].settings, 3, "overtime setting back with ADS staff")
+equal(page.manageSections[1].rows[2].template, "settingsBlockTemplate", "three settings use the full block")
+equal(table.concat(page.manageInfoSlots, ","), "1,2,3,4,5", "full summary back with ADS staff")
+page:populateManageCell({}, 1, 1, cell)
+equal(elements.ownContractorButton.visible, false, "Contractor button hidden with ADS staff")
+config.CONTRACTOR_STAFF_ENABLED = true
+ADS_Config.notifyConfigValuesChanged()
+g_currentMission.environment.dayTime = 12 * 3600000
 
 -- Leaving the map drops the callbacks; the next mission starts unconnected.
 for _, listener in ipairs(listeners) do

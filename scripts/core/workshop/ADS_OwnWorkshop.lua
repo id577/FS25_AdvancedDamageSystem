@@ -42,6 +42,8 @@ local M = ADS_OwnWorkshop
 -- With Contractor staff enabled, the internal roster is preserved but has
 -- no effects or wages. Only hire/training plans pause (staffPausedAtHours);
 -- equipment keeps progressing. Overlapping pauses never shift a deadline twice.
+-- Contractor staff come in whenever they are free, so the workshop then works
+-- around the clock.
 -- External staff are supplied through the versioned STAFF PROVIDER API below.
 -- Its farm snapshots use the shared network codec but are not saved: the
 -- provider owns people, qualifications and assignments and rebuilds them.
@@ -487,6 +489,11 @@ ADS_Workshop.registerModifierProvider(M.STATE_MODULE, function(ctx)
         record, roles.STOREKEEPER, "PART_DISCOUNT", 0, ctx.farmId)) or 0, 0, 1)
     if discount > 0 then
         effects[#effects + 1] = {param = "partPriceMultiplier", op = "mul", value = 1 - discount}
+    end
+    -- Contractor owns its people's time: they come in whenever they are free,
+    -- day or night, so the workshop has no working hours of its own.
+    if M.isContractorStaffEnabled() then
+        effects[#effects + 1] = {feature = "roundTheClock", op = "enable"}
     end
     return {{id = "ownWorkshopUpgrades", source = M.STATE_MODULE, priority = 10, effects = effects}}
 end)
@@ -1125,8 +1132,9 @@ end
 -- of the synchronized snapshot. States distinguish disabled, notConnected,
 -- notReady, ready and unassigned (the last is returned by getExternalStaff).
 -- openStaffMenu receives the farm, profession and normalized worker id on
--- the local client. Without that callback the existing Contractor Staff tab
--- opens directly. Gameplay effects/progress consume this API separately.
+-- the local client; profession and worker are nil for the staff overview (the
+-- button of the management summary). Without that callback the existing
+-- Contractor Staff tab opens directly. Gameplay effects/progress consume this API separately.
 
 local staffProvider = nil
 
@@ -1320,9 +1328,10 @@ end
 
 function M.openStaffMenu(farmId, role)
     if not M.canOpenStaffMenu() then return false, "staffMenuUnavailable" end
+    -- A nil role opens the staff overview (the management summary button).
     if g_currentMission.getFarmId == nil or g_currentMission:getFarmId() ~= farmId
-        or M.getRoleConfig(role) == nil then return false, "staffMenuUnavailable" end
-    local worker = M.getExternalStaff(farmId, role)
+        or (role ~= nil and M.getRoleConfig(role) == nil) then return false, "staffMenuUnavailable" end
+    local worker = role ~= nil and M.getExternalStaff(farmId, role) or nil
     local ok, result = pcall(function()
         if staffProvider ~= nil and staffProvider.openStaffMenu ~= nil then
             return staffProvider.openStaffMenu(farmId, role, worker ~= nil and worker.id or nil)

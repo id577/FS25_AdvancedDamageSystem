@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="WARTUNGSINTERVALL FESTLEGEN"/>
         <text name="ads_service_interval_apply" text="Änderungen übernehmen"/>
         <text name="ads_service_interval_hint" text="Das Wartungsintervall ist Ihre eigene Wartungserinnerung: Ist die Betriebszeit seit dem letzten Zurücksetzen des Zählers überschritten, erinnert der Mod Sie daran, dass das Fahrzeug fällig ist."/>
+        <text name="ads_service_interval_warning" text="Der Servicezähler ist nur eine Erinnerung. Ändern oder Zurücksetzen beeinflusst weder Verschleiß, Zustand der Verbrauchsmaterialien, Fahrzeugleistung noch Ausfallrisiko. Er prüft kein Öl oder anderes Verbrauchsmaterial; Zurücksetzen stellt dessen Zustand nicht wieder her. Die Verschleißrate ändern Sie in den Mod-Einstellungen unter „Verschleißmultiplikator Verbrauchsmaterial“."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: Hier gelten reale Stunden. Anderswo werden vergangenes und gesamtes Intervall mit dem Zeitfaktor angezeigt (aktuell ×%g). Die Skalierung ist rein visuell; Verschleiß folgt der Echtzeit."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Warte auf Personal"/>
         <text name="ads_own_staff_status_unassigned" text="Nicht zugewiesen"/>
         <text name="ads_own_staff_manage" text="Mitarbeiter verwalten"/>
+        <text name="ads_own_contractor_staff_hint" text="Personal wird im Menü von The Contractor eingestellt, geschult und der Werkstatt zugewiesen."/>
+        <text name="ads_own_contractor_staff_open" text="Contractor-Personal"/>
         <text name="ads_ws_hold_own_mechanic" text="Warte auf Mechaniker"/>
         <text name="ads_ws_hold_own_diagnostician" text="Warte auf Diagnostiker"/>
         <text name="ads_ws_hold_own_bodyworker" text="Warte auf Karosseriebauer"/>

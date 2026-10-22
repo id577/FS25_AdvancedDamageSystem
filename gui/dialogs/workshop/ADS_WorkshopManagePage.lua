@@ -18,8 +18,12 @@
 -- With management disabled the summary becomes a warning above the workshop
 -- settings and storage, pointing to the mod setting that restores management.
 -- With Contractor management, profession cards show the synchronized person's
--- name, qualification and status. Their action opens Contractor staff instead
--- of adding a hire/training to the internal ADS upgrade cart.
+-- name, qualification and status; an absent person, or one whose room or
+-- equipment is missing (named on the card), is shown in orange. Their action
+-- opens Contractor staff instead of adding a hire/training to the internal
+-- ADS upgrade cart. The summary then keeps only bays and staff, followed by
+-- a note and a button to the Contractor staff menu, and the overtime
+-- setting is hidden (Contractor staff work around the clock).
 
 local W = ADS_WorkshopDialog
 
@@ -34,9 +38,9 @@ local BUSY_ICON_COLOR = {0.95, 0.50, 0.10, 1}
 -- Equipment named by the level descriptions; these hints describe unlocks,
 -- while the workshop API remains responsible for validating each job.
 local LEVEL_EQUIPMENT = {
-    diagnostician = {[1] = "diagnosticBench"},
+    diagnostician = {"diagnosticBench", "diagnosticBench", "diagnosticBench"},
     storekeeper = {"partsStorage", "partsStorage", "partsStorage"},
-    bodyworker = {[1] = "paintBooth"}
+    bodyworker = {"paintBooth", "paintBooth", "paintBooth"}
 }
 
 local function helpers()
@@ -158,6 +162,19 @@ local function getRemainingText(item, now)
     return formatHours((tonumber(item.untilHours) or now) - now)
 end
 
+-- The first equipment named by the levels up to the person's level that the
+-- workshop lacks, or nil. Contractor can assign people the workshop cannot
+-- equip yet; their card names what to install.
+local function getMissingLevelEquipment(record, role, level)
+    for staffLevel = 1, math.max(level, 1) do
+        local equipmentId = (LEVEL_EQUIPMENT[role] or {})[staffLevel]
+        if equipmentId ~= nil and not ADS_OwnWorkshop.hasEquipment(record, equipmentId) then
+            return equipmentId
+        end
+    end
+    return nil
+end
+
 local function buildRoleCard(record, cart, projection, role, now, farmId)
     local O = ADS_OwnWorkshop
     local external = O.isContractorStaffEnabled()
@@ -256,11 +273,12 @@ local function buildRoleCard(record, cart, projection, role, now, farmId)
         card.note = worker ~= nil and worker.name or text("ads_own_staff_contractor_note", "Managed via Contractor")
         card.active = worker ~= nil
         card.busy = worker ~= nil and not worker.available
-        -- An assigned person whose profession lacks its equipment (the
-        -- storekeeper without the parts storage) is employed but cannot work.
-        local required = (O.getRoleConfig(role) or {}).REQUIRES_EQUIPMENT
-        if worker ~= nil and required ~= nil and not O.hasEquipment(record, required) then
-            card.status = format("ads_own_card_equipment_needed", "Required: %s", getEquipmentName(required))
+        -- An assigned person without the room or equipment of the profession
+        -- (parts storage, diagnostic bench, paint booth) is employed but
+        -- limited; the missing item takes priority over an absence status.
+        local missing = worker ~= nil and getMissingLevelEquipment(record, role, worker.level) or nil
+        if missing ~= nil then
+            card.status = format("ads_own_card_equipment_needed", "Required: %s", getEquipmentName(missing))
             card.busy = true
         end
         card.action = {kind = "staffMenu", target = role}
@@ -403,6 +421,7 @@ function W:buildManageData()
         self.planPriced = {}
         self.planSummary = {}
         self.manageInfo = {}
+        self.manageInfoSlots = {}
         self.manageSections = {self:buildSettingsSection(record)}
         for _, section in ipairs(self:buildStorageSections()) do
             self.manageSections[#self.manageSections + 1] = section
@@ -487,6 +506,9 @@ function W:buildManageData()
         format("ads_own_info_salary_value", "%s/month", formatMoney(O.getMonthlySalary(record))),
         format("ads_own_info_payday_value", "in %d d", math.max(daysPerPeriod - dayInPeriod + 1, 1))
     }
+    -- Contractor owns its people's hours and pay; only bays and staff stay,
+    -- next to the way into its staff menu.
+    self.manageInfoSlots = O.isContractorStaffEnabled() and {2, 3} or {1, 2, 3, 4, 5}
     self.planSummary = {
         total = #cart > 0 and getCostText(total) or "-",
         salary = format("ads_own_info_salary_value", "%s/month",
@@ -720,7 +742,8 @@ end
 -- ==========================================================
 --                     WORKSHOP SETTINGS
 -- ==========================================================
--- Overtime: shown, not available yet. Parts source: with a storekeeper the
+-- Overtime: shown, not available yet; hidden with Contractor staff, who
+-- work around the clock. Parts source: with a storekeeper the
 -- staff uses the storage (default) or buys new parts and materials; without
 -- one the switch is locked on the storage.
 -- Removed parts are kept by default; a hired storekeeper can sell them.
@@ -751,7 +774,8 @@ function W:buildSettingsSection(record)
             disabled = not hasStorekeeper,
             disabledReason = not hasStorekeeper and text("ads_own_setting_requires_storekeeper", "requires a storekeeper") or nil}
     }
-    if not O.isManagementEnabled() then
+    -- Contractor staff work around the clock: there is no overtime to switch.
+    if not O.isManagementEnabled() or O.isContractorStaffEnabled() then
         table.remove(settings, 1)
     end
     local stateText = {}
@@ -761,7 +785,8 @@ function W:buildSettingsSection(record)
     end
     -- The summary starts at the viewport's top; the settings block draws
     -- its own title, so this section needs no separate list header.
-    local rows = {{template = "settingsBlockTemplate",
+    -- Two settings use the shorter block, without an empty third row.
+    local rows = {{template = #settings < 3 and "settingsBlockCompactTemplate" or "settingsBlockTemplate",
         name = text("ads_own_section_settings", "Workshop settings"),
         amount = table.concat(stateText, ","), settings = settings}}
     table.insert(rows, 1, {template = "infoBlockTemplate"})
@@ -825,7 +850,7 @@ local function populateStorageRow(self, cell, row)
         cell:getAttribute("storageMessage"):setText(row.name or "")
         return
     end
-    if row.template == "settingsBlockTemplate" then
+    if row.template == "settingsBlockTemplate" or row.template == "settingsBlockCompactTemplate" then
         cell:getAttribute("settingsTitle"):setText(row.name or "")
         for index = 1, 3 do
             local setting = (row.settings or {})[index]
@@ -953,6 +978,8 @@ local function getManageSignature(self)
         end
     end
     parts[#parts + 1] = table.concat(self.manageInfo or {}, "|")
+    parts[#parts + 1] = table.concat(self.manageInfoSlots or {}, ",")
+        .. tostring(ADS_OwnWorkshop.canOpenStaffMenu())
     return table.concat(parts, ";")
 end
 
@@ -995,22 +1022,40 @@ local function populateManageInfo(self, cell)
         element:setVisible(not managementEnabled)
         element:setText(entry[2])
     end
-    for index = 1, #INFO_ICONS do
-        local icon = cell:getAttribute("ownInfoIcon" .. index)
+    -- Each slot of the block shows one summary entry; Contractor mode fills
+    -- the first two and uses the rest of the block for its staff menu.
+    local slots = self.manageInfoSlots or {}
+    for slot = 1, #INFO_ICONS do
+        local index = slots[slot]
+        local shown = managementEnabled and index ~= nil
+        local icon = cell:getAttribute("ownInfoIcon" .. slot)
         if icon ~= nil then
-            icon:setVisible(managementEnabled)
-            icon:setImageFilename(iconPath(INFO_ICONS[index]))
+            icon:setVisible(shown)
+            if shown then icon:setImageFilename(iconPath(INFO_ICONS[index])) end
         end
-        local label = cell:getAttribute("ownInfoLabel" .. index)
+        local label = cell:getAttribute("ownInfoLabel" .. slot)
         if label ~= nil then
-            label:setVisible(managementEnabled)
-            label:setText(text(INFO_LABELS[index][1], INFO_LABELS[index][2]))
+            label:setVisible(shown)
+            if shown then label:setText(text(INFO_LABELS[index][1], INFO_LABELS[index][2])) end
         end
-        local value = cell:getAttribute("ownInfoValue" .. index)
+        local value = cell:getAttribute("ownInfoValue" .. slot)
         if value ~= nil then
-            value:setVisible(managementEnabled)
-            value:setText(self.manageInfo[index] or "-")
+            value:setVisible(shown)
+            if shown then value:setText(self.manageInfo[index] or "-") end
         end
+    end
+    local external = managementEnabled and ADS_OwnWorkshop.isContractorStaffEnabled()
+    local hint = cell:getAttribute("ownContractorHint")
+    if hint ~= nil then
+        hint:setVisible(external)
+        hint:setText(text("ads_own_contractor_staff_hint",
+            "Staff are hired, trained and assigned to the workshop in The Contractor menu."))
+    end
+    local button = cell:getAttribute("ownContractorButton")
+    if button ~= nil then
+        button:setVisible(external)
+        button:setText(text("ads_own_contractor_staff_open", "Contractor staff"))
+        button:setDisabled(not ADS_OwnWorkshop.canOpenStaffMenu())
     end
 end
 
@@ -1284,6 +1329,20 @@ local function addToCart(self, item)
     end
     self.planCart[#self.planCart + 1] = {kind = item.kind, target = item.target}
     self:refreshManagePage(true)
+end
+
+--- The summary button: the Contractor staff overview, without a profession.
+function W:onClickManageContractorStaff(button)
+    if button ~= nil and button.getIsDisabled ~= nil and button:getIsDisabled() then
+        return
+    end
+    if not ADS_OwnWorkshop.canOpenStaffMenu() then
+        return
+    end
+    local farmId = getFarmId(self)
+    self:close()
+    local ok, reason = ADS_OwnWorkshop.openStaffMenu(farmId, nil)
+    if not ok then InfoDialog.show(ADS_Workshop.formatReason(reason)) end
 end
 
 function W:onClickManageCardAction(button)

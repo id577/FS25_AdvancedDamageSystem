@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="ВСТАНОВИТИ ІНТЕРВАЛ ОБСЛУГОВУВАННЯ"/>
         <text name="ads_service_interval_apply" text="Застосувати зміни"/>
         <text name="ads_service_interval_hint" text="Інтервал обслуговування — це ваш власний нагадувач про ТО: щойно напрацювання від останнього скидання лічильника перевищить його, мод нагадає, що техніку час обслуговувати."/>
+        <text name="ads_service_interval_warning" text="Лічильник обслуговування — лише нагадування про ТО. Його налаштування та скидання не впливають на знос, стан витратних матеріалів, роботу техніки чи ризик поломок. Він не перевіряє мастило та інші витратні матеріали, а скидання не відновлює їхній стан. Щоб змінити швидкість зносу, налаштуйте «Множник Зносу Витратних Матеріалів» у налаштуваннях мода."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: тут указано реальні години. В інших вікнах минулий і повний інтервал відображаються з множником часу (зараз ×%g). Масштабування лише візуальне; зношування йде в реальному часі."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Очікування персоналу"/>
         <text name="ads_own_staff_status_unassigned" text="Не призначений"/>
         <text name="ads_own_staff_manage" text="Керувати працівником"/>
+        <text name="ads_own_contractor_staff_hint" text="Персонал наймається, навчається та призначається до майстерні в меню The Contractor."/>
+        <text name="ads_own_contractor_staff_open" text="Персонал Contractor"/>
         <text name="ads_ws_hold_own_mechanic" text="Очікування механіка"/>
         <text name="ads_ws_hold_own_diagnostician" text="Очікування діагноста"/>
         <text name="ads_ws_hold_own_bodyworker" text="Очікування кузовника"/>

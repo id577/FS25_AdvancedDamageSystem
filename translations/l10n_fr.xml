@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="DÉFINIR L&apos;INTERVALLE D&apos;ENTRETIEN"/>
         <text name="ads_service_interval_apply" text="Appliquer les modifications"/>
         <text name="ads_service_interval_hint" text="L&apos;intervalle d&apos;entretien est votre propre rappel : dès que le temps de fonctionnement depuis la dernière remise à zéro du compteur le dépasse, le mod vous signale que le véhicule doit passer au service."/>
+        <text name="ads_service_interval_warning" text="Le compteur sert uniquement de rappel. Le modifier ou le réinitialiser ne change ni l’usure, ni l’état des consommables, ni les performances du véhicule, ni le risque de panne. Il ne vérifie pas l’huile ou les autres consommables ; sa remise à zéro ne les restaure pas. Pour modifier leur vitesse d’usure, réglez « Multiplicateur D'usure des Consommables » dans les paramètres du mod."/>
         <text name="ads_service_interval_iot_hint" text="* IOT : les heures ici sont réelles. Ailleurs, les intervalles écoulé et total suivent le multiplicateur de temps (actuellement ×%g). Seul l’affichage change ; l’usure suit le temps réel."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Personnel en attente"/>
         <text name="ads_own_staff_status_unassigned" text="Non affecté"/>
         <text name="ads_own_staff_manage" text="Gérer cet employé"/>
+        <text name="ads_own_contractor_staff_hint" text="Le personnel est recruté, formé et affecté à l'atelier dans le menu The Contractor."/>
+        <text name="ads_own_contractor_staff_open" text="Personnel Contractor"/>
         <text name="ads_ws_hold_own_mechanic" text="Attente du mécanicien"/>
         <text name="ads_ws_hold_own_diagnostician" text="Attente du diagnosticien"/>
         <text name="ads_ws_hold_own_bodyworker" text="Attente du carrossier"/>

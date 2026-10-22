@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="SET SERVICE INTERVAL"/>
         <text name="ads_service_interval_apply" text="Apply changes"/>
         <text name="ads_service_interval_hint" text="The service interval is your own maintenance reminder timer: once the operating time since the last counter reset exceeds it, the mod reminds you that the vehicle is due for service."/>
+        <text name="ads_service_interval_warning" text="The service counter is a reminder only. Changing or resetting it does not affect wear, consumable condition, vehicle performance or failure risk. It does not check oil or other consumables, and resetting it does not restore their condition. To change how quickly consumables wear out, adjust “Consumables Wear Multiplier” in the mod settings."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: hours here are real hours. Elsewhere, elapsed and full intervals are displayed with the time multiplier (currently ×%g). Scaling is visual only; wear follows real time."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Awaiting staff"/>
         <text name="ads_own_staff_status_unassigned" text="Not assigned"/>
         <text name="ads_own_staff_manage" text="Manage employee"/>
+        <text name="ads_own_contractor_staff_hint" text="Staff are hired, trained and assigned to the workshop in The Contractor menu."/>
+        <text name="ads_own_contractor_staff_open" text="Contractor staff"/>
         <text name="ads_ws_hold_own_mechanic" text="Waiting for mechanic"/>
         <text name="ads_ws_hold_own_diagnostician" text="Waiting for diagnostician"/>
         <text name="ads_ws_hold_own_bodyworker" text="Waiting for bodyworker"/>

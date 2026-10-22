@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="IMPOSTA INTERVALLO DI MANUTENZIONE"/>
         <text name="ads_service_interval_apply" text="Applica modifiche"/>
         <text name="ads_service_interval_hint" text="L'intervallo di manutenzione è un promemoria personale: quando il tempo di utilizzo dall'ultimo azzeramento del contatore lo supera, la mod ti ricorda che il veicolo deve essere sottoposto a manutenzione."/>
+        <text name="ads_service_interval_warning" text="Il contatore serve solo da promemoria. Modificarlo o azzerarlo non influisce su usura, stato dei consumabili, prestazioni del veicolo o rischio di guasti. Non controlla l’olio o gli altri consumabili e azzerarlo non ne ripristina lo stato. Per modificarne la velocità di usura, regola «Moltiplicatore Usura Materiali di Consumo» nelle impostazioni della mod."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: qui le ore sono reali. Altrove, gli intervalli trascorso e totale seguono il moltiplicatore del tempo (ora ×%g). Cambia solo la visualizzazione; l’usura segue il tempo reale."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Attesa personale"/>
         <text name="ads_own_staff_status_unassigned" text="Non assegnato"/>
         <text name="ads_own_staff_manage" text="Gestisci dipendente"/>
+        <text name="ads_own_contractor_staff_hint" text="Il personale viene assunto, formato e assegnato all'officina nel menu di The Contractor."/>
+        <text name="ads_own_contractor_staff_open" text="Personale Contractor"/>
         <text name="ads_ws_hold_own_mechanic" text="Attesa del meccanico"/>
         <text name="ads_ws_hold_own_diagnostician" text="Attesa del diagnostico"/>
         <text name="ads_ws_hold_own_bodyworker" text="Attesa del carrozziere"/>

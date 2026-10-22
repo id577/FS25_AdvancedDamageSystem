@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="DEFINIR INTERVALO DE MANUTENÇÃO"/>
         <text name="ads_service_interval_apply" text="Aplicar alterações"/>
         <text name="ads_service_interval_hint" text="O intervalo de manutenção é seu próprio lembrete: quando o tempo de operação desde a última reinicialização do contador o ultrapassa, o mod avisa que o veículo precisa passar por manutenção."/>
+        <text name="ads_service_interval_warning" text="O contador de manutenção é apenas um lembrete. Alterá-lo ou reiniciá-lo não afeta o desgaste, a condição dos consumíveis, o desempenho do veículo ou o risco de falhas. Ele não verifica o óleo nem outros consumíveis, e reiniciá-lo não restaura a condição deles. Para alterar a velocidade de desgaste, ajuste “Multiplicador de Desgaste dos Consumíveis” nas configurações do mod."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: aqui as horas são reais. Nas outras telas, os intervalos decorrido e total usam o multiplicador de tempo (atualmente ×%g). Só a exibição muda; o desgaste segue o tempo real."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Aguardando equipe"/>
         <text name="ads_own_staff_status_unassigned" text="Não designado"/>
         <text name="ads_own_staff_manage" text="Gerenciar funcionário"/>
+        <text name="ads_own_contractor_staff_hint" text="A equipe é contratada, treinada e designada para a oficina no menu do The Contractor."/>
+        <text name="ads_own_contractor_staff_open" text="Equipe do Contractor"/>
         <text name="ads_ws_hold_own_mechanic" text="Aguardando mecânico"/>
         <text name="ads_ws_hold_own_diagnostician" text="Aguardando diagnóstico"/>
         <text name="ads_ws_hold_own_bodyworker" text="Aguardando funileiro"/>

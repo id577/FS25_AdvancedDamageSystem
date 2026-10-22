@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="NASTAVIT SERVISNÍ INTERVAL"/>
         <text name="ads_service_interval_apply" text="Použít změny"/>
         <text name="ads_service_interval_hint" text="Servisní interval je vaše vlastní připomínka údržby: když provozní doba od posledního vynulování čítadla překročí tuto hodnotu, mod připomene, že je vozidlo na řadě se servisem."/>
+        <text name="ads_service_interval_warning" text="Servisní počítadlo slouží pouze jako připomínka. Změna ani vynulování neovlivní opotřebení, stav spotřebního materiálu, výkon vozidla ani riziko poruchy. Nekontroluje olej ani jiný spotřební materiál a vynulování neobnoví jeho stav. Rychlost opotřebení změníte volbou „Násobitel Opotřebení Spotřebního Materiálu“ v nastavení modu."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: zde jsou hodiny skutečné. Jinde se uplynulý a celý interval zobrazují s násobitelem času (nyní ×%g). Mění se pouze zobrazení; opotřebení probíhá v reálném čase."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Čekání na personál"/>
         <text name="ads_own_staff_status_unassigned" text="Nepřiřazen"/>
         <text name="ads_own_staff_manage" text="Správa zaměstnance"/>
+        <text name="ads_own_contractor_staff_hint" text="Personál se najímá, školí a přiřazuje do dílny v nabídce The Contractor."/>
+        <text name="ads_own_contractor_staff_open" text="Personál Contractor"/>
         <text name="ads_ws_hold_own_mechanic" text="Čekání na mechanika"/>
         <text name="ads_ws_hold_own_diagnostician" text="Čekání na diagnostika"/>
         <text name="ads_ws_hold_own_bodyworker" text="Čekání na karosáře"/>

@@ -860,6 +860,7 @@
         <text name="ads_service_interval_set_title" text="BAKIM ARALIĞI BELİRLE"/>
         <text name="ads_service_interval_apply" text="Değişiklikleri uygula"/>
         <text name="ads_service_interval_hint" text="Bakım aralığı sizin bakım hatırlatıcınızdır: sayaç son sıfırlanmadan bu yana geçen çalışma süresi bunu aştığında mod, aracın bakım zamanının geldiğini hatırlatır."/>
+        <text name="ads_service_interval_warning" text="Bakım sayacı yalnızca bir hatırlatıcıdır. Değiştirmek veya sıfırlamak aşınmayı, sarf malzemelerinin durumunu, araç performansını ya da arıza riskini etkilemez. Yağı veya diğer sarf malzemelerini kontrol etmez; sıfırlamak durumlarını yenilemez. Aşınma hızını değiştirmek için mod ayarlarında “Sarf Malzeme Aşınma Çarpanı” değerini ayarlayın."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: buradaki saatler gerçek saattir. Diğer ekranlarda geçen ve toplam bakım aralığı zaman çarpanıyla gösterilir (şu anda ×%g). Yalnızca görünüm değişir; aşınma gerçek zamana göre ilerler."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
@@ -1644,6 +1645,8 @@
         <text name="ads_own_staff_status_notReady" text="Personel bekleniyor"/>
         <text name="ads_own_staff_status_unassigned" text="Atanmamış"/>
         <text name="ads_own_staff_manage" text="Çalışanı yönet"/>
+        <text name="ads_own_contractor_staff_hint" text="Personel, The Contractor menüsünde işe alınır, eğitilir ve atölyeye atanır."/>
+        <text name="ads_own_contractor_staff_open" text="Contractor personeli"/>
         <text name="ads_ws_hold_own_mechanic" text="Tamirci bekleniyor"/>
         <text name="ads_ws_hold_own_diagnostician" text="Teşhis uzmanı bekleniyor"/>
         <text name="ads_ws_hold_own_bodyworker" text="Kaportacı bekleniyor"/>

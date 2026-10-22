@@ -637,6 +637,8 @@
                             <Text profile="adsOwnManagementWarningTitle" name="ownManagementWarningTitle" visible="false"/>
                             <Text profile="adsOwnManagementWarningText" name="ownManagementWarningDescription" position="60px 26px" visible="false"/>
                             <Text profile="adsOwnManagementWarningText" name="ownManagementWarningHint" position="60px 8px" visible="false"/>
+                            <Text profile="adsOwnContractorHint" name="ownContractorHint" visible="false"/>
+                            <Button profile="adsOwnContractorButton" name="ownContractorButton" onClick="onClickManageContractorStaff" visible="false"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                         </RoundCorner>
                     </ListItem>
                     <ListItem profile="adsOwnCardRow" name="manageRowTemplate">
@@ -844,6 +846,17 @@
                         <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="4px 4px"/>
                         <Text profile="adsOwnSettingsReason" name="settingReason3" position="4px 15px" visible="false"/>
                         <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
+                    </ListItem>
+                    <!-- Two settings (overtime hidden): the same rows without the empty third one. -->
+                    <ListItem profile="adsOwnSettingsItemCompact" name="settingsBlockCompactTemplate">
+                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 84px"/>
+                        <Bitmap profile="adsOwnSettingsDivider" position="4px 78px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 41px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="4px 52px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="416px 40px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 4px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="4px 15px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="416px 3px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
                     <ListItem profile="adsWsServiceListItem" name="storageRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
@@ -1296,11 +1309,15 @@
         <Profile name="adsOwnInfoValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 22px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
         <Profile name="adsOwnManagementWarningIcon" extends="adsOwnInfoIcon"><position value="14px 18px"/><size value="32px 32px"/><imageColor value="0.95 0.78 0.02 1"/></Profile>
         <Profile name="adsOwnManagementWarningTitle" extends="adsOwnInfoValue"><position value="60px 44px"/><size value="650px 16px"/><textSize value="12px"/><textColor value="0.95 0.78 0.02 1"/><textAlignment value="center"/><textLayoutMode value="resize"/></Profile>
+        <!-- Contractor staff: the note and the staff menu button take the place of hours, salary and payday. -->
+        <Profile name="adsOwnContractorHint" extends="adsOwnInfoValue"><position value="316px 12px"/><size value="270px 44px"/><textSize value="11px"/><textMinSize value="8px"/><textBold value="false"/><textMaxNumLines value="2"/><textLayoutMode value="resize"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
+        <Profile name="adsOwnContractorButton" extends="adsWsRepairAddButtonLeft"><position value="598px 20px"/><size value="158px 28px"/><textSize value="10.8px"/><textUpperCase value="false"/></Profile>
         <Profile name="adsOwnManagementWarningText" extends="adsOwnInfoValue"><size value="650px 14px"/><textSize value="10px"/><textBold value="false"/><textAlignment value="center"/><textLayoutMode value="resize"/></Profile>
         <!-- Keep the scrolling viewport below the title divider, matching
              the other workshop pages. -->
         <Profile name="adsOwnManageList" extends="adsWsServiceList"/>
         <Profile name="adsOwnSettingsItem" extends="adsWsServiceListItem"><height value="147px"/></Profile>
+        <Profile name="adsOwnSettingsItemCompact" extends="adsOwnSettingsItem"><height value="110px"/></Profile>
         <Profile name="adsOwnSettingsTitle" extends="adsWsServiceSectionTitle"/>
         <Profile name="adsOwnSettingsDivider" extends="adsWsServiceSectionDivider"/>
         <Profile name="adsOwnSettingsLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
