@@ -256,7 +256,7 @@ ADS_Config = {
                 NOMINAL_LIFE = 0.80,
                 IDLE_WEAR = 0.10,
                 PASSIVE_WEAR = 0.03,
-                STRESS_MULTIPLIER = 20.0,
+                STRESS_MULTIPLIER = 12.0,
                 WEAR_FACTORS = {
                     hydraulicLubricationDeficit = 3.0,
                     coldHydraulicOil = 21.0
@@ -282,7 +282,7 @@ ADS_Config = {
                 NOMINAL_LIFE = 0.90,
                 IDLE_WEAR = 0.05,
                 PASSIVE_WEAR = 0.02,
-                STRESS_MULTIPLIER = 16.0,
+                STRESS_MULTIPLIER = 10.0,
                 WEAR_FACTORS = {
                     loaderLubricationDeficit = 5.0,
                     vibration = 12.0
@@ -308,7 +308,7 @@ ADS_Config = {
         HARVEST = {
             DRIVE = {
                 NOMINAL_LIFE = 0.70, IDLE_WEAR = 0.12, PASSIVE_WEAR = 0.10,
-                STRESS_MULTIPLIER = 20.0,
+                STRESS_MULTIPLIER = 12.0,
                 WEAR_FACTORS = { wetCrop = 0.30, workUnitLubricationDeficit = 6.0, vibration = 4.0 },
                 PRICE_RATIO = 0.010, REPAIR_HOURS = 1.5, REPLACEMENT_HOURS = 1.0,
                 DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 1, QUICK_FIX_ALLOWED = true,
@@ -317,7 +317,7 @@ ADS_Config = {
             },
             THRESHING = {
                 NOMINAL_LIFE = 1.10, IDLE_WEAR = 0.07, PASSIVE_WEAR = 0.05,
-                STRESS_MULTIPLIER = 16.0,
+                STRESS_MULTIPLIER = 10.0,
                 WEAR_FACTORS = { wetCrop = 0.50, workUnitLubricationDeficit = 8.0, vibration = 6.0 },
                 PRICE_RATIO = 0.040, REPAIR_HOURS = 4.0, REPLACEMENT_HOURS = 3.0,
                 DIAGNOSTIC_DIFFICULTY = 0.45, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -328,7 +328,7 @@ ADS_Config = {
             },
             UNLOADING = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.07, PASSIVE_WEAR = 0.05,
-                STRESS_MULTIPLIER = 18.0,
+                STRESS_MULTIPLIER = 10.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 3.0 },
                 PRICE_RATIO = 0.015, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
                 DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
@@ -338,7 +338,7 @@ ADS_Config = {
             },
             FORAGE_CHOPPING = {
                 NOMINAL_LIFE = 0.80, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 22.0,
+                STRESS_MULTIPLIER = 14.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 8.0 },
                 PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -348,7 +348,7 @@ ADS_Config = {
             },
             FORAGE_DISCHARGE = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.08, PASSIVE_WEAR = 0.06,
-                STRESS_MULTIPLIER = 18.0,
+                STRESS_MULTIPLIER = 10.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 5.0 },
                 PRICE_RATIO = 0.020, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
                 DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -358,7 +358,7 @@ ADS_Config = {
             },
             ROOT_CROP = {
                 NOMINAL_LIFE = 0.90, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 20.0,
+                STRESS_MULTIPLIER = 12.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 7.0 },
                 PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -370,7 +370,7 @@ ADS_Config = {
             },
             VEGETABLE = {
                 NOMINAL_LIFE = 0.85, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 20.0,
+                STRESS_MULTIPLIER = 12.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 6.0 },
                 PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -382,7 +382,7 @@ ADS_Config = {
             },
             SUGARCANE = {
                 NOMINAL_LIFE = 0.75, IDLE_WEAR = 0.12, PASSIVE_WEAR = 0.10,
-                STRESS_MULTIPLIER = 24.0,
+                STRESS_MULTIPLIER = 14.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 8.0 },
                 PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -395,7 +395,7 @@ ADS_Config = {
             },
             VINE_SHAKING = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 22.0,
+                STRESS_MULTIPLIER = 14.0,
                 -- Grease protects joints and mounts, not the flexible rods themselves.
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 6.0 },
                 PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
@@ -409,7 +409,7 @@ ADS_Config = {
             },
             HOPPER_TIPPER = {
                 NOMINAL_LIFE = 1.20, IDLE_WEAR = 0.08, PASSIVE_WEAR = 0.06,
-                STRESS_MULTIPLIER = 18.0,
+                STRESS_MULTIPLIER = 10.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
                 PRICE_RATIO = 0.020, REPAIR_HOURS = 2.0, REPLACEMENT_HOURS = 1.5,
                 DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
@@ -418,7 +418,7 @@ ADS_Config = {
             },
             COTTON_PICKING = {
                 NOMINAL_LIFE = 0.90, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 22.0,
+                STRESS_MULTIPLIER = 14.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 10.0, vibration = 6.0 },
                 PRICE_RATIO = 0.040, REPAIR_HOURS = 4.0, REPLACEMENT_HOURS = 3.0,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -430,7 +430,7 @@ ADS_Config = {
             },
             COTTON_MODULE = {
                 NOMINAL_LIFE = 1.10, IDLE_WEAR = 0.09, PASSIVE_WEAR = 0.07,
-                STRESS_MULTIPLIER = 20.0,
+                STRESS_MULTIPLIER = 12.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
                 PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -442,7 +442,7 @@ ADS_Config = {
             },
             CONVEYOR = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.09, PASSIVE_WEAR = 0.07,
-                STRESS_MULTIPLIER = 18.0,
+                STRESS_MULTIPLIER = 10.0,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 5.0 },
                 PRICE_RATIO = 0.020, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
                 DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
@@ -461,7 +461,7 @@ ADS_Config = {
             NOMINAL_LIFE = 1.00,
             IDLE_WEAR = 0.05,
             PASSIVE_WEAR = 0.03,
-            STRESS_MULTIPLIER = 16.0,
+            STRESS_MULTIPLIER = 10.0,
             WEAR_FACTORS = { vibration = 20.0, wheelSlip = 6.0 },
             DIAGNOSTIC_DIFFICULTY = 0.25,
             REPAIR_HOURS = 2.5,
@@ -546,7 +546,7 @@ ADS_Config = {
         STARTER_CYCLES_AT_DEFAULT_LIFESPAN = 400,
         STARTER_ESTIMATED_CYCLES_PER_OPERATING_HOUR = 3.0,
         STARTER_NOMINAL_LIFE = 0.75,
-        STARTER_STRESS_MULTIPLIER = 24.0,
+        STARTER_STRESS_MULTIPLIER = 14.0,
         STARTER_CRANKING_WEAR_MULTIPLIER = 8.0,
         STRESS_RECOVERY_DELAY_SECONDS = 5.0,
         STRESS_RECOVERY_RATE = 0.0,
@@ -568,7 +568,7 @@ ADS_Config = {
         -- Electronic control units do not gradually lose mechanical efficiency.
         -- Their late-life symptoms are intermittent control faults instead.
         ECU_NOMINAL_LIFE = 1.15,
-        ECU_STRESS_MULTIPLIER = 28.0,
+        ECU_STRESS_MULTIPLIER = 16.0,
         ECU_ENGINE_OVERHEAT_WEAR_MULTIPLIER = 65.0,
         ECU_VIBRATION_WEAR_MULTIPLIER = 16.2,
         ECU_WEAR_HESITATION_PROGRESS = 0.70,
@@ -2205,8 +2205,10 @@ ADS_Config = {
                     -- Hand tools, a jack and a scanner; the bought equipment adds its
                     -- tools (OWN_WORKSHOP.EQUIPMENT.*.TOOLS).
                     kit = {"hand", "jack", "scanner"},
+                    -- workshopUpgrades: the farm's staff works here;
+                    -- workshopBuilding: the bought equipment and the bays.
                     features = {vehicleCleaning = true, additionalWorks = true, freeLabor = true,
-                        workshopUpgrades = true},
+                        workshopUpgrades = true, workshopBuilding = true},
                     -- The farm does the work itself: labor is free, parts,
                     -- materials and shop supplies are paid. An inspection is
                     -- labor only and therefore free; an additional work keeps
@@ -2224,6 +2226,37 @@ ADS_Config = {
                     },
                     maintainabilityLimits = {},
                     serviceLimits = {}
+                },
+                -- The farm's own mobile workshop: a vanilla mobile workshop
+                -- the farm owns (or one the farm marks with this type). It
+                -- works like the own workshop (the farm's staff, or the
+                -- player in person; no labor, no call-out fee, no off-hours
+                -- surcharge) but without bays and with the tools of the
+                -- mobile van instead of the bought equipment: its kit and its
+                -- service limits are copied from MOBILE below, so the two
+                -- vans never drift apart. Each staff member is in one place
+                -- at a time (ADS_OwnWorkshop crew). No complete inspection
+                -- (level 2) and no additional works.
+                OWN_MOBILE = {
+                    id = "ads_spec_workshop_own_mobile",
+                    order = 6,
+                    titleKey = "ads_spec_workshop_own_mobile",
+                    icon = "workshop_type_mobile.dds",
+                    color = {1.000, 0.727, 0.028, 1},
+                    schedule = {alwaysAvailableSetting = "OWN_ALWAYS_AVAILABLE"},
+                    equipmentLevel = 2,
+                    features = {freeLabor = true, workshopUpgrades = true},
+                    pricing = {
+                        priceMultiplier = {default = 0.8, inspection = 0},
+                        laborRatePerHour = 0,
+                        materialPriceMultiplier = 1.0,
+                        partPriceMultiplier = 1.0,
+                        laborPriceMultiplier = 0
+                    },
+                    timing = {
+                        durationMultiplier = 1.0
+                    },
+                    maintainabilityLimits = {}
                 },
                 -- Self-service: the player does the work in person
                 -- (scripts/core/workshop/ADS_PlayerWorkshop.lua). No labor
@@ -2494,10 +2527,9 @@ ADS_Config = {
         --     vehicle ran at most ON_SITE_OPERATING_HOURS since;
         --   - outside the dealer working hours the labor price rises by
         --     OFF_HOURS_LABOR_SURCHARGE;
-        --   - only MOBILE_CALL_OUT, opened from the pre-shift inspection,
-        --     waits for ARRIVAL_MINUTES after the order starts (the off-hours
-        --     range at night). Other mobile workshops start immediately.
-        --     An on-site mechanic skips the wait. The value moves inside the
+        --   - every order waits for ARRIVAL_MINUTES after it starts (the
+        --     off-hours range at night) while the mechanic drives out; an
+        --     on-site mechanic skips the wait. The value moves inside the
         --     range once per game hour, the same on the server and clients;
         --   - the quick fix pulls every active fault of a component back by
         --     PROGRESS_REDUCTION of breakdown progress, once per fault, for
@@ -3658,19 +3690,12 @@ do
     end
 end
 
--- The inspection call-out uses the same services and balance as the mobile
--- workshop. Its own type id carries the arrival rule through saves and the
--- network without adding a separate field to every work order.
+-- The own mobile workshop carries the same van as the hired mobile
+-- workshop: its tools and its maintainability limits for fluid work.
 do
     local types = ADS_Config.MAINTENANCE.WORKSHOP.TYPES
-    local callOut = {}
-    for name, value in pairs(types.MOBILE) do
-        callOut[name] = value
-    end
-    callOut.id = "ads_spec_workshop_mobile_call_out"
-    callOut.titleKey = callOut.id
-    callOut.order = 4
-    types.MOBILE_CALL_OUT = callOut
+    types.OWN_MOBILE.kit = types.MOBILE.kit
+    types.OWN_MOBILE.serviceLimits = types.MOBILE.serviceLimits
 end
 
 -- ==========================================================

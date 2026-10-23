@@ -9,6 +9,7 @@ local M = ADS_Leasing
 -- Below the tolerated operating thresholds, estimated penalties accrue from
 -- related part values and maximum severity per component. Save/network
 -- records preserve the debt independently of subsequent maintenance.
+-- Failure costs use the shared maintenance estimate API at dealer prices.
 local STATE_MODULE = "leasing"
 local pendingReturns = setmetatable({}, {__mode = "k"})
 local hooksInstalled = false
@@ -137,37 +138,6 @@ local function addRow(result, key, label, value, external, labelArgs)
     result.rows[#result.rows + 1] = {label = label, labelArgs = labelArgs, key = key, value = value}
 end
 
-local function getRepairCosts(vehicle)
-    local basePrice, warranty = 0, 0
-    local seen = {}
-    local types = ADS_Maintenance.PROCEDURE_TYPES
-    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-        local componentId = type(breakdown) == "table" and breakdown.componentId or nil
-        if componentId ~= nil and not seen[componentId]
-            and ADS_VehiclePerformance.isComponentBreakdown(breakdownId) then
-            seen[componentId] = true
-            local descriptor = {type = types.REPAIR_COMPONENT, targetId = componentId}
-            local quote = getDealerQuote(vehicle, descriptor)
-            if quote.reason == "repairNotAllowed" then
-                local _, _, coveredPartType = ADS_Warranty.getActiveCoverage(vehicle, componentId)
-                descriptor.type = types.REPLACE_COMPONENT
-                descriptor.partType = coveredPartType or AdvancedDamageSystem.PART_TYPES.OEM
-                quote = getDealerQuote(vehicle, descriptor)
-            end
-            local covered = 0
-            for _, line in ipairs(quote.lines or {}) do
-                if line.id == ADS_Warranty.PRICE_LINE_ID then
-                    covered = covered - getNumber(line.amount, 0)
-                end
-            end
-            local price = math.max(getNumber(quote.price, 0), 0)
-            basePrice = basePrice + price + covered
-            warranty = warranty + covered
-        end
-    end
-    return basePrice, warranty
-end
-
 local function getConsumableCosts(vehicle)
     local descriptors = {}
     local types = ADS_Maintenance.PROCEDURE_TYPES
@@ -211,7 +181,9 @@ function M.getReturnBreakdown(vehicle)
     local deposit = MathUtil.round(vehiclePrice * EconomyManager.DEFAULT_LEASING_DEPOSIT_FACTOR, 0)
     local dirt = math.max(math.min(getNumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount(), 0), 1), 0)
     local washing = deposit * getConfig().WASHING_DEPOSIT_SHARE * dirt
-    local repairs, warranty = getRepairCosts(vehicle)
+    local repairEstimate = ADS_Maintenance.getVehicleRepairEstimate(vehicle)
+    local repairs = repairEstimate ~= nil and repairEstimate.basePrice or 0
+    local warranty = repairEstimate ~= nil and repairEstimate.warrantyCoverage or 0
     local surcharge = MathUtil.round(repairs * getConfig().BREAKDOWN_RETURN_SURCHARGE, 0)
     local servicePenalty = MathUtil.round(math.max(getNumber(record.penaltyTotal, 0), 0), 0)
     local consumables = getConsumableCosts(vehicle)

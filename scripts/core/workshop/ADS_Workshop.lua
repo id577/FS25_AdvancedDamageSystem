@@ -6,11 +6,11 @@ local M = ADS_Workshop
 --                       WORKSHOP API
 -- ==========================================================
 --
--- Single source of truth for the workshop types (dealer, mobile, own) and
--- everything that differs between them: pricing, timing, equipment, feature
--- availability and access rules. The API follows the same idea as
--- ADS_VehiclePerformance.ConditionRegistry: plain data definitions plus
--- modifiers that are aggregated into resolved parameters.
+-- Single source of truth for the workshop types (dealer, mobile, own, own
+-- mobile) and everything that differs between them: pricing, timing,
+-- equipment, feature availability and access rules. The API follows the
+-- same idea as ADS_VehiclePerformance.ConditionRegistry: plain data
+-- definitions plus modifiers that are aggregated into resolved parameters.
 --
 -- Workshop types are registered from ADS_Config MAINTENANCE.WORKSHOP.TYPES
 -- at load, so the built-in values live with the rest of the balance data.
@@ -186,8 +186,8 @@ local M = ADS_Workshop
 AdvancedDamageSystem.WORKSHOP = {
     DEALER = "ads_spec_workshop_dealer",
     MOBILE = "ads_spec_workshop_mobile",
-    MOBILE_CALL_OUT = "ads_spec_workshop_mobile_call_out",
     OWN = "ads_spec_workshop_own",
+    OWN_MOBILE = "ads_spec_workshop_own_mobile",
     PLAYER = "ads_spec_workshop_player",
     [1] = "ads_spec_workshop_dealer",
     [2] = "ads_spec_workshop_mobile",
@@ -375,11 +375,19 @@ end
 
 --- Resolves a workshop definition from a registry key ("DEALER") or a
 --- workshop type id (the value stored in saves and network events).
+-- Former type ids still found in saves and from older clients. The
+-- inspection call-out was a separate copy of the mobile workshop until it
+-- merged into MOBILE (23.10.2026).
+local LEGACY_TYPE_IDS = {
+    ads_spec_workshop_mobile_call_out = "ads_spec_workshop_mobile"
+}
+
 function M.getType(typeOrKey)
     if typeOrKey == nil then
         return nil
     end
     return typesByKey[typeOrKey] or typesById[typeOrKey]
+        or typesById[LEGACY_TYPE_IDS[typeOrKey] or ""]
 end
 
 --- Registry key of a workshop type id; the replacement for the former
@@ -2158,10 +2166,27 @@ end
 
 M.SITE_TYPE_MODULE = "workshopSiteType"
 
---- Types of physical workshops; player self-service is an executor, not a building type.
-function M.getSiteTypes()
+--- Types of physical workshops; player self-service is an executor, not a
+--- building type. With a selling point, only the types that site may take:
+--- the own mobile workshop needs a vanilla mobile workshop (a workshop built
+--- as a dealer or an own workshop cannot become one).
+function M.getSiteTypes(point)
     local types = AdvancedDamageSystem.WORKSHOP
-    return {types.DEALER, types.MOBILE, types.OWN}
+    local result = {}
+    for _, typeId in ipairs({types.DEALER, types.MOBILE, types.OWN, types.OWN_MOBILE}) do
+        if point == nil or M.isSiteTypeAllowed(point, typeId) then
+            result[#result + 1] = typeId
+        end
+    end
+    return result
+end
+
+--- Whether a selling point may be classified as the type.
+function M.isSiteTypeAllowed(point, typeId)
+    if typeId == AdvancedDamageSystem.WORKSHOP.OWN_MOBILE then
+        return point ~= nil and point.mobileWorkshop == true
+    end
+    return M.isSiteType(typeId)
 end
 
 function M.isSiteType(typeId)
@@ -2176,8 +2201,92 @@ end
 --- Stable on both peers and after loading. Bought placeable uniqueIds are
 --- not sent by vanilla FS25, so use the map index or the fixed building
 --- location and XML basename, never a runtime node/object id.
+-- Workshops carried by a vehicle: the object a mod passes to the vanilla
+-- workshop screen as its owner, kept in one of the vehicle's
+-- specializations. Mods build it differently (a VehicleSellingPoint in the
+-- toolbox of FS25_MobileServiceKit, an own workshop object with a vehicle
+-- trigger in the service trailer of FS25_FST99Service); both keep the
+-- vanilla vehicleShapesInRange set and a vehicle trigger node. Found once
+-- per vehicle object; a vehicle without one is looked at again after
+-- CARRIED_RETRY_MS, in case its mod builds the workshop late.
+local CARRIED_RETRY_MS = 30000
+local carriedWorkshops = setmetatable({}, {__mode = "k"})
+
+--- The vehicle trigger node of a workshop point (building or carried).
+function M.getSiteTriggerNode(point)
+    if type(point) ~= "table" then
+        return nil
+    end
+    return point.sellTriggerNode or point.vehicleTrigger
+end
+
+local function isWorkshopObject(value)
+    return type(value) == "table" and type(value.vehicleShapesInRange) == "table"
+        and M.getSiteTriggerNode(value) ~= nil
+end
+
+local function findCarriedWorkshop(vehicle)
+    for key, spec in pairs(vehicle) do
+        if type(key) == "string" and string.sub(key, 1, 5) == "spec_" and type(spec) == "table"
+            and key ~= "spec_AdvancedDamageSystem" then
+            if isWorkshopObject(spec) then
+                return spec
+            end
+            for _, value in pairs(spec) do
+                if isWorkshopObject(value) then
+                    return value
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function getCarriedWorkshop(vehicle)
+    local cached = carriedWorkshops[vehicle]
+    local now = g_time or 0
+    if cached == nil or (cached.point == nil and now >= cached.retryAt) then
+        cached = {point = findCarriedWorkshop(vehicle), retryAt = now + CARRIED_RETRY_MS}
+        carriedWorkshops[vehicle] = cached
+    end
+    return cached.point
+end
+
+--- Whether a site owner is a vehicle that carries the workshop.
+function M.isVehicleSite(owner)
+    return owner ~= nil and owner.spec_workshop == nil and getCarriedWorkshop(owner) ~= nil
+end
+
+--- Every workshop of the map: {owner, point}. The owner is the placeable of
+--- a workshop building or the vehicle that carries a workshop.
+function M.getSites()
+    local sites = {}
+    local mission = g_currentMission
+    local system = mission ~= nil and mission.placeableSystem or nil
+    for _, placeable in pairs(system ~= nil and system.placeables or {}) do
+        local spec = placeable.spec_workshop
+        local point = spec ~= nil and spec.sellingPoint or nil
+        if not placeable.isDeleted and point ~= nil and point.sellTriggerNode ~= nil then
+            sites[#sites + 1] = {owner = placeable, point = point}
+        end
+    end
+    local vehicles = mission ~= nil and mission.vehicleSystem ~= nil and mission.vehicleSystem.vehicles or {}
+    for _, vehicle in pairs(vehicles) do
+        if type(vehicle) == "table" and not vehicle.isDeleted and vehicle.spec_workshop == nil then
+            local point = getCarriedWorkshop(vehicle)
+            if point ~= nil then
+                sites[#sites + 1] = {owner = vehicle, point = point}
+            end
+        end
+    end
+    return sites
+end
+
+--- Stable site key of a workshop building. A workshop carried by a vehicle
+--- moves and has no key on the clients, so it has none: its type follows
+--- the vanilla flags and cannot be overridden.
 function M.getSiteKey(placeable)
-    if placeable == nil or placeable.isDeleted then
+    if placeable == nil or placeable.isDeleted or M.isVehicleSite(placeable) then
         return nil
     end
     if placeable.isPreplaced and placeable.preplacedIndex ~= nil then
@@ -2211,35 +2320,49 @@ function M.isVehicleInSellingPoint(point, vehicle)
     return false
 end
 
---- Find a physical building, optionally the exact point that opened the UI.
---- Used at menu open and state changes; periodic own-site scans keep their cache.
+--- Find a physical workshop (a building or a carried one), optionally the
+--- exact point that opened the UI. Used at menu open and state changes;
+--- periodic own-site scans keep their cache.
 function M.getWorkshopSite(vehicle, sellingPoint, siteKey)
-    local system = g_currentMission ~= nil and g_currentMission.placeableSystem or nil
-    for _, placeable in pairs(system ~= nil and system.placeables or {}) do
-        local spec = placeable.spec_workshop
-        local point = spec ~= nil and spec.sellingPoint or nil
-        if not placeable.isDeleted and point ~= nil
+    for _, site in ipairs(M.getSites()) do
+        local point = site.point
+        if site.owner ~= vehicle
             and (vehicle == nil or point.isEnabled ~= false)
-            and point.sellTriggerNode ~= nil
             and (sellingPoint == nil or sellingPoint == point)
-            and (siteKey == nil or M.getSiteKey(placeable) == siteKey)
+            and (siteKey == nil or M.getSiteKey(site.owner) == siteKey)
             and (vehicle == nil or M.isVehicleInSellingPoint(point, vehicle)) then
-            return placeable, point
+            return site.owner, point
         end
     end
     return nil
 end
 
 --- An override changes ADS only; the vanilla selling/buying permissions stay intact.
+--- Without one, a vanilla mobile workshop a farm owns is its own mobile
+--- workshop; a public one is the hired mobile workshop. A workshop carried by
+--- a vehicle is mobile whatever its flags: the farm's own when it owns it.
 function M.getSiteType(placeable, point)
+    local types = AdvancedDamageSystem.WORKSHOP
+    if M.isVehicleSite(placeable) then
+        local owner = placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or 0
+        local spectator = FarmManager ~= nil and FarmManager.SPECTATOR_FARM_ID or 0
+        if owner ~= nil and owner > 0 and owner ~= spectator then
+            return types.OWN_MOBILE
+        end
+        return types.MOBILE
+    end
     local key = M.getSiteKey(placeable)
     local record = key ~= nil and ADS_WorkshopState ~= nil
         and ADS_WorkshopState.get(M.SITE_TYPE_MODULE, key) or nil
-    if record ~= nil and M.isSiteType(record.type) then
+    if record ~= nil and M.isSiteType(record.type) and M.isSiteTypeAllowed(point, record.type) then
         return record.type
     end
-    local types = AdvancedDamageSystem.WORKSHOP
     if point ~= nil and point.mobileWorkshop then
+        local owner = placeable ~= nil and placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or 0
+        local spectator = FarmManager ~= nil and FarmManager.SPECTATOR_FARM_ID or 0
+        if owner ~= nil and owner > 0 and owner ~= spectator then
+            return types.OWN_MOBILE
+        end
         return types.MOBILE
     elseif point ~= nil and point.ownWorkshop then
         return types.OWN
@@ -2358,7 +2481,7 @@ function M.resolveRequestedType(vehicle, requestedType, connection)
     local record = key ~= nil and ADS_WorkshopState ~= nil
         and ADS_WorkshopState.get(M.SITE_TYPE_MODULE, key) or nil
     if requestedType == nil and record ~= nil and M.isSiteType(record.type) then
-        canonicalType = record.type
+        canonicalType = M.getSiteType(placeable, point)
     end
     if record ~= nil and M.isSiteType(record.type) and M.isSiteType(canonicalType)
         and canonicalType ~= M.getSiteType(placeable, point) then

@@ -100,6 +100,7 @@
                                 <RoundCorner profile="ads_tierBadge" name="tierBadge" position="55px 12.5px" visible="false"/>
                                 <Text profile="ads_tierBadgeText" name="tierBadgeText" position="55px 12.5px" visible="false"/>
                                 <Text profile="adsInspectionWsStatusValue" position="275px 0px" size="140px 37px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
+                                <Bitmap profile="adsInspectionConditionHelp" name="inspectionConditionHelp"/>
                                 <RoundCorner profile="adsInspectionWsValuePill" position="435px 10.5px" size="60px 16px" name="inspectionReplacement"/>
                                 <Text profile="adsInspectionWsPillText" position="435px 7.5px" size="60px 22px" name="inspectionReplacementText" text="-"/>
                                 <Button profile="adsInspectionWsRowHoursButton" name="inspectionHoursAction" onClick="onClickReplacementHours">
@@ -205,15 +206,30 @@
         </GuiElement>
 
         <BoxLayout profile="fs25_dialogButtonBox" id="inspectionActions">
-            <Button profile="buttonOK" id="inspectionMobileButton" text="$l10n_ads_spec_workshop_mobile_call_out" onClick="onClickMobileWorkshop"/>
+            <Button profile="buttonOK" id="inspectionMobileButton" text="$l10n_ads_inspection_call_mobile_service" onClick="onClickMobileWorkshop"/>
             <Button profile="adsInspectionSelfRepairButton" id="inspectionRepairButton" text="$l10n_ads_spec_workshop_player" onClick="onClickSelfRepair"/>
             <Button profile="buttonExtra1" id="inspectionIntervalButton" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
             <Button profile="buttonActivate" id="inspectionPartsButton" text="$l10n_ads_parts_button" onClick="onClickParts"/>
             <Button profile="buttonBack" id="inspectionBackButton" text="$l10n_button_close" onClick="onClickBack"/>
         </BoxLayout>
+        <GuiElement profile="emptyPanel" newLayer="true">
+            <RoundCorner profile="adsInspectionConditionTooltipBox" id="fluidConditionTooltipBox" visible="false">
+                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine1" text=""/>
+                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine2" text=""/>
+                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine3" text=""/>
+                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine4" text=""/>
+                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine5" text=""/>
+                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine6" text=""/>
+                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine7" text=""/>
+                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine8" text=""/>
+            </RoundCorner>
+        </GuiElement>
     </GuiElement>
 
     <GuiProfiles>
+        <Profile name="adsInspectionConditionHelp" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="391px 9.5px"/><size value="18px 18px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.40 0.40 0.40 1"/><handleFocus value="false"/></Profile>
+        <Profile name="adsInspectionConditionTooltipBox" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="480px 40px"/><color value="0.005 0.005 0.005 1"/><cornerSize value="0.5"/><handleFocus value="false"/></Profile>
+        <Profile name="adsInspectionConditionTooltipText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="460px 24px"/><textSize value="14px"/><textColor value="1 1 1 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="overflow"/><handleFocus value="false"/></Profile>
         <Profile name="adsInspectionSelfRepairButton" extends="buttonExtra1"><inputAction value="MENU_EXTRA_2"/></Profile>
         <Profile name="adsInspectionScreenBlocker" extends="ads_dialogScreenBlocker"><color value="0 0 0 0"/></Profile>
         <Profile name="adsInspectionFullscreenBg" extends="dialogFullscreenBg"><imageColor value="0 0 0 0.7"/><color value="0 0 0 0.7"/></Profile>

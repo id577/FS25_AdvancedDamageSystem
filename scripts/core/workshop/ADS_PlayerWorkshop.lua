@@ -46,11 +46,13 @@ local M = ADS_PlayerWorkshop
 M.SELF_SERVICE_FEATURE = "selfService"
 M.PROVIDER_ID = "playerWorkshop"
 
--- Where the player works: in the field (field kit) or inside the own
--- workshop of the farm (its equipment, stage C1).
+-- Where the player works: in the field (field kit), inside the own
+-- workshop of the farm (its equipment, stage C1) or at its own mobile
+-- workshop (the van kit).
 M.LOCATIONS = {
     FIELD = "field",
-    OWN_WORKSHOP = "ownWorkshop"
+    OWN_WORKSHOP = "ownWorkshop",
+    MOBILE_WORKSHOP = "mobileWorkshop"
 }
 
 local DEFAULT_SECONDS_PER_NORM_HOUR = 60
@@ -87,11 +89,15 @@ function M.usesPhysicalParts(ctx, vehicle)
 end
 
 --- Where the player works on the vehicle (M.LOCATIONS): inside the area of
---- an own workshop of its farm (ADS_OwnWorkshop.getSite), or in the field.
+--- an own workshop or an own mobile workshop of its farm
+--- (ADS_OwnWorkshop.getSite), or in the field.
 function M.getLocation(vehicle)
-    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil
-        and ADS_OwnWorkshop.getSite(vehicle) ~= nil then
-        return M.LOCATIONS.OWN_WORKSHOP
+    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil then
+        local site, siteType = ADS_OwnWorkshop.getSite(vehicle)
+        if site ~= nil then
+            return siteType == AdvancedDamageSystem.WORKSHOP.OWN_MOBILE
+                and M.LOCATIONS.MOBILE_WORKSHOP or M.LOCATIONS.OWN_WORKSHOP
+        end
     end
     return M.LOCATIONS.FIELD
 end
@@ -135,40 +141,63 @@ end)
 --                          RULES
 -- ==========================================================
 
--- Equipment level of the own workshop (its tools; the type's level).
-local function getWorkshopEquipmentLevel()
-    local types = ADS_Config.MAINTENANCE.WORKSHOP ~= nil and ADS_Config.MAINTENANCE.WORKSHOP.TYPES or {}
-    return tonumber(types.OWN ~= nil and types.OWN.equipmentLevel) or 3
-end
-
 --- Whether the player works inside an own workshop of the vehicle's farm.
 local function isInOwnWorkshop(vehicle)
     return vehicle ~= nil and M.getLocation(vehicle) == M.LOCATIONS.OWN_WORKSHOP
 end
 
--- Inside the own workshop the player works with its tools (C2): the
--- context's field level rises to the workshop's for that vehicle.
+-- The own site the vehicle stands in and its workshop definition (OWN or
+-- OWN_MOBILE), or nil in the field.
+local function getSiteDefinition(vehicle)
+    if vehicle == nil or ADS_OwnWorkshop == nil or ADS_OwnWorkshop.getSiteWorkshopType == nil then
+        return nil
+    end
+    local siteType = ADS_OwnWorkshop.getSiteWorkshopType(vehicle)
+    return siteType ~= nil and ADS_Workshop.getType(siteType) or nil
+end
+
+-- Equipment level of the own site (the type's level), nil in the field.
+local function getSiteEquipmentLevel(vehicle)
+    local definition = getSiteDefinition(vehicle)
+    return definition ~= nil and tonumber(definition.equipmentLevel) or nil
+end
+
+-- At an own site the player works with its tools (C2): the context's field
+-- level rises to the level of the site for that vehicle.
 ADS_Workshop.registerEquipmentLevelResolver(M.PROVIDER_ID, function(ctx, vehicle)
-    if M.isSelfService(ctx) and isInOwnWorkshop(vehicle) then
-        return getWorkshopEquipmentLevel()
+    if M.isSelfService(ctx) then
+        return getSiteEquipmentLevel(vehicle)
     end
     return nil
 end)
 
 -- Inside the own workshop the player also has the tools of its bought
--- equipment (F1); in the field only the PLAYER kit.
+-- equipment (F1), at the own mobile workshop the tools of the van; in the
+-- field only the PLAYER kit.
 ADS_Workshop.registerKitResolver(M.PROVIDER_ID, function(ctx, vehicle)
-    if not M.isSelfService(ctx) or not isInOwnWorkshop(vehicle) or ADS_OwnWorkshop == nil
-        or ADS_OwnWorkshop.getEquipmentTools == nil then
+    if not M.isSelfService(ctx) then
         return nil
+    end
+    local definition = getSiteDefinition(vehicle)
+    if definition == nil then
+        return nil
+    end
+    if definition.features[ADS_OwnWorkshop.BUILDING_FEATURE] ~= true then
+        local tools = {}
+        for _, tool in ipairs(ADS_Workshop.getKitTools(definition.kit)) do
+            tools[tool] = true
+        end
+        return tools
     end
     return ADS_OwnWorkshop.getEquipmentTools(ADS_OwnWorkshop.getRecord(vehicle:getOwnerFarmId()))
 end)
 
 -- Before the generic equipment rule. In the field the kit is not enough for
--- workshop work; inside the own workshop that work also needs the bought
--- equipment the staff would need (crane, diagnostic bench, paint booth),
--- but no staff. Field work stays possible anywhere.
+-- workshop work; an own site lifts the level to its own (the own mobile
+-- workshop stays below the complete inspection); inside the own workshop
+-- that work also needs the bought equipment the staff would need (crane,
+-- diagnostic bench, paint booth), but no staff. Field work stays possible
+-- anywhere.
 ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx, vehicle, procedure, requirements)
     if not M.isSelfService(ctx) then
         return true
@@ -181,8 +210,13 @@ ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx
     if required == nil or required <= ADS_Workshop.getEquipmentLevel(ctx) then
         return true
     end
-    if not isInOwnWorkshop(vehicle) or required > getWorkshopEquipmentLevel() then
+    local siteLevel = getSiteEquipmentLevel(vehicle)
+    if siteLevel == nil or required > siteLevel then
         return false, "playerWorkshopRequired"
+    end
+    -- The bought equipment counts in the own workshop building only.
+    if not isInOwnWorkshop(vehicle) then
+        return true
     end
     if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getWorkNeed ~= nil then
         local need = ADS_OwnWorkshop.getWorkNeed(vehicle, procedure, requirements)
@@ -211,7 +245,7 @@ function M.getPartsScanInterval()
 end
 
 function M.getPartsRadius(vehicle)
-    if M.getLocation(vehicle) == M.LOCATIONS.OWN_WORKSHOP then
+    if M.getLocation(vehicle) ~= M.LOCATIONS.FIELD then
         return math.max(tonumber(getConfig().PARTS_RADIUS_WORKSHOP) or 30, 0)
     end
     return math.max(tonumber(getConfig().PARTS_RADIUS_FIELD) or 10, 0)
@@ -893,9 +927,14 @@ ADS_Workshop.registerBadge("playerLocation", {
             return nil
         end
         local location = M.getLocation(vehicle)
+        local textKey = "ads_ws_badge_player_location_field"
+        if location == M.LOCATIONS.OWN_WORKSHOP then
+            textKey = "ads_ws_badge_player_location_workshop"
+        elseif location == M.LOCATIONS.MOBILE_WORKSHOP then
+            textKey = "ads_ws_badge_player_location_mobile"
+        end
         return {
-            textKey = location == M.LOCATIONS.OWN_WORKSHOP and "ads_ws_badge_player_location_workshop"
-                or "ads_ws_badge_player_location_field",
+            textKey = textKey,
             tone = ADS_Workshop.BADGE_TONES.NEUTRAL
         }
     end
@@ -1192,7 +1231,7 @@ end
 --- Snapshot immediately before a replacement, while the installed state
 --- still belongs to the old part. A failed replacement produces no item.
 function M.getRemovedProcedurePart(ctx, vehicle, workOrder, procedure)
-    local ownStaff = ctx ~= nil and ctx.type == AdvancedDamageSystem.WORKSHOP.OWN
+    local ownStaff = ctx ~= nil and ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.isStaffType(ctx.type)
     if vehicle == nil or not vehicle.isServer
         or (not M.usesPhysicalParts(ctx, vehicle) and not ownStaff) then
         return nil
@@ -1344,24 +1383,26 @@ local function notifyWorker(connection, vehicle, active, reason)
     end
 end
 
--- Server: whether a procedure needs the workshop (its equipment level is
--- above the field kit). Quoted once per procedure.
+-- Server: what a procedure needs beyond the field kit: {needed, level,
+-- tools} (its equipment level is above the field kit, or a tool is missing
+-- from it). Quoted once per procedure.
 local workshopNeeds = setmetatable({}, {__mode = "k"})
 
-local function needsWorkshop(ctx, vehicle, procedure)
+local function getWorkshopNeed(ctx, vehicle, procedure)
     if procedure == nil then
-        return false
+        return nil
     end
     local cached = workshopNeeds[procedure]
     if cached == nil then
         local ok, quote = pcall(ADS_Maintenance.quoteProcedure, vehicle, procedure, ctx)
         local requirements = ok and type(quote) == "table" and quote.requirements or nil
         local level = requirements ~= nil and tonumber(requirements.equipmentLevel) or nil
-        cached = level ~= nil and level > ADS_Workshop.getEquipmentLevel(ctx)
+        cached = {needed = level ~= nil and level > ADS_Workshop.getEquipmentLevel(ctx),
+            level = level, tools = requirements ~= nil and requirements.tools or {}}
         -- A tool beyond the field kit is a tool of the workshop (F1).
-        for _, tool in ipairs(requirements ~= nil and requirements.tools or {}) do
+        for _, tool in ipairs(cached.tools) do
             if ADS_Workshop.getValue(ctx, "tool", tool) ~= true and tool ~= ADS_Workshop.TOOLS.HAND then
-                cached = true
+                cached.needed = true
             end
         end
         workshopNeeds[procedure] = cached
@@ -1369,10 +1410,22 @@ local function needsWorkshop(ctx, vehicle, procedure)
     return cached
 end
 
--- Workshop work runs only inside the own workshop.
+-- Workshop work runs only inside the own workshop, or at the own mobile
+-- workshop when its van covers the work.
 local function isOutsideForWork(ctx, vehicle, workOrder)
     local procedure = workOrder ~= nil and workOrder.procedures ~= nil and workOrder.procedures[1] or nil
-    return needsWorkshop(ctx, vehicle, procedure) and not isInOwnWorkshop(vehicle)
+    local need = getWorkshopNeed(ctx, vehicle, procedure)
+    if need == nil or not need.needed then
+        return false
+    end
+    local location = M.getLocation(vehicle)
+    if location == M.LOCATIONS.OWN_WORKSHOP then
+        return false
+    elseif location == M.LOCATIONS.MOBILE_WORKSHOP then
+        return (need.level ~= nil and need.level > ADS_Workshop.getEquipmentLevelAt(ctx, vehicle))
+            or #ADS_Workshop.getMissingTools(ctx, vehicle, need.tools) > 0
+    end
+    return true
 end
 
 --- Server: ends the session on the vehicle and tells its worker why.

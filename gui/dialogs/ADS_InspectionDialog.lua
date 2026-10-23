@@ -3,6 +3,7 @@
 -- The findings panel grows to three whole rows before scrolling further entries.
 -- Internal filters show replacement records only: their condition needs disassembly.
 -- Consumable hours since replacement share the service counter's display-only IOT scale.
+-- Fluid condition help uses the workshop hover delay and resolves recycled rows on hover.
 ADS_InspectionDialog = {}
 ADS_InspectionDialog.INSTANCE = nil
 
@@ -63,6 +64,19 @@ local FINDING_ICON_ATTENTION = "workshop_status_attention.dds"
 
 local ROW_ICON_DIRECTORY = "images/icons/service/"
 local REPLACEMENT_HOURS_ICON = WORKSHOP_ICON_DIRECTORY .. "workshop_edit_value.dds"
+local FLUID_TOOLTIP_KEYS = {
+    ads_inspection_status_serviceable = "ads_inspection_tip_fluid_serviceable",
+    ads_inspection_status_near_minimum = "ads_inspection_tip_fluid_near_minimum",
+    ads_inspection_status_below_minimum = "ads_inspection_tip_fluid_below_minimum",
+    ads_inspection_status_absent = "ads_inspection_tip_fluid_absent",
+    ads_inspection_status_oil_darkened = "ads_inspection_tip_oil_darkened",
+    ads_inspection_status_oil_degraded = "ads_inspection_tip_oil_degraded",
+    ads_inspection_status_hydraulic_fluid_cloudy = "ads_inspection_tip_fluid_cloudy",
+    ads_inspection_status_hydraulic_fluid_contaminated = "ads_inspection_tip_fluid_contaminated",
+    ads_inspection_status_coolant_inhibitors_low = "ads_inspection_tip_coolant_inhibitors_low",
+    ads_inspection_status_coolant_depleted = "ads_inspection_tip_coolant_depleted"
+}
+local FLUID_TOOLTIP_LINE_COUNT = 8
 local ROW_ICONS = {
     engineOil = "consumables/motorOil.dds",
     hydraulicFluid = "consumables/transmissionHydraulicOil.dds",
@@ -971,6 +985,24 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
             or getStatusColor(row.conditionStatusKey, row.conditionLevel)))
     end
 
+    local conditionHelp = cell:getAttribute("inspectionConditionHelp")
+    if conditionHelp ~= nil then
+        local textKey = row.supported ~= false and row.showCondition ~= false
+            and FLUID_TOOLTIP_KEYS[row.conditionStatusKey] or nil
+        conditionHelp:setVisible(textKey ~= nil)
+        conditionHelp.adsTooltipKey = textKey
+        conditionHelp.adsTooltipTitle = row.title
+        conditionHelp:setImageFilename(modDirectory .. WORKSHOP_ICON_DIRECTORY .. "workshop_status_unknown.dds")
+        if conditionElement ~= nil and textKey ~= nil then
+            -- Reserve room inside the existing status column, even for long translations.
+            local maxWidth = getNormalizedScreenValues(112, 0)
+            local gap = getNormalizedScreenValues(4, 0)
+            conditionElement:setSize(maxWidth, nil)
+            conditionHelp:setPosition(conditionElement.position[1]
+                + math.min(conditionElement:getTextWidth(), maxWidth) + gap, nil)
+        end
+    end
+
     local replacementElement = cell:getAttribute("inspectionReplacementText")
     if replacementElement == nil then
         local replacementContainer = cell:getAttribute("inspectionReplacement")
@@ -1026,14 +1058,108 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
 end
 
 function ADS_InspectionDialog:onOpen()
+    self:hideFluidConditionTooltip()
     ADS_InspectionDialog:superClass().onOpen(self)
     self.isDialogOpen = true
 end
 
 function ADS_InspectionDialog:onClose()
+    self:hideFluidConditionTooltip()
     self.isDialogOpen = false
     self.vehicle = nil
     ADS_InspectionDialog:superClass().onClose(self)
+end
+
+-- ----------------------------------------------------------
+--                  FLUID CONDITION TOOLTIPS
+-- ----------------------------------------------------------
+
+function ADS_InspectionDialog:hideFluidConditionTooltip()
+    self.hoveredFluidConditionHelp = nil
+    self.hoveredFluidConditionKey = nil
+    self.hoveredFluidConditionTitle = nil
+    self.fluidConditionTooltipElapsed = 0
+    if self.fluidConditionTooltipBox ~= nil then
+        self.fluidConditionTooltipBox:setVisible(false)
+    end
+end
+
+local function isMouseOverFluidElement(element)
+    return element ~= nil and element:getIsVisible()
+        and GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
+            element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2])
+end
+
+function ADS_InspectionDialog:updateFluidConditionTooltip(dt)
+    local popup = self.fluidConditionTooltipBox
+    if not self.isDialogOpen or popup == nil
+        or not g_inputBinding:getShowMouseCursor()
+        or g_gui.currentListener == nil or g_gui.currentListener.target ~= self
+        or g_lastMousePosX == nil or g_lastMousePosY == nil then
+        self:hideFluidConditionTooltip()
+        return
+    end
+    local list = self.technicalFluidsList
+    local cell = isMouseOverFluidElement(list)
+        and list:getElementAtScreenPosition(g_lastMousePosX, g_lastMousePosY) or nil
+    local icon = cell ~= nil and cell:getAttribute("inspectionConditionHelp") or nil
+    if not isMouseOverFluidElement(icon) or icon.adsTooltipKey == nil then
+        self:hideFluidConditionTooltip()
+        return
+    end
+    if self.hoveredFluidConditionHelp ~= icon or self.hoveredFluidConditionKey ~= icon.adsTooltipKey
+        or self.hoveredFluidConditionTitle ~= icon.adsTooltipTitle then
+        self:hideFluidConditionTooltip()
+        self.hoveredFluidConditionHelp = icon
+        self.hoveredFluidConditionKey = icon.adsTooltipKey
+        self.hoveredFluidConditionTitle = icon.adsTooltipTitle
+        return
+    end
+    self.fluidConditionTooltipElapsed = self.fluidConditionTooltipElapsed + dt
+    if self.fluidConditionTooltipElapsed < ADS_Config.MAINTENANCE.WORKSHOP.EQUIPMENT_TOOLTIP_DELAY
+        or popup:getIsVisible() then
+        return
+    end
+
+    local measure = self.fluidConditionTooltipLine1
+    local width = GuiUtils.getNormalizedScreenValues("460px 0px")[1]
+    local padding = GuiUtils.getNormalizedScreenValues("10px 8px")
+    local lines = {}
+    -- Wrap once when the tooltip opens; measuring text does not belong in the hover loop.
+    for _, paragraph in ipairs({icon.adsTooltipTitle, g_i18n:getText(icon.adsTooltipKey)}) do
+        local line = ""
+        -- Explicit whitespace preserves UTF-8 bytes under Windows character locales.
+        for word in paragraph:gmatch("[^ \t\r\n]+") do
+            local candidate = line == "" and word or line .. " " .. word
+            measure:setText(candidate)
+            if line ~= "" and measure:getTextWidth() > width then
+                table.insert(lines, line)
+                line = word
+            else
+                line = candidate
+            end
+        end
+        table.insert(lines, line)
+    end
+    local lineHeight = measure.absSize[2]
+    popup:setSize(width + 2 * padding[1], #lines * lineHeight + 2 * padding[2])
+    for index = 1, FLUID_TOOLTIP_LINE_COUNT do
+        local element = self["fluidConditionTooltipLine" .. index]
+        element:setVisible(lines[index] ~= nil)
+        if lines[index] ~= nil then
+            element:setText(lines[index])
+            element:setPosition(padding[1], padding[2] + (#lines - index) * lineHeight)
+        end
+    end
+    local gap = GuiUtils.getNormalizedScreenValues("0px 6px")[2]
+    popup:setAbsolutePosition(math.max(0, math.min(icon.absPosition[1], 1 - popup.absSize[1])),
+        math.max(0, math.min(icon.absPosition[2] + icon.absSize[2] + gap, 1 - popup.absSize[2])))
+    popup:setVisible(true)
+end
+
+function ADS_InspectionDialog:update(dt)
+    ADS_InspectionDialog:superClass().update(self, dt)
+    self:updateFluidConditionTooltip(dt)
 end
 
 function ADS_InspectionDialog:onClickBack()
@@ -1063,7 +1189,7 @@ function ADS_InspectionDialog:onClickMobileWorkshop()
     end
 
     self:close()
-    ADS_WorkshopDialog.show(vehicle, AdvancedDamageSystem.WORKSHOP.MOBILE_CALL_OUT)
+    ADS_WorkshopDialog.show(vehicle, AdvancedDamageSystem.WORKSHOP.MOBILE, nil, {callOut = true})
 end
 
 function ADS_InspectionDialog:onClickSelfRepair()

@@ -50,6 +50,7 @@ local succeeds = true
 g_server = {}
 function getWorldTranslation(node) return node.x, node.y, node.z end
 ADS_OwnWorkshop.needsPhysicalParts = function(ctx) return ctx.definition.key == "OWN" end
+ADS_OwnWorkshop.isStaffType = function(typeId) return typeId == OWN end
 ADS_SparePartsBox.spawnBox = function(vehicle, id, tier, options)
     returned[#returned + 1] = {id = id, tier = tier, options = options}
     return true

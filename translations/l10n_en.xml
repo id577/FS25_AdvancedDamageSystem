@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Loader"/>
         <text name="ads_inspection_lubrication_hitch" text="Hitch"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Visual condition: no visible signs of deterioration or contamination. The fluid is suitable for use."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="The fluid level is close to the minimum. Topping up is recommended."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="The fluid level is below the minimum. Top up before operating."/>
+        <text name="ads_inspection_tip_fluid_absent" text="The fluid is absent. Do not operate until the system has been filled."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Visual oil condition: noticeable darkening indicates accumulating contaminants and ageing. Plan an oil change."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Visual oil condition: clear signs of ageing and contamination. The oil needs replacing."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Visual fluid condition: noticeable clouding indicates deterioration. Plan a fluid change."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Visual fluid condition: clear signs of contamination. The fluid needs replacing."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="The coolant is ageing and its protective properties are reduced. Plan a coolant change."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="The coolant's protective properties are depleted. The coolant needs replacing."/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
         <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
         <text name="ads_inspection_status_absent" text="Absent"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="No compatible spare part"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Not enough material in the workshop storage"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="The vehicle is not in your own workshop: drive it into the workshop area."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="The vehicle is not at your own mobile workshop: drive it into its area."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Needs your workshop's equipment: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Hire a mechanic first."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Buy first: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="you do the work"/>
         <text name="ads_ws_badge_player_location_field" text="location: field"/>
         <text name="ads_ws_badge_player_location_workshop" text="location: own workshop"/>
+        <text name="ads_ws_badge_player_location_mobile" text="location: own mobile workshop"/>
         <text name="ads_ws_badge_own_bays" text="bays: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mechanic on site · labor +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="No active fault to patch."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="This action can only run on the server."/>
         <text name="ads_spec_workshop_dealer" text="Dealer"/>
         <text name="ads_spec_workshop_own" text="Owned"/>
+        <text name="ads_spec_workshop_own_mobile" text="Owned mobile"/>
         <text name="ads_spec_workshop_mobile" text="Mobile"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Mobile workshop"/>
+        <text name="ads_inspection_call_mobile_service" text="Call mobile service"/>
         <text name="ads_spec_workshop_player" text="Self-service"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="This firmware or setting is already installed."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="This work is not available for this vehicle."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="SET WORKSHOP TYPE"/>
         <text name="ads_ws_error_workshopTypeChanged" text="The workshop type has changed. Review your order and try again."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Wait until all work orders at this workshop are finished before changing its type."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Only a mobile workshop can become your own mobile workshop."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Waiting for mechanic"/>
         <text name="ads_ws_hold_own_diagnostician" text="Waiting for diagnostician"/>
         <text name="ads_ws_hold_own_bodyworker" text="Waiting for bodyworker"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Mechanic is busy in your own workshop"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Mechanic is busy at your own mobile workshop"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Diagnostician is busy in your own workshop"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Diagnostician is busy at your own mobile workshop"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Bodyworker is busy in your own workshop"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Bodyworker is busy at your own mobile workshop"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="The required workshop specialist is currently unavailable."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor staff menu is unavailable."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Staff are managed through The Contractor. ADS staff and training are saved and paused."/>

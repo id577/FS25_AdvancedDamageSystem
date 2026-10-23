@@ -150,6 +150,23 @@ equal(scales[restored.components[1].node], nil, "restored dynamic body is never 
 for name, value in pairs(server[SPEC].state) do
     equal(restored[SPEC].state[name], value, "save/load " .. name)
 end
+
+-- A shelf withdrawal has no native vehicle savegame; the storage bridge
+-- supplies the item specialization snapshot before preview defaults apply.
+do
+    local previousStorage = ADS_ObjectStorage
+    local snapshot = {xmlFile = xml(saved), key = "vehicles.vehicle(0)"}
+    ADS_ObjectStorage = {getSavegame = function(_, nativeSavegame)
+        equal(nativeSavegame, nil, "native pallet withdrawal has no vehicle savegame")
+        return snapshot
+    end}
+    local issued = box(nil, nil, nil, {0.8, 0.6, 0.5})
+    for name, value in pairs(server[SPEC].state) do
+        equal(issued[SPEC].state[name], value, "storage withdrawal " .. name)
+    end
+    equal(issued[SPEC].state.isPreview, false, "issued part remains usable rather than a sample")
+    ADS_ObjectStorage = previousStorage
+end
 equal(saved[SAVE_KEY .. "#isPreview"], false, "false is written to savegame")
 equal(saved[SAVE_KEY .. "#componentId"], "alternator", "identity written at the specialization key")
 

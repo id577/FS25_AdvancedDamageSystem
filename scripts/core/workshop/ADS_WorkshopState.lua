@@ -1317,7 +1317,16 @@ M.registerAction("setWorkshopSiteType", {
             or not ADS_Workshop.isSiteType(payload.type) then
             return false, "invalidWorkshopType"
         end
-        return ADS_Workshop.checkSiteTypeChange(context.vehicle, payload.siteKey, context.farmId)
+        local ok, reason, placeable, point = ADS_Workshop.checkSiteTypeChange(
+            context.vehicle, payload.siteKey, context.farmId)
+        if not ok then
+            return false, reason
+        end
+        -- Only a vanilla mobile workshop can become the own mobile workshop.
+        if not ADS_Workshop.isSiteTypeAllowed(point, payload.type) then
+            return false, "workshopTypeNotAllowed"
+        end
+        return true, nil, placeable, point
     end,
     apply = function(context, payload)
         return M.update(ADS_Workshop.SITE_TYPE_MODULE, payload.siteKey, function(data)

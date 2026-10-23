@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Kuormain"/>
         <text name="ads_inspection_lubrication_hitch" text="Kiinnitys"/>
         <text name="ads_inspection_status_clean" text="Puhdas"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Silmämääräinen kunto: ei näkyviä vanhenemisen tai likaantumisen merkkejä. Neste soveltuu käyttöön."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Nestetaso on lähellä alarajaa. Nesteen lisäämistä suositellaan."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Nestetaso on alarajan alapuolella. Lisää nestettä ennen käyttöä."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Neste puuttuu. Älä käytä ajoneuvoa ennen järjestelmän täyttämistä."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Öljyn silmämääräinen kunto: tummuminen kertoo vanhenemisesta ja epäpuhtauksien kertymisestä. Suunnittele öljynvaihto."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Öljyn silmämääräinen kunto: selviä vanhenemisen ja likaantumisen merkkejä. Öljy on vaihdettava."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Nesteen silmämääräinen kunto: sameus kertoo kunnon heikkenemisestä. Suunnittele nesteen vaihto."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Nesteen silmämääräinen kunto: selviä likaantumisen merkkejä. Neste on vaihdettava."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Jäähdytysneste vanhenee ja sen suojaavat ominaisuudet heikkenevät. Suunnittele vaihto."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Jäähdytysnesteen suojaavat ominaisuudet ovat loppuneet. Neste on vaihdettava."/>
         <text name="ads_inspection_status_serviceable" text="Käyttökelpoinen"/>
         <text name="ads_inspection_status_below_minimum" text="Minimin alapuolella"/>
         <text name="ads_inspection_status_absent" text="Puuttuu"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Sopivaa varaosaa ei ole"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Korjaamon varastossa ei ole tarpeeksi materiaalia"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Ajoneuvo ei ole omassa korjaamossasi: aja se korjaamon alueelle."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Ajoneuvo ei ole omalla liikkuvalla korjaamollasi: aja se sen alueelle."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Tarvitsee oman korjaamon varusteita: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Palkkaa ensin mekaanikko."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Osta ensin: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="sinä teet työn"/>
         <text name="ads_ws_badge_player_location_field" text="paikka: pelto"/>
         <text name="ads_ws_badge_player_location_workshop" text="paikka: oma korjaamo"/>
+        <text name="ads_ws_badge_player_location_mobile" text="paikka: oma liikkuva korjaamo"/>
         <text name="ads_ws_badge_own_bays" text="paikat: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mekaanikko paikalla · työ +%d %%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Ei aktiivista vikaa korjattavaksi."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Tämä toimi voidaan suorittaa vain palvelimella."/>
         <text name="ads_spec_workshop_dealer" text="Jälleenmyyjä"/>
         <text name="ads_spec_workshop_own" text="Oma"/>
+        <text name="ads_spec_workshop_own_mobile" text="Oma liikkuva"/>
         <text name="ads_spec_workshop_mobile" text="Liikkuva"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Liikkuva korjaamo"/>
+        <text name="ads_inspection_call_mobile_service" text="Kutsu liikkuva huolto"/>
         <text name="ads_spec_workshop_player" text="Itse korjaus"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tämä ohjelmisto tai asetus on jo asennettu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tämä työ ei ole saatavilla tälle ajoneuvolle."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="VALITSE KORJAAMON TYYPPI"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Korjaamon tyyppi on muuttunut. Tarkista työtilaus ja yritä uudelleen."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Odota kaikkien tämän korjaamon työtilausten valmistumista ennen tyypin vaihtamista."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Vain liikkuvasta korjaamosta voi tehdä oman liikkuvan korjaamon."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Odottaa mekaanikkoa"/>
         <text name="ads_ws_hold_own_diagnostician" text="Odottaa diagnostiikkaa"/>
         <text name="ads_ws_hold_own_bodyworker" text="Odottaa korikorjaajaa"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Mekaanikko on töissä omassa korjaamossa"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Mekaanikko on töissä omassa liikkuvassa korjaamossa"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Diagnostikko on töissä omassa korjaamossa"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Diagnostikko on töissä omassa liikkuvassa korjaamossa"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Korikorjaaja on töissä omassa korjaamossa"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Korikorjaaja on töissä omassa liikkuvassa korjaamossa"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Tarvittava korjaamon asiantuntija ei ole nyt käytettävissä."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractorin henkilöstövalikko ei ole käytettävissä."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Henkilöstöä hallitaan The Contractorin kautta. ADS-henkilöstö ja koulutus säilytetään ja keskeytetään."/>

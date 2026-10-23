@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="적재기 장비"/>
         <text name="ads_inspection_lubrication_hitch" text="링크"/>
         <text name="ads_inspection_status_clean" text="청결"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="육안 상태: 눈에 띄는 노화나 오염 흔적이 없으며 사용에 적합합니다."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="유체 수준이 최저선에 가깝습니다. 보충을 권장합니다."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="유체 수준이 최저선보다 낮습니다. 운행 전에 보충하십시오."/>
+        <text name="ads_inspection_tip_fluid_absent" text="유체가 없습니다. 시스템을 채우기 전에는 운행하지 마십시오."/>
+        <text name="ads_inspection_tip_oil_darkened" text="오일의 육안 상태: 색이 어두워진 것은 노화와 오염 물질 축적의 징후입니다. 교환을 계획하십시오."/>
+        <text name="ads_inspection_tip_oil_degraded" text="오일의 육안 상태: 뚜렷한 노화와 오염 흔적이 있습니다. 교환이 필요합니다."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="유체의 육안 상태: 혼탁함은 상태 악화의 징후입니다. 교환을 계획하십시오."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="유체의 육안 상태: 뚜렷한 오염 흔적이 있습니다. 교환이 필요합니다."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="냉각수가 노화되어 보호 성능이 저하되었습니다. 교환을 계획하십시오."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="냉각수의 보호 성능이 소진되었습니다. 교환이 필요합니다."/>
         <text name="ads_inspection_status_serviceable" text="사용 가능"/>
         <text name="ads_inspection_status_below_minimum" text="최소치 미만"/>
         <text name="ads_inspection_status_absent" text="없음"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="호환되는 예비 부품 없음"/>
         <text name="ads_ws_error_stockMaterialMissing" text="작업장 창고에 재료가 부족합니다"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="차량이 내 정비소 안에 없습니다: 정비소 구역으로 들어가세요."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="차량이 내 이동식 정비소에 없습니다: 해당 구역으로 들어가세요."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="내 정비소 장비가 필요합니다: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="먼저 정비공을 고용하세요."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="먼저 구매: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="직접 작업"/>
         <text name="ads_ws_badge_player_location_field" text="위치: 현장"/>
         <text name="ads_ws_badge_player_location_workshop" text="위치: 자체 정비소"/>
+        <text name="ads_ws_badge_player_location_mobile" text="위치: 자체 이동식 정비소"/>
         <text name="ads_ws_badge_own_bays" text="작업 공간: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="정비사 현장 · 수고비 +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="임시 수리할 활성 고장이 없습니다."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="이 작업은 서버에서만 실행할 수 있습니다."/>
         <text name="ads_spec_workshop_dealer" text="대리점"/>
         <text name="ads_spec_workshop_own" text="자가 정비"/>
+        <text name="ads_spec_workshop_own_mobile" text="자가 이동식"/>
         <text name="ads_spec_workshop_mobile" text="이동식"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="이동식 정비소"/>
+        <text name="ads_inspection_call_mobile_service" text="출장 정비 호출"/>
         <text name="ads_spec_workshop_player" text="직접 수리"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="이 소프트웨어 또는 설정은 이미 설치되어 있습니다."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="이 작업은 이 차량에 사용할 수 없습니다."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="정비소 유형 설정"/>
         <text name="ads_ws_error_workshopTypeChanged" text="정비소 유형이 변경되었습니다. 작업 주문을 확인하고 다시 시도하세요."/>
         <text name="ads_ws_error_workshopSiteBusy" text="이 정비소의 모든 작업 주문이 완료된 후 유형을 변경할 수 있습니다."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="이동식 정비소만 자체 이동식 정비소로 지정할 수 있습니다."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="정비사 대기 중"/>
         <text name="ads_ws_hold_own_diagnostician" text="진단사 대기 중"/>
         <text name="ads_ws_hold_own_bodyworker" text="차체 정비사 대기 중"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="정비사가 자체 정비소에서 작업 중"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="정비사가 자체 이동식 정비소에서 작업 중"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="진단사가 자체 정비소에서 작업 중"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="진단사가 자체 이동식 정비소에서 작업 중"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="차체 정비사가 자체 정비소에서 작업 중"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="차체 정비사가 자체 이동식 정비소에서 작업 중"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="필요한 정비소 전문가를 현재 배정할 수 없습니다."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor 직원 메뉴를 열 수 없습니다."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="The Contractor에서 직원을 관리합니다. ADS 직원과 교육은 보존되고 일시 중지됩니다."/>

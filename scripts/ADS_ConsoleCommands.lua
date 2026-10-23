@@ -2308,6 +2308,10 @@ function AdvancedDamageSystem.ConsoleCommands:ownWorkshop(command, target)
     if command == "info" then
         local record = O.getRecord(farmId)
         print(string.format("--- ADS own workshop of farm %s ---", tostring(farmId)))
+        local siteType = O.getSiteWorkshopType(vehicle)
+        print(string.format("site of the vehicle: %s, player location: %s",
+            siteType ~= nil and tostring(ADS_Workshop.getTypeKey(siteType)) or "none",
+            ADS_PlayerWorkshop ~= nil and tostring(ADS_PlayerWorkshop.getLocation(vehicle)) or "-"))
         for _, role in ipairs(O.getRoles()) do
             local level = O.getStaffLevel(record, role, farmId)
             print(string.format("staff %-14s level %d salary %d", role, level,

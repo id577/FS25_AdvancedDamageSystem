@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Caricatore"/>
         <text name="ads_inspection_lubrication_hitch" text="Attacco"/>
         <text name="ads_inspection_status_clean" text="Pulito"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Stato visivo: nessun segno visibile di deterioramento o contaminazione. Il liquido è utilizzabile."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Il livello è vicino al minimo. Si consiglia un rabbocco."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Il livello è sotto il minimo. Rabboccare prima dell’utilizzo."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Liquido assente. Non utilizzare il mezzo prima di riempire il circuito."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Stato visivo dell’olio: lo scurimento indica invecchiamento e accumulo di impurità. Programmare il cambio."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Stato visivo dell’olio: evidenti segni di invecchiamento e contaminazione. Sostituire l’olio."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Stato visivo del liquido: la torbidità indica un deterioramento. Programmare il cambio."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Stato visivo del liquido: evidenti segni di contaminazione. Sostituire il liquido."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Il refrigerante invecchia e le sue proprietà protettive diminuiscono. Programmare il cambio."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Le proprietà protettive del refrigerante sono esaurite. Sostituirlo."/>
         <text name="ads_inspection_status_serviceable" text="Efficiente"/>
         <text name="ads_inspection_status_below_minimum" text="Sotto il minimo"/>
         <text name="ads_inspection_status_absent" text="Assente"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Nessun ricambio compatibile"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Materiale insufficiente nel magazzino dell'officina"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Il veicolo non è nella tua officina: portalo nell'area dell'officina."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Il veicolo non è presso la tua officina mobile: portalo nella sua area."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Serve l'attrezzatura della tua officina: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Assumi prima un meccanico."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Prima acquista: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="lavori tu"/>
         <text name="ads_ws_badge_player_location_field" text="luogo: campo"/>
         <text name="ads_ws_badge_player_location_workshop" text="luogo: officina propria"/>
+        <text name="ads_ws_badge_player_location_mobile" text="luogo: officina mobile propria"/>
         <text name="ads_ws_badge_own_bays" text="postazioni: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="meccanico sul posto · manodopera +%d %%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Nessun guasto attivo da riparare."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Questa azione può essere eseguita solo sul server."/>
         <text name="ads_spec_workshop_dealer" text="Concessionario"/>
         <text name="ads_spec_workshop_own" text="Propria"/>
+        <text name="ads_spec_workshop_own_mobile" text="Mobile propria"/>
         <text name="ads_spec_workshop_mobile" text="Mobile"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Officina mobile"/>
+        <text name="ads_inspection_call_mobile_service" text="Chiama il servizio mobile"/>
         <text name="ads_spec_workshop_player" text="Fai da te"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Questo firmware o questa impostazione è già installata."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Questo intervento non è disponibile per questo veicolo."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="IMPOSTA TIPO DI OFFICINA"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Il tipo di officina è cambiato. Controlla l’ordine e riprova."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Attendi la fine di tutti i lavori in questa officina prima di cambiarne il tipo."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Solo un'officina mobile può diventare la tua officina mobile."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Attesa del meccanico"/>
         <text name="ads_ws_hold_own_diagnostician" text="Attesa del diagnostico"/>
         <text name="ads_ws_hold_own_bodyworker" text="Attesa del carrozziere"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Il meccanico è occupato nella tua officina"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Il meccanico è occupato nella tua officina mobile"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Il diagnosta è occupato nella tua officina"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Il diagnosta è occupato nella tua officina mobile"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Il carrozziere è occupato nella tua officina"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Il carrozziere è occupato nella tua officina mobile"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Lo specialista richiesto non è al momento disponibile."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Il menu del personale di The Contractor non è disponibile."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Il personale è gestito tramite The Contractor. Il personale ADS e la formazione vengono conservati e sospesi."/>

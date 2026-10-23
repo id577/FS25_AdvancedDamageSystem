@@ -24,6 +24,10 @@
 -- and the instant-inspection override. Started orders keep their quoted duration.
 -- Workshop work prices scale paid labor and fixed services only. Material list
 -- prices and the appraisal references remain independent of that setting.
+-- Integrations can estimate current component failures at dealer prices through
+-- getVehicleRepairEstimate (vehicle:getADSRepairEstimate). It shares workshop
+-- quotes, counts each component once and separates warranty from the payable
+-- price; consumables, preventive work and whole-order charges stay separate.
 
 ADS_Maintenance = ADS_Maintenance or {}
 
@@ -4616,6 +4620,84 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
     return quote
 end
 
+--- Read-only dealer estimate of current component failures, using the current
+--- synchronized warranty record. Does not refresh warranty or create an order.
+--- Returns {basePrice, warrantyCoverage, totalPrice, components}; basePrice is
+--- before warranty but includes other quote adjustments. Each component row
+--- carries componentId, procedure, the same price fields, allowed and reason.
+--- Rows are sorted by component id; several failures of one component need one
+--- procedure. Unrepairable components use the covered part tier or OEM.
+--- Workshop access restrictions do not prevent pricing; allowed/reason on each
+--- row describe availability. Returns nil, reason for an unsupported, excluded,
+--- for-sale or unpriceable vehicle, never a misleading partial/zero estimate.
+--- A healthy vehicle returns zero totals. No consumables or order-level charges.
+--- Consumers that need a fixed contract value must store their own snapshot.
+function M.getVehicleRepairEstimate(vehicle)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil
+        or vehicle.getActiveBreakdowns == nil then
+        return nil, "invalidVehicle"
+    end
+    if vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() then
+        return nil, "adsExcluded"
+    end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return nil, "vehicleForSale"
+    end
+
+    local componentIds, seen = {}, {}
+    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        local componentId = type(breakdown) == "table" and breakdown.componentId or nil
+        if componentId ~= nil and not seen[componentId]
+            and ADS_VehiclePerformance.isComponentBreakdown(breakdownId) then
+            seen[componentId] = true
+            componentIds[#componentIds + 1] = componentId
+        end
+    end
+    table.sort(componentIds)
+
+    local result = {basePrice = 0, warrantyCoverage = 0, totalPrice = 0, components = {}}
+    local ctx = ADS_Workshop.resolveContext(AdvancedDamageSystem.WORKSHOP.DEALER, vehicle)
+    for _, componentId in ipairs(componentIds) do
+        local descriptor = {type = M.PROCEDURE_TYPES.REPAIR_COMPONENT, targetId = componentId}
+        local quote = M.quoteProcedure(vehicle, descriptor, ctx)
+        if quote.reason == "repairNotAllowed" then
+            local coveredPartType
+            if ADS_Warranty ~= nil then
+                local _, _, partType = ADS_Warranty.getActiveCoverage(vehicle, componentId)
+                coveredPartType = partType
+            end
+            descriptor.type = M.PROCEDURE_TYPES.REPLACE_COMPONENT
+            descriptor.partType = coveredPartType or AdvancedDamageSystem.PART_TYPES.OEM
+            quote = M.quoteProcedure(vehicle, descriptor, ctx)
+        end
+        if quote.price == nil or (not quote.allowed and not quote.blockedByWorkshop) then
+            return nil, quote.reason or "calculationFailed"
+        end
+
+        local coverage = 0
+        for _, line in ipairs(quote.lines or {}) do
+            if ADS_Warranty ~= nil and line.id == ADS_Warranty.PRICE_LINE_ID then
+                coverage = coverage - (tonumber(line.amount) or 0)
+            end
+        end
+        local price = math.max(tonumber(quote.price) or 0, 0)
+        local row = {
+            componentId = componentId,
+            procedure = quote.procedure,
+            basePrice = price + coverage,
+            warrantyCoverage = coverage,
+            totalPrice = price,
+            allowed = quote.allowed,
+            reason = quote.reason
+        }
+        result.components[#result.components + 1] = row
+        result.basePrice = result.basePrice + row.basePrice
+        result.warrantyCoverage = result.warrantyCoverage + row.warrantyCoverage
+        result.totalPrice = result.totalPrice + row.totalPrice
+    end
+    return result
+end
+
 -- ==========================================================
 --                   CONFIRMED DATA MODEL
 -- ==========================================================
@@ -7381,6 +7463,7 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "isUnderService", M.isUnderService)
     SpecializationUtil.registerFunction(vehicleType, "getCurrentStatus", M.getCurrentStatus)
     SpecializationUtil.registerFunction(vehicleType, "getServicePrice", M.getServicePrice)
+    SpecializationUtil.registerFunction(vehicleType, "getADSRepairEstimate", M.getVehicleRepairEstimate)
     SpecializationUtil.registerFunction(vehicleType, "getServiceDuration", M.getServiceDuration)
     SpecializationUtil.registerFunction(vehicleType, "getServiceFinishTime", M.getServiceFinishTime)
     SpecializationUtil.registerFunction(vehicleType, "addEntryToMaintenanceLog", M.addEntryToMaintenanceLog)

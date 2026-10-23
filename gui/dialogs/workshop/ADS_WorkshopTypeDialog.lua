@@ -37,7 +37,7 @@ function ADS_WorkshopTypeDialog.show(vehicle, siteKey)
     dialog.siteKey = ADS_Workshop.getSiteKey(placeable)
     dialog.requestPending = false
     dialog.openingId = (dialog.openingId or 0) + 1
-    dialog.typeValues = ADS_Workshop.getSiteTypes()
+    dialog.typeValues = ADS_Workshop.getSiteTypes(point)
     local texts, selectedIndex = {}, 1
     local currentType = ADS_Workshop.getSiteType(placeable, point)
     for index, typeId in ipairs(dialog.typeValues) do

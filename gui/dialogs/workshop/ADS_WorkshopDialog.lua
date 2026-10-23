@@ -1829,7 +1829,16 @@ function ADS_WorkshopDialog.new(target, customMt)
     return dialog
 end
 
-function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint)
+-- The call-out from the pre-shift inspection only calls the hired mobile
+-- workshop in an emergency: its window changes nothing else (no workshop
+-- type, no executor, no service interval).
+local function isCallOut(dialog)
+    return dialog.callOut == true
+end
+
+--- options.callOut: the emergency call of the hired mobile workshop from the
+--- pre-shift inspection (with workshopType MOBILE).
+function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint, options)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(vehicle) then return end
     if ADS_WorkshopDialog.INSTANCE == nil then
         ADS_WorkshopDialog.register()
@@ -1840,6 +1849,7 @@ function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint)
     end
 
     local dialog = ADS_WorkshopDialog.INSTANCE
+    dialog.callOut = type(options) == "table" and options.callOut == true
     dialog.managementOnly = false
     dialog.managementFarmId = nil
     dialog.workshopContext = nil
@@ -1880,6 +1890,7 @@ function ADS_WorkshopDialog.showManagement(placeable, point, farmId)
     end
     local dialog = ADS_WorkshopDialog.INSTANCE
     dialog.vehicle = nil
+    dialog.callOut = false
     dialog.managementOnly = true
     dialog.managementFarmId = farmId
     dialog.workshopType = AdvancedDamageSystem.WORKSHOP.OWN
@@ -1888,6 +1899,7 @@ function ADS_WorkshopDialog.showManagement(placeable, point, farmId)
     dialog.workshopSiteKey = nil
     dialog.workshopSiteEditable = false
     dialog.executorSwitch = false
+    dialog.staffWorkshopType = nil
     dialog.workshopContext = nil
     dialog:updateScreen()
     g_gui:showDialog("ADS_WorkshopDialog")
@@ -1919,22 +1931,27 @@ function ADS_WorkshopDialog:updateBalance()
         self.moneyBox, self.moneyBoxBg, g_i18n:getText("ui_balance"), balanceText)
 end
 
--- C4: in the own workshop the work is done either by the player or by the
--- staff. The wrench opens the window with the player selected; the vanilla
--- trigger opens it with the staff, or with the player when nobody is hired.
+-- C4: in the own workshop and the own mobile workshop the work is done
+-- either by the player or by the staff. The wrench opens the window with the
+-- player selected; the vanilla trigger opens it with the staff, or with the
+-- player when nobody is hired. staffWorkshopType is the staff type of the
+-- place (OWN or OWN_MOBILE).
 function ADS_WorkshopDialog.resolveExecutor(dialog, vehicle)
     local types = AdvancedDamageSystem.WORKSHOP
     local workshopType = dialog.workshopType
     local switchable = false
+    dialog.staffWorkshopType = nil
     if ADS_OwnWorkshop ~= nil and vehicle ~= nil then
-        if workshopType == types.OWN then
+        if ADS_OwnWorkshop.isStaffType(workshopType) then
             switchable = true
-        elseif workshopType == types.PLAYER and ADS_OwnWorkshop.getSite ~= nil then
-            switchable = ADS_OwnWorkshop.getSite(vehicle) ~= nil
+            dialog.staffWorkshopType = workshopType
+        elseif workshopType == types.PLAYER and ADS_OwnWorkshop.getSiteWorkshopType ~= nil then
+            dialog.staffWorkshopType = ADS_OwnWorkshop.getSiteWorkshopType(vehicle)
+            switchable = dialog.staffWorkshopType ~= nil
         end
     end
     dialog.executorSwitch = switchable
-    if switchable and workshopType == types.OWN then
+    if switchable and workshopType == dialog.staffWorkshopType then
         local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
         local record = ADS_OwnWorkshop.getRecord(farmId)
         if ADS_OwnWorkshop.getStaffCount(record, farmId) == 0 then
@@ -1953,7 +1970,8 @@ function ADS_WorkshopDialog:setupExecutorControls()
         getLocalizedText("ads_ws_executor_staff", "Staff")
     })
     self.executorOption:setState(
-        self.workshopType == AdvancedDamageSystem.WORKSHOP.OWN and 2 or 1)
+        self.workshopType ~= AdvancedDamageSystem.WORKSHOP.PLAYER
+            and self.workshopType == self.staffWorkshopType and 2 or 1)
 end
 
 function ADS_WorkshopDialog:onClickExecutor(state)
@@ -1964,7 +1982,7 @@ function ADS_WorkshopDialog:onClickExecutor(state)
     local option = self.executorOption
     local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
     local types = AdvancedDamageSystem.WORKSHOP
-    local workshopType = index == 2 and types.OWN or types.PLAYER
+    local workshopType = index == 2 and (self.staffWorkshopType or types.OWN) or types.PLAYER
     if workshopType == self.workshopType then
         return
     end
@@ -2011,7 +2029,7 @@ function ADS_WorkshopDialog:refreshWorkshopSiteType()
 end
 
 function ADS_WorkshopDialog:onClickWorkshopType()
-    if self.workshopSiteKey ~= nil and not self.workOrderRequestPending
+    if self.workshopSiteKey ~= nil and not isCallOut(self) and not self.workOrderRequestPending
         and getRunningWorkOrder(self.vehicle) == nil then
         ADS_WorkshopTypeDialog.show(self.vehicle, self.workshopSiteKey)
     end
@@ -2020,7 +2038,7 @@ end
 function ADS_WorkshopDialog:updateScreen()
     self.vehicleInfoContainer:setVisible(not self.managementOnly)
     self.managementInfoContainer:setVisible(self.managementOnly == true)
-    self.serviceIntervalButton:setVisible(not self.managementOnly)
+    self.serviceIntervalButton:setVisible(not self.managementOnly and not isCallOut(self))
     self.showLogButton:setVisible(not self.managementOnly)
     self.actionButtonBox:invalidateLayout()
     if self.managementOnly then
@@ -4413,7 +4431,7 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
     end
     self.workshopTypeTooltipSignature = "type:" .. table.concat(badgeSignature, "|")
     if self.workshopTypeEditButton ~= nil then
-        self.workshopTypeEditButton:setVisible(self.workshopSiteKey ~= nil)
+        self.workshopTypeEditButton:setVisible(self.workshopSiteKey ~= nil and not isCallOut(self))
         self.workshopTypeEditButton:setDisabled(not self.workshopSiteEditable
             or self.workOrderRequestPending or getRunningWorkOrder(self.vehicle) ~= nil)
     end
@@ -4774,10 +4792,16 @@ end
 
 function ADS_WorkshopDialog:isManageAvailable()
     -- With the player selected as executor the staff stays manageable,
-    -- otherwise nobody could be hired in a workshop without staff.
-    return ADS_OwnWorkshop ~= nil
-        and (self.executorSwitch == true
-            or ADS_Workshop.hasFeature(getWorkshopContext(self), ADS_OwnWorkshop.UPGRADES_FEATURE))
+    -- otherwise nobody could be hired in a workshop without staff. The farm
+    -- workshop is managed from its building only, never at an own mobile
+    -- workshop.
+    if ADS_OwnWorkshop == nil then
+        return false
+    end
+    if self.executorSwitch == true then
+        return self.staffWorkshopType == AdvancedDamageSystem.WORKSHOP.OWN
+    end
+    return ADS_Workshop.hasFeature(getWorkshopContext(self), ADS_OwnWorkshop.BUILDING_FEATURE)
 end
 
 function ADS_WorkshopDialog:updateNavigationAvailability()
@@ -6232,7 +6256,7 @@ function ADS_WorkshopDialog:onClickPrototypeAction()
 end
 
 function ADS_WorkshopDialog:onClickServiceInterval()
-    if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
+    if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil and not isCallOut(self) then
         ADS_ServiceIntervalDialog.show(self.vehicle)
     end
 end

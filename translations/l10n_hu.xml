@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Rakodó"/>
         <text name="ads_inspection_lubrication_hitch" text="Függesztés"/>
         <text name="ads_inspection_status_clean" text="Tiszta"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Szemrevételezett állapot: nincs látható öregedés vagy szennyeződés. A folyadék használható."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="A folyadékszint közel van a minimumhoz. Utántöltés ajánlott."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="A folyadékszint a minimum alatt van. Használat előtt töltsd fel."/>
+        <text name="ads_inspection_tip_fluid_absent" text="A folyadék hiányzik. A rendszer feltöltéséig ne használd a járművet."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Az olaj látható állapota: a sötétedés öregedésre és szennyeződésre utal. Tervezz olajcserét."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Az olaj látható állapota: az öregedés és szennyeződés egyértelmű jelei. Olajcsere szükséges."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="A folyadék látható állapota: a zavarosodás állapotromlásra utal. Tervezz cserét."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="A folyadék látható állapota: egyértelmű szennyeződés. Csere szükséges."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="A hűtőfolyadék öregszik, védőhatása csökkent. Tervezz cserét."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="A hűtőfolyadék védőhatása kimerült. Csere szükséges."/>
         <text name="ads_inspection_status_serviceable" text="Üzemképes"/>
         <text name="ads_inspection_status_below_minimum" text="Minimum alatt"/>
         <text name="ads_inspection_status_absent" text="Hiányzik"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Nincs megfelelő pótalkatrész"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Nincs elég anyag a műhely raktárában"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="A jármű nincs a saját műhelyedben: hajts be a műhely területére."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="A jármű nincs a saját mobil műhelyednél: hajts be a területére."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="A saját műhely felszerelése kell: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Először vegyél fel egy szerelőt."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Előbb vedd meg: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="te dolgozol"/>
         <text name="ads_ws_badge_player_location_field" text="hely: terep"/>
         <text name="ads_ws_badge_player_location_workshop" text="hely: saját műhely"/>
+        <text name="ads_ws_badge_player_location_mobile" text="hely: saját mobil műhely"/>
         <text name="ads_ws_badge_own_bays" text="helyek: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="szerelő a helyszínen · munkadíj +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Nincs aktív hiba foltozásra."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Ez a művelet csak a szerveren futtatható."/>
         <text name="ads_spec_workshop_dealer" text="Kereskedő"/>
         <text name="ads_spec_workshop_own" text="Saját"/>
+        <text name="ads_spec_workshop_own_mobile" text="Saját mobil"/>
         <text name="ads_spec_workshop_mobile" text="Mobil"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Mobil műhely"/>
+        <text name="ads_inspection_call_mobile_service" text="Mobil szerviz hívása"/>
         <text name="ads_spec_workshop_player" text="Saját kezűleg"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ez a szoftver vagy beállítás már telepítve van."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ez a munka nem érhető el ehhez a járműhöz."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="MŰHELYTÍPUS BEÁLLÍTÁSA"/>
         <text name="ads_ws_error_workshopTypeChanged" text="A műhely típusa megváltozott. Ellenőrizd a munkalapot, és próbáld újra."/>
         <text name="ads_ws_error_workshopSiteBusy" text="A műhely típusát az összes ottani munka befejezése után lehet megváltoztatni."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Csak mobil műhely lehet saját mobil műhely."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Szerelőre vár"/>
         <text name="ads_ws_hold_own_diagnostician" text="Diagnosztára vár"/>
         <text name="ads_ws_hold_own_bodyworker" text="Karosszérialakatosra vár"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="A szerelő a saját műhelyben dolgozik"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="A szerelő a saját mobil műhelyben dolgozik"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="A diagnoszta a saját műhelyben dolgozik"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="A diagnoszta a saját mobil műhelyben dolgozik"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="A karosszérialakatos a saját műhelyben dolgozik"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="A karosszérialakatos a saját mobil műhelyben dolgozik"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="A szükséges műhelyszakember jelenleg nem elérhető."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="A The Contractor személyzeti menüje nem érhető el."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="A személyzetet a The Contractor kezeli. Az ADS személyzete és a képzés megmarad, de szünetel."/>

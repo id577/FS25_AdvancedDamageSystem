@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Навантажувач"/>
         <text name="ads_inspection_lubrication_hitch" text="Навіска"/>
         <text name="ads_inspection_status_clean" text="Чистий"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Візуальний стан: видимих ознак зношення та забруднення немає, рідина придатна до експлуатації."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Рівень рідини близький до мінімально допустимого. Рекомендується долити рідину."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Рівень рідини нижчий за мінімально допустимий. Перед експлуатацією необхідно долити рідину."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Рідина відсутня. Експлуатація неприпустима до заповнення системи."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Візуальний стан оливи: помітне потемніння — ознака старіння та накопичення забруднень. Рекомендується запланувати заміну."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Візуальний стан оливи: виражені ознаки старіння та забруднення. Олива потребує заміни."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Візуальний стан рідини: помітне помутніння — ознака погіршення стану. Рекомендується запланувати заміну."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Візуальний стан рідини: виражені ознаки забруднення. Рідина потребує заміни."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Охолоджувальна рідина старіє, її захисні властивості знижені. Рекомендується запланувати заміну."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Захисні властивості охолоджувальної рідини вичерпані. Рідина потребує заміни."/>
         <text name="ads_inspection_status_serviceable" text="Справний"/>
         <text name="ads_inspection_status_below_minimum" text="Нижче мінімуму"/>
         <text name="ads_inspection_status_absent" text="Відсутній"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Немає відповідної запчастини"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Бракує матеріалу на складі майстерні"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Техніка не у власній майстерні: заїдьте в зону майстерні."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Техніка не біля власної мобільної майстерні: заїдьте в її зону."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Потрібне обладнання власної майстерні: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Спершу найміть механіка."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Спочатку купіть: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="виконавець: ви"/>
         <text name="ads_ws_badge_player_location_field" text="місце: у полі"/>
         <text name="ads_ws_badge_player_location_workshop" text="місце: власна майстерня"/>
+        <text name="ads_ws_badge_player_location_mobile" text="місце: власна мобільна майстерня"/>
         <text name="ads_ws_badge_own_bays" text="пости: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="механік на місці · робота +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Немає активної несправності для тимчасового усунення."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Ця дія може виконуватися лише на сервері."/>
         <text name="ads_spec_workshop_dealer" text="Дилер"/>
         <text name="ads_spec_workshop_own" text="Власна"/>
+        <text name="ads_spec_workshop_own_mobile" text="Власна мобільна"/>
         <text name="ads_spec_workshop_mobile" text="Мобільна"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Мобільна майстерня"/>
+        <text name="ads_inspection_call_mobile_service" text="Викликати мобільний сервіс"/>
         <text name="ads_spec_workshop_player" text="Власноруч"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ця прошивка або налаштування вже встановлені."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ця робота недоступна для цієї техніки."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="ВИБРАТИ ТИП МАЙСТЕРНІ"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Тип майстерні змінився. Перевірте замовлення та спробуйте ще раз."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Змінити тип майстерні можна після завершення всіх замовлень у ній."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Власною мобільною можна зробити лише мобільну майстерню."/>
         <text name="ads_debug_update_active" text="ADS: активний"/>
         <text name="ads_debug_update_waiting" text="ADS: очікування %d с"/>
         <text name="ads_debug_update_inactive" text="ADS: неактивний"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Очікування механіка"/>
         <text name="ads_ws_hold_own_diagnostician" text="Очікування діагноста"/>
         <text name="ads_ws_hold_own_bodyworker" text="Очікування кузовника"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Механік зайнятий на роботах у власній майстерні"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Механік зайнятий на роботах у власній мобільній майстерні"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Діагност зайнятий на роботах у власній майстерні"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Діагност зайнятий на роботах у власній мобільній майстерні"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Кузовник зайнятий на роботах у власній майстерні"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Кузовник зайнятий на роботах у власній мобільній майстерні"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Потрібний спеціаліст майстерні зараз недоступний."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Не вдалося відкрити вікно персоналу The Contractor."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Персонал керується через The Contractor. Склад і навчання персоналу ADS збережено та призупинено."/>

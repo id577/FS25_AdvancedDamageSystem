@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Carregador"/>
         <text name="ads_inspection_lubrication_hitch" text="Engate"/>
         <text name="ads_inspection_status_clean" text="Limpo"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Estado visual: sem sinais visíveis de deterioração ou contaminação. O fluido está apto para uso."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="O nível está próximo do mínimo. Recomenda-se completar."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="O nível está abaixo do mínimo. Complete antes de operar."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Fluido ausente. Não opere até encher o sistema."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Estado visual do óleo: o escurecimento indica envelhecimento e acúmulo de impurezas. Programe a troca."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Estado visual do óleo: sinais claros de envelhecimento e contaminação. É necessário trocar."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Estado visual do fluido: a turvação indica deterioração. Programe a troca."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Estado visual do fluido: sinais claros de contaminação. É necessário trocar."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="O líquido de arrefecimento está envelhecendo e sua proteção diminuiu. Programe a troca."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="As propriedades protetoras do líquido de arrefecimento se esgotaram. É necessário trocar."/>
         <text name="ads_inspection_status_serviceable" text="Utilizável"/>
         <text name="ads_inspection_status_below_minimum" text="Abaixo do mínimo"/>
         <text name="ads_inspection_status_absent" text="Ausente"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Nenhuma peça compatível"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Material insuficiente no estoque da oficina"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="O veículo não está na sua oficina: leve-o para a área da oficina."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="O veículo não está na sua oficina móvel: leve-o para a área dela."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Precisa do equipamento da sua oficina: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Contrate um mecânico primeiro."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Compre primeiro: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="você faz o trabalho"/>
         <text name="ads_ws_badge_player_location_field" text="local: campo"/>
         <text name="ads_ws_badge_player_location_workshop" text="local: oficina própria"/>
+        <text name="ads_ws_badge_player_location_mobile" text="local: oficina móvel própria"/>
         <text name="ads_ws_badge_own_bays" text="boxes: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mecânico no local · mão de obra +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Nenhuma falha ativa para reparar."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Esta ação só pode ser executada no servidor."/>
         <text name="ads_spec_workshop_dealer" text="Concessionária"/>
         <text name="ads_spec_workshop_own" text="Privado"/>
+        <text name="ads_spec_workshop_own_mobile" text="Móvel privado"/>
         <text name="ads_spec_workshop_mobile" text="Móvel"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Oficina móvel"/>
+        <text name="ads_inspection_call_mobile_service" text="Chamar serviço móvel"/>
         <text name="ads_spec_workshop_player" text="Por conta própria"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Este software ou ajuste já está instalado."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Este trabalho não está disponível para este veículo."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="DEFINIR TIPO DE OFICINA"/>
         <text name="ads_ws_error_workshopTypeChanged" text="O tipo de oficina mudou. Confira a ordem e tente novamente."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Aguarde a conclusão de todas as ordens desta oficina antes de mudar o tipo."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Só uma oficina móvel pode virar sua oficina móvel."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Aguardando mecânico"/>
         <text name="ads_ws_hold_own_diagnostician" text="Aguardando diagnóstico"/>
         <text name="ads_ws_hold_own_bodyworker" text="Aguardando funileiro"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="O mecânico está ocupado na sua oficina"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="O mecânico está ocupado na sua oficina móvel"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="O diagnosticador está ocupado na sua oficina"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="O diagnosticador está ocupado na sua oficina móvel"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="O funileiro está ocupado na sua oficina"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="O funileiro está ocupado na sua oficina móvel"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="O especialista necessário da oficina está indisponível."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="O menu de equipe do The Contractor está indisponível."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="A equipe é gerenciada pelo The Contractor. A equipe ADS e os treinamentos são salvos e pausados."/>

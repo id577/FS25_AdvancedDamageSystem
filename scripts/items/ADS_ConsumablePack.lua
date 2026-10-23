@@ -42,6 +42,8 @@
 --  position; no player grip is needed and its condition is preserved.
 --  The air blower cleans a loose, ungripped filter down to permanent clogging;
 --  the existing state stream and condition visuals carry each server update.
+--  Native pallet storage restores this specialization's saved state through
+--  ADS_ObjectStorage before counts, condition and visuals are initialized.
 --  ADS_ServiceMaterial carries unallocated purchase cost from a pallet to
 --  each new part; a part taken out of a vehicle has no new purchase cost.
 --  All remaining parts use the shared resale curve, including removed loose
@@ -415,6 +417,7 @@ end
 -- ==========================================================
 
 function ADS_ConsumablePack:onLoad(savegame)
+    if ADS_ObjectStorage ~= nil then savegame = ADS_ObjectStorage.getSavegame(self, savegame) end
     local spec = self[SPEC]
     local xml, key = self.xmlFile, "vehicle.adsConsumablePack"
     spec.targetId = xml:getValue(key .. "#targetId")

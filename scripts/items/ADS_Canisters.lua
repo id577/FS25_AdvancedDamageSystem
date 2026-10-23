@@ -2282,6 +2282,8 @@ end
 -- pallet and trolley. Using a material allocates its proportional cost once.
 -- A material bought outside the shop (a parts box from the parts menu) hands
 -- its purchase cost in through the loading parameter M.LOAD_PARAMETER.
+-- Native pallet storage restores the same saved cost through ADS_ObjectStorage
+-- before initialization, so withdrawals cannot allocate a new purchase cost.
 
 ADS_ServiceMaterial = ADS_ServiceMaterial or {}
 local M = ADS_ServiceMaterial
@@ -2310,6 +2312,7 @@ function M.registerEventListeners(vehicleType)
 end
 
 function M:onLoad(savegame)
+    if ADS_ObjectStorage ~= nil then savegame = ADS_ObjectStorage.getSavegame(self, savegame) end
     local spec = self[MATERIAL_SPEC]
     spec.remainingCost = 0
     spec.isNewMaterial = savegame == nil

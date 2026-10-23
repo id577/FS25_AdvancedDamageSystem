@@ -57,9 +57,16 @@ local M = ADS_OwnWorkshop
 -- never stops, re-sources or re-bills work in progress.
 -- A hired storekeeper can sell removed parts immediately at their residual
 -- value, with a level bonus; otherwise successful replacements return them.
+-- The own mobile workshop (type OWN_MOBILE) is a second place of the same
+-- farm workshop: the same staff, plan and settings, but no bays and the
+-- tools of the mobile van (its type kit) instead of the bought equipment.
+-- Staff and effects follow "workshopUpgrades" at both places; the
+-- "workshopBuilding" feature marks the building with its bought equipment
+-- and bays. Each staff member works in one place at a time (CREW below).
 
 M.FREE_LABOR_FEATURE = "freeLabor"
 M.UPGRADES_FEATURE = "workshopUpgrades"
+M.BUILDING_FEATURE = "workshopBuilding"
 M.STATE_MODULE = "ownWorkshop"
 M.BAY_HOLD_LABEL = "ads_ws_hold_own_bay"
 
@@ -152,6 +159,19 @@ end
 
 local function hasUpgrades(ctx)
     return isEnabled() and ADS_Workshop.hasFeature(ctx, M.UPGRADES_FEATURE)
+end
+
+-- The bought equipment and the bays belong to the own workshop building;
+-- the own mobile workshop works with its van kit and has no bays.
+local function hasBuilding(ctx)
+    return hasUpgrades(ctx) and ADS_Workshop.hasFeature(ctx, M.BUILDING_FEATURE)
+end
+
+--- Whether a workshop type is a place of the farm workshop (its staff and
+--- bays): the own workshop and the own mobile workshop.
+function M.isStaffType(typeOrKey)
+    local definition = ADS_Workshop.getType(typeOrKey)
+    return definition ~= nil and definition.features[M.UPGRADES_FEATURE] == true
 end
 
 function M.getRoleConfig(role)
@@ -357,9 +377,9 @@ function M.hasEquipment(record, equipmentId)
 end
 
 --- Whether the own workshop of the context has a piece of equipment; true
---- outside an own workshop with upgrades, where the place brings its own.
+--- outside an own workshop building, where the place brings its own.
 function M.contextHasEquipment(ctx, equipmentId)
-    if not hasUpgrades(ctx) then
+    if not hasBuilding(ctx) then
         return true
     end
     return M.hasEquipment(getContextRecord(ctx), equipmentId)
@@ -480,9 +500,11 @@ ADS_Workshop.registerModifierProvider(M.STATE_MODULE, function(ctx)
                 value = tonumber(restore[2]) or tonumber(restore[1]) or 0}
         end
     end
-    -- The bought equipment adds its tools to the kit (F1).
-    for tool in pairs(M.getEquipmentTools(record)) do
-        effects[#effects + 1] = {param = "tool", category = tool, op = "set", value = true}
+    -- The bought equipment adds its tools to the kit (F1), in the building only.
+    if hasBuilding(ctx) then
+        for tool in pairs(M.getEquipmentTools(record)) do
+            effects[#effects + 1] = {param = "tool", category = tool, op = "set", value = true}
+        end
     end
     -- The storekeeper buys the parts cheaper.
     local discount = math.clamp(tonumber(getRoleValue(
@@ -565,7 +587,11 @@ ADS_Workshop.registerRule(M.STATE_MODULE, {priority = 45, check = function(ctx, 
         or {role = M.ROLES.MECHANIC, level = 1}
     local record = getContextRecord(ctx)
     local hasStaff = M.getStaffLevel(record, need.role, ctx.farmId, true) >= need.level
-    local hasEquipment = need.equipment == nil or M.hasEquipment(record, need.equipment)
+    -- Away from the building the van's equipment level and kit already
+    -- refuse the work that needs bought equipment (complete inspection,
+    -- tuning, repaint): only the staff is checked here.
+    local hasEquipment = need.equipment == nil or not hasBuilding(ctx)
+        or M.hasEquipment(record, need.equipment)
     if hasStaff and hasEquipment then
         return true
     end
@@ -579,6 +605,17 @@ ADS_Workshop.registerRule(M.STATE_MODULE, {priority = 45, check = function(ctx, 
     return false, "ownNeedsEquipment", {equipmentName}
 end})
 
+-- What the current work of an order needs from the staff (getWorkNeed of
+-- its first procedure), or nil.
+local function getOrderNeed(vehicle, workOrder)
+    local procedure = workOrder ~= nil and (workOrder.procedures or {})[1] or nil
+    if procedure == nil then return nil end
+    local handler = ADS_Maintenance.getProcedureTypeHandler(procedure.type)
+    if handler == nil or handler.getRequirements == nil then return nil end
+    local requirements = handler.getRequirements(vehicle, procedure) or {}
+    return getWorkNeed(vehicle, procedure, requirements)
+end
+
 -- Keep the existing profession requirements during execution as well as
 -- quoting, whatever the staff source: an order started with Contractor
 -- staff can continue after switching back to an ADS roster without that
@@ -588,12 +625,8 @@ ADS_Workshop.registerProgressRule("ownWorkshopStaff", {priority = 20, check = fu
     if not hasUpgrades(ctx) or (type(options) == "table" and options.ignoreSchedule == true) then
         return true
     end
-    local procedure = (workOrder.procedures or {})[1]
-    if procedure == nil then return true end
-    local handler = ADS_Maintenance.getProcedureTypeHandler(procedure.type)
-    if handler == nil or handler.getRequirements == nil then return true end
-    local requirements = handler.getRequirements(vehicle, procedure) or {}
-    local need = getWorkNeed(vehicle, procedure, requirements)
+    local need = getOrderNeed(vehicle, workOrder)
+    if need == nil then return true end
     if M.getStaffLevel(getContextRecord(ctx), need.role, ctx.farmId) >= need.level then return true end
     return false, "ownWorkshopStaffUnavailable", {labelKey = "ads_ws_hold_own_" .. need.role}
 end})
@@ -1355,13 +1388,19 @@ end
 --                            BAYS
 -- ==========================================================
 
-local function isOwnWorkOrder(vehicle)
+-- The running staff order of a vehicle and its context, or nil: the own
+-- workshop or the own mobile workshop.
+local function getStaffWorkOrder(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local workOrder = spec ~= nil and spec.workOrder or nil
     if workOrder == nil or workOrder.status ~= ADS_Maintenance.WORK_ORDER_STATUS.RUNNING then
-        return false
+        return nil
     end
-    return hasUpgrades(ADS_Workshop.resolveContext(workOrder.workshopType, vehicle))
+    local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
+    if not hasUpgrades(ctx) then
+        return nil
+    end
+    return workOrder, ctx
 end
 
 -- Bays store the network-stable vehicle key (ADS_WorkshopState.getVehicleKey),
@@ -1379,15 +1418,19 @@ local function getVehicleFarmId(vehicle)
     return vehicle ~= nil and vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
 end
 
--- The bay list keeps the running own workshop orders of a farm in start
--- order; the first BAYS of them are in work. The parts sources fixed at
--- their start (orderParts) follow the same running set.
+-- The bay list keeps the running orders of the own workshop building of a
+-- farm in start order; the first BAYS of them are in work. The own mobile
+-- workshop has no bays. The parts sources fixed at their start (orderParts)
+-- follow every running staff order, at either place.
 local function reconcileBays(farmId, record)
-    local running = {}
+    local running, inBuilding = {}, {}
     for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
-        if vehicle.uniqueId ~= nil and getVehicleFarmId(vehicle) == farmId
-            and isOwnWorkOrder(vehicle) then
-            running[vehicle.uniqueId] = true
+        if vehicle.uniqueId ~= nil and getVehicleFarmId(vehicle) == farmId then
+            local workOrder, ctx = getStaffWorkOrder(vehicle)
+            if workOrder ~= nil then
+                running[vehicle.uniqueId] = true
+                inBuilding[vehicle.uniqueId] = hasBuilding(ctx)
+            end
         end
     end
     local staleParts = {}
@@ -1399,14 +1442,14 @@ local function reconcileBays(farmId, record)
     local bays = {}
     local listed = {}
     for _, uniqueId in ipairs(record.bays or {}) do
-        if running[uniqueId] and not listed[uniqueId] then
+        if inBuilding[uniqueId] and not listed[uniqueId] then
             bays[#bays + 1] = uniqueId
             listed[uniqueId] = true
         end
     end
     local missing = {}
     for uniqueId in pairs(running) do
-        if not listed[uniqueId] then
+        if inBuilding[uniqueId] and not listed[uniqueId] then
             missing[#missing + 1] = uniqueId
         end
     end
@@ -1450,8 +1493,9 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_STARTED,
         -- leaving or returning never re-sources or re-bills started work.
         local storage = M.needsPhysicalParts(ctx)
         local workOrderId = workOrder ~= nil and tonumber(workOrder.id) or nil
+        local takesBay = hasBuilding(ctx)
         updateRecord(ctx.farmId, function(data)
-            if getBayIndex(data, vehicle.uniqueId) == nil then
+            if takesBay and getBayIndex(data, vehicle.uniqueId) == nil then
                 data.bays[#data.bays + 1] = vehicle.uniqueId
             end
             if workOrderId ~= nil then
@@ -1501,7 +1545,7 @@ end
 
 ADS_Workshop.registerProgressRule("ownWorkshopBays", {priority = 30, check = function(ctx, vehicle, workOrder, options)
     local key = ADS_WorkshopState.getVehicleKey(vehicle)
-    if not hasUpgrades(ctx) or key == nil then
+    if not hasBuilding(ctx) or key == nil then
         return true
     end
     local record = getContextRecord(ctx)
@@ -1533,7 +1577,7 @@ end
 --- Forecast wait for a free bay of a new order in hours: the time until
 --- enough of the orders in work finish. Estimated from their remaining work.
 function M.getBayWaitHours(ctx, vehicle)
-    if not hasUpgrades(ctx) then
+    if not hasBuilding(ctx) then
         return 0
     end
     local record = getContextRecord(ctx)
@@ -1561,10 +1605,103 @@ ADS_Workshop.registerStartDelay("ownWorkshopBay", {
 })
 
 -- ==========================================================
+--                     CREW (ONE PLACE)
+-- ==========================================================
+-- A profession is one person, and a person works in one place at a time:
+-- in the own workshop building (its bays run in parallel there) or on one
+-- order of an own mobile workshop. record.crew[role] names the place that
+-- has the person: CREW_BUILDING or the vehicle key of the mobile order. A
+-- staff order whose current work needs a person held elsewhere waits with
+-- a label that names where that person works. The server gives a free
+-- person to the first ready order that asks (the progress rule, after the
+-- staff, parts and bay rules) and frees them in its scan once no
+-- progressing order of that place needs the profession; an order held for
+-- another reason (parts, a bay) does not keep the person.
+
+M.CREW_BUILDING = "building"
+M.CREW_HOLD_REASON = "ownWorkshopCrewBusy"
+
+-- The place of a staff order: the building, or the vehicle key of the
+-- mobile order (one order per person away from the building).
+local function getCrewPlace(ctx, vehicle)
+    if hasBuilding(ctx) then
+        return M.CREW_BUILDING
+    end
+    return ADS_WorkshopState.getVehicleKey(vehicle)
+end
+
+--- Hold label for a profession busy at a place: "...own" in the building,
+--- "...mobile" at an own mobile workshop.
+function M.getCrewHoldLabel(role, holder)
+    return string.format("ads_ws_hold_crew_%s_%s", tostring(role),
+        holder == M.CREW_BUILDING and "own" or "mobile")
+end
+
+ADS_Workshop.registerProgressRule("ownWorkshopCrew", {priority = 35, check = function(ctx, vehicle, workOrder, options)
+    if not hasUpgrades(ctx) or ctx.farmId == nil
+        or (type(options) == "table" and options.ignoreSchedule == true) then
+        return true
+    end
+    local need = getOrderNeed(vehicle, workOrder)
+    local place = need ~= nil and getCrewPlace(ctx, vehicle) or nil
+    if place == nil then
+        return true
+    end
+    local holder = (getContextRecord(ctx).crew or {})[need.role]
+    if holder == nil and isStaffServer() then
+        updateRecord(ctx.farmId, function(data)
+            data.crew = data.crew or {}
+            if data.crew[need.role] == nil then
+                data.crew[need.role] = place
+            end
+        end)
+        holder = (M.getRecord(ctx.farmId).crew or {})[need.role]
+    end
+    if holder == nil or holder == place then
+        return true
+    end
+    return false, M.CREW_HOLD_REASON, {labelKey = M.getCrewHoldLabel(need.role, holder)}
+end})
+
+-- Server: frees every person whose place has no progressing order that
+-- needs them any more, so a waiting order elsewhere takes them on its next tick.
+local function reconcileCrew(farmId, record)
+    if record.crew == nil or next(record.crew) == nil then
+        return
+    end
+    local working = {}
+    for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
+        if getVehicleFarmId(vehicle) == farmId then
+            local workOrder, ctx = getStaffWorkOrder(vehicle)
+            if workOrder ~= nil and workOrder.hold == nil then
+                local need = getOrderNeed(vehicle, workOrder)
+                local place = need ~= nil and getCrewPlace(ctx, vehicle) or nil
+                if place ~= nil then
+                    working[need.role .. "|" .. place] = true
+                end
+            end
+        end
+    end
+    local released = {}
+    for role, place in pairs(record.crew) do
+        if not working[role .. "|" .. tostring(place)] then
+            released[#released + 1] = role
+        end
+    end
+    if #released > 0 then
+        updateRecord(farmId, function(data)
+            for _, role in ipairs(released) do
+                data.crew[role] = nil
+            end
+        end)
+    end
+end
+
+-- ==========================================================
 --                        SERVER SCAN
 -- ==========================================================
 
---- One server pass over all farms: external staff, plan, salary and bays. Exposed for the
+--- One server pass over all farms: external staff, plan, salary, bays and crew. Exposed for the
 --- console commands and tests.
 function M.processServer()
     if not isEnabled() or g_currentMission == nil
@@ -1579,6 +1716,7 @@ function M.processServer()
         local record = M.getRecord(farmId)
         processFarm(farmId, record, now, month)
         reconcileBays(farmId, M.getRecord(farmId))
+        reconcileCrew(farmId, M.getRecord(farmId))
     end
 end
 
@@ -1665,7 +1803,7 @@ ADS_Workshop.registerBadge("ownStaff", {
 ADS_Workshop.registerBadge("ownBays", {
     priority = 12,
     getBadge = function(ctx, vehicle)
-        if not hasUpgrades(ctx) or not M.isManagementEnabled() then
+        if not hasBuilding(ctx) or not M.isManagementEnabled() then
             return nil
         end
         local record = getContextRecord(ctx)
@@ -1692,6 +1830,10 @@ ADS_Workshop.registerBadge("ownBays", {
 -- reads the vanilla trigger list and is cached per vehicle for a second.
 -- Parts and storage around the workshop are measured from the area: the
 -- trigger origin minus the radius of its shape.
+-- A building of the own mobile workshop type (OWN_MOBILE) is a site of the
+-- same farm workshop: getSite finds both kinds, getSiteWorkshopType tells
+-- which one the vehicle stands in. Each type accepts staff orders only at
+-- its own kind of site.
 
 local SITE_CACHE_MS = 1000
 local siteCache = setmetatable({}, {__mode = "k"})
@@ -1702,26 +1844,25 @@ function M.invalidateSiteCache()
     siteCache = setmetatable({}, {__mode = "k"})
 end
 
+-- Sites of the farm workshop a farm may use: {point, type}, in placeable order.
+-- Workshops carried by a vehicle (ADS_Workshop.getSites) count as well.
 local function getOwnSellingPoints(farmId)
     local points = {}
-    local mission = g_currentMission
-    local system = mission ~= nil and mission.placeableSystem or nil
-    for _, placeable in pairs(system ~= nil and system.placeables or {}) do
-        local spec = placeable.spec_workshop
-        local point = spec ~= nil and spec.sellingPoint or nil
-        if point ~= nil and point.sellTriggerNode ~= nil
-            and ADS_Workshop.getSiteType(placeable, point) == AdvancedDamageSystem.WORKSHOP.OWN
+    for _, site in ipairs(ADS_Workshop.getSites()) do
+        local point = site.point
+        local siteType = ADS_Workshop.getSiteType(site.owner, point)
+        if M.isStaffType(siteType)
             and point.isEnabled ~= false
-            and ADS_Workshop.isSiteAccessibleToFarm(placeable, farmId) then
-            points[#points + 1] = point
+            and ADS_Workshop.isSiteAccessibleToFarm(site.owner, farmId) then
+            points[#points + 1] = {point = point, type = siteType}
         end
     end
     return points
 end
 
---- Own workshops of a farm for the parts delivery: {placeable, point, name},
---- in placeable order. Equal names get a number so the player can tell them
---- apart.
+--- Own workshops of a farm for the parts delivery (both kinds of site):
+--- {placeable, point, name}, in placeable order. Equal names get a number
+--- so the player can tell them apart.
 function M.getFarmWorkshops(farmId)
     local workshops, counts = {}, {}
     local mission = g_currentMission
@@ -1730,7 +1871,7 @@ function M.getFarmWorkshops(farmId)
         local spec = placeable.spec_workshop
         local point = spec ~= nil and spec.sellingPoint or nil
         if point ~= nil and point.sellTriggerNode ~= nil
-            and ADS_Workshop.getSiteType(placeable, point) == AdvancedDamageSystem.WORKSHOP.OWN
+            and M.isStaffType(ADS_Workshop.getSiteType(placeable, point))
             and point.isEnabled ~= false
             and ADS_Workshop.isSiteAccessibleToFarm(placeable, farmId) then
             local name = placeable.getName ~= nil and placeable:getName() or nil
@@ -1750,7 +1891,8 @@ function M.getFarmWorkshops(farmId)
     return workshops
 end
 
---- The own workshop (vanilla selling point) the vehicle stands in, or nil.
+--- The own workshop site (vanilla selling point) the vehicle stands in,
+--- of either kind, and its workshop type (OWN or OWN_MOBILE); nil outside.
 function M.getSite(vehicle)
     if vehicle == nil or vehicle.isDeleted or vehicle.getOwnerFarmId == nil then
         return nil
@@ -1758,27 +1900,35 @@ function M.getSite(vehicle)
     local now = g_time or 0
     local cached = siteCache[vehicle]
     if cached ~= nil and now - cached.time < SITE_CACHE_MS and now >= cached.time then
-        return cached.site
+        return cached.site, cached.type
     end
-    local site = nil
-    for _, point in ipairs(getOwnSellingPoints(vehicle:getOwnerFarmId())) do
-        if ADS_Workshop.isVehicleInSellingPoint(point, vehicle) then
-            site = point
+    local site, siteType = nil, nil
+    for _, entry in ipairs(getOwnSellingPoints(vehicle:getOwnerFarmId())) do
+        if ADS_Workshop.isVehicleInSellingPoint(entry.point, vehicle) then
+            site, siteType = entry.point, entry.type
             break
         end
     end
-    siteCache[vehicle] = {time = now, site = site}
-    return site
+    siteCache[vehicle] = {time = now, site = site, type = siteType}
+    return site, siteType
 end
 
---- Whether the vehicle stands in an own workshop of its farm.
-function M.isVehicleAtSite(vehicle)
-    return M.getSite(vehicle) ~= nil
+--- Workshop type of the own site the vehicle stands in (OWN or OWN_MOBILE), or nil.
+function M.getSiteWorkshopType(vehicle)
+    local _, siteType = M.getSite(vehicle)
+    return siteType
+end
+
+--- Whether the vehicle stands in an own workshop site of its farm; with a
+--- type, only in a site of that type.
+function M.isVehicleAtSite(vehicle, typeId)
+    local site, siteType = M.getSite(vehicle)
+    return site ~= nil and (typeId == nil or siteType == typeId)
 end
 
 --- Metres from a point to the vehicle area of the workshop (0 inside it).
 function M.getSiteDistance(site, x, y, z)
-    local node = site ~= nil and site.sellTriggerNode or nil
+    local node = ADS_Workshop.getSiteTriggerNode(site)
     if node == nil or node == 0 or x == nil then
         return nil
     end
@@ -1792,12 +1942,20 @@ function M.getSiteDistance(site, x, y, z)
     return math.max(math.sqrt(dx * dx + dy * dy + dz * dz) - radius, 0)
 end
 
--- Server trust: work orders for the staff only for a vehicle in the workshop.
+-- Server trust: work orders for the staff only for a vehicle in a site of
+-- the ordered kind.
 ADS_Workshop.registerTypeLocationCheck(AdvancedDamageSystem.WORKSHOP.OWN, function(vehicle)
-    if M.isVehicleAtSite(vehicle) then
+    if M.isVehicleAtSite(vehicle, AdvancedDamageSystem.WORKSHOP.OWN) then
         return true
     end
     return false, "ownWorkshopNotInZone"
+end)
+
+ADS_Workshop.registerTypeLocationCheck(AdvancedDamageSystem.WORKSHOP.OWN_MOBILE, function(vehicle)
+    if M.isVehicleAtSite(vehicle, AdvancedDamageSystem.WORKSHOP.OWN_MOBILE) then
+        return true
+    end
+    return false, "ownMobileWorkshopNotInZone"
 end)
 
 -- ==========================================================
@@ -1868,7 +2026,7 @@ end
 --- failed credit falls back to the physical return, never losing the part.
 function M.sellRemovedPartServer(ctx, vehicle, procedure, removed)
     if g_server == nil or vehicle == nil or not vehicle.isServer or removed == nil
-        or not hasUpgrades(ctx) or ctx.type ~= AdvancedDamageSystem.WORKSHOP.OWN
+        or not hasUpgrades(ctx)
         or M.getRemovedPartsMode(getContextRecord(ctx), ctx.farmId) ~= M.REMOVED_PARTS.SELL then
         return false
     end

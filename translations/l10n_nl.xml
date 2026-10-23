@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Voorlader"/>
         <text name="ads_inspection_lubrication_hitch" text="Hefinrichting"/>
         <text name="ads_inspection_status_clean" text="Schoon"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Visuele toestand: geen zichtbare tekenen van veroudering of vervuiling. De vloeistof is bruikbaar."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Het vloeistofpeil ligt dicht bij het minimum. Bijvullen wordt aanbevolen."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Het vloeistofpeil ligt onder het minimum. Vul bij vóór gebruik."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Er is geen vloeistof aanwezig. Gebruik het voertuig pas nadat het systeem is gevuld."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Visuele toestand van de olie: verdonkering wijst op veroudering en ophoping van vuil. Plan een olieverversing."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Visuele toestand van de olie: duidelijke tekenen van veroudering en vervuiling. Verversen is nodig."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Visuele toestand van de vloeistof: vertroebeling wijst op achteruitgang. Plan een verversing."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Visuele toestand van de vloeistof: duidelijke tekenen van vervuiling. Verversen is nodig."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="De koelvloeistof veroudert en biedt minder bescherming. Plan een verversing."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="De beschermende eigenschappen van de koelvloeistof zijn uitgeput. Verversen is nodig."/>
         <text name="ads_inspection_status_serviceable" text="Bruikbaar"/>
         <text name="ads_inspection_status_below_minimum" text="Onder minimum"/>
         <text name="ads_inspection_status_absent" text="Ontbreekt"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Geen passend reserveonderdeel"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Niet genoeg materiaal in het werkplaatsmagazijn"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Het voertuig staat niet in je eigen werkplaats: rijd het werkplaatsgebied in."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Het voertuig staat niet bij je eigen mobiele werkplaats: rijd het gebied in."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Heeft uitrusting van je werkplaats nodig: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Neem eerst een monteur aan."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Koop eerst: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="jij doet het werk"/>
         <text name="ads_ws_badge_player_location_field" text="locatie: veld"/>
         <text name="ads_ws_badge_player_location_workshop" text="locatie: eigen werkplaats"/>
+        <text name="ads_ws_badge_player_location_mobile" text="locatie: eigen mobiele werkplaats"/>
         <text name="ads_ws_badge_own_bays" text="werkplekken: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="monteur ter plaatse · arbeid +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Geen actieve storing om te verhelpen."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Deze actie kan alleen op de server worden uitgevoerd."/>
         <text name="ads_spec_workshop_dealer" text="Dealer"/>
         <text name="ads_spec_workshop_own" text="Eigen"/>
+        <text name="ads_spec_workshop_own_mobile" text="Eigen mobiel"/>
         <text name="ads_spec_workshop_mobile" text="Mobiel"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Mobiele werkplaats"/>
+        <text name="ads_inspection_call_mobile_service" text="Mobiele service bellen"/>
         <text name="ads_spec_workshop_player" text="Zelf repareren"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Deze firmware of instelling is al geïnstalleerd."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Dit werk is niet beschikbaar voor dit voertuig."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="TYPE WERKPLAATS INSTELLEN"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Het type werkplaats is gewijzigd. Controleer de opdracht en probeer het opnieuw."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Wacht tot alle opdrachten in deze werkplaats zijn afgerond voordat je het type wijzigt."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Alleen een mobiele werkplaats kan je eigen mobiele werkplaats worden."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Wacht op monteur"/>
         <text name="ads_ws_hold_own_diagnostician" text="Wacht op diagnosticus"/>
         <text name="ads_ws_hold_own_bodyworker" text="Wacht op carrosseriebouwer"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Monteur werkt in je eigen werkplaats"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Monteur werkt in je eigen mobiele werkplaats"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Diagnosticus werkt in je eigen werkplaats"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Diagnosticus werkt in je eigen mobiele werkplaats"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Carrosseriebouwer werkt in je eigen werkplaats"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Carrosseriebouwer werkt in je eigen mobiele werkplaats"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="De vereiste werkplaatsspecialist is momenteel niet beschikbaar."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Het personeelsmenu van The Contractor is niet beschikbaar."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personeel wordt beheerd via The Contractor. ADS-personeel en opleidingen blijven bewaard en gepauzeerd."/>

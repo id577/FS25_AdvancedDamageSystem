@@ -25,6 +25,7 @@ source(modDirectory .. "scripts/ADS_Leasing.lua")
 source(modDirectory .. "scripts/ADS_Tutorial.lua")
 source(modDirectory .. "scripts/items/ADS_Canisters.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
+source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
 
 -- ----------------------------------------------------------
 --                         GUI
@@ -1119,6 +1120,9 @@ end
 
 function M:loadMap()
     workshopUpdateElapsed = nil
+    if not ADS_ObjectStorage.installHooks() then
+        Logging.error("[ADS] Native item storage integration is unavailable")
+    end
     log_dbg("loadMap() called")
     self:tryInstallUEYCompatibility()
     ADS_Compat.tryInstallAll()
@@ -1244,6 +1248,7 @@ local function installHooks()
     end
     ADS_Canisters.installShopHooks()
     adsHandTools.installToolBoxColorHooks()
+    ADS_ObjectStorage.installHooks()
 end
 
 M.registerHandTools()

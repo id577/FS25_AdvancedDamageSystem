@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Nakladač"/>
         <text name="ads_inspection_lubrication_hitch" text="Závěs"/>
         <text name="ads_inspection_status_clean" text="Čistý"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Vizuální stav: bez viditelných známek stárnutí nebo znečištění. Kapalina je použitelná."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Hladina kapaliny se blíží minimu. Doporučuje se doplnění."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Hladina kapaliny je pod minimem. Před provozem ji doplňte."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Kapalina chybí. Neuvádějte vozidlo do provozu před naplněním systému."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Vizuální stav oleje: tmavnutí značí stárnutí a hromadění nečistot. Naplánujte výměnu."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Vizuální stav oleje: výrazné známky stárnutí a znečištění. Olej je nutné vyměnit."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Vizuální stav kapaliny: zakalení značí zhoršení stavu. Naplánujte výměnu."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Vizuální stav kapaliny: výrazné známky znečištění. Kapalinu je nutné vyměnit."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Chladicí kapalina stárne a její ochranné vlastnosti slábnou. Naplánujte výměnu."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Ochranné vlastnosti chladicí kapaliny jsou vyčerpány. Kapalinu je nutné vyměnit."/>
         <text name="ads_inspection_status_serviceable" text="Použitelný"/>
         <text name="ads_inspection_status_below_minimum" text="Pod minimem"/>
         <text name="ads_inspection_status_absent" text="Chybí"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Chybí vhodný náhradní díl"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Ve skladu dílny není dost materiálu"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Vozidlo není ve vaší dílně: zajeďte do zóny dílny."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Vozidlo není u vaší mobilní dílny: zajeďte do její zóny."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Potřebuje vybavení vaší dílny: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Nejdřív najměte mechanika."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Nejprve kupte: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="pracujete vy"/>
         <text name="ads_ws_badge_player_location_field" text="místo: pole"/>
         <text name="ads_ws_badge_player_location_workshop" text="místo: vlastní dílna"/>
+        <text name="ads_ws_badge_player_location_mobile" text="místo: vlastní mobilní dílna"/>
         <text name="ads_ws_badge_own_bays" text="stání: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mechanik na místě · práce +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Žádná aktivní závada k provizorní opravě."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Tuto akci lze provést pouze na serveru."/>
         <text name="ads_spec_workshop_dealer" text="Prodejce"/>
         <text name="ads_spec_workshop_own" text="Vlastní"/>
+        <text name="ads_spec_workshop_own_mobile" text="Vlastní mobilní"/>
         <text name="ads_spec_workshop_mobile" text="Mobilní"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Mobilní dílna"/>
+        <text name="ads_inspection_call_mobile_service" text="Přivolat mobilní servis"/>
         <text name="ads_spec_workshop_player" text="Svépomocí"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tento software nebo nastavení je již nainstalováno."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tato práce není pro toto vozidlo dostupná."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="NASTAVIT TYP DÍLNY"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Typ dílny se změnil. Zkontroluj zakázku a zkus to znovu."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Typ dílny lze změnit po dokončení všech zakázek v ní."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Vlastní mobilní dílnou může být jen mobilní dílna."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Čekání na mechanika"/>
         <text name="ads_ws_hold_own_diagnostician" text="Čekání na diagnostika"/>
         <text name="ads_ws_hold_own_bodyworker" text="Čekání na karosáře"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Mechanik pracuje ve vlastní dílně"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Mechanik pracuje ve vlastní mobilní dílně"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Diagnostik pracuje ve vlastní dílně"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Diagnostik pracuje ve vlastní mobilní dílně"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Karosář pracuje ve vlastní dílně"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Karosář pracuje ve vlastní mobilní dílně"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Požadovaný specialista dílny momentálně není dostupný."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Nabídka personálu The Contractor není dostupná."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personál se spravuje přes The Contractor. Personál ADS a školení zůstávají uloženy a pozastaveny."/>

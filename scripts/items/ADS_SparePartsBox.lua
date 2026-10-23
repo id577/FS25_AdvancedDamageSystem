@@ -12,6 +12,8 @@
 -- Identity, dimensions and part condition are immutable after creation,
 -- written through one field list to loading data, the savegame and the
 -- initial network stream.
+-- ADS_ObjectStorage reuses these fields for native pallet storage; issued
+-- boxes read that snapshot before their normal initialization and streaming.
 -- Clients register real boxes for handover after reading that stream; their
 -- loading data initially describes a preview, before the identity arrives.
 -- Resource and stress are generated on the server by ADS_Components, once
@@ -533,6 +535,7 @@ local function updateHandoverRegistration(box)
 end
 
 function M:onLoad(savegame)
+    if ADS_ObjectStorage ~= nil then savegame = ADS_ObjectStorage.getSavegame(self, savegame) end
     local spec = self[SPEC]
     for _, field in ipairs({"visualNode", "collisionNode", "panelTemplate", "logoTemplate", "beltHullNode"}) do
         spec[field] = self.xmlFile:getValue("vehicle.adsSparePartsBox#" .. field, nil, self.components, self.i3dMappings)

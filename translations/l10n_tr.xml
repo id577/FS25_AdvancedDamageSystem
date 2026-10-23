@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Yükleyici"/>
         <text name="ads_inspection_lubrication_hitch" text="Askı"/>
         <text name="ads_inspection_status_clean" text="Temiz"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Görsel durum: görünür eskime veya kirlenme belirtisi yok. Sıvı kullanıma uygundur."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Sıvı seviyesi asgari sınıra yakın. Tamamlanması önerilir."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Sıvı seviyesi asgari sınırın altında. Çalıştırmadan önce tamamlayın."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Sıvı yok. Sistem doldurulana kadar aracı kullanmayın."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Yağın görsel durumu: koyulaşma, eskime ve kir birikimini gösterir. Yağ değişimi planlayın."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Yağın görsel durumu: belirgin eskime ve kirlenme belirtileri var. Yağ değiştirilmeli."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Sıvının görsel durumu: bulanıklık, durumun kötüleştiğini gösterir. Değişim planlayın."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Sıvının görsel durumu: belirgin kirlenme belirtileri var. Sıvı değiştirilmeli."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Soğutma sıvısı eskiyor ve koruyucu özellikleri azalıyor. Değişim planlayın."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Soğutma sıvısının koruyucu özellikleri tükenmiş. Sıvı değiştirilmeli."/>
         <text name="ads_inspection_status_serviceable" text="Kullanılabilir"/>
         <text name="ads_inspection_status_below_minimum" text="Minimum altında"/>
         <text name="ads_inspection_status_absent" text="Eksik"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Uyumlu yedek parça yok"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Atölye deposunda yeterli malzeme yok"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Araç kendi atölyende değil: atölye alanına sür."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Araç kendi mobil atölyende değil: alanına sür."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Kendi atölyenin ekipmanı gerekli: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Önce bir tamirci işe al."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Önce satın al: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="işi sen yapıyorsun"/>
         <text name="ads_ws_badge_player_location_field" text="konum: tarla"/>
         <text name="ads_ws_badge_player_location_workshop" text="konum: kendi atölyen"/>
+        <text name="ads_ws_badge_player_location_mobile" text="konum: kendi mobil atölyen"/>
         <text name="ads_ws_badge_own_bays" text="istasyonlar: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="sahada teknisyen · işçilik +%d %%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Yamalanacak aktif arıza yok."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Bu işlem yalnızca sunucuda çalıştırılabilir."/>
         <text name="ads_spec_workshop_dealer" text="Bayi"/>
         <text name="ads_spec_workshop_own" text="Sahip olunan"/>
+        <text name="ads_spec_workshop_own_mobile" text="Sahip olunan mobil"/>
         <text name="ads_spec_workshop_mobile" text="Mobil"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Mobil atölye"/>
+        <text name="ads_inspection_call_mobile_service" text="Mobil servisi çağır"/>
         <text name="ads_spec_workshop_player" text="Kendin yap"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Bu yazılım veya ayar zaten kurulu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Bu iş bu araç için uygun değil."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="ATÖLYE TÜRÜNÜ AYARLA"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Atölye türü değişti. İş emrini kontrol edip tekrar dene."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Türünü değiştirmeden önce bu atölyedeki tüm iş emirlerinin bitmesini bekle."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Yalnızca mobil atölye kendi mobil atölyen olabilir."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Tamirci bekleniyor"/>
         <text name="ads_ws_hold_own_diagnostician" text="Teşhis uzmanı bekleniyor"/>
         <text name="ads_ws_hold_own_bodyworker" text="Kaportacı bekleniyor"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Tamirci kendi atölyende çalışıyor"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Tamirci kendi mobil atölyende çalışıyor"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Arıza tespit uzmanı kendi atölyende çalışıyor"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Arıza tespit uzmanı kendi mobil atölyende çalışıyor"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Kaportacı kendi atölyende çalışıyor"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Kaportacı kendi mobil atölyende çalışıyor"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Gereken atölye uzmanı şu anda müsait değil."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor personel menüsü kullanılamıyor."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personel The Contractor üzerinden yönetiliyor. ADS personeli ve eğitim korunuyor ve duraklatılıyor."/>

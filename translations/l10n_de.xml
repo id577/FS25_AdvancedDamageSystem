@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Frontlader"/>
         <text name="ads_inspection_lubrication_hitch" text="Zapfen"/>
         <text name="ads_inspection_status_clean" text="Sauber"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Sichtzustand: keine sichtbaren Anzeichen von Alterung oder Verunreinigung. Die Flüssigkeit ist einsatzfähig."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Der Flüssigkeitsstand liegt nahe am Minimum. Nachfüllen wird empfohlen."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Der Flüssigkeitsstand liegt unter dem Minimum. Vor dem Betrieb nachfüllen."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Keine Flüssigkeit vorhanden. Erst nach dem Befüllen in Betrieb nehmen."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Sichtzustand des Öls: deutliche Verfärbung weist auf Alterung und zunehmende Verschmutzung hin. Ölwechsel einplanen."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Sichtzustand des Öls: deutliche Alterungs- und Verschmutzungsspuren. Ölwechsel erforderlich."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Sichtzustand der Flüssigkeit: Trübung weist auf eine Verschlechterung hin. Wechsel einplanen."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Sichtzustand der Flüssigkeit: deutliche Verschmutzung. Wechsel erforderlich."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Das Kühlmittel altert, seine Schutzwirkung lässt nach. Wechsel einplanen."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Die Schutzwirkung des Kühlmittels ist erschöpft. Wechsel erforderlich."/>
         <text name="ads_inspection_status_serviceable" text="Betriebsfähig"/>
         <text name="ads_inspection_status_below_minimum" text="Unter Minimum"/>
         <text name="ads_inspection_status_absent" text="Fehlt"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Kein passendes Ersatzteil"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Nicht genug Material im Werkstattlager"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Das Fahrzeug steht nicht in deiner Werkstatt: fahre es in den Werkstattbereich."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Das Fahrzeug steht nicht an deiner eigenen mobilen Werkstatt: fahre es in ihren Bereich."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Benötigt Ausrüstung deiner Werkstatt: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Stelle zuerst einen Mechaniker ein."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Zuerst kaufen: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="du arbeitest selbst"/>
         <text name="ads_ws_badge_player_location_field" text="Ort: Feld"/>
         <text name="ads_ws_badge_player_location_workshop" text="Ort: eigene Werkstatt"/>
+        <text name="ads_ws_badge_player_location_mobile" text="Ort: eigene mobile Werkstatt"/>
         <text name="ads_ws_badge_own_bays" text="Arbeitsplätze: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="Mechaniker vor Ort · Arbeit +%d %%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Kein aktiver Schaden zum Notlösen."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Diese Aktion kann nur auf dem Server ausgeführt werden."/>
         <text name="ads_spec_workshop_dealer" text="Händler"/>
         <text name="ads_spec_workshop_own" text="Eigene"/>
+        <text name="ads_spec_workshop_own_mobile" text="Eigene mobile"/>
         <text name="ads_spec_workshop_mobile" text="Mobil"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Mobile Werkstatt"/>
+        <text name="ads_inspection_call_mobile_service" text="Mobilen Service rufen"/>
         <text name="ads_spec_workshop_player" text="Selbst reparieren"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Diese Software oder Einstellung ist bereits installiert."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Diese Arbeit ist für dieses Fahrzeug nicht verfügbar."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="WERKSTATTTYP FESTLEGEN"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Der Werkstatttyp wurde geändert. Prüfe den Auftrag und versuche es erneut."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Der Werkstatttyp kann geändert werden, sobald alle Aufträge dort abgeschlossen sind."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Nur eine mobile Werkstatt kann zur eigenen mobilen Werkstatt werden."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Warte auf Mechaniker"/>
         <text name="ads_ws_hold_own_diagnostician" text="Warte auf Diagnostiker"/>
         <text name="ads_ws_hold_own_bodyworker" text="Warte auf Karosseriebauer"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Mechaniker arbeitet in der eigenen Werkstatt"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Mechaniker arbeitet in der eigenen mobilen Werkstatt"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Diagnostiker arbeitet in der eigenen Werkstatt"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Diagnostiker arbeitet in der eigenen mobilen Werkstatt"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Karosseriebauer arbeitet in der eigenen Werkstatt"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Karosseriebauer arbeitet in der eigenen mobilen Werkstatt"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Der benötigte Werkstattspezialist ist derzeit nicht verfügbar."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Das Personalmenü von The Contractor ist nicht verfügbar."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personal wird über The Contractor verwaltet. ADS-Personal und Schulungen bleiben gespeichert und pausiert."/>

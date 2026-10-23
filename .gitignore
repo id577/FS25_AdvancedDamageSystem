@@ -59,6 +59,7 @@ FS25_*
 FS22_*
 1_other_data/
 tests/*
+!tests/ADS_ObjectStorageTest.lua
 !tests/ADS_ToolBoxStorageTest.lua
 !tests/ADS_EasyDevControlsTest.lua
 !tests/ADS_ServiceDurationTest.lua
@@ -91,6 +92,7 @@ tests/*
 !tests/ADS_ServiceIntervalIOTTest.lua
 !tests/ADS_ServiceIntervalHudTest.lua
 !tests/ADS_ComponentTotalStressTest.lua
+!tests/ADS_VehicleRepairEstimateTest.lua
 tmp/
 output/
 tools/

@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Погрузчик"/>
         <text name="ads_inspection_lubrication_hitch" text="Сцепное устройство"/>
         <text name="ads_inspection_status_clean" text="Чистый"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Визуальное состояние: видимых признаков износа и загрязнения нет, жидкость пригодна к эксплуатации."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Уровень жидкости близок к минимально допустимому. Рекомендуется долить жидкость."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Уровень жидкости ниже минимально допустимого. Перед эксплуатацией необходимо долить жидкость."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Жидкость отсутствует. Эксплуатация недопустима до заполнения системы."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Визуальное состояние масла: заметно потемнение — признак накопления загрязнений и старения масла. Рекомендуется запланировать замену."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Визуальное состояние масла: выраженные признаки старения и загрязнения. Масло требует замены."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Визуальное состояние жидкости: заметно помутнение — признак ухудшения её состояния. Рекомендуется запланировать замену."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Визуальное состояние жидкости: выраженные признаки загрязнения. Жидкость требует замены."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Охлаждающая жидкость стареет, её защитные свойства снижены. Рекомендуется запланировать замену."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Защитные свойства охлаждающей жидкости исчерпаны. Жидкость требует замены."/>
         <text name="ads_inspection_status_serviceable" text="Исправно"/>
         <text name="ads_inspection_status_below_minimum" text="Ниже минимума"/>
         <text name="ads_inspection_status_absent" text="Отсутствует"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Нет подходящей запчасти"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Не хватает материала на складе мастерской"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Техника не в своей мастерской: заезжайте в зону мастерской."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Техника не у своей мобильной мастерской: заезжайте в её зону."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Нужно оборудование своей мастерской: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Сначала наймите механика."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Сначала купите: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="исполнитель: вы"/>
         <text name="ads_ws_badge_player_location_field" text="место: в поле"/>
         <text name="ads_ws_badge_player_location_workshop" text="место: своя мастерская"/>
+        <text name="ads_ws_badge_player_location_mobile" text="место: своя мобильная мастерская"/>
         <text name="ads_ws_badge_own_bays" text="посты: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="мастер на месте · работа +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Нет активной неисправности."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Это действие выполняется только на сервере."/>
         <text name="ads_spec_workshop_dealer" text="Дилер"/>
         <text name="ads_spec_workshop_own" text="Собственный"/>
+        <text name="ads_spec_workshop_own_mobile" text="Собственный мобильный"/>
         <text name="ads_spec_workshop_mobile" text="Мобильный"/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Мобильная мастерская"/>
+        <text name="ads_inspection_call_mobile_service" text="Вызвать мобильный сервис"/>
         <text name="ads_spec_workshop_player" text="Своими руками"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Эта прошивка или настройка уже установлена."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Эта работа недоступна для данной техники."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="ВЫБРАТЬ ТИП МАСТЕРСКОЙ"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Тип мастерской изменился. Проверьте заказ и повторите попытку."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Изменить тип мастерской можно после завершения всех заказов в ней."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Собственной мобильной можно сделать только мобильную мастерскую."/>
         <text name="ads_debug_update_active" text="ADS: активный"/>
         <text name="ads_debug_update_waiting" text="ADS: ожидание %d с"/>
         <text name="ads_debug_update_inactive" text="ADS: неактивный"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Ожидание механика"/>
         <text name="ads_ws_hold_own_diagnostician" text="Ожидание диагноста"/>
         <text name="ads_ws_hold_own_bodyworker" text="Ожидание кузовщика"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Механик занят на работах в собственной мастерской"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Механик занят на работах в собственной мобильной мастерской"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Диагност занят на работах в собственной мастерской"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Диагност занят на работах в собственной мобильной мастерской"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Кузовщик занят на работах в собственной мастерской"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Кузовщик занят на работах в собственной мобильной мастерской"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Нужный специалист мастерской сейчас недоступен."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Не удалось открыть окно персонала The Contractor."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Персонал управляется через The Contractor. Состав и обучение персонала ADS сохранены и приостановлены."/>

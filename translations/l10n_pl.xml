@@ -696,6 +696,16 @@
         <text name="ads_inspection_lubrication_loader" text="Ładowacz"/>
         <text name="ads_inspection_lubrication_hitch" text="Zaczep"/>
         <text name="ads_inspection_status_clean" text="Czysty"/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Stan wizualny: brak widocznych oznak starzenia i zanieczyszczenia. Płyn nadaje się do eksploatacji."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Poziom płynu jest bliski minimum. Zalecane uzupełnienie."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Poziom płynu jest poniżej minimum. Uzupełnij przed rozpoczęciem pracy."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Brak płynu. Nie uruchamiaj pojazdu przed napełnieniem układu."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Stan wizualny oleju: ciemnienie wskazuje na starzenie i gromadzenie zanieczyszczeń. Zaplanuj wymianę."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Stan wizualny oleju: wyraźne oznaki starzenia i zanieczyszczenia. Wymagana wymiana."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Stan wizualny płynu: zmętnienie wskazuje na pogorszenie stanu. Zaplanuj wymianę."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Stan wizualny płynu: wyraźne oznaki zanieczyszczenia. Wymagana wymiana."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Płyn chłodniczy starzeje się, a jego właściwości ochronne słabną. Zaplanuj wymianę."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Właściwości ochronne płynu chłodniczego zostały wyczerpane. Wymagana wymiana."/>
         <text name="ads_inspection_status_serviceable" text="Sprawny"/>
         <text name="ads_inspection_status_below_minimum" text="Poniżej minimum"/>
         <text name="ads_inspection_status_absent" text="Brak"/>
@@ -1379,6 +1389,7 @@
         <text name="ads_ws_error_playerPartRequired" text="Brak pasującej części zamiennej"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Za mało materiału w magazynie warsztatu"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Pojazd nie stoi we własnym warsztacie: wjedź w strefę warsztatu."/>
+        <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Pojazd nie stoi przy własnym warsztacie mobilnym: wjedź w jego strefę."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Potrzebny sprzęt własnego warsztatu: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Najpierw zatrudnij mechanika."/>
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Najpierw kup: %s."/>
@@ -1442,6 +1453,7 @@
         <text name="ads_ws_badge_player_worker" text="pracujesz ty"/>
         <text name="ads_ws_badge_player_location_field" text="miejsce: pole"/>
         <text name="ads_ws_badge_player_location_workshop" text="miejsce: własny warsztat"/>
+        <text name="ads_ws_badge_player_location_mobile" text="miejsce: własny warsztat mobilny"/>
         <text name="ads_ws_badge_own_bays" text="stanowiska: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mechanik na miejscu · robocizna +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Brak aktywnej usterki do prowizorycznej naprawy."/>
@@ -1464,8 +1476,9 @@
         <text name="ads_ws_error_serverOnly" text="Ta akcja może być wykonana tylko na serwerze."/>
         <text name="ads_spec_workshop_dealer" text="Autoryzowany dealer"/>
         <text name="ads_spec_workshop_own" text="Będący własnością"/>
+        <text name="ads_spec_workshop_own_mobile" text="Własny mobilny"/>
         <text name="ads_spec_workshop_mobile" text="Mobilny warsztat."/>
-        <text name="ads_spec_workshop_mobile_call_out" text="Warsztat mobilny"/>
+        <text name="ads_inspection_call_mobile_service" text="Wezwij serwis mobilny"/>
         <text name="ads_spec_workshop_player" text="Samodzielnie"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ten software lub ustawienie jest już zainstalowane."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ta praca nie jest dostępna dla tego pojazdu."/>
@@ -1622,6 +1635,7 @@
         <text name="ads_ws_type_dialog_set" text="USTAW TYP WARSZTATU"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Typ warsztatu został zmieniony. Sprawdź zlecenie i spróbuj ponownie."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Typ warsztatu można zmienić po zakończeniu wszystkich zleceń w nim."/>
+        <text name="ads_ws_error_workshopTypeNotAllowed" text="Własnym warsztatem mobilnym może zostać tylko warsztat mobilny."/>
         <text name="ads_debug_update_active" text="ADS: active"/>
         <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
         <text name="ads_debug_update_inactive" text="ADS: inactive"/>
@@ -1650,6 +1664,12 @@
         <text name="ads_ws_hold_own_mechanic" text="Oczekiwanie na mechanika"/>
         <text name="ads_ws_hold_own_diagnostician" text="Oczekiwanie na diagnostę"/>
         <text name="ads_ws_hold_own_bodyworker" text="Oczekiwanie na blacharza"/>
+        <text name="ads_ws_hold_crew_mechanic_own" text="Mechanik pracuje we własnym warsztacie"/>
+        <text name="ads_ws_hold_crew_mechanic_mobile" text="Mechanik pracuje we własnym warsztacie mobilnym"/>
+        <text name="ads_ws_hold_crew_diagnostician_own" text="Diagnosta pracuje we własnym warsztacie"/>
+        <text name="ads_ws_hold_crew_diagnostician_mobile" text="Diagnosta pracuje we własnym warsztacie mobilnym"/>
+        <text name="ads_ws_hold_crew_bodyworker_own" text="Blacharz pracuje we własnym warsztacie"/>
+        <text name="ads_ws_hold_crew_bodyworker_mobile" text="Blacharz pracuje we własnym warsztacie mobilnym"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Wymagany specjalista warsztatu jest obecnie niedostępny."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Menu personelu The Contractor jest niedostępne."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personel jest zarządzany przez The Contractor. Personel ADS i szkolenia są zachowane i wstrzymane."/>
