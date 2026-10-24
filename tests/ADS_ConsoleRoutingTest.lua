@@ -54,8 +54,7 @@ local emptyArguments = { workEquipmentDrift = true, hitchHoldDrift = true }
 local twoArguments = {
     setConfigVar = true, setSpecVar = true, setComponentResource = true,
     setComponentStress = true, setComponentDefect = true, addBreakdown = true,
-    setBreakdownProgress = true, startMaintance = true, reinitializeVehicle = true,
-    contract = true
+    setBreakdownProgress = true, startMaintance = true, reinitializeVehicle = true
 }
 local commands = AdvancedDamageSystem.ConsoleCommands
 local routedCount = 0
@@ -77,7 +76,7 @@ for name in pairs(ADS_ConsoleCommandEvent.ALLOWED_COMMANDS) do
                 equal(event.vehicle, expectedVehicle, name .. " vehicle")
                 local firstArgument = not noArguments[name] and "alpha beta" or nil
                 if emptyArguments[name] then firstArgument = "" end
-                if name == "addEffect" then firstArgument = "alpha beta second" end
+                if name == "addEffect" or name == "contract" then firstArgument = "alpha beta second" end
                 equal(event.argsOne, firstArgument, name .. " first argument")
                 equal(event.argsTwo, twoArguments[name] and "second" or nil, name .. " second argument")
             end

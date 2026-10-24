@@ -40,10 +40,12 @@ local M = ADS_RepairContracts
 --         fieldService = "mobile",    -- breakdown only: "player" | "mobile" | nil (random)
 --         maxFaults = 2,              -- optional cap of the fault count
 --         seed = 12345,               -- optional, repeats the same vehicle
+--         operatingHours = 4200,      -- optional; default a random OPERATING_HOURS_SHARE
+--                                     -- of the component lifespan (VEHICLE_LIFESPAN)
 --         ref = "tc_contract_17"      -- the other mod's contract id
 --     })
 --     local quote = ADS_RepairContracts.getQuote(vehicle)
---     -- {workshopType, price, marketPrice, partsCost, laborHours,
+--     -- {workshopType, price, marketPrice, partsCost, laborHours, operatingHours,
 --     --  toolList,       -- tools of the priced work (every item together)
 --     --  minTools,       -- the smallest tool set that clears every fault
 --     --  serviceLevel,   -- who can do it all: "player" | "mobile" | "workshop"
@@ -63,9 +65,10 @@ local M = ADS_RepairContracts
 --     ADS_RepairContracts.registerListener("myMod", function(vehicle, status, contract) end)
 --     ADS_RepairContracts.release(vehicle)   -- before the vehicle leaves
 --
--- prepareVehicle runs right after the vehicle is loaded: it regenerates the
--- vehicle's ownership history from the seed (ADS_UsedVehicles), adds the
--- faults or wears the consumables and stores the contract. The record lives
+-- prepareVehicle runs right after the vehicle is loaded: it sets the
+-- operating hours, regenerates the standard ADS ownership history for them
+-- from the seed (ADS_UsedVehicles, without own failures), adds the faults or
+-- wears the consumables and stores the contract. The record lives
 -- in a vehicle scoped ADS_WorkshopState module, so it is saved and
 -- synchronized like the warranty. On a failure after the history step (no
 -- applicable fault) the vehicle keeps its new history without a contract.
@@ -913,14 +916,28 @@ local function normalizeRequest(request)
     if request.ref ~= nil and (type(request.ref) ~= "string" or #request.ref > 200) then
         return nil, "invalidRef"
     end
+    local operatingHours = request.operatingHours ~= nil and tonumber(request.operatingHours) or nil
+    if request.operatingHours ~= nil and (operatingHours == nil or operatingHours < 0) then
+        return nil, "invalidOperatingHours"
+    end
     return {
         kind = kind,
         severity = math.clamp(math.floor(tonumber(request.severity) or 2), 1, 3),
         fieldService = kind == M.KINDS.BREAKDOWN and fieldService or nil,
         maxFaults = math.max(math.floor(tonumber(request.maxFaults) or 3), 1),
         seed = math.floor(seed),
+        operatingHours = operatingHours,
         ref = request.ref
     }
+end
+
+local function getOperatingHoursMs(vehicle)
+    return tonumber(vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or vehicle.operatingTime) or 0
+end
+
+local function setOperatingHoursMs(vehicle, operatingTimeMs)
+    ADS_VehicleState.setTrackedOperatingTime(vehicle, operatingTimeMs, false)
+    ADS_VehicleState.raiseDirty(vehicle)
 end
 
 --- Server: prepares a contract vehicle (see the header). Returns true,
@@ -945,19 +962,31 @@ function M.prepareVehicle(vehicle, request)
         return false, reason
     end
 
+    -- A second stream: the history below consumes the seed itself.
+    local random = createRandom((normalized.seed * 48271) % 2147483647 + 1)
+
+    -- The age of the vehicle first (a share of the component lifespan), then
+    -- the standard ADS history for those hours, then the contract's work.
+    local hours = normalized.operatingHours
+    if hours == nil then
+        local lifespan = math.max(tonumber(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN) or 100, 0.001)
+        hours = lifespan * between(random, getRange(getConfig().OPERATING_HOURS_SHARE, 0.20, 0.60))
+    end
+    local previousOperatingTime = getOperatingHoursMs(vehicle)
+    setOperatingHoursMs(vehicle, hours * 3600000)
     local ok, _, initReason = ADS_UsedVehicles.reinitializeVehicle(vehicle,
         {seed = normalized.seed, allowFailures = false})
     if not ok then
+        setOperatingHoursMs(vehicle, previousOperatingTime)
         return false, initReason == "BUSY" and "vehicleBusy" or "initializationFailed"
     end
     if ADS_Warranty ~= nil and ADS_Warranty.removeFactoryCoverage ~= nil then
         ADS_Warranty.removeFactoryCoverage(vehicle)
     end
 
-    -- A second stream: the history above already consumed the seed itself.
-    local random = createRandom((normalized.seed * 48271) % 2147483647 + 1)
     local record = {
         id = string.format("rc%d", normalized.seed),
+        operatingHours = hours,
         kind = normalized.kind,
         severity = normalized.severity,
         seed = normalized.seed,
@@ -1032,6 +1061,7 @@ function M.getQuote(vehicle)
     quote.contractId = record.id
     quote.kind = record.kind
     quote.ref = record.ref
+    quote.operatingHours = record.operatingHours
     quote.toolList = splitTools(quote.tools)
     quote.minTools = splitTools(quote.minTools)
     for _, item in ipairs(quote.items or {}) do

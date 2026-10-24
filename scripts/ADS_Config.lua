@@ -3084,6 +3084,9 @@ ADS_Config = {
     REPAIR_CONTRACTS = {
         -- Server pass that tells the listeners about status changes (ms).
         SCAN_INTERVAL = 2000,
+        -- Operating hours of a contract vehicle: a share of the component
+        -- lifespan (COMPONENTS.VEHICLE_LIFESPAN) before the ADS history runs.
+        OPERATING_HOURS_SHARE = {0.20, 0.60},
         -- Workshop type that prices each kind of contract.
         REFERENCE_WORKSHOPS = {breakdown = "MOBILE", repair = "DEALER", maintenance = "DEALER"},
         -- The estimate is rounded to this step.
