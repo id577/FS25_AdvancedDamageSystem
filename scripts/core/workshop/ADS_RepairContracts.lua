@@ -62,6 +62,10 @@ local M = ADS_RepairContracts
 --     -- {state = "open"|"done"|"tampered"|"invalid", kind, operational,
 --     --  tampered, items = {{id, done}}}
 --     local tampered, findings = ADS_RepairContracts.checkTampering(vehicle)
+--     local farm = ADS_RepairContracts.getFarmTools(farmId)
+--     -- {farmId, tools, places = {{id = "player"|"ownMobile"|"ownWorkshop", tools}}}
+--     local check = ADS_RepairContracts.checkFarmTools(vehicle, farmId)
+--     -- {canDo, farmId, missing, items = {{id, canDo, place, operation}}}
 --     ADS_RepairContracts.registerListener("myMod", function(vehicle, status, contract) end)
 --     ADS_RepairContracts.release(vehicle)   -- before the vehicle leaves
 --
@@ -1155,6 +1159,174 @@ function M.getStatus(vehicle)
         status.state = M.STATES.OPEN
     end
     return status
+end
+
+-- ==========================================================
+--                        FARM TOOLS
+-- ==========================================================
+
+-- The quote judges a job by the fixed kits; these functions tell what one
+-- farm can do itself. Tools do not travel between places: a job needs every
+-- tool of one of its options at one place. A dealer or a hired mobile
+-- workshop (subcontracting) can always do the work and is not listed.
+
+M.FARM_PLACES = {
+    PLAYER = "player",            -- the player with an ADS tool box the farm owns
+    OWN_MOBILE = "ownMobile",     -- an own mobile workshop (site, toolbox kit, service trailer)
+    OWN_WORKSHOP = "ownWorkshop"  -- the own workshop building with its bought equipment
+}
+
+local function getKitToolList(typeKey, extra)
+    local definition = ADS_Workshop.getType(typeKey)
+    local tools, seen = {}, {}
+    local function add(tool)
+        if tool ~= nil and tool ~= ADS_Workshop.TOOLS.HAND and not seen[tool] then
+            seen[tool] = true
+            tools[#tools + 1] = tool
+        end
+    end
+    for _, tool in ipairs(ADS_Workshop.getKitTools(definition ~= nil and definition.kit or nil)) do
+        add(tool)
+    end
+    for tool in pairs(extra or {}) do
+        add(tool)
+    end
+    table.sort(tools)
+    return tools
+end
+
+local function farmOwnsToolBox(farmId)
+    if ADS_PlayerWorkshop == nil or ADS_PlayerWorkshop.isToolBox == nil or g_currentMission == nil then
+        return false
+    end
+    local lists = {g_currentMission.vehicles}
+    local vehicleSystem = g_currentMission.vehicleSystem
+    if vehicleSystem ~= nil then
+        lists[#lists + 1] = vehicleSystem.vehicles
+    end
+    for _, list in ipairs(lists) do
+        for _, object in pairs(list or {}) do
+            if type(object) == "table" and object.getOwnerFarmId ~= nil
+                and object:getOwnerFarmId() == farmId and ADS_PlayerWorkshop.isToolBox(object) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function getFarmSiteTypes(farmId)
+    local types = {}
+    for _, site in ipairs(ADS_Workshop.getSites()) do
+        local point = site.point
+        if point.isEnabled ~= false and ADS_Workshop.isSiteAccessibleToFarm(site.owner, farmId) then
+            local siteType = ADS_Workshop.getSiteType(site.owner, point)
+            if siteType ~= nil then
+                types[siteType] = true
+            end
+        end
+    end
+    return types
+end
+
+--- What a farm can do itself: {farmId, places = {{id, tools}}, tools}. A
+--- place is listed only when the farm has it; tools leave the hand tools out
+--- and are sorted; tools is the union of all places.
+function M.getFarmTools(farmId)
+    farmId = tonumber(farmId)
+    local result = {farmId = farmId, places = {}, tools = {}}
+    if farmId == nil or farmId <= 0 then
+        return result
+    end
+    local W = AdvancedDamageSystem.WORKSHOP
+    local siteTypes = getFarmSiteTypes(farmId)
+    if farmOwnsToolBox(farmId) then
+        result.places[#result.places + 1] = {id = M.FARM_PLACES.PLAYER, tools = getKitToolList("PLAYER")}
+    end
+    if siteTypes[W.OWN_MOBILE] then
+        result.places[#result.places + 1] = {id = M.FARM_PLACES.OWN_MOBILE, tools = getKitToolList("OWN_MOBILE")}
+    end
+    if siteTypes[W.OWN] then
+        local record = ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getRecord(farmId) or nil
+        local equipment = record ~= nil and ADS_OwnWorkshop.getEquipmentTools(record) or {}
+        result.places[#result.places + 1] = {id = M.FARM_PLACES.OWN_WORKSHOP, tools = getKitToolList("OWN", equipment)}
+    end
+    local all = {}
+    for _, place in ipairs(result.places) do
+        all[#all + 1] = place.tools
+    end
+    result.tools = unionTools(all)
+    return result
+end
+
+local function containsTools(have, need)
+    local set = {}
+    for _, tool in ipairs(have) do
+        set[tool] = true
+    end
+    for _, tool in ipairs(need) do
+        if not set[tool] then
+            return false
+        end
+    end
+    return true
+end
+
+local function getMissingTools(have, need)
+    local set, missing = {}, {}
+    for _, tool in ipairs(have) do
+        set[tool] = true
+    end
+    for _, tool in ipairs(need) do
+        if not set[tool] then
+            missing[#missing + 1] = tool
+        end
+    end
+    return missing
+end
+
+--- Whether a farm can do the contract itself (default farm: the owner of the
+--- vehicle). Returns {canDo, farmId, missing, items = {{id, canDo, place,
+--- operation}}} or nil, reason. An item is doable when one of its options
+--- fits one place; missing is the smallest tool set to buy (against all the
+--- farm's tools together) for the items it cannot do. A service needs hand
+--- tools only and is always doable.
+function M.checkFarmTools(vehicle, farmId)
+    local quote, reason = M.getQuote(vehicle)
+    if quote == nil then
+        return nil, reason
+    end
+    if farmId == nil and vehicle.getOwnerFarmId ~= nil then
+        farmId = vehicle:getOwnerFarmId()
+    end
+    local farmTools = M.getFarmTools(farmId)
+    local result = {canDo = true, farmId = farmTools.farmId, missing = {}, items = {}}
+    local lacking = {}
+    for _, item in ipairs(quote.items or {}) do
+        local entry = {id = item.id, canDo = item.kind ~= M.ITEM_KINDS.FAULT}
+        if item.kind == M.ITEM_KINDS.FAULT then
+            for _, option in ipairs(item.toolOptions or {}) do
+                for _, place in ipairs(farmTools.places) do
+                    if not entry.canDo and containsTools(place.tools, option.tools) then
+                        entry.canDo, entry.place, entry.operation = true, place.id, option.operation
+                    end
+                end
+            end
+            if not entry.canDo then
+                local options = {}
+                for _, option in ipairs(item.toolOptions or {}) do
+                    options[#options + 1] = {tools = getMissingTools(farmTools.tools, option.tools)}
+                end
+                lacking[#lacking + 1] = options
+                result.canDo = false
+            end
+        end
+        result.items[#result.items + 1] = entry
+    end
+    if #lacking > 0 then
+        result.missing = getMinimalTools(lacking)
+    end
+    return result
 end
 
 -- ==========================================================

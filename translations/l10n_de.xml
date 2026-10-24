@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Frontlader"/>
         <text name="ads_inspection_lubrication_hitch" text="Zapfen"/>
         <text name="ads_inspection_status_clean" text="Sauber"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Sichtzustand: keine sichtbaren Anzeichen von Alterung oder Verunreinigung. Die Flüssigkeit ist einsatzfähig."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="Der Flüssigkeitsstand liegt nahe am Minimum. Nachfüllen wird empfohlen."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="Der Flüssigkeitsstand liegt unter dem Minimum. Vor dem Betrieb nachfüllen."/>
-        <text name="ads_inspection_tip_fluid_absent" text="Keine Flüssigkeit vorhanden. Erst nach dem Befüllen in Betrieb nehmen."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Sichtzustand des Öls: deutliche Verfärbung weist auf Alterung und zunehmende Verschmutzung hin. Ölwechsel einplanen."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Sichtzustand des Öls: deutliche Alterungs- und Verschmutzungsspuren. Ölwechsel erforderlich."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="Sichtzustand der Flüssigkeit: Trübung weist auf eine Verschlechterung hin. Wechsel einplanen."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="Sichtzustand der Flüssigkeit: deutliche Verschmutzung. Wechsel erforderlich."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Das Kühlmittel altert, seine Schutzwirkung lässt nach. Wechsel einplanen."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="Die Schutzwirkung des Kühlmittels ist erschöpft. Wechsel erforderlich."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Die Flüssigkeit ist einsatzfähig."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Der Füllstand ist noch zulässig; Nachfüllen wird empfohlen."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Die Schmierung ist beeinträchtigt. Vor der Arbeit nachfüllen."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Erst nach dem Befüllen des Systems in Betrieb nehmen."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Das Öl schmiert noch ausreichend, schützt die Teile bei hoher Belastung aber weniger wirksam. Wechsel einplanen."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Das Öl hat seine Schutzeigenschaften verloren und muss gewechselt werden."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Die Flüssigkeit schmiert noch ausreichend, schützt die Teile bei hoher Belastung aber weniger wirksam. Wechsel einplanen."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Die Flüssigkeit hat ihre Schutzeigenschaften verloren und muss gewechselt werden."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Weiterarbeiten ist möglich: Die Qualität mindert die Kühlleistung noch nicht. Wechsel einplanen."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Die Qualität ist erschöpft; weitere Alterung verringert die Kühlleistung."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="Die Kühlleistung ist vermindert. Vor der Arbeit nachfüllen."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="Dieses Fahrzeug verwendet diese Flüssigkeit nicht."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Schmiert den Motor und mindert den Verschleiß. Es wird im Betrieb verbraucht und altert; hohe Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Ölfilter beschleunigt den Qualitätsverlust."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Betreibt die Hydraulik und schmiert die zugehörigen Getriebeteile. Es wird im Betrieb verbraucht und altert; Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Filter beschleunigt den Qualitätsverlust."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Schmiert Getriebeteile und mindert den Verschleiß. Es wird im Betrieb verbraucht und altert; Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Filter beschleunigt den Qualitätsverlust."/>
+        <text name="ads_inspection_tip_coolant_info" text="Führt Motorwärme ab. Es altert mit der Zeit; Überhitzung beschleunigt den Qualitätsverlust. In einem intakten System bei normaler Temperatur sinkt der Füllstand nicht: Verluste entstehen durch Lecks oder Verdampfen."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — wirtschaftlich für wenig belastete Maschinen und schonenden Einsatz.&#10;Original — für den Alltag mit wechselnden leichten und schweren Aufgaben.&#10;Premium — für anhaltend hohe Last, häufige Kaltstarts und hohe Betriebstemperaturen."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — wirtschaftlich für leichte Arbeit ohne anhaltende Getriebe- oder Hydrauliklast.&#10;Original — für normale Arbeit mit wechselnder Belastung.&#10;Premium — für anhaltend schwere Zugarbeit, intensive Hydrauliknutzung und hohe Temperaturen."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — wirtschaftlich für leichte Arbeit ohne anhaltende Getriebelast.&#10;Original — für normale Arbeit mit wechselnder Belastung.&#10;Premium — für anhaltend schwere Zugarbeit und hohe Temperaturen."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — wirtschaftlich für leichte Arbeit ohne lang anhaltende Motorerwärmung.&#10;Original — für alltägliche Aufgaben mit wechselnder Belastung.&#10;Premium — für anhaltend schwere Arbeit, wenn Kühlreserven und Siedefestigkeit zählen."/>
         <text name="ads_inspection_status_serviceable" text="Betriebsfähig"/>
         <text name="ads_inspection_status_below_minimum" text="Unter Minimum"/>
         <text name="ads_inspection_status_absent" text="Fehlt"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Degradation"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Trübung"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Verschmutzt"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitoren niedrig"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibitoren verbraucht"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Altert"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Wechsel erforderlich"/>
         <text name="ads_inspection_status_filter_loading" text="Leicht verschmutzt"/>
         <text name="ads_inspection_status_filter_restricted" text="Durchfluss begrenzt"/>
         <text name="ads_inspection_status_requires_disassembly" text="Demontage nötig"/>

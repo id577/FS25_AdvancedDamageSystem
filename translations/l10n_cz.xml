@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Nakladač"/>
         <text name="ads_inspection_lubrication_hitch" text="Závěs"/>
         <text name="ads_inspection_status_clean" text="Čistý"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Vizuální stav: bez viditelných známek stárnutí nebo znečištění. Kapalina je použitelná."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="Hladina kapaliny se blíží minimu. Doporučuje se doplnění."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="Hladina kapaliny je pod minimem. Před provozem ji doplňte."/>
-        <text name="ads_inspection_tip_fluid_absent" text="Kapalina chybí. Neuvádějte vozidlo do provozu před naplněním systému."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Vizuální stav oleje: tmavnutí značí stárnutí a hromadění nečistot. Naplánujte výměnu."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Vizuální stav oleje: výrazné známky stárnutí a znečištění. Olej je nutné vyměnit."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="Vizuální stav kapaliny: zakalení značí zhoršení stavu. Naplánujte výměnu."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="Vizuální stav kapaliny: výrazné známky znečištění. Kapalinu je nutné vyměnit."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Chladicí kapalina stárne a její ochranné vlastnosti slábnou. Naplánujte výměnu."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="Ochranné vlastnosti chladicí kapaliny jsou vyčerpány. Kapalinu je nutné vyměnit."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Kapalina je použitelná."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Hladina je ještě přípustná; doporučuje se doplnění."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Mazání se zhoršuje. Před prací doplňte."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Nepoužívejte vozidlo před naplněním systému."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Olej stále dostatečně maže, ale při vysokém zatížení chrání díly méně účinně. Naplánujte výměnu."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Olej ztratil ochranné vlastnosti a vyžaduje výměnu."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Kapalina stále dostatečně maže, ale při vysokém zatížení chrání díly méně účinně. Naplánujte výměnu."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Kapalina ztratila ochranné vlastnosti a vyžaduje výměnu."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Lze pokračovat v práci: kvalita zatím nesnižuje účinnost chlazení. Naplánujte výměnu."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Kvalita je vyčerpána; další zhoršení snižuje účinnost chlazení."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="Účinnost chlazení klesá. Před prací doplňte."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="Toto vozidlo tuto kapalinu nepoužívá."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Maže motor a snižuje opotřebení. Při práci ubývá a stárne; vysoké zatížení, přehřátí a poruchy zvyšují spotřebu. Zanesený olejový filtr urychluje ztrátu kvality."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Zajišťuje činnost hydrauliky a maže příslušné části převodovky. Při práci ubývá a stárne; zatížení, přehřátí a poruchy zvyšují spotřebu. Zanesený filtr urychluje ztrátu kvality."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Maže převodovku a snižuje opotřebení. Při práci ubývá a stárne; zatížení, přehřátí a poruchy zvyšují spotřebu. Zanesený filtr urychluje ztrátu kvality."/>
+        <text name="ads_inspection_tip_coolant_info" text="Odvádí teplo z motoru. Časem stárne a přehřátí urychluje ztrátu kvality. Ve zdravém systému při běžné teplotě hladina neklesá: ztráty vznikají únikem nebo varem."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — úsporná volba pro málo zatíženou techniku a klidný provoz.&#10;Original — pro každodenní střídání lehkých a těžkých úkolů.&#10;Premium — pro dlouhé vysoké zatížení, časté studené starty a vysoké teploty."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — úsporná volba pro lehkou práci bez dlouhého zatížení převodovky a hydrauliky.&#10;Original — pro běžnou práci s proměnlivým zatížením.&#10;Premium — pro dlouhý těžký tah, intenzivní hydrauliku a vysoké teploty."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — úsporná volba pro lehkou práci bez dlouhého zatížení převodovky.&#10;Original — pro běžnou práci s proměnlivým zatížením.&#10;Premium — pro dlouhý těžký tah a vysoké teploty."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — úsporná volba pro lehkou práci bez dlouhého zahřívání motoru.&#10;Original — pro každodenní úkoly s proměnlivým zatížením.&#10;Premium — pro dlouhou těžkou práci vyžadující rezervu chlazení a odolnost proti varu."/>
         <text name="ads_inspection_status_serviceable" text="Použitelný"/>
         <text name="ads_inspection_status_below_minimum" text="Pod minimem"/>
         <text name="ads_inspection_status_absent" text="Chybí"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Degradace"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Zákal"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Kontaminace"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Málo inhibitorů"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibitory vyčerpané"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Stárne"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Nutná výměna"/>
         <text name="ads_inspection_status_filter_loading" text="Mírně znečištěný"/>
         <text name="ads_inspection_status_filter_restricted" text="Omezený průtok"/>
         <text name="ads_inspection_status_requires_disassembly" text="Nutná demontáž"/>

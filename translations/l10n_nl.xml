@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Voorlader"/>
         <text name="ads_inspection_lubrication_hitch" text="Hefinrichting"/>
         <text name="ads_inspection_status_clean" text="Schoon"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Visuele toestand: geen zichtbare tekenen van veroudering of vervuiling. De vloeistof is bruikbaar."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="Het vloeistofpeil ligt dicht bij het minimum. Bijvullen wordt aanbevolen."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="Het vloeistofpeil ligt onder het minimum. Vul bij vóór gebruik."/>
-        <text name="ads_inspection_tip_fluid_absent" text="Er is geen vloeistof aanwezig. Gebruik het voertuig pas nadat het systeem is gevuld."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Visuele toestand van de olie: verdonkering wijst op veroudering en ophoping van vuil. Plan een olieverversing."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Visuele toestand van de olie: duidelijke tekenen van veroudering en vervuiling. Verversen is nodig."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="Visuele toestand van de vloeistof: vertroebeling wijst op achteruitgang. Plan een verversing."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="Visuele toestand van de vloeistof: duidelijke tekenen van vervuiling. Verversen is nodig."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="De koelvloeistof veroudert en biedt minder bescherming. Plan een verversing."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="De beschermende eigenschappen van de koelvloeistof zijn uitgeput. Verversen is nodig."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="De vloeistof is bruikbaar."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Het peil is nog aanvaardbaar; bijvullen wordt aanbevolen."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="De smering verslechtert. Vul bij vóór het werk."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Gebruik het voertuig pas nadat het systeem is gevuld."/>
+        <text name="ads_inspection_tip_oil_darkened" text="De olie smeert nog voldoende, maar beschermt onderdelen minder bij hoge belasting. Plan een verversing."/>
+        <text name="ads_inspection_tip_oil_degraded" text="De olie heeft haar beschermende eigenschappen verloren en moet worden ververst."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="De vloeistof smeert nog voldoende, maar beschermt onderdelen minder bij hoge belasting. Plan een verversing."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="De vloeistof heeft haar beschermende eigenschappen verloren en moet worden ververst."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Doorwerken is mogelijk: de kwaliteit vermindert de koeling nog niet. Plan een verversing."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="De kwaliteit is uitgeput; verdere achteruitgang vermindert de koeling."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="De koeling is minder effectief. Vul bij vóór het werk."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="Dit voertuig gebruikt deze vloeistof niet."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Smeert de motor en beperkt slijtage. De olie wordt verbruikt en veroudert tijdens het werk; hoge belasting, oververhitting en defecten verhogen het verbruik. Een verstopt oliefilter versnelt kwaliteitsverlies."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Laat de hydrauliek werken en smeert de betreffende transmissiedelen. De vloeistof wordt verbruikt en veroudert; belasting, oververhitting en defecten verhogen het verbruik. Een verstopt filter versnelt kwaliteitsverlies."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Smeert de transmissie en beperkt slijtage. De vloeistof wordt verbruikt en veroudert; belasting, oververhitting en defecten verhogen het verbruik. Een verstopt filter versnelt kwaliteitsverlies."/>
+        <text name="ads_inspection_tip_coolant_info" text="Voert warmte van de motor af. Veroudert met de tijd; oververhitting versnelt kwaliteitsverlies. In een gezond systeem bij normale temperatuur daalt het peil niet: verlies ontstaat door lekkage of koken."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — voordelig voor licht belaste machines en rustig gebruik.&#10;Original — voor dagelijks werk met afwisselend lichte en zware taken.&#10;Premium — voor langdurig hoge belasting, vaak koud starten en hoge temperaturen."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — voordelig voor licht werk zonder langdurige belasting van transmissie of hydrauliek.&#10;Original — voor normaal werk met wisselende belasting.&#10;Premium — voor langdurig zwaar trekwerk, intensieve hydrauliek en hoge temperaturen."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — voordelig voor licht werk zonder langdurige transmissiebelasting.&#10;Original — voor normaal werk met wisselende belasting.&#10;Premium — voor langdurig zwaar trekwerk en hoge temperaturen."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — voordelig voor licht werk zonder langdurige motoropwarming.&#10;Original — voor dagelijkse taken met wisselende belasting.&#10;Premium — voor langdurig zwaar werk waarbij koelreserve en weerstand tegen koken tellen."/>
         <text name="ads_inspection_status_serviceable" text="Bruikbaar"/>
         <text name="ads_inspection_status_below_minimum" text="Onder minimum"/>
         <text name="ads_inspection_status_absent" text="Ontbreekt"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Gedegradeerd"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Troebel wordend"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Vervuild"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitoren laag"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibitoren uitgeput"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Veroudert"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Vervanging nodig"/>
         <text name="ads_inspection_status_filter_loading" text="Licht vervuild"/>
         <text name="ads_inspection_status_filter_restricted" text="Beperkt"/>
         <text name="ads_inspection_status_requires_disassembly" text="Demontage nodig"/>

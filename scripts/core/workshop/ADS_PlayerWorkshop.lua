@@ -964,6 +964,11 @@ function M.isImpactWrench(handTool)
     return matchesFile(handTool, WRENCH_FILE_PATTERN)
 end
 
+--- Whether an object is the tool box of the impact wrench.
+function M.isToolBox(object)
+    return matchesFile(object, TOOL_BOX_FILE_PATTERN)
+end
+
 --- The tool box the wrench is tethered to, or nil.
 function M.getToolBox(wrench)
     local tethered = wrench ~= nil and wrench.spec_tethered or nil

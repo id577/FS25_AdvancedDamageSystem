@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Ładowacz"/>
         <text name="ads_inspection_lubrication_hitch" text="Zaczep"/>
         <text name="ads_inspection_status_clean" text="Czysty"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Stan wizualny: brak widocznych oznak starzenia i zanieczyszczenia. Płyn nadaje się do eksploatacji."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="Poziom płynu jest bliski minimum. Zalecane uzupełnienie."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="Poziom płynu jest poniżej minimum. Uzupełnij przed rozpoczęciem pracy."/>
-        <text name="ads_inspection_tip_fluid_absent" text="Brak płynu. Nie uruchamiaj pojazdu przed napełnieniem układu."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Stan wizualny oleju: ciemnienie wskazuje na starzenie i gromadzenie zanieczyszczeń. Zaplanuj wymianę."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Stan wizualny oleju: wyraźne oznaki starzenia i zanieczyszczenia. Wymagana wymiana."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="Stan wizualny płynu: zmętnienie wskazuje na pogorszenie stanu. Zaplanuj wymianę."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="Stan wizualny płynu: wyraźne oznaki zanieczyszczenia. Wymagana wymiana."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Płyn chłodniczy starzeje się, a jego właściwości ochronne słabną. Zaplanuj wymianę."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="Właściwości ochronne płynu chłodniczego zostały wyczerpane. Wymagana wymiana."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Płyn nadaje się do eksploatacji."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Poziom jest jeszcze dopuszczalny; zalecane uzupełnienie."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Smarowanie pogarsza się. Uzupełnij przed pracą."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Nie używaj pojazdu przed napełnieniem układu."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Olej nadal zapewnia dostateczne smarowanie, ale słabiej chroni części pod dużym obciążeniem. Zaplanuj wymianę."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Olej stracił właściwości ochronne i wymaga wymiany."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Płyn nadal zapewnia dostateczne smarowanie, ale słabiej chroni części pod dużym obciążeniem. Zaplanuj wymianę."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Płyn stracił właściwości ochronne i wymaga wymiany."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Można kontynuować pracę: jakość nie obniża jeszcze wydajności chłodzenia. Zaplanuj wymianę."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Jakość jest wyczerpana; dalsze pogorszenie obniża wydajność chłodzenia."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="Wydajność chłodzenia spada. Uzupełnij przed pracą."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="Ten pojazd nie używa tego płynu."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Smaruje silnik i ogranicza zużycie. Ubywa go i starzeje się podczas pracy; duże obciążenia, przegrzanie i usterki zwiększają zużycie oleju. Zapchany filtr przyspiesza utratę jakości."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Napędza hydraulikę i smaruje odpowiednie podzespoły przekładni. Ubywa go i starzeje się; obciążenie, przegrzanie i usterki zwiększają zużycie płynu. Zapchany filtr przyspiesza utratę jakości."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Smaruje przekładnię i ogranicza zużycie. Ubywa go i starzeje się; obciążenie, przegrzanie i usterki zwiększają zużycie płynu. Zapchany filtr przyspiesza utratę jakości."/>
+        <text name="ads_inspection_tip_coolant_info" text="Odprowadza ciepło z silnika. Starzeje się z czasem, a przegrzanie przyspiesza utratę jakości. W sprawnym układzie przy normalnej temperaturze poziom nie spada: straty wynikają z wycieków lub wrzenia."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — ekonomiczny wybór do małych obciążeń i spokojnej pracy.&#10;Original — do codziennej pracy na przemian lekkiej i ciężkiej.&#10;Premium — do długotrwałych dużych obciążeń, częstych zimnych rozruchów i wysokich temperatur."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — ekonomiczny wybór do lekkiej pracy bez długotrwałych obciążeń przekładni i hydrauliki.&#10;Original — do zwykłej pracy ze zmiennym obciążeniem.&#10;Premium — do długiego ciężkiego uciągu, intensywnej hydrauliki i wysokich temperatur."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — ekonomiczny wybór do lekkiej pracy bez długotrwałych obciążeń przekładni.&#10;Original — do zwykłej pracy ze zmiennym obciążeniem.&#10;Premium — do długiego ciężkiego uciągu i wysokich temperatur."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — ekonomiczny wybór do lekkiej pracy bez długotrwałego nagrzewania silnika.&#10;Original — do codziennych zadań ze zmiennym obciążeniem.&#10;Premium — do długotrwałej ciężkiej pracy wymagającej zapasu chłodzenia i odporności na wrzenie."/>
         <text name="ads_inspection_status_serviceable" text="Sprawny"/>
         <text name="ads_inspection_status_below_minimum" text="Poniżej minimum"/>
         <text name="ads_inspection_status_absent" text="Brak"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Degradacja"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Zmętnienie"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Zanieczyszczony"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Mało inhibitorów"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibitory wyczerpane"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Starzeje się"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Wymaga wymiany"/>
         <text name="ads_inspection_status_filter_loading" text="Lekko zabrudzony"/>
         <text name="ads_inspection_status_filter_restricted" text="Ograniczony przepływ"/>
         <text name="ads_inspection_status_requires_disassembly" text="Do demontażu"/>

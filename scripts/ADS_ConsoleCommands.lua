@@ -2357,6 +2357,16 @@ local function printRepairContract(vehicle)
             done[item.id] == nil and "-" or tostring(done[item.id]), progress[item.id] or "",
             table.concat(options, " ")))
     end
+    local farmCheck = ADS_RepairContracts.checkFarmTools(vehicle)
+    if farmCheck ~= nil then
+        local places = {}
+        for _, place in ipairs(ADS_RepairContracts.getFarmTools(farmCheck.farmId).places) do
+            places[#places + 1] = string.format("%s(%s)", place.id, #place.tools > 0 and table.concat(place.tools, "+") or "hand")
+        end
+        print(string.format("farm %s: canDo=%s missing=%s places=%s", tostring(farmCheck.farmId),
+            tostring(farmCheck.canDo), #farmCheck.missing > 0 and table.concat(farmCheck.missing, ",") or "-",
+            #places > 0 and table.concat(places, " ") or "none"))
+    end
     local _, findings = ADS_RepairContracts.checkTampering(vehicle)
     for _, finding in ipairs(findings) do
         print(string.format("  tampered %s %s: accepted %s, now %s", tostring(finding.kind), tostring(finding.id),

@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="적재기 장비"/>
         <text name="ads_inspection_lubrication_hitch" text="링크"/>
         <text name="ads_inspection_status_clean" text="청결"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="육안 상태: 눈에 띄는 노화나 오염 흔적이 없으며 사용에 적합합니다."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="유체 수준이 최저선에 가깝습니다. 보충을 권장합니다."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="유체 수준이 최저선보다 낮습니다. 운행 전에 보충하십시오."/>
-        <text name="ads_inspection_tip_fluid_absent" text="유체가 없습니다. 시스템을 채우기 전에는 운행하지 마십시오."/>
-        <text name="ads_inspection_tip_oil_darkened" text="오일의 육안 상태: 색이 어두워진 것은 노화와 오염 물질 축적의 징후입니다. 교환을 계획하십시오."/>
-        <text name="ads_inspection_tip_oil_degraded" text="오일의 육안 상태: 뚜렷한 노화와 오염 흔적이 있습니다. 교환이 필요합니다."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="유체의 육안 상태: 혼탁함은 상태 악화의 징후입니다. 교환을 계획하십시오."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="유체의 육안 상태: 뚜렷한 오염 흔적이 있습니다. 교환이 필요합니다."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="냉각수가 노화되어 보호 성능이 저하되었습니다. 교환을 계획하십시오."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="냉각수의 보호 성능이 소진되었습니다. 교환이 필요합니다."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="사용에 적합한 유체입니다."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="수준은 아직 허용 범위 안에 있으며 보충을 권장합니다."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="윤활 성능이 저하됩니다. 작업 전에 보충하십시오."/>
+        <text name="ads_inspection_tip_fluid_absent" text="시스템을 채우기 전에는 운행하지 마십시오."/>
+        <text name="ads_inspection_tip_oil_darkened" text="아직 충분히 윤활하지만 높은 부하에서는 부품 보호 성능이 낮아집니다. 교환을 계획하십시오."/>
+        <text name="ads_inspection_tip_oil_degraded" text="오일의 보호 성능이 소진되어 교환이 필요합니다."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="아직 충분히 윤활하지만 높은 부하에서는 부품 보호 성능이 낮아집니다. 교환을 계획하십시오."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="유체의 보호 성능이 소진되어 교환이 필요합니다."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="작업을 계속할 수 있습니다. 품질로 인한 냉각 성능 저하는 아직 없습니다. 교환을 계획하십시오."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="품질이 소진되었으며 더 저하되면 냉각 효율이 낮아집니다."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="냉각 효율이 낮아집니다. 작업 전에 보충하십시오."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="이 차량은 이 유체를 사용하지 않습니다."/>
+        <text name="ads_inspection_tip_motorOil_info" text="엔진을 윤활하고 부품 마모를 줄입니다. 작동 중 소모되고 노화되며 높은 부하, 과열 및 고장은 소모를 늘립니다. 막힌 오일 필터는 품질 저하를 가속합니다."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="유압 계통을 작동시키고 관련 변속기 부품을 윤활합니다. 작동 중 소모되고 노화되며 부하, 과열 및 고장은 소모를 늘립니다. 막힌 필터는 품질 저하를 가속합니다."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="변속기 부품을 윤활하고 마모를 줄입니다. 작동 중 소모되고 노화되며 부하, 과열 및 고장은 소모를 늘립니다. 막힌 필터는 품질 저하를 가속합니다."/>
+        <text name="ads_inspection_tip_coolant_info" text="엔진의 열을 배출합니다. 시간이 지나면 노화되며 과열은 품질 저하를 가속합니다. 정상 온도의 정상 계통에서는 수준이 줄지 않으며 누출이나 끓어 넘침으로 감소합니다."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — 부하가 적은 장비와 가벼운 운용에 경제적인 선택입니다.&#10;Original — 가벼운 작업과 무거운 작업이 번갈아 있는 일상 작업용입니다.&#10;Premium — 지속적인 높은 부하, 잦은 저온 시동 및 높은 작동 온도에 적합합니다."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — 변속기나 유압에 지속적인 부하가 없는 가벼운 작업에 경제적입니다.&#10;Original — 부하가 변하는 일반 작업용입니다.&#10;Premium — 지속적인 중량 견인, 집중적인 유압 작업 및 높은 온도에 적합합니다."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — 변속기에 지속적인 부하가 없는 가벼운 작업에 경제적입니다.&#10;Original — 부하가 변하는 일반 작업용입니다.&#10;Premium — 지속적인 중량 견인과 높은 온도에 적합합니다."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — 엔진이 오랫동안 뜨거워지지 않는 가벼운 작업에 경제적입니다.&#10;Original — 부하가 변하는 일상 작업용입니다.&#10;Premium — 냉각 여유와 끓음에 대한 내성이 중요한 장시간 고부하 작업에 적합합니다."/>
         <text name="ads_inspection_status_serviceable" text="사용 가능"/>
         <text name="ads_inspection_status_below_minimum" text="최소치 미만"/>
         <text name="ads_inspection_status_absent" text="없음"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="열화"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="탁해짐"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="오염됨"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="부식 방지제 부족"/>
-        <text name="ads_inspection_status_coolant_depleted" text="부식 방지제 소진"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="노화 중"/>
+        <text name="ads_inspection_status_coolant_depleted" text="교환 필요"/>
         <text name="ads_inspection_status_filter_loading" text="약간 오염됨"/>
         <text name="ads_inspection_status_filter_restricted" text="흐름 제한됨"/>
         <text name="ads_inspection_status_requires_disassembly" text="분해 필요"/>

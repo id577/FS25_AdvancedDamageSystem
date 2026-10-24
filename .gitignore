@@ -80,6 +80,7 @@ tests/*
 !tests/ADS_ExhaustPuffsTest.lua
 !tests/ADS_SmokeSettingsTest.lua
 !tests/ADS_WorkshopEquipmentTooltipTest.lua
+!tests/ADS_InspectionFluidTooltipTest.lua
 !tests/ADS_RemovedPartsTest.lua
 !tests/ADS_PartsSelectionTest.lua
 !tests/ADS_PartsResaleTest.lua

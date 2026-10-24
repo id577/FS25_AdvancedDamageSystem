@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Chargeur"/>
         <text name="ads_inspection_lubrication_hitch" text="Attelage"/>
         <text name="ads_inspection_status_clean" text="Propre"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="État visuel : aucun signe visible de vieillissement ou de contamination. Le liquide est utilisable."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="Le niveau est proche du minimum. Un appoint est recommandé."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="Le niveau est inférieur au minimum. Faire l’appoint avant utilisation."/>
-        <text name="ads_inspection_tip_fluid_absent" text="Le liquide est absent. Ne pas utiliser avant de remplir le circuit."/>
-        <text name="ads_inspection_tip_oil_darkened" text="État visuel de l’huile : son assombrissement indique une accumulation d’impuretés et un vieillissement. Prévoir une vidange."/>
-        <text name="ads_inspection_tip_oil_degraded" text="État visuel de l’huile : signes marqués de vieillissement et de contamination. Vidange nécessaire."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="État visuel du liquide : un aspect trouble indique une dégradation. Prévoir son remplacement."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="État visuel du liquide : signes marqués de contamination. Remplacement nécessaire."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Le liquide de refroidissement vieillit et protège moins efficacement. Prévoir son remplacement."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="Les propriétés protectrices du liquide de refroidissement sont épuisées. Remplacement nécessaire."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Le liquide est utilisable."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Le niveau reste acceptable ; un appoint est recommandé."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="La lubrification est dégradée. Faire l’appoint avant de travailler."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Ne pas utiliser avant de remplir le circuit."/>
+        <text name="ads_inspection_tip_oil_darkened" text="L’huile lubrifie encore suffisamment, mais protège moins les pièces sous forte charge. Prévoir une vidange."/>
+        <text name="ads_inspection_tip_oil_degraded" text="L’huile a perdu ses propriétés protectrices et doit être remplacée."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Le liquide lubrifie encore suffisamment, mais protège moins les pièces sous forte charge. Prévoir son remplacement."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Le liquide a perdu ses propriétés protectrices et doit être remplacé."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Le travail peut continuer : la qualité ne réduit pas encore le refroidissement. Prévoir un remplacement."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="La qualité est épuisée ; une dégradation supplémentaire réduit le refroidissement."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="Le refroidissement est moins efficace. Faire l’appoint avant de travailler."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="Ce véhicule n’utilise pas ce liquide."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Lubrifie le moteur et réduit l’usure. L’huile se consomme et vieillit en service ; fortes charges, surchauffe et pannes augmentent sa consommation. Un filtre à huile colmaté accélère sa dégradation."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Fait fonctionner l’hydraulique et lubrifie les organes de transmission concernés. Le liquide se consomme et vieillit ; charge, surchauffe et pannes augmentent sa consommation. Un filtre colmaté accélère sa dégradation."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Lubrifie la transmission et réduit l’usure. Le liquide se consomme et vieillit ; charge, surchauffe et pannes augmentent sa consommation. Un filtre colmaté accélère sa dégradation."/>
+        <text name="ads_inspection_tip_coolant_info" text="Évacue la chaleur du moteur. Le liquide vieillit et la surchauffe accélère sa dégradation. Dans un circuit sain à température normale, le niveau ne baisse pas : les pertes proviennent de fuites ou de l’ébullition."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — économique pour les machines peu sollicitées et une utilisation douce.&#10;Original — pour le travail quotidien alternant tâches légères et lourdes.&#10;Premium — pour les fortes charges prolongées, les démarrages à froid fréquents et les températures élevées."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — économique pour les travaux légers sans sollicitation prolongée de la transmission ou de l’hydraulique.&#10;Original — pour le travail courant à charges variables.&#10;Premium — pour la traction lourde prolongée, l’usage hydraulique intensif et les températures élevées."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — économique pour les travaux légers sans sollicitation prolongée de la transmission.&#10;Original — pour le travail courant à charges variables.&#10;Premium — pour la traction lourde prolongée et les températures élevées."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — économique pour les travaux légers sans échauffement prolongé du moteur.&#10;Original — pour les tâches quotidiennes à charges variables.&#10;Premium — pour les travaux lourds prolongés nécessitant une réserve de refroidissement et une résistance à l’ébullition."/>
         <text name="ads_inspection_status_serviceable" text="Utilisable"/>
         <text name="ads_inspection_status_below_minimum" text="Sous le minimum"/>
         <text name="ads_inspection_status_absent" text="Absent"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Dégradation"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Turbation"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Contaminé"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibiteurs bas"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibiteurs épuisés"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Vieillissement"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Remplacement nécessaire"/>
         <text name="ads_inspection_status_filter_loading" text="Légèrement sale"/>
         <text name="ads_inspection_status_filter_restricted" text="Débit restreint"/>
         <text name="ads_inspection_status_requires_disassembly" text="Démontage requis"/>

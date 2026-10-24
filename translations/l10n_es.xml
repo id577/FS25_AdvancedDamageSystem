@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Cargadora"/>
         <text name="ads_inspection_lubrication_hitch" text="Enganche"/>
         <text name="ads_inspection_status_clean" text="Limpio"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Estado visual: sin signos visibles de deterioro ni contaminación. El líquido es apto para su uso."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="El nivel está cerca del mínimo. Se recomienda rellenar."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="El nivel está por debajo del mínimo. Rellene antes de utilizar el vehículo."/>
-        <text name="ads_inspection_tip_fluid_absent" text="No hay líquido. No utilice el vehículo hasta llenar el circuito."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Estado visual del aceite: el oscurecimiento indica envejecimiento y acumulación de impurezas. Programe un cambio."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Estado visual del aceite: signos claros de envejecimiento y contaminación. Es necesario cambiarlo."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="Estado visual del líquido: la turbidez indica deterioro. Programe un cambio."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="Estado visual del líquido: signos claros de contaminación. Es necesario cambiarlo."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="El refrigerante envejece y sus propiedades protectoras disminuyen. Programe un cambio."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="Las propiedades protectoras del refrigerante se han agotado. Es necesario cambiarlo."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="El líquido es apto para su uso."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="El nivel aún es aceptable; se recomienda rellenar."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="La lubricación empeora. Rellene antes de trabajar."/>
+        <text name="ads_inspection_tip_fluid_absent" text="No utilice el vehículo hasta llenar el circuito."/>
+        <text name="ads_inspection_tip_oil_darkened" text="El aceite aún lubrica lo suficiente, pero protege menos las piezas con cargas altas. Programe un cambio."/>
+        <text name="ads_inspection_tip_oil_degraded" text="El aceite ha perdido sus propiedades protectoras y debe cambiarse."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="El líquido aún lubrica lo suficiente, pero protege menos las piezas con cargas altas. Programe un cambio."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="El líquido ha perdido sus propiedades protectoras y debe cambiarse."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Puede seguir trabajando: la calidad aún no reduce la refrigeración. Programe un cambio."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="La calidad está agotada; un mayor deterioro reduce la refrigeración."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="La refrigeración pierde eficacia. Rellene antes de trabajar."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="Este vehículo no utiliza este líquido."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Lubrica el motor y reduce el desgaste. Se consume y envejece durante el uso; las cargas altas, el sobrecalentamiento y las averías aumentan el consumo. Un filtro de aceite obstruido acelera la pérdida de calidad."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Acciona el sistema hidráulico y lubrica los componentes de transmisión correspondientes. Se consume y envejece; la carga, el sobrecalentamiento y las averías aumentan el consumo. Un filtro obstruido acelera la pérdida de calidad."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Lubrica la transmisión y reduce el desgaste. Se consume y envejece; la carga, el sobrecalentamiento y las averías aumentan el consumo. Un filtro obstruido acelera la pérdida de calidad."/>
+        <text name="ads_inspection_tip_coolant_info" text="Extrae calor del motor. Envejece con el tiempo y el sobrecalentamiento acelera su deterioro. En un circuito sano a temperatura normal el nivel no baja: las pérdidas se deben a fugas o ebullición."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — opción económica para equipos con poca carga y uso suave.&#10;Original — para el trabajo diario alternando tareas ligeras y pesadas.&#10;Premium — para cargas altas sostenidas, arranques en frío frecuentes y temperaturas elevadas."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — opción económica para trabajos ligeros sin cargas prolongadas en transmisión o hidráulica.&#10;Original — para trabajo habitual con cargas variables.&#10;Premium — para tiro pesado sostenido, uso hidráulico intensivo y temperaturas elevadas."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — opción económica para trabajos ligeros sin cargas prolongadas en la transmisión.&#10;Original — para trabajo habitual con cargas variables.&#10;Premium — para tiro pesado sostenido y temperaturas elevadas."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — opción económica para trabajos ligeros sin calentamiento prolongado del motor.&#10;Original — para tareas diarias con cargas variables.&#10;Premium — para trabajo pesado prolongado que requiere margen de refrigeración y resistencia a la ebullición."/>
         <text name="ads_inspection_status_serviceable" text="Utilizable"/>
         <text name="ads_inspection_status_below_minimum" text="Por debajo del mínimo"/>
         <text name="ads_inspection_status_absent" text="Ausente"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Degradación"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Turbidez"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Contaminado"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibidores bajos"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibidores agotados"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Envejeciendo"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Requiere cambio"/>
         <text name="ads_inspection_status_filter_loading" text="Ligeramente sucio"/>
         <text name="ads_inspection_status_filter_restricted" text="Caudal restringido"/>
         <text name="ads_inspection_status_requires_disassembly" text="Req. desmontaje"/>

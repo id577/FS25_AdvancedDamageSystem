@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Loader"/>
         <text name="ads_inspection_lubrication_hitch" text="Hitch"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Visual condition: no visible signs of deterioration or contamination. The fluid is suitable for use."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="The fluid level is close to the minimum. Topping up is recommended."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="The fluid level is below the minimum. Top up before operating."/>
-        <text name="ads_inspection_tip_fluid_absent" text="The fluid is absent. Do not operate until the system has been filled."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Visual oil condition: noticeable darkening indicates accumulating contaminants and ageing. Plan an oil change."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Visual oil condition: clear signs of ageing and contamination. The oil needs replacing."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="Visual fluid condition: noticeable clouding indicates deterioration. Plan a fluid change."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="Visual fluid condition: clear signs of contamination. The fluid needs replacing."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="The coolant is ageing and its protective properties are reduced. Plan a coolant change."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="The coolant's protective properties are depleted. The coolant needs replacing."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="The fluid is suitable for use."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="The level is still acceptable; topping up is recommended."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Lubrication is impaired. Top up before working."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Do not operate until the system has been filled."/>
+        <text name="ads_inspection_tip_oil_darkened" text="The oil still provides sufficient lubrication, but protects parts less effectively under high loads. Plan a change."/>
+        <text name="ads_inspection_tip_oil_degraded" text="The oil has lost its protective properties and needs replacing."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="The fluid still provides sufficient lubrication, but protects parts less effectively under high loads. Plan a change."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="The fluid has lost its protective properties and needs replacing."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Work can continue: quality has not yet reduced cooling efficiency. Plan a change."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Quality is depleted; further deterioration reduces cooling efficiency."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="Cooling efficiency is reduced. Top up before working."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="This vehicle does not use this fluid."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Lubricates the engine and reduces wear. It is consumed and ages during operation; high loads, overheating and faults increase consumption. A clogged oil filter accelerates quality loss."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Operates the hydraulic system and lubricates the relevant transmission parts. It is consumed and ages during operation; load, overheating and faults increase consumption. A clogged filter accelerates quality loss."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Lubricates transmission parts and reduces wear. It is consumed and ages during operation; load, overheating and faults increase consumption. A clogged filter accelerates quality loss."/>
+        <text name="ads_inspection_tip_coolant_info" text="Removes heat from the engine. It ages over time, and overheating accelerates quality loss. In a healthy system at normal temperature, the level does not fall: losses come from leaks or boiling."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — an economical choice for lightly loaded equipment and gentle use.&#10;Original — for everyday work alternating between light and heavy tasks.&#10;Premium — for sustained high loads, frequent cold starts and high operating temperatures."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — an economical choice for light work without sustained transmission or hydraulic loads.&#10;Original — for routine work with varying loads.&#10;Premium — for sustained heavy pulling, intensive hydraulic work and high temperatures."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — an economical choice for light work without sustained transmission loads.&#10;Original — for routine work with varying loads.&#10;Premium — for sustained heavy pulling and high temperatures."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — an economical choice for light work without prolonged engine heating.&#10;Original — for everyday tasks with varying loads.&#10;Premium — for sustained heavy work where cooling headroom and resistance to boiling matter."/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
         <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
         <text name="ads_inspection_status_absent" text="Absent"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Clouding"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Contaminated"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitors low"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibitors depleted"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Ageing"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Replacement required"/>
         <text name="ads_inspection_status_filter_loading" text="Slightly dirty"/>
         <text name="ads_inspection_status_filter_restricted" text="Restricted"/>
         <text name="ads_inspection_status_requires_disassembly" text="Needs disassembly"/>

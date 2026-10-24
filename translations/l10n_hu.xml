@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Rakodó"/>
         <text name="ads_inspection_lubrication_hitch" text="Függesztés"/>
         <text name="ads_inspection_status_clean" text="Tiszta"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Szemrevételezett állapot: nincs látható öregedés vagy szennyeződés. A folyadék használható."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="A folyadékszint közel van a minimumhoz. Utántöltés ajánlott."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="A folyadékszint a minimum alatt van. Használat előtt töltsd fel."/>
-        <text name="ads_inspection_tip_fluid_absent" text="A folyadék hiányzik. A rendszer feltöltéséig ne használd a járművet."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Az olaj látható állapota: a sötétedés öregedésre és szennyeződésre utal. Tervezz olajcserét."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Az olaj látható állapota: az öregedés és szennyeződés egyértelmű jelei. Olajcsere szükséges."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="A folyadék látható állapota: a zavarosodás állapotromlásra utal. Tervezz cserét."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="A folyadék látható állapota: egyértelmű szennyeződés. Csere szükséges."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="A hűtőfolyadék öregszik, védőhatása csökkent. Tervezz cserét."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="A hűtőfolyadék védőhatása kimerült. Csere szükséges."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="A folyadék használható."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="A szint még elfogadható; utántöltés ajánlott."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="A kenés romlik. Munka előtt töltsd fel."/>
+        <text name="ads_inspection_tip_fluid_absent" text="A rendszer feltöltéséig ne használd a járművet."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Az olaj még megfelelően ken, de nagy terhelésnél kevésbé védi az alkatrészeket. Tervezz cserét."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Az olaj elvesztette védőhatását, cserére szorul."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="A folyadék még megfelelően ken, de nagy terhelésnél kevésbé védi az alkatrészeket. Tervezz cserét."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="A folyadék elvesztette védőhatását, cserére szorul."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="A munka folytatható: a minőség még nem csökkenti a hűtés hatékonyságát. Tervezz cserét."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="A minőség kimerült; további romlás csökkenti a hűtést."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="A hűtés hatékonysága csökken. Munka előtt töltsd fel."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="Ez a jármű nem használja ezt a folyadékot."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Keni a motort és csökkenti a kopást. Használat közben fogy és öregszik; nagy terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött olajszűrő gyorsítja a minőségromlást."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Működteti a hidraulikát és keni a kapcsolódó hajtóműelemeket. Használat közben fogy és öregszik; terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött szűrő gyorsítja a minőségromlást."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Keni a hajtóművet és csökkenti a kopást. Használat közben fogy és öregszik; terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött szűrő gyorsítja a minőségromlást."/>
+        <text name="ads_inspection_tip_coolant_info" text="Elvezeti a motor hőjét. Idővel öregszik, a túlmelegedés gyorsítja a minőségromlást. Ép rendszerben, normál hőmérsékleten a szint nem csökken: veszteséget szivárgás vagy forrás okoz."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — gazdaságos választás kis terhelésű gépekhez és kímélő használathoz.&#10;Original — mindennapi munkához, váltakozó könnyű és nehéz feladatokkal.&#10;Premium — tartós nagy terheléshez, gyakori hidegindításhoz és magas hőmérséklethez."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — gazdaságos választás könnyű munkához tartós hajtómű- vagy hidraulikaterhelés nélkül.&#10;Original — szokásos munkához változó terheléssel.&#10;Premium — tartós nehéz vontatáshoz, intenzív hidraulikához és magas hőmérséklethez."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — gazdaságos választás könnyű munkához tartós hajtóműterhelés nélkül.&#10;Original — szokásos munkához változó terheléssel.&#10;Premium — tartós nehéz vontatáshoz és magas hőmérséklethez."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — gazdaságos választás könnyű munkához a motor tartós felmelegedése nélkül.&#10;Original — mindennapi feladatokhoz változó terheléssel.&#10;Premium — tartós nehéz munkához, ahol fontos a hűtési tartalék és a forrással szembeni ellenállás."/>
         <text name="ads_inspection_status_serviceable" text="Üzemképes"/>
         <text name="ads_inspection_status_below_minimum" text="Minimum alatt"/>
         <text name="ads_inspection_status_absent" text="Hiányzik"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Romlás"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Zavarosodás"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Szennyezett"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Gátlószer alacsony"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Gátlószer kimerült"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Öregszik"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Cserét igényel"/>
         <text name="ads_inspection_status_filter_loading" text="Enyhén szennyezett"/>
         <text name="ads_inspection_status_filter_restricted" text="Áramlás korlátozva"/>
         <text name="ads_inspection_status_requires_disassembly" text="Szétszerelendő"/>

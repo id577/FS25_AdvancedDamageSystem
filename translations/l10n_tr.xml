@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Yükleyici"/>
         <text name="ads_inspection_lubrication_hitch" text="Askı"/>
         <text name="ads_inspection_status_clean" text="Temiz"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Görsel durum: görünür eskime veya kirlenme belirtisi yok. Sıvı kullanıma uygundur."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="Sıvı seviyesi asgari sınıra yakın. Tamamlanması önerilir."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="Sıvı seviyesi asgari sınırın altında. Çalıştırmadan önce tamamlayın."/>
-        <text name="ads_inspection_tip_fluid_absent" text="Sıvı yok. Sistem doldurulana kadar aracı kullanmayın."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Yağın görsel durumu: koyulaşma, eskime ve kir birikimini gösterir. Yağ değişimi planlayın."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Yağın görsel durumu: belirgin eskime ve kirlenme belirtileri var. Yağ değiştirilmeli."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="Sıvının görsel durumu: bulanıklık, durumun kötüleştiğini gösterir. Değişim planlayın."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="Sıvının görsel durumu: belirgin kirlenme belirtileri var. Sıvı değiştirilmeli."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Soğutma sıvısı eskiyor ve koruyucu özellikleri azalıyor. Değişim planlayın."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="Soğutma sıvısının koruyucu özellikleri tükenmiş. Sıvı değiştirilmeli."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Sıvı kullanıma uygundur."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Seviye hâlâ kabul edilebilir; tamamlanması önerilir."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Yağlama kötüleşiyor. Çalışmadan önce tamamlayın."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Sistem doldurulana kadar aracı kullanmayın."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Yağ hâlâ yeterli yağlama sağlar, ancak yüksek yüklerde parçaları daha az korur. Değişim planlayın."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Yağ koruyucu özelliklerini kaybetmiştir ve değiştirilmelidir."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Sıvı hâlâ yeterli yağlama sağlar, ancak yüksek yüklerde parçaları daha az korur. Değişim planlayın."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Sıvı koruyucu özelliklerini kaybetmiştir ve değiştirilmelidir."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Çalışmaya devam edilebilir: kalite henüz soğutma verimini düşürmüyor. Değişim planlayın."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Kalite tükenmiştir; daha fazla bozulma soğutma verimini düşürür."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="Soğutma verimi düşüyor. Çalışmadan önce tamamlayın."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="Bu araç bu sıvıyı kullanmaz."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Motoru yağlar ve aşınmayı azaltır. Kullanımda tüketilir ve eskir; yüksek yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı yağ filtresi kalite kaybını hızlandırır."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Hidrolik sistemi çalıştırır ve ilgili şanzıman parçalarını yağlar. Kullanımda tüketilir ve eskir; yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı filtre kalite kaybını hızlandırır."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Şanzıman parçalarını yağlar ve aşınmayı azaltır. Kullanımda tüketilir ve eskir; yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı filtre kalite kaybını hızlandırır."/>
+        <text name="ads_inspection_tip_coolant_info" text="Motordan ısıyı uzaklaştırır. Zamanla eskir ve aşırı ısınma kalite kaybını hızlandırır. Sağlam sistemde normal sıcaklıkta seviye düşmez: kayıp, sızıntı veya kaynamadan kaynaklanır."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — düşük yüklü makineler ve sakin kullanım için ekonomik seçim.&#10;Original — hafif ve ağır görevlerin değiştiği günlük işler için.&#10;Premium — uzun süreli yüksek yük, sık soğuk çalıştırma ve yüksek sıcaklıklar için."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — şanzıman ve hidrolikte sürekli yük olmayan hafif işler için ekonomik seçim.&#10;Original — değişken yüklü olağan işler için.&#10;Premium — uzun süreli ağır çekiş, yoğun hidrolik çalışma ve yüksek sıcaklıklar için."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — şanzımanda sürekli yük olmayan hafif işler için ekonomik seçim.&#10;Original — değişken yüklü olağan işler için.&#10;Premium — uzun süreli ağır çekiş ve yüksek sıcaklıklar için."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — motorun uzun süre ısınmadığı hafif işler için ekonomik seçim.&#10;Original — değişken yüklü günlük görevler için.&#10;Premium — soğutma payı ve kaynamaya dayanım gerektiren uzun süreli ağır işler için."/>
         <text name="ads_inspection_status_serviceable" text="Kullanılabilir"/>
         <text name="ads_inspection_status_below_minimum" text="Minimum altında"/>
         <text name="ads_inspection_status_absent" text="Eksik"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Bozulma"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Bulanma"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Kirlenmiş"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Koruyucu madde düşük"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Koruyucu tükenmiş"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Eskiyor"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Değişim gerekli"/>
         <text name="ads_inspection_status_filter_loading" text="Hafif kirli"/>
         <text name="ads_inspection_status_filter_restricted" text="Akış kısıtlı"/>
         <text name="ads_inspection_status_requires_disassembly" text="Söküm gerekli"/>

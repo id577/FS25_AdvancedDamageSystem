@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Погрузчик"/>
         <text name="ads_inspection_lubrication_hitch" text="Сцепное устройство"/>
         <text name="ads_inspection_status_clean" text="Чистый"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Визуальное состояние: видимых признаков износа и загрязнения нет, жидкость пригодна к эксплуатации."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="Уровень жидкости близок к минимально допустимому. Рекомендуется долить жидкость."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="Уровень жидкости ниже минимально допустимого. Перед эксплуатацией необходимо долить жидкость."/>
-        <text name="ads_inspection_tip_fluid_absent" text="Жидкость отсутствует. Эксплуатация недопустима до заполнения системы."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Визуальное состояние масла: заметно потемнение — признак накопления загрязнений и старения масла. Рекомендуется запланировать замену."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Визуальное состояние масла: выраженные признаки старения и загрязнения. Масло требует замены."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="Визуальное состояние жидкости: заметно помутнение — признак ухудшения её состояния. Рекомендуется запланировать замену."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="Визуальное состояние жидкости: выраженные признаки загрязнения. Жидкость требует замены."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Охлаждающая жидкость стареет, её защитные свойства снижены. Рекомендуется запланировать замену."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="Защитные свойства охлаждающей жидкости исчерпаны. Жидкость требует замены."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Жидкость пригодна к эксплуатации."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Уровень ещё допустим, рекомендуется долив."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Смазка ухудшается. Долейте перед работой."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Не эксплуатируйте технику до заполнения системы."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Масло ещё обеспечивает достаточную смазку, но хуже защищает детали при высоких нагрузках. Запланируйте замену."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Масло утратило защитные свойства и требует замены."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Жидкость ещё обеспечивает достаточную смазку, но хуже защищает детали при высоких нагрузках. Запланируйте замену."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Жидкость утратила защитные свойства и требует замены."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Можно продолжать работу: снижения эффективности охлаждения из-за качества пока нет. Планируйте замену."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Качество исчерпано; дальнейшее ухудшение снижает эффективность охлаждения."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="Эффективность охлаждения снижается. Долейте перед работой."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="На этой технике данная жидкость не используется."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Смазывает двигатель и уменьшает износ деталей. Расходуется и стареет при работе; высокие нагрузки, перегрев и неисправности ускоряют расход. Загрязнённый масляный фильтр ускоряет потерю качества."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Обеспечивает работу гидросистемы и смазывает соответствующие узлы трансмиссии. Расходуется и стареет при работе; нагрузка, перегрев и неисправности ускоряют расход. Загрязнённый фильтр ускоряет потерю качества."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Смазывает узлы трансмиссии и уменьшает их износ. Расходуется и стареет при работе; нагрузка, перегрев и неисправности ускоряют расход. Загрязнённый фильтр ускоряет потерю качества."/>
+        <text name="ads_inspection_tip_coolant_info" text="Отводит тепло от двигателя. Со временем стареет, а перегрев ускоряет потерю качества. В исправной системе при нормальной температуре уровень не убывает: потери возникают из-за утечек или выкипания."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — экономичный выбор для техники с небольшими нагрузками и спокойным режимом работы.&#10;Original — для повседневной работы с чередованием лёгких и тяжёлых задач.&#10;Premium — для длительных высоких нагрузок, частых холодных пусков и работы при повышенной температуре."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — экономичный выбор для лёгкой работы без продолжительных нагрузок на трансмиссию и гидравлику.&#10;Original — для обычной работы с переменными нагрузками.&#10;Premium — для продолжительной тяжёлой тяги, интенсивной работы гидравлики и повышенных температур."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — экономичный выбор для лёгкой работы без продолжительных нагрузок на трансмиссию.&#10;Original — для обычной работы с переменными нагрузками.&#10;Premium — для продолжительной тяжёлой тяги и повышенных температур."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — экономичный выбор для лёгкой работы без длительного нагрева двигателя.&#10;Original — для повседневных задач с переменными нагрузками.&#10;Premium — для продолжительной тяжёлой работы, когда важны запас охлаждения и устойчивость к выкипанию."/>
         <text name="ads_inspection_status_serviceable" text="Исправно"/>
         <text name="ads_inspection_status_below_minimum" text="Ниже минимума"/>
         <text name="ads_inspection_status_absent" text="Отсутствует"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Деградировало"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Помутнение"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Загрязнена"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Мало присадок"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Присадки исчерпаны"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Стареет"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Требует замены"/>
         <text name="ads_inspection_status_filter_loading" text="Слегка загрязнён"/>
         <text name="ads_inspection_status_filter_restricted" text="Ограничен поток"/>
         <text name="ads_inspection_status_requires_disassembly" text="Требует разборки"/>

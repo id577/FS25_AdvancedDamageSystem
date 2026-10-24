@@ -3,7 +3,7 @@
 -- The findings panel grows to three whole rows before scrolling further entries.
 -- Internal filters show replacement records only: their condition needs disassembly.
 -- Consumable hours since replacement share the service counter's display-only IOT scale.
--- Fluid condition help uses the workshop hover delay and resolves recycled rows on hover.
+-- Fluid icons/names, conditions and tier badges explain their own mechanics on hover.
 ADS_InspectionDialog = {}
 ADS_InspectionDialog.INSTANCE = nil
 
@@ -76,7 +76,18 @@ local FLUID_TOOLTIP_KEYS = {
     ads_inspection_status_coolant_inhibitors_low = "ads_inspection_tip_coolant_inhibitors_low",
     ads_inspection_status_coolant_depleted = "ads_inspection_tip_coolant_depleted"
 }
-local FLUID_TOOLTIP_LINE_COUNT = 8
+local FLUID_TOOLTIP_LINE_COUNT = 24
+local FLUID_TOOLTIP_WIDTH = 600
+local FLUID_TOOLTIP_TARGETS = {
+    {"tierBadgeText", "tiers"}, {"tierBadge", "tiers"},
+    {"inspectionCondition", "states"},
+    {"inspectionIcon", "info"}, {"inspectionTitle", "info"}
+}
+local FLUID_QUALITY_STATUSES = {
+    motorOil = {"ads_inspection_status_oil_darkened", "ads_inspection_status_oil_degraded"},
+    transmissionHydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
+    coolant = {"ads_inspection_status_coolant_inhibitors_low", "ads_inspection_status_coolant_depleted"}
+}
 local ROW_ICONS = {
     engineOil = "consumables/motorOil.dds",
     hydraulicFluid = "consumables/transmissionHydraulicOil.dds",
@@ -987,22 +998,16 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
             or getStatusColor(row.conditionStatusKey, row.conditionLevel)))
     end
 
-    local conditionHelp = cell:getAttribute("inspectionConditionHelp")
-    if conditionHelp ~= nil then
-        local textKey = row.supported ~= false and row.showCondition ~= false
-            and FLUID_TOOLTIP_KEYS[row.conditionStatusKey] or nil
-        conditionHelp:setVisible(textKey ~= nil)
-        conditionHelp.adsTooltipKey = textKey
-        conditionHelp.adsTooltipTitle = row.title
-        conditionHelp:setImageFilename(modDirectory .. WORKSHOP_ICON_DIRECTORY .. "workshop_status_unknown.dds")
-        if conditionElement ~= nil and textKey ~= nil then
-            -- Reserve room inside the existing status column, even for long translations.
-            local maxWidth = getNormalizedScreenValues(112, 0)
-            local gap = getNormalizedScreenValues(4, 0)
-            conditionElement:setSize(maxWidth, nil)
-            conditionHelp:setPosition(conditionElement.position[1]
-                + math.min(conditionElement:getTextWidth(), maxWidth) + gap, nil)
+    if list == self.technicalFluidsList then
+        -- Recycled cells must always resolve the currently bound fluid and applicability.
+        cell.adsFluidTooltipRow = row
+        local fluidType = row.consumableKey
+        if fluidType == "transmissionHydraulicOil" then
+            local nameKey = ADS_Consumables.getConsumableNameKey(self.vehicle,
+                fluidType, "ads_inspection_hydraulic_fluid")
+            fluidType = nameKey == "ads_inspection_transmission_fluid" and "transmissionOil" or "hydraulicOil"
         end
+        cell.adsFluidTooltipType = fluidType
     end
 
     local replacementElement = cell:getAttribute("inspectionReplacementText")
@@ -1077,9 +1082,9 @@ end
 -- ----------------------------------------------------------
 
 function ADS_InspectionDialog:hideFluidConditionTooltip()
-    self.hoveredFluidConditionHelp = nil
+    self.hoveredFluidConditionElement = nil
     self.hoveredFluidConditionKey = nil
-    self.hoveredFluidConditionTitle = nil
+    self.hoveredFluidConditionRow = nil
     self.fluidConditionTooltipElapsed = 0
     if self.fluidConditionTooltipBox ~= nil then
         self.fluidConditionTooltipBox:setVisible(false)
@@ -1090,6 +1095,49 @@ local function isMouseOverFluidElement(element)
     return element ~= nil and element:getIsVisible()
         and GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
             element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2])
+end
+
+local function getHoveredFluidTooltip(cell)
+    if cell == nil or cell.adsFluidTooltipRow == nil then
+        return nil
+    end
+    for _, entry in ipairs(FLUID_TOOLTIP_TARGETS) do
+        local element = cell:getAttribute(entry[1])
+        if isMouseOverFluidElement(element) then
+            return element, entry[2]
+        end
+    end
+    return nil
+end
+
+local function getFluidTooltipParagraphs(row, fluidType, kind)
+    local paragraphs = {}
+    local paragraphStatuses = {}
+    if row.supported == false then
+        table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_fluid_not_applicable"))
+    elseif kind == "states" then
+        local qualityStatuses = FLUID_QUALITY_STATUSES[row.consumableKey]
+        local statuses = {
+            "ads_inspection_status_serviceable", qualityStatuses[1], qualityStatuses[2],
+            "ads_inspection_status_near_minimum", "ads_inspection_status_below_minimum",
+            "ads_inspection_status_absent"
+        }
+        for _, status in ipairs(statuses) do
+            local textKey = FLUID_TOOLTIP_KEYS[status]
+            if row.consumableKey == "coolant" and status == "ads_inspection_status_below_minimum" then
+                textKey = "ads_inspection_tip_coolant_below_minimum"
+            end
+            table.insert(paragraphs, g_i18n:getText(status) .. " — " .. g_i18n:getText(textKey))
+            paragraphStatuses[#paragraphs] = status
+        end
+    else
+        local text = g_i18n:getText("ads_inspection_tip_" .. fluidType .. "_" .. kind)
+        -- Translation paragraphs are separated explicitly, including the three tier descriptions.
+        for paragraph in text:gmatch("[^\r\n]+") do
+            table.insert(paragraphs, paragraph)
+        end
+    end
+    return paragraphs, paragraphStatuses
 end
 
 function ADS_InspectionDialog:updateFluidConditionTooltip(dt)
@@ -1104,17 +1152,19 @@ function ADS_InspectionDialog:updateFluidConditionTooltip(dt)
     local list = self.technicalFluidsList
     local cell = isMouseOverFluidElement(list)
         and list:getElementAtScreenPosition(g_lastMousePosX, g_lastMousePosY) or nil
-    local icon = cell ~= nil and cell:getAttribute("inspectionConditionHelp") or nil
-    if not isMouseOverFluidElement(icon) or icon.adsTooltipKey == nil then
+    local element, kind = getHoveredFluidTooltip(cell)
+    if element == nil then
         self:hideFluidConditionTooltip()
         return
     end
-    if self.hoveredFluidConditionHelp ~= icon or self.hoveredFluidConditionKey ~= icon.adsTooltipKey
-        or self.hoveredFluidConditionTitle ~= icon.adsTooltipTitle then
+    local row = cell.adsFluidTooltipRow
+    local signature = cell.adsFluidTooltipType .. ":" .. kind .. ":" .. tostring(row.supported)
+    if self.hoveredFluidConditionElement ~= element or self.hoveredFluidConditionKey ~= signature
+        or self.hoveredFluidConditionRow ~= row then
         self:hideFluidConditionTooltip()
-        self.hoveredFluidConditionHelp = icon
-        self.hoveredFluidConditionKey = icon.adsTooltipKey
-        self.hoveredFluidConditionTitle = icon.adsTooltipTitle
+        self.hoveredFluidConditionElement = element
+        self.hoveredFluidConditionKey = signature
+        self.hoveredFluidConditionRow = row
         return
     end
     self.fluidConditionTooltipElapsed = self.fluidConditionTooltipElapsed + dt
@@ -1124,11 +1174,15 @@ function ADS_InspectionDialog:updateFluidConditionTooltip(dt)
     end
 
     local measure = self.fluidConditionTooltipLine1
-    local width = GuiUtils.getNormalizedScreenValues("460px 0px")[1]
-    local padding = GuiUtils.getNormalizedScreenValues("10px 8px")
+    local width = getNormalizedScreenValues(FLUID_TOOLTIP_WIDTH, 0)
+    local padding = GuiUtils.getNormalizedScreenValues("20px 16px")
     local lines = {}
+    local lineOffsets = {}
+    local statusLabels = {}
+    local paragraphs, paragraphStatuses = getFluidTooltipParagraphs(row, cell.adsFluidTooltipType, kind)
     -- Wrap once when the tooltip opens; measuring text does not belong in the hover loop.
-    for _, paragraph in ipairs({icon.adsTooltipTitle, g_i18n:getText(icon.adsTooltipKey)}) do
+    for paragraphIndex, paragraph in ipairs(paragraphs) do
+        local firstLine = #lines + 1
         local line = ""
         -- Explicit whitespace preserves UTF-8 bytes under Windows character locales.
         for word in paragraph:gmatch("[^ \t\r\n]+") do
@@ -1142,20 +1196,61 @@ function ADS_InspectionDialog:updateFluidConditionTooltip(dt)
             end
         end
         table.insert(lines, line)
+        local status = paragraphStatuses[paragraphIndex]
+        if status ~= nil then
+            -- Keep just the status colored; its explanation and continuation lines stay white.
+            local label = g_i18n:getText(status)
+            measure:setText(label)
+            lineOffsets[firstLine] = measure:getTextWidth()
+            lines[firstLine] = lines[firstLine]:sub(#label + 1)
+            table.insert(statusLabels, {text = label, status = status, line = firstLine})
+        end
     end
     local lineHeight = measure.absSize[2]
-    popup:setSize(width + 2 * padding[1], #lines * lineHeight + 2 * padding[2])
+    -- Header: title row, spacing, two-pixel divider and a gap above the body.
+    local _, headerSize = getNormalizedScreenValues(0, 50)
+    local popupWidth = width + 2 * padding[1]
+    local popupHeight = #lines * lineHeight + 2 * padding[2] + headerSize
+    popup:setSize(popupWidth, popupHeight)
+    local inset = GuiUtils.getNormalizedScreenValues("2px 2px")
+    self.fluidConditionTooltipSurface:setSize(popupWidth - 2 * inset[1], popupHeight - 2 * inset[2])
+    local iconSize = GuiUtils.getNormalizedScreenValues("24px 24px")
+    local titleSize = GuiUtils.getNormalizedScreenValues("0px 28px")
+    local titleGap = getNormalizedScreenValues(12, 0)
+    self.fluidConditionTooltipTitle:setText(row.title)
+    self.fluidConditionTooltipTitle:setSize(width - iconSize[1] - titleGap, titleSize[2])
+    self.fluidConditionTooltipTitle:setPosition(padding[1], popupHeight - padding[2] - titleSize[2])
+    self.fluidConditionTooltipInfo:setPosition(popupWidth - padding[1] - iconSize[1],
+        popupHeight - padding[2] - iconSize[2])
+    local _, dividerGap = getNormalizedScreenValues(0, 12)
+    self.fluidConditionTooltipDivider:setSize(width, nil)
+    self.fluidConditionTooltipDivider:setPosition(padding[1],
+        popupHeight - padding[2] - titleSize[2] - dividerGap)
     for index = 1, FLUID_TOOLTIP_LINE_COUNT do
-        local element = self["fluidConditionTooltipLine" .. index]
-        element:setVisible(lines[index] ~= nil)
+        local textElement = self["fluidConditionTooltipLine" .. index]
+        textElement:setVisible(lines[index] ~= nil)
         if lines[index] ~= nil then
-            element:setText(lines[index])
-            element:setPosition(padding[1], padding[2] + (#lines - index) * lineHeight)
+            local offset = lineOffsets[index] or 0
+            textElement:setText(lines[index])
+            textElement:setTextColor(1, 1, 1, 1)
+            textElement:setSize(width - offset, nil)
+            textElement:setPosition(padding[1] + offset, padding[2] + (#lines - index) * lineHeight)
+        end
+    end
+    for index = 1, 6 do
+        local textElement = self["fluidConditionTooltipStatus" .. index]
+        local label = statusLabels[index]
+        textElement:setVisible(label ~= nil)
+        if label ~= nil then
+            textElement:setText(label.text)
+            textElement:setTextColor(unpack(getStatusColor(label.status)))
+            textElement:setSize(lineOffsets[label.line], nil)
+            textElement:setPosition(padding[1], padding[2] + (#lines - label.line) * lineHeight)
         end
     end
     local gap = GuiUtils.getNormalizedScreenValues("0px 6px")[2]
-    popup:setAbsolutePosition(math.max(0, math.min(icon.absPosition[1], 1 - popup.absSize[1])),
-        math.max(0, math.min(icon.absPosition[2] + icon.absSize[2] + gap, 1 - popup.absSize[2])))
+    popup:setAbsolutePosition(math.max(0, math.min(element.absPosition[1], 1 - popup.absSize[1])),
+        math.max(0, math.min(element.absPosition[2] + element.absSize[2] + gap, 1 - popup.absSize[2])))
     popup:setVisible(true)
 end
 

@@ -702,16 +702,26 @@
         <text name="ads_inspection_lubrication_loader" text="Kuormain"/>
         <text name="ads_inspection_lubrication_hitch" text="Kiinnitys"/>
         <text name="ads_inspection_status_clean" text="Puhdas"/>
-        <text name="ads_inspection_tip_fluid_serviceable" text="Silmämääräinen kunto: ei näkyviä vanhenemisen tai likaantumisen merkkejä. Neste soveltuu käyttöön."/>
-        <text name="ads_inspection_tip_fluid_near_minimum" text="Nestetaso on lähellä alarajaa. Nesteen lisäämistä suositellaan."/>
-        <text name="ads_inspection_tip_fluid_below_minimum" text="Nestetaso on alarajan alapuolella. Lisää nestettä ennen käyttöä."/>
-        <text name="ads_inspection_tip_fluid_absent" text="Neste puuttuu. Älä käytä ajoneuvoa ennen järjestelmän täyttämistä."/>
-        <text name="ads_inspection_tip_oil_darkened" text="Öljyn silmämääräinen kunto: tummuminen kertoo vanhenemisesta ja epäpuhtauksien kertymisestä. Suunnittele öljynvaihto."/>
-        <text name="ads_inspection_tip_oil_degraded" text="Öljyn silmämääräinen kunto: selviä vanhenemisen ja likaantumisen merkkejä. Öljy on vaihdettava."/>
-        <text name="ads_inspection_tip_fluid_cloudy" text="Nesteen silmämääräinen kunto: sameus kertoo kunnon heikkenemisestä. Suunnittele nesteen vaihto."/>
-        <text name="ads_inspection_tip_fluid_contaminated" text="Nesteen silmämääräinen kunto: selviä likaantumisen merkkejä. Neste on vaihdettava."/>
-        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Jäähdytysneste vanhenee ja sen suojaavat ominaisuudet heikkenevät. Suunnittele vaihto."/>
-        <text name="ads_inspection_tip_coolant_depleted" text="Jäähdytysnesteen suojaavat ominaisuudet ovat loppuneet. Neste on vaihdettava."/>
+        <text name="ads_inspection_tip_fluid_serviceable" text="Neste soveltuu käyttöön."/>
+        <text name="ads_inspection_tip_fluid_near_minimum" text="Taso on vielä sallittu; lisäämistä suositellaan."/>
+        <text name="ads_inspection_tip_fluid_below_minimum" text="Voitelu heikkenee. Lisää nestettä ennen työtä."/>
+        <text name="ads_inspection_tip_fluid_absent" text="Älä käytä ajoneuvoa ennen järjestelmän täyttämistä."/>
+        <text name="ads_inspection_tip_oil_darkened" text="Öljy voitelee vielä riittävästi, mutta suojaa osia heikommin kovassa kuormituksessa. Suunnittele vaihto."/>
+        <text name="ads_inspection_tip_oil_degraded" text="Öljy on menettänyt suojaavat ominaisuutensa ja on vaihdettava."/>
+        <text name="ads_inspection_tip_fluid_cloudy" text="Neste voitelee vielä riittävästi, mutta suojaa osia heikommin kovassa kuormituksessa. Suunnittele vaihto."/>
+        <text name="ads_inspection_tip_fluid_contaminated" text="Neste on menettänyt suojaavat ominaisuutensa ja on vaihdettava."/>
+        <text name="ads_inspection_tip_coolant_inhibitors_low" text="Työtä voi jatkaa: laatu ei vielä heikennä jäähdytystä. Suunnittele vaihto."/>
+        <text name="ads_inspection_tip_coolant_depleted" text="Laatu on kulunut loppuun; lisäheikkeneminen vähentää jäähdytystehoa."/>
+        <text name="ads_inspection_tip_coolant_below_minimum" text="Jäähdytysteho heikkenee. Lisää nestettä ennen työtä."/>
+        <text name="ads_inspection_tip_fluid_not_applicable" text="Tämä ajoneuvo ei käytä tätä nestettä."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Voitelee moottorin ja vähentää kulumista. Kuluu ja vanhenee käytössä; kova kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut öljynsuodatin nopeuttaa laadun heikkenemistä."/>
+        <text name="ads_inspection_tip_hydraulicOil_info" text="Mahdollistaa hydrauliikan toiminnan ja voitelee siihen liittyvät voimansiirron osat. Kuluu ja vanhenee käytössä; kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut suodatin heikentää laatua nopeammin."/>
+        <text name="ads_inspection_tip_transmissionOil_info" text="Voitelee voimansiirron ja vähentää kulumista. Kuluu ja vanhenee käytössä; kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut suodatin heikentää laatua nopeammin."/>
+        <text name="ads_inspection_tip_coolant_info" text="Poistaa moottorin lämpöä. Vanhenee ajan myötä ja ylikuumeneminen nopeuttaa laadun heikkenemistä. Ehjässä järjestelmässä normaalilämpötilassa taso ei laske: hävikki johtuu vuodoista tai kiehumisesta."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — edullinen valinta kevyesti kuormitetulle kalustolle ja rauhalliseen käyttöön.&#10;Original — päivittäiseen työhön, jossa kevyet ja raskaat tehtävät vuorottelevat.&#10;Premium — jatkuvaan kovaan kuormitukseen, toistuviin kylmäkäynnistyksiin ja korkeisiin lämpötiloihin."/>
+        <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — edullinen valinta kevyeen työhön ilman jatkuvaa voimansiirron tai hydrauliikan kuormitusta.&#10;Original — tavalliseen työhön vaihtelevalla kuormituksella.&#10;Premium — pitkään raskaaseen vetoon, intensiiviseen hydrauliikkaan ja korkeisiin lämpötiloihin."/>
+        <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — edullinen valinta kevyeen työhön ilman jatkuvaa voimansiirron kuormitusta.&#10;Original — tavalliseen työhön vaihtelevalla kuormituksella.&#10;Premium — pitkään raskaaseen vetoon ja korkeisiin lämpötiloihin."/>
+        <text name="ads_inspection_tip_coolant_tiers" text="Lizard — edullinen valinta kevyeen työhön ilman pitkäaikaista moottorin kuumenemista.&#10;Original — päivittäisiin tehtäviin vaihtelevalla kuormituksella.&#10;Premium — pitkään raskaaseen työhön, jossa tarvitaan jäähdytysvaraa ja kiehumiskestävyyttä."/>
         <text name="ads_inspection_status_serviceable" text="Käyttökelpoinen"/>
         <text name="ads_inspection_status_below_minimum" text="Minimin alapuolella"/>
         <text name="ads_inspection_status_absent" text="Puuttuu"/>
@@ -722,8 +732,8 @@
         <text name="ads_inspection_status_oil_degraded" text="Huonontuma"/>
         <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Samentuma"/>
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Saastunut"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibiittorit vähissä"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibiittorit ehtyneet"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Vanhenee"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Vaihdettava"/>
         <text name="ads_inspection_status_filter_loading" text="Hieman likainen"/>
         <text name="ads_inspection_status_filter_restricted" text="Virtaus rajoittunut"/>
         <text name="ads_inspection_status_requires_disassembly" text="Purettava"/>
