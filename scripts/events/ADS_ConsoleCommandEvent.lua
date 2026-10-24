@@ -31,6 +31,7 @@ local COMMAND_RULES = {
     printSpecVar = {},
     workEquipmentDrift = {},
     hitchHoldDrift = {},
+    aiWorker = {},
     reverseFan = {},
     setSpecVar = {},
     setConfigVar = { syncSettings = true },

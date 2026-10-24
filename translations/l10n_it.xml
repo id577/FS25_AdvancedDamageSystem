@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Molto sensibile"/>
         <text name="ads_aiWorkerMinSpeed_label" text="Velocita Minima IA"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Imposta la velocita minima del cruise control che l'operaio IA puo usare mentre rallenta per evitare sovraccarico o surriscaldamento."/>
+        <text name="ads_aiWorkerSelfService_label" text="Manutenzione da Parte dell'Operaio IA"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="L'operaio esegue la manutenzione del veicolo all'avvio e durante il lavoro: ingrassa i punti con il grasso consigliato (pagato al prezzo della cartuccia), soffia il filtro aria, il radiatore e le prese d'aria (con la ventola reversibile se installata). I veicoli dei contratti sono mantenuti gratis."/>
+        <text name="ads_aiWorkerRefusal_label" text="L'IA Rifiuta Veicoli Mal Mantenuti"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="L'operaio si rifiuta di iniziare o smette di lavorare se olio, liquido di raffreddamento, filtri o grasso sono peggiori dei limiti di garanzia, o se mancano i soldi per l'ingrassaggio. I veicoli dei contratti non sono interessati."/>
+        <text name="ads_aiWorker_refusal_message" text="%s: il veicolo è in cattive condizioni, l'operaio non se ne assume la responsabilità. Esegui la manutenzione del veicolo."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: soldi insufficienti per ingrassare il veicolo."/>
         <text name="ads_debugMode_label" text="Modalita Debug"/>
         <text name="ads_debugMode_tooltip" text="Abilita o disabilita il pannello di debug e la registrazione estesa nella console."/>
         <text name="ads_warningMessages_label" text="Messaggi di Avviso"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="Ispezione"/>
         <text name="ads_log_type_maintenance" text="Manutenzione"/>
         <text name="ads_log_type_manual_service" text="Manutenzione manuale"/>
+        <text name="ads_log_type_worker_service" text="Manutenzione dell'operaio"/>
+        <text name="ads_log_work_blow_out" text="Soffiare"/>
         <text name="ads_log_type_tuning" text="Regolazione"/>
         <text name="ads_report_system_condition_steering" text="Precisione sterzo"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Sensibilità ridotta"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificazione urgente necessaria"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Il tuo %s ha urgente bisogno di lubrificazione.&#10;&#10;In ADS, il livello di lubrificazione di vari componenti diminuisce col tempo, soprattutto quando il componente è molto sollecitato e con tempo umido.&#10;&#10;Compra una grassatrice nel negozio e lubrifica regolarmente le tue macchine.&#10;&#10;Puoi controllare il livello di lubrificazione con l&apos;ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Veicolo in leasing"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Ricorda: il %s appartiene alla società di leasing, che controlla da vicino lo stato dei suoi veicoli. Se lo restituisci con guasti, pagherai le riparazioni più un sovrapprezzo. La manutenzione in ritardo comporta sanzioni separate, e restituire un veicolo sporco comporta un costo di lavaggio.&#10;&#10;Fai la manutenzione in tempo e restituiscilo pulito e in buone condizioni di funzionamento."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato."/>
         <text name="ads_tutorial_needs_repair_title" text="Guasto del veicolo"/>
         <text name="ads_tutorial_needs_repair_message" text="Sembra che qualcosa non vada nel tuo %s. Una delle sue parti potrebbe essersi guastata.&#10;&#10;Assicurati di andare in officina e fare un&apos;ispezione. Non rimandare le riparazioni: il guasto progredirà e il costo della riparazione aumenterà. Se aspetti troppo a lungo, la parte diventerà inutilizzabile e servirà una sostituzione costosa."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Minimo e fermo macchina"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Usura dei materiali di consumo"/>
         <text name="ads_tutorial_consumables_wear_message" text="Lo sapevi? Le condizioni di lavoro influiscono su più dei componenti del veicolo: riguardano anche i materiali di consumo, ciascuno a modo suo. Per esempio, con carico elevato e alte temperature del motore, l&apos;olio motore brucia prima e perde qualità più in fretta. Un motore consumato può aumentare ancora il consumo d&apos;olio.&#10;&#10;Controlla più spesso lo stato dei tuoi materiali di consumo nella finestra dell&apos;ispezione pre-turno: guarda il veicolo e tieni premuto R."/>
         <text name="ads_tutorial_warranty_title" text="Garanzia"/>
-        <text name="ads_tutorial_warranty_message" text="Lo sapevi? I veicoli nuovi in ADS hanno una garanzia di %s mesi di gioco o %s ore di lavoro, a seconda di quale scade prima. In questo periodo i guasti coperti dalla garanzia vengono riparati gratuitamente nell&apos;officina del concessionario.&#10;&#10;L’uso con un livello di liquido inferiore al 73%%, condizioni inferiori al 43%% o un consumabile mancante annulla immediatamente tutta la garanzia di fabbrica. Le garanzie separate delle parti installate si annullano solo per violazioni di manutenzione che riguardano quelle parti. La manutenzione autonoma e qualsiasi officina sono valide; azzerare il promemoria non cambia la garanzia."/>
+        <text name="ads_tutorial_warranty_message" text="Lo sapevi? I veicoli nuovi in ADS hanno una garanzia di %s mesi di gioco o %s ore di lavoro, a seconda di quale scade prima. In questo periodo i guasti coperti dalla garanzia vengono riparati gratuitamente nell&apos;officina del concessionario.&#10;&#10;Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Affidabilità e facilità di manutenzione"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A proposito: in ADS contano marca e età del veicolo. Molti modelli premium sono più affidabili: i loro componenti si consumano più lentamente e si guastano meno. Tuttavia, la loro manutenzione e riparazione spesso costa di più e richiede più tempo.&#10;&#10;Le macchine più semplici, specialmente i modelli più vecchi, sono di solito più economiche e rapide da mantenere. I veicoli particolarmente facili da mantenere possono essere riparati persino sul campo con un&apos;officina mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Clima caldo"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="coda: ~%d min"/>
         <text name="ads_ws_badge_queue_hours" text="coda: ~%d h"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Al momento non c&apos;è coda"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="Richiesta rifiutata: prima del guasto, il pezzo ha accumulato stress significativo per olio o grasso insufficiente o filtri intasati. Il proprietario paga la riparazione. Gli altri componenti restano in garanzia."/>
+        <text name="ads_ws_vehicle_under_warranty" text="In garanzia"/>
+        <text name="ads_ws_warranty_claim_denied" text="Garanzia rifiutata"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="richieste rifiutate per manutenzione: %d"/>
         <text name="ads_ws_warranty_line" text="Garanzia"/>
         <text name="ads_ws_badge_warranty_factory" text="garanzia di fabbrica: %d mesi / %d h residue"/>
         <text name="ads_ws_badge_warranty_parts" text="ricambi in garanzia: %d"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Penale per consumabili alla restituzione (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="parti con garanzia annullata: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Condizioni di manutenzione violate"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Stai violando le condizioni di manutenzione della macchina: i livelli dei liquidi o del grasso sono insufficienti, oppure i consumabili sono usurati o mancanti. L’uso in queste condizioni accelera l’usura, annulla la garanzia attiva e comporta penali per le macchine in leasing. Ispeziona la macchina tenendo premuto R ed esegui la manutenzione. Questo interrompe ulteriori violazioni, ma non ripristina la garanzia annullata né cancella le penali accumulate."/>
-        <text name="ads_sell_dialog_service_penalty" text="Penali per cattiva manutenzione"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato."/>
+        <text name="ads_sell_dialog_service_penalty" text="Riparazioni preventive (scarsa manutenzione)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motore freddo! I giri elevati causano usura!"/>

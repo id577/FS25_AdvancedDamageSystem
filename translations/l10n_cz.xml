@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Velmi citlivá"/>
         <text name="ads_aiWorkerMinSpeed_label" text="Minimální Rychlost AI"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Nastavuje nejnižší povolenou rychlost tempomatu AI pracovníka při snižování rychlosti kvůli ochraně stroje."/>
+        <text name="ads_aiWorkerSelfService_label" text="Samoobsluha AI Pracovníkem"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Pracovník sám obslouží stroj při spuštění i během práce: namaže body doporučeným mazivem (placeno za cenu kartuše), profoukne vzduchový filtr, chladič a sání vzduchu (reverzací ventilátoru, pokud je namontován). Smluvní vozidla jsou obsluhována zdarma."/>
+        <text name="ads_aiWorkerRefusal_label" text="AI Odmítne Neudržovanou Techniku"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Pracovník odmítne začít nebo přestane pracovat, pokud jsou olej, chladicí kapalina, filtry nebo mazivo horší než limity záruky, nebo pokud chybí peníze na mazání. Smluvních vozidel se to netýká."/>
+        <text name="ads_aiWorker_refusal_message" text="%s: stroj je ve špatném stavu, pracovník za něj nepřevezme odpovědnost. Proveďte údržbu stroje."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: nedostatek peněz na namazání stroje."/>
         <text name="ads_debugMode_label" text="Ladící Režim"/>
         <text name="ads_debugMode_tooltip" text="Povolí nebo zakáže ladící panel a podrobné záznamy v konzoli."/>
         <text name="ads_warningMessages_label" text="Varovné Zprávy"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="Prohlídka"/>
         <text name="ads_log_type_maintenance" text="Údržba"/>
         <text name="ads_log_type_manual_service" text="Ruční údržba"/>
+        <text name="ads_log_type_worker_service" text="Údržba pracovníkem"/>
+        <text name="ads_log_work_blow_out" text="Profouknout"/>
         <text name="ads_log_type_tuning" text="Ladění"/>
         <text name="ads_report_system_condition_steering" text="Přesnost řízení"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Snížená citlivost"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Nezbytně nutné mazání"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Vaše %s nutně potřebuje namazat.&#10;&#10;V ADS se hladina mazání různých komponentů postupně snižuje, zvláště když se příslušný komponent hodně používá a za deštivého počasí.&#10;&#10;Kupte v obchodě maznici a pravidelně mažte svou techniku.&#10;&#10;Hladinu mazání zkontrolujete při prohlídce: podržte klávesu R při pohledu na vozidlo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Vozidlo z operativního leasingu"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Pamatujte: %s patří leasingové společnosti, která bedlivě sleduje stav svých vozidel. Pokud jej vrátíte se závadami, zaplatíte opravy navíc s příplatkem. Za prošlý servis hrozí samostatné sankce a za vrácení špinavého vozidla poplatek za mytí.&#10;&#10;Servisujte vozidlo včas a vraťte jej čisté a v dobrém technickém stavu."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Výrazné zatížení nedostatkem oleje či maziva nebo ucpanými filtry může vyloučit související poruchu ze záruky a vyžadovat preventivní opravu či výměnu za běžnou cenu prodejce při vrácení leasingu. Výrobní vady mají přednost. Správná vlastní údržba je platná. Řádná oprava či výměna zahájí nové období hodnocení; samotná údržba spotřebních dílů nesmaže historii zatížení."/>
         <text name="ads_tutorial_needs_repair_title" text="Závada na vozidle"/>
         <text name="ads_tutorial_needs_repair_message" text="Zdá se, že s vaším vozidlem %s není něco v pořádku. Jedna z jeho částí zřejmě selhala.&#10;&#10;Určitě navštivte dílnu a proveďte prohlídku. Opravu neodkládejte: závada se bude zhoršovat a náklady na opravu porostou. Pokud budete otálet příliš dlouho, díl se stane nepoužitelným a bude nutná nákladná výměna."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Volnoběh a parkování"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Opotřebení spotřebního materiálu"/>
         <text name="ads_tutorial_consumables_wear_message" text="Věděli jste? Provozní podmínky ovlivňují více než jen komponenty vozidla: dopadají i na spotřební materiál, každý jiným způsobem. Například při velkém zatížení a vysoké teplotě motoru se motorový olej rychleji vypaluje a dříve ztrácí kvalitu. Ojetý motor může spotřebu oleje ještě zvýšit.&#10;&#10;Stav spotřebního materiálu proto častěji kontrolujte v okně předprovozní prohlídky: podívejte se na vozidlo a podržte R."/>
         <text name="ads_tutorial_warranty_title" text="Záruka"/>
-        <text name="ads_tutorial_warranty_message" text="Věděli jste? Nová vozidla mají v ADS záruku na %s herních měsíců nebo %s provozních hodin, podle toho, co nastane dříve. Po tuto dobu se záruční závady opraví v dílně prodejce zdarma.&#10;&#10;Provoz s hladinou kapaliny pod 73%%, stavem pod 43%% nebo chybějícím materiálem okamžitě ruší celou tovární záruku. Samostatné záruky namontovaných dílů ruší pouze porušení údržby ovlivňující tyto díly. Vlastní údržba a jakákoli dílna jsou rovnocenné; reset připomínky záruku nemění."/>
+        <text name="ads_tutorial_warranty_message" text="Věděli jste? Nová vozidla mají v ADS záruku na %s herních měsíců nebo %s provozních hodin, podle toho, co nastane dříve. Po tuto dobu se záruční závady opraví v dílně prodejce zdarma.&#10;&#10;Výrazné zatížení nedostatkem oleje či maziva nebo ucpanými filtry může vyloučit související poruchu ze záruky a vyžadovat preventivní opravu či výměnu za běžnou cenu prodejce při vrácení leasingu. Výrobní vady mají přednost. Správná vlastní údržba je platná. Řádná oprava či výměna zahájí nové období hodnocení; samotná údržba spotřebních dílů nesmaže historii zatížení."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Spolehlivost a udržovatelnost"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Mimochodem, v ADS záleží na značce a stáří vozidla. Mnoho prémiových modelů je spolehlivějších: jejich komponenty se opotřebovávají pomaleji a méně často selhávají. Servis a opravy je však často stojí více a trvají déle.&#10;&#10;Jednodušší stroje, zejména starší modely, bývají levnější a rychlejší na údržbu. Vozidla s mimořádně vysokou udržovatelností lze opravit i v terénu mobilní dílnou."/>
         <text name="ads_tutorial_hot_weather_title" text="Horké počasí"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="fronta: ~%d min"/>
         <text name="ads_ws_badge_queue_hours" text="fronta: ~%d h"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Teď tu žádná fronta není"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="Tento nárok byl zamítnut: před poruchou byla součást výrazně zatížena nedostatkem oleje či maziva nebo ucpanými filtry. Opravu platí vlastník. Záruka na ostatní součásti zůstává platná."/>
+        <text name="ads_ws_vehicle_under_warranty" text="V záruce"/>
+        <text name="ads_ws_warranty_claim_denied" text="Záruka zamítnuta"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="nároky zamítnuté kvůli údržbě: %d"/>
         <text name="ads_ws_warranty_line" text="Záruka"/>
         <text name="ads_ws_badge_warranty_factory" text="tovární záruka: %d měs. / %d h zbývá"/>
         <text name="ads_ws_badge_warranty_parts" text="díly v záruce: %d"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Pokuta za spotřební materiál při vrácení (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="díly se zrušenou zárukou: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Porušení podmínek údržby"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Právě porušujete podmínky údržby stroje: hladiny kapalin nebo maziva jsou nedostatečné, nebo jsou spotřební díly opotřebené či chybí. Takový provoz urychluje opotřebení, ruší platnou záruku a u pronajatých strojů vede k pokutám. Zkontrolujte stroj podržením R a proveďte údržbu. Ta zastaví další porušování, ale neobnoví zrušenou záruku ani nezruší nahromaděné pokuty."/>
-        <text name="ads_sell_dialog_service_penalty" text="Pokuty za špatnou údržbu"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Výrazné zatížení nedostatkem oleje či maziva nebo ucpanými filtry může vyloučit související poruchu ze záruky a vyžadovat preventivní opravu či výměnu za běžnou cenu prodejce při vrácení leasingu. Výrobní vady mají přednost. Správná vlastní údržba je platná. Řádná oprava či výměna zahájí nové období hodnocení; samotná údržba spotřebních dílů nesmaže historii zatížení."/>
+        <text name="ads_sell_dialog_service_penalty" text="Preventivní opravy (zanedbaná údržba)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor je studený! Vysoké otáčky způsobují opotřebení!"/>

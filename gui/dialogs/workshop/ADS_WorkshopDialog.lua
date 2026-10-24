@@ -2064,6 +2064,8 @@ function ADS_WorkshopDialog:updateScreen()
     self.lastObservedStatus = self.vehicle:getCurrentStatus()
     self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
     self.vehicleNameValue:setText(self.vehicle:getFullName())
+    ADS_Utils.applyVehicleWarrantyBadge(self.vehicle, self.vehicleNameValue,
+        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText)
     self.operatingHoursValue:setText(string.format(
         "%s %s",
         self.vehicle:getFormattedOperatingTime(),
@@ -2864,6 +2866,9 @@ function ADS_WorkshopDialog:buildServiceData()
             name = getLocalizedText(definition.name, definition.id),
             tierBadge = ADS_Utils.getTierBadge("component", badgePartType),
             warrantyBadge = warrantyBadge,
+            warrantyDenialDescription = hasFault and ADS_Warranty ~= nil
+                and ADS_Warranty.isClaimDenied ~= nil and ADS_Warranty.isClaimDenied(self.vehicle, definition.id)
+                and getLocalizedText("ads_ws_warranty_claim_denied_description", "") or nil,
             status = statusText,
             statusColor = statusPresentation.color,
             statusIcon = statusPresentation.icon,
@@ -3699,6 +3704,27 @@ local function populateServiceDetails(self, cell, row, masked)
         and cell:getAttribute("tertiaryActionSurface") ~= nil
     if cell:getAttribute("tertiaryActionSurface") ~= nil then
         layoutActionCards(cell, hasTertiaryCard and 3 or 2)
+    end
+
+    -- The refusal belongs below the inspection finding, not in the cart.
+    -- Reserve independent text boxes so the warning cannot overlap the source
+    -- footer; recycled/inspection-masked cells restore the normal layout.
+    local denial = not masked and row.warrantyDenialDescription or nil
+    local description = cell:getAttribute("conditionDescription")
+    local detailLayout = ACTION_CARD_LAYOUTS[hasTertiaryCard and 3 or 2]
+    local offset = (3 - metricCount) * 22
+    setCellAttributeText(cell, "warrantyDenialDescription", denial or "")
+    setCellAttributeVisible(cell, "warrantyDenialDescription", denial ~= nil)
+    if denial ~= nil then
+        setElementBoundsPx(description, 18, 56 + offset, detailLayout.leftWidth, 22)
+        if description ~= nil then description.textMaxNumLines = 2 end
+        setElementBoundsPx(cell:getAttribute("warrantyDenialDescription"), 18, 16,
+            detailLayout.leftWidth, 38 + offset)
+        setElementBoundsPx(cell:getAttribute("detailFooterValue"), 18, 2, detailLayout.leftWidth, 12)
+    else
+        setElementBoundsPx(description, 18, 37 + offset, detailLayout.leftWidth, 39)
+        if description ~= nil then description.textMaxNumLines = 4 end
+        setElementBoundsPx(cell:getAttribute("detailFooterValue"), 18, 12, detailLayout.leftWidth, 22)
     end
 
     for _, action in ipairs(actionCards) do

@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="매우 민감"/>
         <text name="ads_aiWorkerMinSpeed_label" text="AI 최소 속도"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="AI 작업자가 과부하나 과열을 피하기 위해 감속할 때 사용할 수 있는 최저 크루즈 속도를 설정합니다."/>
+        <text name="ads_aiWorkerSelfService_label" text="AI 작업자 자체 정비"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="AI 작업자가 작업 시작 시와 작업 중에 차량을 직접 정비합니다: 권장 그리스로 윤활 지점을 주유하고(카트리지 가격으로 지불), 에어 필터, 라디에이터, 공기 흡입구를 불어 청소합니다(리버서블 팬이 장착된 경우 팬 역회전 사용). 계약 차량은 무료로 정비됩니다."/>
+        <text name="ads_aiWorkerRefusal_label" text="AI 정비 불량 차량 거부"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="오일, 냉각수, 필터 또는 그리스 상태가 보증 기준보다 나쁘거나 윤활 비용이 부족하면 작업자가 작업을 시작하지 않거나 중단합니다. 계약 차량에는 적용되지 않습니다."/>
+        <text name="ads_aiWorker_refusal_message" text="%s: 차량 상태가 나빠 작업자가 책임질 수 없습니다. 차량을 정비하세요."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: 차량 윤활 비용이 부족합니다."/>
         <text name="ads_debugMode_label" text="디버그 모드"/>
         <text name="ads_debugMode_tooltip" text="디버그 패널 및 콘솔의 상세 디버그 로그 활성 여부를 설정합니다."/>
         <text name="ads_warningMessages_label" text="경고 메시지"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="점검"/>
         <text name="ads_log_type_maintenance" text="정비"/>
         <text name="ads_log_type_manual_service" text="직접 정비"/>
+        <text name="ads_log_type_worker_service" text="작업자 정비"/>
+        <text name="ads_log_work_blow_out" text="불어내기"/>
         <text name="ads_log_type_tuning" text="튜닝"/>
         <text name="ads_report_system_condition_steering" text="조향 정밀도"/>
         <text name="ads_report_steering_sensitivity_reduced" text="민감도 저하"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="긴급 윤활 필요"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s에 긴급히 윤활이 필요합니다.&#10;&#10;ADS에서는 다양한 구성품의 윤활 수준이 시간이 지남에 따라 꾸준히 줄어듭니다. 특히 해당 구성품을 많이 사용하거나 날씨가 습할 때 더욱 그렇습니다.&#10;&#10;상점에서 그리스건을 구입해 장비를 정기적으로 윤활하세요.&#10;&#10;윤활 수준은 점검으로 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_leased_vehicle_title" text="리스 차량"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="기억하세요: %s은(는) 리스 회사 소유이며, 회사는 차량 상태를 면밀히 관리합니다. 고장이 있는 상태로 반납하면 수리비와 할증료를 부담해야 합니다. 정비가 지연되면 별도의 벌금이 부과되고, 더러운 차량을 반납하면 세척 요금이 부과됩니다.&#10;&#10;제때 정비하고 깨끗하고 양호한 상태로 반납하세요."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: 오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
         <text name="ads_tutorial_needs_repair_title" text="차량 이상"/>
         <text name="ads_tutorial_needs_repair_message" text="%s 차량에 뭔가 문제가 있는 것 같습니다. 부품 하나가 고장 났을 수 있습니다.&#10;&#10;반드시 정비소를 방문해 점검을 받으세요. 수리를 미루지 마세요. 문제가 계속 진행되고 수리 비용도 올라갑니다. 너무 오래 기다리면 부품을 사용할 수 없게 되어 비싼 교체가 필요합니다."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="공회전과 보관"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="소모품 마모"/>
         <text name="ads_tutorial_consumables_wear_message" text="알고 계셨나요? 작업 환경은 차량 구성품에만 영향을 주는 것이 아닙니다. 소모품에도 각각 다른 방식으로 영향을 줍니다. 예를 들어 높은 엔진 부하와 높은 엔진 온도에서는 엔진오일이 더 빨리 연소되어 품질이 빨리 떨어집니다. 마모된 엔진은 오일 소비를 더욱 늘릴 수 있습니다.&#10;&#10;작업 전 점검 창에서 소모품 상태를 더 자주 확인하세요. 차량을 바라보며 R 키를 누르세요."/>
         <text name="ads_tutorial_warranty_title" text="보증"/>
-        <text name="ads_tutorial_warranty_message" text="알고 계셨나요? ADS의 새 차량에는 게임 내 %s개월 또는 %s 운행 시간 중 먼저 도래하는 조건의 보증이 있습니다. 이 기간 동안 보증이 적용되는 고장은 딜러 작업장에서 무료로 수리됩니다.&#10;&#10;액체 수위 73%% 미만, 상태 43%% 미만 또는 소모품이 없는 상태로 작동하면 전체 제조사 보증이 즉시 무효화됩니다. 설치된 부품의 별도 보증은 해당 부품에 영향을 주는 정비 위반으로만 무효화됩니다. 직접 정비와 모든 정비소는 동등하게 인정되며, 정비 알림 초기화는 보증에 영향을 주지 않습니다."/>
+        <text name="ads_tutorial_warranty_message" text="알고 계셨나요? ADS의 새 차량에는 게임 내 %s개월 또는 %s 운행 시간 중 먼저 도래하는 조건의 보증이 있습니다. 이 기간 동안 보증이 적용되는 고장은 딜러 작업장에서 무료로 수리됩니다.&#10;&#10;오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="신뢰성과 정비 용이성"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="참고로 ADS에서는 차량의 브랜드와 연식이 중요합니다. 많은 프리미엄 모델이 더 신뢰할 수 있습니다. 구성품의 마모가 느리고 고장이 적습니다. 다만 정비와 수리는 종종 더 비싸고 오래 걸립니다.&#10;&#10;단순한 기계, 특히 구형 모델은 대개 더 저렴하고 빠르게 정비할 수 있습니다. 정비 용이성이 특히 높은 차량은 이동식 작업장으로 현장 수리도 가능합니다."/>
         <text name="ads_tutorial_hot_weather_title" text="더운 날씨"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="대기열: 약 %d분"/>
         <text name="ads_ws_badge_queue_hours" text="대기열: 약 %d시간"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="현재 대기열이 없습니다"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="이 청구는 거절되었습니다. 고장 전에 부품이 오일이나 그리스 부족 또는 막힌 필터로 상당한 스트레스를 받았습니다. 수리비는 소유자가 부담하며 다른 부품의 보증은 유지됩니다."/>
+        <text name="ads_ws_vehicle_under_warranty" text="보증 적용 중"/>
+        <text name="ads_ws_warranty_claim_denied" text="보증 거절"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="관리 소홀로 거절된 보증 청구: %d"/>
         <text name="ads_ws_warranty_line" text="보증"/>
         <text name="ads_ws_badge_warranty_factory" text="공장 보증: %d개월 / %d시간 남음"/>
         <text name="ads_ws_badge_warranty_parts" text="보증 부품: %d개"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="반납 시 소모품 상태 벌금 (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="보증이 무효화된 부품: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="정비 조건 위반"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="현재 장비의 정비 조건을 위반하고 있습니다. 유체나 그리스가 부족하거나 소모품이 마모되었거나 없습니다. 이런 상태로 사용하면 마모가 빨라지고 유효한 보증이 취소되며 리스 장비에는 벌금이 부과됩니다. R을 길게 눌러 장비를 점검하고 정비하세요. 정비하면 추가 위반은 중단되지만 취소된 보증은 복구되지 않으며 누적된 벌금도 없어지지 않습니다."/>
-        <text name="ads_sell_dialog_service_penalty" text="관리 불량 벌금"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
+        <text name="ads_sell_dialog_service_penalty" text="예방 정비 (관리 소홀)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="엔진이 차갑습니다! 고 RPM은 마모의 원인이 됩니다!"/>

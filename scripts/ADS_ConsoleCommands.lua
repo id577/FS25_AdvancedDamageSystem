@@ -277,6 +277,57 @@ function AdvancedDamageSystem.ConsoleCommands:reverseFan(rawArgs)
     end
 end
 
+function AdvancedDamageSystem.ConsoleCommands:aiWorker(rawArgs)
+    if forwardRemoteCommand(self, "aiWorker", rawArgs) then return end
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local args = parseArguments(rawArgs)
+    local action = string.lower(args[1] or "status")
+    if #args > 1 or (action ~= "status" and action ~= "service") then
+        print("ADS: Usage: ads_aiWorker [status|service]")
+        return
+    end
+    if action == "service" then
+        local result = ADS_AIWorker.serviceVehicle(vehicle)
+        print(string.format("ADS worker service: changed=%s | paid=%.2f | missingMoney=%s",
+            tostring(result.changed), result.price, tostring(result.missingMoney)))
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local config = ADS_Config.AI_WORKER.SELF_SERVICE or {}
+    local shift = spec.aiWorkerShift
+    print(string.format("ADS worker: selfService=%s | refusal=%s | automation=%s | contract=%s | shift=%s | refused=%s | nextCheck=%.1f s",
+        tostring(ADS_AIWorker.isSelfServiceEnabled()), tostring(ADS_AIWorker.isRefusalEnabled()),
+        tostring(ADS_AIWorker.getActiveAutomation(vehicle)), tostring(vehicle.propertyState == 4),
+        tostring(shift ~= nil and shift.automation or nil), tostring(shift ~= nil and shift.refused == true),
+        shift ~= nil and math.max((ADS_Config.AI_WORKER.SHIFT_CHECK_INTERVAL_MS or 0) - shift.checkTimer, 0) / 1000 or 0))
+    for key in pairs(ADS_Consumables.LUBRICATION_KEYS) do
+        local state = ADS_Consumables.getConsumableState(vehicle, key)
+        if state ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, key) then
+            local tier = ADS_Consumables.getRecommendedGreaseType(key)
+            local grams = ADS_Consumables.getLubricationPointGrams(vehicle, key) * (1 - (state.level or 1))
+            print(string.format("  grease %s: level=%.1f%% (service below %.0f%%) | recommended=%s | fill=%.0f g = %.2f",
+                key, (state.level or 1) * 100, (config.LUBRICATION_LEVEL or 0) * 100, tostring(tier),
+                grams, grams * (ADS_Maintenance.getGreasePricePerGram(tier) or 0)))
+        end
+    end
+    local airFilter = ADS_Consumables.getConsumableState(vehicle, "airFilter")
+    print(string.format("  air filter: clogging=%.1f%% | permanent=%.1f%% | removable=%.1f%% (blow above %.0f%%)",
+        (airFilter ~= nil and airFilter.clogging or 0) * 100, (airFilter ~= nil and airFilter.permanentClogging or 0) * 100,
+        ADS_Consumables.getRemovableAirFilterClogging(vehicle) * 100, (config.AIR_FILTER_CLOGGING or 0) * 100))
+    print(string.format("  radiator=%.1f%% | airIntake=%.1f%% (blow above %.0f%%) | reversibleFan=%s",
+        (spec.radiatorClogging or 0) * 100, (spec.airIntakeClogging or 0) * 100,
+        (config.RADIATOR_CLOGGING or 0) * 100, tostring(ADS_Consumables.hasReversibleFan(vehicle))))
+    local reasons = ADS_AIWorker.getRefusalReasons(vehicle)
+    if #reasons == 0 then
+        print("  refusal reasons: none")
+    end
+    for _, reason in ipairs(reasons) do
+        print(string.format("  refusal reason: %s | operation=%s | severity=%.2f",
+            reason.key, tostring(reason.operation), reason.severity))
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:setConfigVar(rawArgs, rawValue)
     if forwardRemoteCommand(self, "setConfigVar", rawArgs, rawValue) then
         return
@@ -2836,7 +2887,8 @@ addConsoleCommand("ads_usedFluids", "Waste drums: spawns a pallet beside you, fi
 addConsoleCommand("ads_handoverInfo", "Logs nearby parts/waste handover state and mass on this client or host. Usage: ads_handoverInfo [radius]", "handoverInfo", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_reverseFan", "Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_aiWorker", "Hired-worker shift rules of the current vehicle: what self-service would do and why the worker would refuse; service applies self-service now. Usage: ads_aiWorker [status|service]", "aiWorker", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_reverseFan","Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentDefect", "Marks the installed part of a component as defective. Usage: ads_setComponentDefect [componentId] [true|false]", "setComponentDefect", AdvancedDamageSystem.ConsoleCommands)

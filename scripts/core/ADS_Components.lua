@@ -15,6 +15,10 @@ local M = ADS_Components
 -- Recovery, repairs, replacements and generated used-part history leave it alone.
 -- stressHistory records each factor's actual contribution to the same total.
 -- Older totals retain a separate unattributed entry instead of invented causes.
+-- maintenanceStress counts the subset attributable to unsuitable oil, filters
+-- or grease. Assessment baselines restart after installation/proper repair;
+-- lifetime history stays intact. The first unresolved failure freezes its
+-- pre-failure assessment, so later operation cannot revoke that claim.
 -- Boxed parts retain their resource and stress at installation; unboxed
 -- replacements use the shared generator. Defects are rolled separately,
 -- with the workshop's installation quality.
@@ -112,7 +116,7 @@ M.APPLICABILITY = {
     FRONT_DRIVEN_AXLE = "frontDrivenAxle"
 }
 
-M.STATE_VERSION = 7
+M.STATE_VERSION = 8
 
 local UNATTRIBUTED_STRESS_ID = "__unattributed"
 
@@ -403,7 +407,25 @@ local function normalizeComponentState(componentId, state)
     state.partType = getInstalledPartType(state.partType)
     state.lastStressTime = sanitizeNumber(state.lastStressTime, 0.0, 0.0)
     state.defect = state.defect == true
+    state.maintenanceStress = sanitizeNumber(state.maintenanceStress, 0, 0, state.totalStress)
+    -- A missing baseline belongs to an older save, whose history may include
+    -- previously replaced parts. Never turn it into a retrospective charge.
+    state.stressBaseline = sanitizeNumber(state.stressBaseline, state.totalStress, 0, state.totalStress)
+    state.maintenanceStressBaseline = sanitizeNumber(state.maintenanceStressBaseline,
+        state.maintenanceStress, 0, state.maintenanceStress)
+    if state.failureTotalStress ~= nil then
+        state.failureTotalStress = sanitizeNumber(state.failureTotalStress, 0, 0)
+        state.failureMaintenanceStress = sanitizeNumber(state.failureMaintenanceStress,
+            0, 0, state.failureTotalStress)
+        state.failureDefect = state.failureDefect == true
+    end
     return state
+end
+
+local function resetMaintenanceAssessment(state)
+    state.stressBaseline = state.totalStress or 0
+    state.maintenanceStressBaseline = state.maintenanceStress or 0
+    state.failureTotalStress, state.failureMaintenanceStress, state.failureDefect = nil, nil, nil
 end
 
 local function isEngineRunning(vehicle)
@@ -3158,7 +3180,13 @@ local function serializeState(components)
             string.format("%.3f", state.lastStressTime),
             state.defect == true and "1" or "0",
             string.format("%.9f", state.totalStress),
-            table.concat(history, ",")
+            table.concat(history, ","),
+            string.format("%.9f", state.maintenanceStress),
+            string.format("%.9f", state.stressBaseline),
+            string.format("%.9f", state.maintenanceStressBaseline),
+            string.format("%.9f", state.failureTotalStress or -1),
+            string.format("%.9f", state.failureMaintenanceStress or 0),
+            state.failureDefect == true and "1" or "0"
         }, "|"))
     end
     return table.concat(entries, ";")
@@ -3196,7 +3224,8 @@ local function deserializeState(serialized, sourceVersion)
         local componentId = ADS_Utils.decodeDelimitedString(fields[1] or "")
         local version = tonumber(sourceVersion) or 0
         -- New fields are appended; older saves start lifetime stress at zero.
-        local isHistoryVersion = version == 7 and #fields == 8
+        local isAssessmentVersion = version == 8 and #fields == 14
+        local isHistoryVersion = isAssessmentVersion or (version == 7 and #fields == 8)
         local isTotalStressVersion = isHistoryVersion or (version == 6 and #fields == 7)
         local isDefectVersion = isTotalStressVersion or (version == 5 and #fields == 6)
         local isCurrentVersion = isDefectVersion or (version == 4 and #fields == 5)
@@ -3212,7 +3241,14 @@ local function deserializeState(serialized, sourceVersion)
                 lastStressTime = fields[lastStressTimeIndex],
                 defect = isDefectVersion and fields[6] == "1",
                 totalStress = isTotalStressVersion and fields[7] or 0,
-                stressHistory = isHistoryVersion and deserializeStressHistory(fields[8]) or nil
+                stressHistory = isHistoryVersion and deserializeStressHistory(fields[8]) or nil,
+                maintenanceStress = isAssessmentVersion and fields[9] or nil,
+                stressBaseline = isAssessmentVersion and fields[10] or nil,
+                maintenanceStressBaseline = isAssessmentVersion and fields[11] or nil,
+                failureTotalStress = isAssessmentVersion and tonumber(fields[12]) ~= nil
+                    and tonumber(fields[12]) >= 0 and fields[12] or nil,
+                failureMaintenanceStress = isAssessmentVersion and fields[13] or nil,
+                failureDefect = isAssessmentVersion and fields[14] == "1"
             })
         end
     end
@@ -3865,17 +3901,26 @@ end
 
 -- Keep the total and its attribution on one accumulation path. This also
 -- counts load beyond the live stress ceiling and while a failure is active.
-local function addOperationalStress(state, factorId, stress)
+local function addOperationalStress(state, factorId, stress, maintenanceFactors)
     stress = sanitizeNumber(stress, 0, 0)
     if stress <= 0 then return 0 end
     local aliases = ADS_Factors ~= nil and ADS_Factors.FACTOR_ALIASES or {}
     factorId = aliases[factorId] or factorId
     state.stressHistory[factorId] = (state.stressHistory[factorId] or 0) + stress
     state.totalStress = state.totalStress + stress
+    if maintenanceFactors ~= nil and maintenanceFactors[factorId] == true then
+        state.maintenanceStress = state.maintenanceStress + stress
+    end
     return stress
 end
 
-local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService, options)
+local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService, options, maintenanceFactors)
+    -- Old saves and external failures may not have passed the addition hook.
+    -- Capture before this step generates any post-failure stress.
+    local componentFailures = getComponentFailures(vehicle, definition)
+    if state.failureTotalStress == nil and #componentFailures > 0 then
+        M.recordMaintenanceFailure(vehicle, definition.id)
+    end
     local reliabilityDivider = math.max(
         tonumber(vehicle.spec_AdvancedDamageSystem.reliability) or 1.0,
         0.001
@@ -3971,7 +4016,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             end
             factorWearRate = factorWearRate + factorRate
             factorStressToAdd = factorStressToAdd
-                + addOperationalStress(state, factorId, factorRate * factorStressScale)
+                + addOperationalStress(state, factorId, factorRate * factorStressScale, maintenanceFactors)
             if factorRate > dominantFactorRate then
                 dominantFactorRate = factorRate
                 dominantFactorId = factorId
@@ -4000,7 +4045,6 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         breakdownActivityRate = math.max(tonumber(definition.idleWear) or 0.0, 0.0)
     end
 
-    local componentFailures = getComponentFailures(vehicle, definition)
     local previousStress = math.clamp(tonumber(state.stress) or 0, 0, 1)
     local rawWearPerHourScale = baseWearPerHour / nominalLife
     local referenceEvents = math.max(tonumber(definition.referenceEvents) or 1, 1)
@@ -4237,6 +4281,9 @@ function M.update(vehicle, dt, options)
 
     local resolvedEffectsChanged = false
     local lifecycleChanged = false
+    local maintenanceFactors = not isUnderService and ADS_Consumables ~= nil
+        and ADS_Consumables.getMaintenanceStressFactors ~= nil
+        and ADS_Consumables.getMaintenanceStressFactors(vehicle) or nil
     ADS_VehiclePerformance.beginEffectUpdateBatch(vehicle)
     for componentId, state in pairs(spec.components or {}) do
         local definition = M.COMPONENTS_BY_ID[componentId]
@@ -4250,7 +4297,8 @@ function M.update(vehicle, dt, options)
                 dtHours,
                 spec.componentSimulationTime,
                 isUnderService,
-                options
+                options,
+                maintenanceFactors
             )
             spec.componentDebug[componentId] = componentDebug
             resolvedEffectsChanged = resolvedEffectsChanged or componentDebug.resolvedEffectsChanged == true
@@ -4344,6 +4392,59 @@ end
 function M.getComponentState(vehicle, componentId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     return spec ~= nil and spec.components ~= nil and spec.components[componentId] or nil
+end
+
+--- Read-only assessment since installation/proper repair. A claim uses the
+--- frozen pre-failure values; an unknown old failure has no inferred misuse.
+--- Leasing supplies an additional start baseline and includes operation after
+--- a failure; the later of lease start and proper repair owns the period.
+function M.getComponentMaintenanceAssessment(vehicle, componentId, forFailure, periodBaseline)
+    local state = M.getComponentState(vehicle, componentId) or {}
+    local total = sanitizeNumber(state.totalStress, 0, 0)
+    local maintenance = sanitizeNumber(state.maintenanceStress, 0, 0)
+    local totalBaseline = sanitizeNumber(state.stressBaseline, total, 0)
+    local maintenanceBaseline = sanitizeNumber(state.maintenanceStressBaseline, maintenance, 0)
+    if type(periodBaseline) == "table" then
+        totalBaseline = math.max(totalBaseline, sanitizeNumber(periodBaseline.totalStress, 0, 0))
+        maintenanceBaseline = math.max(maintenanceBaseline, sanitizeNumber(periodBaseline.maintenanceStress, 0, 0))
+    end
+    total = math.max(total - totalBaseline, 0)
+    maintenance = math.max(maintenance - maintenanceBaseline, 0)
+    local defect = state.defect == true
+    if forFailure then
+        total = sanitizeNumber(state.failureTotalStress, 0, 0)
+        maintenance = sanitizeNumber(state.failureMaintenanceStress, 0, 0)
+        defect = defect or state.failureDefect == true
+    end
+    maintenance = math.min(maintenance, total)
+    local share = total > 0 and maintenance / total or 0
+    local config = ADS_Config.MAINTENANCE.CONDITION_MONITOR or {}
+    local minimum = sanitizeNumber(config.MIN_MAINTENANCE_STRESS, 0.10, 0)
+    local minimumShare = sanitizeNumber(config.MIN_MAINTENANCE_STRESS_SHARE, 0.25, 0, 1)
+    return {
+        totalStress = total, maintenanceStress = maintenance, share = share,
+        defect = defect,
+        requiresRepair = not defect and maintenance > 0
+            and maintenance + 1e-9 >= minimum and share + 1e-9 >= minimumShare
+    }
+end
+
+--- Called when the first unresolved component failure is added, before any
+--- subsequent operation. Several faults of one component need one recovery.
+function M.recordMaintenanceFailure(vehicle, componentId)
+    local state = M.getComponentState(vehicle, componentId)
+    if vehicle == nil or not vehicle.isServer or state == nil then return end
+    if state.failureTotalStress ~= nil then
+        for _, failure in pairs(vehicle.spec_AdvancedDamageSystem.activeBreakdowns or {}) do
+            if type(failure) == "table" and failure.componentId == componentId then return end
+        end
+    end
+    state = normalizeComponentState(componentId, state)
+    local assessment = M.getComponentMaintenanceAssessment(vehicle, componentId)
+    state.failureTotalStress = assessment.totalStress
+    state.failureMaintenanceStress = assessment.maintenanceStress
+    state.failureDefect = assessment.defect
+    M.raiseDirty(vehicle)
 end
 
 --- Lifetime stress attribution, including factors no longer used by the part.
@@ -4493,6 +4594,11 @@ function M.repairComponent(vehicle, componentId, options)
     if #breakdownIds > 0 then
         vehicle:removeBreakdown(unpack(breakdownIds))
     end
+    if type(options) ~= "table" or options.badRepair ~= true then
+        resetMaintenanceAssessment(state)
+    else
+        state.failureTotalStress, state.failureMaintenanceStress, state.failureDefect = nil, nil, nil
+    end
     M.recalculateSystemResources(vehicle)
     M.raiseDirty(vehicle)
     return true
@@ -4557,6 +4663,7 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     end
     state.resource = initialState.resource
     state.stress = initialState.stress
+    resetMaintenanceAssessment(state)
 
     state.partType = getInstalledPartType(normalizedType)
     -- Every newly installed part rolls its tier defect chance, scaled by the

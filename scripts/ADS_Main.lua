@@ -329,6 +329,7 @@ function M:onStartMission()
     M.loadGuiProfiles()
     ADS_ThrottleControl.installCameraHooks()
     ADS_ThrottleControl.installInputHelpHooks()
+    ADS_AIWorker.installMissionHooks()
     self.shopMenuPageInstalled = false
     self.shopMenuFrame = nil
 

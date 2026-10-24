@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Nagyon érzékeny"/>
         <text name="ads_aiWorkerMinSpeed_label" text="AI Minimális Sebesség"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Beállítja az AI munkás legalacsonyabb tempomatsebességét, amikor túlterhelés vagy túlmelegedés elkerülése miatt lassít."/>
+        <text name="ads_aiWorkerSelfService_label" text="Önkarbantartás az AI Munkás Által"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="A munkás induláskor és munka közben karbantartja a járművet: a javasolt zsírral megkeni a kenési pontokat (a patron árán fizetve), kifújja a légszűrőt, a hűtőt és a légbeömlőket (irányváltó ventilátorral, ha be van szerelve). A bérmunkás járművek karbantartása ingyenes."/>
+        <text name="ads_aiWorkerRefusal_label" text="Karbantartatlan Gépek Elutasítása (AI)"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="A munkás nem kezd bele vagy abbahagyja a munkát, ha az olaj, a hűtőfolyadék, a szűrők vagy a zsír rosszabb a garancia határértékeinél, vagy nincs elég pénz a kenésre. A bérmunkás járműveket nem érinti."/>
+        <text name="ads_aiWorker_refusal_message" text="%s: a jármű rossz állapotban van, a munkás nem vállal érte felelősséget. Tartsd karban a járművet."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: nincs elég pénz a jármű megkenésére."/>
         <text name="ads_debugMode_label" text="Hibakeresési Mód"/>
         <text name="ads_debugMode_tooltip" text="Be- vagy kikapcsolja a debug panelt és a részletes konzolos hibakeresési naplózást."/>
         <text name="ads_warningMessages_label" text="Figyelmeztető Üzenetek"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="Átvizsgálás"/>
         <text name="ads_log_type_maintenance" text="Karbantartás"/>
         <text name="ads_log_type_manual_service" text="Saját karbantartás"/>
+        <text name="ads_log_type_worker_service" text="Karbantartás a munkás által"/>
+        <text name="ads_log_work_blow_out" text="Kifújás"/>
         <text name="ads_log_type_tuning" text="Hangolás"/>
         <text name="ads_report_system_condition_steering" text="Kormányzás pontossága"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Csökkent érzékenység"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Sürgős kenés szükséges"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="A(z) %s sürgősen kenést igényel.&#10;&#10;Az ADS-ben a különböző alkatrészek kenési szintje idővel folyamatosan csökken, különösen ha az adott alkatrész erősen dolgozik, és nedves az idő.&#10;&#10;Vásárolj zsírzót a boltban, és rendszeresen kend át a gépeidet.&#10;&#10;A kenési szintet átvizsgálással ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Bérelt jármű"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Emlékezz: a(z) %s a lízingcég tulajdona, amely szorosan figyeli járművei állapotát. Ha hibásan adod vissza, a javításokat plusz felárral kell kifizetned. A szerviz elmaradása külön büntetést von maga után, a piszkos jármű visszaadása pedig mosatási díjjal jár.&#10;&#10;Időben szervizeld a járművet, és add vissza tisztán, jó műszaki állapotban."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést."/>
         <text name="ads_tutorial_needs_repair_title" text="Járműhiba"/>
         <text name="ads_tutorial_needs_repair_message" text="Úgy tűnik, valami nincs rendben ezzel: %s. Lehet, hogy az egyik alkatrésze meghibásodott.&#10;&#10;Mindenképp látogass el egy műhelybe, és végezz átvizsgálást. Ne halogasd a javítást: a hiba tovább romlik, és a javítás költsége is nő. Ha túl sokáig vársz, az alkatrész használhatatlanná válik, és költséges csere lesz szükséges."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Üresjárat és tárolás"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Fogyóeszközök kopása"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tudtad? Az üzemi körülmények többre is hatnak, mint a jármű alkatrészei: a fogyóeszközöket is érintik, minden másképp. Például nagy motorterhelésnél és magas motorhőmérsékletnél a motorolaj gyorsabban elég, és hamarabb romlik a minősége. A kopott motor tovább növelheti az olajfogyasztást.&#10;&#10;Gyakrabban ellenőrizd a fogyóeszközök állapotát a műszak előtti átvizsgálás ablakában: nézd a járművet, és tartsd lenyomva az R billentyűt."/>
         <text name="ads_tutorial_warranty_title" text="Garancia"/>
-        <text name="ads_tutorial_warranty_message" text="Tudtad? Az ADS új járművei %s játékhónapig vagy %s üzemóráig tartó garanciával rendelkeznek, attól függően, melyik telik el előbb. Ez idő alatt a garancia által fedett hibákat a kereskedő műhelyében ingyenesen javítják.&#10;&#10;A 73%% alatti folyadékszinttel, 43%% alatti állapottal vagy hiányzó fogyóanyaggal végzett munka azonnal megszünteti a teljes gyári garanciát. A beépített alkatrészek külön garanciáját csak az adott alkatrészt érintő karbantartási mulasztás szünteti meg. A saját karbantartás és bármely műhely egyenértékű; az emlékeztető nullázása nem módosítja a garanciát."/>
+        <text name="ads_tutorial_warranty_message" text="Tudtad? Az ADS új járművei %s játékhónapig vagy %s üzemóráig tartó garanciával rendelkeznek, attól függően, melyik telik el előbb. Ez idő alatt a garancia által fedett hibákat a kereskedő műhelyében ingyenesen javítják.&#10;&#10;Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Megbízhatóság és javíthatóság"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Egyébként az ADS-ben számít a jármű márkája és kora. Sok prémium modell megbízhatóbb: az alkatrészei lassabban kopnak és ritkábban hibásodnak meg. Ugyanakkor a szervizelésük és javításuk gyakran többe kerül és tovább tart.&#10;&#10;Az egyszerűbb gépek, különösen a régebbi modellek, általában olcsóbban és gyorsabban karbantarthatók. A különösen jó javíthatóságú járművek akár terepen is javíthatók mobil műhellyel."/>
         <text name="ads_tutorial_hot_weather_title" text="Forró időjárás"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="sor: ~%d perc"/>
         <text name="ads_ws_badge_queue_hours" text="sor: ~%d óra"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Jelenleg nincs sor"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="Ez az igény elutasítva: a hiba előtt az alkatrészt jelentős terhelés érte olaj- vagy zsírhiány vagy eltömődött szűrők miatt. A javítást a tulajdonos fizeti. A többi alkatrész garanciája érvényben marad."/>
+        <text name="ads_ws_vehicle_under_warranty" text="Garanciális"/>
+        <text name="ads_ws_warranty_claim_denied" text="Garancia elutasítva"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="karbantartás miatt elutasított igények: %d"/>
         <text name="ads_ws_warranty_line" text="Garancia"/>
         <text name="ads_ws_badge_warranty_factory" text="gyári garancia: %d hó / %d óra van hátra"/>
         <text name="ads_ws_badge_warranty_parts" text="garanciás alkatrészek: %d"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Bírság a fogyóanyagokért visszaadáskor (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="megszűnt garanciájú alkatrészek: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="A karbantartási feltételek megsértése"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Jelenleg megsérted a gép karbantartási feltételeit: a folyadék- vagy kenőanyagszint túl alacsony, illetve a fogyóalkatrészek elhasználódtak vagy hiányoznak. Az ilyen használat gyorsítja a kopást, megszünteti az érvényes garanciát, és lízingelt gépeknél bírságot eredményez. Vizsgáld meg a gépet az R nyomva tartásával, majd végezd el a karbantartást. Ez megszünteti a további szabálysértéseket, de nem állítja vissza a megszűnt garanciát, és nem törli a felhalmozott bírságokat."/>
-        <text name="ads_sell_dialog_service_penalty" text="Bírságok a rossz karbantartásért"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést."/>
+        <text name="ads_sell_dialog_service_penalty" text="Megelőző javítások (hiányos karbantartás)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="A motor hideg! A magas fordulat kopást okoz!"/>

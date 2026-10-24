@@ -26,6 +26,8 @@ local SETTINGS_SCHEMA = {
     { "contractVehicleProtection", "bool", { "AI_WORKER", "CONTRACT_VEHICLE_PROTECTION" } },
     { "aiWorkerTargetStress", "float", { "AI_WORKER", "PID", "TARGET_STRESS" } },
     { "aiWorkerMinSpeed", "float", { "AI_WORKER", "PID", "MIN_SPEED" } },
+    { "aiWorkerSelfService", "bool", { "AI_WORKER", "SELF_SERVICE", "ENABLED" } },
+    { "aiWorkerRefusal", "bool", { "AI_WORKER", "REFUSAL", "ENABLED" } },
     { "instantInspection", "bool", { "MAINTENANCE", "INSTANT_INSPECTION" } },
     { "parkVehicle", "bool", { "MAINTENANCE", "PARK_VEHICLE" } },
     { "globalPriceMultiplier", "float", { "MAINTENANCE", "GLOBAL_SERVICE_PRICE_MULTIPLIER" } },

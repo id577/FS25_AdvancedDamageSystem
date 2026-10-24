@@ -234,6 +234,8 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_contractVehicleProtection"},
     {"ads_aiWorkerTargetStress", "aiControl"},
     {"ads_aiWorkerMinSpeed", "aiControl"},
+    {"ads_aiWorkerSelfService"},
+    {"ads_aiWorkerRefusal"},
     {"ads_warningMessages"},
     {"ads_debugMode"},
     {"ads_exhaustSmoke"},
@@ -832,6 +834,18 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_aiWorkerMinSpeed_label"),
         g_i18n:getText("ads_aiWorkerMinSpeed_tooltip")
     )
+    page.ads_aiWorkerSelfService = M:addBinaryOption(
+        page,
+        "onAiWorkerSelfServiceChanged",
+        g_i18n:getText("ads_aiWorkerSelfService_label"),
+        g_i18n:getText("ads_aiWorkerSelfService_tooltip")
+    )
+    page.ads_aiWorkerRefusal = M:addBinaryOption(
+        page,
+        "onAiWorkerRefusalChanged",
+        g_i18n:getText("ads_aiWorkerRefusal_label"),
+        g_i18n:getText("ads_aiWorkerRefusal_tooltip")
+    )
 
     -- ----------------------------------------------------------
     --                         HUD
@@ -987,6 +1001,8 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_warningMessages:setIsChecked(pending.enableWarningMessages, false, false)
     currentPage.ads_aiOverloadAndOverheatControl:setIsChecked(pending.aiOverloadControl, false, false)
     currentPage.ads_contractVehicleProtection:setIsChecked(pending.contractVehicleProtection, false, false)
+    currentPage.ads_aiWorkerSelfService:setIsChecked(pending.aiWorkerSelfService == true, false, false)
+    currentPage.ads_aiWorkerRefusal:setIsChecked(pending.aiWorkerRefusal == true, false, false)
     currentPage.ads_dealerWorkshopAvailable:setIsChecked(pending.dealerAlwaysAvailable, false, false)
     currentPage.ads_preShiftInspectionCache:setIsChecked(pending.preShiftInspectionCache, false, false)
     currentPage.ads_debugMode:setIsChecked(pending.debugMode, false, false)
@@ -1314,6 +1330,14 @@ end
 
 function M:onAiWorkerMinSpeedChanged(state)
     setPendingValue("aiWorkerMinSpeed", M.steps.aiWorkerMinSpeed.values[state])
+end
+
+function M:onAiWorkerSelfServiceChanged(state)
+    setPendingValue("aiWorkerSelfService", (state == BinaryOptionElement.STATE_RIGHT))
+end
+
+function M:onAiWorkerRefusalChanged(state)
+    setPendingValue("aiWorkerRefusal", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
 function M:onWarningMessagesChanged(state)

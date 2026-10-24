@@ -2,7 +2,8 @@
 -- through partial refills and saves; only a service-level fill resets hours.
 -- Actual-condition maintenance counters are server-owned workshop state:
 -- system activity below the tolerated thresholds accumulates badMs;
--- related-component exposure drives leasing and warranty immediately.
+-- historical counters remain available for integrations, while warranty and
+-- leasing assess actual direct stress in ADS_Components.
 -- Battery condition is excluded from maintenance violations and return charges.
 -- Pre-shift inspection and loose parts share visual battery/filter condition keys.
 -- Vehicle-specific fluid/filter labels use the resolved hydraulics capability.
@@ -26,6 +27,8 @@
 -- LUBRICATION_DRYING_SPEED scales grease loss at all four points in every mode.
 -- Reversible-fan cleaning clears the radiator and exterior air intakes with a
 -- shared residual-floor rule; the internal air filter remains a service item.
+-- Hired-worker blow-outs (ADS_AIWorker) act at once: radiator and intakes as a
+-- complete manual blow-out, the air filter down to its permanent clogging.
 -- The resolved drive limit scales removed mass and caps reversal speed; a
 -- fully failed drive refuses new cycles and interrupts an active one.
 -- Weaker airflow also raises the residual floor linearly from 20% to 50%.
@@ -1418,6 +1421,20 @@ function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
     -- at the exact threshold must not start a violation.
     if severity < 1e-9 then severity = 0 end
     return {severity = math.clamp(severity, 0, 1), operation = operation, kind = kind}
+end
+
+--- Identify direct factors that can be attributed to unsuitable consumables.
+--- A failed pump or restricted intake with healthy consumables is not neglect.
+--- Contributions and activity are measured by the component simulation itself.
+function M.getMaintenanceStressFactors(vehicle)
+    local result = {}
+    for key, factors in pairs(getMaintenanceConfig().STRESS_FACTORS or {}) do
+        local condition = M.getMaintenanceCondition(vehicle, key, true)
+        if condition ~= nil and condition.severity > 0 then
+            for _, factorId in ipairs(factors) do result[factorId] = true end
+        end
+    end
+    return result
 end
 
 local function getMaintenanceDependencies(vehicle)
@@ -4537,6 +4554,57 @@ function M.cleanRadiatorAndAirIntake(self, dt)
     if self.isServer then
         M.raiseDirty(self)
     end
+end
+
+-- ----------------------------------------------------------
+--                     WORKER BLOWOUT
+-- ----------------------------------------------------------
+
+-- The hired worker (ADS_AIWorker self-service) does the same works at once:
+-- the radiator and intakes end as after a complete manual blow-out, the air
+-- filter is taken out, blown and refitted, keeping its permanent clogging.
+
+--- Removable part of the installed air filter's clogging (0 when the filter
+--- is missing or does not apply).
+function M.getRemovableAirFilterClogging(vehicle)
+    local state = M.getConsumableState(vehicle, "airFilter")
+    if state == nil or state.installed == false or not M.isConsumableApplicable(vehicle, "airFilter") then
+        return 0
+    end
+    M.normalizeAirFilterState(state)
+    return math.max(state.clogging - state.permanentClogging, 0)
+end
+
+--- Server: blows out the removable clogging of the installed air filter.
+--- Returns the removed clogging.
+function M.blowOutInstalledAirFilter(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then return 0 end
+    local removed = M.getRemovableAirFilterClogging(vehicle)
+    if removed <= 0 then return 0 end
+    local state = spec.consumables.airFilter
+    state.clogging = state.permanentClogging
+    updateEngineAirSupplyLevel(spec)
+    M.raiseDirty(vehicle)
+    return removed
+end
+
+--- Server: blows the radiator and the exterior air intakes clean. Returns
+--- the larger removed clogging of both.
+function M.blowOutRadiatorAndAirIntake(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer
+        or not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") then
+        return 0
+    end
+    local removed = math.max(sanitizeNumber(spec.radiatorClogging, 0, 0, 1),
+        sanitizeNumber(spec.airIntakeClogging, 0, 0, 1))
+    if removed <= 0 then return 0 end
+    spec.radiatorClogging = 0
+    spec.airIntakeClogging = 0
+    updateEngineAirSupplyLevel(spec)
+    M.raiseDirty(vehicle)
+    return removed
 end
 
 -- ==========================================================

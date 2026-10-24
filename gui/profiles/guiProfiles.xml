@@ -504,6 +504,14 @@
         <textVerticalAlignment value="middle"/>
     </Profile>
 
+    <!-- Same chip style beside vehicle names in all summary headers. -->
+    <Profile name="adsVehicleWarrantyBadge" extends="adsWsInfoBadge">
+        <size value="100px 16px"/>
+    </Profile>
+    <Profile name="adsVehicleWarrantyBadgeText" extends="adsWsInfoBadgeText">
+        <size value="100px 16px"/>
+    </Profile>
+
     <!-- Plain black chips for money totals in the maintenance log. -->
     <Profile name="adsWsLogValueBadge" extends="baseReference">
         <anchors value="0 0 0 0"/>

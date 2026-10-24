@@ -5508,6 +5508,10 @@ function M.addBreakdown(self, breakdownId, options)
         return false
     end
 
+    if isComponentBreakdown and ADS_Components ~= nil
+        and ADS_Components.recordMaintenanceFailure ~= nil then
+        ADS_Components.recordMaintenanceFailure(self, options.componentId or registryEntry.componentId)
+    end
     spec.activeBreakdowns[breakdownId] = {
         breakdownProgress = math.clamp(
             tonumber(options.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,

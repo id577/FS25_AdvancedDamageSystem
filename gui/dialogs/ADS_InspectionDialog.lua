@@ -535,6 +535,8 @@ function ADS_InspectionDialog:updateVehicleSummary()
 
     self.vehicleImageElement:setImageFilename(imageFilename)
     self.vehicleNameElement:setText(vehicleName)
+    ADS_Utils.applyVehicleWarrantyBadge(vehicle, self.vehicleNameElement,
+        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText)
 
     local sellPrice = vehicle.getSellPrice ~= nil and tonumber(vehicle:getSellPrice()) or 0
     local purchasePrice = vehicle.getPrice ~= nil and tonumber(vehicle:getPrice()) or sellPrice

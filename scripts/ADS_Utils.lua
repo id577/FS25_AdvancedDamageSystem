@@ -2108,6 +2108,36 @@ function ADS_Utils.applyValueBadgeCentered(badgeElement, badgeTextElement, text,
     return true, badgeWidth
 end
 
+-- Vehicle-summary headers share the same value-chip style as condition.
+-- Reserve space for a long name, and restore it when a reused header loses
+-- coverage. Presentation never initializes or modifies the warranty record.
+function ADS_Utils.applyVehicleWarrantyBadge(vehicle, nameElement, badgeElement, badgeTextElement)
+    local hasElements = hideBadge(badgeElement, badgeTextElement)
+    if nameElement == nil then return false end
+    nameElement.adsWarrantyFullWidth = nameElement.adsWarrantyFullWidth or nameElement.size[1]
+    nameElement:setSize(nameElement.adsWarrantyFullWidth, nil)
+    if not hasElements or ADS_Warranty == nil or not ADS_Warranty.isFactoryWarrantyActive(vehicle) then
+        return false
+    end
+    local pixelWidth = getBadgePixelWidth()
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    if pixelWidth == nil or pixel == nil or pixel[2] == nil or pixel[2] <= 0 then return false end
+    local text = g_i18n:getText("ads_ws_vehicle_under_warranty")
+    local applied, badgeWidth = ADS_Utils.applyValueBadge(badgeElement, badgeTextElement,
+        text, ADS_Utils.VALUE_BADGE_COLORS.ideal, 0, 0, 16)
+    if not applied then return false end
+    local gap = 12
+    local available = math.max(nameElement.adsWarrantyFullWidth / pixelWidth - badgeWidth - gap, 0)
+    local nameWidth = math.min(nameElement:getTextWidth(false) / pixelWidth, available)
+    nameElement:setSize(available * pixelWidth, nil)
+    local position = GuiUtils.getNormalizedScreenValues(string.format("%dpx %dpx",
+        math.floor(nameElement.position[1] / pixelWidth + nameWidth + gap + 0.5),
+        math.floor((nameElement.position[2] + nameElement.size[2] * 0.5) / pixel[2] - 8 + 0.5)))
+    badgeElement:setPosition(position[1], position[2])
+    badgeTextElement:setPosition(position[1], position[2])
+    return true
+end
+
 -- ==========================================================
 --                     ITEM DELIVERY
 -- ==========================================================

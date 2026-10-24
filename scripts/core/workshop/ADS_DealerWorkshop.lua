@@ -38,15 +38,13 @@ ADS_DealerQueue = ADS_DealerQueue or {}
 -- A covered component is repaired or replaced free of charge at a
 -- "warrantyService" workshop when it has an active failure, and replaced
 -- free of charge when the complete inspection revealed a defective part.
--- Any recorded consumable violation except battery condition voids the
--- entire factory warranty.
--- Separate part warranties track only their related-component exposure.
--- Servicing location and replacement receipts do not affect this policy.
--- Paid part replacements start a new exposure baseline; maintenance cannot
--- restore previously lost coverage.
+-- Direct maintenance stress can decline only the current component claim,
+-- after both shared stress thresholds are met. The first unresolved failure
+-- freezes its assessment; factory defects take priority. Coverage elsewhere
+-- remains active. A proper repair or replacement starts a new assessment.
 --
--- The records are created and voided on the server by a short periodic
--- scan and by the workshop lifecycle events; clients only read them.
+-- Coverage records are created on the server by a short periodic scan and
+-- workshop lifecycle events; clients read synchronized claim assessments.
 
 local M = ADS_Warranty
 
@@ -129,28 +127,9 @@ local function isCoverageActive(coverage, operatingHours, now)
         and operatingHours < (tonumber(coverage.opHoursLimit) or 0)
 end
 
-local function isFactoryMaintenanceViolated(vehicle, coverage)
-    if type(coverage) ~= "table" then return false end
-    local maintenance = ADS_Consumables.getMaintenanceRecord(vehicle)
-    if type(coverage.maintenanceBadMs) == "table" then
-        for key, badMs in pairs(maintenance.badMs or {}) do
-            if key ~= "battery" and badMs > (tonumber(coverage.maintenanceBadMs[key]) or 0) then return true end
-        end
-    else
-        -- Older factory records only tracked component exposure. Keep known
-        -- violations until the server establishes a consumable baseline.
-        for id, hours in pairs(maintenance.componentHours or {}) do
-            if hours > (tonumber((coverage.maintenanceBaselines or {})[id]) or 0) then return true end
-        end
-    end
-    return false
-end
-
-local function isCoverageMaintenanceViolated(vehicle, componentId, coverage, kind)
-    if type(coverage) ~= "table" then return false end
-    if kind == "factory" then return isFactoryMaintenanceViolated(vehicle, coverage) end
-    return ADS_Consumables.getMaintenanceComponentHours(vehicle, componentId)
-        > (tonumber(coverage.maintenanceExposureHours) or 0)
+local function hasMaintenanceClaimViolation(vehicle, componentId)
+    return hasActiveBreakdown(vehicle, componentId)
+        and ADS_Components.getComponentMaintenanceAssessment(vehicle, componentId, true).requiresRepair
 end
 
 -- ----------------------------------------------------------
@@ -159,17 +138,25 @@ end
 
 ADS_WorkshopState.registerModule(M.STATE_MODULE, {
     scope = ADS_WorkshopState.SCOPES.VEHICLE,
-    version = 3,
+    version = 4,
     createDefault = function()
         return {}
     end,
     migrate = function(data)
-        if type(data.factory) == "table" then
-            for _, voided in pairs(data.factory.voidedComponents or {}) do
-                if voided then data.factory.voided = true end
+        -- Legacy automatic cancellations have no per-part/pre-failure
+        -- evidence. Restore the remaining term, never extend its limits.
+        local function migrateCoverage(coverage)
+            if type(coverage) == "table" then
+                coverage.voided = false
+                coverage.voidedComponents = nil
+                coverage.maintenanceBadMs = nil
+                coverage.maintenanceBaselines = nil
+                coverage.maintenanceExposureHours = nil
             end
-            data.factory.voidedComponents = nil
         end
+        migrateCoverage(data.factory)
+        for _, coverage in pairs(data.components or {}) do migrateCoverage(coverage) end
+        for _, coverage in pairs(data.repairs or {}) do migrateCoverage(coverage) end
         return data
     end
 })
@@ -183,6 +170,14 @@ function M.getRecord(vehicle)
         return {}
     end
     return ADS_WorkshopState.get(M.STATE_MODULE, key) or {}
+end
+
+--- Whole-vehicle headers describe factory coverage, not a separate warranty
+--- on one installed part or a decision on one unresolved claim.
+function M.isFactoryWarrantyActive(vehicle)
+    return isEnabled() and vehicle ~= nil
+        and isCoverageActive(M.getRecord(vehicle).factory,
+            getOperatingHours(vehicle), ADS_Workshop.getAbsoluteHours())
 end
 
 --- Coverage that applies to a component: the record of its installed part
@@ -210,6 +205,18 @@ function M.getRepairCoverage(vehicle, componentId, record)
     return type(coverage) == "table" and coverage or nil
 end
 
+--- Declines this unresolved claim, never the remaining factory/part term.
+--- No factory defect can be used as evidence against its own coverage.
+function M.isClaimDenied(vehicle, componentId)
+    if not isEnabled() or not hasActiveBreakdown(vehicle, componentId) then return false end
+    local record = M.getRecord(vehicle)
+    local coverage = M.getCoverage(vehicle, componentId, record)
+    local repair = M.getRepairCoverage(vehicle, componentId, record)
+    local hours, now = getOperatingHours(vehicle), ADS_Workshop.getAbsoluteHours()
+    return (isCoverageActive(coverage, hours, now) or isCoverageActive(repair, hours, now))
+        and hasMaintenanceClaimViolation(vehicle, componentId)
+end
+
 --- Active (not expired, not voided) coverage of a component, or nil. The
 --- part or factory coverage comes first; a dealer repair adds its own
 --- shorter coverage of the work (kind "repair") and never shortens them.
@@ -219,12 +226,12 @@ function M.getActiveCoverage(vehicle, componentId, record)
     local operatingHours = getOperatingHours(vehicle)
     local now = ADS_Workshop.getAbsoluteHours()
     if isCoverageActive(coverage, operatingHours, now)
-        and not isCoverageMaintenanceViolated(vehicle, componentId, coverage, kind) then
+        and not hasMaintenanceClaimViolation(vehicle, componentId) then
         return coverage, kind, partType
     end
     local repair = M.getRepairCoverage(vehicle, componentId, record)
     if isCoverageActive(repair, operatingHours, now)
-        and not isCoverageMaintenanceViolated(vehicle, componentId, repair, "repair") then
+        and not hasMaintenanceClaimViolation(vehicle, componentId) then
         return repair, "repair", repair.partType
     end
     return nil
@@ -250,38 +257,41 @@ end
 
 --- Summary for the badges and the console: {factory = coverage|nil,
 --- factoryActive, factoryVoided, activeComponents, voidedComponents, voided, remainingHours,
---- remainingOperatingHours}. voided marks coverage that was lost through
---- poor maintenance while its term would still run.
+--- remainingOperatingHours, deniedClaims}. The voided fields remain for
+--- legacy integrations; deniedClaims counts only unresolved component claims.
 function M.getVehicleStatus(vehicle)
     local record = M.getRecord(vehicle)
     local operatingHours = getOperatingHours(vehicle)
     local now = ADS_Workshop.getAbsoluteHours()
-    local factoryViolated = isFactoryMaintenanceViolated(vehicle, record.factory)
     local status = {
         factory = record.factory,
-        factoryActive = isCoverageActive(record.factory, operatingHours, now)
-            and not factoryViolated,
+        factoryActive = isCoverageActive(record.factory, operatingHours, now),
         factoryVoided = false,
         activeComponents = 0,
         voidedComponents = 0,
-        voided = false
+        voided = false,
+        deniedClaims = 0
     }
-    local function isVoided(coverage, maintenanceViolated)
-        return type(coverage) == "table" and (coverage.voided == true or maintenanceViolated)
+    local function isVoided(coverage)
+        return type(coverage) == "table" and coverage.voided == true
             and now < (tonumber(coverage.expiresAt) or 0)
             and operatingHours < (tonumber(coverage.opHoursLimit) or 0)
     end
-    status.factoryVoided = isVoided(record.factory, factoryViolated)
+    status.factoryVoided = isVoided(record.factory)
     status.voided = status.factoryVoided
     for componentId, componentRecord in pairs(type(record.components) == "table"
         and record.components or {}) do
-        local violated = isCoverageMaintenanceViolated(vehicle, componentId, componentRecord, "component")
-        if isCoverageActive(componentRecord, operatingHours, now) and not violated then
+        if isCoverageActive(componentRecord, operatingHours, now) then
             status.activeComponents = status.activeComponents + 1
         end
-        if isVoided(componentRecord, violated) then
+        if isVoided(componentRecord) then
             status.voidedComponents = status.voidedComponents + 1
             status.voided = true
+        end
+    end
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
+        if M.isClaimDenied(vehicle, definition.id) then
+            status.deniedClaims = status.deniedClaims + 1
         end
     end
     if status.factoryActive then
@@ -323,8 +333,6 @@ local function initializeRecord(vehicle, data)
             durationMonths - ageMonths,
             factoryLimit
         )
-        data.factory.maintenanceBadMs = ADS_Utils.deepCopy(
-            ADS_Consumables.getMaintenanceRecord(vehicle).badMs or {})
     end
 end
 
@@ -339,49 +347,12 @@ function M.resetForInitialization(vehicle)
     end)
 end
 
--- Factory and part coverage are independent. Losing the factory warranty
--- never voids an unrelated installed part's separate warranty.
-local function voidMaintenanceCoverage(vehicle, data)
-    local operatingHours = getOperatingHours(vehicle)
-    local now = ADS_Workshop.getAbsoluteHours()
-    local factoryVoided, componentsVoided = false, false
-    if isCoverageActive(data.factory, operatingHours, now)
-        and isFactoryMaintenanceViolated(vehicle, data.factory) then
-        data.factory.voided = true
-        factoryVoided = true
-    end
-    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
-        local componentId = definition.id
-        local componentRecord = (data.components or {})[componentId]
-        if type(componentRecord) == "table" and componentRecord.installedAt ~= nil then
-            if isCoverageActive(componentRecord, operatingHours, now)
-                and isCoverageMaintenanceViolated(vehicle, componentId, componentRecord, "component") then
-                componentRecord.voided = true
-                componentsVoided = true
-            end
-        end
-        local repair = (data.repairs or {})[componentId]
-        if isCoverageActive(repair, operatingHours, now)
-            and isCoverageMaintenanceViolated(vehicle, componentId, repair, "repair") then
-            repair.voided = true
-            componentsVoided = true
-        end
-    end
-    return factoryVoided, componentsVoided
-end
-
-local function needsVoiding(vehicle, record)
-    local copy = ADS_Utils.deepCopy(record)
-    local factoryVoided, componentsVoided = voidMaintenanceCoverage(vehicle, copy)
-    return factoryVoided or componentsVoided
-end
-
 local function updateRecord(vehicle, mutate)
     return ADS_WorkshopState.update(M.STATE_MODULE, vehicle.uniqueId, mutate)
 end
 
---- Refresh before a return quote too: a pending scan must not preserve
---- coverage that has already been lost through poor maintenance.
+--- Initialize coverage only. Claims read the synchronized failure snapshot;
+--- refreshing never cancels coverage or bills exposure.
 function M.refresh(vehicle)
     if not isEnabled() then
         return
@@ -396,31 +367,6 @@ function M.refresh(vehicle)
             initializeRecord(vehicle, data)
         end)
         return
-    end
-    local needsBaseline = type(record.factory) == "table" and record.factory.maintenanceBadMs == nil
-    if needsVoiding(vehicle, record) or needsBaseline then
-        local factoryVoided, componentsVoided = false, false
-        local ok = updateRecord(vehicle, function(data)
-            factoryVoided, componentsVoided = voidMaintenanceCoverage(vehicle, data)
-            if needsBaseline then
-                -- Do not infer past misuse from counters that predate this
-                -- warranty policy; known component violations remain void.
-                data.factory.maintenanceBadMs = ADS_Utils.deepCopy(
-                    ADS_Consumables.getMaintenanceRecord(vehicle).badMs or {})
-                data.factory.maintenanceBaselines = nil
-            end
-        end)
-        if ok and ADS_VehicleChangeStatusEvent ~= nil
-            and ADS_VehicleChangeStatusEvent.sendLocalized ~= nil then
-            if factoryVoided then
-                ADS_VehicleChangeStatusEvent.sendLocalized(vehicle,
-                    "ads_warranty_notification_factory_voided", {vehicle:getFullName()})
-            end
-            if componentsVoided then
-                ADS_VehicleChangeStatusEvent.sendLocalized(vehicle,
-                    "ads_warranty_notification_voided", {vehicle:getFullName()})
-            end
-        end
     end
 end
 
@@ -462,7 +408,6 @@ local function recordInstalledPart(ctx, vehicle, procedure)
             covered = covered or previousCoverage ~= nil,
             voided = false,
             defectRevealed = false,
-            maintenanceExposureHours = ADS_Consumables.getMaintenanceComponentHours(vehicle, componentId),
             expiresAt = now,
             opHoursLimit = operatingHours
         }
@@ -514,7 +459,6 @@ local function recordRepairedPart(ctx, vehicle, procedure)
             partType = partType,
             covered = true,
             voided = false,
-            maintenanceExposureHours = ADS_Consumables.getMaintenanceComponentHours(vehicle, componentId),
             expiresAt = now + months * getMonthHours(),
             opHoursLimit = operatingHours
                 + getLifespan() * math.max(tonumber(definition.nominalLife) or 1, 0) * share * tierCoverage
@@ -610,14 +554,21 @@ function M.isProcedureCovered(ctx, vehicle, procedure)
 end
 
 ADS_Workshop.registerPriceLineIcon(M.PRICE_LINE_ID, "workshop_warranty.dds")
+ADS_Workshop.registerPriceLineIcon("warrantyDenied", "workshop_warranty.dds")
 
 ADS_Workshop.registerQuoteAdjuster(M.PRICE_LINE_ID, {
     priority = 10,
     adjust = function(ctx, vehicle, procedure, quote)
-        if quote == nil or (tonumber(quote.price) or 0) <= 0
-            or not M.isProcedureCovered(ctx, vehicle, procedure) then
+        if quote == nil or (tonumber(quote.price) or 0) <= 0 then
             return nil
         end
+        local types = ADS_Maintenance.PROCEDURE_TYPES
+        if (procedure.type == types.REPAIR_COMPONENT or procedure.type == types.REPLACE_COMPONENT)
+            and ADS_Workshop.hasFeature(ctx, M.FEATURE) and M.isClaimDenied(vehicle, procedure.targetId) then
+            return {{id = "warrantyDenied", labelKey = "ads_ws_warranty_claim_denied",
+                kind = "information", amount = 0}}
+        end
+        if not M.isProcedureCovered(ctx, vehicle, procedure) then return nil end
         return {{
             id = M.PRICE_LINE_ID,
             labelKey = "ads_ws_warranty_line",
@@ -705,13 +656,26 @@ ADS_Workshop.registerBadge(M.PARTS_BADGE_ID, {
     end
 })
 
+ADS_Workshop.registerBadge("warrantyClaims", {
+    priority = 32,
+    getBadge = function(ctx, vehicle)
+        if not isEnabled() or vehicle == nil or not ADS_Workshop.hasFeature(ctx, M.FEATURE) then return nil end
+        local status = M.getVehicleStatus(vehicle)
+        if status.deniedClaims > 0 then
+            return {textKey = "ads_ws_badge_warranty_claims_denied", args = {status.deniedClaims},
+                tone = ADS_Workshop.BADGE_TONES.CRITICAL}
+        end
+        return nil
+    end
+})
+
 -- ----------------------------------------------------------
 --                        SERVER SCAN
 -- ----------------------------------------------------------
 
 -- A short periodic pass creates the record of newly seen vehicles (so a
--- vehicle bought a moment ago shows its warranty right away) and voids
--- factory or affected-part coverage. It only writes when something changes.
+-- vehicle bought a moment ago shows its warranty right away).
+-- It only writes when a new record is needed.
 local scanner = {elapsed = 0}
 
 function scanner:loadMap()

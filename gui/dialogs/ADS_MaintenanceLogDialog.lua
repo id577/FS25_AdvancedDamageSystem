@@ -37,7 +37,9 @@ local PROCEDURE_NAME_KEYS = {
     replaceFluid = "ads_ws_detail_replace",
     replaceConsumable = "ads_ws_detail_replace",
     lubricate = "ads_ws_detail_lubricate",
-    additionalWork = "ads_ws_additional_work"
+    additionalWork = "ads_ws_additional_work",
+    -- Hired-worker self-service only (ADS_Maintenance.BLOW_OUT_LOG_PROCEDURE_TYPE).
+    blowOut = "ads_log_work_blow_out"
 }
 
 local CONSUMABLE_SECTIONS = {
@@ -278,6 +280,9 @@ end
 
 local function getRecordTypeText(record)
     if record ~= nil and record.entry ~= nil and record.entry.isManualService == true then
+        if record.entry.location == ADS_Maintenance.WORKER_SERVICE_LOG_LOCATION then
+            return getText("ads_log_type_worker_service", "Worker service")
+        end
         return getText("ads_log_type_manual_service", "Manual service")
     end
     local categories = record ~= nil and record.categories or nil
@@ -1468,6 +1473,8 @@ function M:updateScreen()
     centerTabContent(self.componentsTabIcon, self.componentsTabText, 244)
     centerTabContent(self.worksTabIcon, self.worksTabText, 244)
     self.vehicleNameValue:setText(self.vehicle:getFullName())
+    ADS_Utils.applyVehicleWarrantyBadge(self.vehicle, self.vehicleNameValue,
+        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText)
     self.operatingHoursValue:setText(self.vehicle:getFormattedOperatingTime() .. " " .. getText("ads_ws_hours_unit", "h"))
     self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(self.vehicle.age) or 0), getText("ads_ws_age_unit", "months")))
     local sellPrice = self.vehicle.getSellPrice ~= nil and tonumber(self.vehicle:getSellPrice()) or 0

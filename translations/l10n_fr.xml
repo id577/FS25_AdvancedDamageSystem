@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Tres sensible"/>
         <text name="ads_aiWorkerMinSpeed_label" text="Vitesse Minimale de L'IA"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Definit la vitesse minimale de regulateur que l'ouvrier IA est autorise a utiliser lorsqu'il ralentit pour eviter une surcharge ou une surchauffe."/>
+        <text name="ads_aiWorkerSelfService_label" text="Entretien par l'Ouvrier IA"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="L'ouvrier entretient le véhicule au démarrage et pendant le travail : graisse les points avec la graisse recommandée (payée au prix de la cartouche), souffle le filtre à air, le radiateur et les entrées d'air (avec le ventilateur réversible s'il est installé). Les véhicules de contrat sont entretenus gratuitement."/>
+        <text name="ads_aiWorkerRefusal_label" text="Refus de l'IA des Véhicules mal Entretenus"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="L'ouvrier refuse de démarrer ou s'arrête si l'huile, le liquide de refroidissement, les filtres ou la graisse sont en dessous des limites de garantie, ou s'il manque l'argent pour le graissage. Les véhicules de contrat ne sont pas concernés."/>
+        <text name="ads_aiWorker_refusal_message" text="%s : le véhicule est en mauvais état, l'ouvrier refuse d'en prendre la responsabilité. Entretenez le véhicule."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s : pas assez d'argent pour graisser le véhicule."/>
         <text name="ads_debugMode_label" text="Mode Débogage"/>
         <text name="ads_debugMode_tooltip" text="Active ou désactive le panneau de débogage et la journalisation de débogage étendue dans la console."/>
         <text name="ads_warningMessages_label" text="Messages D'avertissement"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="Inspection"/>
         <text name="ads_log_type_maintenance" text="Entretien"/>
         <text name="ads_log_type_manual_service" text="Entretien manuel"/>
+        <text name="ads_log_type_worker_service" text="Entretien par l'ouvrier"/>
+        <text name="ads_log_work_blow_out" text="Souffler"/>
         <text name="ads_log_type_tuning" text="Préparation"/>
         <text name="ads_report_system_condition_steering" text="Précision de la direction"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Sensibilité réduite"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Graissage urgent requis"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Votre %s a un besoin urgent de graissage.&#10;&#10;Dans ADS, le niveau de graissage de divers composants diminue avec le temps, surtout lorsque le composant concerné est fortement utilisé et par temps humide.&#10;&#10;Achetez une graisseuse dans la boutique et graissez régulièrement votre matériel.&#10;&#10;Vous pouvez vérifier le niveau de graissage par l&apos;inspection : maintenez la touche R enfoncée en regardant le véhicule."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Véhicule en location"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Rappelez-vous : le %s appartient à la société de location, qui surveille de près l&apos;état de ses véhicules. Si vous le rendez avec des pannes, vous paierez les réparations plus un supplément. L&apos;entretien en retard entraîne des pénalités distinctes, et rendre un véhicule sale occasionne des frais de lavage.&#10;&#10;Entretenez le véhicule à temps et rendez-le propre et en bon état de fonctionnement."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés peuvent exclure la panne concernée de la garantie et imposer une réparation préventive ou un remplacement au tarif normal du concessionnaire au retour de location. Les défauts de fabrication sont prioritaires. Un entretien correct effectué soi-même est valable. Une réparation correcte ou un remplacement ouvre une nouvelle période d’évaluation ; l’entretien des consommables seul n’efface pas les contraintes passées."/>
         <text name="ads_tutorial_needs_repair_title" text="Défaut du véhicule"/>
         <text name="ads_tutorial_needs_repair_message" text="Il semble qu'il y ait un problème avec votre %s. L'une de ses pièces a peut-être lâché.&#10;&#10;Assurez-vous de passer à l'atelier pour effectuer une inspection. Ne remettez pas les réparations : la défaillance progressera et le coût de la réparation augmentera. Si vous attendez trop longtemps, la pièce deviendra inutilisable et exigera un remplacement coûteux."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti et immobilisation"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Usure des consommables"/>
         <text name="ads_tutorial_consumables_wear_message" text="Le saviez-vous ? Les conditions de travail influent sur plus que les composants de votre véhicule : elles touchent aussi les consommables, chacun à sa manière. Par exemple, sous forte charge moteur et à hautes températures, l&apos;huile moteur brûle plus vite et perd plus rapidement sa qualité. Un moteur usé peut encore accroître la consommation d&apos;huile.&#10;&#10;Vérifiez plus souvent l&apos;état de vos consommables dans la fenêtre d&apos;inspection avant prise de service : regardez le véhicule et maintenez R."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Le saviez-vous ? Les véhicules neufs dans ADS bénéficient d&apos;une garantie de %s mois de jeu ou %s heures de fonctionnement, selon la première échéance. Pendant cette période, les pannes couvertes par la garantie sont réparées gratuitement à l&apos;atelier du concessionnaire.&#10;&#10;Une utilisation avec un niveau de liquide inférieur à 73%%, un état inférieur à 43%% ou un consommable absent annule immédiatement toute la garantie constructeur. Les garanties distinctes des pièces installées sont annulées uniquement par les défauts d’entretien touchant ces pièces. L’entretien personnel ou dans tout atelier est reconnu ; réinitialiser le rappel ne change pas la garantie."/>
+        <text name="ads_tutorial_warranty_message" text="Le saviez-vous ? Les véhicules neufs dans ADS bénéficient d&apos;une garantie de %s mois de jeu ou %s heures de fonctionnement, selon la première échéance. Pendant cette période, les pannes couvertes par la garantie sont réparées gratuitement à l&apos;atelier du concessionnaire.&#10;&#10;Des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés peuvent exclure la panne concernée de la garantie et imposer une réparation préventive ou un remplacement au tarif normal du concessionnaire au retour de location. Les défauts de fabrication sont prioritaires. Un entretien correct effectué soi-même est valable. Une réparation correcte ou un remplacement ouvre une nouvelle période d’évaluation ; l’entretien des consommables seul n’efface pas les contraintes passées."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilité et facilité d&apos;entretien"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="À propos : dans ADS, la marque et l&apos;âge du véhicule comptent. Beaucoup de modèles premium sont plus fiables : leurs composants s&apos;usent plus lentement et tombent moins souvent en panne. En revanche, leur entretien et leurs réparations coûtent souvent plus cher et prennent plus de temps.&#10;&#10;Les machines plus simples, surtout les modèles anciens, sont généralement moins chères et plus rapides à entretenir. Les véhicules très faciles à entretenir peuvent même être réparés sur le terrain avec un atelier mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Temps chaud"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="file : ~%d min"/>
         <text name="ads_ws_badge_queue_hours" text="file : ~%d h"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Pas de file d&apos;attente pour le moment"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="Cette demande est refusée : avant la panne, la pièce a subi des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés. Le propriétaire paie la réparation ; les autres composants restent garantis."/>
+        <text name="ads_ws_vehicle_under_warranty" text="Sous garantie"/>
+        <text name="ads_ws_warranty_claim_denied" text="Garantie refusée"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="demandes refusées pour entretien insuffisant : %d"/>
         <text name="ads_ws_warranty_line" text="Garantie"/>
         <text name="ads_ws_badge_warranty_factory" text="garantie constructeur : %d mois / %d h restantes"/>
         <text name="ads_ws_badge_warranty_parts" text="pièces sous garantie : %d"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Pénalité pour consommables au retour (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="pièces avec garantie annulée : %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Conditions d’entretien non respectées"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Vous enfreignez actuellement les conditions d’entretien de la machine : les niveaux de liquide ou de graisse sont insuffisants, ou des consommables sont usés ou absents. Cette utilisation accélère l’usure, annule la garantie en cours et entraîne des pénalités pour les machines en leasing. Inspectez la machine en maintenant R et effectuez son entretien. Cela met fin aux manquements, mais ne rétablit pas une garantie annulée et n’efface pas les pénalités accumulées."/>
-        <text name="ads_sell_dialog_service_penalty" text="Pénalités pour mauvais entretien"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés peuvent exclure la panne concernée de la garantie et imposer une réparation préventive ou un remplacement au tarif normal du concessionnaire au retour de location. Les défauts de fabrication sont prioritaires. Un entretien correct effectué soi-même est valable. Une réparation correcte ou un remplacement ouvre une nouvelle période d’évaluation ; l’entretien des consommables seul n’efface pas les contraintes passées."/>
+        <text name="ads_sell_dialog_service_penalty" text="Réparations préventives (entretien insuffisant)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Moteur froid ! Les hauts régimes causent de l'usure !"/>

@@ -1797,18 +1797,16 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
     end
 
     self:updateFactors(dt, inactive)
+    -- Establish the lease's own period before this step generates stress.
+    if self.isServer then ADS_Leasing.refreshService(self) end
     self:updateComponents(dt, options)
 
     if self.isServer then
-        -- Establish new or migrated coverage baselines before immediate exposure.
-        local warranty = ADS_Warranty.getRecord(self)
-        if warranty.initialized ~= true
-            or (type(warranty.factory) == "table" and warranty.factory.maintenanceBadMs == nil) then
-            ADS_Warranty.refresh(self)
-        end
-        local exposure = not inactive and ADS_Consumables.updateMaintenanceCondition(self, dt) or {}
-        ADS_Leasing.recordMaintenanceExposure(self, exposure)
+        -- Claim assessments are recorded by the component simulation; no
+        -- time-based maintenance debt or automatic warranty cancellation.
         ADS_Warranty.refresh(self)
+        -- Hired-worker shift rules; an inactive step only closes the shift.
+        ADS_AIWorker.updateShift(self, dt)
         ADS_VehicleState.markDirty(self)
         ADS_Thermal.markDirty(self)
         ADS_Electrical.markDirty(self)

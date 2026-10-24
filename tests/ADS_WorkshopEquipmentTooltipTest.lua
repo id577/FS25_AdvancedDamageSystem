@@ -206,4 +206,78 @@ dialog:setWorkshopTypePlate("PLAYER")
 g_lastMousePosX = 0.804
 dialog:updateWorkshopEquipmentTooltip(delay)
 equal(popup.visible, false, "empty badge list has no empty popup")
+-- Shared vehicle-header chip: a long scrolling name must never overlap it,
+-- and a reused header must recover its full width when coverage expires.
+dofile("scripts/ADS_Utils.lua")
+g_i18n.getText = function(_, key)
+    return key == "ads_ws_vehicle_under_warranty" and "Under warranty" or key
+end
+ADS_Warranty = {isFactoryWarrantyActive = function(v) return v ~= nil and v.factoryActive == true end}
+local function sizedElement(text, x, y, width, height)
+    local result = element(0, width / 1920)
+    result.text, result.position = text, {x / 1920, y / 1080}
+    result.size = {width / 1920, height / 1080}
+    function result:setSize(w, h)
+        self.size = {w or self.size[1], h or self.size[2]}
+        self.absSize = self.size
+    end
+    return result
+end
+local name = sizedElement("Fendt 720 Vario", 390, 180, 940, 30)
+local chip, chipText = sizedElement("", 0, 0, 100, 16), sizedElement("", 0, 0, 100, 16)
+local headerVehicle = {factoryActive = true}
+equal(ADS_Utils.applyVehicleWarrantyBadge(headerVehicle, name, chip, chipText), true, "factory header shows chip")
+equal(chipText.text, "Under warranty", "header uses the whole-vehicle label")
+equal(chip.position[1] > name.position[1] + #name.text * 7 / 1920, true, "chip follows a short name")
+equal(math.abs(chip.position[2] + chip.size[2] / 2
+    - name.position[2] - name.size[2] / 2) < 1e-8, true, "chip is vertically centered")
+name.text = string.rep("Long vehicle name ", 40)
+ADS_Utils.applyVehicleWarrantyBadge(headerVehicle, name, chip, chipText)
+equal(name.position[1] + name.size[1] < chip.position[1], true, "long name leaves a gap before chip")
+equal(chip.position[1] + chip.size[1] <= (390 + 940) / 1920 + 1e-8, true, "chip stays in header")
+headerVehicle.factoryActive = false
+ADS_Utils.applyVehicleWarrantyBadge(headerVehicle, name, chip, chipText)
+equal(chip.visible, false, "expired warranty hides background")
+equal(chipText.visible, false, "expired warranty hides text")
+equal(name.size[1], 940 / 1920, "expired warranty restores full name width")
+
+-- Expanded cells are recycled between components and inspection states.
+-- The orange explanation stays between the finding and source footer.
+local function upvalue(fn, wanted)
+    for i = 1, 100 do
+        local key, value = debug.getupvalue(fn, i)
+        if key == wanted then return value end
+        if key == nil then break end
+    end
+    error("Missing upvalue: " .. wanted)
+end
+local populate = upvalue(ADS_WorkshopDialog.populateCellForItemInSection, "populateServiceDetails")
+local orderItems = upvalue(populate, "ORDER_ITEM_BY_ID")
+orderItems.warrantyLayoutFixture = {id = "warrantyLayoutFixture"}
+local attributes = {}
+for _, id in ipairs({"currentConditionTitle", "availableActionsTitle", "conditionDescription",
+    "warrantyDenialDescription", "detailFooterValue", "tertiaryActionSurface"}) do
+    attributes[id] = sizedElement("", 0, 0, 306, 22)
+end
+local cell = {getAttribute = function(_, key) return attributes[key] end}
+local row = {detailMetrics = {{}, {}, {}}, detailDescription = "Inspection found an active fault.",
+    warrantyDenialDescription = "Owner pays for this maintenance-related failure."}
+for _, narrow in ipairs({false, true}) do
+    row.tertiaryId = narrow and "warrantyLayoutFixture" or nil
+    populate(dialog, cell, row, false)
+    local finding, reason, footer = attributes.conditionDescription,
+        attributes.warrantyDenialDescription, attributes.detailFooterValue
+    equal(reason.visible, true, "declined claim has an explanation")
+    equal(reason.position[2] + reason.size[2] < finding.position[2], true, "explanation is below finding")
+    equal(footer.position[2] + footer.size[2] < reason.position[2], true, "source footer stays below explanation")
+    equal(reason.size[1], (narrow and 262 or 306) / 1920, "explanation follows action-card column width")
+    populate(dialog, cell, row, true)
+    equal(reason.visible, false, "inspection mask hides claim explanation")
+    row.warrantyDenialDescription = nil
+    populate(dialog, cell, row, false)
+    equal(reason.visible, false, "reused normal component hides old explanation")
+    equal(finding.size[2], 39 / 1080, "normal component restores description height")
+    equal(footer.position[2], 12 / 1080, "normal component restores footer")
+    row.warrantyDenialDescription = "Owner pays for this maintenance-related failure."
+end
 print(string.format("ADS_WorkshopEquipmentTooltipTest: %d checks passed", checks))

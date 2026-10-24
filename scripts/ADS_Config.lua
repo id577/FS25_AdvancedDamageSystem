@@ -30,9 +30,7 @@ ADS_Config = {
     LEASING = {
         WASHING_DEPOSIT_SHARE = 0.30,
         BREAKDOWN_RETURN_SURCHARGE = 0.20,
-        CONSUMABLE_RETURN_SURCHARGE = 0.25,
-        -- Estimated penalty, not a second simulation of component wear.
-        MAINTENANCE_PRICE_SHARE_PER_HOUR = 0.01
+        CONSUMABLE_RETURN_SURCHARGE = 0.25
     },
 
 -- ==========================================================
@@ -1357,7 +1355,35 @@ ADS_Config = {
             BASE_SYNC_DOWN_RATE = 1.8,
             EMERGENCY_ENGINE_TEMP = 105.0,
             EMERGENCY_TRANS_TEMP = 105.0
-        }
+        },
+        -- Optional self-service by the hired worker (vanilla helper,
+        -- Courseplay, AutoDrive): at the start of a shift and whenever a
+        -- value crosses its threshold during work the worker greases the
+        -- points with the recommended grease (paid at the cartridge price per
+        -- gram), blows out the removable air-filter clogging and the radiator
+        -- with the air intakes (by the reversible fan when installed).
+        -- Contract vehicles are serviced free of charge.
+        SELF_SERVICE = {
+            ENABLED = true,
+            -- A lubrication point below this level is greased to full.
+            LUBRICATION_LEVEL = 0.80,
+            -- Removable air-filter clogging (above the permanent part) above
+            -- this share is blown out.
+            AIR_FILTER_CLOGGING = 0.30,
+            -- Radiator or air-intake clogging above this is blown out.
+            RADIATOR_CLOGGING = 0.30
+        },
+        -- Optional refusal of a poorly maintained vehicle: the worker does
+        -- not start, or stops during work, when a consumable violates the
+        -- operating thresholds of warranty and leasing
+        -- (MAINTENANCE.CONDITION_MONITOR via ADS_Consumables.getMaintenanceCondition).
+        -- Contract vehicles are never refused.
+        REFUSAL = {
+            ENABLED = true
+        },
+        -- Simulation ms between self-service and refusal checks during
+        -- work, accumulated in the distributed vehicle cycle (adsUpdate).
+        SHIFT_CHECK_INTERVAL_MS = 5000
     },
 
 -- ==========================================================
@@ -2444,9 +2470,9 @@ ADS_Config = {
         -- (lifespan x nominal life) for a part. Any failure of a covered
         -- component within the coverage is repaired free of charge at the
         -- dealer, and a defect revealed by the complete inspection entitles to
-        -- a free replacement. Consumable violations below CONDITION_MONITOR's
-        -- operating thresholds void the entire factory warranty. Separate
-        -- warranties of installed parts are voided only by related exposure.
+        -- a free replacement. A claim can be declined only for substantial
+        -- direct maintenance stress recorded before that component failed.
+        -- Factory defects take priority; other coverage remains in force.
         WARRANTY = {
             ENABLED = true,
             DURATION_MONTHS = 12,
@@ -2469,6 +2495,25 @@ ADS_Config = {
         -- Shared actual-condition rules for leasing and warranty. Counters
         -- count system activity, not game time or replacement dates.
         CONDITION_MONITOR = {
+            -- Both limits must be reached since installation or a proper repair.
+            -- Only actual factor contributions with an unsuitable related
+            -- consumable count. Heat, normal loads and battery are excluded.
+            MIN_MAINTENANCE_STRESS = 0.10,
+            MIN_MAINTENANCE_STRESS_SHARE = 0.25,
+            STRESS_FACTORS = {
+                motorOil = {"engineLubricationDeficit"},
+                oilFilter = {"engineLubricationDeficit"},
+                transmissionHydraulicOil = {"transmissionLubricationStress",
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit"},
+                transmissionHydraulicOilFilter = {"transmissionLubricationStress",
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit"},
+                airFilter = {"airRestriction"},
+                fuelFilter = {"fuelFilterRestriction"},
+                workUnitLubrication = {"workUnitLubricationDeficit"},
+                chassisLubrication = {"steeringAxleGreaseDeficit"},
+                loaderLubrication = {"loaderLubricationDeficit"},
+                hitchLubrication = {"hitchGreaseDeficit"}
+            },
             -- Return requirements; operation tolerates ten percentage points
             -- below them, then accrues exposure immediately without a time grace.
             -- Battery condition is excluded from warranty and leasing checks.
@@ -3803,6 +3848,8 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "CONTRACT_VEHICLE_PROTECTION", valueType = "bool", configPath = "AI_WORKER.CONTRACT_VEHICLE_PROTECTION" },
     { xmlKey = "AI_WORKER_TARGET_STRESS", valueType = "float", configPath = "AI_WORKER.PID.TARGET_STRESS" },
     { xmlKey = "AI_WORKER_MIN_SPEED", valueType = "float", configPath = "AI_WORKER.PID.MIN_SPEED" },
+    { xmlKey = "AI_WORKER_SELF_SERVICE", valueType = "bool", configPath = "AI_WORKER.SELF_SERVICE.ENABLED" },
+    { xmlKey = "AI_WORKER_REFUSAL", valueType = "bool", configPath = "AI_WORKER.REFUSAL.ENABLED" },
     { xmlKey = "INSTANT_INSPECTION", valueType = "bool", configPath = "MAINTENANCE.INSTANT_INSPECTION" },
     { xmlKey = "PARK_VEHICLE", valueType = "bool", configPath = "MAINTENANCE.PARK_VEHICLE" },
     { xmlKey = "PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER" },

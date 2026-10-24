@@ -88,13 +88,13 @@ equal(ADS_Consumables.hasMaintenanceViolation(vehicle), true, "starting with low
 local exposure = ADS_Consumables.updateMaintenanceCondition(vehicle, 250)
 equal((exposure.cvtVariator or 0) > 0, true, "running transmission produces leasing exposure")
 ADS_Warranty.refresh(vehicle)
-equal(ADS_Warranty.getVehicleStatus(vehicle).factoryVoided, true, "actual misuse voids coverage")
+equal(ADS_Warranty.getVehicleStatus(vehicle).factoryActive, true, "condition exposure alone never cancels coverage")
 local recordedMs = ADS_Consumables.getMaintenanceRecord(vehicle).badMs.transmissionHydraulicOil
 vehicle.motorState = MotorState.OFF
 ADS_Consumables.updateMaintenanceCondition(vehicle, 2000)
 equal(ADS_Consumables.getMaintenanceRecord(vehicle).badMs.transmissionHydraulicOil,
     recordedMs, "stopping pauses exposure")
-equal(ADS_Warranty.getVehicleStatus(vehicle).factoryVoided, true, "stopping does not restore lost coverage")
+equal(ADS_Warranty.getVehicleStatus(vehicle).factoryVoided, false, "stopping retains coverage")
 
 vehicle = createVehicle()
 vehicle.speed = ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD + 1

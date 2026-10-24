@@ -6,10 +6,11 @@ local M = ADS_Leasing
 -- are billed on return. Extended Leasing alone owns its deposit and wash
 -- transactions; ADS displays them but adds only its own charges.
 -- Consumable recovery plus a return surcharge is billed from actual state.
--- Below the tolerated operating thresholds, estimated penalties accrue from
--- related part values and maximum severity per component. Save/network
--- records preserve the debt independently of subsequent maintenance.
--- Failure costs use the shared maintenance estimate API at dealer prices.
+-- Substantial direct maintenance stress requires preventive recovery at the
+-- ordinary dealer price, without a return surcharge. An existing failure of
+-- that component is billed once through the shared failure estimate instead.
+-- Proper repair/replacement closes the period; topping up or greasing alone
+-- cannot erase past stress. Historical time-based penalties are retired.
 local STATE_MODULE = "leasing"
 local pendingReturns = setmetatable({}, {__mode = "k"})
 local hooksInstalled = false
@@ -85,41 +86,35 @@ function M.refreshService(vehicle)
         return
     end
     local record = M.getServiceRecord(vehicle)
-    if record.conditionPolicy ~= true then
+    if record.stressPolicy ~= true or type(record.componentBaselines) ~= "table" then
         ADS_WorkshopState.update(STATE_MODULE, vehicle.uniqueId, function(data)
             data.initialized = true
             data.conditionPolicy = true
-            -- Existing debt stays payable, but legacy interval clocks stop.
-            data.penaltyTotal = math.max(getNumber(data.penaltyTotal, 0), 0)
+            data.stressPolicy = true
+            -- Old time counters cannot establish damage to the current part.
+            data.penaltyTotal = 0
             data.componentPenalties = {}
+            data.componentBaselines = {}
+            for id, state in pairs(vehicle.spec_AdvancedDamageSystem.components or {}) do
+                data.componentBaselines[id] = {
+                    totalStress = getNumber(state.totalStress, 0),
+                    maintenanceStress = getNumber(state.maintenanceStress, 0)
+                }
+            end
         end)
     end
 end
 
---- Receives only the current server simulation step from the condition
---- monitor. Fractions accumulate without rounding; return rounds once.
+--- Compatibility entry point. Maintenance time no longer creates a debt;
+--- current component assessments are priced only when returning the lease.
 function M.recordMaintenanceExposure(vehicle, exposure)
-    if not M.isSupportedVehicle(vehicle) or not vehicle.isServer
-        or vehicle.uniqueId == nil or next(exposure or {}) == nil then return end
-    M.refreshService(vehicle)
-    local rate = math.max(getNumber(getConfig().MAINTENANCE_PRICE_SHARE_PER_HOUR, 0.01), 0)
-    local penalties, total = {}, 0
-    for componentId, hours in pairs(exposure) do
-        local price = ADS_Maintenance.getComponentBasePrice(vehicle, componentId)
-        local penalty = math.max(getNumber(price, 0), 0) * rate * math.max(getNumber(hours, 0), 0)
-        if penalty > 0 then
-            penalties[componentId] = penalty
-            total = total + penalty
-        end
-    end
-    if total <= 0 then return end
-    ADS_WorkshopState.update(STATE_MODULE, vehicle.uniqueId, function(data)
-        data.penaltyTotal = math.max(getNumber(data.penaltyTotal, 0), 0) + total
-        data.componentPenalties = data.componentPenalties or {}
-        for componentId, penalty in pairs(penalties) do
-            data.componentPenalties[componentId] = getNumber(data.componentPenalties[componentId], 0) + penalty
-        end
-    end)
+end
+
+--- Limit liability to this lease and the most recent proper component work.
+function M.getComponentMaintenanceAssessment(vehicle, componentId)
+    if not M.isSupportedVehicle(vehicle) then return {requiresRepair = false} end
+    local baselines = M.getServiceRecord(vehicle).componentBaselines or {}
+    return ADS_Components.getComponentMaintenanceAssessment(vehicle, componentId, false, baselines[componentId])
 end
 
 function M:deleteMap()
@@ -162,6 +157,25 @@ local function getConsumableCosts(vehicle)
     return price
 end
 
+local function getPreventiveCosts(vehicle, repairEstimate)
+    local failures = {}
+    for _, row in ipairs(repairEstimate ~= nil and repairEstimate.components or {}) do
+        failures[row.componentId] = true
+    end
+    local price, rows = 0, {}
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
+        local id = definition.id
+        if not failures[id] and M.getComponentMaintenanceAssessment(vehicle, id).requiresRepair then
+            local quote = ADS_Maintenance.getComponentRecoveryQuote(vehicle, id, AdvancedDamageSystem.WORKSHOP.DEALER)
+            local cost = math.max(getNumber(quote.price, 0), 0)
+            price = price + cost
+            rows[#rows + 1] = {componentId = id, procedure = quote.procedure, price = cost}
+        end
+    end
+    table.sort(rows, function(a, b) return a.componentId < b.componentId end)
+    return price, rows
+end
+
 function M.getReturnBreakdown(vehicle)
     local result = {
         vehicle = vehicle,
@@ -176,7 +190,6 @@ function M.getReturnBreakdown(vehicle)
     end
     M.refreshService(vehicle)
     ADS_Warranty.refresh(vehicle)
-    local record = M.getServiceRecord(vehicle)
     local vehiclePrice = math.max(getNumber(vehicle.getPrice ~= nil and vehicle:getPrice(), 0), 0)
     local deposit = MathUtil.round(vehiclePrice * EconomyManager.DEFAULT_LEASING_DEPOSIT_FACTOR, 0)
     local dirt = math.max(math.min(getNumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount(), 0), 1), 0)
@@ -185,14 +198,15 @@ function M.getReturnBreakdown(vehicle)
     local repairs = repairEstimate ~= nil and repairEstimate.basePrice or 0
     local warranty = repairEstimate ~= nil and repairEstimate.warrantyCoverage or 0
     local surcharge = MathUtil.round(repairs * getConfig().BREAKDOWN_RETURN_SURCHARGE, 0)
-    local servicePenalty = MathUtil.round(math.max(getNumber(record.penaltyTotal, 0), 0), 0)
+    local preventive, preventiveComponents = getPreventiveCosts(vehicle, repairEstimate)
     local consumables = getConsumableCosts(vehicle)
     local consumablePenalty = MathUtil.round(consumables * getConfig().CONSUMABLE_RETURN_SURCHARGE, 0)
     result.raw = {
         depositReturn = result.hasExtendedLeasing and deposit or 0,
         washing = washing, repairs = repairs, warranty = warranty,
         breakdownPenalty = surcharge, consumables = consumables,
-        consumablePenalty = consumablePenalty, servicePenalty = servicePenalty
+        consumablePenalty = consumablePenalty, servicePenalty = preventive,
+        preventiveRepairs = preventive, preventiveComponents = preventiveComponents
     }
     if result.hasExtendedLeasing then
         addRow(result, "depositReturn", "ads_sell_dialog_deposit_return", deposit, true)
@@ -207,7 +221,7 @@ function M.getReturnBreakdown(vehicle)
     addRow(result, "consumables", "ads_sell_dialog_consumables", -consumables)
     addRow(result, "consumablePenalty", "ads_sell_dialog_consumable_penalty", -consumablePenalty, false,
         {MathUtil.round(getConfig().CONSUMABLE_RETURN_SURCHARGE * 100, 0)})
-    addRow(result, "servicePenalty", "ads_sell_dialog_service_penalty", -servicePenalty)
+    addRow(result, "servicePenalty", "ads_sell_dialog_service_penalty", -preventive)
     return result
 end
 
@@ -293,16 +307,17 @@ function M.preLoad(_mission)
     if not stateRegistered then
         ADS_WorkshopState.registerModule(STATE_MODULE, {
             scope = ADS_WorkshopState.SCOPES.VEHICLE,
-            version = 2,
+            version = 3,
             createDefault = function()
-                return {initialized = true, conditionPolicy = true,
+                return {initialized = true, conditionPolicy = true, stressPolicy = true,
                     penaltyTotal = 0, componentPenalties = {}}
             end,
             migrate = function(data)
                 data.initialized = true
                 data.conditionPolicy = true
-                data.penaltyTotal = math.max(getNumber(data.penaltyTotal, 0), 0)
-                data.componentPenalties = data.componentPenalties or {}
+                data.stressPolicy = true
+                data.penaltyTotal = 0
+                data.componentPenalties = {}
                 return data
             end
         })

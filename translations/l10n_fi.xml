@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Erittäin herkkä"/>
         <text name="ads_aiWorkerMinSpeed_label" text="Tekoälyn Minopeusnopeus"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Asettaa pienimmän sallitun vakionopeussäätimen nopeuden tekoälytyöntekijälle ylikuormituksen tai ylikuumenemisen estämiseksi."/>
+        <text name="ads_aiWorkerSelfService_label" text="Tekoälytyöntekijän Omatoiminen Huolto"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Työntekijä huoltaa ajoneuvon aloittaessaan ja työn aikana: voitelee kohteet suositellulla rasvalla (maksetaan patruunan hinnalla), puhaltaa ilmansuodattimen, jäähdyttimen ja ilmanottoaukot (suunnanvaihtopuhaltimella, jos asennettu). Sopimusajoneuvot huolletaan ilmaiseksi."/>
+        <text name="ads_aiWorkerRefusal_label" text="Tekoäly Kieltäytyy Huoltamattomasta Kalustosta"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Työntekijä ei aloita tai keskeyttää työn, jos öljy, jäähdytysneste, suodattimet tai rasva ovat takuurajoja huonompia tai rahat eivät riitä voiteluun. Ei koske sopimusajoneuvoja."/>
+        <text name="ads_aiWorker_refusal_message" text="%s: ajoneuvo on huonossa kunnossa, työntekijä ei ota siitä vastuuta. Huolla ajoneuvo."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: rahat eivät riitä ajoneuvon voiteluun."/>
         <text name="ads_debugMode_label" text="Virheenkorjaustila"/>
         <text name="ads_debugMode_tooltip" text="Ottaa käyttöön tai poistaa käytöstä virheenkorjauspaneelin ja laajan kirjauksen konsolissa."/>
         <text name="ads_warningMessages_label" text="Varoitusviestit"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="Tarkastus"/>
         <text name="ads_log_type_maintenance" text="Huolto"/>
         <text name="ads_log_type_manual_service" text="Omatoiminen huolto"/>
+        <text name="ads_log_type_worker_service" text="Työntekijän huolto"/>
+        <text name="ads_log_work_blow_out" text="Puhalla"/>
         <text name="ads_log_type_tuning" text="Viritys"/>
         <text name="ads_report_system_condition_steering" text="Ohjauksen tarkkuus"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Herkkyys heikentynyt"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Kiireellistä voitelua tarvitaan"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s:si tarvitsee kiireellisesti voitelua.&#10;&#10;ADS:ssä eri komponenttien voitelun taso laskee ajan myötä, erityisesti kun kyseistä komponenttia käytetään paljon ja sää on märkä.&#10;&#10;Osta kaupasta rasvaprässi ja voitele koneesi säännöllisesti.&#10;&#10;Voit tarkistaa voitelun tason tarkastuksessa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Operatiivinen leasing-ajoneuvo"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Muista: %s kuuluu leasing-yhtiölle, joka seuraa tarkasti ajoneuvojensa kuntoa. Jos palautat sen vioilla, maksat korjaukset lisämaksuineen. Myöhästynyt huolto aiheuttaa omat sakkonsa, ja likaisen ajoneuvon palauttaminen aiheuttaa pesumaksun.&#10;&#10;Huollo ajoneuvo ajoissa ja palauta se puhtaana ja hyvässä kunnossa."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa."/>
         <text name="ads_tutorial_needs_repair_title" text="Ajoneuvon vika"/>
         <text name="ads_tutorial_needs_repair_message" text="Näyttää siltä, että %s:ssä on jotain vialla. Yksi sen osista on saattanut vikaantua.&#10;&#10;Muista vierailla korjaamossa ja suorittaa tarkastus. Älä lykkää korjausta: vika pahenee ja korjauskustannukset kasvavat. Jos odotat liian kauan, osa muuttuu käyttökelvottomaksi ja edellyttää kalliin vaihdon."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Käyttämättömyysaika ja varastointi"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Kuluvien tarvikkeiden kuluminen"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tiesitkö? Työolot vaikuttavat enempään kuin ajoneuvon komponentteihin: ne vaikuttavat myös kuluvista tarvikkeisiin, kukin tavallaan. Esimerkiksi suurella moottorikuormalla ja korkeilla lämpötiloilla moottoriöljy palaa nopeammin ja menettää laatuansa nopeammin. Kulunut moottori voi lisätä öljynkulutusta entisestään.&#10;&#10;Tarkista kuluvien tarvikkeiden kunto useammin vuoroa edeltävän tarkastuksen ikkunassa: katso ajoneuvoa ja pidä R pohjassa."/>
         <text name="ads_tutorial_warranty_title" text="Takuu"/>
-        <text name="ads_tutorial_warranty_message" text="Tiesitkö? ADS:n uusilla ajoneuvoilla on takuu, joka kestää %s pelikuukautta tai %s käyttötuntia, kumpi täyttyy ensin. Tällä aikavälillä takuun kattamat viat korjataan maksutta jälleenmyyjän korjaamossa.&#10;&#10;Käyttö nestetasolla alle 73%%, kunnolla alle 43%% tai puuttuvalla tarvikkeella rauettaa koko tehdastakuun heti. Asennettujen osien erilliset takuut raukeavat vain kyseisiin osiin vaikuttavien huoltolaiminlyöntien vuoksi. Oma huolto ja kaikki korjaamot kelpaavat; muistutuksen nollaus ei muuta takuuta."/>
+        <text name="ads_tutorial_warranty_message" text="Tiesitkö? ADS:n uusilla ajoneuvoilla on takuu, joka kestää %s pelikuukautta tai %s käyttötuntia, kumpi täyttyy ensin. Tällä aikavälillä takuun kattamat viat korjataan maksutta jälleenmyyjän korjaamossa.&#10;&#10;Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Luotettavuus ja huollettavuus"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Muuten: ADS:ssä ajoneuvon merkillä ja iällä on väliä. Monet premium-mallit ovat luotettavampia: niiden komponentit kuluvat hitaammin ja hajoavat harvemmin. Niiden huolto ja korjaus kuitenkin maksavat usein enemmän ja kestävät kauemmin.&#10;&#10;Yksinkertaisemmat koneet, erityisesti vanhemmat mallit, ovat yleensä halvempia ja nopeampia huoltaa. Erityisen hyvin huollettavat ajoneuvot voi korjata jopa kentällä liikkuvalla korjaamolla."/>
         <text name="ads_tutorial_hot_weather_title" text="Kuuma sää"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="jono: ~%d min"/>
         <text name="ads_ws_badge_queue_hours" text="jono: ~%d t"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Juuri nyt ei ole jonoa"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="Tämä vaatimus on hylätty: ennen vikaa osaan kertyi merkittävää rasitusta öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien takia. Omistaja maksaa korjauksen. Muiden osien takuu säilyy."/>
+        <text name="ads_ws_vehicle_under_warranty" text="Takuun piirissä"/>
+        <text name="ads_ws_warranty_claim_denied" text="Takuu hylätty"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="huollon vuoksi hylätyt takuuvaatimukset: %d"/>
         <text name="ads_ws_warranty_line" text="Takuu"/>
         <text name="ads_ws_badge_warranty_factory" text="tehdastakuu: %d kk / %d t jäljellä"/>
         <text name="ads_ws_badge_warranty_parts" text="osat takuussa: %d"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Kulutustarvikkeiden palautusmaksu (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="osia, joiden takuu on rauennut: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Huoltoehtojen rikkominen"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Rikot parhaillaan koneen huoltoehtoja: nesteiden tai rasvan määrä on liian pieni, tai kulutusosat ovat kuluneet tai puuttuvat. Tällainen käyttö nopeuttaa kulumista, mitätöi voimassa olevan takuun ja aiheuttaa seuraamusmaksuja leasingkoneille. Tarkasta kone pitämällä R painettuna ja huolla se. Huolto lopettaa uudet rikkomukset, mutta ei palauta mitätöityä takuuta eikä poista kertyneitä seuraamusmaksuja."/>
-        <text name="ads_sell_dialog_service_penalty" text="Huonon huollon seuraamusmaksut"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa."/>
+        <text name="ads_sell_dialog_service_penalty" text="Ennaltaehkäisevät korjaukset (puutteellinen huolto)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Moottori on kylmä! Suuret kierrokset aiheuttavat kulumista!"/>

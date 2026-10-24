@@ -92,6 +92,9 @@ tests/*
 !tests/ADS_ServiceIntervalIOTTest.lua
 !tests/ADS_ServiceIntervalHudTest.lua
 !tests/ADS_ComponentTotalStressTest.lua
+!tests/ADS_ComponentMaintenanceStressTest.lua
+!tests/ADS_LeasingTest.lua
+!tests/ADS_RepairGateTest.lua
 !tests/ADS_VehicleRepairEstimateTest.lua
 !tests/ADS_PtoTransportTest.lua
 !tests/ADS_LightsEffectsTest.lua

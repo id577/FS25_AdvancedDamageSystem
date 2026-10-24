@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Zeer gevoelig"/>
         <text name="ads_aiWorkerMinSpeed_label" text="AI-Minimumsnelheid"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Stelt de laagste cruisecontrolsnelheid in die de AI-medewerker mag aanhouden bij het afremmen om overbelasting of oververhitting te voorkomen."/>
+        <text name="ads_aiWorkerSelfService_label" text="Zelfonderhoud door AI-medewerker"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="De medewerker onderhoudt het voertuig bij de start en tijdens het werk: smeert de smeerpunten met het aanbevolen vet (betaald tegen de patroonprijs), blaast het luchtfilter, de radiateur en de luchtinlaten uit (met de keerventilator indien gemonteerd). Contractvoertuigen worden gratis onderhouden."/>
+        <text name="ads_aiWorkerRefusal_label" text="AI Weigert Slecht Onderhouden Voertuigen"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="De medewerker begint niet of stopt met werken als olie, koelvloeistof, filters of vet slechter zijn dan de garantiegrenzen, of als er niet genoeg geld is om te smeren. Contractvoertuigen vallen hier niet onder."/>
+        <text name="ads_aiWorker_refusal_message" text="%s: het voertuig is in slechte staat, de medewerker neemt er geen verantwoordelijkheid voor. Onderhoud het voertuig."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: niet genoeg geld om het voertuig te smeren."/>
         <text name="ads_debugMode_label" text="Debugmodus"/>
         <text name="ads_debugMode_tooltip" text="Schakelt het debugpaneel en uitgebreide debuglogging in de console in of uit."/>
         <text name="ads_warningMessages_label" text="Waarschuwingsberichten"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="Inspectie"/>
         <text name="ads_log_type_maintenance" text="Onderhoud"/>
         <text name="ads_log_type_manual_service" text="Handmatig onderhoud"/>
+        <text name="ads_log_type_worker_service" text="Onderhoud door medewerker"/>
+        <text name="ads_log_work_blow_out" text="Uitblazen"/>
         <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Stuurprecisie"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Verminderde gevoeligheid"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringend smering nodig"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Je %s moet dringend gesmeerd worden.&#10;&#10;In ADS neemt het smeerniveau van diverse onderdelen gestaag af, vooral wanneer het betreffende onderdeel zwaar wordt gebruikt en bij nat weer.&#10;&#10;Koop een Vetspuit in de winkel en smeer je machines regelmatig.&#10;&#10;Je kunt het smeerniveau controleren via een inspectie: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Leasevoertuig"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Onthoud: de %s is eigendom van de leasemaatschappij, die de staat van haar voertuigen nauwlettend in de gaten houdt. Lever je het in met storingen, dan betaal je de reparatie plus een toeslag. Achterstallig onderhoud levert aparte boetes op, en een vuil voertuig inleveren kost wasgeld.&#10;&#10;Onderhoud het voertuig op tijd en lever het schoon en in goede staat in."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet."/>
         <text name="ads_tutorial_needs_repair_title" text="Voertuigstoring"/>
         <text name="ads_tutorial_needs_repair_message" text="Het lijkt erop dat er iets mis is met je %s. Mogelijk is een van de onderdelen kapot.&#10;&#10;Ga zeker naar een werkplaats en laat een inspectie uitvoeren. Stel reparaties niet uit: de storing verergert en de reparatiekosten stijgen. Wacht je te lang, dan wordt het onderdeel onbruikbaar en is een dure vervanging nodig."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Stilstand en stalling"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Slijtage van verbruiksmiddelen"/>
         <text name="ads_tutorial_consumables_wear_message" text="Wist je dat? Werkomstandigheden hebben niet alleen invloed op de onderdelen van je voertuig, maar ook op de verbruiksmiddelen, elk op zijn eigen manier. Bij zware motorbelasting en hoge motortemperaturen verbrandt motorolie bijvoorbeeld sneller en verliest ze sneller haar kwaliteit. Een versleten motor kan het olieverbruik nog verder verhogen.&#10;&#10;Controleer de staat van je verbruiksmiddelen vaker in het inspectievenster vóór gebruik: kijk naar het voertuig en houd R ingedrukt."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Wist je dat? Nieuwe voertuigen in ADS hebben een garantie van %s spelmaanden of %s bedrijfsuren, afhankelijk van wat het eerst bereikt wordt. In die periode worden storingen die onder de garantie vallen gratis gerepareerd bij de dealerwerkplaats.&#10;&#10;Gebruik met vloeistofniveaus onder 73%%, een staat onder 43%% of een ontbrekend verbruiksmiddel laat de volledige fabrieksgarantie onmiddellijk vervallen. Aparte garanties op geplaatste onderdelen vervallen alleen door onderhoudsovertredingen die die onderdelen betreffen. Onderhoud dat je zelf of bij een willekeurige werkplaats uitvoert, telt even zwaar; de onderhoudsherinnering resetten verandert niets aan de dekking."/>
+        <text name="ads_tutorial_warranty_message" text="Wist je dat? Nieuwe voertuigen in ADS hebben een garantie van %s spelmaanden of %s bedrijfsuren, afhankelijk van wat het eerst bereikt wordt. In die periode worden storingen die onder de garantie vallen gratis gerepareerd bij de dealerwerkplaats.&#10;&#10;Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Betrouwbaarheid en onderhoudbaarheid"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Trouwens, in ADS doen merk en leeftijd van een voertuig ertoe. Veel premiummodellen zijn betrouwbaarder: hun onderdelen slijten langzamer en gaan minder vaak kapot. Onderhoud en reparatie zijn echter vaak duurder en duren langer.&#10;&#10;Eenvoudigere machines, vooral oudere modellen, zijn meestal goedkoper en sneller te onderhouden. Voertuigen met een bijzonder hoge onderhoudbaarheid kunnen zelfs op het veld worden gerepareerd door een mobiele werkplaats."/>
         <text name="ads_tutorial_hot_weather_title" text="Warm weer"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="wachtrij: ~%d min"/>
         <text name="ads_ws_badge_queue_hours" text="wachtrij: ~%d u"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Er is momenteel geen wachtrij"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="Deze claim is afgewezen: vóór de storing ondervond het onderdeel aanzienlijke belasting door onvoldoende olie of vet of verstopte filters. De eigenaar betaalt de reparatie. Andere componenten behouden hun garantie."/>
+        <text name="ads_ws_vehicle_under_warranty" text="Onder garantie"/>
+        <text name="ads_ws_warranty_claim_denied" text="Garantie afgewezen"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="claims afgewezen wegens onderhoud: %d"/>
         <text name="ads_ws_warranty_line" text="Garantie"/>
         <text name="ads_ws_badge_warranty_factory" text="fabrieksgarantie: nog %d mnd. / %d u"/>
         <text name="ads_ws_badge_warranty_parts" text="onderdelen onder garantie: %d"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Boete verbruiksmiddelen bij inleveren (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="onderdelen met vervallen garantie: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Onderhoudsvoorwaarden overtreden"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Je overtreedt momenteel de onderhoudsvoorwaarden van de machine: vloeistof- of vetniveaus zijn te laag, of verbruiksartikelen zijn versleten of ontbreken. Dit gebruik versnelt slijtage, maakt de geldende garantie ongeldig en leidt tot boetes voor geleasede machines. Inspecteer de machine door R ingedrukt te houden en voer onderhoud uit. Dit stopt verdere overtredingen, maar herstelt de vervallen garantie niet en schrapt opgebouwde boetes niet."/>
-        <text name="ads_sell_dialog_service_penalty" text="Boetes voor slecht onderhoud"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet."/>
+        <text name="ads_sell_dialog_service_penalty" text="Preventieve reparaties (gebrekkig onderhoud)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor is koud! Hoge toeren veroorzaken slijtage!"/>

@@ -39,7 +39,7 @@ ADS_Consumables = {markDirty = marks.markDirty, updateMaintenanceCondition = fun
     return {}
 end}
 ADS_Warranty = {getRecord = function() return {initialized = true} end, refresh = function() end}
-ADS_Leasing = {recordMaintenanceExposure = function() end}
+ADS_Leasing = {refreshService = function() end}
 
 local function makeVehicle(id)
     local vehicle = {uniqueId = id, isServer = true, motorState = MotorState.OFF,

@@ -226,7 +226,7 @@ checkHistoryTotal(legacyRestored)
 equal(M.getComponentStressHistory(legacyRestored, "alternator")[1].isUnattributed, true,
     "pre-tracking history survives another save/load")
 for _, invalid in ipairs({"-1", "nan", "inf", "bad"}) do
-    values["ads#componentStateVersion"] = M.STATE_VERSION
+    values["ads#componentStateVersion"] = 7
     values["ads#componentsState"] = "alternator|0.8|0.3|OEM|2.125|0|" .. invalid .. "|"
     M.loadState(restored, xml, "ads")
     near(state(restored).totalStress, 0, "invalid lifetime stress gets a safe default")
@@ -267,7 +267,7 @@ M.update(scaled, hour)
 near(historyRow(scaled, "engineLoad").stress, hourlyBefore, "new settings never rewrite the past")
 
 ADS_Factors.FACTOR_ALIASES = {oldLoad = "engineLoad"}
-values["ads#componentStateVersion"] = M.STATE_VERSION
+values["ads#componentStateVersion"] = 7
 values["ads#componentsState"] = "alternator|0.8|0.3|OEM|2.125|0|1|oldLoad:0.2,engineLoad:0.3,retiredFactor:0.5,bad:nan,negative:-1,broken"
 M.loadState(restored, xml, "ads")
 near(historyRow(restored, "engineLoad").stress, 0.5, "factor aliases merge into their canonical history")

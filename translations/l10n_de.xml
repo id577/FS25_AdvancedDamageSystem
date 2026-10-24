@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Sehr empfindlich"/>
         <text name="ads_aiWorkerMinSpeed_label" text="Minimale KI-Geschwindigkeit"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Legt die niedrigste Tempomatgeschwindigkeit fest, die der KI-Helfer beim Verlangsamen zur Vermeidung von Ueberlastung oder Ueberhitzung verwenden darf."/>
+        <text name="ads_aiWorkerSelfService_label" text="Selbstwartung durch KI-Helfer"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Der Helfer wartet das Fahrzeug beim Start und während der Arbeit: schmiert die Schmierstellen mit dem empfohlenen Fett (bezahlt zum Kartuschenpreis), bläst Luftfilter, Kühler und Lufteinlässe aus (mit dem Wendelüfter, falls verbaut). Auftragsfahrzeuge werden kostenlos gewartet."/>
+        <text name="ads_aiWorkerRefusal_label" text="KI lehnt schlecht gewartete Fahrzeuge ab"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Der Helfer startet nicht oder hört auf zu arbeiten, wenn Öl, Kühlmittel, Filter oder Fett schlechter als die Garantiegrenzen sind oder das Geld für das Abschmieren fehlt. Auftragsfahrzeuge sind nicht betroffen."/>
+        <text name="ads_aiWorker_refusal_message" text="%s: Das Fahrzeug ist in schlechtem Zustand, der Helfer übernimmt keine Verantwortung dafür. Warte das Fahrzeug."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: Nicht genug Geld zum Abschmieren des Fahrzeugs."/>
         <text name="ads_debugMode_label" text="Debug-Modus"/>
         <text name="ads_debugMode_tooltip" text="Aktiviert oder deaktiviert das Debug-Panel und die umfangreiche Debug-Protokollierung in der Konsole."/>
         <text name="ads_warningMessages_label" text="Warnmeldungen"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="Inspektion"/>
         <text name="ads_log_type_maintenance" text="Wartung"/>
         <text name="ads_log_type_manual_service" text="Manuelle Wartung"/>
+        <text name="ads_log_type_worker_service" text="Wartung durch Helfer"/>
+        <text name="ads_log_work_blow_out" text="Ausblasen"/>
         <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Lenkpräzision"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Verringerte Empfindlichkeit"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringendes Schmieren erforderlich"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Ihr %s braucht dringend eine Schmierung.&#10;&#10;Im ADS sinkt der Schmierstand verschiedener Komponenten mit der Zeit stetig, besonders wenn die entsprechende Komponente stark genutzt wird und bei nassem Wetter.&#10;&#10;Kaufen Sie im Shop eine Fettpresse und schmieren Sie Ihre Maschinen regelmäßig.&#10;&#10;Den Schmierstand prüfen Sie bei der Inspektion: Halten Sie die R-Taste gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Leasingfahrzeug"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Denken Sie daran: Das %s gehört der Leasinggesellschaft, die den Zustand ihrer Fahrzeuge genau im Blick hat. Wenn Sie es mit Schäden zurückgeben, zahlen Sie die Reparaturen plus einen Aufschlag. Überfällige Wartung bringt separate Strafen, und die Rückgabe eines schmutzigen Fahrzeugs kostet eine Waschgebühr.&#10;&#10;Warten Sie das Fahrzeug rechtzeitig und geben Sie es sauber und in gutem Zustand zurück."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung."/>
         <text name="ads_tutorial_needs_repair_title" text="Fahrzeugstörung"/>
         <text name="ads_tutorial_needs_repair_message" text="Mit Ihrem %s stimmt offenbar etwas nicht. Möglicherweise ist eines der Bauteile ausgefallen.&#10;&#10;Besuchen Sie unbedingt eine Werkstatt und führen Sie eine Inspektion durch. Verschieben Sie die Reparatur nicht: Der Defekt wird fortschreiten, und die Reparaturkosten steigen. Warten Sie zu lange, wird das Teil unbrauchbar und einen teuren Wechsel erfordern."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Leerlauf und Standzeit"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Verschleiß des Verbrauchsmaterials"/>
         <text name="ads_tutorial_consumables_wear_message" text="Schon gewusst? Die Einsatzbedingungen wirken sich auf mehr aus als nur auf die Komponenten: Sie beeinflussen auch das Verbrauchsmaterial, jedes auf seine Weise. Bei hoher Motorlast und hohen Motortemperaturen verbrennt Motoröl schneller und verliert schneller an Qualität. Ein verschlissener Motor kann den Ölverbrauch weiter erhöhen.&#10;&#10;Prüfen Sie den Zustand Ihres Verbrauchsmaterials öfter im Fenster der Inspektion vor Schichtbeginn: Schauen Sie das Fahrzeug an und halten Sie R."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Schon gewusst? Neue Fahrzeuge haben im ADS eine Garantie über %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst erreicht wird. In dieser Zeit werden garantierte Schäden in der Händlerwerkstatt kostenlos repariert.&#10;&#10;Betrieb mit Flüssigkeitsstand unter 73%%, Zustand unter 43%% oder fehlendem Verbrauchsmittel lässt die gesamte Werksgarantie sofort erlöschen. Separate Garantien eingebauter Teile erlöschen nur bei Wartungsverstößen, die diese Teile betreffen. Eigene Wartung und jede Werkstatt zählen gleichermaßen; das Zurücksetzen der Wartungserinnerung ändert die Garantie nicht."/>
+        <text name="ads_tutorial_warranty_message" text="Schon gewusst? Neue Fahrzeuge haben im ADS eine Garantie über %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst erreicht wird. In dieser Zeit werden garantierte Schäden in der Händlerwerkstatt kostenlos repariert.&#10;&#10;Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Zuverlässigkeit und Wartungsfreundlichkeit"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nebenbei: Im ADS zählen Marke und Alter des Fahrzeugs. Viele Premiummodelle sind zuverlässiger: Ihre Komponenten verschleißen langsamer und fallen seltener aus. Dafür kosten Wartung und Reparatur oft mehr und dauern länger.&#10;&#10;Einfachere Maschinen, besonders ältere Modelle, sind meist günstiger und schneller zu warten. Fahrzeuge mit besonders hoher Wartungsfreundlichkeit lassen sich sogar im Feld mit einer mobilen Werkstatt reparieren."/>
         <text name="ads_tutorial_hot_weather_title" text="Heißes Wetter"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="Warteschlange: ~%d Min"/>
         <text name="ads_ws_badge_queue_hours" text="Warteschlange: ~%d Std"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Gerade gibt es keine Warteschlange"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="Dieser Anspruch wird abgelehnt: Vor dem Defekt wurde das Teil durch Öl- oder Fettmangel oder verstopfte Filter erheblich belastet. Der Eigentümer bezahlt die Reparatur. Die Garantie anderer Komponenten bleibt bestehen."/>
+        <text name="ads_ws_vehicle_under_warranty" text="Unter Garantie"/>
+        <text name="ads_ws_warranty_claim_denied" text="Garantie abgelehnt"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="wegen Wartungsmängeln abgelehnte Ansprüche: %d"/>
         <text name="ads_ws_warranty_line" text="Garantie"/>
         <text name="ads_ws_badge_warranty_factory" text="Werksgarantie: %d Mon. / %d Std übrig"/>
         <text name="ads_ws_badge_warranty_parts" text="Teile in Garantie: %d"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Strafe für Verbrauchsmittel bei Rückgabe (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="Teile mit erloschener Garantie: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Wartungsbedingungen verletzt"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Sie verletzen derzeit die Wartungsbedingungen der Maschine: Flüssigkeits- oder Schmierstoffstände sind zu niedrig, oder Verbrauchsmaterialien sind verschlissen oder fehlen. Dieser Betrieb beschleunigt den Verschleiß, hebt bestehende Garantien auf und führt bei Leasingmaschinen zu Strafgebühren. Prüfen Sie die Maschine, indem Sie R gedrückt halten, und warten Sie sie. Die Wartung beendet weitere Verstöße, stellt aber keine aufgehobene Garantie wieder her und erlässt keine bereits aufgelaufenen Strafgebühren."/>
-        <text name="ads_sell_dialog_service_penalty" text="Strafen für mangelhafte Wartung"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung."/>
+        <text name="ads_sell_dialog_service_penalty" text="Vorbeugende Reparaturen (mangelnde Wartung)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor ist kalt! Hohe Drehzahlen verursachen Verschleiß!"/>

@@ -27,6 +27,8 @@
                 <Bitmap profile="adsWsVehicleImageBg" id="vehicleImageBg"/>
                 <Bitmap profile="adsWsVehicleImage" id="vehicleImageElement"/>
                 <Text profile="adsWsVehicleName" id="vehicleNameElement" text="-" textLayoutMode="scrolling"/>
+                <RoundCorner profile="adsVehicleWarrantyBadge" id="vehicleWarrantyBadge" visible="false"/>
+                <Text profile="adsVehicleWarrantyBadgeText" id="vehicleWarrantyBadgeText" text="" visible="false"/>
                 <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 142px"/>
                 <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 108px"/>
                 <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 74px"/>

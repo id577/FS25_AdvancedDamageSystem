@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Very Sensitive"/>
         <text name="ads_aiWorkerMinSpeed_label" text="AI Minimum Speed"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Sets the lowest AI worker cruise-control speed allowed while reducing speed to avoid overload or overheating."/>
+        <text name="ads_aiWorkerSelfService_label" text="AI Worker Self-Service"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="The hired worker services the vehicle at the start and during work: greases the points with the recommended grease (paid at the cartridge price), blows out the air filter, radiator and air intakes (with the reversible fan if installed). Contract vehicles are serviced free of charge."/>
+        <text name="ads_aiWorkerRefusal_label" text="AI Refuses Poorly Maintained Vehicles"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="The worker refuses to start or stops working when oil, coolant, filters or grease are worse than the warranty limits, or when there is not enough money for greasing. Contract vehicles are not affected."/>
+        <text name="ads_aiWorker_refusal_message" text="%s: the vehicle is in poor condition, the worker will not take responsibility for it. Service the vehicle."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: not enough money to grease the vehicle."/>
         <text name="ads_debugMode_label" text="Debug Mode"/>
         <text name="ads_debugMode_tooltip" text="Enables or disables debug panel and extensive debug logging in the console."/>
         <text name="ads_warningMessages_label" text="Warning Messages"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="Inspection"/>
         <text name="ads_log_type_maintenance" text="Service"/>
         <text name="ads_log_type_manual_service" text="Manual service"/>
+        <text name="ads_log_type_worker_service" text="Worker service"/>
+        <text name="ads_log_work_blow_out" text="Blow out"/>
         <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Reduced sensitivity"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Urgent Lubrication Required"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Your %s urgently needs lubrication.&#10;&#10;In ADS, the lubrication level of various components steadily decreases over time, especially when the relevant component is used heavily and in wet weather.&#10;&#10;Buy a Grease Gun in the shop and lubricate your machinery regularly.&#10;&#10;You can check the lubrication level through inspection: hold the R key while looking at the vehicle."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Leased Vehicle"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Remember: the %s belongs to the leasing company, which keeps a close eye on the condition of its vehicles. If you return it with faults, you will have to pay for repairs plus a surcharge. Overdue servicing carries separate penalties, and returning a dirty vehicle incurs a washing charge.&#10;&#10;Service the vehicle on time and return it clean and in good working order."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Substantial stress from insufficient oil or grease or clogged filters may exclude the related failure from warranty and require preventive repair or replacement at the ordinary dealer price on lease return. Factory defects take priority. Correct self-service is valid. Proper component repair or replacement starts a new assessment period; consumable service alone does not erase past stress."/>
         <text name="ads_tutorial_needs_repair_title" text="Vehicle Fault"/>
         <text name="ads_tutorial_needs_repair_message" text="It looks like something is wrong with your %s. One of its parts may have failed.&#10;&#10;Make sure to visit a workshop and perform an inspection. Do not put off repairs: the fault will progress, and repair costs will rise. If you wait too long, the part will become unusable and require an expensive replacement."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Idle Time and Storage"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Consumables Wear"/>
         <text name="ads_tutorial_consumables_wear_message" text="Did you know? Working conditions affect more than your vehicle's components: they also affect consumables, each in its own way. For example, under heavy engine load and at high engine temperatures, engine oil burns off faster and loses quality more quickly. A worn engine can increase oil consumption even further.&#10;&#10;Check the condition of your consumables more often in the pre-operation inspection window: look at the vehicle and hold R."/>
         <text name="ads_tutorial_warranty_title" text="Warranty"/>
-        <text name="ads_tutorial_warranty_message" text="Did you know? New vehicles in ADS come with a warranty lasting %s in-game months or %s operating hours, whichever comes first. During this period, faults covered by the warranty are repaired free of charge at the dealer workshop.&#10;&#10;Operation with fluid levels below 73%%, condition below 43%%, or a missing consumable immediately voids the entire factory warranty. Separate warranties on installed parts are voided only by maintenance violations affecting those parts. Maintenance performed yourself or at any workshop is equally valid; resetting the service reminder does not change coverage."/>
+        <text name="ads_tutorial_warranty_message" text="Did you know? New vehicles in ADS come with a warranty lasting %s in-game months or %s operating hours, whichever comes first. During this period, faults covered by the warranty are repaired free of charge at the dealer workshop.&#10;&#10;Substantial stress from insufficient oil or grease or clogged filters may exclude the related failure from warranty and require preventive repair or replacement at the ordinary dealer price on lease return. Factory defects take priority. Correct self-service is valid. Proper component repair or replacement starts a new assessment period; consumable service alone does not erase past stress."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Reliability and Maintainability"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="By the way, in ADS, a vehicle's brand and age matter. Many premium models are more reliable: their components wear more slowly and fail less often. However, servicing and repairing them often costs more and takes longer.&#10;&#10;Simpler machines, especially older models, are usually cheaper and faster to maintain. Vehicles with especially high maintainability can even be repaired in the field with a mobile workshop."/>
         <text name="ads_tutorial_hot_weather_title" text="Hot Weather"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="queue: ~%d min"/>
         <text name="ads_ws_badge_queue_hours" text="queue: ~%d h"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="There is no queue right now"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="This claim is declined: before the failure, the part accumulated substantial stress from insufficient oil or grease or clogged filters. The owner pays for repair; warranty on other components remains in force."/>
+        <text name="ads_ws_vehicle_under_warranty" text="Under warranty"/>
+        <text name="ads_ws_warranty_claim_denied" text="Warranty declined"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="claims declined due to maintenance: %d"/>
         <text name="ads_ws_warranty_line" text="Warranty"/>
         <text name="ads_ws_badge_warranty_factory" text="factory warranty: %d mo. / %d h left"/>
         <text name="ads_ws_badge_warranty_parts" text="parts under warranty: %d"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Consumable return penalty (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="parts with voided warranty: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Maintenance conditions violated"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="You are currently violating the vehicle’s maintenance conditions: fluid or grease levels are insufficient, or consumables are worn or missing. Operating in this condition accelerates wear, voids active warranty coverage and incurs penalties for leased vehicles. Inspect the vehicle by holding R and service it. Servicing stops further violations but does not restore voided warranty coverage or cancel accrued penalties."/>
-        <text name="ads_sell_dialog_service_penalty" text="Poor-maintenance penalties"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Substantial stress from insufficient oil or grease or clogged filters may exclude the related failure from warranty and require preventive repair or replacement at the ordinary dealer price on lease return. Factory defects take priority. Correct self-service is valid. Proper component repair or replacement starts a new assessment period; consumable service alone does not erase past stress."/>
+        <text name="ads_sell_dialog_service_penalty" text="Preventive repairs (poor maintenance)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Engine is cold! High revs cause wear!"/>

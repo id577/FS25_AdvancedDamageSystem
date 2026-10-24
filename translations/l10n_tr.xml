@@ -255,6 +255,12 @@
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Çok Hassas"/>
         <text name="ads_aiWorkerMinSpeed_label" text="Yapay Zeka Minimum Hızı"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Aşırı yüklemeyi veya aşırı ısınmayı önlemek amacıyla hızı düşürürken izin verilen en düşük Yapay Zeka işçi sabit hızını belirler."/>
+        <text name="ads_aiWorkerSelfService_label" text="Yapay Zeka İşçisi Tarafından Bakım"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="İşçi, başlangıçta ve çalışma sırasında aracın bakımını kendisi yapar: noktaları önerilen gresle yağlar (kartuş fiyatından ödenir), hava filtresini, radyatörü ve hava girişlerini üfler (takılıysa ters dönen fanla). Sözleşmeli araçların bakımı ücretsizdir."/>
+        <text name="ads_aiWorkerRefusal_label" text="Yapay Zeka Bakımsız Araçları Reddeder"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Yağ, soğutma sıvısı, filtreler veya gres garanti sınırlarından kötüyse ya da yağlama için para yetmezse işçi çalışmaya başlamaz veya durur. Sözleşmeli araçlar etkilenmez."/>
+        <text name="ads_aiWorker_refusal_message" text="%s: araç kötü durumda, işçi bunun sorumluluğunu almayacak. Aracın bakımını yapın."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: aracı yağlamak için yeterli para yok."/>
         <text name="ads_debugMode_label" text="Hata Ayıklama Modu"/>
         <text name="ads_debugMode_tooltip" text="Konsolda hata ayıklama panelini ve kapsamlı hata ayıklama günlüğünü etkinleştirir veya devre dışı bırakır."/>
         <text name="ads_warningMessages_label" text="Uyarı Mesajları"/>
@@ -831,6 +837,8 @@
         <text name="ads_log_type_inspection" text="Denetim"/>
         <text name="ads_log_type_maintenance" text="Bakım"/>
         <text name="ads_log_type_manual_service" text="Elle bakım"/>
+        <text name="ads_log_type_worker_service" text="İşçi bakımı"/>
+        <text name="ads_log_work_blow_out" text="Üfle"/>
         <text name="ads_log_type_tuning" text="Modifiye"/>
         <text name="ads_report_system_condition_steering" text="Direksiyon hassasiyeti"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Azalmış hassasiyet"/>
@@ -906,7 +914,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Acil Yağlama Gerekli"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s aracınızın acilen yağlamaya ihtiyacı var.&#10;&#10;ADS&apos;de çeşitli bileşenlerin yağlama seviyesi zamanla istikrarlı biçimde düşer; özellikle ilgili bileşen çok kullanıldığında ve hava nemliyken.&#10;&#10;Mağazadan bir gres tabancası alın ve makinelerinizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini denetimle kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Kiralık Araç"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Unutmayın: %s kiralama şirketine aittir ve şirket araçlarının durumunu yakından izler. Arızalı olarak iade ederseniz onarımları ve bir ek ücreti ödemek zorunda kalırsınız. Geciken bakım için ayrı cezalar uygulanır ve kirli araç iadesi yıkama ücreti gerektirir.&#10;&#10;Araca zamanında bakım yapın ve temiz, iyi çalışır durumda iade edin."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
         <text name="ads_tutorial_needs_repair_title" text="Araç Arızası"/>
         <text name="ads_tutorial_needs_repair_message" text="Görünüşe göre %s’nizde bir sorun var. Parçalarından biri arızalanmış olabilir.&#10;&#10;Mutlaka bir servise gidip denetim yaptırın. Onarımı ertelemeyin: arıza ilerleyecek, onarım maliyetleri artacaktır. Çok beklerseniz parça kullanılamaz hale gelir ve pahalı bir değişim gerekir."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Bekleme Süresi ve Depolama"/>
@@ -924,7 +932,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Sarf Malzemelerinin Aşınması"/>
         <text name="ads_tutorial_consumables_wear_message" text="Biliyor muydunuz? Çalışma koşulları yalnızca araç bileşenlerini değil, sarf malzemelerini de etkiler; her birini farklı şekilde. Örneğin ağır motor yükü ve yüksek motor sıcaklıklarında motor yağı daha hızlı yanar ve kalitesini daha çabuk kaybeder. Yıpranmış bir motor yağ tüketimini daha da artırabilir.&#10;&#10;Sarf malzemelerinizin durumunu vardiya öncesi denetim penceresinde daha sık kontrol edin: araca bakın ve R tuşuna basılı tutun."/>
         <text name="ads_tutorial_warranty_title" text="Garanti"/>
-        <text name="ads_tutorial_warranty_message" text="Biliyor muydunuz? ADS&apos;deki yeni araçlar, hangisi önce dolarsa ona göre %s oyun ayı veya %s çalışma saati garantilidir. Bu süre içinde garanti kapsamındaki arızalar bayi servisinde ücretsiz onarılır.&#10;&#10;Sıvı seviyesi %%73 altında, durum %%43 altında veya sarf malzemesi eksikken çalışma, tüm fabrika garantisini hemen iptal eder. Takılan parçaların ayrı garantileri yalnızca bu parçaları etkileyen bakım ihlalleriyle iptal edilir. Kendi bakımınız ve tüm atölyeler eşdeğerdir; hatırlatıcıyı sıfırlamak garantiyi değiştirmez."/>
+        <text name="ads_tutorial_warranty_message" text="Biliyor muydunuz? ADS&apos;deki yeni araçlar, hangisi önce dolarsa ona göre %s oyun ayı veya %s çalışma saati garantilidir. Bu süre içinde garanti kapsamındaki arızalar bayi servisinde ücretsiz onarılır.&#10;&#10;Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Güvenilirlik ve Bakım Kolaylığı"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Bu arada ADS&apos;de aracın markası ve yaşı önemlidir. Birçok premium model daha güvenilirdir: bileşenleri daha yavaş aşınır ve daha az arızalanır. Ancak bakımları ve onarımları genellikle daha pahalıdır ve daha uzun sürer.&#10;&#10;Daha basit makineler, özellikle eski modeller, genellikle daha ucuz ve daha hızlı bakılır. Bakım kolaylığı özellikle yüksek olan araçlar mobil servisle sahada bile onarılabilir."/>
         <text name="ads_tutorial_hot_weather_title" text="Sıcak Hava"/>
@@ -1413,6 +1421,10 @@
         <text name="ads_ws_badge_queue_minutes" text="sıra: ~%d dk"/>
         <text name="ads_ws_badge_queue_hours" text="sıra: ~%d sa"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Şu anda sıra yok"/>
+        <text name="ads_ws_warranty_claim_denied_description" text="Bu talep reddedildi: arızadan önce parça yetersiz yağ veya gres ya da tıkalı filtreler nedeniyle önemli stres biriktirdi. Onarımı araç sahibi öder. Diğer parçaların garantisi geçerliliğini korur."/>
+        <text name="ads_ws_vehicle_under_warranty" text="Garanti kapsamında"/>
+        <text name="ads_ws_warranty_claim_denied" text="Garanti reddedildi"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="bakım nedeniyle reddedilen talepler: %d"/>
         <text name="ads_ws_warranty_line" text="Garanti"/>
         <text name="ads_ws_badge_warranty_factory" text="fabrika garantisi: %d ay / %d sa kaldı"/>
         <text name="ads_ws_badge_warranty_parts" text="garantili parça: %d"/>
@@ -1494,8 +1506,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="İadede sarf malzemesi cezası (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="garantisi iptal edilen parçalar: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Bakım koşullarının ihlali"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Şu anda makinenin bakım koşullarını ihlal ediyorsunuz: sıvı veya gres seviyeleri yetersiz ya da sarf malzemeleri aşınmış veya eksik. Bu şekilde çalıştırmak aşınmayı hızlandırır, geçerli garantiyi iptal eder ve kiralık makineler için ceza birikmesine neden olur. R tuşunu basılı tutarak makineyi inceleyin ve bakım yapın. Bakım yeni ihlalleri durdurur ancak iptal edilen garantiyi geri getirmez veya birikmiş cezaları silmez."/>
-        <text name="ads_sell_dialog_service_penalty" text="Yetersiz bakım cezaları"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
+        <text name="ads_sell_dialog_service_penalty" text="Önleyici onarım (yetersiz bakım)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor soğuk! Yüksek devir aşınmaya neden olur!"/>

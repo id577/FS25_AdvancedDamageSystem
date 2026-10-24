@@ -110,6 +110,11 @@ M.PROCEDURE_TYPES = {
 
 M.ORDER_CHARGE_LOG_PROCEDURE_TYPE = "orderCharges"
 
+-- Hired-worker self-service (ADS_AIWorker): log-only blow-out procedure and
+-- the entry location that keeps the worker's receipt apart from player works.
+M.BLOW_OUT_LOG_PROCEDURE_TYPE = "blowOut"
+M.WORKER_SERVICE_LOG_LOCATION = "WORKER"
+
 -- Workshop type feature that offers the additional works (tuning and body
 -- works); the workshop window hides their tab without it.
 M.ADDITIONAL_WORKS_FEATURE = "additionalWorks"
@@ -4022,7 +4027,10 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         elseif M.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
             return false, "repairNotAllowed"
         elseif not hasBreakdown
-            and not M.hasRevealedStressFinding(vehicle, procedure.targetId) then
+            and not M.hasRevealedStressFinding(vehicle, procedure.targetId)
+            and not ADS_Components.getComponentMaintenanceAssessment(vehicle, procedure.targetId).requiresRepair
+            and not (ADS_Leasing ~= nil
+                and ADS_Leasing.getComponentMaintenanceAssessment(vehicle, procedure.targetId).requiresRepair) then
             return false, "componentAlreadyRepaired"
         end
         return true
@@ -4084,7 +4092,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         end
         return vehicle:repairADSComponent(procedure.targetId, {
             remainingStress = remainingStress,
-            restoreResource = restore
+            restoreResource = restore,
+            badRepair = procedure.badRepair
         })
     end,
     getLogServiceType = function(procedure)
@@ -4658,18 +4667,7 @@ function M.getVehicleRepairEstimate(vehicle)
     local result = {basePrice = 0, warrantyCoverage = 0, totalPrice = 0, components = {}}
     local ctx = ADS_Workshop.resolveContext(AdvancedDamageSystem.WORKSHOP.DEALER, vehicle)
     for _, componentId in ipairs(componentIds) do
-        local descriptor = {type = M.PROCEDURE_TYPES.REPAIR_COMPONENT, targetId = componentId}
-        local quote = M.quoteProcedure(vehicle, descriptor, ctx)
-        if quote.reason == "repairNotAllowed" then
-            local coveredPartType
-            if ADS_Warranty ~= nil then
-                local _, _, partType = ADS_Warranty.getActiveCoverage(vehicle, componentId)
-                coveredPartType = partType
-            end
-            descriptor.type = M.PROCEDURE_TYPES.REPLACE_COMPONENT
-            descriptor.partType = coveredPartType or AdvancedDamageSystem.PART_TYPES.OEM
-            quote = M.quoteProcedure(vehicle, descriptor, ctx)
-        end
+        local quote = M.getComponentRecoveryQuote(vehicle, componentId, ctx)
         if quote.price == nil or (not quote.allowed and not quote.blockedByWorkshop) then
             return nil, quote.reason or "calculationFailed"
         end
@@ -4696,6 +4694,24 @@ function M.getVehicleRepairEstimate(vehicle)
         result.totalPrice = result.totalPrice + row.totalPrice
     end
     return result
+end
+
+--- One source for repair/replacement selection in failure and preventive
+--- return estimates. Quotes never apply work or reset the assessment period.
+function M.getComponentRecoveryQuote(vehicle, componentId, workshopTypeOrCtx)
+    local descriptor = {type = M.PROCEDURE_TYPES.REPAIR_COMPONENT, targetId = componentId}
+    local quote = M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx)
+    if quote.reason == "repairNotAllowed" then
+        local coveredPartType
+        if ADS_Warranty ~= nil then
+            local _, _, partType = ADS_Warranty.getActiveCoverage(vehicle, componentId)
+            coveredPartType = partType
+        end
+        descriptor.type = M.PROCEDURE_TYPES.REPLACE_COMPONENT
+        descriptor.partType = coveredPartType or AdvancedDamageSystem.PART_TYPES.OEM
+        quote = M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx)
+    end
+    return quote
 end
 
 -- ==========================================================
@@ -7057,8 +7073,12 @@ end
 -- Manual works use the same per-procedure entries as workshop orders. Only
 -- their presentation group differs: all player works on this vehicle on the
 -- same calendar day belong to one record, regardless of workshop visits.
+-- The hired worker's works of a day form their own record.
 function M.getLogRecordKey(entry)
     if entry.isManualService == true then
+        if entry.location == M.WORKER_SERVICE_LOG_LOCATION then
+            return "worker:" .. ADS_Utils.serializeDate(entry.date)
+        end
         return "manual:" .. ADS_Utils.serializeDate(entry.date)
     end
     local workOrderId = tonumber(entry.workOrderId) or 0
@@ -7111,6 +7131,49 @@ function M.recordManualService(vehicle, procedureType, targetId, tier, price, li
     end
     entry.conditionData, entry.inspectionLevel, entry.inspectionSnapshot = nil, nil, nil
     if not deferSync then M.syncManualServiceEntry(vehicle, entry) end
+    return entry
+end
+
+--- Server: a receipt line of the hired worker's self-service. The worker's
+--- works of one day form one record of their own (WORKER_SERVICE_LOG_LOCATION);
+--- a repeated work of the same procedure, target and grade adds its price to
+--- the existing line instead of a new one.
+function M.recordWorkerService(vehicle, procedureType, targetId, tier, price)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or spec.maintenanceLog == nil then return nil end
+
+    local environment = g_currentMission.environment
+    local dateKey = ADS_Utils.serializeDate({
+        day = environment.currentDayInPeriod or 1,
+        month = environment.currentPeriod,
+        year = environment.currentYear
+    })
+    price = AdvancedDamageSystem.sanitizeNumber(price, 0, 0)
+    local entry = nil
+    for index = #spec.maintenanceLog, 1, -1 do
+        local candidate = spec.maintenanceLog[index]
+        if ADS_Utils.serializeDate(candidate.date) ~= dateKey then break end
+        if candidate.isManualService == true
+            and candidate.location == M.WORKER_SERVICE_LOG_LOCATION
+            and candidate.procedureType == procedureType
+            and candidate.targetId == targetId
+            and candidate.optionTwo == (tier or "NONE") then
+            entry = candidate
+            break
+        end
+    end
+    if entry ~= nil then
+        entry.price = (entry.price or 0) + price
+        entry.operatingHours = getServiceCounterOperatingHours(vehicle)
+    else
+        entry = M.addEntryToMaintenanceLog(vehicle, AdvancedDamageSystem.STATUS.MAINTENANCE,
+            procedureType, tier, false, price, true,
+            {procedureType = procedureType, targetId = targetId, isManualService = true})
+        entry.location = M.WORKER_SERVICE_LOG_LOCATION
+        entry.isVisible = true
+        entry.conditionData, entry.inspectionLevel, entry.inspectionSnapshot = nil, nil, nil
+    end
+    M.syncManualServiceEntry(vehicle, entry)
     return entry
 end
 
