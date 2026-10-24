@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Szennyezett"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Gátlószer alacsony"/>
         <text name="ads_inspection_status_coolant_depleted" text="Gátlószer kimerült"/>
-        <text name="ads_inspection_status_filter_loading" text="Szűrő telítettsége"/>
+        <text name="ads_inspection_status_filter_loading" text="Enyhén szennyezett"/>
         <text name="ads_inspection_status_filter_restricted" text="Áramlás korlátozva"/>
         <text name="ads_inspection_status_requires_disassembly" text="Szétszerelendő"/>
         <text name="ads_inspection_status_lubricant_low" text="Kenőanyag kevés"/>

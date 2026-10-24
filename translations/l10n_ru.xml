@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Загрязнена"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Мало присадок"/>
         <text name="ads_inspection_status_coolant_depleted" text="Присадки исчерпаны"/>
-        <text name="ads_inspection_status_filter_loading" text="Загрязняется"/>
+        <text name="ads_inspection_status_filter_loading" text="Слегка загрязнён"/>
         <text name="ads_inspection_status_filter_restricted" text="Ограничен поток"/>
         <text name="ads_inspection_status_requires_disassembly" text="Требует разборки"/>
         <text name="ads_inspection_status_lubricant_low" text="Мало смазки"/>

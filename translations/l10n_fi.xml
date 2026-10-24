@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Saastunut"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibiittorit vähissä"/>
         <text name="ads_inspection_status_coolant_depleted" text="Inhibiittorit ehtyneet"/>
-        <text name="ads_inspection_status_filter_loading" text="Suodatin likaantuu"/>
+        <text name="ads_inspection_status_filter_loading" text="Hieman likainen"/>
         <text name="ads_inspection_status_filter_restricted" text="Virtaus rajoittunut"/>
         <text name="ads_inspection_status_requires_disassembly" text="Purettava"/>
         <text name="ads_inspection_status_lubricant_low" text="Voiteluainetta vähän"/>

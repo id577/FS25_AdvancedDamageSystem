@@ -15,6 +15,8 @@
 -- PTO activity, engagement and nominal load require a connected mechanical
 -- drive to this engine, or its own internal consumer. Hydraulic/electric tools
 -- may use the native PowerConsumer API without engaging the tractor's PTO.
+-- Native turn-on restrictions also gate PTO state: a source tank switched on
+-- for a folded sprayer is cancelled by TurnOnVehicle, not a working engagement.
 -- Work-equipment payload mass is derived live from boom attachments and held
 -- objects/wood, excluding hitch branches. Contact targets follow the same chain;
 -- both are derived data with no saved or networked fields.
@@ -167,8 +169,25 @@ local function getIsPtoDriven(vehicle, rootVehicle)
     return hasConnectedPtoDrive(vehicle, root, {})
 end
 
+local function willCancelTurnOn(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_turnOnVehicle or nil
+    return spec ~= nil and spec.turnOffIfNotAllowed == true and spec.isAlwaysTurnedOn ~= true
+        and vehicle.getCanBeTurnedOn ~= nil and not vehicle:getCanBeTurnedOn()
+end
+
+local function getCanMaintainPtoEngagement(vehicle)
+    if willCancelTurnOn(vehicle) then return false end
+    -- TurnOnVehicle:onUpdateTick also stops the direct attacher when its
+    -- attached tool cannot run. Sprayer's AI source activation ignores that
+    -- restriction and can otherwise produce an ON/OFF loop every game tick.
+    for _, implement in pairs(vehicle.getAttachedImplements ~= nil and vehicle:getAttachedImplements() or {}) do
+        if willCancelTurnOn(implement.object) then return false end
+    end
+    return true
+end
+
 local function getIsPtoConsumerActive(vehicle, rootVehicle)
-    if not getIsPtoDriven(vehicle, rootVehicle) then return false end
+    if not getIsPtoDriven(vehicle, rootVehicle) or not getCanMaintainPtoEngagement(vehicle) then return false end
     if vehicle.getIsPowerTakeOffActive ~= nil and vehicle:getIsPowerTakeOffActive() then return true end
     if vehicle.getDoConsumePtoPower ~= nil and vehicle:getDoConsumePtoPower() then return true end
     if vehicle.getPtoRpm ~= nil and (tonumber(vehicle:getPtoRpm()) or 0) > 10 then return true end
@@ -226,7 +245,7 @@ local function getNominalPtoDemandPower(vehicle)
             -- Keep all native demand in the modifier's denominator: power
             -- from a hydraulic fan must not amplify a neighboring PTO load.
             totalTorque = torque
-            if torque > 0 and getIsPtoDriven(object, vehicle) then
+            if torque > 0 and getIsPtoDriven(object, vehicle) and getCanMaintainPtoEngagement(object) then
                 local consumer = object.spec_powerConsumer
                 local rpm = consumer ~= nil and consumer.ptoRpm
                     or (object.getPtoRpm ~= nil and object:getPtoRpm())

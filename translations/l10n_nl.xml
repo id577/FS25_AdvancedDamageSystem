@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Vervuild"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitoren laag"/>
         <text name="ads_inspection_status_coolant_depleted" text="Inhibitoren uitgeput"/>
-        <text name="ads_inspection_status_filter_loading" text="Filter raakt vol"/>
+        <text name="ads_inspection_status_filter_loading" text="Licht vervuild"/>
         <text name="ads_inspection_status_filter_restricted" text="Beperkt"/>
         <text name="ads_inspection_status_requires_disassembly" text="Demontage nodig"/>
         <text name="ads_inspection_status_lubricant_low" text="Smeermiddel laag"/>

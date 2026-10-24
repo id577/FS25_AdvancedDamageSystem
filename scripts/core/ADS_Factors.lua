@@ -11,6 +11,9 @@
 -- Operating exposure timers are vehicle diagnostics, independent of personal
 -- tutorial history. Engagement sequences are transient observations; readers
 -- never clear the authoritative event or another reader's observation.
+-- Native AI, Courseplay and AutoDrive skip player-controlled PTO angle,
+-- engagement shock, stationary steering and repeated-cranking penalties.
+-- Ordinary starter-cycle wear and the other load factors remain active.
 ADS_Factors = ADS_Factors or {}
 
 local M = ADS_Factors
@@ -342,6 +345,14 @@ local function ensureRuntimeState(spec)
     return spec.factorRuntime
 end
 
+local function isAutomationActive(vehicle)
+    if vehicle == nil then return false end
+    if vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true then return true end
+    if vehicle.getIsCpActive ~= nil and vehicle:getIsCpActive() == true then return true end
+    local stateModule = vehicle.ad ~= nil and vehicle.ad.stateModule or nil
+    return stateModule ~= nil and stateModule.isActive ~= nil and stateModule:isActive() == true
+end
+
 local function buildContext(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
@@ -369,6 +380,7 @@ local function buildContext(vehicle, dt)
         isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true,
         isElectric = capabilities.isElectricVehicle == true,
         isAIActive = vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true,
+        isAutomationActive = isAutomationActive(vehicle),
         isTruck = isTruck,
         dynamicMotorLoad = dynamicMotorLoad,
         rpmRatio = rpmRatio,
@@ -648,7 +660,7 @@ local function updateCrankingRuntime(runtime, context, C)
         sanitizeNumber(C.TIMER_MAXIMUM_SECONDS, 15.0, 0),
         safeDuration + fullEffectExcessDuration
     )
-    if not context.isElectric and context.isCranking then
+    if not context.isElectric and context.isCranking and not context.isAutomationActive then
         local accumulationRate = sanitizeNumber(C.ACCUMULATION_RATE, 1.0, 0)
         runtime.crankingTimer = math.min(
             runtime.crankingTimer + context.dtSeconds * accumulationRate,
@@ -1104,7 +1116,7 @@ local function evaluateHydraulicFactors(frame, context, runtime)
         sanitizeNumber(ptoLoadC.FULL_EFFECT_LOAD, 1.00)
     ), 1.0))
 
-    if context.isPtoActive and context.hasConnectedPto
+    if not context.isAutomationActive and context.isPtoActive and context.hasConnectedPto
         and context.capabilities.ptoSharpAngleWearEnabled == true then
         local ptoSharpAngleC = F.PTO_SHARP_ANGLE
         local angleThreshold = sanitizeNumber(ptoSharpAngleC.ANGLE_THRESHOLD_DEGREES, 30, 0)
@@ -1218,7 +1230,7 @@ local function evaluateElectricalFactors(frame, context, runtime, spec)
         spec.alternatorLoadTutorialTimer = 0
     end
 
-    if context.isCranking then
+    if context.isCranking and not context.isAutomationActive then
         local safeDuration = sanitizeNumber(
             ADS_Config.FACTORS.CRANKING.SAFE_DURATION_SECONDS,
             5.0,
@@ -1292,7 +1304,8 @@ local function evaluateChassisFactors(frame, context)
     local steeringLoadC = F.STEERING_LOAD
     local steeringSpeedThreshold = sanitizeNumber(steeringLoadC.SPEED_THRESHOLD, 4, 0)
     -- Crawler-tracked vehicles skid-steer: no steered wheels, so no in-place steering load.
-    if steeringSpeedThreshold > 0 and context.capabilities.hasCrawlerTracks ~= true
+    if not context.isAutomationActive
+        and steeringSpeedThreshold > 0 and context.capabilities.hasCrawlerTracks ~= true
         and context.steeringLowSpeedActive
         and context.steeringGroundContact > 0 and context.steeringMoving then
         local steeringSpeedFullEffect = sanitizeNumber(
@@ -1552,7 +1565,7 @@ end
 function M.recordPtoEngagement(vehicle, rpmRatio)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local config = ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK
-    if spec == nil or not vehicle.isServer or config.ENABLED ~= true then
+    if spec == nil or not vehicle.isServer or config.ENABLED ~= true or isAutomationActive(vehicle) then
         return false
     end
     local runtime = ensureRuntimeState(spec)

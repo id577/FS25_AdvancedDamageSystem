@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Забруднений"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Інгібітори виснажені"/>
         <text name="ads_inspection_status_coolant_depleted" text="Інгібітори вичерпані"/>
-        <text name="ads_inspection_status_filter_loading" text="Засмічення фільтра"/>
+        <text name="ads_inspection_status_filter_loading" text="Злегка забруднений"/>
         <text name="ads_inspection_status_filter_restricted" text="Обмежений"/>
         <text name="ads_inspection_status_requires_disassembly" text="Потребує розбирання"/>
         <text name="ads_inspection_status_lubricant_low" text="Мало мастила"/>

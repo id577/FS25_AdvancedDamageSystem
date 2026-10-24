@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="오염됨"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="부식 방지제 부족"/>
         <text name="ads_inspection_status_coolant_depleted" text="부식 방지제 소진"/>
-        <text name="ads_inspection_status_filter_loading" text="필터 포화도"/>
+        <text name="ads_inspection_status_filter_loading" text="약간 오염됨"/>
         <text name="ads_inspection_status_filter_restricted" text="흐름 제한됨"/>
         <text name="ads_inspection_status_requires_disassembly" text="분해 필요"/>
         <text name="ads_inspection_status_lubricant_low" text="윤활유 부족"/>

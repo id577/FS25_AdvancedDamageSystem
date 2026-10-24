@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Contaminated"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitors low"/>
         <text name="ads_inspection_status_coolant_depleted" text="Inhibitors depleted"/>
-        <text name="ads_inspection_status_filter_loading" text="Filter loading"/>
+        <text name="ads_inspection_status_filter_loading" text="Slightly dirty"/>
         <text name="ads_inspection_status_filter_restricted" text="Restricted"/>
         <text name="ads_inspection_status_requires_disassembly" text="Needs disassembly"/>
         <text name="ads_inspection_status_lubricant_low" text="Lubricant low"/>

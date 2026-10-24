@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Kirlenmiş"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Koruyucu madde düşük"/>
         <text name="ads_inspection_status_coolant_depleted" text="Koruyucu tükenmiş"/>
-        <text name="ads_inspection_status_filter_loading" text="Filtre kirliliği"/>
+        <text name="ads_inspection_status_filter_loading" text="Hafif kirli"/>
         <text name="ads_inspection_status_filter_restricted" text="Akış kısıtlı"/>
         <text name="ads_inspection_status_requires_disassembly" text="Söküm gerekli"/>
         <text name="ads_inspection_status_lubricant_low" text="Yağlayıcı az"/>

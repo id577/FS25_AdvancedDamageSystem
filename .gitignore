@@ -93,6 +93,7 @@ tests/*
 !tests/ADS_ServiceIntervalHudTest.lua
 !tests/ADS_ComponentTotalStressTest.lua
 !tests/ADS_VehicleRepairEstimateTest.lua
+!tests/ADS_PtoTransportTest.lua
 tmp/
 output/
 tools/

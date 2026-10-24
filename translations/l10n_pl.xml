@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Zanieczyszczony"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Mało inhibitorów"/>
         <text name="ads_inspection_status_coolant_depleted" text="Inhibitory wyczerpane"/>
-        <text name="ads_inspection_status_filter_loading" text="Zużycie filtra"/>
+        <text name="ads_inspection_status_filter_loading" text="Lekko zabrudzony"/>
         <text name="ads_inspection_status_filter_restricted" text="Ograniczony przepływ"/>
         <text name="ads_inspection_status_requires_disassembly" text="Do demontażu"/>
         <text name="ads_inspection_status_lubricant_low" text="Niski poziom smaru"/>

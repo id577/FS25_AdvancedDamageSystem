@@ -718,7 +718,7 @@
         <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Kontaminace"/>
         <text name="ads_inspection_status_coolant_inhibitors_low" text="Málo inhibitorů"/>
         <text name="ads_inspection_status_coolant_depleted" text="Inhibitory vyčerpané"/>
-        <text name="ads_inspection_status_filter_loading" text="Zanesení filtru"/>
+        <text name="ads_inspection_status_filter_loading" text="Mírně znečištěný"/>
         <text name="ads_inspection_status_filter_restricted" text="Omezený průtok"/>
         <text name="ads_inspection_status_requires_disassembly" text="Nutná demontáž"/>
         <text name="ads_inspection_status_lubricant_low" text="Málo maziva"/>
