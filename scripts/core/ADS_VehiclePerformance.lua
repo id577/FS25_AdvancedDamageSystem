@@ -29,6 +29,8 @@ local modDirectory = g_currentModDirectory or ""
 -- setters keep the actual pose and its existing network flags consistent.
 -- ANTI_THEFT_SYSTEM is a persistent installation mark for The Contractor;
 -- ADS adds no theft behavior and retains the mark when that mod is disabled.
+-- Light effects require the native Lights state and mask API; motorized
+-- objects without them must remain safe during save loading and MP joins.
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -6812,9 +6814,18 @@ M.EffectRegistry.ENGINE_FAILURE.handler = {
 --                     LIGHTS_FAILURE
 -- ----------------------------------------------------------
 
+local function canControlLights(vehicle)
+    return vehicle ~= nil and vehicle.spec_lights ~= nil
+        and type(vehicle.getLightsTypesMask) == "function"
+        and type(vehicle.setLightsTypesMask) == "function"
+end
+
 M.EffectRegistry.LIGHTS_FAILURE.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying LIGHTS_FAILURE effect")
+        if not canControlLights(vehicle) then
+            return
+        end
         local currentLightMask = vehicle:getLightsTypesMask()
         if currentLightMask ~= 0 then
             vehicle:setLightsTypesMask(0, true, true)
@@ -6856,7 +6867,7 @@ M.EffectRegistry.LIGHTS_BROWNOUT_EFFECT.handler = {
         -- voltage recovers would only strobe them at the update rate.
         local activeFunc = function(v, dt)
             local spec = v.spec_AdvancedDamageSystem
-            if spec == nil or v.spec_lights == nil or spec.lightsBrownoutShed == true then
+            if spec == nil or not canControlLights(v) or spec.lightsBrownoutShed == true then
                 return
             end
             local effect = M.resolveEffect(v, effectName)
@@ -6882,7 +6893,7 @@ M.EffectRegistry.LIGHTS_BROWNOUT_EFFECT.handler = {
         local mask = tonumber(spec.lightsBrownoutMaskBackup) or 0
         spec.lightsBrownoutShed = false
         spec.lightsBrownoutMaskBackup = nil
-        if mask ~= 0 and vehicle.spec_lights ~= nil
+        if mask ~= 0 and canControlLights(vehicle)
             and M.resolveEffect(vehicle, "LIGHTS_FAILURE") == nil then
             setLightsMaskBypassingBrownout(vehicle, mask)
         end
@@ -6890,6 +6901,12 @@ M.EffectRegistry.LIGHTS_BROWNOUT_EFFECT.handler = {
 }
 
 function ADS_VehiclePerformance.setLightsTypesMask(self, superFunc, lightsTypesMask, force, noEventSend)
+    if not canControlLights(self) then
+        if superFunc ~= nil then
+            return superFunc(self, lightsTypesMask, force, noEventSend)
+        end
+        return
+    end
     local rootVehicle = self:getRootVehicle()
     if self:getLightsTypesMask() ~= lightsTypesMask and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(rootVehicle)
@@ -13025,11 +13042,10 @@ M.EffectRegistry.LIGHTS_FLICKER_CHANCE.handler = {
         local effectName = handler.getEffectName()
 
         local activeFunc = function(v, dt)
+                if not canControlLights(v) then return end
                 if v:getIsMotorStarted() then
                     local effect = getEffectState(v, "LIGHTS_FLICKER_CHANCE")
                     if effect and effect.value > 0 then
-                        if v.spec_lights == nil then return end
-
                         if effect.extraData.status == 'FLICKING' and effect.extraData.timer < effect.extraData.duration then
                             effect.extraData.timer = effect.extraData.timer + dt
                             local maxMask = v.spec_lights.maxLightStateMask

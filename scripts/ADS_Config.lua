@@ -707,8 +707,7 @@ ADS_Config = {
             TEMPERATURE_THRESHOLD = 45,
             FULL_EFFECT_TEMPERATURE = 0,
             RPM_THRESHOLD = 0.5,
-            FULL_EFFECT_RPM = 1.0,
-            AFFECTS_AI = false
+            FULL_EFFECT_RPM = 1.0
         },
 
         TRANSMISSION_OVERHEAT = {
@@ -804,8 +803,7 @@ ADS_Config = {
             TEMPERATURE_THRESHOLD = 50,
             FULL_EFFECT_TEMPERATURE = 0,
             RPM_THRESHOLD = 0.5,
-            FULL_EFFECT_RPM = 1.0,
-            AI_INTENSITY_MULTIPLIER = 0.5
+            FULL_EFFECT_RPM = 1.0
         },
 
         ALTERNATOR_LOAD = {

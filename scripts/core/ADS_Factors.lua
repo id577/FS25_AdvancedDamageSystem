@@ -13,6 +13,7 @@
 -- never clear the authoritative event or another reader's observation.
 -- Native AI, Courseplay and AutoDrive skip player-controlled PTO angle,
 -- engagement shock, stationary steering and repeated-cranking penalties.
+-- They also skip lugging and cold engine, transmission, coolant and hydraulic-oil factors.
 -- Ordinary starter-cycle wear and the other load factors remain active.
 ADS_Factors = ADS_Factors or {}
 
@@ -71,7 +72,7 @@ M.DEFINITIONS = {
 M.DIAGNOSTIC_FORMULAS = {
     engineLubricationDeficit = "I = linearBelow(engine lubrication) x dynamic motor load",
     engineLoad = "I = quadraticAbove(dynamic motor load)",
-    lugging = "I = quadraticAbove(dynamic load - RPM ratio) x AI multiplier",
+    lugging = "I = quadraticAbove(dynamic load - RPM ratio), zero under automation",
     airRestriction = "I = linearBelow(engine air supply) x dynamic motor load",
     coldEngine = "I = quadraticBelow(engine temperature) x quadraticAbove(RPM ratio)",
     engineOverheat = "I = overheat severity x (minimum load influence + dynamic-load severity)",
@@ -94,7 +95,7 @@ M.DIAGNOSTIC_FORMULAS = {
     coolingDemand = "I = quadraticAbove(normalized cooling fan speed)",
     coolantQualityDeficit = "I = linearBelow(coolant quality)",
     coolantLevelDeficit = "I = linearBelow(coolant level)",
-    coldCoolantLoad = "I = cold-coolant severity x RPM influence x AI multiplier",
+    coldCoolantLoad = "I = cold-coolant severity x RPM influence, zero under automation",
     alternatorLoad = "I = quadraticAbove(alternator output ratio vs RPM threshold)",
     weatherExposure = "I = configured intensity for current rain/snow/hail exposure",
     cranking = "I = max((cranking timer - safe duration) / full-effect excess duration, 0)^2",
@@ -702,7 +703,7 @@ local function evaluateEngineFactors(frame, context, spec)
     ))
 
     local luggingC = F.LUGGING
-    local isLugging = context.speed > 0.5
+    local isLugging = not context.isAutomationActive and context.speed > 0.5
         and context.dynamicMotorLoad > sanitizeNumber(luggingC.MOTOR_LOAD_THRESHOLD, 0.8)
         and context.rpmRatio < sanitizeNumber(luggingC.RPM_THRESHOLD, 0.6)
     if isLugging then
@@ -713,9 +714,8 @@ local function evaluateEngineFactors(frame, context, spec)
             0.6
         )
         local currentDiff = math.clamp(context.dynamicMotorLoad - context.rpmRatio, 0, 1)
-        local aiMultiplier = context.isAIActive and 0.5 or 1.0
         local baseIntensity = math.min(quadraticAbove(currentDiff, minDiff, 0.6), 1.0)
-        setFactor(frame, "lugging", baseIntensity * aiMultiplier)
+        setFactor(frame, "lugging", baseIntensity)
 
         spec.luggingTutorialTimer = sanitizeNumber(spec.luggingTutorialTimer, 0, 0)
             + context.dtSeconds * 1000
@@ -732,7 +732,7 @@ local function evaluateEngineFactors(frame, context, spec)
     setFactor(frame, "airRestriction", airDeficit * context.dynamicMotorLoad)
 
     local coldEngineC = F.COLD_ENGINE
-    if not context.isAIActive and context.rpmRatio > sanitizeNumber(coldEngineC.RPM_THRESHOLD, 0.5) then
+    if not context.isAutomationActive and context.rpmRatio > sanitizeNumber(coldEngineC.RPM_THRESHOLD, 0.5) then
         local coldSeverity = math.min(
             quadraticBelow(
                 context.engineTemperature,
@@ -967,9 +967,8 @@ local function evaluateTransmissionFactors(frame, context, runtime, spec)
     end
 
     local coldTransmissionC = F.COLD_TRANSMISSION
-    local coldTransmissionAffectsAI = coldTransmissionC.AFFECTS_AI == true
     local coldTransmissionRpmThreshold = sanitizeNumber(coldTransmissionC.RPM_THRESHOLD, 0.5)
-    if (coldTransmissionAffectsAI or not context.isAIActive)
+    if not context.isAutomationActive
         and context.rpmRatio > coldTransmissionRpmThreshold then
         local coldSeverity = quadraticBelow(
             context.transmissionTemperature,
@@ -1069,7 +1068,7 @@ local function evaluateHydraulicFactors(frame, context, runtime)
 
     -- The machine's own boom was excluded from isImplementOperating. Reuse
     -- cold-oil severity for its loader work window without changing motion load.
-    if context.isImplementOperating or context.isLoaderEquipmentActive then
+    if not context.isAutomationActive and (context.isImplementOperating or context.isLoaderEquipmentActive) then
         local coldHydraulicOilC = F.COLD_HYDRAULIC_OIL
         local coldSeverity = quadraticBelow(
             context.transmissionTemperature,
@@ -1191,7 +1190,7 @@ local function evaluateCoolingFactors(frame, context)
 
         local coldCoolantC = F.COLD_COOLANT_LOAD
         local rpmThreshold = sanitizeNumber(coldCoolantC.RPM_THRESHOLD, 0.5)
-        if context.rpmRatio > rpmThreshold then
+        if not context.isAutomationActive and context.rpmRatio > rpmThreshold then
             local coldSeverity = math.min(quadraticBelow(
                 context.engineTemperature,
                 sanitizeNumber(coldCoolantC.TEMPERATURE_THRESHOLD, 50),
@@ -1202,10 +1201,7 @@ local function evaluateCoolingFactors(frame, context)
                 rpmThreshold,
                 sanitizeNumber(coldCoolantC.FULL_EFFECT_RPM, 1.0)
             ), 1.0)
-            local aiMultiplier = context.isAIActive
-                and sanitizeNumber(coldCoolantC.AI_INTENSITY_MULTIPLIER, 0.5, 0, 1)
-                or 1.0
-            setFactor(frame, "coldCoolantLoad", coldSeverity * rpmInfluence * aiMultiplier)
+            setFactor(frame, "coldCoolantLoad", coldSeverity * rpmInfluence)
         end
     end
 end

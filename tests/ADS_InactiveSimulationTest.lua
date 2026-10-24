@@ -536,13 +536,18 @@ text = source("scripts/core/ADS_VehiclePerformance.lua")
 start = assert(text:find("function ADS_VehiclePerformance.setLightsTypesMask", 1, true))
 finish = assert(text:find("--                UNLOADING_AUGER_FAILURE", start, true))
 ADS_VehiclePerformance.resolveEffect = function() return nil end
-assert(loadstring("local M = ADS_VehiclePerformance\n" .. text:sub(start, finish - 1)))()
+local lightsGuardStart = assert(text:find("local function canControlLights", 1, true))
+local lightsGuardEnd = assert(text:find("M.EffectRegistry.LIGHTS_FAILURE.handler", lightsGuardStart, true))
+assert(loadstring("local M = ADS_VehiclePerformance\n"
+    .. text:sub(lightsGuardStart, lightsGuardEnd - 1) .. text:sub(start, finish - 1)))()
 vehicle = makeVehicle(13)
+vehicle.spec_lights = {}
 vehicle.getRootVehicle = function(self) return self end
 park(vehicle)
 tick(vehicle, 250)
 before = #vehicle.calls
 local function setLights(object, mask) object.lights = mask end
+vehicle.setLightsTypesMask = setLights
 ADS_VehiclePerformance.setLightsTypesMask(vehicle, setLights, 0, true, true)
 equal(#vehicle.calls, before, "forced refresh of unchanged lights does not flush")
 equal(vehicle.spec_AdvancedDamageSystem.adsUpdateSchedule.slow, true, "unchanged lights leave cab slow")
