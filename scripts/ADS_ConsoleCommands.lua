@@ -2334,6 +2334,8 @@ local function printRepairContract(vehicle)
         tostring(quote.price), tostring(quote.workshopType), tonumber(quote.marketPrice) or 0,
         tonumber(quote.partsCost) or 0, tonumber(quote.laborHours) or 0,
         quote.tools ~= "" and tostring(quote.tools) or "hand"))
+    print(string.format("service level %s, minimal tools %s", tostring(quote.serviceLevel),
+        #quote.minTools > 0 and table.concat(quote.minTools, ",") or "hand"))
     local done = {}
     for _, item in ipairs(status.items) do
         done[item.id] = item.done
@@ -2344,8 +2346,15 @@ local function printRepairContract(vehicle)
         progress[fault.id] = string.format(" progress=%.2f%s", fault.progress, fault.noStart and " noStart" or "")
     end
     for _, item in ipairs(quote.items or {}) do
-        print(string.format("  %-10s %-40s %-18s %8.2f done=%s%s", tostring(item.kind), tostring(item.id),
-            tostring(item.procedure), tonumber(item.price) or 0, tostring(done[item.id]), progress[item.id] or ""))
+        local options = {}
+        for _, option in ipairs(item.toolOptions or {}) do
+            options[#options + 1] = string.format("%s=%s", tostring(option.operation),
+                #option.tools > 0 and table.concat(option.tools, "+") or "hand")
+        end
+        print(string.format("  %-10s %-40s %-18s %8.2f done=%s%s %s", tostring(item.kind), tostring(item.id),
+            tostring(item.procedure), tonumber(item.price) or 0,
+            done[item.id] == nil and "-" or tostring(done[item.id]), progress[item.id] or "",
+            table.concat(options, " ")))
     end
     local _, findings = ADS_RepairContracts.checkTampering(vehicle)
     for _, finding in ipairs(findings) do

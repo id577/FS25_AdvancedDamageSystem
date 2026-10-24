@@ -43,9 +43,19 @@ local M = ADS_RepairContracts
 --         ref = "tc_contract_17"      -- the other mod's contract id
 --     })
 --     local quote = ADS_RepairContracts.getQuote(vehicle)
---     -- {workshopType, price, marketPrice, partsCost, laborHours, tools,
---     --  fieldService, items = {{id, kind, componentId|consumableId, nameKey,
---     --  procedure, partType, price}}}
+--     -- {workshopType, price, marketPrice, partsCost, laborHours,
+--     --  toolList,       -- tools of the priced work (every item together)
+--     --  minTools,       -- the smallest tool set that clears every fault
+--     --  serviceLevel,   -- who can do it all: "player" | "mobile" | "workshop"
+--     --  fieldService,   -- breakdown: the generated field service level
+--     --  items = {{id, kind, componentId|consumableId, nameKey, procedure,
+--     --            partType, price,
+--     --            tools,        -- tools of the priced procedure
+--     --            minTools,     -- the smallest option of this item
+--     --            toolOptions = {{operation = "repair"|"replacement", tools}}}}}
+--
+-- Tool ids are ADS_Workshop.TOOLS without the hand tools (an empty list means
+-- hand tools only); "ads_ws_tool_<id>" names each one.
 --     local status = ADS_RepairContracts.getStatus(vehicle)
 --     -- {state = "open"|"done"|"tampered"|"invalid", kind, operational,
 --     --  tampered, items = {{id, done}}}
@@ -697,6 +707,85 @@ local function getFaultDescriptor(fault)
         partType = AdvancedDamageSystem.PART_TYPES.OEM}
 end
 
+-- Lighter tools first: a tie between tool sets of one size keeps the set a
+-- smaller workshop has.
+local TOOL_WEIGHTS = {jack = 1, scanner = 2, welding = 3, lightCrane = 4, lift = 5,
+    machining = 6, bench = 7, heavyCrane = 8}
+
+local function copyTools(tools)
+    local result = {}
+    for index, tool in ipairs(tools or {}) do
+        result[index] = tool
+    end
+    table.sort(result)
+    return result
+end
+
+--- Every way to clear a fault with its tools: a repair (when the component
+--- allows it at this progress) and a replacement.
+local function getFaultToolOptions(vehicle, fault)
+    local definition = ADS_Components.getComponentDefinition(fault.componentId)
+    if definition == nil then
+        return {}
+    end
+    local terminal = (tonumber(fault.progress) or 0) >= 1
+    local options = {}
+    local operations = canRepair(vehicle, definition, terminal) and {"repair", "replacement"} or {"replacement"}
+    for _, operation in ipairs(operations) do
+        local tools = ADS_Maintenance.getComponentRequiredTools(definition, operation, vehicle)
+        if tools ~= nil then
+            options[#options + 1] = {operation = operation, tools = copyTools(tools)}
+        end
+    end
+    return options
+end
+
+local function getToolSetCost(tools)
+    local weight = 0
+    for _, tool in ipairs(tools) do
+        weight = weight + (TOOL_WEIGHTS[tool] or 9)
+    end
+    return #tools * 100 + weight
+end
+
+local function unionTools(sets)
+    local result, seen = {}, {}
+    for _, tools in ipairs(sets) do
+        for _, tool in ipairs(tools) do
+            if not seen[tool] then
+                seen[tool] = true
+                result[#result + 1] = tool
+            end
+        end
+    end
+    table.sort(result)
+    return result
+end
+
+--- The smallest union of tools over one option per fault (an exhaustive
+--- search: a contract has at most a handful of faults).
+local function getMinimalTools(optionLists)
+    local best, bestCost = {}, nil
+    local chosen = {}
+    local function search(index)
+        if index > #optionLists then
+            local tools = unionTools(chosen)
+            local cost = getToolSetCost(tools)
+            if bestCost == nil or cost < bestCost then
+                best, bestCost = tools, cost
+            end
+            return
+        end
+        for _, option in ipairs(optionLists[index]) do
+            chosen[index] = option.tools
+            search(index + 1)
+        end
+        chosen[index] = nil
+    end
+    search(1)
+    return best
+end
+
 local function roundPrice(value)
     local step = math.max(tonumber(getConfig().PRICE_ROUNDING) or 10, 1)
     return math.floor((tonumber(value) or 0) / step + 0.5) * step
@@ -709,7 +798,13 @@ local function buildQuote(vehicle, record)
     local ctx = ADS_Workshop.resolveContext(AdvancedDamageSystem.WORKSHOP[workshopKey], vehicle)
     local quotes, items, tools, seenTools = {}, {}, {}, {}
     local partsCost, laborHours = 0, 0
+    local optionLists = {}
+    local serviceLevel = M.FIELD_SERVICES.PLAYER
+    -- Tool lists are stored joined: the state codec allows six levels.
     local function addQuote(item, descriptor)
+        item.tools = item.tools or ""
+        item.minTools = item.minTools or ""
+        item.toolOptions = item.toolOptions or {}
         local quote = ADS_Maintenance.quoteProcedure(vehicle, descriptor, ctx)
         quotes[#quotes + 1] = quote
         item.procedure = descriptor.type
@@ -726,8 +821,23 @@ local function buildQuote(vehicle, record)
     end
     for _, fault in ipairs(record.faults or {}) do
         local definition = ADS_Components.getComponentDefinition(fault.componentId)
+        local toolOptions = getFaultToolOptions(vehicle, fault)
+        optionLists[#optionLists + 1] = toolOptions
+        local storedOptions = {}
+        for index, option in ipairs(toolOptions) do
+            storedOptions[index] = option.operation .. ":" .. joinTools(option.tools)
+        end
+        local level = M.getFieldService(vehicle, fault.componentId, (tonumber(fault.progress) or 0) >= 1)
+        if level == nil then
+            serviceLevel = "workshop"
+        elseif level == M.FIELD_SERVICES.MOBILE and serviceLevel == M.FIELD_SERVICES.PLAYER then
+            serviceLevel = level
+        end
         addQuote({id = fault.id, kind = M.ITEM_KINDS.FAULT, componentId = fault.componentId,
-            nameKey = definition ~= nil and definition.name or nil}, getFaultDescriptor(fault))
+            nameKey = definition ~= nil and definition.name or nil,
+            tools = joinTools(copyTools(splitTools(fault.tools))),
+            minTools = joinTools(getMinimalTools({toolOptions})),
+            toolOptions = storedOptions}, getFaultDescriptor(fault))
         for _, tool in ipairs(splitTools(fault.tools)) do
             if not seenTools[tool] then
                 seenTools[tool] = true
@@ -752,6 +862,8 @@ local function buildQuote(vehicle, record)
         partsCost = partsCost,
         laborHours = laborHours,
         tools = joinTools(tools),
+        minTools = joinTools(getMinimalTools(optionLists)),
+        serviceLevel = serviceLevel,
         fieldService = record.fieldService,
         items = items
     }
@@ -921,6 +1033,15 @@ function M.getQuote(vehicle)
     quote.kind = record.kind
     quote.ref = record.ref
     quote.toolList = splitTools(quote.tools)
+    quote.minTools = splitTools(quote.minTools)
+    for _, item in ipairs(quote.items or {}) do
+        item.tools = splitTools(item.tools)
+        item.minTools = splitTools(item.minTools)
+        for index, option in ipairs(item.toolOptions or {}) do
+            local operation, tools = string.match(tostring(option), "^([^:]*):(.*)$")
+            item.toolOptions[index] = {operation = operation, tools = splitTools(tools)}
+        end
+    end
     return quote
 end
 
