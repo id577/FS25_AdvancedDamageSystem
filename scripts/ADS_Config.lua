@@ -2547,8 +2547,12 @@ ADS_Config = {
         -- work to do, the order waits the rest of the work queue before that
         -- work starts. Express service skips the queue for a surcharge of
         -- EXPRESS_LABOR_SURCHARGE on the labor price.
+        -- Durations, ranges and badge thresholds use BASE_DAYS_PER_PERIOD:
+        -- shorter months scale them by daysPerPeriod / BASE_DAYS_PER_PERIOD;
+        -- longer months do not increase the queue. Assigned holds stay fixed.
         DEALER_QUEUE = {
             ENABLED = true,
+            BASE_DAYS_PER_PERIOD = 3,
             WORK_HOURS = {4, 8, 6, 3, 8, 12, 10, 6, 2, 0.33, 0.33, 1},
             INSPECTION_HOURS = {0.25, 0.42, 0.33, 0.17, 0.42, 0.5, 0.5, 0.33, 0.08, 0, 0, 0.08},
             DAILY_VARIATION = 0.3,

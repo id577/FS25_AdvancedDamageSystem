@@ -721,7 +721,9 @@ addModEventListener(scanner)
 --     the labor price of every procedure;
 --   - a badge on the workshop type plate shows the current work queue.
 --
--- The queue length is a pure function of the game period and day, so the
+-- Short months reduce both queues and badge thresholds proportionally;
+-- months at or above BASE_DAYS_PER_PERIOD keep the configured durations.
+-- The queue length is a pure function of the game calendar, so the
 -- server and every client resolve the same values without shared state.
 
 local M = ADS_DealerQueue
@@ -747,6 +749,13 @@ end
 
 local function getEnvironment()
     return g_currentMission ~= nil and g_currentMission.environment or nil
+end
+
+local function getCalendarScale()
+    local environment = getEnvironment()
+    local daysPerPeriod = environment ~= nil and tonumber(environment.daysPerPeriod) or 1
+    local baseDays = math.max(tonumber(getQueueConfig().BASE_DAYS_PER_PERIOD) or 3, 1)
+    return math.min(math.max(daysPerPeriod or 1, 1) / baseDays, 1)
 end
 
 local function getPeriod()
@@ -781,7 +790,7 @@ function M.getQueueHours(kind)
         and config.INSPECTION_HOURS_RANGE or config.WORK_HOURS_RANGE
     local minimum = math.max(tonumber(range ~= nil and range[1]) or 0, 0)
     local maximum = math.max(tonumber(range ~= nil and range[2]) or math.huge, minimum)
-    return math.clamp(base * getDayFactor(), minimum, maximum)
+    return math.clamp(base * getDayFactor(), minimum, maximum) * getCalendarScale()
 end
 
 local function hasQueue(ctx)
@@ -922,14 +931,15 @@ ADS_Workshop.registerBadge("dealerQueue", {
         end
         local config = getQueueConfig()
         local hours = M.getQueueHours(M.KIND_WORK)
+        local scale = getCalendarScale()
         local tones = ADS_Workshop.BADGE_TONES
-        if hours < 1 / 6 then
+        if hours < 1 / 6 * scale then
             return {textKey = "ads_ws_badge_queue_none", tone = tones.POSITIVE}
         end
         local tone = tones.NOTICE
-        if hours < (tonumber(config.SHORT_HOURS) or 2) then
+        if hours < (tonumber(config.SHORT_HOURS) or 2) * scale then
             tone = tones.NEUTRAL
-        elseif hours >= (tonumber(config.LONG_HOURS) or 6) then
+        elseif hours >= (tonumber(config.LONG_HOURS) or 6) * scale then
             tone = tones.WARNING
         end
         if hours < 1 then
