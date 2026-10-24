@@ -6,6 +6,31 @@ local function check(value, message)
     assert(value, message)
 end
 
+-- Exercise the saved XML contract before constructing the GUI doubles below.
+-- A complete mock must not conceal missing elements in the actual dialog.
+local xmlFile = assert(io.open("gui/dialogs/ADS_InspectionDialog.xml", "r"))
+local xml = xmlFile:read("*a")
+xmlFile:close()
+local sourceFile = assert(io.open("gui/dialogs/ADS_InspectionDialog.lua", "r"))
+local source = sourceFile:read("*a")
+sourceFile:close()
+local xmlIds = {}
+for id in xml:gmatch('id="([^"]+)"') do
+    check(xmlIds[id] == nil, "GUI id must be unique: " .. id)
+    xmlIds[id] = true
+end
+for id in source:gmatch("self%.(fluidConditionTooltip[%w_]+):") do
+    check(xmlIds[id], "saved XML must provide the tooltip element used by Lua: " .. id)
+end
+local lineCount = assert(tonumber(source:match("local FLUID_TOOLTIP_LINE_COUNT = (%d+)")))
+for index = 1, lineCount do
+    check(xmlIds["fluidConditionTooltipLine" .. index], "saved XML must provide every tooltip line")
+end
+for index = 1, 6 do
+    check(xmlIds["fluidConditionTooltipStatus" .. index], "saved XML must provide every colored status")
+end
+check(not xml:find('name="inspectionConditionHelp"', 1, true), "obsolete question mark must not remain in fluid rows")
+
 Class = function(class) return {__index = class} end
 MessageDialog = {}
 g_currentModDirectory = ""
