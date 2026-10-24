@@ -351,6 +351,19 @@ local function updateRecord(vehicle, mutate)
     return ADS_WorkshopState.update(M.STATE_MODULE, vehicle.uniqueId, mutate)
 end
 
+--- Server: a vehicle a third party brings for repair (ADS_RepairContracts)
+--- has no factory coverage of the farm. Parts a dealer installs later still
+--- get their own coverage.
+function M.removeFactoryCoverage(vehicle)
+    if vehicle == nil or not vehicle.isServer or vehicle.uniqueId == nil then return false end
+    return updateRecord(vehicle, function(data)
+        data.initialized = true
+        data.baselineOpHours = data.baselineOpHours or getOperatingHours(vehicle)
+        data.components = data.components or {}
+        data.factory = nil
+    end)
+end
+
 --- Initialize coverage only. Claims read the synchronized failure snapshot;
 --- refreshing never cancels coverage or bills exposure.
 function M.refresh(vehicle)

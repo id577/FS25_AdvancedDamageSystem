@@ -3077,6 +3077,59 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                     REPAIR CONTRACTS
+-- ==========================================================
+
+    -- Vehicles other mods bring for repair (scripts/core/workshop/ADS_RepairContracts.lua).
+    REPAIR_CONTRACTS = {
+        -- Server pass that tells the listeners about status changes (ms).
+        SCAN_INTERVAL = 2000,
+        -- Workshop type that prices each kind of contract.
+        REFERENCE_WORKSHOPS = {breakdown = "MOBILE", repair = "DEALER", maintenance = "DEALER"},
+        -- The estimate is rounded to this step.
+        PRICE_ROUNDING = 10,
+        -- A component may lose this much resource (and the battery this much
+        -- health) by use before the vehicle counts as stripped.
+        TAMPER_TOLERANCE = 0.05,
+        -- Field call-out: the fault is at its critical stage (the critical
+        -- indicator; CRITICAL_PROGRESS without one), and with NO_START_CHANCE
+        -- past the point where the engine no longer runs.
+        BREAKDOWN = {
+            CRITICAL_PROGRESS = 0.75,
+            NO_START_CHANCE = 0.35,
+            PROGRESS_MARGIN = 0.01
+        },
+        -- Workshop repair: faults per severity {min, max}; progress from
+        -- MIN_PROGRESS up to DRIVABLE_MARGIN below the first effect that
+        -- stops the engine or the wheels.
+        REPAIR = {
+            FAULTS_BY_SEVERITY = {{1, 1}, {1, 2}, {2, 3}},
+            MIN_PROGRESS = 0.15,
+            MIN_PROGRESS_SPAN = 0.10,
+            DRIVABLE_MARGIN = 0.05
+        },
+        -- Service: consumables worn per severity (the battery only at 3) and
+        -- the ranges they are worn to.
+        MAINTENANCE = {
+            WORN_BY_SEVERITY = {2, 4, 6},
+            FLUID_QUALITY = {0.35, 0.60},
+            FLUID_LEVEL = {0.70, 0.82},
+            FILTER_CLOGGING = {0.40, 0.75},
+            AIR_FILTER_PERMANENT_SHARE = 0.6,
+            LUBRICATION_LEVEL = {0.10, 0.50},
+            BATTERY_HEALTH = {0.55, 0.75}
+        },
+        -- A serviced consumable: fluid level and quality, grease level, and
+        -- the condition of filters and the battery must exceed these.
+        SERVICED = {
+            FLUID_LEVEL = 0.85,
+            FLUID_QUALITY = 0.95,
+            LUBRICATION_LEVEL = 0.85,
+            CONDITION = 0.95
+        }
+    },
+
+-- ==========================================================
 --                        HYDRAULICS
 -- ==========================================================
 

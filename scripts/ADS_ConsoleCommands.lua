@@ -2318,6 +2318,79 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
     end
 end
 
+local function printRepairContract(vehicle)
+    local quote = ADS_RepairContracts.getQuote(vehicle)
+    local status = ADS_RepairContracts.getStatus(vehicle)
+    if quote == nil or status == nil then
+        print("ADS: The current vehicle has no repair contract.")
+        return
+    end
+    print(string.format("--- Repair contract %s (%s, ref %s) ---", tostring(quote.contractId),
+        tostring(quote.kind), tostring(quote.ref)))
+    print(string.format("state=%s operational=%s tampered=%s fieldService=%s",
+        tostring(status.state), tostring(status.operational), tostring(status.tampered),
+        tostring(quote.fieldService)))
+    print(string.format("estimate %s at %s (market %.2f, parts %.2f, labor %.2f h, tools %s)",
+        tostring(quote.price), tostring(quote.workshopType), tonumber(quote.marketPrice) or 0,
+        tonumber(quote.partsCost) or 0, tonumber(quote.laborHours) or 0,
+        quote.tools ~= "" and tostring(quote.tools) or "hand"))
+    local done = {}
+    for _, item in ipairs(status.items) do
+        done[item.id] = item.done
+    end
+    local record = ADS_RepairContracts.getContract(vehicle)
+    local progress = {}
+    for _, fault in ipairs(record.faults or {}) do
+        progress[fault.id] = string.format(" progress=%.2f%s", fault.progress, fault.noStart and " noStart" or "")
+    end
+    for _, item in ipairs(quote.items or {}) do
+        print(string.format("  %-10s %-40s %-18s %8.2f done=%s%s", tostring(item.kind), tostring(item.id),
+            tostring(item.procedure), tonumber(item.price) or 0, tostring(done[item.id]), progress[item.id] or ""))
+    end
+    local _, findings = ADS_RepairContracts.checkTampering(vehicle)
+    for _, finding in ipairs(findings) do
+        print(string.format("  tampered %s %s: accepted %s, now %s", tostring(finding.kind), tostring(finding.id),
+            tostring(finding.accepted), tostring(finding.current)))
+    end
+end
+
+--- Repair contracts of other mods on the current vehicle (ADS_RepairContracts).
+function AdvancedDamageSystem.ConsoleCommands:contract(rawArgs, rawArgTwo)
+    if forwardRemoteCommand(self, "contract", rawArgs, rawArgTwo) then
+        return
+    end
+    local args = parseArguments(rawArgs, rawArgTwo)
+    local command = string.lower(args[1] or "status")
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil or ADS_RepairContracts == nil then
+        return
+    end
+    if command == "prepare" then
+        local request = {kind = args[2], severity = tonumber(args[3]), ref = "console"}
+        for index = 4, #args do
+            local value = args[index]
+            if value == ADS_RepairContracts.FIELD_SERVICES.PLAYER or value == ADS_RepairContracts.FIELD_SERVICES.MOBILE then
+                request.fieldService = value
+            elseif tonumber(value) ~= nil then
+                request.seed = tonumber(value)
+            end
+        end
+        local ok, result = ADS_RepairContracts.prepareVehicle(vehicle, request)
+        if not ok then
+            print(string.format("ADS: Repair contract not prepared: %s", tostring(result)))
+            return
+        end
+        printRepairContract(vehicle)
+    elseif command == "release" then
+        local ok, reason = ADS_RepairContracts.release(vehicle)
+        print(ok and "ADS: Repair contract released." or string.format("ADS: Release failed: %s", tostring(reason)))
+    elseif command == "status" or command == "quote" or command == "tamper" then
+        printRepairContract(vehicle)
+    else
+        print("ADS: Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | release]")
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:dealerQueueInfo()
     if ADS_DealerQueue == nil then
         print("ADS: ADS_DealerQueue is not loaded.")
@@ -2896,6 +2969,7 @@ addConsoleCommand("ads_dealerQueueInfo", "Prints the current dealer queue for wo
 addConsoleCommand("ads_ownWorkshop", "Own workshop upgrades of the farm of the current vehicle. Usage: ads_ownWorkshop [info | hire|train|fire <mechanic|diagnostician|receptionist|storekeeper|bodyworker> | buy|sell <lift|crane|diagnosticBench|partsStorage|paintBooth> | cancel <planId> | finish | pay]", "ownWorkshop", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_staffProvider", "Test the external staff API without editing Contractor. Usage: ads_staffProvider [info | set <role> <level> [status] [name...] | remove <role> | clear | stop]", "staffProvider", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_warrantyInfo", "Prints the warranty record of the current vehicle.", "warrantyInfo", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_contract", "Repair contract of the current vehicle (The Contractor API). Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | release]", "contract", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for all installed components.", "randomizeComponents", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)

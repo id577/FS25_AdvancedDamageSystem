@@ -1,0 +1,1098 @@
+ADS_RepairContracts = ADS_RepairContracts or {}
+
+local M = ADS_RepairContracts
+
+-- ==========================================================
+--                     REPAIR CONTRACTS
+-- ==========================================================
+--
+-- Repair contracts of other mods (The Contractor): a third party brings a
+-- vehicle that the farm repairs or services for a fee. The other mod owns the
+-- offer, the price talks and the vehicle spawn; ADS prepares the vehicle with
+-- a known set of faults, prices the job and reports when it is done. Every
+-- way of doing the work counts: the player in person, the farm's own or own
+-- mobile workshop, or a paid dealer or mobile workshop as a subcontractor.
+--
+-- Three kinds of contracts (M.KINDS):
+--   breakdown   - a field call-out: one critical fault (two at severity 3),
+--                 sometimes the engine does not start. Its fieldService says
+--                 who can fix it on the spot: "player" - the player with the
+--                 tool box (PLAYER kit); "mobile" - only with the tools of a
+--                 mobile workshop van (MOBILE kit), the player alone cannot.
+--   repair      - a workshop job: one to three faults, field or shop work,
+--                 the vehicle stays drivable (progress below the first
+--                 effect that stops the engine or the wheels).
+--   maintenance - a service: worn fluids, filters, grease, battery; no
+--                 faults. Done when every listed consumable meets the
+--                 thresholds of ADS_Config.REPAIR_CONTRACTS.SERVICED.
+--
+-- Faults are hidden: an inspection finds them. The quote is an estimate at a
+-- reference workshop (dealer, or the mobile workshop for a call-out), fixed
+-- when the contract is prepared, for the other mod to make its own offer. A
+-- contract vehicle has no factory warranty (ADS_Warranty), so a dealer
+-- repair is never free.
+--
+-- Server API (mutations return ok, reason; reads work on clients too):
+--
+--     local ok, contractId = ADS_RepairContracts.prepareVehicle(vehicle, {
+--         kind = "breakdown",         -- "breakdown" | "repair" | "maintenance"
+--         severity = 2,               -- 1..3, default 2
+--         fieldService = "mobile",    -- breakdown only: "player" | "mobile" | nil (random)
+--         maxFaults = 2,              -- optional cap of the fault count
+--         seed = 12345,               -- optional, repeats the same vehicle
+--         ref = "tc_contract_17"      -- the other mod's contract id
+--     })
+--     local quote = ADS_RepairContracts.getQuote(vehicle)
+--     -- {workshopType, price, marketPrice, partsCost, laborHours, tools,
+--     --  fieldService, items = {{id, kind, componentId|consumableId, nameKey,
+--     --  procedure, partType, price}}}
+--     local status = ADS_RepairContracts.getStatus(vehicle)
+--     -- {state = "open"|"done"|"tampered"|"invalid", kind, operational,
+--     --  tampered, items = {{id, done}}}
+--     local tampered, findings = ADS_RepairContracts.checkTampering(vehicle)
+--     ADS_RepairContracts.registerListener("myMod", function(vehicle, status, contract) end)
+--     ADS_RepairContracts.release(vehicle)   -- before the vehicle leaves
+--
+-- prepareVehicle runs right after the vehicle is loaded: it regenerates the
+-- vehicle's ownership history from the seed (ADS_UsedVehicles), adds the
+-- faults or wears the consumables and stores the contract. The record lives
+-- in a vehicle scoped ADS_WorkshopState module, so it is saved and
+-- synchronized like the warranty. On a failure after the history step (no
+-- applicable fault) the vehicle keeps its new history without a contract.
+--
+-- checkTampering compares the vehicle with the state it was accepted in:
+-- component resource, battery health and the dismantlable parts. A contract
+-- whose vehicle lost a good part reports the state "tampered".
+--
+-- A short server scan (SCAN_INTERVAL) calls the listeners when the status of
+-- a contract vehicle changes; status signatures are not saved, so the first
+-- scan after a load only records them.
+
+M.API_VERSION = 1
+M.STATE_MODULE = "repairContract"
+
+M.KINDS = {
+    BREAKDOWN = "breakdown",
+    REPAIR = "repair",
+    MAINTENANCE = "maintenance"
+}
+
+M.FIELD_SERVICES = {
+    PLAYER = "player",
+    MOBILE = "mobile"
+}
+
+M.STATES = {
+    OPEN = "open",
+    DONE = "done",
+    TAMPERED = "tampered",
+    INVALID = "invalid"
+}
+
+M.ITEM_KINDS = {
+    FAULT = "fault",
+    CONSUMABLE = "consumable",
+    SERVICE = "service"
+}
+
+-- Effects that keep the engine from running, and effects that stop the
+-- vehicle or can seize the engine at any moment. The thresholds of a fault
+-- are the first progress at which one of them applies.
+local NO_START_EFFECTS = {ENGINE_FAILURE = true, STARTER_FULL_FAILURE_EFFECT = true}
+local STOP_EFFECTS = {WHEEL_SEIZURE_EFFECT = true, ENGINE_SEIZURE_CHANCE = true}
+
+-- Workshop type kit that decides each field service level.
+local FIELD_SERVICE_KITS = {
+    {id = M.FIELD_SERVICES.PLAYER, kit = "PLAYER"},
+    {id = M.FIELD_SERVICES.MOBILE, kit = "MOBILE"}
+}
+
+local CONSUMABLE_ITEMS = {
+    {id = "motorOil", nameKey = "ads_ws_consumable_motor_oil"},
+    {id = "transmissionHydraulicOil", nameKey = "ads_ws_consumable_transmission_hydraulic_oil"},
+    {id = "coolant", nameKey = "ads_ws_consumable_coolant"},
+    {id = "oilFilter", nameKey = "ads_ws_consumable_oil_filter"},
+    {id = "transmissionHydraulicOilFilter", nameKey = "ads_ws_consumable_transmission_hydraulic_filter"},
+    {id = "airFilter", nameKey = "ads_ws_consumable_air_filter"},
+    {id = "fuelFilter", nameKey = "ads_ws_consumable_fuel_filter"},
+    {id = "workUnitLubrication", nameKey = "ads_ws_consumable_work_unit_lubrication"},
+    {id = "chassisLubrication", nameKey = "ads_ws_consumable_chassis_lubrication"},
+    {id = "loaderLubrication", nameKey = "ads_ws_consumable_loader_lubrication"},
+    {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication"},
+    {id = "battery", nameKey = "ads_ws_consumable_battery"}
+}
+
+local listeners = {}
+local listenerOrder = {}
+local statusSignatures = {}
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+local function getConfig()
+    return ADS_Config.REPAIR_CONTRACTS or {}
+end
+
+local function getRange(values, fallbackLow, fallbackHigh)
+    local low = tonumber(type(values) == "table" and values[1] or nil) or fallbackLow
+    local high = tonumber(type(values) == "table" and values[2] or nil) or fallbackHigh
+    return low, math.max(high, low)
+end
+
+local function isServer()
+    return g_currentMission ~= nil and g_currentMission.getIsServer ~= nil
+        and g_currentMission:getIsServer()
+end
+
+--- A private Park-Miller stream: a seed repeats the same contract without
+--- reseeding the game's random generator.
+local function createRandom(seed)
+    local state = seed
+    local function random()
+        state = state * 16807 % 2147483647
+        return (state - 1) / 2147483646
+    end
+    for _ = 1, 3 do random() end
+    return random
+end
+
+local function pickIndex(random, count)
+    return math.min(math.floor(random() * count) + 1, count)
+end
+
+local function between(random, low, high)
+    return low + random() * (high - low)
+end
+
+local function joinTools(tools)
+    local names = {}
+    for index, tool in ipairs(tools or {}) do
+        names[index] = tostring(tool)
+    end
+    return table.concat(names, ",")
+end
+
+local function splitTools(value)
+    local tools = {}
+    for tool in string.gmatch(tostring(value or ""), "[^,]+") do
+        tools[#tools + 1] = tool
+    end
+    return tools
+end
+
+local function hasADS(vehicle)
+    return vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
+        and vehicle.isDeleted ~= true
+end
+
+local function getConsumableItem(consumableId)
+    for _, item in ipairs(CONSUMABLE_ITEMS) do
+        if item.id == consumableId then
+            return item
+        end
+    end
+    return nil
+end
+
+-- ==========================================================
+--                          STATE
+-- ==========================================================
+
+ADS_WorkshopState.registerModule(M.STATE_MODULE, {
+    scope = ADS_WorkshopState.SCOPES.VEHICLE,
+    version = 1,
+    createDefault = function()
+        return {}
+    end
+})
+
+--- Contract record of a vehicle (read only), or nil when it has none.
+function M.getContract(vehicle)
+    local key = ADS_WorkshopState.getVehicleKey(vehicle)
+    if key == nil then
+        return nil
+    end
+    local record = ADS_WorkshopState.get(M.STATE_MODULE, key)
+    if type(record) ~= "table" or record.kind == nil then
+        return nil
+    end
+    return record
+end
+
+function M.isContractVehicle(vehicle)
+    return M.getContract(vehicle) ~= nil
+end
+
+local function storeContract(vehicle, record)
+    return ADS_WorkshopState.update(M.STATE_MODULE, vehicle.uniqueId, function(data)
+        for key in pairs(data) do
+            data[key] = nil
+        end
+        for key, value in pairs(record or {}) do
+            data[key] = value
+        end
+    end)
+end
+
+-- ==========================================================
+--                     FAULT THRESHOLDS
+-- ==========================================================
+
+local function getEffectProgress(vehicle, definition, effectIds)
+    local result = nil
+    for _, effect in ipairs(definition.effects or {}) do
+        if effectIds[effect.id] == true
+            and (vehicle == nil or ADS_VehiclePerformance.isEntryApplicable(vehicle, effect)) then
+            local progress = math.max(tonumber(effect.startProgress) or 0,
+                tonumber(effect.activationProgress) or 0)
+            result = result == nil and progress or math.min(result, progress)
+        end
+    end
+    return result
+end
+
+--- Progress marks of a fault on this vehicle: critical (the critical
+--- indicator, or the configured fallback), noStart (the engine cannot run)
+--- and stop (the wheels lock or the engine can seize); nil when the fault
+--- has no such effect.
+function M.getFaultThresholds(vehicle, breakdownId)
+    local definition = ADS_VehiclePerformance.getConditionDefinition(breakdownId)
+    if definition == nil then
+        return nil
+    end
+    local critical = nil
+    local criticalColor = ADS_VehiclePerformance.COLORS ~= nil
+        and ADS_VehiclePerformance.COLORS.CRITICAL or nil
+    for _, indicator in ipairs(definition.indicators or {}) do
+        if criticalColor ~= nil and indicator.color == criticalColor then
+            local progress = tonumber(indicator.startProgress) or 0
+            critical = critical == nil and progress or math.min(critical, progress)
+        end
+    end
+    local breakdownConfig = getConfig().BREAKDOWN or {}
+    return {
+        critical = critical or tonumber(breakdownConfig.CRITICAL_PROGRESS) or 0.75,
+        noStart = getEffectProgress(vehicle, definition, NO_START_EFFECTS),
+        stop = getEffectProgress(vehicle, definition, STOP_EFFECTS)
+    }
+end
+
+--- Whether an active component fault keeps the vehicle from running or
+--- moving now.
+function M.isOperational(vehicle)
+    if not hasADS(vehicle) or vehicle.getActiveBreakdowns == nil then
+        return false
+    end
+    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        if type(breakdown) == "table" and ADS_VehiclePerformance.isComponentBreakdown(breakdownId) then
+            local thresholds = M.getFaultThresholds(vehicle, breakdownId)
+            local progress = tonumber(breakdown.breakdownProgress) or 0
+            local noStart = thresholds ~= nil and thresholds.noStart or nil
+            local stop = thresholds ~= nil and thresholds.stop or nil
+            -- A stop effect below 1 only drags or risks a seizure; a terminal
+            -- fault with one locks the vehicle.
+            if (noStart ~= nil and progress >= noStart)
+                or (stop ~= nil and progress >= 1) then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+-- ==========================================================
+--                    FIELD SERVICE LEVEL
+-- ==========================================================
+
+local function kitCovers(kitKey, tools)
+    for _, tool in ipairs(tools or {}) do
+        if not ADS_Workshop.typeKitHasTool(kitKey, tool) then
+            return false
+        end
+    end
+    return true
+end
+
+local function canRepair(vehicle, definition, terminal)
+    local state = ADS_Components.getComponentState(vehicle, definition.id)
+    local minimum = tonumber(ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE) or 0.30
+    return not terminal
+        and definition.workshop ~= nil and definition.workshop.repairAllowed == true
+        and state ~= nil and (tonumber(state.resource) or 0) >= minimum
+end
+
+--- Operation a fault needs with a kit (nil: any workshop): a repair when
+--- the kit covers it, otherwise a replacement. A terminal fault (progress
+--- 1) can only be replaced. Returns operation, tools or nil.
+local function getFaultOperation(vehicle, definition, terminal, kitKey)
+    local operations = {}
+    if canRepair(vehicle, definition, terminal) then
+        operations[#operations + 1] = "repair"
+    end
+    operations[#operations + 1] = "replacement"
+    for _, operation in ipairs(operations) do
+        local tools = ADS_Maintenance.getComponentRequiredTools(definition, operation, vehicle)
+        if tools ~= nil and (kitKey == nil or kitCovers(kitKey, tools)) then
+            return operation, tools
+        end
+    end
+    return nil
+end
+
+--- Who can fix a fault of the component on the spot: "player" (the tool
+--- box), "mobile" (only a mobile workshop van) or nil (workshop only).
+function M.getFieldService(vehicle, componentId, terminal)
+    local definition = ADS_Components.getComponentDefinition(componentId)
+    if definition == nil or definition.workshop == nil then
+        return nil
+    end
+    for _, level in ipairs(FIELD_SERVICE_KITS) do
+        if getFaultOperation(vehicle, definition, terminal == true, level.kit) ~= nil then
+            return level.id
+        end
+    end
+    return nil
+end
+
+local function getFieldServiceKit(fieldService)
+    for _, level in ipairs(FIELD_SERVICE_KITS) do
+        if level.id == fieldService then
+            return level.kit
+        end
+    end
+    return nil
+end
+
+-- ==========================================================
+--                     FAULT GENERATION
+-- ==========================================================
+
+local function collectFaultOptions(vehicle)
+    local options = {}
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle) or {}) do
+        if definition.workshop ~= nil then
+            for _, breakdownId in ipairs(definition.failureModes or {}) do
+                local breakdownDefinition = ADS_VehiclePerformance.getConditionDefinition(breakdownId)
+                if breakdownDefinition ~= nil
+                    and ADS_VehiclePerformance.isFailureRandomlyTriggerable(breakdownDefinition)
+                    and ADS_VehiclePerformance.isEntryApplicable(vehicle, breakdownDefinition)
+                    and (vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(breakdownId)) then
+                    options[#options + 1] = {
+                        breakdownId = breakdownId,
+                        definition = definition,
+                        thresholds = M.getFaultThresholds(vehicle, breakdownId)
+                    }
+                end
+            end
+        end
+    end
+    table.sort(options, function(first, second)
+        return first.breakdownId < second.breakdownId
+    end)
+    return options
+end
+
+-- Variants of a field fault: at its critical stage, or past the point where
+-- the engine no longer runs. levels lists the field service levels allowed.
+local function getBreakdownVariants(vehicle, option, levels)
+    local config = getConfig().BREAKDOWN or {}
+    local margin = tonumber(config.PROGRESS_MARGIN) or 0.01
+    local thresholds = option.thresholds
+    local variants = {}
+    local cap = math.min(thresholds.noStart or 1, 1) - margin
+    if thresholds.critical < cap then
+        local level = M.getFieldService(vehicle, option.definition.id, false)
+        if level ~= nil and levels[level] then
+            variants[#variants + 1] = {option = option, noStart = false, low = thresholds.critical,
+                high = cap, level = level}
+        end
+    end
+    if thresholds.noStart ~= nil then
+        local terminal = thresholds.noStart >= 1
+        local level = M.getFieldService(vehicle, option.definition.id, terminal)
+        if level ~= nil and levels[level] then
+            variants[#variants + 1] = {option = option, noStart = true, low = thresholds.noStart,
+                high = terminal and 1 or math.max(1 - margin, thresholds.noStart), level = level}
+        end
+    end
+    return variants
+end
+
+local function getSeverityProgress(random, low, high, severity)
+    local band = (high - low) / 3
+    return math.min(low + band * (severity - 1) + random() * band, high)
+end
+
+local function chooseVariant(random, variants, preferNoStart, usedComponents)
+    local preferred, others = {}, {}
+    for _, variant in ipairs(variants) do
+        if not usedComponents[variant.option.definition.id] then
+            if variant.noStart == preferNoStart then
+                preferred[#preferred + 1] = variant
+            else
+                others[#others + 1] = variant
+            end
+        end
+    end
+    local list = #preferred > 0 and preferred or others
+    if #list == 0 then
+        return nil
+    end
+    return list[pickIndex(random, #list)]
+end
+
+local function planBreakdownFaults(vehicle, random, request)
+    local config = getConfig().BREAKDOWN or {}
+    local options = collectFaultOptions(vehicle)
+    local fieldServices = {request.fieldService}
+    if request.fieldService == nil then
+        local first = random() < 0.5 and M.FIELD_SERVICES.PLAYER or M.FIELD_SERVICES.MOBILE
+        fieldServices = {first, first == M.FIELD_SERVICES.PLAYER
+            and M.FIELD_SERVICES.MOBILE or M.FIELD_SERVICES.PLAYER}
+    end
+    local preferNoStart = random() < (tonumber(config.NO_START_CHANCE) or 0.35)
+    for _, fieldService in ipairs(fieldServices) do
+        local variants = {}
+        for _, option in ipairs(options) do
+            for _, variant in ipairs(getBreakdownVariants(vehicle, option, {[fieldService] = true})) do
+                variants[#variants + 1] = variant
+            end
+        end
+        local usedComponents = {}
+        local main = chooseVariant(random, variants, preferNoStart, usedComponents)
+        if main ~= nil then
+            local plan = {fieldService = fieldService, faults = {}}
+            usedComponents[main.option.definition.id] = true
+            plan.faults[1] = {variant = main,
+                progress = main.noStart and between(random, main.low, main.high)
+                    or getSeverityProgress(random, main.low, main.high, request.severity)}
+            -- A second, smaller fault at severity 3: one the same crew can fix.
+            if request.severity >= 3 and request.maxFaults >= 2 then
+                local allowed = {[M.FIELD_SERVICES.PLAYER] = true, [fieldService] = true}
+                local extra = {}
+                for _, option in ipairs(options) do
+                    for _, variant in ipairs(getBreakdownVariants(vehicle, option, allowed)) do
+                        if not variant.noStart then
+                            extra[#extra + 1] = variant
+                        end
+                    end
+                end
+                local second = chooseVariant(random, extra, false, usedComponents)
+                if second ~= nil then
+                    plan.faults[2] = {variant = second,
+                        progress = getSeverityProgress(random, second.low, second.high, 1)}
+                end
+            end
+            return plan
+        end
+    end
+    return nil
+end
+
+local function getRepairFaultCount(random, request)
+    local counts = (getConfig().REPAIR or {}).FAULTS_BY_SEVERITY or {}
+    local low, high = getRange(counts[request.severity], 1, request.severity)
+    local count = math.floor(low + random() * (high - low + 1))
+    return math.max(math.min(count, high, request.maxFaults), 1)
+end
+
+local function planRepairFaults(vehicle, random, request)
+    local config = getConfig().REPAIR or {}
+    local margin = tonumber(config.DRIVABLE_MARGIN) or 0.05
+    local minimum = tonumber(config.MIN_PROGRESS) or 0.15
+    local variants = {}
+    for _, option in ipairs(collectFaultOptions(vehicle)) do
+        local thresholds = option.thresholds
+        local cap = math.min(thresholds.noStart or 1, thresholds.stop or 1, 1) - margin
+        if cap - minimum >= (tonumber(config.MIN_PROGRESS_SPAN) or 0.10) then
+            variants[#variants + 1] = {option = option, noStart = false, low = minimum, high = cap}
+        end
+    end
+    local plan = {faults = {}}
+    local usedComponents = {}
+    for _ = 1, getRepairFaultCount(random, request) do
+        local variant = chooseVariant(random, variants, false, usedComponents)
+        if variant == nil then
+            break
+        end
+        usedComponents[variant.option.definition.id] = true
+        plan.faults[#plan.faults + 1] = {variant = variant,
+            progress = getSeverityProgress(random, variant.low, variant.high, request.severity)}
+    end
+    return #plan.faults > 0 and plan or nil
+end
+
+--- Adds the planned faults hidden; returns the fault records.
+local function applyFaults(vehicle, plan)
+    local faults = {}
+    local kitKey = getFieldServiceKit(plan.fieldService)
+    for _, planned in ipairs(plan.faults) do
+        local option = planned.variant.option
+        local progress = math.clamp(planned.progress, 0, 1)
+        local added = vehicle:addBreakdown(option.breakdownId, {
+            breakdownProgress = progress,
+            isVisible = false,
+            isSelectedForRepair = true,
+            componentId = option.definition.id
+        })
+        if added == true then
+            local terminal = progress >= 1
+            local operation, tools = getFaultOperation(vehicle, option.definition, terminal, kitKey)
+            if operation == nil then
+                operation, tools = getFaultOperation(vehicle, option.definition, terminal, nil)
+            end
+            faults[#faults + 1] = {
+                id = option.breakdownId,
+                breakdownId = option.breakdownId,
+                componentId = option.definition.id,
+                progress = progress,
+                noStart = planned.variant.noStart == true,
+                operation = operation or "replacement",
+                tools = joinTools(tools)
+            }
+        end
+    end
+    return faults
+end
+
+-- ==========================================================
+--                   CONSUMABLE GENERATION
+-- ==========================================================
+
+local function getServicedThresholds()
+    local config = getConfig().SERVICED or {}
+    return {
+        fluidLevel = tonumber(config.FLUID_LEVEL) or 0.85,
+        fluidQuality = tonumber(config.FLUID_QUALITY) or 0.95,
+        condition = tonumber(config.CONDITION) or 0.95,
+        lubricationLevel = tonumber(config.LUBRICATION_LEVEL) or 0.85
+    }
+end
+
+--- Whether a consumable meets the contract thresholds: fluids by level and
+--- quality, grease by level, filters and the battery by condition. A
+--- dismantled filter or battery is not serviced.
+function M.isConsumableServiced(vehicle, consumableId)
+    local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
+    if state == nil then
+        return false
+    end
+    local thresholds = getServicedThresholds()
+    local kind = ADS_Consumables.getConsumableKind(consumableId)
+    if kind == "fluid" then
+        return (tonumber(state.level) or 1) > thresholds.fluidLevel
+            and (state.quality == nil or (tonumber(state.quality) or 0) > thresholds.fluidQuality)
+    elseif kind == "lubrication" then
+        return (tonumber(state.level) or 0) > thresholds.lubricationLevel
+    elseif state.installed == false then
+        return false
+    elseif kind == "battery" then
+        return (tonumber(state.health) or 0) > thresholds.condition
+    end
+    return 1 - (tonumber(state.clogging) or 0) > thresholds.condition
+end
+
+local function getApplicableConsumables(vehicle)
+    local result = {}
+    for _, item in ipairs(CONSUMABLE_ITEMS) do
+        if ADS_Consumables.isConsumableApplicable(vehicle, item.id) then
+            result[#result + 1] = item.id
+        end
+    end
+    return result
+end
+
+local function wearConsumable(vehicle, consumableId, random, severity)
+    local config = getConfig().MAINTENANCE or {}
+    local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
+    local kind = ADS_Consumables.getConsumableKind(consumableId)
+    if kind == "fluid" then
+        local wearQuality = severity >= 3 or random() < 0.5
+        local wearLevel = severity >= 3 or not wearQuality
+        if wearQuality and state.quality ~= nil then
+            state.quality = math.min(state.quality, between(random, getRange(config.FLUID_QUALITY, 0.35, 0.60)))
+        end
+        if wearLevel or state.quality == nil then
+            state.level = math.min(state.level or 1, between(random, getRange(config.FLUID_LEVEL, 0.70, 0.82)))
+        end
+    elseif kind == "lubrication" then
+        state.level = math.min(state.level or 1, between(random, getRange(config.LUBRICATION_LEVEL, 0.10, 0.50)))
+    elseif kind == "battery" then
+        state.health = math.min(state.health or 1, between(random, getRange(config.BATTERY_HEALTH, 0.55, 0.75)))
+    else
+        local clogging = between(random, getRange(config.FILTER_CLOGGING, 0.40, 0.75))
+        state.clogging = math.max(state.clogging or 0, clogging)
+        if consumableId == "airFilter" then
+            state.permanentClogging = math.max(state.permanentClogging or 0,
+                clogging * (tonumber(config.AIR_FILTER_PERMANENT_SHARE) or 0.6))
+            ADS_Consumables.normalizeAirFilterState(state)
+        end
+    end
+end
+
+local function getConsumableProcedureType(vehicle, consumableId)
+    local P = ADS_Maintenance.PROCEDURE_TYPES
+    local kind = ADS_Consumables.getConsumableKind(consumableId)
+    if kind == "lubrication" then
+        return P.LUBRICATE
+    elseif kind == "fluid" then
+        local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
+        if state ~= nil and state.quality ~= nil
+            and (tonumber(state.quality) or 0) <= getServicedThresholds().fluidQuality then
+            return P.REPLACE_FLUID
+        end
+        return P.TOP_UP_FLUID
+    end
+    return P.REPLACE_CONSUMABLE
+end
+
+--- Wears a share of the consumables; every consumable below the thresholds
+--- afterwards is part of the service.
+local function applyMaintenance(vehicle, random, request)
+    local config = getConfig().MAINTENANCE or {}
+    local pool = {}
+    for _, consumableId in ipairs(getApplicableConsumables(vehicle)) do
+        if consumableId ~= "battery" or request.severity >= 3 then
+            pool[#pool + 1] = consumableId
+        end
+    end
+    local counts = config.WORN_BY_SEVERITY or {}
+    local count = math.min(tonumber(counts[request.severity]) or request.severity * 2, #pool)
+    for _ = 1, count do
+        local consumableId = table.remove(pool, pickIndex(random, #pool))
+        wearConsumable(vehicle, consumableId, random, request.severity)
+    end
+    ADS_Consumables.refreshDerivedOilState(vehicle)
+    ADS_Consumables.raiseDirty(vehicle)
+
+    local consumables = {}
+    for _, consumableId in ipairs(getApplicableConsumables(vehicle)) do
+        if not M.isConsumableServiced(vehicle, consumableId) then
+            consumables[#consumables + 1] = {
+                id = consumableId,
+                consumableId = consumableId,
+                procedure = getConsumableProcedureType(vehicle, consumableId)
+            }
+        end
+    end
+    return consumables
+end
+
+-- ==========================================================
+--                       QUOTE AND BASELINE
+-- ==========================================================
+
+local function getReferenceWorkshopKey(kind)
+    local references = getConfig().REFERENCE_WORKSHOPS or {}
+    return references[kind] or (kind == M.KINDS.BREAKDOWN and "MOBILE" or "DEALER")
+end
+
+local function getFaultDescriptor(fault)
+    local P = ADS_Maintenance.PROCEDURE_TYPES
+    if fault.operation == "repair" then
+        return {type = P.REPAIR_COMPONENT, targetId = fault.componentId}
+    end
+    return {type = P.REPLACE_COMPONENT, targetId = fault.componentId,
+        partType = AdvancedDamageSystem.PART_TYPES.OEM}
+end
+
+local function roundPrice(value)
+    local step = math.max(tonumber(getConfig().PRICE_ROUNDING) or 10, 1)
+    return math.floor((tonumber(value) or 0) / step + 0.5) * step
+end
+
+--- Estimate at the reference workshop, fixed at preparation: the hidden
+--- faults need an inspection first; order charges (the call-out fee) count.
+local function buildQuote(vehicle, record)
+    local workshopKey = getReferenceWorkshopKey(record.kind)
+    local ctx = ADS_Workshop.resolveContext(AdvancedDamageSystem.WORKSHOP[workshopKey], vehicle)
+    local quotes, items, tools, seenTools = {}, {}, {}, {}
+    local partsCost, laborHours = 0, 0
+    local function addQuote(item, descriptor)
+        local quote = ADS_Maintenance.quoteProcedure(vehicle, descriptor, ctx)
+        quotes[#quotes + 1] = quote
+        item.procedure = descriptor.type
+        item.partType = descriptor.partType
+        item.price = math.max(tonumber(quote.price) or 0, 0)
+        partsCost = partsCost + (tonumber(quote.partPrice) or 0) + (tonumber(quote.materialPrice) or 0)
+        laborHours = laborHours + (tonumber(quote.laborHours) or 0)
+        items[#items + 1] = item
+    end
+    if #(record.faults or {}) > 0 then
+        addQuote({id = "inspection", kind = M.ITEM_KINDS.SERVICE, nameKey = "ads_spec_inspection_visual"},
+            {type = ADS_Maintenance.PROCEDURE_TYPES.INSPECTION,
+                inspectionLevel = ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS})
+    end
+    for _, fault in ipairs(record.faults or {}) do
+        local definition = ADS_Components.getComponentDefinition(fault.componentId)
+        addQuote({id = fault.id, kind = M.ITEM_KINDS.FAULT, componentId = fault.componentId,
+            nameKey = definition ~= nil and definition.name or nil}, getFaultDescriptor(fault))
+        for _, tool in ipairs(splitTools(fault.tools)) do
+            if not seenTools[tool] then
+                seenTools[tool] = true
+                tools[#tools + 1] = tool
+            end
+        end
+    end
+    for _, consumable in ipairs(record.consumables or {}) do
+        local item = getConsumableItem(consumable.consumableId)
+        addQuote({id = consumable.id, kind = M.ITEM_KINDS.CONSUMABLE, consumableId = consumable.consumableId,
+            nameKey = item ~= nil and ADS_Consumables.getConsumableNameKey(vehicle,
+                consumable.consumableId, item.nameKey) or nil},
+            {type = consumable.procedure, targetId = consumable.consumableId})
+    end
+    table.sort(tools)
+    local totals = ADS_Maintenance.calculateOrderTotals(vehicle, ctx, quotes, {})
+    local marketPrice = math.max(tonumber(totals.totalPrice) or 0, 0)
+    return {
+        workshopType = workshopKey,
+        price = roundPrice(marketPrice),
+        marketPrice = marketPrice,
+        partsCost = partsCost,
+        laborHours = laborHours,
+        tools = joinTools(tools),
+        fieldService = record.fieldService,
+        items = items
+    }
+end
+
+local function captureBaseline(vehicle)
+    local baseline = {components = {}, installed = {}}
+    for componentId, state in pairs(vehicle.spec_AdvancedDamageSystem.components or {}) do
+        if type(state) == "table" and tonumber(state.resource) ~= nil then
+            baseline.components[componentId] = tonumber(state.resource)
+        end
+    end
+    local battery = ADS_Consumables.getConsumableState(vehicle, "battery")
+    if battery ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, "battery") then
+        baseline.batteryHealth = tonumber(battery.health) or 1
+    end
+    for consumableId in pairs(ADS_Consumables.DISMANTLE_KEYS or {}) do
+        local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
+        if state ~= nil and state.installed ~= false
+            and ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
+            baseline.installed[consumableId] = true
+        end
+    end
+    return baseline
+end
+
+-- ==========================================================
+--                        PREPARATION
+-- ==========================================================
+
+local function normalizeRequest(request)
+    if type(request) ~= "table" then
+        return nil, "invalidRequest"
+    end
+    local kind = request.kind
+    if kind ~= M.KINDS.BREAKDOWN and kind ~= M.KINDS.REPAIR and kind ~= M.KINDS.MAINTENANCE then
+        return nil, "invalidKind"
+    end
+    local fieldService = request.fieldService
+    if fieldService ~= nil and getFieldServiceKit(fieldService) == nil then
+        return nil, "invalidFieldService"
+    end
+    local seed = request.seed ~= nil and tonumber(request.seed) or math.random(1, 2147483646)
+    if seed == nil or seed ~= seed or seed < 1 or seed > 2147483646 then
+        return nil, "invalidSeed"
+    end
+    if request.ref ~= nil and (type(request.ref) ~= "string" or #request.ref > 200) then
+        return nil, "invalidRef"
+    end
+    return {
+        kind = kind,
+        severity = math.clamp(math.floor(tonumber(request.severity) or 2), 1, 3),
+        fieldService = kind == M.KINDS.BREAKDOWN and fieldService or nil,
+        maxFaults = math.max(math.floor(tonumber(request.maxFaults) or 3), 1),
+        seed = math.floor(seed),
+        ref = request.ref
+    }
+end
+
+--- Server: prepares a contract vehicle (see the header). Returns true,
+--- contractId or false, reason: notServer, invalidVehicle, adsExcluded,
+--- alreadyContract, invalidRequest/Kind/FieldService/Seed/Ref, vehicleBusy,
+--- initializationFailed, noApplicableFaults.
+function M.prepareVehicle(vehicle, request)
+    if not isServer() or (vehicle ~= nil and vehicle.isServer == false) then
+        return false, "notServer"
+    end
+    if not hasADS(vehicle) or vehicle.uniqueId == nil then
+        return false, "invalidVehicle"
+    end
+    if vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() then
+        return false, "adsExcluded"
+    end
+    if M.isContractVehicle(vehicle) then
+        return false, "alreadyContract"
+    end
+    local normalized, reason = normalizeRequest(request)
+    if normalized == nil then
+        return false, reason
+    end
+
+    local ok, _, initReason = ADS_UsedVehicles.reinitializeVehicle(vehicle,
+        {seed = normalized.seed, allowFailures = false})
+    if not ok then
+        return false, initReason == "BUSY" and "vehicleBusy" or "initializationFailed"
+    end
+    if ADS_Warranty ~= nil and ADS_Warranty.removeFactoryCoverage ~= nil then
+        ADS_Warranty.removeFactoryCoverage(vehicle)
+    end
+
+    -- A second stream: the history above already consumed the seed itself.
+    local random = createRandom((normalized.seed * 48271) % 2147483647 + 1)
+    local record = {
+        id = string.format("rc%d", normalized.seed),
+        kind = normalized.kind,
+        severity = normalized.severity,
+        seed = normalized.seed,
+        ref = normalized.ref,
+        createdAt = ADS_Workshop.getAbsoluteHours()
+    }
+    if normalized.kind == M.KINDS.MAINTENANCE then
+        record.consumables = applyMaintenance(vehicle, random, normalized)
+        if #record.consumables == 0 then
+            return false, "noApplicableConsumables"
+        end
+    else
+        local plan
+        if normalized.kind == M.KINDS.BREAKDOWN then
+            plan = planBreakdownFaults(vehicle, random, normalized)
+        else
+            plan = planRepairFaults(vehicle, random, normalized)
+        end
+        if plan == nil then
+            return false, "noApplicableFaults"
+        end
+        record.fieldService = plan.fieldService
+        record.faults = applyFaults(vehicle, plan)
+        if #record.faults == 0 then
+            return false, "noApplicableFaults"
+        end
+    end
+    if vehicle.updateConditionLevel ~= nil then
+        vehicle:updateConditionLevel()
+    end
+    record.baseline = captureBaseline(vehicle)
+    record.quote = buildQuote(vehicle, record)
+    local stored, storeReason = storeContract(vehicle, record)
+    if not stored then
+        return false, storeReason
+    end
+    statusSignatures[vehicle.uniqueId] = nil
+    return true, record.id
+end
+
+--- Server: removes the contract of a vehicle (before it leaves the farm).
+function M.release(vehicle)
+    if not isServer() then
+        return false, "notServer"
+    end
+    if not M.isContractVehicle(vehicle) then
+        return false, "noContract"
+    end
+    statusSignatures[vehicle.uniqueId] = nil
+    return storeContract(vehicle, {})
+end
+
+-- ==========================================================
+--                       QUOTE AND STATUS
+-- ==========================================================
+
+function M.getInfo()
+    return {
+        version = M.API_VERSION,
+        kinds = {M.KINDS.BREAKDOWN, M.KINDS.REPAIR, M.KINDS.MAINTENANCE},
+        fieldServices = {M.FIELD_SERVICES.PLAYER, M.FIELD_SERVICES.MOBILE}
+    }
+end
+
+--- The estimate fixed at preparation (a copy), or nil, reason.
+function M.getQuote(vehicle)
+    local record = M.getContract(vehicle)
+    if record == nil then
+        return nil, "noContract"
+    end
+    local quote = ADS_Utils.deepCopy(record.quote or {})
+    quote.contractId = record.id
+    quote.kind = record.kind
+    quote.ref = record.ref
+    quote.toolList = splitTools(quote.tools)
+    return quote
+end
+
+--- Server and clients: whether the vehicle lost something since it was
+--- accepted. Returns tampered, findings {{kind, id, accepted, current}}.
+function M.checkTampering(vehicle)
+    local record = M.getContract(vehicle)
+    if record == nil or not hasADS(vehicle) then
+        return false, {}
+    end
+    local baseline = record.baseline or {}
+    local tolerance = tonumber(getConfig().TAMPER_TOLERANCE) or 0.05
+    local findings = {}
+    local components = vehicle.spec_AdvancedDamageSystem.components or {}
+    local componentIds = {}
+    for componentId in pairs(baseline.components or {}) do
+        componentIds[#componentIds + 1] = componentId
+    end
+    table.sort(componentIds)
+    for _, componentId in ipairs(componentIds) do
+        local accepted = tonumber(baseline.components[componentId]) or 0
+        local state = components[componentId]
+        local current = type(state) == "table" and tonumber(state.resource) or 0
+        if current < accepted - tolerance then
+            findings[#findings + 1] = {kind = "component", id = componentId, accepted = accepted, current = current}
+        end
+    end
+    if baseline.batteryHealth ~= nil then
+        local battery = ADS_Consumables.getConsumableState(vehicle, "battery")
+        local current = battery ~= nil and tonumber(battery.health) or 0
+        if current < baseline.batteryHealth - tolerance then
+            findings[#findings + 1] = {kind = "battery", id = "battery",
+                accepted = baseline.batteryHealth, current = current}
+        end
+    end
+    local installedIds = {}
+    for consumableId in pairs(baseline.installed or {}) do
+        installedIds[#installedIds + 1] = consumableId
+    end
+    table.sort(installedIds)
+    for _, consumableId in ipairs(installedIds) do
+        local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
+        if state == nil or state.installed == false then
+            findings[#findings + 1] = {kind = "dismantled", id = consumableId}
+        end
+    end
+    return #findings > 0, findings
+end
+
+--- Status of the contract: open, done (every item done), tampered (a good
+--- part is missing; wins over done) or invalid (no ADS vehicle). nil,
+--- "noContract" without a contract.
+function M.getStatus(vehicle)
+    local record = M.getContract(vehicle)
+    if record == nil then
+        return nil, "noContract"
+    end
+    local status = {contractId = record.id, kind = record.kind, ref = record.ref, items = {}}
+    if not hasADS(vehicle) or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        status.state = M.STATES.INVALID
+        return status
+    end
+    local allDone = true
+    for _, fault in ipairs(record.faults or {}) do
+        local done = vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(fault.breakdownId)
+        status.items[#status.items + 1] = {id = fault.id, kind = M.ITEM_KINDS.FAULT, done = done}
+        allDone = allDone and done
+    end
+    for _, consumable in ipairs(record.consumables or {}) do
+        local done = M.isConsumableServiced(vehicle, consumable.consumableId)
+        status.items[#status.items + 1] = {id = consumable.id, kind = M.ITEM_KINDS.CONSUMABLE, done = done}
+        allDone = allDone and done
+    end
+    status.operational = M.isOperational(vehicle)
+    status.tampered = M.checkTampering(vehicle)
+    if status.tampered then
+        status.state = M.STATES.TAMPERED
+    elseif allDone then
+        status.state = M.STATES.DONE
+    else
+        status.state = M.STATES.OPEN
+    end
+    return status
+end
+
+-- ==========================================================
+--                         LISTENERS
+-- ==========================================================
+
+--- Server: fn(vehicle, status, contract) runs when the status of a contract
+--- vehicle changes (state, an item or operational).
+function M.registerListener(id, fn)
+    if id == nil or type(fn) ~= "function" then
+        return false, "invalidListener"
+    end
+    if listeners[id] == nil then
+        listenerOrder[#listenerOrder + 1] = id
+    end
+    listeners[id] = fn
+    return true
+end
+
+function M.unregisterListener(id)
+    if listeners[id] == nil then
+        return false
+    end
+    listeners[id] = nil
+    for index, listenerId in ipairs(listenerOrder) do
+        if listenerId == id then
+            table.remove(listenerOrder, index)
+            break
+        end
+    end
+    return true
+end
+
+local function getStatusSignature(status)
+    local parts = {status.state, status.operational and "1" or "0"}
+    for _, item in ipairs(status.items or {}) do
+        parts[#parts + 1] = tostring(item.id) .. (item.done and "+" or "-")
+    end
+    return table.concat(parts, "|")
+end
+
+--- One server pass over the contract vehicles; exposed for the console and
+--- tests. Listener errors are logged and do not stop the pass.
+function M.processServer()
+    if not isServer() or ADS_Main == nil or ADS_Main.vehicles == nil then
+        return
+    end
+    for key, vehicle in pairs(ADS_Main.vehicles) do
+        local record = M.getContract(vehicle)
+        if record == nil then
+            statusSignatures[key] = nil
+        else
+            local status = M.getStatus(vehicle)
+            local signature = getStatusSignature(status)
+            local previous = statusSignatures[key]
+            statusSignatures[key] = signature
+            if previous ~= nil and previous ~= signature then
+                for _, id in ipairs(listenerOrder) do
+                    local ok, err = pcall(listeners[id], vehicle, status, record)
+                    if not ok then
+                        Logging.error("ADS_RepairContracts: listener '%s' failed: %s", tostring(id), tostring(err))
+                    end
+                end
+            end
+        end
+    end
+end
+
+local scanner = {elapsed = 0}
+
+function scanner:loadMap()
+    self.elapsed = 0
+    statusSignatures = {}
+end
+
+function scanner:deleteMap()
+    self.elapsed = 0
+    statusSignatures = {}
+end
+
+function scanner:update(dt)
+    self.elapsed = self.elapsed + (tonumber(dt) or 0)
+    if self.elapsed < (tonumber(getConfig().SCAN_INTERVAL) or 2000) then
+        return
+    end
+    self.elapsed = 0
+    if #listenerOrder > 0 then
+        M.processServer()
+    end
+end
+
+addModEventListener(scanner)

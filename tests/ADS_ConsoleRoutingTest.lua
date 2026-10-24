@@ -54,7 +54,8 @@ local emptyArguments = { workEquipmentDrift = true, hitchHoldDrift = true }
 local twoArguments = {
     setConfigVar = true, setSpecVar = true, setComponentResource = true,
     setComponentStress = true, setComponentDefect = true, addBreakdown = true,
-    setBreakdownProgress = true, startMaintance = true, reinitializeVehicle = true
+    setBreakdownProgress = true, startMaintance = true, reinitializeVehicle = true,
+    contract = true
 }
 local commands = AdvancedDamageSystem.ConsoleCommands
 local routedCount = 0
@@ -83,7 +84,7 @@ for name in pairs(ADS_ConsoleCommandEvent.ALLOWED_COMMANDS) do
         end
     end
 end
-equal(routedCount, 28, "remote command count")
+equal(routedCount, 30, "remote command count")
 
 isServer = true
 requests = {}
