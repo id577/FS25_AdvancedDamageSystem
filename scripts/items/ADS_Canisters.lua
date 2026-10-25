@@ -114,6 +114,8 @@ M.FEEDBACK = {
     TOOL_UNAVAILABLE = 14,
     TOOL_HANDS_FULL = 15,
     FOR_SALE = 16,
+    -- A repair contract the customer has not approved yet.
+    CONTRACT_LOCKED = 17,
     -- The install block reasons travel as INSTALL_BLOCK_BASE +
     -- ADS_Consumables.PART_BLOCK_REASONS (21..31 with 5 feedback bits). The
     -- range stays above every plain code, so a new block reason never lands
@@ -137,7 +139,8 @@ local FEEDBACK_TEXT_KEYS = {
     [M.FEEDBACK.PART_HANDS_FULL] = "ads_part_hands_full",
     [M.FEEDBACK.TOOL_UNAVAILABLE] = "ads_tool_unavailable",
     [M.FEEDBACK.TOOL_HANDS_FULL] = "ads_tool_hands_full",
-    [M.FEEDBACK.FOR_SALE] = "ads_ws_error_vehicleForSale"
+    [M.FEEDBACK.FOR_SALE] = "ads_ws_error_vehicleForSale",
+    [M.FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized"
 }
 
 -- Below this many liters a canister counts as empty and a system as full.
@@ -1471,6 +1474,9 @@ function M.getPourBlockReason(fillTypeIndex, canisterLiters, vehicle)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return M.FEEDBACK.FOR_SALE
     end
+    if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle) then
+        return M.FEEDBACK.CONTRACT_LOCKED
+    end
     if (tonumber(canisterLiters) or 0) <= LITERS_EPSILON then
         return M.FEEDBACK.POUR_CANISTER_EMPTY
     end
@@ -1660,6 +1666,10 @@ function M.updatePourServer(handTool, dt)
     local player = spec.pourPlayer
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(target) then
         M.stopPourServer(handTool, M.FEEDBACK.FOR_SALE)
+        return
+    end
+    if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(target) then
+        M.stopPourServer(handTool, M.FEEDBACK.CONTRACT_LOCKED)
         return
     end
     if canister == nil or canister.isDeleted or not isPourableVehicle(target) then

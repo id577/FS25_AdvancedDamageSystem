@@ -368,6 +368,18 @@
         <text name="ads_ws_option_no" text="Ne"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Vlevo: odhadovaná současná prodejní hodnota. Vpravo: cena nového stroje ve stejné konfiguraci.&#10;Odhad zohledňuje stav součástí a spotřebního materiálu, závady a lak. Údržba a opravy mohou hodnotu zvýšit, ale samy nevrátí stroj do nového stavu."/>
+        <text name="ads_summary_tip_age" text="Stáří stroje v herních měsících. Roste s herním kalendářem, i když se stroj nepoužívá.&#10;Opravy, údržba ani výměna součástí stáří nenulují."/>
+        <text name="ads_summary_tip_hours" text="Celkové motohodiny za celou dobu provozu stroje. Přibývají při běžícím motoru.&#10;Opravy ani údržba údaj nenulují. Motohodiny od výměny jednotlivých spotřebních dílů se sledují zvlášť."/>
+        <text name="ads_summary_tip_service" text="Vlevo: motohodiny od posledního vynulování servisního počítadla. Vpravo: nastavený interval údržby.&#10;Jde o připomínku plánované údržby. Nehodnotí skutečný stav součástí a spotřebního materiálu: údržba může být potřeba dříve.&#10;V „%s“ lze nastavit interval a vynulovat počítadlo. Mění se jen připomínka, neobnovuje se stroj ani nemění rychlost opotřebení či riziko závad."/>
+        <text name="ads_summary_tip_condition" text="Jde o stav součástí v okamžiku prohlídky, nikoli o aktuální hodnocení v reálném čase.&#10;Pokud byla prohlídka dávno, hodnota se může výrazně lišit od skutečnosti: stroj se dále opotřebovává a nové závady nemusí být odhaleny. Pro aktuální údaje proveď novou diagnostiku.&#10;Celkové hodnocení odráží zbývající životnost součástí podle potvrzených prohlídek a dokončených prací. Hloubka diagnostiky určuje přesnost: slova nebo procenta. Dobré celkové hodnocení nevylučuje závadu jedné součásti.&#10;„%s“ znamená nedostatek potvrzených dat. „%s“ vyžaduje novou prohlídku. Spotřební materiál se hodnotí zvlášť."/>
+        <text name="ads_summary_tip_reliability" text="Popisuje konstrukční spolehlivost stroje. Za stejných podmínek vyšší úroveň zpomaluje opotřebení a hromadění stresu z nepříznivého provozu.&#10;Jde o vlastnost značky a modelu: neklesá opotřebením ani neroste po opravě. I vysoká spolehlivost vyžaduje údržbu."/>
+        <text name="ads_summary_tip_maintainability" text="Popisuje snadnost a složitost údržby. Vyšší opravitelnost zkracuje práci a snižuje cenu oprav a náhradních dílů.&#10;Ovlivňuje i požadované vybavení a dostupnost některých prací v různých podmínkách. Snazší údržba neznamená méně poruch."/>
+        <text name="ads_summary_tip_inspection" text="Datum poslední dokončené prohlídky zaznamenané v historii údržby. Pouhé otevření okna prohlídky před směnou datum neaktualizuje.&#10;Ukazuje termín kontroly, ne její hloubku. Ani nedávná prohlídka nezaručuje nepřítomnost skrytých závad: množství údajů závisí na provedené diagnostice."/>
+        <text name="ads_summary_tip_log_cost" text="Součet výdajů zaznamenaných v historii stroje: prohlídky, údržba, opravy a další zapsané práce.&#10;Počítají se jen výdaje v deníku. Nákup stroje, palivo a jiné zde nezapsané náklady nejsou zahrnuty."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Výdaje z deníku dělené skutečnými motohodinami od začátku evidence stroje v modu. Dřívější motohodiny se nepočítají.&#10;Drahá oprava může hodnotu výrazně zvýšit; další práce bez nových výdajů ji může postupně snížit."/>
+        <text name="ads_summary_tip_log_services" text="Počet dokončených úkonů údržby zaznamenaných v deníku.&#10;Počítají se jednotlivé práce: zakázka může zahrnovat několik výměn a mazání, a zvýšit tak počítadlo o více jednotek. Samostatná údržba se také počítá, pokud je zapsaná."/>
+        <text name="ads_summary_tip_log_breakdowns" text="Počet závad označených jako odstraněné v dokončených opravách. Jedna oprava může odstranit několik závad a zvýšit počítadlo o více jednotek.&#10;Jde o historii oprav. Neukazuje počet současných závad ani nezaručuje jejich nepřítomnost."/>
         <text name="ads_ws_label_value" text="Hodnota"/>
         <text name="ads_ws_label_age" text="Stáří"/>
         <text name="ads_ws_label_operating_hours" text="Provozní hodiny"/>
@@ -484,14 +496,55 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Dolít / Vyměnit"/>
         <text name="ads_ws_detail_top_up" text="Dolít"/>
         <text name="ads_ws_detail_lubricate" text="Namazat"/>
-        <text name="ads_ws_detail_top_up_description" text="Obnovit hladinu kapaliny bez změny její kvality"/>
+        <text name="ads_ws_detail_top_up_description" text="Obnovit pracovní hladinu kapaliny"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Kapaliny je dostatek. Doplnění není nutné."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Svépomocný servis: proveďte výměnu ručně."/>
+        <text name="ads_ws_tip_fluid_quality" text="Ukazuje, nakolik si kapalina zachovala pracovní vlastnosti. Při používání stárne a znečišťuje se; zatížení a přehřívání zhoršování urychlují.&#10;Vizuální i standardní kontrola poskytují přibližné hodnocení na stupnici. Úplná diagnostika ukazuje přesné procento."/>
+        <text name="ads_ws_tip_fluid_level" text="Ukazuje množství kapaliny vzhledem k plnému objemu systému. Každá kontrola, včetně vizuální, potvrzuje přesnou hladinu v okamžiku kontroly. Při nedostatečné hladině je nutné doplnění."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Pokles kvality snižuje ochranu součástí při zatížení."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Pokles kvality zhoršuje odvod tepla a zvyšuje riziko přehřátí."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Nedostatek oleje zhoršuje mazání a zvyšuje opotřebení příslušných celků."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Nedostatek kapaliny snižuje účinnost chlazení a zvyšuje riziko přehřátí."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="Zobrazují se poslední potvrzené údaje. Po práci stroje se mohl skutečný stav změnit."/>
+        <text name="ads_ws_tip_title_top_up" text="Doplnění"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Výměna kapaliny"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Doplní čerstvou kapalinu zvolené třídy na pracovní hladinu. Stará kapalina zůstává v systému: smíchání může zlepšit kvalitu, ale doplnění nenahrazuje pravidelnou úplnou výměnu.&#10;Při míchání určuje třídu směsi nejnižší z použitých tříd. Počítadlo motohodin od výměny se nevynuluje.&#10;Doplnění aktualizuje potvrzenou hladinu. Zobrazené hodnocení kvality zůstává do příští kontroly beze změny."/>
+        <text name="ads_ws_tip_fluid_replace" text="Stará kapalina se vypustí a systém se naplní čerstvou kapalinou zvolené třídy. Obnoví se pracovní hladina a kvalita, aktualizuje se třída kapaliny a vynuluje se počítadlo motohodin od výměny.&#10;Výsledek údržby potvrdí nové hodnoty hladiny a kvality."/>
+        <text name="ads_ws_tip_fluid_action_note" text="Tlačítko přidá práci do zakázky. Údržba proběhne po zahájení prací; k provedení jsou potřebné materiály."/>
         <text name="ads_ws_detail_replace_fluid_description" text="Vyměnit kapalinu a obnovit hladinu i kvalitu"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Nainstalovat nový spotřební materiál – 100% stav"/>
         <text name="ads_ws_detail_lubricate_description" text="Obnovit hladinu maziva a snížit opotřebení komponentu"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Stav kapaliny vyžaduje pozornost. Dolití obnoví hladinu; výměna obnoví hladinu i kvalitu."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Hladina i kvalita kapaliny jsou v běžném provozním rozsahu."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="Celkové hodnocení hladiny a kvality kapaliny podle posledních potvrzených údajů. Při práci kapalina ubývá a ztrácí své vlastnosti. Pokud od kontroly uplynula delší doba, skutečný stav se mohl změnit."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="Podle dostupných údajů hladina ani kvalita nevyžadují údržbu."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="Kvalita se zhoršila nebo se hladina blíží hranici doplnění. Sledujte stav a naplánujte údržbu."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="Hladina je nedostatečná. Před další prací kapalinu doplňte. Doplňování nenahrazuje pravidelnou úplnou výměnu kapaliny."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="Kvalita dosáhla hranice nutné výměny. Kapalinu vyměňte; samotné doplnění nestačí."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="Není dostatek potvrzených údajů. Pro posouzení stavu proveďte kontrolu."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Při současném zhoršení hladiny a kvality se zobrazí jen jedno doporučení. Výměna má přednost — zkontrolujte oba ukazatele v rozbaleném řádku."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Nedostatek oleje zhoršuje mazání motoru a zvyšuje opotřebení."/>
+        <text name="ads_ws_tip_motorOil_replace" text="Olej méně chrání součásti motoru při zatížení."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Nedostatek oleje zhoršuje funkci a mazání hydraulického systému."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="Olej méně chrání součásti hydraulického systému při zatížení."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Nedostatek oleje zhoršuje mazání převodovky a zvyšuje opotřebení."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="Olej méně chrání součásti převodovky při zatížení."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Nedostatek kapaliny snižuje účinnost chlazení a zvyšuje riziko přehřátí."/>
+        <text name="ads_ws_tip_coolant_replace" text="Kapalina hůře odvádí teplo, čímž zvyšuje riziko přehřátí."/>
         <text name="ads_ws_detail_filter_attention_description" text="Filtr je zanesený kontaminací. Výměna obnoví plný průtok a účinnost filtrace."/>
         <text name="ads_ws_detail_filter_normal_description" text="Filtr je nadále použitelný a zajišťuje běžný průtok."/>
+        <text name="ads_ws_tip_title_filter_states" text="Stav filtru"/>
+        <text name="ads_ws_tip_filter_states_intro" text="Celkové hodnocení potřeby údržby podle posledních potvrzených údajů. Při práci filtr zachycuje nečistoty. Pokud od kontroly uplynula delší doba, skutečný stav se mohl změnit."/>
+        <text name="ads_ws_tip_filter_state_normal" text="Podle dostupných údajů není výměna filtru zatím nutná."/>
+        <text name="ads_ws_tip_filter_state_attention" text="Znečištění se blíží hranici výměny. Sledujte stav a naplánujte údržbu."/>
+        <text name="ads_ws_tip_filter_state_replace" text="Filtr je silně znečištěný. Vyměňte jej, aby se obnovila normální filtrace."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="Není dostatek potvrzených údajů. Pro posouzení stavu proveďte kontrolu."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="Filtr je demontovaný. Před dalším provozem namontujte vhodný filtr."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Silné znečištění omezuje přívod vzduchu, může snižovat výkon a zvyšovat opotřebení motoru."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Silné znečištění omezuje přívod paliva a může snižovat výkon motoru."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Silné znečištění zhoršuje filtraci motorového oleje a urychluje ztrátu jeho kvality."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Silné znečištění zhoršuje filtraci oleje příslušných celků a urychluje ztrátu jeho kvality."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Filtr lze vyjmout a vyfoukat. Vyfoukání odstraní část nečistot, ale ne nahromaděné trvalé znečištění a nenahrazuje pravidelnou výměnu."/>
         <text name="ads_ws_detail_battery_attention_description" text="Kondice baterie je snížená. Výměna obnoví spolehlivost startování i elektroinstalace."/>
         <text name="ads_ws_detail_battery_normal_description" text="Kondice baterie i spolehlivost elektroinstalace jsou v pořádku."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Mazání je nedostatečné. Servis obnoví hladinu maziva a sníží opotřebení komponentu."/>
@@ -527,6 +580,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Odstranění nebylo potvrzeno."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Při poslední prohlídce nebyly nalezeny žádné problémy."/>
+        <text name="ads_ws_overview_no_data" text="Pro tento stroj zatím nejsou žádná data z prohlídky."/>
         <text name="ads_ws_detail_data_as_of" text="Data aktuální k %s · %s při kontrole · %s od té doby"/>
         <text name="ads_ws_detail_source_initial" text="Počáteční data"/>
         <text name="ads_ws_overview_performance" text="Výkon"/>
@@ -538,6 +592,8 @@
         <text name="ads_ws_status_overline" text="Stav dat"/>
         <text name="ads_ws_status_outdated_title" text="Data jsou zastaralá"/>
         <text name="ads_ws_status_outdated_description" text="Opakujte prohlídku vozidla"/>
+        <text name="ads_ws_status_unknown_title" text="Žádná data"/>
+        <text name="ads_ws_status_unknown_description" text="Proveďte prohlídku a zjistěte stav stroje"/>
         <text name="ads_ws_status_success_title" text="Stroj je provozuschopný"/>
         <text name="ads_ws_status_success_description" text="Žádná doporučení k údržbě"/>
         <text name="ads_ws_status_warning_title" text="Vyžaduje pozornost"/>
@@ -1513,6 +1569,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="Majitel zakazuje rozebírat nebo servisovat vozidlo před koupí. Povolena je pouze prohlídka před prací."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="Zákazník zatím práce neschválil. Povolena je jen prohlídka."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Toto vozidlo již prochází servisem. Před zahájením další zakázky počkejte na dokončení aktuálního servisu."/>
         <text name="ads_ws_error_workshopClosed" text="Dílna je momentálně zavřená."/>
         <text name="ads_ws_error_insufficientFunds" text="Na zahájení této zakázky není dostatek peněz."/>

@@ -368,6 +368,18 @@
         <text name="ads_ws_option_no" text="No"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="A sinistra: il valore di vendita attuale stimato. A destra: il prezzo del veicolo nuovo nella stessa configurazione.&#10;La stima considera lo stato di componenti e consumabili, guasti e vernice. Manutenzione e riparazioni possono aumentare il valore, ma da sole non riportano il veicolo a condizioni pari al nuovo."/>
+        <text name="ads_summary_tip_age" text="Età del veicolo in mesi di gioco. Aumenta con il calendario anche quando il veicolo non viene usato.&#10;Riparazioni, manutenzione e sostituzione dei componenti non azzerano l’età."/>
+        <text name="ads_summary_tip_hours" text="Ore totali di funzionamento durante la vita del veicolo. Aumentano con il motore acceso.&#10;Riparazioni e manutenzione non azzerano questa lettura. Le ore dalla sostituzione dei singoli consumabili sono registrate separatamente."/>
+        <text name="ads_summary_tip_service" text="A sinistra: ore dall’ultimo azzeramento del contatore di servizio. A destra: intervallo di manutenzione scelto.&#10;È un promemoria di manutenzione programmata. Non valuta lo stato reale di componenti e consumabili: la manutenzione può servire prima.&#10;Da «%s» puoi impostare l’intervallo e azzerare il contatore. Cambia solo il promemoria: non ripristina il veicolo né modifica il ritmo di usura o il rischio di guasti."/>
+        <text name="ads_summary_tip_condition" text="Questo è lo stato dei componenti al momento dell’ispezione, non una valutazione attuale in tempo reale.&#10;Se l’ispezione è vecchia, il valore può differire molto dalla realtà: l’usura continua e nuovi guasti possono restare nascosti. Esegui un’altra diagnosi per informazioni aggiornate.&#10;La valutazione globale riflette la vita residua dei componenti secondo ispezioni confermate e lavori conclusi. La profondità della diagnosi determina la precisione: parole o percentuale. Una buona valutazione non esclude un singolo componente guasto.&#10;«%s» indica dati confermati insufficienti. «%s» richiede una nuova ispezione. I consumabili vengono valutati separatamente."/>
+        <text name="ads_summary_tip_reliability" text="Descrive l’affidabilità costruttiva del veicolo. A parità di condizioni, un livello maggiore rallenta l’usura dei componenti e l’accumulo di stress da condizioni difficili.&#10;È una caratteristica di marca e modello: non cala con l’usura e non cresce dopo una riparazione. Anche l’affidabilità elevata richiede manutenzione."/>
+        <text name="ads_summary_tip_maintainability" text="Descrive facilità e complessità della manutenzione. Una maggiore riparabilità riduce il tempo di lavoro e il costo di riparazioni e ricambi.&#10;Influisce anche sull’attrezzatura richiesta e sulla disponibilità di alcuni lavori in varie condizioni. Manutenzione più facile non significa meno guasti."/>
+        <text name="ads_summary_tip_inspection" text="Data dell’ultima ispezione conclusa registrata nella cronologia. Aprire soltanto la finestra di ispezione prima del turno non aggiorna la data.&#10;Indica quando è avvenuto il controllo, non la sua profondità. Anche un controllo recente non garantisce l’assenza di guasti nascosti: le informazioni dipendono dalla diagnosi eseguita."/>
+        <text name="ads_summary_tip_log_cost" text="Somma delle spese registrate nella cronologia del veicolo: ispezioni, manutenzione, riparazioni e altri lavori annotati.&#10;Include solo le spese del registro. Acquisto del veicolo, carburante e altri costi non registrati qui sono esclusi."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Spese del registro divise per le ore reali lavorate da quando la mod ha iniziato a registrare il veicolo. Le ore precedenti sono escluse.&#10;Una riparazione costosa può aumentare molto il valore; continuare a lavorare senza nuove spese può ridurlo gradualmente."/>
+        <text name="ads_summary_tip_log_services" text="Numero di interventi di manutenzione conclusi e registrati.&#10;Si contano i singoli lavori: un ordine può includere più sostituzioni e ingrassaggi, aumentando il contatore di più unità. Anche la manutenzione autonoma conta se registrata."/>
+        <text name="ads_summary_tip_log_breakdowns" text="Numero di guasti segnati come risolti nelle riparazioni concluse. Una riparazione può risolverne diversi e aumentare il contatore di più unità.&#10;Descrive la cronologia delle riparazioni. Non indica quanti guasti siano presenti ora né ne garantisce l’assenza."/>
         <text name="ads_ws_label_value" text="Valore"/>
         <text name="ads_ws_label_age" text="Eta"/>
         <text name="ads_ws_label_operating_hours" text="Ore di lavoro"/>
@@ -484,14 +496,55 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Rabbocca / Sostituisci"/>
         <text name="ads_ws_detail_top_up" text="Rabbocca"/>
         <text name="ads_ws_detail_lubricate" text="Lubrifica"/>
-        <text name="ads_ws_detail_top_up_description" text="Ripristina il livello del fluido senza modificarne la qualità"/>
+        <text name="ads_ws_detail_top_up_description" text="Ripristinare il livello di esercizio del liquido"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Il livello del liquido è sufficiente. Non è necessario rabboccare."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Manutenzione autonoma: esegui la sostituzione manualmente."/>
+        <text name="ads_ws_tip_fluid_quality" text="Indica quanto il liquido conserva le proprie caratteristiche di funzionamento. Con l’uso invecchia e si contamina; carico e surriscaldamento accelerano il deterioramento.&#10;Le ispezioni visiva e standard forniscono una stima sulla barra. La diagnosi completa mostra la percentuale esatta."/>
+        <text name="ads_ws_tip_fluid_level" text="Indica la quantità di liquido rispetto alla capacità totale del sistema. Qualsiasi ispezione, anche visiva, conferma il livello esatto al momento del controllo. Se il livello è insufficiente, occorre rabboccare."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Il calo di qualità riduce la protezione delle parti sotto carico."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Il calo di qualità peggiora la dissipazione del calore e aumenta il rischio di surriscaldamento."/>
+        <text name="ads_ws_tip_oil_level_effect" text="La carenza di olio compromette la lubrificazione e aumenta l’usura dei gruppi interessati."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="La carenza di liquido riduce l’efficienza del raffreddamento e aumenta il rischio di surriscaldamento."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="Sono mostrati gli ultimi dati confermati. Lo stato effettivo potrebbe essere cambiato dopo l’utilizzo del veicolo."/>
+        <text name="ads_ws_tip_title_top_up" text="Rabbocco"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Sostituzione del liquido"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Aggiunge liquido nuovo della classe scelta fino al livello di esercizio. Il liquido vecchio rimane nel sistema: la miscela può migliorare la qualità, ma il rabbocco non sostituisce i cambi completi periodici.&#10;Nella miscela prevale la classe più bassa tra quelle presenti. Il contatore delle ore dall’ultima sostituzione non viene azzerato.&#10;Il rabbocco aggiorna il livello confermato. La valutazione della qualità visualizzata rimane invariata fino alla prossima ispezione."/>
+        <text name="ads_ws_tip_fluid_replace" text="Il liquido vecchio viene scaricato e il sistema viene riempito con liquido nuovo della classe scelta. Livello di esercizio e qualità vengono ripristinati, la classe viene aggiornata e il contatore delle ore dall’ultima sostituzione viene azzerato.&#10;Il risultato della manutenzione conferma i nuovi valori di livello e qualità."/>
+        <text name="ads_ws_tip_fluid_action_note" text="Il pulsante aggiunge l’intervento all’ordine di lavoro. La manutenzione avviene dopo l’avvio dei lavori; per eseguirla servono i materiali."/>
         <text name="ads_ws_detail_replace_fluid_description" text="Sostituisce il fluido e ripristina livello e qualità"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Installa un nuovo materiale di consumo - condizione 100%"/>
         <text name="ads_ws_detail_lubricate_description" text="Ripristina il livello di lubrificazione e riduce l'usura dei componenti"/>
         <text name="ads_ws_detail_fluid_attention_description" text="La condizione del fluido richiede attenzione. Il rabbocco ripristina il livello; la sostituzione ripristina livello e qualità."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Il livello e la qualità del fluido rientrano nel normale intervallo operativo."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="Valutazione complessiva del livello e della qualità del liquido in base agli ultimi dati confermati. Durante l’uso il liquido si consuma e perde le proprie caratteristiche. Se l’ultimo controllo risale a tempo fa, lo stato effettivo potrebbe essere cambiato."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="In base ai dati disponibili, né il livello né la qualità richiedono manutenzione."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="La qualità è diminuita oppure il livello si avvicina alla soglia di rabbocco. Controlla lo stato e pianifica la manutenzione."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="Il livello è insufficiente. Rabbocca prima di continuare il lavoro. Il rabbocco non sostituisce i cambi completi periodici del liquido."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="La qualità ha raggiunto la soglia di sostituzione obbligatoria. Sostituisci il liquido; il solo rabbocco non basta."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="I dati confermati non sono sufficienti. Esegui un’ispezione per valutare lo stato."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Se livello e qualità peggiorano insieme, viene mostrato un solo consiglio. La sostituzione ha la precedenza: controlla entrambi i valori nella riga espansa."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="La carenza di olio compromette la lubrificazione del motore e aumenta l’usura."/>
+        <text name="ads_ws_tip_motorOil_replace" text="L’olio protegge meno efficacemente le parti del motore sotto carico."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="La carenza di olio compromette il funzionamento e la lubrificazione del sistema idraulico."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="L’olio protegge meno efficacemente le parti idrauliche sotto carico."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="La carenza di olio compromette la lubrificazione della trasmissione e aumenta l’usura."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="L’olio protegge meno efficacemente le parti della trasmissione sotto carico."/>
+        <text name="ads_ws_tip_coolant_topUp" text="La carenza di liquido riduce l’efficienza del raffreddamento e aumenta il rischio di surriscaldamento."/>
+        <text name="ads_ws_tip_coolant_replace" text="Il liquido disperde meno efficacemente il calore, aumentando il rischio di surriscaldamento."/>
         <text name="ads_ws_detail_filter_attention_description" text="Il filtro è ostruito dalla contaminazione. La sostituzione ripristina il flusso completo e l'efficienza di filtrazione."/>
         <text name="ads_ws_detail_filter_normal_description" text="Il filtro è ancora efficiente e garantisce un flusso normale."/>
+        <text name="ads_ws_tip_title_filter_states" text="Stato del filtro"/>
+        <text name="ads_ws_tip_filter_states_intro" text="Valutazione complessiva della necessità di manutenzione in base agli ultimi dati confermati. Il filtro accumula impurità durante l’uso. Se l’ultimo controllo risale a tempo fa, lo stato effettivo potrebbe essere cambiato."/>
+        <text name="ads_ws_tip_filter_state_normal" text="In base ai dati disponibili, la sostituzione del filtro non è ancora necessaria."/>
+        <text name="ads_ws_tip_filter_state_attention" text="La contaminazione si avvicina alla soglia di sostituzione. Controlla lo stato e pianifica la manutenzione."/>
+        <text name="ads_ws_tip_filter_state_replace" text="Il filtro è molto sporco. Sostituiscilo per ripristinare una filtrazione normale."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="I dati confermati non sono sufficienti. Esegui un’ispezione per valutare lo stato."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="Il filtro è stato rimosso. Installa un filtro adatto prima di utilizzare nuovamente il veicolo."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="La forte contaminazione limita l’afflusso d’aria, può ridurre la potenza e aumentare l’usura del motore."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="La forte contaminazione limita l’alimentazione di carburante e può ridurre la potenza del motore."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="La forte contaminazione peggiora la filtrazione dell’olio motore, accelerandone la perdita di qualità."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="La forte contaminazione peggiora la filtrazione dell’olio dei gruppi interessati, accelerandone la perdita di qualità."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Il filtro può essere rimosso e soffiato. Il soffiaggio elimina parte dello sporco, ma non la contaminazione permanente accumulata e non sostituisce la sostituzione periodica."/>
         <text name="ads_ws_detail_battery_attention_description" text="Lo stato della batteria è deteriorato. La sostituzione ripristina l'affidabilità dell'avviamento e dell'impianto elettrico."/>
         <text name="ads_ws_detail_battery_normal_description" text="Lo stato della batteria e l'affidabilità elettrica sono normali."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="La lubrificazione è insufficiente. La manutenzione ripristina il livello di lubrificazione e riduce l'usura dei componenti."/>
@@ -527,6 +580,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="L'eliminazione del problema non è stata confermata."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Nessun problema rilevato durante l'ultima ispezione."/>
+        <text name="ads_ws_overview_no_data" text="Non ci sono ancora dati di ispezione per questo veicolo."/>
         <text name="ads_ws_detail_data_as_of" text="Dati aggiornati al %s · %s al controllo · %s trascorso"/>
         <text name="ads_ws_detail_source_initial" text="Dati iniziali"/>
         <text name="ads_ws_overview_performance" text="Prestazioni"/>
@@ -538,6 +592,8 @@
         <text name="ads_ws_status_overline" text="Stato dati"/>
         <text name="ads_ws_status_outdated_title" text="Dati non aggiornati"/>
         <text name="ads_ws_status_outdated_description" text="Ripeti l'ispezione del veicolo"/>
+        <text name="ads_ws_status_unknown_title" text="Nessun dato"/>
+        <text name="ads_ws_status_unknown_description" text="Ispeziona il veicolo per conoscerne lo stato"/>
         <text name="ads_ws_status_success_title" text="Macchina operativa"/>
         <text name="ads_ws_status_success_description" text="Nessuna raccomandazione di manutenzione"/>
         <text name="ads_ws_status_warning_title" text="Attenzione richiesta"/>
@@ -1513,6 +1569,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="Il proprietario vieta di smontare o manutenere questo veicolo prima dell’acquisto. È consentita solo un’ispezione prima del lavoro."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="Il cliente non ha ancora approvato i lavori. È consentita solo l'ispezione."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Questo veicolo è già in manutenzione. Attendi il completamento del servizio in corso prima di avviare un altro ordine di lavoro."/>
         <text name="ads_ws_error_workshopClosed" text="L'officina è attualmente chiusa."/>
         <text name="ads_ws_error_insufficientFunds" text="Non ci sono fondi sufficienti per avviare questo ordine di lavoro."/>

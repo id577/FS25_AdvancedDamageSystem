@@ -128,7 +128,8 @@ M.PART_BLOCK_REASONS = {
     IGNITION_ON = 4,
     NO_PERMISSION = 5,
     UNDER_SERVICE = 6,
-    FOR_SALE = 7
+    FOR_SALE = 7,
+    CONTRACT_LOCKED = 8
 }
 
 local PART_BLOCK_TEXT_KEYS = {
@@ -138,7 +139,8 @@ local PART_BLOCK_TEXT_KEYS = {
     [M.PART_BLOCK_REASONS.IGNITION_ON] = "ads_part_install_ignition_on",
     [M.PART_BLOCK_REASONS.NO_PERMISSION] = "ads_part_install_no_permission",
     [M.PART_BLOCK_REASONS.UNDER_SERVICE] = "ads_part_install_under_service",
-    [M.PART_BLOCK_REASONS.FOR_SALE] = "ads_ws_error_vehicleForSale"
+    [M.PART_BLOCK_REASONS.FOR_SALE] = "ads_ws_error_vehicleForSale",
+    [M.PART_BLOCK_REASONS.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized"
 }
 
 -- Consumables whose last replacement time is tracked, saved and synchronized.
@@ -288,6 +290,12 @@ end
 
 local function getAirFilterRemovableMultiplier()
     return sanitizeNumber(ADS_Config.CONSUMABLES.AIR_FILTER_REMOVABLE_CLOGGING_MULTIPLIER, 2.0, 1.0)
+end
+
+-- A repair contract vehicle before the customer's approval: hands-on work
+-- (fluids, grease, parts, blowing out) waits; inspections stay possible.
+local function isContractWorkLocked(vehicle)
+    return ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle)
 end
 
 local function canRaiseDirtyFlag(vehicle, spec)
@@ -1678,6 +1686,9 @@ function M.addFluidVolume(vehicle, consumableKey, liters, tier, skipDirty)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return 0
     end
+    if isContractWorkLocked(vehicle) then
+        return 0
+    end
 
     local room, capacity, oldLevel = M.getFluidRoomLiters(vehicle, consumableKey)
     local addedLiters = math.min(sanitizeNumber(liters, 0, 0), room)
@@ -1804,6 +1815,9 @@ function M.drainFluid(vehicle, consumableKey, liters)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return false
     end
+    if isContractWorkLocked(vehicle) then
+        return false
+    end
 
     local targetLevel = 0.0
     local _, previousCapacity, previousLevel = M.getFluidRoomLiters(vehicle, consumableKey)
@@ -1927,6 +1941,9 @@ end
 local function getPartWorkBlockReason(vehicle, player)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return M.PART_BLOCK_REASONS.FOR_SALE
+    end
+    if isContractWorkLocked(vehicle) then
+        return M.PART_BLOCK_REASONS.CONTRACT_LOCKED
     end
     -- A running workshop order owns the vehicle's parts.
     if ADS_Maintenance ~= nil and ADS_Maintenance.isUnderService ~= nil
@@ -4538,6 +4555,9 @@ function M.cleanRadiatorAndAirIntake(self, dt)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self) then
         return
     end
+    if isContractWorkLocked(self) then
+        return
+    end
     local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
@@ -5175,7 +5195,8 @@ M.GREASE_BLOCK_REASONS = {
     NOT_REQUIRED = 2,
     NO_POINT = 3,
     ALREADY_FULL = 4,
-    FOR_SALE = 5
+    FOR_SALE = 5,
+    CONTRACT_LOCKED = 6
 }
 
 -- l10n key suffixes of the points reached from one side. Two points on one
@@ -5306,6 +5327,9 @@ function M.findLubricationTarget(vehicle, x, y, z, greaseType)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return vehicle, nil, nil, M.GREASE_BLOCK_REASONS.FOR_SALE
     end
+    if isContractWorkLocked(vehicle) then
+        return vehicle, nil, nil, M.GREASE_BLOCK_REASONS.CONTRACT_LOCKED
+    end
 
     local candidates = { vehicle }
     local rootVehicle = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or nil
@@ -5317,6 +5341,9 @@ function M.findLubricationTarget(vehicle, x, y, z, greaseType)
     for _, candidate in ipairs(candidates) do
         if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(candidate) then
             return candidate, nil, nil, M.GREASE_BLOCK_REASONS.FOR_SALE
+        end
+        if isContractWorkLocked(candidate) then
+            return candidate, nil, nil, M.GREASE_BLOCK_REASONS.CONTRACT_LOCKED
         end
         if requiresLubrication(candidate) then
             anyRequires = true
@@ -5475,6 +5502,9 @@ end
 --- grams actually used and the new lowest level of the points.
 function M.addGrease(vehicle, keys, grams, tier)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return 0, M.getLubricationLevel(vehicle, keys)
+    end
+    if isContractWorkLocked(vehicle) then
         return 0, M.getLubricationLevel(vehicle, keys)
     end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil

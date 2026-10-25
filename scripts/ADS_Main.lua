@@ -32,6 +32,8 @@ source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
 -- ----------------------------------------------------------
 
 source(modDirectory .. "gui/elements/ADS_SegmentedOptionElement.lua")
+source(modDirectory .. "gui/elements/ADS_VehicleSummaryTooltip.lua")
+source(modDirectory .. "gui/elements/ADS_ConsumableTooltip.lua")
 source(modDirectory .. "gui/dialogs/ADS_MaintenanceLogDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopManagePage.lua")

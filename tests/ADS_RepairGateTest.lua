@@ -194,6 +194,7 @@ ADS_Consumables = {
 }
 
 dofile("gui/dialogs/ADS_MaintenanceLogDialog.lua")
+dofile("gui/elements/ADS_ConsumableTooltip.lua")
 dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
 
 local M = ADS_Maintenance

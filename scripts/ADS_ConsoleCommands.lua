@@ -2432,8 +2432,8 @@ local function printRepairContract(vehicle)
     end
     print(string.format("--- Repair contract %s (%s, ref %s) ---", tostring(quote.contractId),
         tostring(quote.kind), tostring(quote.ref)))
-    print(string.format("state=%s operational=%s tampered=%s fieldService=%s operatingHours=%.1f (lifespan %s)",
-        tostring(status.state), tostring(status.operational), tostring(status.tampered),
+    print(string.format("stage=%s state=%s operational=%s tampered=%s fieldService=%s operatingHours=%.1f (lifespan %s)",
+        tostring(status.stage), tostring(status.state), tostring(status.operational), tostring(status.tampered),
         tostring(quote.fieldService), tonumber(quote.operatingHours) or 0,
         tostring(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN)))
     print(string.format("estimate %s at %s (market %.2f, parts %.2f, labor %.2f h, tools %s)",
@@ -2454,8 +2454,9 @@ local function printRepairContract(vehicle)
     for _, item in ipairs(quote.items or {}) do
         local options = {}
         for _, option in ipairs(item.toolOptions or {}) do
-            options[#options + 1] = string.format("%s=%s", tostring(option.operation),
-                #option.tools > 0 and table.concat(option.tools, "+") or "hand")
+            options[#options + 1] = string.format("%s=%s(parts %.0f, %.1f h)", tostring(option.operation),
+                #option.tools > 0 and table.concat(option.tools, "+") or "hand",
+                tonumber(option.partsCost) or 0, tonumber(option.laborHours) or 0)
         end
         print(string.format("  %-10s %-40s %-18s %8.2f done=%s%s %s", tostring(item.kind), tostring(item.id),
             tostring(item.procedure), tonumber(item.price) or 0,
@@ -2471,6 +2472,19 @@ local function printRepairContract(vehicle)
         print(string.format("farm %s: canDo=%s missing=%s places=%s", tostring(farmCheck.farmId),
             tostring(farmCheck.canDo), #farmCheck.missing > 0 and table.concat(farmCheck.missing, ",") or "-",
             #places > 0 and table.concat(places, " ") or "none"))
+        local plan = farmCheck.plan
+        local planned = {}
+        for _, item in ipairs(plan.items) do
+            if item.subcontract then
+                planned[#planned + 1] = string.format("%s=subcontract %.0f", tostring(item.id),
+                    tonumber(item.subcontractPrice) or 0)
+            elseif item.operation ~= nil then
+                planned[#planned + 1] = string.format("%s=%s@%s", tostring(item.id), item.operation,
+                    tostring(item.place))
+            end
+        end
+        print(string.format("farm plan: parts %.0f, %.1f h, subcontract %.0f; %s", plan.partsCost,
+            plan.laborHours, plan.subcontractCost, table.concat(planned, " ")))
     end
     local _, findings = ADS_RepairContracts.checkTampering(vehicle)
     for _, finding in ipairs(findings) do
@@ -2507,6 +2521,10 @@ function AdvancedDamageSystem.ConsoleCommands:contract(...)
             return
         end
         printRepairContract(vehicle)
+    elseif command == "authorize" then
+        local ok, reason = ADS_RepairContracts.authorize(vehicle)
+        print(ok and "ADS: Repair contract authorized: all work is allowed now."
+            or string.format("ADS: Authorize failed: %s", tostring(reason)))
     elseif command == "release" then
         local ok, reason = ADS_RepairContracts.release(vehicle)
         print(ok and "ADS: Repair contract released." or string.format("ADS: Release failed: %s", tostring(reason)))
@@ -2521,7 +2539,7 @@ function AdvancedDamageSystem.ConsoleCommands:contract(...)
     elseif command == "status" or command == "quote" or command == "tamper" then
         printRepairContract(vehicle)
     else
-        print("ADS: Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | release | clear]")
+        print("ADS: Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | authorize | release | clear]")
     end
 end
 
@@ -3103,7 +3121,7 @@ addConsoleCommand("ads_dealerQueueInfo", "Prints the current dealer queue for wo
 addConsoleCommand("ads_ownWorkshop", "Own workshop upgrades of the farm of the current vehicle. Usage: ads_ownWorkshop [info | hire|train|fire <mechanic|diagnostician|receptionist|storekeeper|bodyworker> | buy|sell <lift|crane|diagnosticBench|partsStorage|paintBooth> | cancel <planId> | finish | pay]", "ownWorkshop", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_staffProvider", "Test the external staff API without editing Contractor. Usage: ads_staffProvider [info | set <role> <level> [status] [name...] | remove <role> | clear | stop]", "staffProvider", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_warrantyInfo", "Prints the warranty record of the current vehicle.", "warrantyInfo", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_contract", "Repair contract of the current vehicle (The Contractor API). Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | release | clear (contract off, vehicle as new)]", "contract", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_contract", "Repair contract of the current vehicle (The Contractor API). Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | authorize | release | clear (contract off, vehicle as new)]", "contract", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for all installed components.", "randomizeComponents", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)

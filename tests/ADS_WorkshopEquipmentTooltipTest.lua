@@ -23,6 +23,7 @@ GuiUtils = {
 g_inputBinding = {getShowMouseCursor = function() return true end}
 g_gui = {}
 dofile("scripts/ADS_Config.lua")
+dofile("gui/elements/ADS_ConsumableTooltip.lua")
 dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
 
 local function element(x, width)

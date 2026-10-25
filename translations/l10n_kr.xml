@@ -368,6 +368,18 @@
         <text name="ads_ws_option_no" text="아니요"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="왼쪽은 현재 예상 판매 가치이며, 오른쪽은 같은 구성의 새 차량 가격입니다.&#10;현재 평가는 부품과 소모품 상태, 고장, 도장 상태를 반영합니다. 정비와 수리로 가치가 오를 수 있지만, 그것만으로 차량이 새 상태로 돌아가지는 않습니다."/>
+        <text name="ads_summary_tip_age" text="게임 내 개월 단위의 차량 나이입니다. 사용하지 않아도 게임 달력에 따라 증가합니다.&#10;수리, 정비, 부품 교체는 차량 나이를 초기화하지 않습니다."/>
+        <text name="ads_summary_tip_hours" text="차량의 전체 사용 기간 동안 누적된 작동 시간입니다. 엔진이 작동할 때 증가합니다.&#10;수리와 정비는 이 수치를 초기화하지 않습니다. 개별 소모품 교체 후 작동 시간은 별도로 기록됩니다."/>
+        <text name="ads_summary_tip_service" text="왼쪽은 정비 계수기를 마지막으로 초기화한 후의 작동 시간이며, 오른쪽은 설정된 정비 간격입니다.&#10;정기 정비 알림입니다. 부품과 소모품의 실제 상태를 평가하지 않으므로 정비가 더 일찍 필요할 수 있습니다.&#10;‘%s’에서 간격 설정과 계수기 초기화를 할 수 있습니다. 이는 알림만 바꾸며 차량을 복원하거나 마모 속도 및 고장 위험에 영향을 주지 않습니다."/>
+        <text name="ads_summary_tip_condition" text="이 값은 점검 당시 부품 상태이며, 실시간으로 평가한 현재 상태가 아닙니다.&#10;점검 후 오래 지났다면 실제 상태와 크게 다를 수 있습니다. 마모는 계속되며 새 고장이 발견되지 않았을 수 있습니다. 최신 정보를 얻으려면 다시 진단하세요.&#10;종합 평가는 확인된 점검과 완료된 작업에 따른 부품 잔여 수명을 나타냅니다. 진단 깊이에 따라 설명이나 백분율로 표시됩니다. 전체 평가가 높아도 개별 부품 고장은 있을 수 있습니다.&#10;‘%s’은 확인된 정보가 부족함을 뜻합니다. ‘%s’은 새 점검이 필요함을 뜻합니다. 소모품 상태는 별도로 평가합니다."/>
+        <text name="ads_summary_tip_reliability" text="차량의 설계상 신뢰성을 나타냅니다. 같은 조건에서 수준이 높을수록 부품 마모와 가혹한 작업 조건으로 인한 스트레스 축적이 느려집니다.&#10;제조사와 모델의 고유 특성으로, 마모되어도 낮아지거나 수리 후 높아지지 않습니다. 신뢰성이 높아도 정비는 필요합니다."/>
+        <text name="ads_summary_tip_maintainability" text="정비의 편의성과 복잡성을 나타냅니다. 정비성이 높으면 작업 시간과 수리·부품 비용이 줄어듭니다.&#10;필요 장비와 여러 조건에서 일부 작업의 가능 여부에도 영향을 줍니다. 정비가 쉽다는 것이 고장이 적다는 뜻은 아닙니다."/>
+        <text name="ads_summary_tip_inspection" text="정비 기록에 등록된 마지막 완료 점검 날짜입니다. 작업 전 점검 창을 여는 것만으로는 갱신되지 않습니다.&#10;점검 시점만 보여주며 깊이는 나타내지 않습니다. 최근 점검이라도 숨은 고장이 없음을 보장하지 않습니다. 얻은 정보는 수행한 진단에 따라 달라집니다."/>
+        <text name="ads_summary_tip_log_cost" text="차량 정비 기록에 등록된 지출 합계입니다. 점검, 정비, 수리 및 기타 기록된 작업이 포함됩니다.&#10;기록된 지출만 계산합니다. 차량 구입, 연료 및 여기에 기록되지 않은 비용은 포함되지 않습니다."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="기록된 지출을 모드가 차량 기록을 시작한 이후의 실제 작동 시간으로 나눈 값입니다. 기록 시작 이전에 누적된 시간은 제외됩니다.&#10;비싼 수리 후 크게 높아질 수 있으며, 새 지출 없이 계속 작업하면 점차 낮아질 수 있습니다."/>
+        <text name="ads_summary_tip_log_services" text="기록된 완료 정비 작업 수입니다.&#10;개별 작업을 셉니다. 한 주문에 여러 교체와 윤활 작업이 포함되면 계수기가 한 번에 여러 단위 증가할 수 있습니다. 직접 정비도 기록되면 포함됩니다."/>
+        <text name="ads_summary_tip_log_breakdowns" text="완료된 수리에서 해결된 것으로 표시된 고장 수입니다. 한 수리로 여러 고장을 해결하면 계수기가 한 번에 여러 단위 증가할 수 있습니다.&#10;수리 이력을 나타냅니다. 현재 고장 수를 보여주거나 고장이 없음을 보장하지 않습니다."/>
         <text name="ads_ws_label_value" text="가치"/>
         <text name="ads_ws_label_age" text="차령"/>
         <text name="ads_ws_label_operating_hours" text="가동 시간"/>
@@ -484,14 +496,55 @@
         <text name="ads_ws_detail_top_up_and_replace" text="보충 / 교체"/>
         <text name="ads_ws_detail_top_up" text="보충"/>
         <text name="ads_ws_detail_lubricate" text="윤활"/>
-        <text name="ads_ws_detail_top_up_description" text="품질을 바꾸지 않고 유체 수준 복원"/>
+        <text name="ads_ws_detail_top_up_description" text="유체를 작동 수준까지 복원"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="유체의 양이 충분합니다. 보충할 필요가 없습니다."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="직접 정비: 수동으로 교체하세요."/>
+        <text name="ads_ws_tip_fluid_quality" text="유체가 작동 성능을 얼마나 유지하고 있는지 보여 줍니다. 사용하면서 노화되고 오염되며, 부하와 과열은 성능 저하를 가속합니다.&#10;육안 점검과 일반 점검은 막대에 대략적인 평가를 표시합니다. 전체 정밀 진단은 정확한 백분율을 보여 줍니다."/>
+        <text name="ads_ws_tip_fluid_level" text="시스템 전체 용량 대비 유체의 양을 보여 줍니다. 육안 점검을 포함한 모든 점검은 점검 당시의 정확한 양을 확인합니다. 양이 부족하면 보충해야 합니다."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="품질 저하는 부하가 걸릴 때 부품 보호 성능을 떨어뜨립니다."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="품질 저하는 열 배출 성능을 떨어뜨리고 과열 위험을 높입니다."/>
+        <text name="ads_ws_tip_oil_level_effect" text="오일 부족은 윤활을 저해하고 해당 장치의 마모를 증가시킵니다."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="냉각수 부족은 냉각 효율을 낮추고 과열 위험을 높입니다."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="최근 확인된 데이터를 표시합니다. 차량 사용 후 실제 상태가 달라졌을 수 있습니다."/>
+        <text name="ads_ws_tip_title_top_up" text="보충"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="유체 교체"/>
+        <text name="ads_ws_tip_fluid_top_up" text="선택한 등급의 새 유체를 작동 수준까지 보충합니다. 기존 유체는 시스템에 남습니다. 혼합으로 품질이 개선될 수 있지만 보충이 정기적인 전체 교체를 대신하지는 않습니다.&#10;혼합 시 가장 낮은 등급이 전체 혼합물의 등급을 결정합니다. 교체 후 작동 시간 카운터는 초기화되지 않습니다.&#10;보충 후 확인된 유체의 양이 갱신됩니다. 표시된 품질 평가는 다음 점검까지 유지됩니다."/>
+        <text name="ads_ws_tip_fluid_replace" text="기존 유체를 배출하고 선택한 등급의 새 유체로 시스템을 채웁니다. 작동 수준과 품질이 회복되고 등급이 갱신되며 교체 후 작동 시간 카운터가 초기화됩니다.&#10;정비 결과로 새로운 유체의 양과 품질 수치가 확인됩니다."/>
+        <text name="ads_ws_tip_fluid_action_note" text="버튼은 작업을 작업 지시서에 추가합니다. 정비는 작업을 시작한 후 수행되며 필요한 자재가 있어야 합니다."/>
         <text name="ads_ws_detail_replace_fluid_description" text="유체를 교체하고 수준과 품질 복원"/>
         <text name="ads_ws_detail_replace_consumable_description" text="새 소모품 장착 - 상태 100%"/>
         <text name="ads_ws_detail_lubricate_description" text="윤활 수준 복원 및 구성품 마모 감소"/>
         <text name="ads_ws_detail_fluid_attention_description" text="유체 상태에 주의가 필요합니다. 보충은 수준을, 교체는 수준과 품질을 회복시킵니다."/>
         <text name="ads_ws_detail_fluid_normal_description" text="유체의 수준과 품질이 정상 작동 범위 내에 있습니다."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="최근 확인된 데이터를 바탕으로 유체의 양과 품질을 종합적으로 평가합니다. 유체는 사용하면서 소모되고 성능이 저하됩니다. 마지막 점검 후 시간이 많이 지났다면 실제 상태는 달라졌을 수 있습니다."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="확인된 데이터상으로는 유체의 양과 품질에 정비가 필요하지 않습니다."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="품질이 저하되었거나 양이 보충 기준에 가까워졌습니다. 상태를 확인하며 정비를 계획하세요."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="유체의 양이 부족합니다. 작업을 계속하기 전에 보충하세요. 보충은 정기적인 전체 유체 교체를 대신하지 않습니다."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="품질이 필수 교체 기준에 도달했습니다. 유체를 교체하세요. 보충만으로는 충분하지 않습니다."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="확인된 데이터가 부족합니다. 점검을 실시하여 상태를 평가하세요."/>
+        <text name="ads_ws_tip_fluid_states_note" text="유체의 양과 품질이 동시에 악화되면 하나의 권장 사항만 표시됩니다. 교체가 우선하므로 펼친 행에서 두 수치를 모두 확인하세요."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="오일 부족은 엔진 윤활을 저해하고 마모를 증가시킵니다."/>
+        <text name="ads_ws_tip_motorOil_replace" text="부하가 걸릴 때 오일의 엔진 부품 보호 성능이 떨어집니다."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="오일 부족은 유압 시스템의 작동과 윤활을 저해합니다."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="부하가 걸릴 때 오일의 유압 시스템 부품 보호 성능이 떨어집니다."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="오일 부족은 변속기 윤활을 저해하고 마모를 증가시킵니다."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="부하가 걸릴 때 오일의 변속기 부품 보호 성능이 떨어집니다."/>
+        <text name="ads_ws_tip_coolant_topUp" text="냉각수 부족은 냉각 효율을 낮추고 과열 위험을 높입니다."/>
+        <text name="ads_ws_tip_coolant_replace" text="냉각수의 열 배출 성능이 떨어져 과열 위험이 높아집니다."/>
         <text name="ads_ws_detail_filter_attention_description" text="필터가 오염으로 막혀 있습니다. 교체하면 완전한 흐름과 여과 효율이 회복됩니다."/>
         <text name="ads_ws_detail_filter_normal_description" text="필터는 여전히 사용 가능하며 정상 흐름을 유지합니다."/>
+        <text name="ads_ws_tip_title_filter_states" text="필터 상태"/>
+        <text name="ads_ws_tip_filter_states_intro" text="최근 확인된 데이터를 바탕으로 정비 필요성을 종합적으로 평가합니다. 필터는 사용 중 오염 물질을 축적합니다. 마지막 점검 후 시간이 많이 지났다면 실제 상태는 달라졌을 수 있습니다."/>
+        <text name="ads_ws_tip_filter_state_normal" text="확인된 데이터상으로는 아직 필터를 교체할 필요가 없습니다."/>
+        <text name="ads_ws_tip_filter_state_attention" text="오염이 교체 기준에 가까워지고 있습니다. 상태를 확인하며 정비를 계획하세요."/>
+        <text name="ads_ws_tip_filter_state_replace" text="필터가 심하게 오염되었습니다. 정상적인 여과 성능을 회복하려면 교체하세요."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="확인된 데이터가 부족합니다. 점검을 실시하여 상태를 평가하세요."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="필터가 분리되었습니다. 계속 사용하기 전에 적합한 필터를 장착하세요."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="심한 오염은 공기 공급을 제한하고 출력을 떨어뜨리거나 엔진 마모를 증가시킬 수 있습니다."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="심한 오염은 연료 공급을 제한하고 엔진 출력을 떨어뜨릴 수 있습니다."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="심한 오염은 엔진 오일 여과 성능을 떨어뜨려 품질 저하를 가속합니다."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="심한 오염은 해당 장치의 오일 여과 성능을 떨어뜨려 품질 저하를 가속합니다."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="필터를 분리해 공기로 불어 청소할 수 있습니다. 이 작업은 일부 먼지를 제거하지만 누적된 영구 오염을 없애거나 정기적인 교체를 대신하지는 않습니다."/>
         <text name="ads_ws_detail_battery_attention_description" text="배터리 상태가 저하되었습니다. 교체하면 시동 및 전기 신뢰성이 회복됩니다."/>
         <text name="ads_ws_detail_battery_normal_description" text="배터리 상태와 전기 신뢰성이 정상입니다."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="윤활이 부족합니다. 정비로 윤활 수준이 회복되고 구성품 마모가 줄어듭니다."/>
@@ -527,6 +580,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="제거가 확인되지 않았습니다."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="마지막 점검에서 문제가 발견되지 않았습니다."/>
+        <text name="ads_ws_overview_no_data" text="이 차량의 점검 데이터가 아직 없습니다."/>
         <text name="ads_ws_detail_data_as_of" text="%s 기준 데이터 · 점검 시 %s · 이후 %s"/>
         <text name="ads_ws_detail_source_initial" text="초기 데이터"/>
         <text name="ads_ws_overview_performance" text="성능"/>
@@ -538,6 +592,8 @@
         <text name="ads_ws_status_overline" text="데이터 상태"/>
         <text name="ads_ws_status_outdated_title" text="데이터가 오래됨"/>
         <text name="ads_ws_status_outdated_description" text="차량 점검을 다시 실행하세요"/>
+        <text name="ads_ws_status_unknown_title" text="데이터 없음"/>
+        <text name="ads_ws_status_unknown_description" text="차량을 점검하여 상태를 확인하세요"/>
         <text name="ads_ws_status_success_title" text="기계가 정상 작동 중"/>
         <text name="ads_ws_status_success_description" text="정비 권장 사항 없음"/>
         <text name="ads_ws_status_warning_title" text="주의 필요"/>
@@ -1513,6 +1569,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="차주는 구매 전에 이 차량을 분해하거나 정비하는 것을 금지합니다. 작업 전 점검만 허용됩니다."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="고객이 아직 작업을 승인하지 않았습니다. 점검만 가능합니다."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="이 차량은 이미 정비 중입니다. 현재 정비가 완료된 후 새 작업 지시를 시작하세요."/>
         <text name="ads_ws_error_workshopClosed" text="작업장이 현재 닫혀 있습니다."/>
         <text name="ads_ws_error_insufficientFunds" text="이 작업 지시를 시작할 자금이 부족합니다."/>

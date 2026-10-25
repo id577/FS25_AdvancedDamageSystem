@@ -11,7 +11,7 @@ end
 local xmlFile = assert(io.open("gui/dialogs/ADS_InspectionDialog.xml", "r"))
 local xml = xmlFile:read("*a")
 xmlFile:close()
-local sourceFile = assert(io.open("gui/dialogs/ADS_InspectionDialog.lua", "r"))
+local sourceFile = assert(io.open("gui/elements/ADS_ConsumableTooltip.lua", "r"))
 local source = sourceFile:read("*a")
 sourceFile:close()
 local xmlIds = {}
@@ -52,6 +52,13 @@ GuiUtils = {
     end
 }
 g_i18n = {getText = function(_, key)
+    local workshopStatuses = {
+        ads_ws_component_status_normal = "No action required", ads_ws_component_status_attention = "Monitor",
+        ads_state_fluid_overall_top_up_required = "Top-up required",
+        ads_ws_component_status_replacement = "Replacement required", ads_spec_state_unknown = "Unknown",
+        ads_ws_component_status_dismantled = "Dismantled"
+    }
+    if workshopStatuses[key] ~= nil then return workshopStatuses[key] end
     if key:match("^ads_inspection_tip_%a+Lubrication_info$") then
         return key .. " [g=PREMIUM]Bearing grease[/g], [g=ORIGINAL]heavy-duty MoS2 grease[/g] and [g=LIZARD]universal grease[/g]."
     end
@@ -97,6 +104,7 @@ ADS_Consumables = {
     end
 }
 dofile("scripts/ADS_Config.lua")
+dofile("gui/elements/ADS_ConsumableTooltip.lua")
 dofile("gui/dialogs/ADS_InspectionDialog.lua")
 
 local function element(x, width)
@@ -165,6 +173,7 @@ dialog.findingsList.getElementAtScreenPosition = function() return hoveredCell e
 g_gui.currentListener = {target = dialog}
 
 local greaseKeys = {workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true}
+local filterKeys = {airFilter = true, oilFilter = true, fuelFilter = true, transmissionHydraulicOilFilter = true}
 local buildFindings
 for index = 1, 50 do
     local name, value = debug.getupvalue(ADS_InspectionDialog.updateScreen, index)
@@ -249,9 +258,9 @@ local function popupText()
     return table.concat(lines, " ")
 end
 
-local function hover(name)
+local function hover(name, expectedKind)
     local field = fields[name]
-    g_lastMousePosX, g_lastMousePosY = field.absPosition[1] + 0.005, 0.21
+    g_lastMousePosX, g_lastMousePosY = field.absPosition[1] + 0.005, field.absPosition[2] + 0.01
     dialog:hideFluidConditionTooltip()
     dialog:updateFluidConditionTooltip(16)
     dialog:updateFluidConditionTooltip(499)
@@ -261,7 +270,8 @@ local function hover(name)
     local popup = dialog.fluidConditionTooltipBox
     local title = dialog.fluidConditionTooltipTitle
     local divider = dialog.fluidConditionTooltipDivider
-    local kind = (name == "findingIcon" or name == "findingText") and "findings"
+    local kind = expectedKind or (name == "findingIcon" or name == "findingText") and "findings"
+        or (name == "partStatus" or name == "statusIcon") and "maintenanceStates"
         or name == "inspectionCondition" and "states"
         or (name == "tierBadge" or name == "tierBadgeText") and "tiers"
         or (name:find("Replacement") or name:find("Hours")) and "hours"
@@ -272,6 +282,12 @@ local function hover(name)
     local isGrease = greaseKeys[row.consumableKey] == true
     local isPart = row.consumableKey ~= "motorOil" and row.consumableKey ~= "transmissionHydraulicOil" and row.consumableKey ~= "coolant"
     local titleKey = isGrease and kind == "states" and "ads_inspection_tip_title_grease_states"
+        or kind == "maintenanceQuality" and "ads_ws_detail_quality"
+        or kind == "maintenanceLevel" and "ads_inspection_tip_title_level"
+        or kind == "topUp" and "ads_ws_tip_title_top_up"
+        or kind == "replaceFluid" and "ads_ws_tip_title_replace_fluid"
+        or kind == "maintenanceStates" and filterKeys[row.consumableKey] and "ads_ws_tip_title_filter_states"
+        or kind == "maintenanceStates" and "ads_inspection_tip_title_states"
         or isGrease and kind == "tiers" and "ads_inspection_tip_title_grease_types"
         or kind == "states" and isExternal and "ads_inspection_tip_title_clogging"
         or kind == "states" and isPart and "ads_inspection_tip_title_consumable_states"
@@ -684,5 +700,269 @@ dialog.filtersData = {{consumableKey = "airFilter", title = "filter"}}
 local filterCell = {getAttribute = function() return nil end}
 dialog:populateCellForItemInSection(dialog.filtersList, 1, 1, filterCell)
 check(filterCell.adsFluidTooltipRow == dialog.filtersData[1], "filter rows bind their own tooltip data")
+
+-- Workshop Maintenance uses the same content and renderer with its own field names.
+dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
+local inspection = dialog
+local workshop = setmetatable({vehicle = inspection.vehicle, isDialogOpen = true, activePage = "maintenance",
+    expandedServiceRows = {}, orderSelection = {}, orderQualityById = {}, orderList = {}, orderListItems = {},
+    isManageList = function() return false end}, {__index = ADS_WorkshopDialog})
+for name, value in pairs(inspection) do
+    if name:find("fluidConditionTooltip", 1, true) == 1 then workshop[name] = value end
+end
+workshop.maintenanceList = element(0, 0.9)
+workshop.maintenanceList.getElementAtScreenPosition = function() return hoveredCell end
+workshop.overviewList = element(0, 0.9)
+workshop.overviewList.getElementAtScreenPosition = function() return hoveredCell end
+fields.partIcon, fields.partName = fields.inspectionIcon, fields.inspectionTitle
+fields.replacementHours, fields.replacementHoursSurface = fields.inspectionReplacementText, fields.inspectionReplacement
+fields.statusIcon, fields.partStatus = element(0.78, 0.02), element(0.81, 0.08)
+-- The existing geometry assertions exercise the real workshop hover adapter.
+workshop.updateFluidConditionTooltip = ADS_WorkshopDialog.updateConsumableTooltip
+workshop.hideFluidConditionTooltip = ADS_ConsumableTooltip.hide
+dialog = workshop
+g_gui.currentListener = {target = workshop}
+local cloneOverviewRow
+for index = 1, 100 do
+    local name, value = debug.getupvalue(ADS_WorkshopDialog.buildServiceData, index)
+    if name == "cloneServiceRow" then cloneOverviewRow = value end
+    if name == nil then break end
+end
+check(cloneOverviewRow ~= nil, "exercise the actual Overview row clone")
+local function bindWorkshop(key, hydraulics, expanded, page)
+    workshop.vehicle.hydraulics = hydraulics
+    workshop.activePage = page or "maintenance"
+    local row = {consumableKey = key, name = key, icon = "consumables/" .. key .. ".dds",
+        expansionKey = "consumable:" .. key, replacementHours = not greaseKeys[key] and "2.0 h" or nil,
+        status = "normal", statusIcon = "workshop_status_normal.dds"}
+    workshop.maintenanceSections = {{items = {row}}}
+    local list = workshop.maintenanceList
+    if workshop.activePage == "overview" then
+        row = cloneOverviewRow(row)
+        workshop.overviewSections = {{items = {row}}}
+        list = workshop.overviewList
+    end
+    workshop.activeTooltipRow = row
+    workshop.expandedServiceRows = {[row.expansionKey] = expanded == true}
+    workshop:populateCellForItemInSection(list, 1, 1, cell)
+    return row
+end
+for _, definition in ipairs({
+    {"motorOil", true, "motorOil"}, {"transmissionHydraulicOil", true, "hydraulicOil"},
+    {"transmissionHydraulicOil", false, "transmissionOil"}, {"coolant", true, "coolant"},
+    {"airFilter", true, "airFilter"}, {"oilFilter", true, "oilFilter"}, {"fuelFilter", true, "fuelFilter"},
+    {"transmissionHydraulicOilFilter", true, "hydraulicOilFilter"},
+    {"transmissionHydraulicOilFilter", false, "transmissionOilFilter"}, {"battery", true, "battery"},
+    {"workUnitLubrication", true, "workUnitLubrication"}, {"chassisLubrication", true, "chassisLubrication"},
+    {"loaderLubrication", true, "loaderLubrication"}, {"hitchLubrication", true, "hitchLubrication"}
+}) do
+    for _, expanded in ipairs({false, true}) do
+        for _, page in ipairs({"maintenance", "overview"}) do
+            local row = bindWorkshop(definition[1], definition[2], expanded, page)
+            check(cell.adsFluidTooltipRow == row and cell.adsFluidTooltipType == definition[3], "maintenance cell binds its consumable")
+            for _, field in ipairs({"partIcon", "partName"}) do
+                check(hover(field):find("ads_inspection_tip_" .. definition[3] .. "_info", 1, true), "workshop icon/name reuses inspection purpose")
+            end
+            local typeKey = greaseKeys[definition[1]] and "ads_inspection_tip_intro_grease_types"
+                or definition[1] == "airFilter" and "ads_inspection_tip_intro_airFilter_tiers"
+                or definition[1] == "battery" and "ads_inspection_tip_intro_battery_tiers"
+                or definition[1]:find("Filter") and "ads_inspection_tip_intro_internalFilter_tiers" or "ads_inspection_tip_intro_tiers"
+            for _, field in ipairs({"tierBadge", "tierBadgeText"}) do
+                check(hover(field):find(typeKey, 1, true), "workshop type badge reuses the consumable-specific explanation")
+            end
+            if not greaseKeys[definition[1]] then
+                local key = (definition[1] == "motorOil" or definition[1] == "transmissionHydraulicOil" or definition[1] == "coolant")
+                    and "ads_inspection_tip_hours" or "ads_inspection_tip_consumable_hours"
+                for _, field in ipairs({"replacementHours", "replacementHoursSurface"}) do
+                    check(hover(field):find(key, 1, true), "workshop counter and surface reuse replacement-hour help")
+                end
+            end
+            local fluid = definition[1] == "motorOil" or definition[1] == "transmissionHydraulicOil" or definition[1] == "coolant"
+            for _, field in ipairs({"statusIcon", "partStatus"}) do
+                if fluid then
+                    local text = hover(field)
+                    check(text:find("ads_ws_tip_fluid_states_intro", 1, true), "fluid status starts with the confirmed-data explanation")
+                    check(text:find("ads_ws_tip_fluid_states_note", 1, true), "fluid status ends with replacement priority and both readings")
+                    check(text:find("ads_ws_tip_" .. definition[3] .. "_topUp", 1, true), "low-level consequences match the fluid")
+                    check(text:find("ads_ws_tip_" .. definition[3] .. "_replace", 1, true), "quality consequences match the fluid")
+                    local previous = 0
+                    for statusIndex, status in ipairs({
+                        {"normal", "ads_ws_component_status_normal", {0.455, 0.565, 0.115, 1}},
+                        {"attention", "ads_ws_component_status_attention", {0.95, 0.78, 0.02, 1}},
+                        {"topUp", "ads_state_fluid_overall_top_up_required", {0.9, 0.16, 0.12, 1}},
+                        {"replace", "ads_ws_component_status_replacement", {0.9, 0.16, 0.12, 1}},
+                        {"unknown", "ads_spec_state_unknown", {0.65, 0.65, 0.65, 1}}
+                    }) do
+                        local position = text:find("ads_ws_tip_fluid_state_" .. status[1], 1, true)
+                        check(position ~= nil and position > previous, "service states remain grouped by color")
+                        previous = position
+                        local label = workshop["fluidConditionTooltipStatus" .. statusIndex]
+                        check(label.visible and label.text == g_i18n:getText(status[2]), "status labels match the workshop row")
+                        for channel = 1, 4 do
+                            check(label.textColor[channel] == status[3][channel], "status labels use the workshop palette")
+                        end
+                    end
+                    check(not workshop.fluidConditionTooltipStatus6.visible, "fluid service help clears unused status labels")
+                elseif filterKeys[definition[1]] then
+                    local text = hover(field)
+                    check(text:find("ads_ws_tip_filter_states_intro", 1, true), "filter status explains confirmed data and ageing")
+                    check(text:find("ads_ws_tip_filter_effect_" .. definition[1], 1, true), "filter status uses its own contamination effects")
+                    local statuses = {
+                        {"normal", "ads_ws_component_status_normal", {0.455, 0.565, 0.115, 1}},
+                        {"attention", "ads_ws_component_status_attention", {0.95, 0.78, 0.02, 1}},
+                        {"replace", "ads_ws_component_status_replacement", {0.9, 0.16, 0.12, 1}}
+                    }
+                    if definition[1] == "airFilter" then
+                        statuses[#statuses + 1] = {"dismantled", "ads_ws_component_status_dismantled", {0.9, 0.16, 0.12, 1}}
+                        check(text:find("ads_ws_tip_filter_airFilter_cleaning", 1, true), "air filter help explains blowing out and periodic replacement")
+                    else
+                        check(not text:find("ads_ws_tip_filter_state_dismantled", 1, true), "internal filters do not claim to be removable by hand")
+                        check(not text:find("ads_ws_tip_filter_airFilter_cleaning", 1, true), "internal filters do not offer air-filter cleaning")
+                    end
+                    statuses[#statuses + 1] = {"unknown", "ads_spec_state_unknown", {0.65, 0.65, 0.65, 1}}
+                    local previous = 0
+                    for statusIndex, status in ipairs(statuses) do
+                        local position = text:find("ads_ws_tip_filter_state_" .. status[1], 1, true)
+                        check(position ~= nil and position > previous, "filter states remain grouped by color")
+                        previous = position
+                        local label = workshop["fluidConditionTooltipStatus" .. statusIndex]
+                        check(label.visible and label.text == g_i18n:getText(status[2]), "filter status labels match the workshop row")
+                        for channel = 1, 4 do
+                            check(label.textColor[channel] == status[3][channel], "filter statuses use the workshop palette")
+                        end
+                    end
+                    check(not workshop["fluidConditionTooltipStatus" .. (#statuses + 1)].visible, "unused filter status prefixes are cleared")
+                    check(not text:find("ads_ws_tip_fluid_state_", 1, true), "fluid recommendations never leak into filter help")
+                else
+                    g_lastMousePosX, g_lastMousePosY = fields[field].absPosition[1] + 0.005, 0.21
+                    workshop:updateConsumableTooltip(500)
+                    workshop:updateConsumableTooltip(500)
+                    check(not workshop.fluidConditionTooltipBox.visible, "filter and fluid service help is not shown for battery or grease")
+                end
+            end
+        end
+    end
+end
+-- Expanded metric labels, bars and values share help; an action surface covers
+-- every child, so moving between the title, price and button keeps one popup.
+workshop.maintenanceList.absSize[2] = 0.7
+workshop.overviewList.absSize[2] = 0.7
+local fluidHelpFields = {"metricOneLabel", "metricOneBarTrack", "metricOneValue",
+    "metricTwoLabel", "metricTwoBarTrack", "metricTwoValue", "primaryActionSurface", "secondaryActionSurface"}
+for index, name in ipairs(fluidHelpFields) do
+    local x = index <= 6 and ({0.01, 0.12, 0.29})[(index - 1) % 3 + 1] or index == 7 and 0.38 or 0.62
+    fields[name] = element(x, index <= 6 and 0.08 or 0.22)
+    fields[name].absPosition[2] = index <= 3 and 0.3 or index <= 6 and 0.4 or 0.3
+    if index > 6 then fields[name].absSize[2] = 0.18 end
+end
+fields.primaryAction, fields.secondaryAction = element(0.40, 0.18), element(0.64, 0.18)
+fields.primaryAction.absPosition[2], fields.secondaryAction.absPosition[2] = 0.32, 0.32
+fields.primaryActionCartSurface, fields.secondaryActionCartSurface = element(0.4, 0.18), element(0.64, 0.18)
+local function bindFluidHelp(key, hydraulics, expanded, page)
+    local row = bindWorkshop(key, hydraulics, expanded, page)
+    row.primaryActionKind, row.secondaryActionKind = "topUp", "replaceFluid"
+    for _, name in ipairs(fluidHelpFields) do fields[name]:setVisible(expanded) end
+    fields.primaryAction:setVisible(true)
+    fields.secondaryAction:setVisible(true)
+    fields.primaryActionCartSurface:setVisible(false)
+    fields.secondaryActionCartSurface:setVisible(false)
+    return row
+end
+for _, definition in ipairs({{"motorOil", true}, {"transmissionHydraulicOil", true},
+    {"transmissionHydraulicOil", false}, {"coolant", true}}) do
+    for _, expanded in ipairs({false, true}) do
+        for _, page in ipairs({"maintenance", "overview"}) do
+            bindFluidHelp(definition[1], definition[2], expanded, page)
+            local topUp = hover("primaryAction", "topUp")
+            local replace = hover("secondaryAction", "replaceFluid")
+            check(topUp:find("ads_ws_tip_fluid_top_up", 1, true), "compact top-up uses the agreed explanation")
+            check(replace:find("ads_ws_tip_fluid_replace", 1, true), "compact replacement uses the agreed explanation")
+            check(topUp:find("ads_ws_tip_fluid_action_note", 1, true) and replace:find("ads_ws_tip_fluid_action_note", 1, true),
+                "both actions explain order planning and required materials")
+            if expanded then
+                check(hover("primaryActionSurface", "topUp") == topUp, "the entire top-up card and button share the same help")
+                check(hover("secondaryActionSurface", "replaceFluid") == replace, "the entire replacement card and button share the same help")
+                hover("primaryActionSurface", "topUp")
+                for _, point in ipairs({{0.4, 0.46}, {0.45, 0.38}, {0.5, 0.31}, {0.59, 0.35}}) do
+                    g_lastMousePosX, g_lastMousePosY = point[1], point[2]
+                    workshop:updateConsumableTooltip(16)
+                    check(workshop.fluidConditionTooltipBox.visible, "moving within the card keeps its tooltip open")
+                end
+                local effect = definition[1] == "coolant" and "coolant" or "oil"
+                for _, name in ipairs({"metricOneLabel", "metricOneBarTrack", "metricOneValue"}) do
+                    local text = hover(name, "maintenanceLevel")
+                    check(text:find("ads_ws_tip_fluid_level", 1, true), "level label, bar and value explain the level")
+                    check(text:find("ads_ws_tip_" .. effect .. "_level_effect", 1, true), "low-level consequences match the fluid")
+                    check(text:find("ads_ws_tip_fluid_reading_note", 1, true), "level help explains the age of confirmed data")
+                end
+                for _, name in ipairs({"metricTwoLabel", "metricTwoBarTrack", "metricTwoValue"}) do
+                    local text = hover(name, "maintenanceQuality")
+                    check(text:find("ads_ws_tip_fluid_quality", 1, true), "quality label, bar and value explain measurement precision")
+                    check(text:find("ads_ws_tip_" .. effect .. "_quality_effect", 1, true), "quality consequences match the fluid")
+                    check(text:find("ads_ws_tip_fluid_reading_note", 1, true), "quality help explains the age of confirmed data")
+                    check(not workshop.fluidConditionTooltipStatus1.visible, "colored state prefixes do not leak into metric help")
+                end
+            end
+        end
+    end
+end
+bindFluidHelp("motorOil", true, false)
+fields.primaryAction.disabled = true
+check(hover("primaryAction", "topUp"):find("ads_ws_tip_fluid_top_up", 1, true), "disabled top-up still explains the procedure")
+fields.secondaryActionCartSurface:setVisible(true)
+g_lastMousePosX, g_lastMousePosY = 0.645, 0.33
+workshop:updateConsumableTooltip(500)
+workshop:updateConsumableTooltip(500)
+check(not workshop.fluidConditionTooltipBox.visible, "a compact remove-from-order cart does not show add-work help")
+for _, key in ipairs({"airFilter", "battery", "chassisLubrication"}) do
+    bindFluidHelp(key, true, true)
+    for _, name in ipairs(fluidHelpFields) do
+        g_lastMousePosX, g_lastMousePosY = fields[name].absPosition[1] + 0.005, fields[name].absPosition[2] + 0.01
+        workshop:updateConsumableTooltip(500)
+        workshop:updateConsumableTooltip(500)
+        check(not workshop.fluidConditionTooltipBox.visible, "fluid metric/action help is not shown for other consumables")
+    end
+end
+for _, name in ipairs(fluidHelpFields) do fields[name]:setVisible(false) end
+fields.primaryAction:setVisible(false)
+fields.secondaryAction:setVisible(false)
+
+bindWorkshop("motorOil", true, false)
+hover("partStatus")
+workshop.workInProgress = true
+workshop:updateConsumableTooltip(500)
+check(not workshop.fluidConditionTooltipBox.visible, "masked fluid readings do not show an old status tooltip")
+workshop.workInProgress = false
+hover("partName")
+bindWorkshop("coolant", true, true)
+workshop:updateConsumableTooltip(500)
+check(not workshop.fluidConditionTooltipBox.visible, "recycled maintenance row clears the old popup")
+workshop:updateConsumableTooltip(500)
+check(popupText():find("ads_inspection_tip_coolant_info", 1, true), "recycled expanded row explains its new consumable")
+workshop.activePage = "repair"
+workshop:updateConsumableTooltip(16)
+check(not workshop.fluidConditionTooltipBox.visible, "leaving Maintenance hides consumable help")
+bindWorkshop("battery", true, false)
+hover("partName")
+workshop:populateCellForItemInSection(workshop.orderList, 1, 1, cell)
+check(cell.adsFluidTooltipRow == nil and cell.adsFluidTooltipType == nil, "reusing a cell outside Maintenance clears hover metadata")
+workshop:updateConsumableTooltip(500)
+check(not workshop.fluidConditionTooltipBox.visible, "a cleared maintenance cell cannot open stale help")
+
+bindWorkshop("airFilter", true, true, "overview")
+local maintenanceGetter = workshop.maintenanceList.getElementAtScreenPosition
+workshop.maintenanceList.getElementAtScreenPosition = function() error("Overview must not read a hidden Maintenance list") end
+check(hover("partStatus"):find("ads_ws_tip_filter_airFilter_cleaning", 1, true), "Overview uses only its own visible list")
+workshop.maintenanceList.getElementAtScreenPosition = maintenanceGetter
+workshop.managementOnly = true
+workshop:updateConsumableTooltip(16)
+check(not workshop.fluidConditionTooltipBox.visible, "workshop management hides consumable help")
+workshop.managementOnly = false
+hover("partStatus")
+workshop.overviewSections = {{items = {{name = "radiator", icon = "radiator.dds", expansionKey = "component:radiator"}}}}
+workshop:populateCellForItemInSection(workshop.overviewList, 1, 1, cell)
+check(cell.adsFluidTooltipRow == nil and cell.adsFluidTooltipType == nil, "an Overview component clears recycled consumable metadata")
+workshop:updateConsumableTooltip(500)
+check(not workshop.fluidConditionTooltipBox.visible, "Overview components never inherit filter help")
 
 print("ADS_InspectionFluidTooltipTest: " .. checks .. " checks passed")

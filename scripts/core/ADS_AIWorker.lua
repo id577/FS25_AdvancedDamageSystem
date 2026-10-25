@@ -469,6 +469,7 @@ local function isShiftVehicle(vehicle)
     if spec == nil or spec.consumables == nil or not vehicle.isServer then return false end
     if vehicle:getIsADSExcluded() or vehicle:isUnderService() then return false end
     return not (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
+        and not (ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle))
 end
 
 local function getFarmBalance(farmId)

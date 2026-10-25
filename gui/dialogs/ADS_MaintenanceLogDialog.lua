@@ -1898,8 +1898,17 @@ function M:updateTabState()
 end
 
 function M:onClickBack() self:close() end
-function M:onOpen(superFunc) g_messageCenter:subscribe(MessageType.MONEY_CHANGED, self.updateScreen, self) end
+function M:update(dt)
+    M:superClass().update(self, dt)
+    ADS_VehicleSummaryTooltip.update(self, dt)
+end
+
+function M:onOpen(superFunc)
+    ADS_VehicleSummaryTooltip.hide(self)
+    g_messageCenter:subscribe(MessageType.MONEY_CHANGED, self.updateScreen, self)
+end
 function M:onClose(superFunc)
+    ADS_VehicleSummaryTooltip.hide(self)
     self.vehicle, self.logData, self.selectedEntry = nil, nil, nil
     self.expandedRows = {}
     g_messageCenter:unsubscribeAll(self)

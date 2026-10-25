@@ -51,28 +51,43 @@ local M = ADS_RepairContracts
 --     --  serviceLevel,   -- who can do it all: "player" | "mobile" | "workshop"
 --     --  fieldService,   -- breakdown: the generated field service level
 --     --  items = {{id, kind, componentId|consumableId, nameKey, procedure,
---     --            partType, price,
+--     --            partType, price, partsCost, laborHours,
 --     --            tools,        -- tools of the priced procedure
 --     --            minTools,     -- the smallest option of this item
---     --            toolOptions = {{operation = "repair"|"replacement", tools}}}}}
+--     --            toolOptions = {{operation = "repair"|"replacement", tools,
+--     --                            partsCost, laborHours}}}}}
 --
 -- Tool ids are ADS_Workshop.TOOLS without the hand tools (an empty list means
--- hand tools only); "ads_ws_tool_<id>" names each one.
+-- hand tools only); "ads_ws_tool_<id>" names each one. Option costs are at
+-- the reference workshop: a repair is labor only (partsCost 0), a
+-- replacement adds the OEM part.
 --     local status = ADS_RepairContracts.getStatus(vehicle)
---     -- {state = "open"|"done"|"tampered"|"invalid", kind, operational,
---     --  tampered, items = {{id, done}}}
+--     -- {stage = "inspection"|"authorized", state = "open"|"done"|"tampered"|"invalid",
+--     --  kind, operational, tampered, items = {{id, done}}}
+--     ADS_RepairContracts.authorize(vehicle) -- the customer agreed: all work allowed
 --     local tampered, findings = ADS_RepairContracts.checkTampering(vehicle)
 --     local farm = ADS_RepairContracts.getFarmTools(farmId)
 --     -- {farmId, tools, places = {{id = "player"|"ownMobile"|"ownWorkshop", tools}}}
 --     local check = ADS_RepairContracts.checkFarmTools(vehicle, farmId)
---     -- {canDo, farmId, missing, items = {{id, canDo, place, operation}}}
+--     -- {canDo, farmId, missing, items = {{id, canDo, place, operation, subcontractPrice,
+--     --  options = {{operation, tools, canDo, place, missing, partsCost, laborHours}}}},
+--     --  plan = {canDo, partsCost, laborHours, subcontractCost, items = {...}}}
 --     ADS_RepairContracts.registerListener("myMod", function(vehicle, status, contract) end)
 --     ADS_RepairContracts.release(vehicle)   -- before the vehicle leaves
 --
+-- A contract starts in the "inspection" stage: until authorize, only
+-- inspections are possible on the vehicle (any workshop, the pre-shift
+-- inspection). The rule "repairContractApproval" refuses every other
+-- workshop procedure; hands-on work (canister and oil gun pours, draining,
+-- greasing, part swaps, blowing out, the hired worker's self-service) checks
+-- isWorkLocked. A record saved before stages existed counts as authorized.
+--
 -- prepareVehicle runs right after the vehicle is loaded: it sets the
 -- operating hours, regenerates the standard ADS ownership history for them
--- from the seed (ADS_UsedVehicles, without own failures), adds the faults or
--- wears the consumables and stores the contract. The record lives
+-- from the seed (ADS_UsedVehicles, without own failures), makes that history
+-- unknown to the farm (ADS_Maintenance.setBaselineUnknown: no statuses, no
+-- findings, no inspection date), adds the faults or wears the consumables
+-- and stores the contract. The record lives
 -- in a vehicle scoped ADS_WorkshopState module, so it is saved and
 -- synchronized like the warranty. On a failure after the history step (no
 -- applicable fault) the vehicle keeps its new history without a contract.
@@ -105,6 +120,17 @@ M.STATES = {
     TAMPERED = "tampered",
     INVALID = "invalid"
 }
+
+-- A contract starts in the inspection stage: until the other mod authorizes
+-- the work (the customer agreed the price), the vehicle allows inspections
+-- only. Every other workshop procedure and all hands-on work (fluids, grease,
+-- parts, blowing out) is refused with WORK_LOCK_REASON.
+M.STAGES = {
+    INSPECTION = "inspection",
+    AUTHORIZED = "authorized"
+}
+M.WORK_LOCK_REASON = "contractNotAuthorized"
+M.WORK_LOCK_TEXT_KEY = "ads_ws_error_contractNotAuthorized"
 
 M.ITEM_KINDS = {
     FAULT = "fault",
@@ -730,7 +756,7 @@ end
 
 --- Every way to clear a fault with its tools: a repair (when the component
 --- allows it at this progress) and a replacement.
-local function getFaultToolOptions(vehicle, fault)
+local function getFaultToolOptions(vehicle, fault, ctx)
     local definition = ADS_Components.getComponentDefinition(fault.componentId)
     if definition == nil then
         return {}
@@ -741,7 +767,19 @@ local function getFaultToolOptions(vehicle, fault)
     for _, operation in ipairs(operations) do
         local tools = ADS_Maintenance.getComponentRequiredTools(definition, operation, vehicle)
         if tools ~= nil then
-            options[#options + 1] = {operation = operation, tools = copyTools(tools)}
+            local option = {operation = operation, tools = copyTools(tools), partsCost = 0, laborHours = 0}
+            -- The cost of the option at the reference workshop: a repair is
+            -- labor only, a replacement adds the OEM part.
+            if ctx ~= nil then
+                local P = ADS_Maintenance.PROCEDURE_TYPES
+                local quote = ADS_Maintenance.quoteProcedure(vehicle, operation == "repair"
+                    and {type = P.REPAIR_COMPONENT, targetId = fault.componentId}
+                    or {type = P.REPLACE_COMPONENT, targetId = fault.componentId,
+                        partType = AdvancedDamageSystem.PART_TYPES.OEM}, ctx)
+                option.partsCost = (tonumber(quote.partPrice) or 0) + (tonumber(quote.materialPrice) or 0)
+                option.laborHours = tonumber(quote.laborHours) or 0
+            end
+            options[#options + 1] = option
         end
     end
     return options
@@ -817,6 +855,8 @@ local function buildQuote(vehicle, record)
         item.procedure = descriptor.type
         item.partType = descriptor.partType
         item.price = math.max(tonumber(quote.price) or 0, 0)
+        item.partsCost = (tonumber(quote.partPrice) or 0) + (tonumber(quote.materialPrice) or 0)
+        item.laborHours = tonumber(quote.laborHours) or 0
         partsCost = partsCost + (tonumber(quote.partPrice) or 0) + (tonumber(quote.materialPrice) or 0)
         laborHours = laborHours + (tonumber(quote.laborHours) or 0)
         items[#items + 1] = item
@@ -828,11 +868,12 @@ local function buildQuote(vehicle, record)
     end
     for _, fault in ipairs(record.faults or {}) do
         local definition = ADS_Components.getComponentDefinition(fault.componentId)
-        local toolOptions = getFaultToolOptions(vehicle, fault)
+        local toolOptions = getFaultToolOptions(vehicle, fault, ctx)
         optionLists[#optionLists + 1] = toolOptions
         local storedOptions = {}
         for index, option in ipairs(toolOptions) do
-            storedOptions[index] = option.operation .. ":" .. joinTools(option.tools)
+            storedOptions[index] = string.format("%s:%s:%.2f:%.3f", option.operation,
+                joinTools(option.tools), option.partsCost, option.laborHours)
         end
         local level = M.getFieldService(vehicle, fault.componentId, (tonumber(fault.progress) or 0) >= 1)
         if level == nil then
@@ -987,6 +1028,8 @@ function M.prepareVehicle(vehicle, request)
     if ADS_Warranty ~= nil and ADS_Warranty.removeFactoryCoverage ~= nil then
         ADS_Warranty.removeFactoryCoverage(vehicle)
     end
+    -- Another farm's vehicle: no known statuses, findings or inspection date.
+    ADS_Maintenance.setBaselineUnknown(vehicle)
 
     local record = {
         id = string.format("rc%d", normalized.seed),
@@ -995,7 +1038,8 @@ function M.prepareVehicle(vehicle, request)
         severity = normalized.severity,
         seed = normalized.seed,
         ref = normalized.ref,
-        createdAt = ADS_Workshop.getAbsoluteHours()
+        createdAt = ADS_Workshop.getAbsoluteHours(),
+        stage = M.STAGES.INSPECTION
     }
     if normalized.kind == M.KINDS.MAINTENANCE then
         record.consumables = applyMaintenance(vehicle, random, normalized)
@@ -1030,6 +1074,53 @@ function M.prepareVehicle(vehicle, request)
     statusSignatures[vehicle.uniqueId] = nil
     return true, record.id
 end
+
+--- Stage of the contract: "inspection" until authorize, then "authorized";
+--- nil without a contract. A record saved before stages existed counts as
+--- authorized.
+function M.getStage(vehicle)
+    local record = M.getContract(vehicle)
+    if record == nil then
+        return nil
+    end
+    return record.stage or M.STAGES.AUTHORIZED
+end
+
+--- Server and clients: whether the contract still waits for the customer's
+--- approval, so only inspections are allowed.
+function M.isWorkLocked(vehicle)
+    return M.getStage(vehicle) == M.STAGES.INSPECTION
+end
+
+function M.getWorkLockText()
+    return g_i18n ~= nil and g_i18n:getText(M.WORK_LOCK_TEXT_KEY) or M.WORK_LOCK_TEXT_KEY
+end
+
+--- Server: the customer approved the work; every work is allowed from now.
+function M.authorize(vehicle)
+    if not isServer() then
+        return false, "notServer"
+    end
+    local record = M.getContract(vehicle)
+    if record == nil then
+        return false, "noContract"
+    end
+    if M.getStage(vehicle) == M.STAGES.AUTHORIZED then
+        return true
+    end
+    return ADS_WorkshopState.update(M.STATE_MODULE, vehicle.uniqueId, function(data)
+        data.stage = M.STAGES.AUTHORIZED
+    end)
+end
+
+-- Workshop procedures: only an inspection before the approval.
+ADS_Workshop.registerRule("repairContractApproval", {priority = 1, check = function(ctx, vehicle, procedure)
+    if procedure ~= nil and procedure.type ~= ADS_Maintenance.PROCEDURE_TYPES.INSPECTION
+        and M.isWorkLocked(vehicle) then
+        return false, M.WORK_LOCK_REASON
+    end
+    return true
+end})
 
 --- Server: removes the contract of a vehicle (before it leaves the farm).
 function M.release(vehicle)
@@ -1072,8 +1163,10 @@ function M.getQuote(vehicle)
         item.tools = splitTools(item.tools)
         item.minTools = splitTools(item.minTools)
         for index, option in ipairs(item.toolOptions or {}) do
-            local operation, tools = string.match(tostring(option), "^([^:]*):(.*)$")
-            item.toolOptions[index] = {operation = operation, tools = splitTools(tools)}
+            local operation, tools, partsCost, laborHours =
+                string.match(tostring(option), "^([^:]*):([^:]*):?([^:]*):?([^:]*)$")
+            item.toolOptions[index] = {operation = operation, tools = splitTools(tools),
+                partsCost = tonumber(partsCost) or 0, laborHours = tonumber(laborHours) or 0}
         end
     end
     return quote
@@ -1149,6 +1242,7 @@ function M.getStatus(vehicle)
         status.items[#status.items + 1] = {id = consumable.id, kind = M.ITEM_KINDS.CONSUMABLE, done = done}
         allDone = allDone and done
     end
+    status.stage = M.getStage(vehicle)
     status.operational = M.isOperational(vehicle)
     status.tampered = M.checkTampering(vehicle)
     if status.tampered then
@@ -1285,12 +1379,37 @@ local function getMissingTools(have, need)
     return missing
 end
 
+--- Tools an option still needs at the farm's best place for it (the place
+--- that misses the fewest); every tool when the farm has no place.
+local function getOptionMissingTools(places, tools)
+    local best = nil
+    for _, place in ipairs(places) do
+        local missing = getMissingTools(place.tools, tools)
+        if best == nil or #missing < #best then
+            best = missing
+        end
+    end
+    return best or copyTools(tools)
+end
+
 --- Whether a farm can do the contract itself (default farm: the owner of the
---- vehicle). Returns {canDo, farmId, missing, items = {{id, canDo, place,
---- operation}}} or nil, reason. An item is doable when one of its options
---- fits one place; missing is the smallest tool set to buy (against all the
---- farm's tools together) for the items it cannot do. A service needs hand
---- tools only and is always doable.
+--- vehicle), option by option, and what its cheapest plan costs.
+--- Returns nil, reason without a contract, otherwise:
+---   {canDo, farmId, missing,
+---    items = {{id, kind, canDo, place, operation,      -- the first doable option
+---              subcontractPrice,                       -- the reference workshop's price
+---              options = {{operation, tools, canDo, place, missing,
+---                          partsCost, laborHours}}}},
+---    plan = {canDo, partsCost, laborHours, subcontractCost,
+---            items = {{id, operation, place, partsCost, laborHours,
+---                      subcontract, subcontractPrice}}}}
+--- A fault option is doable when all its tools are at one place; missing is
+--- what it still needs at the farm's best place for it. The plan takes, per
+--- fault, the doable option with the lowest parts cost (then labor); a fault
+--- the farm cannot do is subcontracted at the reference workshop's price.
+--- Inspection and consumables need hand tools only: their parts cost is the
+--- material. missing is the smallest tool set to buy for the faults the farm
+--- cannot do (against all the farm's tools together).
 function M.checkFarmTools(vehicle, farmId)
     local quote, reason = M.getQuote(vehicle)
     if quote == nil then
@@ -1300,19 +1419,45 @@ function M.checkFarmTools(vehicle, farmId)
         farmId = vehicle:getOwnerFarmId()
     end
     local farmTools = M.getFarmTools(farmId)
-    local result = {canDo = true, farmId = farmTools.farmId, missing = {}, items = {}}
+    local result = {canDo = true, farmId = farmTools.farmId, missing = {}, items = {},
+        plan = {canDo = true, partsCost = 0, laborHours = 0, subcontractCost = 0, items = {}}}
+    local plan = result.plan
     local lacking = {}
     for _, item in ipairs(quote.items or {}) do
-        local entry = {id = item.id, canDo = item.kind ~= M.ITEM_KINDS.FAULT}
-        if item.kind == M.ITEM_KINDS.FAULT then
+        local isFault = item.kind == M.ITEM_KINDS.FAULT
+        local entry = {id = item.id, kind = item.kind, canDo = not isFault,
+            subcontractPrice = item.price, options = {}}
+        local planItem = {id = item.id, operation = nil, place = nil,
+            partsCost = tonumber(item.partsCost) or 0, laborHours = tonumber(item.laborHours) or 0,
+            subcontract = false, subcontractPrice = item.price}
+        if isFault then
+            local best = nil
             for _, option in ipairs(item.toolOptions or {}) do
+                local judged = {operation = option.operation, tools = option.tools, canDo = false,
+                    partsCost = option.partsCost, laborHours = option.laborHours}
                 for _, place in ipairs(farmTools.places) do
-                    if not entry.canDo and containsTools(place.tools, option.tools) then
-                        entry.canDo, entry.place, entry.operation = true, place.id, option.operation
+                    if not judged.canDo and containsTools(place.tools, option.tools) then
+                        judged.canDo, judged.place = true, place.id
                     end
                 end
+                judged.missing = judged.canDo and {} or getOptionMissingTools(farmTools.places, option.tools)
+                entry.options[#entry.options + 1] = judged
+                if judged.canDo and not entry.canDo then
+                    entry.canDo, entry.place, entry.operation = true, judged.place, judged.operation
+                end
+                if judged.canDo and (best == nil or judged.partsCost < best.partsCost
+                    or (judged.partsCost == best.partsCost and judged.laborHours < best.laborHours)) then
+                    best = judged
+                end
             end
-            if not entry.canDo then
+            if best ~= nil then
+                planItem.operation, planItem.place = best.operation, best.place
+                planItem.partsCost, planItem.laborHours = best.partsCost, best.laborHours
+            else
+                planItem.subcontract = true
+                planItem.partsCost, planItem.laborHours = 0, 0
+                plan.subcontractCost = plan.subcontractCost + (tonumber(item.price) or 0)
+                plan.canDo = false
                 local options = {}
                 for _, option in ipairs(item.toolOptions or {}) do
                     options[#options + 1] = {tools = getMissingTools(farmTools.tools, option.tools)}
@@ -1321,6 +1466,9 @@ function M.checkFarmTools(vehicle, farmId)
                 result.canDo = false
             end
         end
+        plan.partsCost = plan.partsCost + planItem.partsCost
+        plan.laborHours = plan.laborHours + planItem.laborHours
+        plan.items[#plan.items + 1] = planItem
         result.items[#result.items + 1] = entry
     end
     if #lacking > 0 then

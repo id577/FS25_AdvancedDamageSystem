@@ -34,22 +34,22 @@
                 <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 74px"/>
 
                 <BoxLayout profile="adsWsVehicleColumnLeft">
-                    <GuiElement profile="adsWsVehicleRow">
+                    <GuiElement profile="adsWsVehicleRow" id="summaryValueRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="vehicleValueIcon"/>
                         <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_value"/>
                         <Text profile="adsWsVehicleValue" id="vehicleValueElement" text="-" textLayoutMode="scrolling"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRow">
+                    <GuiElement profile="adsWsVehicleRow" id="summaryAgeRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="vehicleAgeIcon"/>
                         <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_age"/>
                         <Text profile="adsWsVehicleValue" id="vehicleAgeElement" text="-"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRow">
+                    <GuiElement profile="adsWsVehicleRow" id="summaryHoursRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="operatingHoursIcon"/>
                         <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_operating_hours"/>
                         <Text profile="adsWsVehicleValue" id="operatingHoursElement" text="-"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRow">
+                    <GuiElement profile="adsWsVehicleRow" id="summaryServiceRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="serviceIntervalIcon"/>
                         <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_service_interval"/>
                         <Text profile="adsWsVehicleValue" id="serviceIntervalValueElement" text="-"/>
@@ -57,28 +57,28 @@
                 </BoxLayout>
 
                 <BoxLayout profile="adsWsVehicleColumnRight">
-                    <GuiElement profile="adsWsVehicleRowRight">
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryConditionRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="conditionIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_ws_label_overall_condition"/>
                         <Text profile="adsWsVehicleValueRight" id="conditionValueElement" text="-"/>
                         <RoundCorner profile="adsWsInfoBadge" id="conditionBadge" visible="false"/>
                         <Text profile="adsWsInfoBadgeText" id="conditionBadgeText" text="-" visible="false"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRowRight">
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryReliabilityRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="reliabilityIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_ws_label_brand_quality"/>
                         <Text profile="adsWsVehicleValueRight" id="reliabilityValueElement" text="-"/>
                         <RoundCorner profile="adsWsInfoBadge" id="reliabilityBadge" visible="false"/>
                         <Text profile="adsWsInfoBadgeText" id="reliabilityBadgeText" text="-" visible="false"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRowRight">
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryMaintainabilityRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="maintainabilityIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_ws_label_maintainability"/>
                         <Text profile="adsWsVehicleValueRight" id="maintainabilityValueElement" text="-"/>
                         <RoundCorner profile="adsWsInfoBadge" id="maintainabilityBadge" visible="false"/>
                         <Text profile="adsWsInfoBadgeText" id="maintainabilityBadgeText" text="-" visible="false"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRowRight">
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryInspectionRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="lastInspectionIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_ws_label_last_inspection"/>
                         <Text profile="adsWsVehicleValueRight" id="lastInspectionElement" text="-" textLayoutMode="scrolling"/>
@@ -214,52 +214,53 @@
             <Button profile="buttonBack" id="inspectionBackButton" text="$l10n_button_close" onClick="onClickBack"/>
         </BoxLayout>
         <GuiElement profile="emptyPanel" newLayer="true">
-            <RoundCorner profile="adsInspectionConditionTooltipBox" id="fluidConditionTooltipBox" visible="false">
-                <RoundCorner profile="adsInspectionConditionTooltipSurface" id="fluidConditionTooltipSurface"/>
-                <Text profile="adsInspectionConditionTooltipTitle" id="fluidConditionTooltipTitle" text=""/>
-                <Bitmap profile="adsInspectionConditionTooltipDivider" id="fluidConditionTooltipDivider"/>
-                <Bitmap profile="adsInspectionConditionTooltipInfo" id="fluidConditionTooltipInfo"/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipStatus1" text="" visible="false"/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipStatus2" text="" visible="false"/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipStatus3" text="" visible="false"/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipStatus4" text="" visible="false"/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipStatus5" text="" visible="false"/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipStatus6" text="" visible="false"/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine1" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine2" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine3" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine4" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine5" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine6" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine7" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine8" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine9" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine10" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine11" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine12" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine13" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine14" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine15" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine16" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine17" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine18" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine19" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine20" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine21" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine22" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine23" text=""/>
-                <Text profile="adsInspectionConditionTooltipText" id="fluidConditionTooltipLine24" text=""/>
+            <RoundCorner profile="adsSummaryTooltipBox" id="fluidConditionTooltipBox" visible="false">
+                <RoundCorner profile="adsSummaryTooltipSurface" id="fluidConditionTooltipSurface"/>
+                <Text profile="adsSummaryTooltipTitle" id="fluidConditionTooltipTitle" text=""/>
+                <Bitmap profile="adsSummaryTooltipDivider" id="fluidConditionTooltipDivider"/>
+                <Bitmap profile="adsSummaryTooltipInfo" id="fluidConditionTooltipInfo"/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipStatus1" text="" visible="false"/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipStatus2" text="" visible="false"/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipStatus3" text="" visible="false"/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipStatus4" text="" visible="false"/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipStatus5" text="" visible="false"/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipStatus6" text="" visible="false"/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine1" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine2" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine3" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine4" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine5" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine6" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine7" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine8" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine9" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine10" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine11" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine12" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine13" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine14" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine15" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine16" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine17" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine18" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine19" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine20" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine21" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine22" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine23" text=""/>
+                <Text profile="adsSummaryTooltipText" id="fluidConditionTooltipLine24" text=""/>
             </RoundCorner>
         </GuiElement>
+        <RoundCorner profile="adsSummaryTooltipBox" id="vehicleSummaryTooltipBox" visible="false">
+            <RoundCorner profile="adsSummaryTooltipSurface" id="vehicleSummaryTooltipSurface"/>
+            <Text profile="adsSummaryTooltipTitle" id="vehicleSummaryTooltipTitle" text=""/>
+            <Bitmap profile="adsSummaryTooltipDivider" id="vehicleSummaryTooltipDivider"/>
+            <Bitmap profile="adsSummaryTooltipInfo" id="vehicleSummaryTooltipInfo"/>
+            <Text profile="adsSummaryTooltipText" id="vehicleSummaryTooltipText" text=""/>
+        </RoundCorner>
     </GuiElement>
 
     <GuiProfiles>
-        <Profile name="adsInspectionConditionTooltipBox" extends="adsWsMainPanelBorder"><size value="640px 100px"/><handleFocus value="false"/></Profile>
-        <Profile name="adsInspectionConditionTooltipSurface" extends="adsWsMainPanelSurface"><size value="636px 96px"/><color value="0.002 0.002 0.002 1"/><handleFocus value="false"/></Profile>
-        <Profile name="adsInspectionConditionTooltipText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="600px 22px"/><textSize value="13px"/><textColor value="1 1 1 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="overflow"/><handleFocus value="false"/></Profile>
-        <Profile name="adsInspectionConditionTooltipTitle" extends="adsInspectionConditionTooltipText"><size value="564px 28px"/><textSize value="16px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textLayoutMode value="resize"/></Profile>
-        <Profile name="adsInspectionConditionTooltipDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="600px 2px"/><handleFocus value="false"/></Profile>
-        <Profile name="adsInspectionConditionTooltipInfo" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="24px 24px"/><imageSliceId value="gui.storeAttribute_info"/><imageColor value="0.65 0.65 0.65 1"/><handleFocus value="false"/></Profile>
         <Profile name="adsInspectionSelfRepairButton" extends="buttonExtra1"><inputAction value="MENU_EXTRA_2"/></Profile>
         <Profile name="adsInspectionScreenBlocker" extends="ads_dialogScreenBlocker"><color value="0 0 0 0"/></Profile>
         <Profile name="adsInspectionFullscreenBg" extends="dialogFullscreenBg"><imageColor value="0 0 0 0.7"/><color value="0 0 0 0.7"/></Profile>

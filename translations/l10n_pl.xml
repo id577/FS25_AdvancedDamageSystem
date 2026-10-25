@@ -368,6 +368,18 @@
         <text name="ads_ws_option_no" text="Nie"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Po lewej: szacunkowa obecna wartość sprzedaży. Po prawej: cena nowego pojazdu w tej samej konfiguracji.&#10;Wycena uwzględnia stan podzespołów i materiałów eksploatacyjnych, usterki oraz lakier. Obsługa i naprawy mogą zwiększyć wartość, ale same nie przywracają stanu nowego pojazdu."/>
+        <text name="ads_summary_tip_age" text="Wiek pojazdu w miesiącach gry. Rośnie wraz z kalendarzem, nawet gdy pojazd nie jest używany.&#10;Naprawy, obsługa i wymiana podzespołów nie zerują wieku."/>
+        <text name="ads_summary_tip_hours" text="Łączna liczba motogodzin przez cały okres eksploatacji. Rośnie podczas pracy silnika.&#10;Naprawy i obsługa nie zerują tego wskazania. Motogodziny od wymiany poszczególnych materiałów eksploatacyjnych są liczone oddzielnie."/>
+        <text name="ads_summary_tip_service" text="Po lewej: motogodziny od ostatniego wyzerowania licznika serwisowego. Po prawej: ustawiony okres między przeglądami.&#10;To przypomnienie o planowej obsłudze. Nie ocenia rzeczywistego stanu podzespołów i materiałów eksploatacyjnych: obsługa może być potrzebna wcześniej.&#10;W „%s” można ustawić okres i wyzerować licznik. Zmienia to tylko przypomnienie: nie odnawia pojazdu ani nie wpływa na tempo zużycia czy ryzyko awarii."/>
+        <text name="ads_summary_tip_condition" text="To stan podzespołów w chwili oględzin, a nie bieżąca ocena w czasie rzeczywistym.&#10;Jeśli oględziny były dawno, wartość może znacznie odbiegać od rzeczywistości: zużycie postępuje, a nowe usterki mogą być niewykryte. Aby uzyskać aktualne dane, przeprowadź nową diagnostykę.&#10;Ocena ogólna odzwierciedla pozostałą trwałość podzespołów według potwierdzonych oględzin i wykonanych prac. Głębokość diagnostyki określa dokładność: opis lub procent. Dobra ocena nie wyklucza usterki pojedynczego podzespołu.&#10;„%s” oznacza brak wystarczających danych. „%s” wymaga ponownej kontroli. Materiały eksploatacyjne są oceniane oddzielnie."/>
+        <text name="ads_summary_tip_reliability" text="Określa niezawodność konstrukcji pojazdu. W takich samych warunkach wyższy poziom spowalnia zużycie podzespołów i gromadzenie stresu w trudnych warunkach pracy.&#10;To cecha marki i modelu: nie maleje ze zużyciem i nie rośnie po naprawie. Nawet wysoka niezawodność wymaga obsługi."/>
+        <text name="ads_summary_tip_maintainability" text="Określa łatwość i złożoność obsługi. Wyższa naprawialność skraca czas prac oraz obniża koszt napraw i części.&#10;Wpływa też na wymagane wyposażenie i dostępność niektórych prac w różnych warunkach. Łatwiejsza obsługa nie oznacza mniejszej liczby awarii."/>
+        <text name="ads_summary_tip_inspection" text="Data ostatnich zakończonych oględzin zapisanych w historii. Samo otwarcie okna oględzin przed zmianą nie aktualizuje daty.&#10;Pokazuje termin kontroli, nie jej dokładność. Nawet niedawna kontrola nie gwarantuje braku ukrytych usterek: zakres informacji zależy od wykonanej diagnostyki."/>
+        <text name="ads_summary_tip_log_cost" text="Suma wydatków zapisanych w historii pojazdu: oględziny, obsługa, naprawy i inne odnotowane prace.&#10;Uwzględnia tylko wydatki z dziennika. Zakup pojazdu, paliwo i inne niezapisane tu koszty nie wchodzą do sumy."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Wydatki z dziennika podzielone przez rzeczywiste motogodziny od początku ewidencji pojazdu w modzie. Wcześniejsze motogodziny nie są liczone.&#10;Droga naprawa może znacznie podnieść wskaźnik, a dalsza praca bez nowych wydatków stopniowo go obniżać."/>
+        <text name="ads_summary_tip_log_services" text="Liczba zakończonych prac obsługowych zapisanych w dzienniku.&#10;Liczone są pojedyncze zadania: zlecenie może obejmować kilka wymian i smarowań, zwiększając licznik o kilka jednostek. Samodzielna obsługa także się liczy, jeśli została zapisana."/>
+        <text name="ads_summary_tip_log_breakdowns" text="Liczba usterek oznaczonych jako usunięte w zakończonych naprawach. Jedna naprawa może usunąć kilka i zwiększyć licznik o kilka jednostek.&#10;To wskaźnik historii napraw. Nie pokazuje obecnej liczby usterek ani nie gwarantuje ich braku."/>
         <text name="ads_ws_label_value" text="Wartość"/>
         <text name="ads_ws_label_age" text="Wiek"/>
         <text name="ads_ws_label_operating_hours" text="Godziny pracy"/>
@@ -484,14 +496,55 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Dopełnij / Wymień"/>
         <text name="ads_ws_detail_top_up" text="Dopełnij"/>
         <text name="ads_ws_detail_lubricate" text="Nasmaruj"/>
-        <text name="ads_ws_detail_top_up_description" text="Przywróć poziom płynu bez zmiany jego jakości"/>
+        <text name="ads_ws_detail_top_up_description" text="Przywrócić roboczy poziom płynu"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Płynu jest wystarczająco dużo. Uzupełnienie nie jest potrzebne."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Serwis samodzielny: wykonaj wymianę ręcznie."/>
+        <text name="ads_ws_tip_fluid_quality" text="Pokazuje, w jakim stopniu płyn zachował właściwości robocze. Podczas pracy starzeje się i zanieczyszcza; obciążenie i przegrzanie przyspieszają pogorszenie.&#10;Kontrola wzrokowa i standardowa podają przybliżoną ocenę na pasku. Pełna diagnostyka pokazuje dokładny procent."/>
+        <text name="ads_ws_tip_fluid_level" text="Pokazuje ilość płynu w stosunku do pełnej pojemności układu. Każda kontrola, również wzrokowa, potwierdza dokładny poziom w chwili sprawdzenia. Zbyt niski poziom wymaga uzupełnienia."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Spadek jakości osłabia ochronę części pod obciążeniem."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Spadek jakości pogarsza odprowadzanie ciepła i zwiększa ryzyko przegrzania."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Niedobór oleju pogarsza smarowanie i zwiększa zużycie odpowiednich zespołów."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Niedobór płynu zmniejsza skuteczność chłodzenia i zwiększa ryzyko przegrzania."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="Wyświetlane są ostatnie potwierdzone dane. Po pracy pojazdu rzeczywisty stan mógł się zmienić."/>
+        <text name="ads_ws_tip_title_top_up" text="Uzupełnienie"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Wymiana płynu"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Dodaje świeży płyn wybranej klasy do poziomu roboczego. Stary płyn pozostaje w układzie: zmieszanie może poprawić jakość, ale uzupełnienie nie zastępuje okresowej pełnej wymiany.&#10;Przy mieszaniu klasę mieszanki określa najniższa z użytych klas. Licznik godzin od wymiany nie jest zerowany.&#10;Uzupełnienie aktualizuje potwierdzony poziom. Wyświetlana ocena jakości pozostaje bez zmian do następnej kontroli."/>
+        <text name="ads_ws_tip_fluid_replace" text="Stary płyn zostaje spuszczony, a układ napełniony świeżym płynem wybranej klasy. Poziom roboczy i jakość zostają przywrócone, klasa jest aktualizowana, a licznik godzin od wymiany zerowany.&#10;Wynik obsługi potwierdza nowe wartości poziomu i jakości."/>
+        <text name="ads_ws_tip_fluid_action_note" text="Przycisk dodaje pracę do zlecenia. Obsługa jest wykonywana po rozpoczęciu prac; do jej wykonania potrzebne są materiały."/>
         <text name="ads_ws_detail_replace_fluid_description" text="Wymień płyn i przywróć poziom oraz jakość"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Zamontuj nowy materiał eksploatacyjny – stan 100%"/>
         <text name="ads_ws_detail_lubricate_description" text="Przywróć poziom smarowania i zmniejsz zużycie komponentu"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Stan płynu wymaga uwagi. Dopełnienie przywraca poziom; wymiana przywraca poziom i jakość."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Poziom i jakość płynu mieszczą się w normalnym zakresie pracy."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="Ogólna ocena poziomu i jakości płynu na podstawie ostatnich potwierdzonych danych. Podczas pracy płyn jest zużywany i traci właściwości. Jeśli od ostatniej kontroli minęło dużo czasu, rzeczywisty stan mógł się zmienić."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="Według dostępnych danych ani poziom, ani jakość nie wymagają obsługi."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="Jakość spadła lub poziom zbliża się do progu uzupełnienia. Kontroluj stan i zaplanuj obsługę."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="Poziom jest zbyt niski. Uzupełnij płyn przed dalszą pracą. Uzupełnianie nie zastępuje okresowej pełnej wymiany płynu."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="Jakość osiągnęła próg obowiązkowej wymiany. Wymień płyn; samo uzupełnienie nie wystarczy."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="Brak wystarczających potwierdzonych danych. Przeprowadź kontrolę, aby ocenić stan."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Gdy poziom i jakość pogarszają się jednocześnie, wyświetlane jest tylko jedno zalecenie. Wymiana ma pierwszeństwo — sprawdź oba wskaźniki w rozwiniętym wierszu."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Niedobór oleju pogarsza smarowanie silnika i zwiększa zużycie."/>
+        <text name="ads_ws_tip_motorOil_replace" text="Olej słabiej chroni części silnika pod obciążeniem."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Niedobór oleju pogarsza działanie i smarowanie układu hydraulicznego."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="Olej słabiej chroni części układu hydraulicznego pod obciążeniem."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Niedobór oleju pogarsza smarowanie przekładni i zwiększa zużycie."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="Olej słabiej chroni części przekładni pod obciążeniem."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Niedobór płynu zmniejsza skuteczność chłodzenia i zwiększa ryzyko przegrzania."/>
+        <text name="ads_ws_tip_coolant_replace" text="Płyn gorzej odprowadza ciepło, zwiększając ryzyko przegrzania."/>
         <text name="ads_ws_detail_filter_attention_description" text="Filtr jest ograniczony przez zanieczyszczenia. Wymiana przywraca pełny przepływ i skuteczność filtracji."/>
         <text name="ads_ws_detail_filter_normal_description" text="Filtr pozostaje sprawny i zapewnia normalny przepływ."/>
+        <text name="ads_ws_tip_title_filter_states" text="Stan filtra"/>
+        <text name="ads_ws_tip_filter_states_intro" text="Ogólna ocena potrzeby obsługi na podstawie ostatnich potwierdzonych danych. Podczas pracy filtr gromadzi zanieczyszczenia. Jeśli od kontroli minęło dużo czasu, rzeczywisty stan mógł się zmienić."/>
+        <text name="ads_ws_tip_filter_state_normal" text="Według dostępnych danych wymiana filtra nie jest jeszcze potrzebna."/>
+        <text name="ads_ws_tip_filter_state_attention" text="Zanieczyszczenie zbliża się do progu wymiany. Kontroluj stan i zaplanuj obsługę."/>
+        <text name="ads_ws_tip_filter_state_replace" text="Filtr jest mocno zanieczyszczony. Wymień go, aby przywrócić prawidłową filtrację."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="Brak wystarczających potwierdzonych danych. Przeprowadź kontrolę, aby ocenić stan."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="Filtr został zdemontowany. Zamontuj odpowiedni filtr przed dalszą eksploatacją."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Silne zanieczyszczenie ogranicza dopływ powietrza, może zmniejszać moc i zwiększać zużycie silnika."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Silne zanieczyszczenie ogranicza dopływ paliwa i może zmniejszać moc silnika."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Silne zanieczyszczenie pogarsza filtrowanie oleju silnikowego, przyspieszając utratę jego jakości."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Silne zanieczyszczenie pogarsza filtrowanie oleju odpowiednich zespołów, przyspieszając utratę jego jakości."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Filtr można zdemontować i przedmuchać. Przedmuchanie usuwa część brudu, ale nie nagromadzone trwałe zanieczyszczenia i nie zastępuje okresowej wymiany."/>
         <text name="ads_ws_detail_battery_attention_description" text="Stan akumulatora jest obniżony. Wymiana przywraca niezawodność rozruchu i instalacji elektrycznej."/>
         <text name="ads_ws_detail_battery_normal_description" text="Stan akumulatora i niezawodność instalacji elektrycznej są prawidłowe."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Smarowanie jest niewystarczające. Serwis przywraca poziom smarowania i zmniejsza zużycie komponentu."/>
@@ -527,6 +580,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Usunięcie nie zostało potwierdzone."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Podczas ostatniego przeglądu nie wykryto żadnych problemów."/>
+        <text name="ads_ws_overview_no_data" text="Brak jeszcze danych z przeglądu tego pojazdu."/>
         <text name="ads_ws_detail_data_as_of" text="Dane aktualne na %s · %s podczas przeglądu · %s od tego czasu"/>
         <text name="ads_ws_detail_source_initial" text="Dane początkowe"/>
         <text name="ads_ws_overview_performance" text="Wydajność"/>
@@ -538,6 +592,8 @@
         <text name="ads_ws_status_overline" text="Stan danych"/>
         <text name="ads_ws_status_outdated_title" text="Dane nieaktualne"/>
         <text name="ads_ws_status_outdated_description" text="Powtórz przegląd pojazdu"/>
+        <text name="ads_ws_status_unknown_title" text="Brak danych"/>
+        <text name="ads_ws_status_unknown_description" text="Wykonaj przegląd, aby poznać stan pojazdu"/>
         <text name="ads_ws_status_success_title" text="Maszyna sprawna"/>
         <text name="ads_ws_status_success_description" text="Brak zaleceń konserwacyjnych"/>
         <text name="ads_ws_status_warning_title" text="Wymagana uwaga"/>
@@ -1513,6 +1569,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="Właściciel zabrania demontażu i serwisowania pojazdu przed zakupem. Dozwolone są tylko oględziny przed pracą."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="Klient jeszcze nie zatwierdził prac. Dostępny jest tylko przegląd."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Ten pojazd jest już serwisowany. Poczekaj na zakończenie bieżących prac, zanim rozpoczniesz kolejne zlecenie."/>
         <text name="ads_ws_error_workshopClosed" text="Warsztat jest obecnie zamknięty."/>
         <text name="ads_ws_error_insufficientFunds" text="Nie ma wystarczających środków, aby rozpocząć to zlecenie."/>

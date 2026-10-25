@@ -53,6 +53,14 @@
         <imageSliceId value="gui.colorPreset"/>
         <imageColor value="0.086 0.086 0.094 1"/>
     </Profile>
+    <!-- Shared vehicle-summary help in inspection, workshop and maintenance log. -->
+    <Profile name="adsSummaryTooltipBox" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="640px 100px"/><color value="0.02217 0.02315 0.02029 1"/><cornerSize value="0.40"/><handleFocus value="false"/></Profile>
+    <Profile name="adsSummaryTooltipSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="636px 96px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/><handleFocus value="false"/></Profile>
+    <Profile name="adsSummaryTooltipText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="600px 22px"/><textSize value="13px"/><textColor value="1 1 1 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="overflow"/><handleFocus value="false"/></Profile>
+    <Profile name="adsSummaryTooltipTitle" extends="adsSummaryTooltipText"><size value="564px 28px"/><textSize value="16px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textLayoutMode value="resize"/></Profile>
+    <Profile name="adsSummaryTooltipDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="600px 2px"/><handleFocus value="false"/></Profile>
+    <Profile name="adsSummaryTooltipInfo" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="24px 24px"/><imageSliceId value="gui.storeAttribute_info"/><imageColor value="0.65 0.65 0.65 1"/><handleFocus value="false"/></Profile>
+
     <Profile name="ads_textSeporator" extends="ads_divider" with="anchorBottomCenter">
         <size value="950px 1dp"/>
         <absoluteSizeOffset value="0px 0px"/>

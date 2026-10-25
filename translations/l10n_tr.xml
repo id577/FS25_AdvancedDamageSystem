@@ -368,6 +368,18 @@
         <text name="ads_ws_option_no" text="Hayır"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Solda: aracın tahmini güncel satış değeri. Sağda: aynı yapılandırmadaki yeni aracın fiyatı.&#10;Değerleme bileşenlerin ve sarf malzemelerinin durumunu, arızaları ve boyayı dikkate alır. Bakım ve onarım değeri artırabilir, ancak tek başına aracı yeni duruma getirmez."/>
+        <text name="ads_summary_tip_age" text="Aracın oyun ayı cinsinden yaşı. Araç kullanılmasa bile oyun takvimiyle artar.&#10;Onarım, bakım ve bileşen değişimi yaşı sıfırlamaz."/>
+        <text name="ads_summary_tip_hours" text="Aracın ömrü boyunca toplam çalışma saati. Motor çalışırken artar.&#10;Onarım ve bakım bu değeri sıfırlamaz. Her sarf malzemesinin değişiminden sonraki saatler ayrıca tutulur."/>
+        <text name="ads_summary_tip_service" text="Solda: servis sayacının son sıfırlanmasından sonraki çalışma saati. Sağda: seçilen bakım aralığı.&#10;Bu, planlı bakım hatırlatıcısıdır. Bileşen ve sarf malzemelerinin gerçek durumunu ölçmez: daha erken bakım gerekebilir.&#10;“%s” üzerinden aralığı ayarlayıp sayacı sıfırlayabilirsiniz. Yalnızca hatırlatıcı değişir: araç onarılmaz, aşınma hızı veya arıza riski etkilenmez."/>
+        <text name="ads_summary_tip_condition" text="Bu, bileşenlerin muayene anındaki durumudur; gerçek zamanlı güncel bir değerlendirme değildir.&#10;Muayene uzun zaman önce yapıldıysa değer gerçek durumdan çok farklı olabilir: aşınma sürer, yeni arızalar fark edilmemiş olabilir. Güncel bilgi için yeni teşhis yaptırın.&#10;Genel değerlendirme onaylı muayene ve biten işlere göre kalan bileşen ömrünü gösterir. Teşhis derinliği hassasiyeti belirler: sözcükler veya yüzde. Yüksek genel değer tek bir bileşenin arızasını dışlamaz.&#10;“%s” yeterli onaylı veri olmadığını belirtir. “%s” yeni muayene gerektirir. Sarf malzemeleri ayrıca değerlendirilir."/>
+        <text name="ads_summary_tip_reliability" text="Aracın yapısal güvenilirliğini tanımlar. Aynı koşullarda yüksek seviye, aşınmayı ve olumsuz çalışma koşullarından stres birikimini yavaşlatır.&#10;Marka ve modelin özelliğidir: aşınmayla düşmez, onarımla yükselmez. Yüksek güvenilirlik de bakım gerektirir."/>
+        <text name="ads_summary_tip_maintainability" text="Bakımın kolaylığını ve karmaşıklığını tanımlar. Yüksek onarılabilirlik çalışma süresini, onarım ve parça maliyetini azaltır.&#10;Gerekli donanımı ve bazı işlerin farklı koşullarda yapılabilirliğini de etkiler. Kolay bakım daha az arıza demek değildir."/>
+        <text name="ads_summary_tip_inspection" text="Bakım geçmişine kaydedilmiş son tamamlanan muayenenin tarihi. Vardiya öncesi muayene penceresini açmak tarihi güncellemez.&#10;Tarih kontrolün zamanını gösterir, derinliğini değil. Yakın tarihli muayene bile gizli arıza olmadığını garanti etmez: bilgi yapılan teşhise bağlıdır."/>
+        <text name="ads_summary_tip_log_cost" text="Araç geçmişine kaydedilen giderlerin toplamı: muayene, bakım, onarım ve diğer kayıtlı işler.&#10;Yalnızca günlükteki giderler sayılır. Araç alımı, yakıt ve burada kaydedilmeyen diğer maliyetler dahil değildir."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Günlük giderleri, modun aracı izlemeye başlamasından sonraki gerçek çalışma saatine bölünür. Daha önce biriken saatler sayılmaz.&#10;Pahalı bir onarım değeri belirgin artırabilir; yeni gider olmadan çalışmaya devam etmek zamanla azaltabilir."/>
+        <text name="ads_summary_tip_log_services" text="Günlüğe kaydedilen tamamlanmış bakım görevlerinin sayısı.&#10;Tek tek işler sayılır: bir sipariş birden fazla değişim ve yağlama içererek sayacı birden çok artırabilir. Kendi yaptığınız bakım da geçmişe kaydedilmişse sayılır."/>
+        <text name="ads_summary_tip_log_breakdowns" text="Tamamlanan onarımlarda giderilmiş olarak işaretlenen arızaların sayısı. Bir onarım birden fazla arızayı gidererek sayacı birden çok artırabilir.&#10;Bu, onarım geçmişini gösterir. Güncel arıza sayısını göstermez veya arıza olmadığını garanti etmez."/>
         <text name="ads_ws_label_value" text="Değer"/>
         <text name="ads_ws_label_age" text="Yaş"/>
         <text name="ads_ws_label_operating_hours" text="Çalışma saatleri"/>
@@ -484,14 +496,55 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Tamamla / Değiştir"/>
         <text name="ads_ws_detail_top_up" text="Tamamla"/>
         <text name="ads_ws_detail_lubricate" text="Yağla"/>
-        <text name="ads_ws_detail_top_up_description" text="Sıvı kalitesini değiştirmeden seviyeyi geri getir"/>
+        <text name="ads_ws_detail_top_up_description" text="Sıvıyı çalışma seviyesine getirin"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Yeterli sıvı var. Tamamlama gerekmiyor."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Kendi başınıza bakım: değişimi elle yapın."/>
+        <text name="ads_ws_tip_fluid_quality" text="Sıvının çalışma özelliklerini ne kadar koruduğunu gösterir. Kullanım sırasında eskir ve kirlenir; yük ve aşırı ısınma bozulmayı hızlandırır.&#10;Görsel ve standart incelemeler çubuk üzerinde yaklaşık bir değerlendirme sunar. Tam teşhis kesin yüzdeyi gösterir."/>
+        <text name="ads_ws_tip_fluid_level" text="Sıvı miktarını sistemin tam kapasitesine göre gösterir. Görsel dahil her inceleme, kontrol anındaki kesin seviyeyi doğrular. Seviye yetersizse sıvı eklenmelidir."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Kalitenin düşmesi parçaların yük altındaki korumasını azaltır."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Kalitenin düşmesi ısı uzaklaştırmayı bozar ve aşırı ısınma riskini artırır."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Yetersiz yağ, yağlamayı bozar ve ilgili birimlerin aşınmasını artırır."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Yetersiz sıvı soğutma verimini düşürür ve aşırı ısınma riskini artırır."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="Son doğrulanmış veriler gösterilir. Araç kullanıldıktan sonra gerçek durum değişmiş olabilir."/>
+        <text name="ads_ws_tip_title_top_up" text="Sıvı ekleme"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Sıvı değişimi"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Seçilen sınıfta taze sıvıyı çalışma seviyesine kadar ekler. Eski sıvı sistemde kalır: karıştırma kaliteyi artırabilir, ancak sıvı ekleme düzenli tam değişimin yerini tutmaz.&#10;Karışımın sınıfını, karışan sıvıların en düşük sınıfı belirler. Değişimden beri geçen çalışma saati sayacı sıfırlanmaz.&#10;Sıvı ekleme doğrulanmış seviyeyi günceller. Gösterilen kalite değerlendirmesi bir sonraki incelemeye kadar korunur."/>
+        <text name="ads_ws_tip_fluid_replace" text="Eski sıvı boşaltılır ve sistem seçilen sınıfta taze sıvıyla doldurulur. Çalışma seviyesi ve kalite yenilenir, sıvı sınıfı güncellenir ve değişimden beri geçen çalışma saati sayacı sıfırlanır.&#10;Bakım sonucu yeni seviye ve kalite değerlerini doğrular."/>
+        <text name="ads_ws_tip_fluid_action_note" text="Düğme işi iş emrine ekler. Bakım, işler başlatıldıktan sonra yapılır; uygulama için malzeme gerekir."/>
         <text name="ads_ws_detail_replace_fluid_description" text="Sıvıyı değiştir ve seviye ile kaliteyi geri getir"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Yeni sarf malzemesi tak - %100 durum"/>
         <text name="ads_ws_detail_lubricate_description" text="Yağlama seviyesini geri getir ve bileşen aşınmasını azalt"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Sıvı durumu dikkat gerektiriyor. Tamamlama seviyeyi; değişim seviye ve kaliteyi geri getirir."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Sıvı seviyesi ve kalitesi normal çalışma aralığında."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="Son doğrulanmış verilere göre sıvı seviyesi ve kalitesinin genel değerlendirmesi. Sıvı kullanım sırasında azalır ve özelliklerini kaybeder. Son kontrolün üzerinden uzun zaman geçtiyse gerçek durum değişmiş olabilir."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="Mevcut verilere göre seviye ve kalite bakım gerektirmiyor."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="Kalite azalmış veya seviye tamamlama eşiğine yaklaşıyor. Durumu takip edin ve bakım planlayın."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="Seviye yetersiz. Çalışmaya devam etmeden önce sıvı ekleyin. Sıvı ekleme, düzenli tam sıvı değişiminin yerini tutmaz."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="Kalite zorunlu değişim eşiğine ulaştı. Sıvıyı değiştirin; yalnızca eklemek yeterli değildir."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="Yeterli doğrulanmış veri yok. Durumu değerlendirmek için inceleme yapın."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Seviye ve kalite aynı anda kötüleşirse yalnızca bir öneri gösterilir. Değişim önceliklidir — genişletilmiş satırda her iki değeri de kontrol edin."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Yetersiz yağ motorun yağlanmasını bozar ve aşınmayı artırır."/>
+        <text name="ads_ws_tip_motorOil_replace" text="Yağ, yük altında motor parçalarını daha az korur."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Yetersiz yağ hidrolik sistemin çalışmasını ve yağlanmasını bozar."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="Yağ, yük altında hidrolik sistem parçalarını daha az korur."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Yetersiz yağ şanzımanın yağlanmasını bozar ve aşınmayı artırır."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="Yağ, yük altında şanzıman parçalarını daha az korur."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Yetersiz sıvı soğutma verimini düşürür ve aşırı ısınma riskini artırır."/>
+        <text name="ads_ws_tip_coolant_replace" text="Sıvı ısıyı daha az etkili uzaklaştırır ve aşırı ısınma riskini artırır."/>
         <text name="ads_ws_detail_filter_attention_description" text="Filtre kirlilikle kısıtlanmış. Değişim tam akışı ve filtrasyon verimini geri getirir."/>
         <text name="ads_ws_detail_filter_normal_description" text="Filtre kullanılabilir durumda ve normal akış sağlıyor."/>
+        <text name="ads_ws_tip_title_filter_states" text="Filtre durumu"/>
+        <text name="ads_ws_tip_filter_states_intro" text="Son doğrulanmış verilere göre bakım ihtiyacının genel değerlendirmesi. Filtre kullanım sırasında kir biriktirir. Son kontrolün üzerinden uzun zaman geçtiyse gerçek durum değişmiş olabilir."/>
+        <text name="ads_ws_tip_filter_state_normal" text="Mevcut verilere göre filtrenin değiştirilmesi henüz gerekmiyor."/>
+        <text name="ads_ws_tip_filter_state_attention" text="Kirlenme değişim eşiğine yaklaşıyor. Durumu takip edin ve bakım planlayın."/>
+        <text name="ads_ws_tip_filter_state_replace" text="Filtre çok kirli. Normal filtrelemeyi geri kazandırmak için değiştirin."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="Yeterli doğrulanmış veri yok. Durumu değerlendirmek için inceleme yapın."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="Filtre sökülmüş. Kullanıma devam etmeden önce uygun bir filtre takın."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Yoğun kirlenme hava akışını kısıtlar, gücü azaltabilir ve motor aşınmasını artırabilir."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Yoğun kirlenme yakıt akışını kısıtlar ve motor gücünü azaltabilir."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Yoğun kirlenme motor yağının filtrelenmesini bozar ve kalite kaybını hızlandırır."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Yoğun kirlenme ilgili birimlerdeki yağın filtrelenmesini bozar ve kalite kaybını hızlandırır."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Filtre sökülüp hava ile temizlenebilir. Hava tutmak kirin bir kısmını giderir, ancak biriken kalıcı kirlenmeyi veya düzenli değişim ihtiyacını ortadan kaldırmaz."/>
         <text name="ads_ws_detail_battery_attention_description" text="Akü sağlığı azalmış. Değişim marş ve elektrik güvenilirliğini geri getirir."/>
         <text name="ads_ws_detail_battery_normal_description" text="Akü sağlığı ve elektrik güvenilirliği normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Yağlama yetersiz. Bakım yağlama seviyesini geri getirir ve bileşen aşınmasını azaltır."/>
@@ -527,6 +580,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Giderme onaylanmadı."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Son denetimde herhangi bir sorun bulunamadı."/>
+        <text name="ads_ws_overview_no_data" text="Bu araç için henüz muayene verisi yok."/>
         <text name="ads_ws_detail_data_as_of" text="Veriler %s tarihinde güncel · kontrolde %s · o zamandan beri %s"/>
         <text name="ads_ws_detail_source_initial" text="Başlangıç verileri"/>
         <text name="ads_ws_overview_performance" text="Performans"/>
@@ -538,6 +592,8 @@
         <text name="ads_ws_status_overline" text="Veri durumu"/>
         <text name="ads_ws_status_outdated_title" text="Veriler güncel değil"/>
         <text name="ads_ws_status_outdated_description" text="Araç denetimini tekrarlayın"/>
+        <text name="ads_ws_status_unknown_title" text="Veri yok"/>
+        <text name="ads_ws_status_unknown_description" text="Durumunu öğrenmek için aracı muayene edin"/>
         <text name="ads_ws_status_success_title" text="Makine çalışır durumda"/>
         <text name="ads_ws_status_success_description" text="Bakım önerisi yok"/>
         <text name="ads_ws_status_warning_title" text="Dikkat gerekli"/>
@@ -1513,6 +1569,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="Araç sahibi, satın almadan önce aracın sökülmesini veya bakım yapılmasını yasaklıyor. Yalnızca vardiya öncesi kontrol yapılabilir."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="Müşteri işleri henüz onaylamadı. Yalnızca muayene yapılabilir."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Bu araç zaten bakımda. Yeni bir iş emri başlatmadan önce mevcut işlemlerin tamamlanmasını bekleyin."/>
         <text name="ads_ws_error_workshopClosed" text="Servis şu anda kapalı."/>
         <text name="ads_ws_error_insufficientFunds" text="Bu iş emrini başlatmak için yeterli para yok."/>

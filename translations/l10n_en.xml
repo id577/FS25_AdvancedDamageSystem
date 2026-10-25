@@ -368,6 +368,18 @@
         <text name="ads_ws_option_no" text="No"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Left: the vehicle’s estimated current sale value. Right: the price of a new vehicle with the same configuration.&#10;The current valuation accounts for component and consumable condition, faults and paint condition. Maintenance and repairs can increase value, but do not by themselves return the vehicle to new condition."/>
+        <text name="ads_summary_tip_age" text="Vehicle age in game months. Increases as the game calendar advances, even when the vehicle is not used.&#10;Repairs, maintenance and component replacement do not reset vehicle age."/>
+        <text name="ads_summary_tip_hours" text="The vehicle’s total operating hours over its lifetime. Increases while the engine runs.&#10;Repairs and maintenance do not reset this reading. Hours since individual consumable replacements are tracked separately."/>
+        <text name="ads_summary_tip_service" text="Left: operating hours since the service counter was last reset. Right: the selected interval between services.&#10;This is a scheduled maintenance reminder. It does not assess actual component or consumable condition: service may be needed sooner.&#10;Use “%s” to set the interval and reset the counter. Settings and resets only change the reminder: they do not restore the vehicle or affect wear rate or failure risk."/>
+        <text name="ads_summary_tip_condition" text="This is component condition at the time of inspection, not a live assessment of its current state.&#10;If the inspection was long ago, the displayed value may differ substantially from reality: the vehicle continues to wear and new faults may remain undetected. Carry out a new inspection for up-to-date information.&#10;The overall assessment reflects remaining component life from confirmed inspections and completed work. Inspection depth determines precision: the result is shown in words or as a percentage. A high overall rating does not rule out a faulty individual component.&#10;“%s” means insufficient confirmed data. “%s” means a new inspection is needed to refresh the information. Consumable condition is assessed separately."/>
+        <text name="ads_summary_tip_reliability" text="Describes the vehicle’s inherent reliability. Other things being equal, a higher level slows component wear and stress accumulation from adverse working conditions.&#10;This is a characteristic of the make and model; it does not fall as the vehicle wears or rise after repairs. Even high reliability does not remove the need for maintenance."/>
+        <text name="ads_summary_tip_maintainability" text="Describes how easy or complex the vehicle is to maintain. Higher maintainability reduces work time and the cost of repairs and spare parts.&#10;It also affects equipment requirements and the availability of some work in different conditions. High maintainability makes servicing easier, but does not mean fewer breakdowns."/>
+        <text name="ads_summary_tip_inspection" text="The date of the last completed inspection recorded in the maintenance history. Simply opening the pre-shift inspection window does not update this date.&#10;The date shows when the check took place, not its depth. Even a recent inspection does not guarantee the absence of hidden faults: the information obtained depends on the diagnostics performed."/>
+        <text name="ads_summary_tip_log_cost" text="Total expenses recorded in this vehicle’s maintenance history: inspections, servicing, repairs and other logged work.&#10;Only logged expenses are included. Vehicle purchase, fuel and other costs not recorded here are excluded."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Total logged expenses divided by the real operating hours worked since the mod started tracking this vehicle. Hours accumulated before tracking began are excluded.&#10;An expensive repair can raise this figure noticeably; further operation without new expenses can gradually lower it."/>
+        <text name="ads_summary_tip_log_services" text="The number of completed maintenance tasks recorded in the log.&#10;Individual tasks are counted: one order may contain several consumable replacements and lubrication tasks, increasing the counter by several at once. Self-service also counts when recorded in the history."/>
+        <text name="ads_summary_tip_log_breakdowns" text="The number of faults marked as resolved in completed repairs. One repair can resolve several faults and increase the counter by several at once.&#10;This describes repair history. It does not show how many faults the vehicle currently has or guarantee that none remain."/>
         <text name="ads_ws_label_value" text="Value"/>
         <text name="ads_ws_label_age" text="Age"/>
         <text name="ads_ws_label_operating_hours" text="Operating hours"/>
@@ -484,14 +496,55 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Top up / Replace"/>
         <text name="ads_ws_detail_top_up" text="Top up"/>
         <text name="ads_ws_detail_lubricate" text="Lubricate"/>
-        <text name="ads_ws_detail_top_up_description" text="Restore the fluid level without changing its quality"/>
+        <text name="ads_ws_detail_top_up_description" text="Restore the working fluid level"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="There is enough fluid. No top-up is needed."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Self-service: replace it manually."/>
+        <text name="ads_ws_tip_fluid_quality" text="Shows how well the fluid retains its working properties. It ages and becomes contaminated during use; load and overheating accelerate deterioration.&#10;Visual and standard inspections provide an approximate assessment on the bar. Full diagnostics reveal the exact percentage."/>
+        <text name="ads_ws_tip_fluid_level" text="Shows the amount of fluid relative to the system’s full capacity. Any inspection, including a visual inspection, confirms the exact level at the time of the check. Top up if the level is insufficient."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Declining quality reduces protection against working loads."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Declining quality impairs heat removal and increases the risk of overheating."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Insufficient oil impairs lubrication and increases wear on the affected assemblies."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Insufficient fluid reduces cooling efficiency and increases the risk of overheating."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="The latest confirmed data is shown. Actual condition may have changed since the vehicle was used."/>
+        <text name="ads_ws_tip_title_top_up" text="Top-up"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Fluid replacement"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Adds fresh fluid of the selected grade up to the working level. The old fluid remains in the system: mixing may improve quality, but topping up does not replace periodic full changes.&#10;When fluids are mixed, the lowest participating grade determines the mixture’s grade. The hours-since-replacement counter is not reset.&#10;Topping up updates the confirmed level. The displayed quality assessment remains unchanged until the next inspection."/>
+        <text name="ads_ws_tip_fluid_replace" text="The old fluid is drained and the system is filled with fresh fluid of the selected grade. Working level and quality are restored, the fluid grade is updated, and the hours-since-replacement counter is reset.&#10;The service result confirms the new level and quality readings."/>
+        <text name="ads_ws_tip_fluid_action_note" text="The button adds the job to the work order. Servicing takes place after work is started; materials are required to carry it out."/>
         <text name="ads_ws_detail_replace_fluid_description" text="Replace the fluid and restore level and quality"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Install a new consumable - 100% condition"/>
         <text name="ads_ws_detail_lubricate_description" text="Restore the lubrication level and reduce component wear"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Fluid condition requires attention. Top up restores the level; replacement restores level and quality."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Fluid level and quality are within the normal operating range."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="An overall assessment of fluid level and quality based on the latest confirmed data. Fluid is consumed and loses its properties during use. If the last check was some time ago, its actual condition may have changed."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="The available data indicates that neither level nor quality requires servicing."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="Quality has declined or the level is approaching the top-up threshold. Monitor the condition and plan servicing."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="The level is insufficient. Top up before continuing work. Topping up does not replace periodic full fluid changes."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="Quality has reached the mandatory replacement threshold. Replace the fluid; topping up alone is not enough."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="There is not enough confirmed data. Perform an inspection to assess the condition."/>
+        <text name="ads_ws_tip_fluid_states_note" text="When both level and quality deteriorate, only one recommendation is displayed. Replacement takes priority — check both readings in the expanded row."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Insufficient oil impairs engine lubrication and increases wear."/>
+        <text name="ads_ws_tip_motorOil_replace" text="The oil provides less protection for engine parts under load."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Insufficient oil impairs hydraulic system operation and lubrication."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="The oil provides less protection for hydraulic system parts under load."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Insufficient oil impairs transmission lubrication and increases wear."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="The oil provides less protection for transmission parts under load."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Insufficient fluid reduces cooling efficiency and increases the risk of overheating."/>
+        <text name="ads_ws_tip_coolant_replace" text="The fluid removes heat less effectively, increasing the risk of overheating."/>
         <text name="ads_ws_detail_filter_attention_description" text="The filter is restricted by contamination. Replacement restores full flow and filtration efficiency."/>
         <text name="ads_ws_detail_filter_normal_description" text="The filter remains serviceable and provides normal flow."/>
+        <text name="ads_ws_tip_title_filter_states" text="Filter condition"/>
+        <text name="ads_ws_tip_filter_states_intro" text="An overall assessment of servicing needs based on the latest confirmed data. The filter accumulates contamination during use. If the last check was some time ago, its actual condition may have changed."/>
+        <text name="ads_ws_tip_filter_state_normal" text="The available data indicates that filter replacement is not yet required."/>
+        <text name="ads_ws_tip_filter_state_attention" text="Contamination is approaching the replacement threshold. Monitor the condition and plan servicing."/>
+        <text name="ads_ws_tip_filter_state_replace" text="The filter is heavily contaminated. Replace it to restore normal filtration."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="There is not enough confirmed data. Perform an inspection to assess the condition."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="The filter has been removed. Install a suitable filter before further operation."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Heavy contamination restricts the air supply and may reduce power and increase engine wear."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Heavy contamination restricts the fuel supply and may reduce engine power."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Heavy contamination impairs engine oil filtration, accelerating its quality loss."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Heavy contamination impairs oil filtration in the affected assemblies, accelerating its quality loss."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="The filter can be removed and blown out. Blowing it out removes some dirt, but does not remove accumulated permanent contamination or eliminate the need for periodic replacement."/>
         <text name="ads_ws_detail_battery_attention_description" text="Battery health is reduced. Replacement restores starting and electrical reliability."/>
         <text name="ads_ws_detail_battery_normal_description" text="Battery health and electrical reliability are normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."/>
@@ -527,6 +580,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Elimination has not been confirmed."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="No problems were found during the last inspection."/>
+        <text name="ads_ws_overview_no_data" text="There is no inspection data for this vehicle yet."/>
         <text name="ads_ws_detail_data_as_of" text="Data current as of %s · %s at the check · %s since"/>
         <text name="ads_ws_detail_source_initial" text="Initial data"/>
         <text name="ads_ws_overview_performance" text="Performance"/>
@@ -538,6 +592,8 @@
         <text name="ads_ws_status_overline" text="Data status"/>
         <text name="ads_ws_status_outdated_title" text="Data outdated"/>
         <text name="ads_ws_status_outdated_description" text="Repeat the vehicle inspection"/>
+        <text name="ads_ws_status_unknown_title" text="No data"/>
+        <text name="ads_ws_status_unknown_description" text="Inspect the vehicle to learn its condition"/>
         <text name="ads_ws_status_success_title" text="Machine operational"/>
         <text name="ads_ws_status_success_description" text="No maintenance recommendations"/>
         <text name="ads_ws_status_warning_title" text="Attention required"/>
@@ -1513,6 +1569,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="The owner forbids dismantling or servicing this vehicle before purchase. Only a pre-shift inspection is allowed."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="The customer hasn't approved the work yet. Only inspection is allowed."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="This vehicle is already being serviced. Wait until the current service is complete before starting another work order."/>
         <text name="ads_ws_error_workshopClosed" text="The workshop is currently closed."/>
         <text name="ads_ws_error_insufficientFunds" text="There is not enough money to start this work order."/>

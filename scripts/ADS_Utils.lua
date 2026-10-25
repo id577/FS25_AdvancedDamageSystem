@@ -1611,7 +1611,9 @@ local MAINTENANCE_LOG_SCHEMA = {
     { "entry", "priceLines", "priceLines" },
     { "entry", "isManualService", "boolean", false },
     { "entry", "liters", "number", 0 },
-    { "entry", "operatingHours", "optionalFloat" }
+    { "entry", "operatingHours", "optionalFloat" },
+    { "entry", "unknownHistory", "boolean", false },
+    { "entry", "servicedConsumables", "consumables" }
 }
 
 function ADS_Utils.serializeMaintenanceLogEntry(entry)

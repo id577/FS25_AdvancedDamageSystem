@@ -21,6 +21,8 @@ local LEGACY_GREASE_GUN_FILENAME = string.lower(g_currentModDirectory .. "object
 -- The physical grease gun proxy animates its single-piece body around the
 -- grip for server-confirmed strokes. The local pose/short stroke queue is
 -- visual only; it does not affect grease use or saved/networked state.
+-- Successful strokes confirm each serviced point through the maintenance
+-- history, so workshop recommendations follow the achieved lubrication.
 
 -- Refresh interval of the bottom hint line; every refresh costs a raycast.
 local ACTION_HINT_REFRESH_MS = 200
@@ -39,6 +41,12 @@ local HINT_ICONS = {
 -- ----------------------------------------------------------
 --                          GENERAL
 -- ----------------------------------------------------------
+
+-- A repair contract vehicle before the customer's approval: no blowing out
+-- or greasing yet (ADS_RepairContracts).
+local function isContractWorkLocked(vehicle)
+    return ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle)
+end
 
 local function getRaycastDistance()
     local fieldCare = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
@@ -947,7 +955,8 @@ function M:setAirBlowerTargetServer(targetVehicle, connection)
     if vehicle == nil or vehicle.getAirFilterCleaningState == nil then
         vehicle = normalizeConnectedVehicle(vehicle)
     end
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+    if (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
+        or isContractWorkLocked(vehicle) then
         spec.serverTargetVehicle = nil
         return false
     end
@@ -1267,7 +1276,8 @@ function M:applyGreaseServer(targetVehicle, side, connection)
         return false
     end
 
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+    if (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
+        or isContractWorkLocked(vehicle) then
         return false
     end
 
@@ -1308,6 +1318,10 @@ function M:applyGreaseServer(targetVehicle, side, connection)
 
     spec.greaseLevel = level
     spec.greaseStrokeCount = ((spec.greaseStrokeCount or 0) + 1) % 256
+    for _, key in ipairs(keys) do
+        ADS_Maintenance.recordManualService(vehicle,
+            ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, key, tier, 0)
+    end
     ADS_Consumables.raiseDirty(vehicle)
     self:raiseDirtyFlags(spec.dirtyFlag)
 
@@ -1343,6 +1357,8 @@ local function showGreaseBlockReason(reason, vehicle, keys)
     local reasons = ADS_Consumables.GREASE_BLOCK_REASONS
     if reason == reasons.FOR_SALE then
         showWarning(g_i18n:getText("ads_ws_error_vehicleForSale"))
+    elseif reason == reasons.CONTRACT_LOCKED then
+        showWarning(ADS_RepairContracts.getWorkLockText())
     elseif reason == reasons.NO_VEHICLE then
         showWarning(g_i18n:getText("ads_grease_gun_no_vehicle"))
     elseif reason == reasons.NOT_REQUIRED then
@@ -1952,6 +1968,10 @@ function M:onActionCallback(actionName, inputValue)
             if self.isClient then
                 g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
             end
+        elseif isContractWorkLocked(vehicle) then
+            if self.isClient then
+                g_currentMission:showBlinkingWarning(ADS_RepairContracts.getWorkLockText(), 2200)
+            end
         elseif not needsBlowOut and self.isClient then
             g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_air_blower_cleaning_not_require"), vehicle:getFullName()), 2200)
         elseif isAlreadyClean and self.isClient then
@@ -2123,6 +2143,11 @@ function M:onUpdate(dt)
             hintKey = vehicleId .. ":for_sale"
             if spec.lastAirBlowerHintKey ~= hintKey and self.isClient then
                 g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
+            end
+        elseif isContractWorkLocked(vehicle) then
+            hintKey = vehicleId .. ":contract_locked"
+            if spec.lastAirBlowerHintKey ~= hintKey and self.isClient then
+                g_currentMission:showBlinkingWarning(ADS_RepairContracts.getWorkLockText(), 2200)
             end
         elseif not needsBlowOut then
             hintKey = vehicleId .. ":not_require"

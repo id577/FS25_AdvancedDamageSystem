@@ -71,7 +71,8 @@ M.GUN_FEEDBACK = {
     NOT_APPLICABLE = 4,
     ALREADY_MAX = 5,
     REACHED_MAX = 6,
-    ENGINE_RUNNING = 7
+    ENGINE_RUNNING = 7,
+    CONTRACT_LOCKED = 8
 }
 
 local GUN_FEEDBACK_TEXT_KEYS = {
@@ -81,7 +82,8 @@ local GUN_FEEDBACK_TEXT_KEYS = {
     [M.GUN_FEEDBACK.NOT_APPLICABLE] = "ads_canister_pour_not_applicable",
     [M.GUN_FEEDBACK.ALREADY_MAX] = "ads_canister_pour_already_max",
     [M.GUN_FEEDBACK.REACHED_MAX] = "ads_canister_pour_reached_max",
-    [M.GUN_FEEDBACK.ENGINE_RUNNING] = "ads_canister_pour_engine_running"
+    [M.GUN_FEEDBACK.ENGINE_RUNNING] = "ads_canister_pour_engine_running",
+    [M.GUN_FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized"
 }
 
 local DEFAULT_GUN_POUR_LITERS_PER_SECOND = 1.5
@@ -687,6 +689,8 @@ function M.getGunPourBlockReason(gun, vehicle)
         return M.GUN_FEEDBACK.ALREADY_MAX
     elseif reason == canisterFeedback.POUR_ENGINE_RUNNING then
         return M.GUN_FEEDBACK.ENGINE_RUNNING
+    elseif reason == canisterFeedback.CONTRACT_LOCKED then
+        return M.GUN_FEEDBACK.CONTRACT_LOCKED
     end
     return M.GUN_FEEDBACK.NOT_APPLICABLE
 end

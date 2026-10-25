@@ -368,6 +368,18 @@
         <text name="ads_ws_option_no" text="Nee"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Links: de geschatte huidige verkoopwaarde. Rechts: de nieuwprijs met dezelfde configuratie.&#10;De waardering houdt rekening met onderdelen, verbruiksmiddelen, defecten en lak. Onderhoud en reparaties kunnen de waarde verhogen, maar maken het voertuig op zichzelf niet weer als nieuw."/>
+        <text name="ads_summary_tip_age" text="Leeftijd in spelmaanden. Stijgt met de spelkalender, ook als het voertuig niet wordt gebruikt.&#10;Reparaties, onderhoud en vervanging van onderdelen zetten de leeftijd niet terug."/>
+        <text name="ads_summary_tip_hours" text="Totale bedrijfsuren over de levensduur van het voertuig. Stijgen wanneer de motor draait.&#10;Reparaties en onderhoud zetten dit getal niet terug. Uren sinds afzonderlijke verbruiksmiddelwissels worden apart bijgehouden."/>
+        <text name="ads_summary_tip_service" text="Links: bedrijfsuren sinds de laatste reset van de serviceteller. Rechts: het ingestelde onderhoudsinterval.&#10;Dit is een herinnering voor gepland onderhoud. De werkelijke staat van onderdelen en verbruiksmiddelen wordt niet beoordeeld: onderhoud kan eerder nodig zijn.&#10;Via ‘%s’ kunt u het interval instellen en de teller resetten. Dit verandert alleen de herinnering: het herstelt het voertuig niet en beïnvloedt slijtagetempo of storingsrisico niet."/>
+        <text name="ads_summary_tip_condition" text="Dit is de staat van onderdelen op het moment van inspectie, geen actuele beoordeling in realtime.&#10;Is de inspectie lang geleden, dan kan de waarde sterk van de werkelijkheid afwijken: slijtage gaat door en nieuwe defecten kunnen onbekend blijven. Voer voor actuele informatie een nieuwe diagnose uit.&#10;De totaalschatting toont de resterende levensduur op basis van bevestigde inspecties en afgeronde werkzaamheden. De inspectiediepte bepaalt de precisie: woorden of een percentage. Een hoge totaalscore sluit een defect onderdeel niet uit.&#10;‘%s’ betekent onvoldoende bevestigde gegevens. ‘%s’ vraagt om een nieuwe inspectie. Verbruiksmiddelen worden apart beoordeeld."/>
+        <text name="ads_summary_tip_reliability" text="Beschrijft de constructieve betrouwbaarheid. Bij gelijke omstandigheden vertraagt een hoger niveau slijtage en opbouw van stress door ongunstige werkomstandigheden.&#10;Het is een eigenschap van merk en model; deze daalt niet door slijtage en stijgt niet na reparatie. Ook hoge betrouwbaarheid vereist onderhoud."/>
+        <text name="ads_summary_tip_maintainability" text="Beschrijft hoe eenvoudig of ingewikkeld onderhoud is. Hogere onderhoudbaarheid verkort de werktijd en verlaagt reparatie- en onderdelenkosten.&#10;Ook apparatuurvereisten en de beschikbaarheid van sommige werkzaamheden hangen ervan af. Eenvoudiger onderhoud betekent niet minder defecten."/>
+        <text name="ads_summary_tip_inspection" text="Datum van de laatste afgeronde inspectie in de onderhoudshistorie. Alleen het venster voor inspectie vóór het werk openen verandert deze datum niet.&#10;De datum toont het tijdstip, niet de diepgang. Zelfs een recente inspectie garandeert geen afwezigheid van verborgen defecten: de informatie hangt af van de uitgevoerde diagnose."/>
+        <text name="ads_summary_tip_log_cost" text="Som van uitgaven in de onderhoudshistorie: inspecties, onderhoud, reparaties en ander vastgelegd werk.&#10;Alleen gelogde uitgaven tellen mee. Voertuigaankoop, brandstof en andere hier niet vastgelegde kosten zijn uitgesloten."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Gelogde uitgaven gedeeld door de echte bedrijfsuren sinds de mod dit voertuig begon bij te houden. Eerdere uren tellen niet mee.&#10;Een dure reparatie kan dit cijfer sterk verhogen; verder werken zonder nieuwe uitgaven kan het geleidelijk verlagen."/>
+        <text name="ads_summary_tip_log_services" text="Aantal afgeronde onderhoudstaken in het logboek.&#10;Losse taken tellen: één order kan meerdere vervangingen en smeerbeurten bevatten en de teller met meerdere eenheden verhogen. Zelf uitgevoerd onderhoud telt ook als het is vastgelegd."/>
+        <text name="ads_summary_tip_log_breakdowns" text="Aantal defecten dat in afgeronde reparaties als verholpen is gemarkeerd. Eén reparatie kan meerdere defecten verhelpen en de teller met meerdere eenheden verhogen.&#10;Dit beschrijft de reparatiehistorie. Het toont niet hoeveel defecten er nu zijn en garandeert niet dat er geen zijn."/>
         <text name="ads_ws_label_value" text="Waarde"/>
         <text name="ads_ws_label_age" text="Leeftijd"/>
         <text name="ads_ws_label_operating_hours" text="Bedrijfsuren"/>
@@ -484,14 +496,55 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Bijvullen / Verversen"/>
         <text name="ads_ws_detail_top_up" text="Bijvullen"/>
         <text name="ads_ws_detail_lubricate" text="Smeren"/>
-        <text name="ads_ws_detail_top_up_description" text="Het vloeistofniveau herstellen zonder de kwaliteit te veranderen"/>
+        <text name="ads_ws_detail_top_up_description" text="Het bedrijfspeil van de vloeistof herstellen"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Er is voldoende vloeistof. Bijvullen is niet nodig."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Zelfonderhoud: voer de vervanging handmatig uit."/>
+        <text name="ads_ws_tip_fluid_quality" text="Toont hoe goed de vloeistof zijn werkingseigenschappen heeft behouden. Tijdens gebruik veroudert en vervuilt de vloeistof; belasting en oververhitting versnellen dit.&#10;Visuele en standaardinspecties geven een schatting op de balk. Een volledige diagnose toont het exacte percentage."/>
+        <text name="ads_ws_tip_fluid_level" text="Toont de hoeveelheid vloeistof ten opzichte van de volledige systeeminhoud. Elke inspectie, ook een visuele, bevestigt het exacte peil op het moment van de controle. Vul bij als het peil te laag is."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Een lagere kwaliteit vermindert de bescherming van onderdelen onder belasting."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Een lagere kwaliteit vermindert de warmteafvoer en verhoogt het risico op oververhitting."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Te weinig olie vermindert de smering en verhoogt de slijtage van de betreffende onderdelen."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Te weinig vloeistof vermindert de koelwerking en verhoogt het risico op oververhitting."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="De laatst bevestigde gegevens worden getoond. De werkelijke toestand kan na gebruik van het voertuig veranderd zijn."/>
+        <text name="ads_ws_tip_title_top_up" text="Bijvullen"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Vloeistof vervangen"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Voegt verse vloeistof van de gekozen klasse toe tot het bedrijfspeil. De oude vloeistof blijft in het systeem: mengen kan de kwaliteit verbeteren, maar bijvullen vervangt geen periodieke volledige verversing.&#10;Bij mengen bepaalt de laagste aanwezige klasse de klasse van het mengsel. De urenteller sinds de vervanging wordt niet gereset.&#10;Bijvullen werkt het bevestigde peil bij. De getoonde kwaliteitsbeoordeling blijft tot de volgende inspectie ongewijzigd."/>
+        <text name="ads_ws_tip_fluid_replace" text="De oude vloeistof wordt afgetapt en het systeem wordt gevuld met verse vloeistof van de gekozen klasse. Bedrijfspeil en kwaliteit worden hersteld, de klasse wordt bijgewerkt en de urenteller sinds de vervanging wordt gereset.&#10;Het onderhoudsresultaat bevestigt de nieuwe waarden voor peil en kwaliteit."/>
+        <text name="ads_ws_tip_fluid_action_note" text="De knop voegt de taak toe aan de werkorder. Onderhoud vindt plaats nadat het werk is gestart; voor de uitvoering zijn materialen nodig."/>
         <text name="ads_ws_detail_replace_fluid_description" text="De vloeistof verversen en niveau en kwaliteit herstellen"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Een nieuw verbruiksmiddel plaatsen - 100% staat"/>
         <text name="ads_ws_detail_lubricate_description" text="Het smeerniveau herstellen en slijtage van onderdelen verminderen"/>
         <text name="ads_ws_detail_fluid_attention_description" text="De staat van de vloeistof vraagt aandacht. Bijvullen herstelt het niveau; verversen herstelt niveau en kwaliteit."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Vloeistofniveau en -kwaliteit liggen binnen het normale werkbereik."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="Een algemene beoordeling van vloeistofpeil en kwaliteit op basis van de laatst bevestigde gegevens. Vloeistof wordt verbruikt en verliest tijdens gebruik zijn eigenschappen. Als de laatste controle lang geleden was, kan de werkelijke toestand veranderd zijn."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="Volgens de beschikbare gegevens vereisen het peil en de kwaliteit geen onderhoud."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="De kwaliteit is afgenomen of het peil nadert de bijvulgrens. Houd de toestand in de gaten en plan onderhoud."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="Het peil is te laag. Vul bij voordat je verder werkt. Bijvullen vervangt geen periodieke volledige verversing."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="De kwaliteit heeft de grens voor verplichte vervanging bereikt. Vervang de vloeistof; alleen bijvullen is niet genoeg."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="Er zijn onvoldoende bevestigde gegevens. Voer een inspectie uit om de toestand te beoordelen."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Als het peil en de kwaliteit tegelijk achteruitgaan, verschijnt er slechts één advies. Vervangen heeft voorrang — controleer beide waarden in de uitgeklapte rij."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Te weinig olie vermindert de motorsmering en verhoogt de slijtage."/>
+        <text name="ads_ws_tip_motorOil_replace" text="De olie beschermt motoronderdelen onder belasting minder goed."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Te weinig olie belemmert de werking en smering van het hydraulische systeem."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="De olie beschermt hydraulische onderdelen onder belasting minder goed."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Te weinig olie vermindert de transmissiesmering en verhoogt de slijtage."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="De olie beschermt transmissieonderdelen onder belasting minder goed."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Te weinig vloeistof vermindert de koelwerking en verhoogt het risico op oververhitting."/>
+        <text name="ads_ws_tip_coolant_replace" text="De vloeistof voert warmte minder goed af, waardoor het risico op oververhitting toeneemt."/>
         <text name="ads_ws_detail_filter_attention_description" text="Het filter is beperkt door vervuiling. Vervanging herstelt volledige doorstroming en filterwerking."/>
         <text name="ads_ws_detail_filter_normal_description" text="Het filter is nog bruikbaar en zorgt voor normale doorstroming."/>
+        <text name="ads_ws_tip_title_filter_states" text="Filtertoestand"/>
+        <text name="ads_ws_tip_filter_states_intro" text="Algemene beoordeling van de onderhoudsbehoefte op basis van de laatst bevestigde gegevens. Het filter verzamelt vuil tijdens gebruik. Als de laatste controle lang geleden was, kan de werkelijke toestand veranderd zijn."/>
+        <text name="ads_ws_tip_filter_state_normal" text="Volgens de beschikbare gegevens is filtervervanging nog niet nodig."/>
+        <text name="ads_ws_tip_filter_state_attention" text="De vervuiling nadert de vervangingsgrens. Houd de toestand in de gaten en plan onderhoud."/>
+        <text name="ads_ws_tip_filter_state_replace" text="Het filter is sterk vervuild. Vervang het om de normale filterwerking te herstellen."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="Er zijn onvoldoende bevestigde gegevens. Voer een inspectie uit om de toestand te beoordelen."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="Het filter is verwijderd. Plaats een geschikt filter voordat je verder werkt."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Sterke vervuiling beperkt de luchttoevoer, kan het vermogen verminderen en de motorslijtage verhogen."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Sterke vervuiling beperkt de brandstoftoevoer en kan het motorvermogen verminderen."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Sterke vervuiling verslechtert de motoroliefiltering, waardoor de olie sneller aan kwaliteit verliest."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Sterke vervuiling verslechtert de oliefiltering van de betreffende onderdelen, waardoor de olie sneller aan kwaliteit verliest."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Het filter kan worden verwijderd en uitgeblazen. Uitblazen verwijdert een deel van het vuil, maar niet de opgehoopte blijvende vervuiling en vervangt geen periodieke vervanging."/>
         <text name="ads_ws_detail_battery_attention_description" text="De accuconditie is verminderd. Vervanging herstelt de start- en elektrische betrouwbaarheid."/>
         <text name="ads_ws_detail_battery_normal_description" text="Accuconditie en elektrische betrouwbaarheid zijn normaal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="De smering is onvoldoende. Onderhoud herstelt het smeerniveau en vermindert slijtage van onderdelen."/>
@@ -527,6 +580,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Verhelpen is niet bevestigd."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Bij de laatste inspectie zijn geen problemen gevonden."/>
+        <text name="ads_ws_overview_no_data" text="Er zijn nog geen inspectiegegevens voor dit voertuig."/>
         <text name="ads_ws_detail_data_as_of" text="Gegevens geldig per %s · %s bij de controle · %s sindsdien"/>
         <text name="ads_ws_detail_source_initial" text="Begingegevens"/>
         <text name="ads_ws_overview_performance" text="Prestaties"/>
@@ -538,6 +592,8 @@
         <text name="ads_ws_status_overline" text="Gegevensstatus"/>
         <text name="ads_ws_status_outdated_title" text="Gegevens verouderd"/>
         <text name="ads_ws_status_outdated_description" text="Herhaal de voertuiginspectie"/>
+        <text name="ads_ws_status_unknown_title" text="Geen gegevens"/>
+        <text name="ads_ws_status_unknown_description" text="Inspecteer het voertuig om de staat te kennen"/>
         <text name="ads_ws_status_success_title" text="Machine bedrijfsklaar"/>
         <text name="ads_ws_status_success_description" text="Geen onderhoudsaanbevelingen"/>
         <text name="ads_ws_status_warning_title" text="Aandacht vereist"/>
@@ -1513,6 +1569,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="De eigenaar verbiedt demontage en onderhoud van dit voertuig vóór aankoop. Alleen een inspectie vóór het werk is toegestaan."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="De klant heeft de werkzaamheden nog niet goedgekeurd. Alleen inspectie is toegestaan."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Dit voertuig is al in onderhoud. Wacht tot het huidige onderhoud klaar is voordat je een nieuwe werkorder start."/>
         <text name="ads_ws_error_workshopClosed" text="De werkplaats is momenteel gesloten."/>
         <text name="ads_ws_error_insufficientFunds" text="Er is niet genoeg geld om deze werkorder te starten."/>

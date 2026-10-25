@@ -1,9 +1,39 @@
 -- Consumable rows share inspection's live replacement-hour counter between name and status.
+-- Maintenance and Overview share consumable names, type and replacement-hour help.
+-- Fluid/filter status help explains this window's recommendations and confirmed data.
+-- Top-up cards explain when the fluid level is already sufficient.
+-- Fluid metrics, entire action cards and compact buttons share parameter help.
 ADS_WorkshopDialog = {}
 ADS_WorkshopDialog.INSTANCE = nil
 
 local ADS_WorkshopDialog_mt = Class(ADS_WorkshopDialog, MessageDialog)
 local modDirectory = g_currentModDirectory
+
+local function getFluidActionTooltipKind(cell, element, prefix)
+    local cart = cell:getAttribute(prefix .. "ActionCartSurface")
+    if cart ~= nil and cart:getIsVisible() then
+        -- The compact cart button removes work; it no longer represents adding it.
+        return nil
+    end
+    local row = cell.adsFluidTooltipRow
+    local kind = row ~= nil and row[prefix .. "ActionKind"] or nil
+    return (kind == "topUp" or kind == "replaceFluid") and kind or nil
+end
+
+local CONSUMABLE_TOOLTIP_TARGETS = {
+    {"tierBadgeText", "tiers"}, {"tierBadge", "tiers"},
+    {"replacementHours", "hours"}, {"replacementHoursSurface", "hours"},
+    {"statusIcon", "maintenanceStates"}, {"partStatus", "maintenanceStates"},
+    {"metricOneLabel", "maintenanceLevel"}, {"metricOneBarTrack", "maintenanceLevel"},
+    {"metricOneValue", "maintenanceLevel"},
+    {"metricTwoLabel", "maintenanceQuality"}, {"metricTwoBarTrack", "maintenanceQuality"},
+    {"metricTwoValue", "maintenanceQuality"},
+    {"primaryActionSurface", getFluidActionTooltipKind, "primary"},
+    {"secondaryActionSurface", getFluidActionTooltipKind, "secondary"},
+    {"primaryAction", getFluidActionTooltipKind, "primary"},
+    {"secondaryAction", getFluidActionTooltipKind, "secondary"},
+    {"partIcon", "info"}, {"partName", "info"}
+}
 
 local ORDER_ITEMS = {}
 
@@ -827,7 +857,16 @@ local function getOrderItemQuote(self, item, quality, orderOptions)
     return quote
 end
 
-local function getWorkshopBlockReason(quote)
+local function getWorkshopBlockReason(self, quote)
+    if quote ~= nil and not quote.allowed and quote.reason == "fluidTopUpNotRequired" then
+        return getLocalizedText("ads_ws_detail_fluid_top_up_not_required",
+            "There is enough fluid. No top-up is needed.")
+    end
+    if quote ~= nil and not quote.allowed and quote.reason == "workshopConsumableNotOffered"
+        and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
+        return getLocalizedText("ads_ws_detail_self_service_manual_replacement",
+            "Self-service: replace it manually.")
+    end
     if quote ~= nil and quote.blockedByWorkshop == true then
         return ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
     end
@@ -2330,6 +2369,16 @@ local function getConsumableStatusText(statusKind)
     return getLocalizedText("ads_spec_state_unknown", "Unknown")
 end
 
+local function getConsumableTooltipStatus(statusKind)
+    -- Reuse the row's labels and recommendation palette without simulating readings.
+    local recommendation = (statusKind == "replace" or statusKind == "topUp") and "critical"
+        or statusKind == "attention" and "recommended" or nil
+    local presentation = statusKind == "dismantled"
+        and COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.DISMOUNTED]
+        or getConsumableStatusPresentation(recommendation, statusKind ~= "unknown")
+    return presentation.color, getConsumableStatusText(statusKind)
+end
+
 function ADS_WorkshopDialog:buildServiceData()
     ORDER_ITEMS = {}
     ORDER_ITEM_BY_ID = {}
@@ -2615,6 +2664,7 @@ function ADS_WorkshopDialog:buildServiceData()
         local row = {
             -- Keep expansion attached to the consumable when quotes rebuild the rows.
             expansionKey = "consumable:" .. definition.id,
+            consumableKey = definition.id,
             name = displayName,
             replacementHours = not isLubrication
                 and ADS_Utils.formatConsumableReplacementHours(self.vehicle, liveConsumable) or nil,
@@ -3020,11 +3070,12 @@ function ADS_WorkshopDialog:buildServiceData()
             items = recommendedItems
         }
     end
-    local performanceRows = buildPerformanceRows(
-        self.vehicle,
-        inspectionReport.latestInspection ~= nil
-            and inspectionReport.latestInspection.entry or nil
-    )
+    -- Before any inspection the initial record lists the characteristics;
+    -- for a vehicle with an unknown history every reading is unknown.
+    local performanceEntry = inspectionReport.latestInspection ~= nil
+        and inspectionReport.latestInspection.entry
+        or ADS_Maintenance.getBaselineLogEntry(self.vehicle)
+    local performanceRows = buildPerformanceRows(self.vehicle, performanceEntry)
     if #performanceRows > 0 then
         local performanceMetaText = nil
         if inspectionReport.latestInspection ~= nil then
@@ -3415,7 +3466,7 @@ local ACTION_PRESENTATIONS = {
         titleKey = "ads_ws_detail_top_up",
         title = "Top up",
         descriptionKey = "ads_ws_detail_top_up_description",
-        description = "Restore the fluid level without changing its quality",
+        description = "Restore the working fluid level",
         icon = "workshop_fluid_top_up.dds"
     },
     replaceFluid = {
@@ -3766,7 +3817,7 @@ local function populateServiceDetails(self, cell, row, masked)
             end
             local quote = getOrderItemQuote(self, action.item,
                 getOrderItemQuality(self, action.item))
-            local blockedReason = getWorkshopBlockReason(quote)
+            local blockedReason = getWorkshopBlockReason(self, quote)
                 or getMissingToolsText(self, quote)
             populateActionTools(self, cell, action.prefix, quote)
             local descriptionValue = getLocalizedText(descriptionKey, descriptionText)
@@ -3946,7 +3997,7 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     end
     local description = cell:getAttribute(prefix .. "Description")
     if description ~= nil then
-        local blockedReason = item ~= nil and getWorkshopBlockReason(
+        local blockedReason = item ~= nil and getWorkshopBlockReason(self,
             getOrderItemQuote(self, item, getOrderItemQuality(self, item))) or nil
         local content = definition ~= nil
             and getLocalizedText(definition.descriptionKey, definition.description)
@@ -4005,6 +4056,8 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
 end
 
 function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, cell)
+    -- SmoothList can reuse a cell for another consumable or a different page.
+    cell.adsFluidTooltipRow, cell.adsFluidTooltipType = nil, nil
     if self:isManageList(list) then
         return self:populateManageCell(list, section, index, cell)
     end
@@ -4149,6 +4202,12 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     local row = sectionData ~= nil and sectionData.items[index] or nil
     if row == nil then
         return
+    end
+
+    if (list == self.maintenanceList or list == self.overviewList)
+        and ADS_ConsumableTooltip.isConsumable(row.consumableKey) then
+        cell.adsFluidTooltipRow = row
+        cell.adsFluidTooltipType = ADS_ConsumableTooltip.getType(self.vehicle, row.consumableKey)
     end
 
     local masked = self.workInProgress == true
@@ -4656,6 +4715,8 @@ function ADS_WorkshopDialog:updateWorkshopEquipment()
 end
 
 function ADS_WorkshopDialog:onOpen()
+    ADS_ConsumableTooltip.hide(self)
+    ADS_VehicleSummaryTooltip.hide(self)
     self:hideWorkshopEquipmentTooltip()
     ADS_WorkshopDialog:superClass().onOpen(self)
 
@@ -4787,6 +4848,8 @@ function ADS_WorkshopDialog:loadPrototypeIcons()
 end
 
 function ADS_WorkshopDialog:onClose()
+    ADS_ConsumableTooltip.hide(self)
+    ADS_VehicleSummaryTooltip.hide(self)
     self:hideWorkshopEquipmentTooltip()
     self.orderRefreshPending = nil
     self.partsInventory = nil
@@ -4989,6 +5052,16 @@ local STATUS_BLOCK_PRESENTATIONS = {
         descriptionKey = "ads_ws_status_warning_description",
         descriptionFallback = "There are current maintenance recommendations"
     },
+    -- Nothing is known yet: no inspection, no initial record (a vehicle with
+    -- an unknown history, such as a repair contract vehicle).
+    unknown = {
+        accent = {0.65, 0.65, 0.65, 1},
+        icon = "workshop_status_unknown.dds",
+        titleKey = "ads_ws_status_unknown_title",
+        titleFallback = "No data",
+        descriptionKey = "ads_ws_status_unknown_description",
+        descriptionFallback = "Inspect the vehicle to learn its condition"
+    },
     outdated = {
         accent = {0.655, 0.545, 0.980, 1},
         icon = "workshop_status_unknown.dds",
@@ -5014,7 +5087,8 @@ function ADS_WorkshopDialog:updateInspectionState()
     local workInProgress = getRunningWorkOrder(self.vehicle) ~= nil
     local workshopOpen = getIsWorkshopOpen(self)
     local showProgress = inProgress or workInProgress
-    local showOverview = hasData
+    -- Without data the overview still lists the characteristics, all unknown.
+    local showOverview = #(self.overviewSections or {}) > 0
 
     local inspectionStale = inspectionReport.inspectionStale == true
     local hasRecommendations = self.hasOverviewRecommendations == true
@@ -5057,6 +5131,8 @@ function ADS_WorkshopDialog:updateInspectionState()
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.awaiting
     elseif showProgress then
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.progress
+    elseif not hasData then
+        statusPresentation = STATUS_BLOCK_PRESENTATIONS.unknown
     elseif criticalCount > 0 then
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.critical
     elseif recommendedCount > 0 then
@@ -5238,12 +5314,14 @@ function ADS_WorkshopDialog:updateInspectionState()
         self.overviewList:reloadData(true)
     end
     if self.overviewEmptyText ~= nil then
-        self.overviewEmptyText:setText(getLocalizedText(
-            "ads_ws_overview_no_issues_at_last_inspection",
-            "No problems were found during the last inspection."
-        ))
-        -- The empty state is only about the missing inspection data.
-        self.overviewEmptyText:setVisible(not hasData)
+        self.overviewEmptyText:setText(hasData
+            and getLocalizedText(
+                "ads_ws_overview_no_issues_at_last_inspection",
+                "No problems were found during the last inspection.")
+            or getLocalizedText(
+                "ads_ws_overview_no_data",
+                "There is no inspection data for this vehicle yet."))
+        self.overviewEmptyText:setVisible(not showOverview)
     end
     if self.inspectionButton ~= nil then
         local buttonText = getLocalizedText(
@@ -5321,8 +5399,23 @@ function ADS_WorkshopDialog:startInspectionProgress()
     self:syncOrderControls()
 end
 
+function ADS_WorkshopDialog:updateConsumableTooltip(dt)
+    if (self.activePage ~= "maintenance" and self.activePage ~= "overview") or self.managementOnly == true then
+        ADS_ConsumableTooltip.hide(self)
+        return
+    end
+    self.consumableTooltipLists = self.consumableTooltipLists or {}
+    local list = self.maintenanceList
+    if self.activePage == "overview" then list = self.overviewList end
+    self.consumableTooltipLists[1] = list
+    ADS_ConsumableTooltip.update(self, dt, self.consumableTooltipLists,
+        CONSUMABLE_TOOLTIP_TARGETS, getConsumableTooltipStatus)
+end
+
 function ADS_WorkshopDialog:update(dt)
     ADS_WorkshopDialog:superClass().update(self, dt)
+    ADS_VehicleSummaryTooltip.update(self, dt)
+    self:updateConsumableTooltip(dt)
     self:updateWorkshopEquipmentTooltip(dt)
     local manageInterval = ADS_Config.MAINTENANCE.OWN_WORKSHOP.MANAGEMENT_UPDATE_DELAY
     if self.managementOnly then

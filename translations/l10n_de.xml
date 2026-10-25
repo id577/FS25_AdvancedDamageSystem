@@ -368,6 +368,18 @@
         <text name="ads_ws_option_no" text="Nein"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Links: der geschätzte aktuelle Verkaufswert. Rechts: der Neupreis mit derselben Konfiguration.&#10;Die Bewertung berücksichtigt Bauteil- und Verbrauchsteilzustand, Defekte und Lackzustand. Wartung und Reparaturen können den Wert erhöhen, versetzen das Fahrzeug allein aber nicht in Neuzustand."/>
+        <text name="ads_summary_tip_age" text="Fahrzeugalter in Spielmonaten. Steigt mit dem Spielkalender, auch wenn das Fahrzeug nicht genutzt wird.&#10;Reparaturen, Wartung und Bauteilwechsel setzen das Alter nicht zurück."/>
+        <text name="ads_summary_tip_hours" text="Gesamte Betriebsstunden des Fahrzeugs über seine Lebensdauer. Steigen bei laufendem Motor.&#10;Reparaturen und Wartung setzen diesen Wert nicht zurück. Stunden seit dem Wechsel einzelner Verbrauchsteile werden separat erfasst."/>
+        <text name="ads_summary_tip_service" text="Links: Betriebsstunden seit dem letzten Zurücksetzen des Servicezählers. Rechts: das eingestellte Wartungsintervall.&#10;Dies ist eine Erinnerung an planmäßige Wartung. Der tatsächliche Zustand von Bauteilen und Verbrauchsteilen wird nicht beurteilt; Wartung kann früher nötig sein.&#10;Unter „%s“ lassen sich Intervall und Zähler einstellen. Einstellungen und Zurücksetzen ändern nur die Erinnerung: Sie stellen das Fahrzeug nicht wieder her und beeinflussen weder Verschleißtempo noch Ausfallrisiko."/>
+        <text name="ads_summary_tip_condition" text="Dies ist der Bauteilzustand zum Zeitpunkt der Prüfung, keine laufende Bewertung des aktuellen Zustands.&#10;Liegt die Prüfung lange zurück, kann der Wert erheblich von der Wirklichkeit abweichen: Das Fahrzeug verschleißt weiter, neue Defekte können unentdeckt bleiben. Für aktuelle Angaben ist eine neue Prüfung nötig.&#10;Die Gesamtbewertung zeigt die verbleibende Bauteillebensdauer aus bestätigten Prüfungen und abgeschlossenen Arbeiten. Die Prüftiefe bestimmt die Genauigkeit: Wörter oder Prozentwert. Ein hoher Gesamtwert schließt einen einzelnen Defekt nicht aus.&#10;„%s“ bedeutet unzureichende bestätigte Daten. „%s“ verlangt eine erneute Prüfung. Verbrauchsteile werden separat bewertet."/>
+        <text name="ads_summary_tip_reliability" text="Beschreibt die konstruktive Zuverlässigkeit. Unter gleichen Bedingungen verringert ein höherer Wert Bauteilverschleiß und Stressaufbau durch ungünstige Arbeitsbedingungen.&#10;Dies ist eine Eigenschaft von Marke und Modell. Sie sinkt nicht durch Verschleiß und steigt nicht durch Reparatur. Auch hohe Zuverlässigkeit erfordert Wartung."/>
+        <text name="ads_summary_tip_maintainability" text="Beschreibt Aufwand und Zugänglichkeit der Wartung. Höhere Wartungsfreundlichkeit verkürzt Arbeiten und senkt Reparatur- und Ersatzteilkosten.&#10;Sie beeinflusst außerdem Ausrüstungsanforderungen und die Verfügbarkeit bestimmter Arbeiten unter verschiedenen Bedingungen. Einfachere Wartung bedeutet nicht weniger Defekte."/>
+        <text name="ads_summary_tip_inspection" text="Datum der letzten abgeschlossenen, im Wartungsverlauf erfassten Prüfung. Das bloße Öffnen der Sichtprüfung vor Arbeitsbeginn aktualisiert dieses Datum nicht.&#10;Das Datum zeigt den Zeitpunkt, nicht die Prüftiefe. Auch eine neue Prüfung garantiert keine Freiheit von versteckten Defekten: Die gewonnenen Angaben hängen von der durchgeführten Diagnose ab."/>
+        <text name="ads_summary_tip_log_cost" text="Summe der im Wartungsverlauf erfassten Ausgaben: Prüfungen, Wartung, Reparaturen und andere protokollierte Arbeiten.&#10;Nur erfasste Ausgaben zählen. Fahrzeugkauf, Kraftstoff und andere hier nicht protokollierte Kosten sind nicht enthalten."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Erfasste Gesamtausgaben geteilt durch die realen Betriebsstunden seit Beginn der Erfassung dieses Fahrzeugs im Mod. Frühere Betriebsstunden zählen nicht.&#10;Eine teure Reparatur kann den Wert deutlich erhöhen; weitere Arbeit ohne neue Ausgaben kann ihn allmählich senken."/>
+        <text name="ads_summary_tip_log_services" text="Anzahl abgeschlossener, im Protokoll erfasster Wartungsarbeiten.&#10;Einzelne Arbeiten zählen: Ein Auftrag kann mehrere Verbrauchsteilwechsel und Schmierarbeiten umfassen und den Zähler mehrfach erhöhen. Selbst ausgeführte Wartung zählt ebenfalls, wenn sie erfasst ist."/>
+        <text name="ads_summary_tip_log_breakdowns" text="Anzahl der bei abgeschlossenen Reparaturen als behoben erfassten Defekte. Eine Reparatur kann mehrere Defekte beheben und den Zähler mehrfach erhöhen.&#10;Dies beschreibt den Reparaturverlauf, nicht die Zahl aktueller Defekte, und garantiert keine Fehlerfreiheit."/>
         <text name="ads_ws_label_value" text="Wert"/>
         <text name="ads_ws_label_age" text="Alter"/>
         <text name="ads_ws_label_operating_hours" text="Betriebsstunden"/>
@@ -484,14 +496,55 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Auffüllen / Ersetzen"/>
         <text name="ads_ws_detail_top_up" text="Auffüllen"/>
         <text name="ads_ws_detail_lubricate" text="Schmieren"/>
-        <text name="ads_ws_detail_top_up_description" text="Füllstand ohne Änderung der Qualität wiederherstellen"/>
+        <text name="ads_ws_detail_top_up_description" text="Betriebsfüllstand der Flüssigkeit wiederherstellen"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Es ist genügend Flüssigkeit vorhanden. Nachfüllen ist nicht erforderlich."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Selbstwartung: Austausch manuell durchführen."/>
+        <text name="ads_ws_tip_fluid_quality" text="Zeigt, wie gut die Flüssigkeit ihre Betriebseigenschaften bewahrt hat. Im Einsatz altert und verschmutzt sie; Belastung und Überhitzung beschleunigen die Verschlechterung.&#10;Sichtprüfung und Standardinspektion liefern eine ungefähre Bewertung auf der Skala. Eine vollständige Diagnose zeigt den genauen Prozentwert."/>
+        <text name="ads_ws_tip_fluid_level" text="Zeigt die Flüssigkeitsmenge im Verhältnis zum Gesamtvolumen des Systems. Jede Inspektion, auch die Sichtprüfung, bestätigt den genauen Füllstand zum Prüfzeitpunkt. Bei zu niedrigem Füllstand muss nachgefüllt werden."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Sinkende Qualität verringert den Schutz der Bauteile unter Last."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Sinkende Qualität beeinträchtigt die Wärmeabfuhr und erhöht das Überhitzungsrisiko."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Zu wenig Öl beeinträchtigt die Schmierung und erhöht den Verschleiß der betroffenen Baugruppen."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Zu wenig Flüssigkeit verringert die Kühlleistung und erhöht das Überhitzungsrisiko."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="Angezeigt werden die zuletzt bestätigten Daten. Durch den weiteren Einsatz kann sich der tatsächliche Zustand verändert haben."/>
+        <text name="ads_ws_tip_title_top_up" text="Nachfüllen"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Flüssigkeitswechsel"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Füllt frische Flüssigkeit der gewählten Qualitätsstufe bis zum Betriebsfüllstand nach. Die alte Flüssigkeit bleibt im System: Mischen kann die Qualität verbessern, ersetzt aber keinen regelmäßigen vollständigen Wechsel.&#10;Beim Mischen bestimmt die niedrigste beteiligte Qualitätsstufe die Qualität der Mischung. Der Betriebsstundenzähler seit dem letzten Wechsel wird nicht zurückgesetzt.&#10;Nachfüllen aktualisiert den bestätigten Füllstand. Die angezeigte Qualitätsbewertung bleibt bis zur nächsten Inspektion unverändert."/>
+        <text name="ads_ws_tip_fluid_replace" text="Die alte Flüssigkeit wird abgelassen und das System mit frischer Flüssigkeit der gewählten Qualitätsstufe befüllt. Betriebsfüllstand und Qualität werden wiederhergestellt, die Qualitätsstufe wird aktualisiert und der Betriebsstundenzähler seit dem letzten Wechsel zurückgesetzt.&#10;Das Wartungsergebnis bestätigt die neuen Werte für Füllstand und Qualität."/>
+        <text name="ads_ws_tip_fluid_action_note" text="Die Schaltfläche fügt die Arbeit dem Auftrag hinzu. Die Wartung erfolgt nach dem Arbeitsstart; für die Ausführung werden Materialien benötigt."/>
         <text name="ads_ws_detail_replace_fluid_description" text="Flüssigkeit wechseln und Füllstand sowie Qualität wiederherstellen"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Neues Verbrauchsmaterial einbauen – 100 % Zustand"/>
         <text name="ads_ws_detail_lubricate_description" text="Schmierstand wiederherstellen und Komponentenverschleiß senken"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Der Zustand der Flüssigkeit erfordert Aufmerksamkeit. Auffüllen stellt den Füllstand wieder her, ein Wechsel stellt Füllstand und Qualität wieder her."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Füllstand und Qualität der Flüssigkeit liegen im normalen Betriebsbereich."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="Gesamtbewertung von Flüssigkeitsstand und Qualität anhand der zuletzt bestätigten Daten. Im Betrieb wird Flüssigkeit verbraucht und verliert ihre Eigenschaften. Liegt die letzte Prüfung länger zurück, kann sich der tatsächliche Zustand verändert haben."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="Laut den verfügbaren Daten erfordern weder Füllstand noch Qualität eine Wartung."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="Die Qualität hat nachgelassen oder der Füllstand nähert sich der Nachfüllgrenze. Zustand überwachen und Wartung einplanen."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="Der Füllstand ist zu niedrig. Vor der Weiterarbeit nachfüllen. Nachfüllen ersetzt keinen regelmäßigen vollständigen Flüssigkeitswechsel."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="Die Qualität hat die Grenze für einen notwendigen Wechsel erreicht. Flüssigkeit wechseln; Nachfüllen allein reicht nicht aus."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="Es liegen nicht genügend bestätigte Daten vor. Zur Zustandsbewertung eine Inspektion durchführen."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Bei gleichzeitig schlechterem Füllstand und schlechterer Qualität wird nur eine Empfehlung angezeigt. Der Wechsel hat Vorrang — beide Werte in der aufgeklappten Zeile prüfen."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Zu wenig Öl beeinträchtigt die Motorschmierung und erhöht den Verschleiß."/>
+        <text name="ads_ws_tip_motorOil_replace" text="Das Öl schützt Motorteile unter Last weniger wirksam."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Zu wenig Öl beeinträchtigt Funktion und Schmierung der Hydraulik."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="Das Öl schützt Hydraulikteile unter Last weniger wirksam."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Zu wenig Öl beeinträchtigt die Getriebeschmierung und erhöht den Verschleiß."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="Das Öl schützt Getriebeteile unter Last weniger wirksam."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Zu wenig Flüssigkeit verringert die Kühlleistung und erhöht das Überhitzungsrisiko."/>
+        <text name="ads_ws_tip_coolant_replace" text="Die Flüssigkeit führt Wärme schlechter ab und erhöht dadurch das Überhitzungsrisiko."/>
         <text name="ads_ws_detail_filter_attention_description" text="Der Filter ist durch Verschmutzung eingeschränkt. Ein Wechsel stellt vollen Durchfluss und Filterwirkung wieder her."/>
         <text name="ads_ws_detail_filter_normal_description" text="Der Filter bleibt betriebsfähig und sorgt für normalen Durchfluss."/>
+        <text name="ads_ws_tip_title_filter_states" text="Filterzustand"/>
+        <text name="ads_ws_tip_filter_states_intro" text="Gesamtbewertung des Wartungsbedarfs anhand der zuletzt bestätigten Daten. Im Betrieb sammelt der Filter Verunreinigungen. Liegt die letzte Prüfung länger zurück, kann sich sein tatsächlicher Zustand verändert haben."/>
+        <text name="ads_ws_tip_filter_state_normal" text="Laut den verfügbaren Daten ist ein Filterwechsel derzeit nicht erforderlich."/>
+        <text name="ads_ws_tip_filter_state_attention" text="Die Verschmutzung nähert sich der Wechselgrenze. Zustand überwachen und Wartung einplanen."/>
+        <text name="ads_ws_tip_filter_state_replace" text="Der Filter ist stark verschmutzt. Wechseln, um die normale Filterwirkung wiederherzustellen."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="Es liegen nicht genügend bestätigte Daten vor. Zur Zustandsbewertung eine Inspektion durchführen."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="Der Filter wurde ausgebaut. Vor dem weiteren Betrieb einen passenden Filter einbauen."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Starke Verschmutzung begrenzt die Luftzufuhr, kann die Leistung senken und den Motorverschleiß erhöhen."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Starke Verschmutzung begrenzt die Kraftstoffzufuhr und kann die Motorleistung senken."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Starke Verschmutzung beeinträchtigt die Motorölfilterung und beschleunigt den Qualitätsverlust des Öls."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Starke Verschmutzung beeinträchtigt die Ölfilterung der betroffenen Baugruppen und beschleunigt den Qualitätsverlust des Öls."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Der Filter kann ausgebaut und ausgeblasen werden. Ausblasen entfernt einen Teil des Schmutzes, aber keine angesammelte dauerhafte Verschmutzung und ersetzt keinen regelmäßigen Filterwechsel."/>
         <text name="ads_ws_detail_battery_attention_description" text="Der Batteriezustand ist reduziert. Ein Wechsel stellt Start- und Elektrozuverlässigkeit wieder her."/>
         <text name="ads_ws_detail_battery_normal_description" text="Batteriezustand und Elektrozuverlässigkeit sind normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Die Schmierung ist unzureichend. Der Service stellt den Schmierstand wieder her und senkt den Komponentenverschleiß."/>
@@ -527,6 +580,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Die Beseitigung wurde nicht bestätigt."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Bei der letzten Inspektion wurden keine Probleme gefunden."/>
+        <text name="ads_ws_overview_no_data" text="Für dieses Fahrzeug liegen noch keine Inspektionsdaten vor."/>
         <text name="ads_ws_detail_data_as_of" text="Daten aktuell vom %s · %s bei der Prüfung · %s seither"/>
         <text name="ads_ws_detail_source_initial" text="Ausgangsdaten"/>
         <text name="ads_ws_overview_performance" text="Leistung"/>
@@ -538,6 +592,8 @@
         <text name="ads_ws_status_overline" text="Datenstatus"/>
         <text name="ads_ws_status_outdated_title" text="Daten veraltet"/>
         <text name="ads_ws_status_outdated_description" text="Fahrzeuginspektion wiederholen"/>
+        <text name="ads_ws_status_unknown_title" text="Keine Daten"/>
+        <text name="ads_ws_status_unknown_description" text="Inspiziere das Fahrzeug, um seinen Zustand zu erfahren"/>
         <text name="ads_ws_status_success_title" text="Maschine betriebsbereit"/>
         <text name="ads_ws_status_success_description" text="Keine Wartungsempfehlungen"/>
         <text name="ads_ws_status_warning_title" text="Aufmerksamkeit erforderlich"/>
@@ -1513,6 +1569,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="Der Besitzer verbietet das Zerlegen und Warten dieses Fahrzeugs vor dem Kauf. Nur eine Kontrolle vor Arbeitsbeginn ist erlaubt."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="Der Kunde hat die Arbeiten noch nicht freigegeben. Nur eine Inspektion ist möglich."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Dieses Fahrzeug wird bereits gewartet. Warten Sie, bis die laufenden Arbeiten abgeschlossen sind, bevor Sie einen weiteren Arbeitsauftrag starten."/>
         <text name="ads_ws_error_workshopClosed" text="Die Werkstatt ist derzeit geschlossen."/>
         <text name="ads_ws_error_insufficientFunds" text="Es ist nicht genug Geld vorhanden, um diesen Auftrag zu starten."/>

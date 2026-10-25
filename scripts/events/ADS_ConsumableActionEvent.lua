@@ -65,6 +65,9 @@ local function applyConsumableAction(vehicle, consumableKey, operation, amount)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return false
     end
+    if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle) then
+        return false
+    end
     if ADS_Consumables == nil then
         return false
     end

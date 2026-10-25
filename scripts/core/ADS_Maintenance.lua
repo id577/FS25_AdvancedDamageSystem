@@ -7,7 +7,10 @@
 -- its price allocates an existing purchase and never charges the farm again.
 -- Planned consumable replacement intervals follow the configured service packages
 -- and current wear setting; UI clock scaling is applied only by the caller.
--- Manual receipts contain works and timestamps only, never inspection data.
+-- Manual receipts confirm only the serviced consumable fields; they never
+-- capture vehicle condition, hidden faults or unrelated inspection data.
+-- Repeated manual grease strokes share one line per point within the current
+-- lubrication session, without moving confirmations before intervening work.
 -- Installing a used air filter preserves its replacement counter and creates
 -- no replacement receipt, whether installed by hand or from workshop stock.
 -- Service fields share an XML/network description; full log packets replace
@@ -20,6 +23,8 @@
 -- Finish forecasts use the clock sampled with the remaining service time.
 -- Historical reports reuse field confirmations within the selected visit,
 -- preserving inspection precision and excluding later work or live symptoms.
+-- Visual and standard inspections confirm the same fluid readings: exact
+-- levels and approximate quality. Other measurements keep their depth gates.
 -- Vehicle appraisal reuses list material and normative labor prices, without
 -- farm discounts, warranty coverage, work-order validation or queue state.
 -- The global service duration setting scales work time, preserving labor prices
@@ -603,6 +608,8 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.BOOL, logKey .. "#isManualService", "Player-performed service, grouped by date")
     schemaSavegame:register(XMLValueType.FLOAT, logKey .. "#liters", "Fluid volume used by the player")
     schemaSavegame:register(XMLValueType.FLOAT, logKey .. "#operatingHours", "Manual work operating hours")
+    schemaSavegame:register(XMLValueType.STRING, logKey .. "#servicedConsumables", "Confirmed result of manual consumable work")
+    schemaSavegame:register(XMLValueType.BOOL, logKey .. "#unknownHistory", "Baseline of a vehicle with an unknown history")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#lastInspectionSnapshot", "Last inspection snapshot")
 
     local conditionKey = logKey .. ".conditionData"
@@ -1246,6 +1253,11 @@ function M.saveLog(vehicle, xmlFile, key)
         xmlFile:setValue(entryKey .. "#priceLines", ADS_Utils.serializePriceLines(entry.priceLines))
         xmlFile:setValue(entryKey .. "#isManualService", entry.isManualService == true)
         xmlFile:setValue(entryKey .. "#liters", entry.liters or 0)
+        xmlFile:setValue(entryKey .. "#servicedConsumables",
+            ADS_Utils.serializeConsumablesSnapshot(entry.servicedConsumables))
+        if entry.unknownHistory == true then
+            xmlFile:setValue(entryKey .. "#unknownHistory", true)
+        end
         if entry.isManualService == true then
             xmlFile:setValue(entryKey .. "#operatingHours", entry.operatingHours
                 or (entry.conditionData ~= nil and entry.conditionData.operatingHours) or 0)
@@ -1338,7 +1350,11 @@ function M.loadLog(vehicle, xmlFile, key)
             entry.breakdownId = xmlFile:getValue(entryKey .. "#breakdownId", "")
             entry.workOrderId = xmlFile:getValue(entryKey .. "#workOrderId", 0)
             entry.isManualService = xmlFile:getValue(entryKey .. "#isManualService", false)
+            entry.unknownHistory = xmlFile:getValue(entryKey .. "#unknownHistory", false) == true
             entry.liters = xmlFile:getValue(entryKey .. "#liters", 0)
+            entry.servicedConsumables = ADS_Utils.deserializeConsumablesSnapshot(
+                xmlFile:getValue(entryKey .. "#servicedConsumables", "")
+            )
             entry.operatingHours = xmlFile:getValue(entryKey .. "#operatingHours")
             entry.inspectionLevel = xmlFile:getValue(entryKey .. "#inspectionLevel", 0)
             entry.inspectionSnapshot = xmlFile:getValue(entryKey .. "#inspectionSnapshot", "")
@@ -1477,6 +1493,39 @@ function M.resetLogWithBaseline(vehicle)
     return M.addBaselineLogEntry(vehicle)
 end
 
+--- Server: the vehicle comes with an unknown history (a repair contract
+--- vehicle of another farm). Its baseline keeps the log anchor (hours, year,
+--- age) but no measurements: nothing is known until the first inspection, and
+--- the baseline is no inspection date. The flag survives the save and the
+--- network.
+function M.setBaselineUnknown(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then
+        return false
+    end
+    local entry = M.getBaselineLogEntry(vehicle) or M.resetLogWithBaseline(vehicle)
+    if entry == nil then
+        return false
+    end
+    entry.unknownHistory = true
+    local conditionData = entry.conditionData or {}
+    entry.conditionData = conditionData
+    conditionData.condition = nil
+    conditionData.service = nil
+    conditionData.components = {}
+    conditionData.consumables = {}
+    conditionData.activeBreakdowns = {}
+    conditionData.selectedBreakdowns = {}
+    conditionData.activeEffects = {}
+    conditionData.activeIndicators = {}
+    spec.lastInspectionSnapshot = nil
+    if ADS_LogEntrySyncEvent ~= nil and ADS_LogEntrySyncEvent.replaceOnClients ~= nil then
+        ADS_LogEntrySyncEvent.replaceOnClients(vehicle, entry)
+    end
+    M.raiseLifecycleDirtyFlags(vehicle)
+    return true
+end
+
 -- An initial record saved by an older or interrupted initialization can be
 -- missing its component snapshot. Rebuild only those missing parts from the
 -- now finalized vehicle state, so the record matches the initial condition.
@@ -1488,6 +1537,7 @@ local function refreshIncompleteBaseline(vehicle)
     local entry = spec ~= nil and spec.maintenanceLog ~= nil
         and spec.maintenanceLog[1] or nil
     if entry == nil
+        or entry.unknownHistory == true
         or entry.isCompleted == false
         or entry.type ~= AdvancedDamageSystem.STATUS.INSPECTION
         or ADS_Utils.normalizeBoolValue(entry.isVisible, true) ~= false
@@ -4784,8 +4834,21 @@ local function isBaselineLogEntry(entry)
 end
 
 local function isConfirmedLogEntry(entry)
-    if entry == nil or entry.isCompleted == false or entry.isManualService == true then
+    if entry == nil or entry.isCompleted == false then
         return false
+    end
+    if entry.isManualService == true then
+        local procedureType = entry.procedureType
+        if procedureType ~= M.PROCEDURE_TYPES.TOP_UP_FLUID
+            and procedureType ~= M.PROCEDURE_TYPES.LUBRICATE
+            and procedureType ~= M.PROCEDURE_TYPES.REPLACE_FLUID
+            and procedureType ~= M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
+            return false
+        end
+        if entry.servicedConsumables == nil
+            or entry.servicedConsumables[entry.targetId] == nil then
+            return false
+        end
     end
     if ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false) then
         return false
@@ -4809,6 +4872,9 @@ function M.getBaselineLogEntry(vehicle)
 end
 
 local function getConfirmedEntryOperatingHours(entry)
+    if entry ~= nil and entry.isManualService == true then
+        return tonumber(entry.operatingHours) or 0
+    end
     local conditionData = entry ~= nil and entry.conditionData or nil
     return conditionData ~= nil
         and (tonumber(conditionData.operatingHours) or 0) or 0
@@ -4965,7 +5031,10 @@ end
 
 local function applyConfirmedWork(entry, procedureType, breakdowns,
     consumables, components)
-    local conditionData = entry ~= nil and entry.conditionData or nil
+    -- Old manual receipts may contain incidental vehicle snapshots. Only the
+    -- explicit, target-only work result is allowed to update confirmed data.
+    local conditionData = entry ~= nil and (entry.isManualService == true
+        and {consumables = entry.servicedConsumables} or entry.conditionData) or nil
     local targetId = entry ~= nil and entry.targetId or nil
     if conditionData == nil or targetId == nil or targetId == "" then
         return
@@ -5028,7 +5097,7 @@ end
 -- never promoted from it.
 local function buildBaselineSnapshot(entry)
     local conditionData = entry ~= nil and entry.conditionData or nil
-    if conditionData == nil then
+    if conditionData == nil or entry.unknownHistory == true then
         return nil
     end
     local breakdowns = {}
@@ -5122,20 +5191,26 @@ local function buildConfirmedData(vehicle, logEntries)
                             present = true
                         }
                     end
-                    -- A visual inspection only checks for visible defects. It
-                    -- must not overwrite measurements from an earlier
-                    -- detailed diagnostic with its internal live readings.
-                    -- The initialization baseline carries the initial state
-                    -- at zero precision and is exempt from that guard.
+                    -- Visual and standard checks reveal the same fluid state.
+                    -- Their sources remain approximate for quality; only full
+                    -- diagnostics or replacement confirms its exact percentage.
+                    -- Other consumables and components keep their depth gates.
                     local measurementLevel = source.level
+                    for consumableId, state in pairs(snapshot.consumables or {}) do
+                        local fields
+                        if isBaseline or measurementLevel >= M.INSPECTION_LEVELS.CONSUMABLES
+                            or (measurementLevel >= M.INSPECTION_LEVELS.BREAKDOWNS
+                                and ADS_Consumables.getConsumableKind(consumableId) == "fluid") then
+                            fields = state
+                        end
+                        if fields ~= nil then
+                            local record = consumables[consumableId] or createConfirmedRecord()
+                            consumables[consumableId] = record
+                            updateConfirmedRecord(record, source, fields)
+                        end
+                    end
                     if isBaseline
                         or measurementLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
-                        for consumableId, state in pairs(snapshot.consumables or {}) do
-                            local record = consumables[consumableId]
-                                or createConfirmedRecord()
-                            consumables[consumableId] = record
-                            updateConfirmedRecord(record, source, state)
-                        end
                         for componentId, state in pairs(snapshot.components or {}) do
                             local record = components[componentId]
                                 or createConfirmedRecord()
@@ -5310,7 +5385,7 @@ local function getLatestConfirmedMeasurement(vehicle, field)
                         M.CONFIRMED_SOURCE_KINDS.INSPECTION
                     )
                 end
-                if isBaselineLogEntry(entry) then
+                if isBaselineLogEntry(entry) and entry.unknownHistory ~= true then
                     local value = entry.conditionData ~= nil
                         and entry.conditionData[field] or nil
                     if value ~= nil then
@@ -7125,6 +7200,36 @@ function M.syncManualServiceEntry(vehicle, entry)
     ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
 end
 
+local function captureManualServiceResult(vehicle, entry)
+    local procedureType = entry.procedureType
+    local levelOnly = procedureType == M.PROCEDURE_TYPES.TOP_UP_FLUID
+        or procedureType == M.PROCEDURE_TYPES.LUBRICATE
+    local replacement = procedureType == M.PROCEDURE_TYPES.REPLACE_FLUID
+        or procedureType == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec.consumables ~= nil and spec.consumables[entry.targetId] or nil
+    entry.servicedConsumables = nil
+    if entry.isCompleted == false or state == nil or (not levelOnly and not replacement) then
+        return
+    end
+
+    -- A top-up confirms the achieved level, not the condition of the old
+    -- fluid. Replacement confirms the installed consumable's own readings.
+    local fields = {level = state.level}
+    if replacement then
+        fields.quality = state.quality
+        fields.clogging = state.clogging
+        fields.permanentClogging = state.permanentClogging
+        fields.health = state.health
+        fields.lastReplacementOperatingHours = state.lastReplacementOperatingHours
+        fields.tierIndex = ADS_Consumables.getTierIndex(state.tier)
+        if entry.targetId == "battery" then
+            fields.charge = spec.batterySoc
+        end
+    end
+    entry.servicedConsumables = {[entry.targetId] = fields}
+end
+
 function M.recordManualService(vehicle, procedureType, targetId, tier, price, liters, isCompleted, deferSync)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer then return nil end
@@ -7137,16 +7242,40 @@ function M.recordManualService(vehicle, procedureType, targetId, tier, price, li
         year = environment.currentYear
     }
     local entry = spec.maintenanceLog[#spec.maintenanceLog]
-    -- Coalesce the ticks of a continuous pour. A different work creates a
-    -- new entry, preserving the individual items of the day's receipt.
-    local merge = liters ~= nil and entry ~= nil and entry.isManualService == true
+    local isLubrication = procedureType == M.PROCEDURE_TYPES.LUBRICATE
+    if isLubrication then
+        entry = nil
+        -- One side can service several points. Reuse their lines while the
+        -- session continues, but keep later confirmations after any inspection
+        -- or other work that could have measured a different state.
+        for index = #spec.maintenanceLog, 1, -1 do
+            local candidate = spec.maintenanceLog[index]
+            if candidate.isManualService ~= true or candidate.location ~= "MANUAL"
+                or candidate.procedureType ~= procedureType
+                or ADS_Utils.serializeDate(candidate.date) ~= ADS_Utils.serializeDate(date) then
+                break
+            end
+            if candidate.targetId == targetId then
+                if candidate.optionTwo == (tier or "NONE") then
+                    entry = candidate
+                end
+                break
+            end
+        end
+    end
+    -- Coalesce a continuous pour or grease strokes, preserving separate work
+    -- lines and the boundary between player and worker service.
+    local merge = (liters ~= nil or isLubrication) and entry ~= nil
+        and entry.isManualService == true and entry.location == "MANUAL"
         and entry.procedureType == procedureType and entry.targetId == targetId
         and entry.optionTwo == (tier or "NONE")
         and ADS_Utils.serializeDate(entry.date) == ADS_Utils.serializeDate(date)
     price = AdvancedDamageSystem.sanitizeNumber(price, 0, 0)
     if merge then
         entry.price = (entry.price or 0) + price
-        entry.liters = (entry.liters or 0) + liters
+        if liters ~= nil then
+            entry.liters = (entry.liters or 0) + liters
+        end
         entry.isCompleted = isCompleted ~= false
         entry.operatingHours = getServiceCounterOperatingHours(vehicle)
     else
@@ -7158,6 +7287,7 @@ function M.recordManualService(vehicle, procedureType, targetId, tier, price, li
         entry.isVisible = true
     end
     entry.conditionData, entry.inspectionLevel, entry.inspectionSnapshot = nil, nil, nil
+    captureManualServiceResult(vehicle, entry)
     if not deferSync then M.syncManualServiceEntry(vehicle, entry) end
     return entry
 end
@@ -7290,7 +7420,8 @@ local function isInspectionHistoryEntry(entry)
     -- even when its measurements cannot be used as a confirmed report.
     return entry ~= nil and entry.type == AdvancedDamageSystem.STATUS.INSPECTION
         and entry.isCompleted ~= false and entry.isManualService ~= true
-        and (ADS_Utils.normalizeBoolValue(entry.isVisible, true) or isBaselineLogEntry(entry))
+        and (ADS_Utils.normalizeBoolValue(entry.isVisible, true)
+            or (isBaselineLogEntry(entry) and entry.unknownHistory ~= true))
 end
 
 function M.getLastInspectionDate(vehicle)

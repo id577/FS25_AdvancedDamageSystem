@@ -368,6 +368,18 @@
         <text name="ads_ws_option_no" text="Nem"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Balra: a becsült jelenlegi eladási érték. Jobbra: az új jármű ára azonos konfigurációval.&#10;A becslés figyelembe veszi az alkatrészek és fogyóanyagok állapotát, a hibákat és a fényezést. Karbantartás és javítás növelheti az értéket, de önmagában nem teszi újszerűvé a járművet."/>
+        <text name="ads_summary_tip_age" text="A jármű kora játékbeli hónapokban. A játéknaptárral nő, használaton kívül is.&#10;Javítás, karbantartás és alkatrészcsere nem nullázza a kort."/>
+        <text name="ads_summary_tip_hours" text="A jármű teljes élettartama alatti üzemórák. Járó motornál növekednek.&#10;Javítás és karbantartás nem nullázza ezt az értéket. Az egyes fogyóanyagok cseréje óta eltelt órákat külön követjük."/>
+        <text name="ads_summary_tip_service" text="Balra: a szervizszámláló utolsó nullázása óta eltelt üzemórák. Jobbra: a beállított karbantartási időköz.&#10;Ez a tervezett szerviz emlékeztetője. Nem értékeli az alkatrészek és fogyóanyagok valódi állapotát: korábbi karbantartás is kellhet.&#10;A „%s” alatt beállítható az időköz és nullázható a számláló. Csak az emlékeztető változik: nem javítja meg a járművet, és nem hat a kopás ütemére vagy a meghibásodás kockázatára."/>
+        <text name="ads_summary_tip_condition" text="Ez az alkatrészek vizsgálatkori állapota, nem valós idejű, aktuális értékelés.&#10;Ha a vizsgálat régen volt, az érték jelentősen eltérhet a valóságtól: a kopás folytatódik, új hibák maradhatnak rejtve. Friss adatokhoz végezz új diagnosztikát.&#10;Az összesített érték a megmaradt alkatrész-élettartamot mutatja a megerősített vizsgálatok és kész munkák alapján. A vizsgálat mélysége adja a pontosságot: szavak vagy százalék. A jó összérték nem zár ki egy hibás alkatrészt.&#10;A „%s” elégtelen megerősített adatot jelent. A „%s” új vizsgálatot igényel. A fogyóanyagokat külön értékeljük."/>
+        <text name="ads_summary_tip_reliability" text="A konstrukció megbízhatóságát jellemzi. Azonos körülmények között magasabb szint lassítja a kopást és a kedvezőtlen munka okozta stressz felhalmozódását.&#10;A márka és modell jellemzője: nem csökken a kopással és nem nő javítás után. A magas megbízhatóság mellett is kell karbantartás."/>
+        <text name="ads_summary_tip_maintainability" text="A karbantartás egyszerűségét és bonyolultságát jellemzi. Jobb javíthatóság rövidíti a munkát és csökkenti a javítás és az alkatrészek árát.&#10;Hat a szükséges felszerelésre és egyes munkák elérhetőségére is. Az egyszerűbb karbantartás nem jelent kevesebb meghibásodást."/>
+        <text name="ads_summary_tip_inspection" text="A szervizelőzménybe rögzített utolsó befejezett vizsgálat dátuma. A műszak előtti vizsgálati ablak puszta megnyitása nem frissíti.&#10;A dátum az időpontot mutatja, nem a vizsgálat mélységét. Friss vizsgálat sem garantálja a rejtett hibák hiányát: az információ a végzett diagnosztikától függ."/>
+        <text name="ads_summary_tip_log_cost" text="A jármű előzményeiben rögzített kiadások összege: vizsgálatok, karbantartás, javítás és más feljegyzett munkák.&#10;Csak a naplózott kiadások számítanak. A járművásárlás, üzemanyag és más, itt nem rögzített költségek nem szerepelnek benne."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="A naplózott kiadások osztva a jármű modbeli nyilvántartásának kezdete óta eltelt valós üzemórákkal. A korábbi üzemórák nem számítanak.&#10;Egy drága javítás jelentősen növelheti az értéket; új kiadás nélküli további munka fokozatosan csökkentheti."/>
+        <text name="ads_summary_tip_log_services" text="A naplóban rögzített befejezett karbantartási feladatok száma.&#10;Külön munkák számítanak: egy rendelés több cserét és zsírzást tartalmazhat, egyszerre többel növelve a számlálót. A saját karbantartás is számít, ha rögzítve van."/>
+        <text name="ads_summary_tip_log_breakdowns" text="A befejezett javításokban megszüntetettként jelölt hibák száma. Egy javítás több hibát is megszüntethet, egyszerre többel növelve a számlálót.&#10;Ez a javítási előzményt mutatja. Nem jelzi a jelenlegi hibák számát és nem garantálja azok hiányát."/>
         <text name="ads_ws_label_value" text="Érték"/>
         <text name="ads_ws_label_age" text="Kor"/>
         <text name="ads_ws_label_operating_hours" text="Üzemóra"/>
@@ -484,14 +496,55 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Utántöltés / Csere"/>
         <text name="ads_ws_detail_top_up" text="Utántöltés"/>
         <text name="ads_ws_detail_lubricate" text="Megkenés"/>
-        <text name="ads_ws_detail_top_up_description" text="A folyadékszint helyreállítása a minőség megváltoztatása nélkül"/>
+        <text name="ads_ws_detail_top_up_description" text="A folyadék üzemi szintjének helyreállítása"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Elegendő folyadék van. Nem szükséges utántölteni."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Önkiszolgáló szerviz: végezd el kézzel a cserét."/>
+        <text name="ads_ws_tip_fluid_quality" text="Megmutatja, mennyire őrizte meg a folyadék a működési tulajdonságait. Használat közben öregszik és szennyeződik; a terhelés és a túlmelegedés gyorsítja a romlást.&#10;A szemrevételezés és a normál ellenőrzés hozzávetőleges értékelést ad a sávon. A teljes diagnosztika pontos százalékot mutat."/>
+        <text name="ads_ws_tip_fluid_level" text="A folyadék mennyiségét mutatja a rendszer teljes térfogatához képest. Minden ellenőrzés, a szemrevételezés is, megerősíti az ellenőrzéskori pontos szintet. Alacsony szint esetén utántöltés szükséges."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="A minőség romlása csökkenti az alkatrészek védelmét terhelés alatt."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="A minőség romlása rontja a hőelvezetést és növeli a túlmelegedés kockázatát."/>
+        <text name="ads_ws_tip_oil_level_effect" text="A kevés olaj rontja a kenést és fokozza az érintett egységek kopását."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="A kevés folyadék csökkenti a hűtés hatékonyságát és növeli a túlmelegedés kockázatát."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="A legutóbbi megerősített adatok láthatók. A jármű használata után a tényleges állapot megváltozhatott."/>
+        <text name="ads_ws_tip_title_top_up" text="Utántöltés"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Folyadékcsere"/>
+        <text name="ads_ws_tip_fluid_top_up" text="A kiválasztott osztályú friss folyadékot tölti be az üzemi szintig. A régi folyadék a rendszerben marad: a keverés javíthatja a minőséget, de az utántöltés nem helyettesíti az időszakos teljes cserét.&#10;Keveréskor a legalacsonyabb részt vevő osztály határozza meg a keverék osztályát. A csere óta eltelt üzemórák számlálója nem nullázódik.&#10;Az utántöltés frissíti a megerősített szintet. A kijelzett minőségértékelés a következő ellenőrzésig megmarad."/>
+        <text name="ads_ws_tip_fluid_replace" text="A régi folyadékot leeresztik, és a rendszert a kiválasztott osztályú friss folyadékkal töltik fel. Helyreáll az üzemi szint és a minőség, frissül az osztály, és nullázódik a csere óta eltelt üzemórák számlálója.&#10;A karbantartás eredménye megerősíti az új szint- és minőségértékeket."/>
+        <text name="ads_ws_tip_fluid_action_note" text="A gomb hozzáadja a munkát a munkalaphoz. A karbantartás a munkák elindítása után történik; az elvégzéséhez anyagok szükségesek."/>
         <text name="ads_ws_detail_replace_fluid_description" text="A folyadék cseréje, a szint és a minőség helyreállítása"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Új fogyóeszköz beépítése – 100%-os állapot"/>
         <text name="ads_ws_detail_lubricate_description" text="A kenési szint helyreállítása és az alkatrész kopásának csökkentése"/>
         <text name="ads_ws_detail_fluid_attention_description" text="A folyadék állapotára figyelni kell. Az utántöltés a szintet, a csere a szintet és a minőséget állítja helyre."/>
         <text name="ads_ws_detail_fluid_normal_description" text="A folyadék szintje és minősége a normál üzemi tartományon belül van."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="A folyadékszint és a minőség átfogó értékelése a legutóbbi megerősített adatok alapján. Használat közben a folyadék fogy és veszít tulajdonságaiból. Ha az ellenőrzés régen történt, a tényleges állapot megváltozhatott."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="A rendelkezésre álló adatok szerint sem a szint, sem a minőség nem igényel karbantartást."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="A minőség romlott, vagy a szint közelít az utántöltési határhoz. Figyeld az állapotot, és tervezz karbantartást."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="A szint túl alacsony. A munka folytatása előtt tölts utána. Az utántöltés nem helyettesíti az időszakos teljes folyadékcserét."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="A minőség elérte a kötelező csere határát. Cseréld le a folyadékot; az utántöltés önmagában nem elég."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="Nincs elegendő megerősített adat. Az állapot felméréséhez végezz ellenőrzést."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Ha a szint és a minőség egyszerre romlik, csak egy ajánlás jelenik meg. A csere elsőbbséget élvez — ellenőrizd mindkét értéket a kibontott sorban."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="A kevés olaj rontja a motor kenését és fokozza a kopást."/>
+        <text name="ads_ws_tip_motorOil_replace" text="Az olaj kevésbé védi a motor alkatrészeit terhelés alatt."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="A kevés olaj rontja a hidraulikarendszer működését és kenését."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="Az olaj kevésbé védi a hidraulikarendszer alkatrészeit terhelés alatt."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="A kevés olaj rontja a sebességváltó kenését és fokozza a kopást."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="Az olaj kevésbé védi a sebességváltó alkatrészeit terhelés alatt."/>
+        <text name="ads_ws_tip_coolant_topUp" text="A kevés folyadék csökkenti a hűtés hatékonyságát és növeli a túlmelegedés kockázatát."/>
+        <text name="ads_ws_tip_coolant_replace" text="A folyadék rosszabbul vezeti el a hőt, növelve a túlmelegedés kockázatát."/>
         <text name="ads_ws_detail_filter_attention_description" text="A szűrőt szennyeződés korlátozza. A csere helyreállítja a teljes áramlást és a szűrőhatékonyságot."/>
         <text name="ads_ws_detail_filter_normal_description" text="A szűrő továbbra is üzemképes, és normál áramlást biztosít."/>
+        <text name="ads_ws_tip_title_filter_states" text="Szűrő állapota"/>
+        <text name="ads_ws_tip_filter_states_intro" text="A karbantartási igény átfogó értékelése a legutóbbi megerősített adatok alapján. A szűrő használat közben szennyeződéseket gyűjt. Ha az ellenőrzés régen történt, a tényleges állapot megváltozhatott."/>
+        <text name="ads_ws_tip_filter_state_normal" text="A rendelkezésre álló adatok szerint a szűrő cseréje még nem szükséges."/>
+        <text name="ads_ws_tip_filter_state_attention" text="A szennyezettség közelít a csere határához. Figyeld az állapotot, és tervezz karbantartást."/>
+        <text name="ads_ws_tip_filter_state_replace" text="A szűrő erősen szennyezett. Cseréld ki a megfelelő szűrés helyreállításához."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="Nincs elegendő megerősített adat. Az állapot felméréséhez végezz ellenőrzést."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="A szűrő el van távolítva. A további használat előtt szerelj be megfelelő szűrőt."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Az erős szennyeződés korlátozza a levegőellátást, csökkentheti a teljesítményt és fokozhatja a motor kopását."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Az erős szennyeződés korlátozza az üzemanyag-ellátást és csökkentheti a motor teljesítményét."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Az erős szennyeződés rontja a motorolaj szűrését, gyorsítva annak minőségromlását."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Az erős szennyeződés rontja az érintett egységek olajszűrését, gyorsítva az olaj minőségromlását."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="A szűrő kiszerelhető és kifújható. A kifújás eltávolítja a szennyeződés egy részét, de a felhalmozódott tartós szennyeződést nem, és nem helyettesíti az időszakos cserét."/>
         <text name="ads_ws_detail_battery_attention_description" text="Az akkumulátor állapota romlott. A csere helyreállítja az indítási és az elektromos megbízhatóságot."/>
         <text name="ads_ws_detail_battery_normal_description" text="Az akkumulátor állapota és az elektromos megbízhatóság normális."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="A kenés elégtelen. A szerviz helyreállítja a kenési szintet és csökkenti az alkatrész kopását."/>
@@ -527,6 +580,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Az elhárítás nem lett megerősítve."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Az utolsó átvizsgáláskor nem találtak problémát."/>
+        <text name="ads_ws_overview_no_data" text="Ehhez a járműhöz még nincsenek vizsgálati adatok."/>
         <text name="ads_ws_detail_data_as_of" text="Az adatok %s szerintiek · %s az ellenőrzéskor · %s azóta"/>
         <text name="ads_ws_detail_source_initial" text="Kezdeti adatok"/>
         <text name="ads_ws_overview_performance" text="Teljesítmény"/>
@@ -538,6 +592,8 @@
         <text name="ads_ws_status_overline" text="Adatok állapota"/>
         <text name="ads_ws_status_outdated_title" text="Elavult adatok"/>
         <text name="ads_ws_status_outdated_description" text="Ismételje meg a jármű átvizsgálását"/>
+        <text name="ads_ws_status_unknown_title" text="Nincs adat"/>
+        <text name="ads_ws_status_unknown_description" text="Vizsgáld meg a járművet, hogy megtudd az állapotát"/>
         <text name="ads_ws_status_success_title" text="A gép üzemképes"/>
         <text name="ads_ws_status_success_description" text="Nincsenek karbantartási javaslatok"/>
         <text name="ads_ws_status_warning_title" text="Figyelem szükséges"/>
@@ -1513,6 +1569,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="A tulajdonos tiltja a jármű szétszerelését és szervizelését a vásárlás előtt. Csak a műszak előtti ellenőrzés megengedett."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="Az ügyfél még nem hagyta jóvá a munkát. Csak vizsgálat végezhető."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Ez a jármű már szervizelés alatt áll. Várd meg a jelenlegi munkák befejezését, mielőtt új munkalapot indítasz."/>
         <text name="ads_ws_error_workshopClosed" text="A műhely jelenleg zárva van."/>
         <text name="ads_ws_error_insufficientFunds" text="Nincs elég pénz a munkalap elindításához."/>

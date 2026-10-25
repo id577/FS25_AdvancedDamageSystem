@@ -49,6 +49,9 @@ local function conditionData()
         },
         consumables = {
             motorOil = {level = 0.87, quality = 0.73},
+            transmissionHydraulicOil = {level = 0.63, quality = 0.31},
+            coolant = {level = 0.91, quality = 0.62},
+            chassisLubrication = {level = 0.3},
             oilFilter = {clogging = 0.27},
             battery = {charge = 0.67, health = 0.73}
         },
@@ -57,8 +60,8 @@ local function conditionData()
     }
 end
 
-local function inspection(level, orderId)
-    local data = conditionData()
+local function inspection(level, orderId, data)
+    data = data or conditionData()
     local detailed = level >= L.CONSUMABLES
     local snapshot = table.concat({
         "2", tostring(level),
@@ -121,7 +124,19 @@ end
 
 local visual = dialogFor({inspection(L.BREAKDOWNS)})
 equal(#visual.componentSections, 0, "visual inspection reveals no component measurements")
-equal(#visual.consumableSections, 0, "visual internal consumables are not findings")
+equal(#visual.consumableSections, 1, "visual inspection reveals the fluid section")
+for _, key in ipairs({"motorOil", "transmissionHydraulicOil", "coolant"}) do
+    local row = rowFor(visual.consumableSections, key)
+    local expected = string.format("%d%%", conditionData().consumables[key].level * 100 + 0.5)
+    equal(row.metrics[1].value, expected, "visual fluid level is exact: " .. key)
+    equal(row.metrics[2].noData, false, "visual inspection reveals fluid quality: " .. key)
+    equal(row.metrics[2].value, "", "visual fluid quality remains approximate: " .. key)
+    equal(visual.selectedEntry.conditionData.consumables[key].quality, conditionData().consumables[key].quality,
+        "visual inspection confirms fluid quality: " .. key)
+end
+equal(visual.selectedEntry.conditionData.consumables.oilFilter, nil, "visual inspection does not measure internal filters")
+equal(visual.selectedEntry.conditionData.consumables.battery, nil, "visual inspection does not measure the battery")
+equal(visual.selectedEntry.conditionData.consumables.chassisLubrication, nil, "fluid-level checks do not reveal grease measurements")
 equal(visual.selectedEntry.conditionData.condition, nil, "visual condition stays unknown")
 equal(specFor(visual, "ads_report_system_condition_power").ratio, nil, "visual performance stays unknown")
 equal(visual.selectedEntry.conditionData.activeBreakdowns.FUTURE_FAULT, nil, "current faults never enter history")
@@ -148,6 +163,15 @@ equal(radiator.metrics[2].value, "", "standard efficiency has no exact percentag
 equal(radiator.metrics[2].barValue, 0.8, "standard efficiency bar is approximate")
 equal(radiator.metrics[3].value, "", "standard stress has no exact percentage")
 equal(rowFor(standard.consumableSections, "motorOil").metrics[1].value, "87%", "fluid level remains directly observable")
+for _, key in ipairs({"motorOil", "transmissionHydraulicOil", "coolant"}) do
+    for index = 1, 2 do
+        local visualMetric = rowFor(visual.consumableSections, key).metrics[index]
+        local standardMetric = rowFor(standard.consumableSections, key).metrics[index]
+        equal(visualMetric.value, standardMetric.value, "visual and standard fluid values match: " .. key)
+        equal(visualMetric.barValue, standardMetric.barValue, "visual and standard fluid bars match: " .. key)
+        equal(visualMetric.noData, standardMetric.noData, "visual and standard fluid availability matches: " .. key)
+    end
+end
 equal(rowFor(standard.consumableSections, "motorOil").metrics[2].value, "", "standard fluid quality is approximate")
 equal(rowFor(standard.consumableSections, "oilFilter").metrics[1].value, "", "standard filter condition is approximate")
 equal(rowFor(standard.consumableSections, "battery").metrics[2].value, "", "standard battery charge is approximate")
@@ -162,6 +186,35 @@ equal(radiator.metrics[3].value, "42%", "full stress is exact")
 equal(rowFor(complete.consumableSections, "motorOil").metrics[2].value, "73%", "full fluid quality is exact")
 equal(rowFor(complete.consumableSections, "battery").metrics[2].value, "67%", "full battery charge is exact")
 equal(specFor(complete, "ads_report_system_condition_consumption").value, 1.23, "full detailed performance is available")
+
+local previousFull = inspection(L.COMPONENTS, 1)
+local changed = conditionData()
+for _, key in ipairs({"motorOil", "transmissionHydraulicOil", "coolant"}) do
+    changed.consumables[key].level = 0.41
+    changed.consumables[key].quality = 0.01
+end
+changed.consumables.oilFilter.clogging = 0.99
+changed.consumables.battery.charge = 0.01
+changed.consumables.chassisLubrication.level = 0.01
+changed.components.radiator.resource = 0.01
+local laterVisual = inspection(L.BREAKDOWNS, 2, changed)
+laterVisual.id = 2
+local mixedVehicle = vehicleWith({previousFull, laterVisual})
+local refreshed = M.getConfirmedData(mixedVehicle)
+for _, key in ipairs({"motorOil", "transmissionHydraulicOil", "coolant"}) do
+    local record = refreshed.items.consumables[key]
+    equal(record.fields.level, 0.41, "new visual check refreshes the fluid level: " .. key)
+    equal(record.fields.quality, 0.01, "new visual check refreshes the fluid quality: " .. key)
+    equal(record.sources.level.level, L.BREAKDOWNS, "fluid level carries the new visual source: " .. key)
+    equal(record.sources.quality.level, L.BREAKDOWNS, "quality carries the new visual source: " .. key)
+    equal(M.isConfirmedFieldExact(record, "quality"), false, "new visual quality is approximate like standard quality: " .. key)
+end
+equal(refreshed.items.consumables.oilFilter.fields.clogging, 0.27, "visual fluid check preserves filter measurements")
+equal(refreshed.items.consumables.battery.fields.charge, 0.67, "visual fluid check preserves battery measurements")
+equal(refreshed.items.consumables.chassisLubrication.fields.level, 0.3, "visual fluid check preserves grease measurements")
+equal(refreshed.items.components.radiator.fields.resource, 0.73, "visual fluid check preserves component measurements")
+equal(D.resolveHistoricalEntry(mixedVehicle, previousFull).conditionData.consumables.motorOil.level, 0.87,
+    "later visual readings cannot rewrite an earlier visit")
 
 local inspected = inspection(L.CONSUMABLES)
 local topUp = work(P.TOP_UP_FLUID, "motorOil")

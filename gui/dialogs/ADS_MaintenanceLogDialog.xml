@@ -35,22 +35,22 @@
                 <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 74px"/>
 
                 <BoxLayout profile="adsWsVehicleColumnLeft">
-                    <GuiElement profile="adsWsVehicleRow">
+                    <GuiElement profile="adsWsVehicleRow" id="summaryValueRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="vehicleValueIcon"/>
                         <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_value"/>
                         <Text profile="adsWsVehicleValue" id="vehicleValueElement" text="-" textLayoutMode="scrolling"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRow">
+                    <GuiElement profile="adsWsVehicleRow" id="summaryAgeRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="vehicleAgeIcon"/>
                         <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_age"/>
                         <Text profile="adsWsVehicleValue" id="vehicleAgeElement" text="-"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRow">
+                    <GuiElement profile="adsWsVehicleRow" id="summaryHoursRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="operatingHoursIcon"/>
                         <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_operating_hours"/>
                         <Text profile="adsWsVehicleValue" id="operatingHoursValue" text="-"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRow">
+                    <GuiElement profile="adsWsVehicleRow" id="summaryServiceRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="serviceIntervalIcon"/>
                         <Text profile="adsWsVehicleLabel" position="28px 6px" size="157px 24px" text="$l10n_ads_ws_label_service_interval"/>
                         <Text profile="adsWsVehicleValue" id="serviceIntervalValueElement" text="-"/>
@@ -58,28 +58,28 @@
                 </BoxLayout>
 
                 <BoxLayout profile="adsWsVehicleColumnRight">
-                    <GuiElement profile="adsWsVehicleRowRight">
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryLogCostRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="totalCostIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_log_total_cost_title"/>
                         <Text profile="adsWsVehicleValueRight" id="totalCostValue" text="-"/>
                         <RoundCorner profile="adsWsLogValueBadge" id="totalCostBadge" visible="false"/>
                         <Text profile="adsWsLogValueBadgeText" id="totalCostBadgeText" text="-" visible="false"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRowRight">
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryLogHourlyCostRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="costPerHourIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_log_cost_per_hour_title"/>
                         <Text profile="adsWsVehicleValueRight" id="costPerHourValue" text="-"/>
                         <RoundCorner profile="adsWsLogValueBadge" id="costPerHourBadge" visible="false"/>
                         <Text profile="adsWsLogValueBadgeText" id="costPerHourBadgeText" text="-" visible="false"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRowRight">
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryLogServicesRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="servicesCompletedIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_log_services_completed_title"/>
                         <Text profile="adsWsVehicleValueRight" id="servicesCompletedValue" text="-"/>
                         <RoundCorner profile="adsWsLogValueBadge" id="servicesCompletedBadge" visible="false"/>
                         <Text profile="adsWsLogValueBadgeText" id="servicesCompletedBadgeText" text="-" visible="false"/>
                     </GuiElement>
-                    <GuiElement profile="adsWsVehicleRowRight">
+                    <GuiElement profile="adsWsVehicleRowRight" id="summaryLogBreakdownsRow">
                         <Bitmap profile="adsVehicleSummaryIcon" id="totalBreakdownsIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_log_total_breakdowns_count_title"/>
                         <Text profile="adsWsVehicleValueRight" id="totalBreakdownsCountValue" text="-"/>
@@ -220,6 +220,16 @@
             </GuiElement>
         </GuiElement>
         <BoxLayout profile="fs25_dialogButtonBox"><Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack" id="backButton"/></BoxLayout>
+        <!-- Keep the complete tooltip above the header's text rendering layer. -->
+        <GuiElement profile="emptyPanel" newLayer="true">
+            <RoundCorner profile="adsSummaryTooltipBox" id="vehicleSummaryTooltipBox" visible="false">
+                <RoundCorner profile="adsSummaryTooltipSurface" id="vehicleSummaryTooltipSurface"/>
+                <Text profile="adsSummaryTooltipTitle" id="vehicleSummaryTooltipTitle" text=""/>
+                <Bitmap profile="adsSummaryTooltipDivider" id="vehicleSummaryTooltipDivider"/>
+                <Bitmap profile="adsSummaryTooltipInfo" id="vehicleSummaryTooltipInfo"/>
+                <Text profile="adsSummaryTooltipText" id="vehicleSummaryTooltipText" text=""/>
+            </RoundCorner>
+        </GuiElement>
     </GuiElement>
 
     <GuiProfiles>
