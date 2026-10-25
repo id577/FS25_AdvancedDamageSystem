@@ -5697,12 +5697,13 @@ function ADS_WorkshopDialog:syncOrderControls()
     if self.qualityControls ~= nil then
         self.qualityControls:setVisible(qualityChoice)
     end
-    -- The executor switch (C4) sits above the footer while no order runs.
+    -- Reserve the highlighted executor row and an 8px gap above it while no
+    -- order runs.
     local executorShown = self.executorSwitch == true and getRunningWorkOrder(self.vehicle) == nil
     if self.executorControls ~= nil then
         self.executorControls:setVisible(executorShown)
     end
-    local listBottom = executorShown and 230 or 208
+    local listBottom = executorShown and 250 or 208
     setElementBoundsPx(self.orderList, 20, listBottom, 320,
         (qualityChoice and 468 or 520) - listBottom)
 
@@ -6194,6 +6195,7 @@ function ADS_WorkshopDialog:onClickStartWork()
     ADS_WorkOrderConfirmationDialog.show({
         mode = "start",
         vehicle = self.vehicle,
+        workshopType = self.workshopType,
         resetServiceInterval = resetServiceIntervalByDefault,
         title = getLocalizedText("ads_ws_start_title", "Start work"),
         question = getLocalizedText(

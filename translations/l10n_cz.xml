@@ -83,6 +83,44 @@
         <text name="ads_debug_dt_cvt_status_format" text="Poškození %s | teplo %s"/>
         <text name="ads_debug_dt_external_note" text="Ukazatele: 0-150%, značka: 100%. Externí = PTO + ztráty hnacího ústrojí."/>
         <text name="ads_debug_dt_power_note" text="Skutečný výkon používá fyzické otáčky; požadavek PTO používá jmenovité otáčky každého spotřebiče, bez virtuálního přepočtu."/>
+        <text name="ads_debug_hy_pump" text="Čerpadlo"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
+        <text name="ads_debug_hy_type_gear" text="zubové, otevřený střed"/>
+        <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Data"/>
+        <text name="ads_debug_hy_data_format" text="průtok %s | ventil %s"/>
+        <text name="ads_debug_hy_oil" text="Olej"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viskozita x%.2f"/>
+        <text name="ads_debug_hy_efficiency" text="Účinnost / opotřebení"/>
+        <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Dostupný průtok"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | otáčky %.0f%%"/>
+        <text name="ads_debug_hy_power" text="Výkon / teplo"/>
+        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_relief" text="Pojistný ventil"/>
+        <text name="ads_debug_hy_relief_open" text="OTEVŘENÝ %.1f s | %.0f l/min"/>
+        <text name="ads_debug_hy_relief_closed" text="zavřený"/>
+        <text name="ads_debug_hy_legacy" text="Staré faktory"/>
+        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_pressure" text="Tlak"/>
+        <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Poptávka / průtok"/>
+        <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
+        <text name="ads_debug_hy_no_consumers" text="Žádní aktivní spotřebiče."/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_fn_lift" text="závěs"/>
+        <text name="ads_debug_hy_fn_fold" text="sklápění"/>
+        <text name="ads_debug_hy_fn_plowRotation" text="otáčení"/>
+        <text name="ads_debug_hy_fn_cylinders" text="válce"/>
+        <text name="ads_debug_hy_fn_motor" text="motor"/>
+        <text name="ads_debug_hy_fn_steering" text="řízení"/>
+        <text name="ads_debug_hy_dir_up" text="nahoru"/>
+        <text name="ads_debug_hy_dir_down" text="dolů"/>
+        <text name="ads_debug_hy_dir_neutral" text="~"/>
+        <text name="ads_debug_hy_stalled" text="ZABLOKOVÁNO"/>
+        <text name="ads_debug_hy_engine_off" text="Motor vypnut: bez průtoku."/>
+        <text name="ads_debug_hy_unavailable" text="Bez hydraulického čerpadla nebo simulace vypnuta."/>
+        <text name="ads_debug_hy_note" text="Pouze simulace: zatím bez vlivu na opotřebení a teplo. Tlak: 0-ventil; poptávka: 0-150 %, značka 100 %."/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Bedna s náhradními díly"/>
@@ -674,6 +712,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="Není k dispozici v mobilní dílně"/>
         <text name="ads_inspection_setup_unavailable" text="Není k dispozici v této dílně"/>
         <text name="ads_inspection_setup_followup_title" text="AUTOMATICKÉ NÁSLEDNÉ PRÁCE"/>
+        <text name="ads_inspection_setup_self_service_hint" text="Jako vykonavatel práce jste vybráni vy sami. Po zahájení práce ji budete muset provést osobně pomocí rázového utahováku."/>
         <text name="ads_inspection_setup_auto_repair" text="Automaticky opravit odhalené závady"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Provést údržbu po prohlídce"/>
         <text name="ads_inspection_setup_option_no" text="NE"/>
@@ -702,6 +741,101 @@
         <text name="ads_inspection_lubrication_loader" text="Nakladač"/>
         <text name="ads_inspection_lubrication_hitch" text="Závěs"/>
         <text name="ads_inspection_status_clean" text="Čistý"/>
+        <text name="ads_inspection_tip_title_info" text="Účel"/>
+        <text name="ads_inspection_tip_title_states" text="Stav kapaliny"/>
+        <text name="ads_inspection_tip_title_tiers" text="Třída spotřebního materiálu"/>
+        <text name="ads_inspection_tip_intro_oil_states" text="Vyjadřuje kvalitu kapaliny a zda je její hladina dostatečná. Při práci kapalina ubývá, stárne a znečišťuje se. Vysoké zatížení a přehřátí zhoršování urychlují. S poklesem kvality se snižuje ochrana dílů před pracovním zatížením."/>
+        <text name="ads_inspection_tip_intro_coolant_states" text="Vyjadřuje kvalitu chladicí kapaliny a zda je její hladina dostatečná. Kapalina postupně stárne a přehřátí urychluje ztrátu vlastností. Úniky a var snižují hladinu. Špatná kvalita a nedostatek kapaliny snižují účinnost chlazení."/>
+        <text name="ads_inspection_tip_intro_tiers" text="Určuje životnost, odolnost vůči zatížení a provozní vlastnosti. Třída se volí podle práce vozidla a nemění se opotřebením. Při míchání kapalin určuje směs nejnižší třída. Doplnění jiné třídy může snížit třídu celé náplně, ale nemůže ji zvýšit."/>
+        <text name="ads_inspection_tip_title_hours" text="Motohodiny od výměny"/>
+        <text name="ads_inspection_tip_title_level" text="Hladina kapaliny"/>
+        <text name="ads_inspection_tip_title_volume" text="Objem kapaliny"/>
+        <text name="ads_inspection_tip_hours" text="Ukazuje motohodiny od poslední zaznamenané výměny kapaliny či spotřebního materiálu. Záznam se při výměně obvykle aktualizuje automaticky. Tlačítkem tužky lze ručně zadat stav počítadla při poslední výměně.&#10;Počítadlo neměří kvalitu: těžká práce může vyžadovat dřívější výměnu. Sledujte také stav."/>
+        <text name="ads_inspection_tip_level_intro" text="Ukazuje hladinu vzhledem ke značkám MIN a MAX. Mezi nimi leží přípustný pracovní rozsah."/>
+        <text name="ads_inspection_tip_level_green" text="Zelená — normální hladina."/>
+        <text name="ads_inspection_tip_level_yellow" text="Žlutá — hladina zatím nezpůsobuje nepříznivé následky, ale doporučuje se doplnění."/>
+        <text name="ads_inspection_tip_level_red" text="Červená — vozidlo se více opotřebovává. Před prací obnovte přípustnou hladinu."/>
+        <text name="ads_inspection_tip_level_maximum" text="MAX odpovídá plnému naplnění systému."/>
+        <text name="ads_inspection_tip_volume" text="První hodnota je aktuální množství kapaliny, druhá plná kapacita systému. Obě jsou uvedeny v litrech.&#10;Množství klesá spotřebou nebo úniky a roste doplněním. Kapacita závisí na vozidle a odpovídá MAX na ukazateli hladiny."/>
+        <text name="ads_inspection_tip_service_motorOil" text="Při aktuálním nastavení se doporučuje výměna oleje každých [b]%s motohodin[/b] a olejového filtru každých [b]%s motohodin[/b]. Vysoké zatížení, přehřátí nebo rychlé znečištění mohou vyžadovat dřívější výměnu. Před prací kontrolujte stav a hladinu."/>
+        <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="Při aktuálním nastavení se doporučuje výměna kapaliny každých [b]%s motohodin[/b] a filtru každých [b]%s motohodin[/b]. Při těžké práci nebo přehřátí sledujte i stav: údržba může být nutná dříve."/>
+        <text name="ads_inspection_tip_service_coolant" text="Při aktuálním nastavení se doporučuje výměna každých [b]%s motohodin[/b]. Časté přehřátí urychluje stárnutí a může vyžadovat dřívější výměnu. Pokles hladiny vyžaduje kontrolu úniků a doplnění bez ohledu na interval."/>
+        <text name="ads_inspection_tip_service_fluid_only" text="Při aktuálním nastavení se doporučuje výměna kapaliny každých [b]%s motohodin[/b]. Při těžké práci nebo přehřátí sledujte i stav: údržba může být nutná dříve."/>
+        <text name="ads_inspection_tip_service_unconfigured" text="Při aktuálním nastavení není pro tuto kapalinu stanoven plánovaný interval výměny. Řiďte se jejím stavem."/>
+        <text name="ads_inspection_tip_service_note" text="Jde o vodítka pro plánovanou údržbu, ne zaručenou životnost: skutečný interval závisí na třídě kapaliny, zatížení, teplotě a stavu vozidla. Pravidelné prohlídky před směnou zajistí, že budete znát aktuální stav spotřebního materiálu."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Stav spotřebního materiálu"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Tento stroj tento spotřební materiál nepoužívá."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Ukazuje míru znečištění filtru. Vyfoukání může stav zlepšit, ale neodstranitelné nečistoty se postupně hromadí."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="Znečištění vnitřního filtru nelze posoudit běžnou vnější prohlídkou."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Ukazuje známky stárnutí baterie. Stav a nabití jsou různé parametry: funkční baterie může být vybitá a opotřebená plně nabitá."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Čistí vzduch vstupující do motoru. Znečišťuje se při práci, zejména na poli a při sklizni. Silné znečištění omezuje přívod vzduchu a může snižovat výkon a zvyšovat opotřebení motoru.&#10;Filtr lze vyjmout a vyfoukat. Vyfoukání odstraní část nečistot, ale ne trvalé usazeniny a nenahrazuje pravidelnou výměnu."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Zachycuje nečistoty v motorovém oleji. Intenzivní práce zvyšuje znečištění. Při zanášení prochází více nečistot obtokovým ventilem a olej rychleji ztrácí kvalitu."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Zachycuje nečistoty v palivu. Čím více paliva filtrem projde, tím rychleji se zanáší. Silné zanesení omezuje přívod paliva a může snižovat výkon motoru."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Zachycuje nečistoty a částice opotřebení v oleji příslušných soustav. Intenzivní práce urychluje zanášení. Zanesený filtr zachytává méně nečistot a olej rychleji ztrácí kvalitu."/>
+        <text name="ads_inspection_tip_battery_info" text="Zajišťuje start motoru a napájí elektrické spotřebiče. Stárne při používání i skladování. Hluboké vybití, vysoká teplota a vibrace urychlují stárnutí.&#10;Opotřebení snižuje dostupnou kapacitu a startovací výkon. Nabíjení obnoví náboj, ale neodstraní stárnutí."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — úsporná volba pro silniční práci a málo prašné podmínky.&#10;Original — pro smíšenou práci včetně běžných polních úkolů.&#10;Premium — pro intenzivní práci v prachu a dlouhou sklizeň."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — úsporná volba pro málo zatížené stroje.&#10;Original — pro každodenní práci s proměnlivou intenzitou.&#10;Premium — pro dlouhou těžkou práci a intenzivní využití."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — úsporná volba pro klidnou silniční práci v mírném klimatu.&#10;Original — pro každodenní provoz v různých podmínkách.&#10;Premium — pro časté studené starty a těžkou práci s vibracemi a vysokou teplotou."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Určuje rychlost zanášení filtru v různých pracovních podmínkách."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Určuje životnost filtru při různém zatížení."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Určuje kapacitu, startovací výkon a odolnost vůči provozním podmínkám."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="Filtr je vhodný k použití."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="Znečištění zatím neomezuje přívod vzduchu. Doporučuje se vyjmout a vyfoukat."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Silné znečištění omezuje vzduch. Filtr vyfoukej; pokud se stav nezlepší, vyměň ho."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="Filtr je vyjmutý. Provoz bez něj urychluje znečištění oleje a tvorbu usazenin v motoru."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Pro posouzení stavu je nutné filtr vyjmout. Samotná zpráva neznamená závadu. Využij dílnu nebo ho demontuj sám pomocí rázového utahováku."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="Baterie je vhodná k použití."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Známky stárnutí; kapacita a startovací výkon klesají."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Výrazné známky stárnutí. Připrav výměnu."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="Baterie je vyjmutá. Před provozem ji namontuj."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Při aktuálním nastavení je doporučena výměna každých [b]%s motohodin[/b]. V prachu může být nutné dřívější vyfoukání i výměna."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="Při aktuálním nastavení je doporučena výměna každých [b]%s motohodin[/b] společně s motorovým olejem."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="Při aktuálním nastavení je doporučena výměna každých [b]%s motohodin[/b]. Intenzivní práce může vyžadovat dřívější údržbu."/>
+        <text name="ads_inspection_tip_service_battery" text="Výměna podle stavu: plán údržby nemá pevný interval výměny."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Při aktuálním nastavení není pro tento spotřební materiál stanoven interval výměny. Řiď se jeho stavem."/>
+        <text name="ads_inspection_tip_consumable_note" text="Jde o vodítka pro plánovanou údržbu, ne zaručenou životnost: skutečný interval závisí na třídě spotřebního materiálu, zatížení, teplotě a stavu vozidla. Pravidelné prohlídky před směnou zajistí, že budete znát aktuální stav spotřebního materiálu."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Jde o vodítka pro plánovanou údržbu, ne zaručenou životnost: skutečný interval závisí na třídě spotřebního materiálu, zatížení, teplotě a stavu vozidla. Pravidelně kontroluj motohodiny od výměny; posouzení vnitřního filtru vyžaduje demontáž."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Ukazuje motohodiny od poslední zaznamenané výměny kapaliny či spotřebního materiálu. Záznam se při výměně obvykle aktualizuje automaticky. Tlačítkem tužky lze ručně zadat stav počítadla při poslední výměně.&#10;Počítadlo neměří stav spotřebního materiálu: těžká práce může vyžadovat dřívější výměnu. Kontroluj také jeho stav."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Zachycuje nečistoty a částice opotřebení v oleji příslušných soustav. Intenzivní práce urychluje zanášení. Zanesený filtr zachytává méně nečistot a olej rychleji ztrácí kvalitu."/>
+        <text name="ads_inspection_tip_title_clogging" text="Znečištění"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Vyfoukání chladiče a sání vzduchu se u tohoto stroje nepoužívá."/>
+        <text name="ads_inspection_tip_radiator_info" text="Odvádí teplo z motoru a souvisejících chladicích soustav. Při práci zachytává prach a rostlinné zbytky, zejména za sucha a při sklizni. Znečištění zhoršuje chlazení a zvyšuje riziko přehřátí při zatížení.&#10;Chladič lze vyfoukat vzduchovým ofukovačem bez demontáže."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Ukazuje znečištění vnějšího povrchu chladiče. Čím více nečistot, tím horší odvod tepla. Vyfoukání snižuje znečištění a obnovuje účinnost chlazení."/>
+        <text name="ads_inspection_tip_radiator_clean" text="Bez výrazného znečištění. Vyfoukání zatím není potřeba."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Chlazení je mírně slabší. Před delší těžkou prací se doporučuje vyfoukání."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Znečištění znatelně zhoršuje chlazení. Vyfoukej chladič a sleduj teploty."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Silné znečištění zvyšuje riziko přehřátí při zatížení. Před další těžkou prací vyfoukej chladič."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Přivádí vzduch do motoru. Při práci zachytává prach a rostlinné zbytky. Silné zanesení omezuje vzduch: motor ztrácí výkon, spotřebuje více paliva a více se opotřebovává.&#10;Sání lze vyfoukat bez demontáže. Jeho čištění nenahrazuje údržbu vzduchového filtru."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Ukazuje znečištění vnějšího sání. Silné zanesení omezuje vzduch pro motor. Vyfoukání snižuje znečištění; vzduchový filtr kontroluj zvlášť."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Znečištění sání zatím neomezuje vzduch. Doporučuje se preventivní vyfoukání."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Znečištění omezuje vzduch, snižuje výkon a zvyšuje spotřebu i opotřebení motoru. Je nutné vyfoukání."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Silně omezený přívod vzduchu. Před další prací vyfoukej sání."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="Pro vyfoukání z kabiny lze namontovat CleanFix — reverzní ventilátor. Najdeš ho v dílně: „%s“ → „%s“ → „%s“."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="S běžícím motorem podrž klávesu vyfoukání — standardně R. Ventilátor odstraní část nečistot z chladiče a sání, ale nečistí vzduchový filtr. Pro úplné čištění použij vzduchový ofukovač."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="Bez výrazného znečištění. Vyfoukání zatím není potřeba."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Zásoba maziva"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Typ maziva"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Ukazuje, zda má uzel dost maziva. Při práci se spotřebovává, při skladování vysychá a déšť ho může vymývat. Vhodný typ udrží zásobu déle."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Maziva je dostatek."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="Zásoba klesá. Zvýšené opotřebení kvůli nedostatku zatím nevzniká, ale doporučuje se doplnění."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Nedostatek maziva zvyšuje opotřebení souvisejících dílů. Před další prací doplň mazivo."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Určuje spotřebu při zatížení, rychlém otáčení a za mokra. Typ vybírej podle uzlu."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Univerzální"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Pro vysoké zatížení"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Ložiskové"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Vyvážená volba pro různé mazací body."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Pro zatížené čepy, pouzdra a rejdové čepy; odolává vymývání. V rychle rotujících mechanismech se spotřebovává rychleji."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Pro ložiska, řetězy a kloubové hřídele. V silně zatížených kloubech se spotřebovává rychleji."/>
+        <text name="ads_inspection_tip_grease_mixing" text="Nové mazivo se mísí se zbytkem: vlastnosti závisejí na směsi a štítek ukazuje převládající typ. Dalším pumpováním do plného bodu lze vytlačit staré mazivo."/>
+        <text name="ads_inspection_tip_grease_wear" text="Typ ovlivňuje rychlost spotřeby; zvýšené opotřebení vzniká při nedostatku maziva."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Tento stroj tento mazací bod nepoužívá."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Chrání ložiska, řetězy a pohyblivé části pracovního uzlu. Spotřebovává se při práci; zatížení a vlhko spotřebu urychlují.&#10;Doporučuje se [g=PREMIUM]ložiskové mazivo[/g] pro rychlé mechanismy. [g=LIZARD]Univerzální[/g] vyžaduje častější údržbu, mazivo [g=ORIGINAL]pro vysoké zatížení[/g] se zde spotřebuje ještě rychleji."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Chrání čepy a spoje přední nápravy a řízení. Na poli se spotřebovává rychleji a vlhko ho vymývá.&#10;Doporučuje se [g=ORIGINAL]mazivo pro vysoké zatížení s MoS₂[/g]. [g=LIZARD]Univerzální[/g] se na poli spotřebuje rychleji; [g=PREMIUM]ložiskové[/g] těmto zátěžím vyhovuje méně a vyžaduje ještě častější doplňování."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Chrání čepy a pouzdra výložníku a příslušenství. Pohyb, těžká břemena a déšť urychlují spotřebu.&#10;Doporučuje se [g=ORIGINAL]mazivo pro vysoké zatížení s MoS₂[/g]. [g=LIZARD]Univerzální[/g] potřebuje častější doplnění; [g=PREMIUM]ložiskové[/g] se pod zátěží spotřebovává rychleji a je pro tyto spoje méně vhodné."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Chrání klouby závěsu a kloubového hřídele. Zvedání, zatížení a otáčení hřídele zvyšují spotřebu; déšť vymývání.&#10;Doporučuje se [g=LIZARD]univerzální mazivo[/g] jako vyvážená volba. Mazivo [g=ORIGINAL]pro vysoké zatížení[/g] vydrží déle v zatíženém závěsu, ale rychleji se spotřebuje při otáčení hřídele. [g=PREMIUM]Ložiskové[/g] vyhovuje hřídeli, ale rychleji se spotřebuje v zatížených kloubech závěsu."/>
+        <text name="ads_inspection_tip_title_findings" text="Vnější prohlídka součástí"/>
+        <text name="ads_inspection_tip_findings_none" text="Některé závady součástí mají vnější příznaky viditelné při jednoduché vizuální prohlídce.&#10;Nebyly zjištěny podezřelé příznaky. To nezaručuje nepřítomnost závad: některé se navenek neprojevují.&#10;Výsledek se týká pouze součástí stroje. Stav spotřebního materiálu se hodnotí zvlášť."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Některé závady součástí mají vnější příznaky viditelné při jednoduché vizuální prohlídce.&#10;Byl zjištěn podezřelý příznak. K určení příčiny a stavu součásti je nutná další prohlídka s demontáží: využij dílnu nebo součást demontuj sám rázovým utahovákem.&#10;Vnější prohlídka může přehlédnout další závady bez viditelných příznaků. Stav spotřebního materiálu se hodnotí zvlášť."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Kapalina je použitelná."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Hladina je ještě přípustná; doporučuje se doplnění."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Mazání se zhoršuje. Před prací doplňte."/>
@@ -887,7 +1021,7 @@
         <text name="ads_service_interval_reset" text="Vynulovat na 0,0 h"/>
         <text name="ads_service_interval_set_title" text="NASTAVIT SERVISNÍ INTERVAL"/>
         <text name="ads_service_interval_apply" text="Použít změny"/>
-        <text name="ads_service_interval_hint" text="Servisní interval je vaše vlastní připomínka údržby: když provozní doba od posledního vynulování čítadla překročí tuto hodnotu, mod připomene, že je vozidlo na řadě se servisem."/>
+        <text name="ads_service_interval_hint" text="Počítadlo připomene servis po nastaveném počtu provozních hodin od posledního vynulování. Změna intervalu či vynulování mění pouze připomínku, nikoli fyziku vozidla, opotřebení, stav spotřebních materiálů nebo riziko poruchy."/>
         <text name="ads_service_interval_warning" text="Servisní počítadlo slouží pouze jako připomínka. Změna ani vynulování neovlivní opotřebení, stav spotřebního materiálu, výkon vozidla ani riziko poruchy. Nekontroluje olej ani jiný spotřební materiál a vynulování neobnoví jeho stav. Rychlost opotřebení změníte volbou „Násobitel Opotřebení Spotřebního Materiálu“ v nastavení modu."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: zde jsou hodiny skutečné. Jinde se uplynulý a celý interval zobrazují s násobitelem času (nyní ×%g). Mění se pouze zobrazení; opotřebení probíhá v reálném čase."/>
 

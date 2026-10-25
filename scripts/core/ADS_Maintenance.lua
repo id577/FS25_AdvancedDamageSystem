@@ -5,6 +5,8 @@
 -- belongs to presentation only; historical odometer readings stay unchanged.
 -- Manual material use shares the history model and groups by calendar date;
 -- its price allocates an existing purchase and never charges the farm again.
+-- Planned consumable replacement intervals follow the configured service packages
+-- and current wear setting; UI clock scaling is applied only by the caller.
 -- Manual receipts contain works and timestamps only, never inspection data.
 -- Installing a used air filter preserves its replacement counter and creates
 -- no replacement receipt, whether installed by hand or from workshop stock.
@@ -2911,6 +2913,32 @@ local function getServicePackageList()
     return ADS_Config ~= nil and ADS_Config.MAINTENANCE ~= nil
         and ADS_Config.MAINTENANCE.WORKSHOP ~= nil
         and ADS_Config.MAINTENANCE.WORKSHOP.SERVICE_PACKAGES or {}
+end
+
+--- Planned replacement cadence in real operating hours, independent of the
+--- vehicle's editable reminder. The earliest package replacing the item wins.
+function M.getRecommendedConsumableReplacementIntervalHours(consumableId)
+    if type(consumableId) ~= "string" or consumableId == "" then
+        return nil
+    end
+    local replacementId = "consumable_" .. consumableId .. "_replace"
+    local minimumMultiplier = nil
+    for _, definition in ipairs(getServicePackageList()) do
+        local multiplier = tonumber(definition.intervalMultiplier) or 1
+        if multiplier > 0 and multiplier < math.huge then
+            for _, actionId in ipairs(definition.actionIds or {}) do
+                if actionId == replacementId then
+                    minimumMultiplier = math.min(minimumMultiplier or multiplier, multiplier)
+                    break
+                end
+            end
+        end
+    end
+    if minimumMultiplier == nil then
+        return nil
+    end
+    local interval = ADS_Config.getConsumablesWearIntervalHours() * minimumMultiplier
+    return interval > 0 and interval < math.huge and interval or nil
 end
 
 --- Expands a configured workshop service package into work order descriptors.

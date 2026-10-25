@@ -118,6 +118,7 @@ function ADS_ServiceIntervalDialog:updateTimeScaleHint()
             height = self.dialogElement.size[2],
             hintHeight = self.hintBox.size[2],
             hintSurfaceHeight = self.hintSurface.size[2],
+            iotHeight = self.iotHintText.size[2],
             hintTextY = self.hintText.position[2],
             positions = {}
         }
@@ -127,7 +128,7 @@ function ADS_ServiceIntervalDialog:updateTimeScaleHint()
         end
     end
     -- Expand the shared black block for IOT without accumulating height on refresh.
-    local offset = hasIOT and self.baseLayout.hintHeight or 0
+    local offset = hasIOT and self.baseLayout.iotHeight or 0
     self.hintBox:setSize(nil, self.baseLayout.hintHeight + offset)
     self.hintSurface:setSize(nil, self.baseLayout.hintSurfaceHeight + offset)
     self.hintText:setPosition(nil, self.baseLayout.hintTextY + offset)

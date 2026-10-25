@@ -416,19 +416,33 @@ local function adsSetWorkAction(targetVehicle)
     end
 end
 
--- The hint at a vehicle: open the window, start the work, or the pause
--- reason with how to go on.
-local function adsGetWorkHint(workTarget)
-    if workTarget == nil then
-        return g_i18n:getText("ads_self_repair_hint")
+-- The native context has one action slot: work on an existing order takes
+-- precedence over opening the menu. Restrictions and pause reasons retain
+-- the ADS explanation panel, without hardcoded key names.
+local function adsShowWorkHint(workTarget)
+    local icon = "images/icons/workshop/workshop_repair.dds"
+    if adsSelfRepairBlockText ~= nil then
+        ADS_Hud.setHandActionHint(adsSelfRepairBlockText, icon)
+        return
     end
-    local order = ADS_PlayerWorkshop.getRunningSelfServiceOrder(workTarget)
-    if ADS_PlayerWorkshop.hasWorkProgress(order) then
-        local pauseText = order.hold ~= nil and ADS_Workshop.formatHoldStatus(order.hold)
-            or g_i18n:getText("ads_ws_hold_player_pause")
-        return string.format(g_i18n:getText("ads_self_repair_hint_resume"), pauseText)
+
+    local inputAction = InputAction.ADS_FIELD_INSPECTION
+    local actionText = g_i18n:getText("ads_self_repair_hold_to_open")
+    local pauseText = nil
+    if workTarget ~= nil then
+        local order = ADS_PlayerWorkshop.getRunningSelfServiceOrder(workTarget)
+        local hasProgress = ADS_PlayerWorkshop.hasWorkProgress(order)
+        inputAction = InputAction.ACTIVATE_HANDTOOL
+        actionText = g_i18n:getText(hasProgress and "ads_self_repair_resume_work" or "ads_self_repair_start_work")
+        if hasProgress then
+            pauseText = order.hold ~= nil and ADS_Workshop.formatHoldStatus(order.hold)
+                or g_i18n:getText("ads_ws_hold_player_pause")
+        end
     end
-    return g_i18n:getText("ads_self_repair_hint_work")
+    ADS_Hud.setHandActionHint(pauseText, icon)
+    local vehicle = workTarget or adsInspectionVehicle
+    local targetText = vehicle ~= nil and vehicle.getFullName ~= nil and vehicle:getFullName() or ""
+    ADS_Hud.showHandActionContext(targetText, icon, inputAction, actionText)
 end
 
 local function adsOnInputSelfRepairWork(inputComponent, actionName, inputValue, callbackState, isAnalog)
@@ -634,8 +648,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         local text = adsSelfRepairBlockText or g_i18n:getText(textKey)
         g_inputBinding:setActionEventText(adsInspectionActionId, text)
         if adsSelfRepairWrench ~= nil and adsInspectionVehicle ~= nil then
-            ADS_Hud.setHandActionHint(adsSelfRepairBlockText or adsGetWorkHint(workTarget),
-                "images/icons/workshop/workshop_repair.dds")
+            adsShowWorkHint(workTarget)
         end
     else
         adsResetInspectionHoldState()

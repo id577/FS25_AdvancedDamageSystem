@@ -10,13 +10,13 @@
 
         <GuiElement profile="fs25_dialogContentContainer">
             <Bitmap profile="adsInspectionSetupHeaderIcon" id="headerIcon"/>
-            <Text profile="adsInspectionSetupTitle" text="$l10n_ads_inspection_setup_title"/>
-            <Text profile="adsInspectionSetupSubtitle" text="$l10n_ads_inspection_setup_subtitle"/>
+            <Text profile="adsInspectionSetupTitle" id="titleText" text="$l10n_ads_inspection_setup_title"/>
+            <Text profile="adsInspectionSetupSubtitle" id="subtitleText" text="$l10n_ads_inspection_setup_subtitle"/>
 
             <!-- Section blocks share the service interval dialog styling: an
                  outer border with an inset surface, the heading and a divider
                  right under it. -->
-            <RoundCorner profile="adsInspectionSetupTypeBlock" position="20px 170px">
+            <RoundCorner profile="adsInspectionSetupTypeBlock" id="typeSection" position="20px 170px">
                 <RoundCorner profile="adsInspectionSetupTypeBlockSurface"/>
                 <Text profile="adsInspectionSetupSectionTitle" position="20px 218px" text="$l10n_ads_inspection_setup_type_title"/>
                 <Bitmap profile="adsInspectionSetupSectionDivider" position="20px 214px"/>
@@ -61,7 +61,7 @@
                 </Button>
             </RoundCorner>
 
-            <RoundCorner profile="adsInspectionSetupFollowup" position="20px 35px">
+            <RoundCorner profile="adsInspectionSetupFollowup" id="followupSection" position="20px 35px">
                 <RoundCorner profile="adsInspectionSetupFollowupSurface"/>
                 <Text profile="adsInspectionSetupSectionTitle" position="20px 88px" text="$l10n_ads_inspection_setup_followup_title"/>
                 <Bitmap profile="adsInspectionSetupSectionDivider" position="20px 84px"/>
@@ -71,12 +71,15 @@
                 <MultiTextOption profile="adsInspectionSetupFollowupOption" id="maintenanceOption" position="420px 9px" onClick="onClickMaintenanceOption"/>
             </RoundCorner>
 
+            <RoundCorner profile="adsInspectionSetupSelfServiceHint" id="selfServiceHint" visible="false">
+                <Text profile="adsInspectionSetupSelfServiceHintText" text="$l10n_ads_inspection_setup_self_service_hint"/>
+            </RoundCorner>
 
         </GuiElement>
 
         <BoxLayout profile="fs25_dialogButtonBox">
             <Button profile="adsInspectionSetupButtonBack" text="$l10n_button_back" onClick="onClickBack"/>
-            <Button profile="adsInspectionSetupButtonOK" text="$l10n_ads_inspection_setup_start" onClick="onClickStart" focusInit="onOpen"/>
+            <Button profile="adsInspectionSetupButtonOK" id="startButton" text="$l10n_ads_inspection_setup_start" onClick="onClickStart" focusInit="onOpen"/>
         </BoxLayout>
     </GuiElement>
 
@@ -116,6 +119,9 @@
         <Profile name="adsInspectionSetupFollowupLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsInspectionSetupFollowupOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="350px 30px"/><defaultProfileText value="adsInspectionSetupFollowupOptionText"/></Profile>
         <Profile name="adsInspectionSetupFollowupOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsInspectionSetupSelfServiceHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 35px"/><size value="790px 64px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsInspectionSetupSelfServiceHintText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 10px"/><size value="750px 44px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="5"/></Profile>
 
         <Profile name="adsInspectionSetupButtonBack" extends="buttonBack"><focusOnHighlight value="false"/></Profile>
         <Profile name="adsInspectionSetupButtonOK" extends="buttonOK"><focusOnHighlight value="false"/></Profile>

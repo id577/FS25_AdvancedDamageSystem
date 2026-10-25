@@ -83,6 +83,44 @@
         <text name="ads_debug_dt_cvt_status_format" text="Vaurio %s | lämpö %s"/>
         <text name="ads_debug_dt_external_note" text="Palkit: 0-150%, merkki: 100%. Ulkoinen = voimanotto + voimansiirron häviöt."/>
         <text name="ads_debug_dt_power_note" text="Todellinen teho käyttää fyysisiä kierroksia; voimanoton tarve käyttää kunkin kuluttajan nimelliskierroksia ilman virtuaalista skaalausta."/>
+        <text name="ads_debug_hy_pump" text="Pumppu"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
+        <text name="ads_debug_hy_type_gear" text="hammaspyörä, avoin keskiö"/>
+        <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Tiedot"/>
+        <text name="ads_debug_hy_data_format" text="tuotto %s | venttiili %s"/>
+        <text name="ads_debug_hy_oil" text="Öljy"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viskositeetti x%.2f"/>
+        <text name="ads_debug_hy_efficiency" text="Hyötysuhde / kuluma"/>
+        <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Käytettävä tuotto"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | kierrokset %.0f%%"/>
+        <text name="ads_debug_hy_power" text="Teho / lämpö"/>
+        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_relief" text="Varoventtiili"/>
+        <text name="ads_debug_hy_relief_open" text="AUKI %.1f s | %.0f l/min"/>
+        <text name="ads_debug_hy_relief_closed" text="kiinni"/>
+        <text name="ads_debug_hy_legacy" text="Vanhat tekijät"/>
+        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_pressure" text="Paine"/>
+        <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Tarve / tuotto"/>
+        <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
+        <text name="ads_debug_hy_no_consumers" text="Ei aktiivisia kuluttajia."/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_fn_lift" text="nostolaite"/>
+        <text name="ads_debug_hy_fn_fold" text="taitto"/>
+        <text name="ads_debug_hy_fn_plowRotation" text="kääntö"/>
+        <text name="ads_debug_hy_fn_cylinders" text="sylinterit"/>
+        <text name="ads_debug_hy_fn_motor" text="moottori"/>
+        <text name="ads_debug_hy_fn_steering" text="ohjaus"/>
+        <text name="ads_debug_hy_dir_up" text="ylös"/>
+        <text name="ads_debug_hy_dir_down" text="alas"/>
+        <text name="ads_debug_hy_dir_neutral" text="~"/>
+        <text name="ads_debug_hy_stalled" text="JUMISSA"/>
+        <text name="ads_debug_hy_engine_off" text="Moottori sammutettu: ei tuottoa."/>
+        <text name="ads_debug_hy_unavailable" text="Ei hydraulipumppua tai simulaatio pois päältä."/>
+        <text name="ads_debug_hy_note" text="Vain simulaatio: ei vielä vaikuta kulumaan eikä lämpöön. Paine: 0-venttiili; tarve: 0-150 %, merkki 100 %."/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Varaosalaatikko"/>
@@ -674,6 +712,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="Ei käytettävissä liikkuvassa korjaamossa"/>
         <text name="ads_inspection_setup_unavailable" text="Ei käytettävissä tässä korjaamossa"/>
         <text name="ads_inspection_setup_followup_title" text="AUTOMAATTISET JATKOTYÖT"/>
+        <text name="ads_inspection_setup_self_service_hint" text="Sinut on valittu työn tekijäksi. Työn aloittamisen jälkeen sinun on suoritettava se itse iskevällä mutterinvääntimellä."/>
         <text name="ads_inspection_setup_auto_repair" text="Korjaa havaitut viat automaattisesti"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Tee huolto tarkastuksen jälkeen"/>
         <text name="ads_inspection_setup_option_no" text="EI"/>
@@ -702,6 +741,101 @@
         <text name="ads_inspection_lubrication_loader" text="Kuormain"/>
         <text name="ads_inspection_lubrication_hitch" text="Kiinnitys"/>
         <text name="ads_inspection_status_clean" text="Puhdas"/>
+        <text name="ads_inspection_tip_title_info" text="Käyttötarkoitus"/>
+        <text name="ads_inspection_tip_title_states" text="Nesteen kunto"/>
+        <text name="ads_inspection_tip_title_tiers" text="Kulutustarvikkeen luokka"/>
+        <text name="ads_inspection_tip_intro_oil_states" text="Kuvaa nesteen laatua ja määrän riittävyyttä. Käytössä nestettä kuluu, se vanhenee ja likaantuu. Kova kuormitus ja ylikuumeneminen nopeuttavat heikkenemistä. Laadun laskiessa osien suoja työkuormitusta vastaan heikkenee."/>
+        <text name="ads_inspection_tip_intro_coolant_states" text="Kuvaa jäähdytysnesteen laatua ja määrän riittävyyttä. Neste vanhenee vähitellen, ja ylikuumeneminen nopeuttaa ominaisuuksien heikkenemistä. Vuodot ja kiehuminen laskevat tasoa. Huono laatu ja nestevajaus heikentävät jäähdytystä."/>
+        <text name="ads_inspection_tip_intro_tiers" text="Määrittää käyttöiän, kuormituskestävyyden ja käyttöominaisuudet. Luokka valitaan työn mukaan eikä muutu kulumisen myötä. Nesteitä sekoitettaessa alin luokka määrää seoksen luokan. Toisen luokan nesteen lisääminen voi laskea koko täytön luokkaa, mutta ei nostaa sitä."/>
+        <text name="ads_inspection_tip_title_hours" text="Tunnit vaihdon jälkeen"/>
+        <text name="ads_inspection_tip_title_level" text="Nestetaso"/>
+        <text name="ads_inspection_tip_title_volume" text="Nestemäärä"/>
+        <text name="ads_inspection_tip_hours" text="Näyttää käyttötunnit viimeisestä kirjatusta nesteen tai kulutustarvikkeen vaihdosta. Kirjaus päivittyy yleensä automaattisesti vaihdossa. Kynäpainikkeella voi syöttää käsin viimeisen vaihdon aikaisen tuntimittarilukeman.&#10;Laskuri ei mittaa laatua: raskas työ voi edellyttää aiempaa vaihtoa. Tarkista myös kunto."/>
+        <text name="ads_inspection_tip_level_intro" text="Näyttää tason suhteessa MIN- ja MAX-merkkeihin. Niiden välissä on sallittu käyttöalue."/>
+        <text name="ads_inspection_tip_level_green" text="Vihreä — normaali taso."/>
+        <text name="ads_inspection_tip_level_yellow" text="Keltainen — taso ei vielä aiheuta haittoja, mutta lisäämistä suositellaan."/>
+        <text name="ads_inspection_tip_level_red" text="Punainen — ajoneuvo kuluu enemmän. Palauta sallittu taso ennen työtä."/>
+        <text name="ads_inspection_tip_level_maximum" text="MAX vastaa järjestelmän täyttä nestemäärää."/>
+        <text name="ads_inspection_tip_volume" text="Ensimmäinen arvo on nykyinen nestemäärä, toinen järjestelmän koko tilavuus. Molemmat ilmoitetaan litroina.&#10;Määrä pienenee kulutuksen tai vuotojen vuoksi ja kasvaa lisättäessä. Tilavuus riippuu ajoneuvosta ja vastaa tasonäytön MAX-merkkiä."/>
+        <text name="ads_inspection_tip_service_motorOil" text="Nykyisillä asetuksilla suositellaan öljynvaihtoa [b]%s käyttötunnin[/b] välein ja öljynsuodattimen vaihtoa [b]%s käyttötunnin[/b] välein. Kova kuormitus, ylikuumeneminen tai nopea likaantuminen voivat vaatia aiempaa vaihtoa. Tarkista kunto ja taso ennen työtä."/>
+        <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="Nykyisillä asetuksilla suositellaan nesteen vaihtoa [b]%s käyttötunnin[/b] välein ja suodattimen vaihtoa [b]%s käyttötunnin[/b] välein. Tarkkaile kuntoa raskaassa työssä ja ylikuumentuessa: huoltoa voidaan tarvita aiemmin."/>
+        <text name="ads_inspection_tip_service_coolant" text="Nykyisillä asetuksilla suositellaan vaihtoa [b]%s käyttötunnin[/b] välein. Toistuva ylikuumeneminen nopeuttaa vanhenemista ja voi vaatia aiempaa vaihtoa. Laskeva taso edellyttää vuotojen tarkistusta ja lisäämistä huoltovälistä riippumatta."/>
+        <text name="ads_inspection_tip_service_fluid_only" text="Nykyisillä asetuksilla suositellaan nesteen vaihtoa [b]%s käyttötunnin[/b] välein. Tarkkaile kuntoa raskaassa työssä ja ylikuumentuessa: huoltoa voidaan tarvita aiemmin."/>
+        <text name="ads_inspection_tip_service_unconfigured" text="Nykyisillä asetuksilla tälle nesteelle ei ole määritetty suunniteltua vaihtoväliä. Arvioi vaihto kunnon mukaan."/>
+        <text name="ads_inspection_tip_service_note" text="Nämä ovat suunnitellun huollon ohjeita, eivät taattu käyttöikä: todellinen väli riippuu nesteen luokasta, kuormasta, lämpötilasta ja ajoneuvon kunnosta. Säännölliset tarkastukset ennen työvuoroa varmistavat, että tiedät kulutustarvikkeen nykyisen kunnon."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Kulutustarvikkeen kunto"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Tämä ajoneuvo ei käytä tätä kulutustarviketta."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Kuvaa suodattimen likaisuutta. Puhaltaminen voi parantaa kuntoa, mutta likaa, joka ei irtoa puhaltamalla, kertyy vähitellen."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="Sisäisen suodattimen likaantumista ei voi arvioida tavallisessa ulkoisessa tarkastuksessa."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Näyttää akun ikääntymisen merkkejä. Kunto ja varaus ovat eri asioita: kunnossa oleva akku voi olla tyhjä ja kulunut akku täyteen ladattu."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Puhdistaa moottoriin tulevan ilman. Likaantuu työssä, etenkin pellolla ja sadonkorjuussa. Runsas lika rajoittaa ilmansaantia ja voi vähentää tehoa sekä lisätä moottorin kulumista.&#10;Suodattimen voi irrottaa ja puhaltaa puhtaaksi. Puhaltaminen poistaa osan liasta, mutta ei pysyvää likaa eikä korvaa säännöllistä vaihtoa."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Kerää moottoriöljyn epäpuhtauksia. Raskas moottorityö lisää likaa. Tukkeutuessa ohitusventtiilin läpi kulkee enemmän epäpuhtauksia ja öljyn laatu heikkenee nopeammin."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Kerää polttoaineen epäpuhtauksia. Mitä enemmän polttoainetta kulkee läpi, sitä nopeammin suodatin likaantuu. Paha tukos rajoittaa polttoaineensyöttöä ja voi vähentää moottoritehoa."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Kerää epäpuhtauksia ja kulumishiukkasia kyseisten järjestelmien öljystä. Raskas työ nopeuttaa likaantumista. Tukkeutunut suodatin kerää vähemmän epäpuhtauksia ja öljyn laatu heikkenee nopeammin."/>
+        <text name="ads_inspection_tip_battery_info" text="Käynnistää moottorin ja syöttää sähkölaitteita. Ikääntyy käytössä ja säilytyksessä. Syväpurkaukset, kuumuus ja tärinä nopeuttavat ikääntymistä.&#10;Kuluminen vähentää käytettävää kapasiteettia ja käynnistyskykyä. Lataaminen palauttaa varauksen, mutta ei poista ikääntymistä."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — edullinen valinta tieajoon ja vähäpölyisiin oloihin.&#10;Original — sekalaiseen työhön, myös tavallisiin peltotöihin.&#10;Premium — raskaaseen pölyiseen työhön ja pitkään sadonkorjuuseen."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — edullinen valinta kevyesti kuormitetuille koneille.&#10;Original — arkiseen työhön vaihtelevalla kuormituksella.&#10;Premium — pitkäkestoiseen raskaaseen työhön ja tehokkaaseen käyttöön."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — edullinen valinta rauhalliseen tieajoon leudossa ilmastossa.&#10;Original — päivittäiseen käyttöön vaihtelevissa oloissa.&#10;Premium — toistuviin kylmäkäynnistyksiin ja raskaaseen työhön kuumuudessa ja tärinässä."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Määrittää suodattimen likaantumisnopeuden eri työoloissa."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Määrittää suodattimen käyttöiän eri kuormituksilla."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Määrittää kapasiteetin, käynnistyskyvyn ja käyttöolojen sietokyvyn."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="Suodatin on käyttökelpoinen."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="Lika ei vielä rajoita ilmansaantia. Irrottamista ja puhaltamista suositellaan."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Runsas lika heikentää ilmansaantia. Puhalla suodatin; vaihda se, jos kunto ei parane."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="Suodatin on irrotettu. Käyttö ilman sitä nopeuttaa öljyn likaantumista ja moottorin karstoittumista."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Kunnon arviointi edellyttää suodattimen irrottamista. Tämä ilmoitus ei itsessään tarkoita vikaa. Käytä korjaamoa tai irrota suodatin itse mutterinvääntimellä."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="Akku on käyttökelpoinen."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Ikääntymisen merkkejä; kapasiteetti ja käynnistyskyky heikkenevät."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Selviä ikääntymisen merkkejä. Valmistaudu vaihtoon."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="Akku on irrotettu. Asenna se ennen käyttöä."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Nykyisillä asetuksilla vaihtoa suositellaan [b]%s käyttötunnin[/b] välein. Pöly voi edellyttää aikaisempaa puhaltamista ja vaihtoa."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="Nykyisillä asetuksilla vaihtoa suositellaan [b]%s käyttötunnin[/b] välein yhdessä moottoriöljyn kanssa."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="Nykyisillä asetuksilla vaihtoa suositellaan [b]%s käyttötunnin[/b] välein. Raskas työ voi edellyttää huoltoa aiemmin."/>
+        <text name="ads_inspection_tip_service_battery" text="Vaihdetaan kunnon mukaan: huolto-ohjelmassa ei ole kiinteää vaihtoväliä."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Nykyisillä asetuksilla tälle kulutustarvikkeelle ei ole määritetty vaihtoväliä. Arvioi tarve kunnon mukaan."/>
+        <text name="ads_inspection_tip_consumable_note" text="Nämä ovat suunnitellun huollon ohjeita, eivät taattu käyttöikä: todellinen väli riippuu kulutustarvikkeen luokasta, kuormasta, lämpötilasta ja ajoneuvon kunnosta. Säännölliset tarkastukset ennen työvuoroa varmistavat, että tiedät kulutustarvikkeen nykyisen kunnon."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Nämä ovat suunnitellun huollon ohjeita, eivät taattu käyttöikä: todellinen väli riippuu kulutustarvikkeen luokasta, kuormasta, lämpötilasta ja ajoneuvon kunnosta. Tarkista säännöllisesti tunnit vaihdon jälkeen; sisäisen suodattimen kunnon arviointi edellyttää irrottamista."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Näyttää käyttötunnit viimeisestä kirjatusta nesteen tai kulutustarvikkeen vaihdosta. Kirjaus päivittyy yleensä automaattisesti vaihdossa. Kynäpainikkeella voi syöttää käsin viimeisen vaihdon aikaisen tuntimittarilukeman.&#10;Laskuri ei mittaa kulutustarvikkeen kuntoa: raskas työ voi edellyttää aikaisempaa vaihtoa. Tarkista myös sen kunto."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Kerää epäpuhtauksia ja kulumishiukkasia kyseisten järjestelmien öljystä. Raskas työ nopeuttaa likaantumista. Tukkeutunut suodatin kerää vähemmän epäpuhtauksia ja öljyn laatu heikkenee nopeammin."/>
+        <text name="ads_inspection_tip_title_clogging" text="Likaantuminen"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Jäähdyttimen ja ilmanottojen puhalluspuhdistus ei koske tätä ajoneuvoa."/>
+        <text name="ads_inspection_tip_radiator_info" text="Poistaa lämpöä moottorista ja siihen liittyvistä jäähdytysjärjestelmistä. Työssä kertyy pölyä ja kasvijätettä, etenkin kuivalla säällä ja sadonkorjuussa. Lika heikentää jäähdytystä ja lisää ylikuumenemisriskiä kuormituksessa.&#10;Jäähdyttimen voi puhaltaa puhtaaksi ilman purkamista."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Kuvaa jäähdyttimen ulkopinnan likaisuutta. Mitä enemmän likaa, sitä heikommin lämpö poistuu. Puhaltaminen vähentää likaa ja palauttaa jäähdytystehon."/>
+        <text name="ads_inspection_tip_radiator_clean" text="Ei merkittävää likaa. Puhaltamista ei vielä tarvita."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Jäähdytys on hieman heikompi. Puhaltamista suositellaan ennen pitkää raskasta työtä."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Lika heikentää jäähdytystä selvästi. Puhalla jäähdytin ja seuraa lämpötiloja."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Runsas lika lisää ylikuumenemisriskiä kuormituksessa. Puhalla jäähdytin ennen raskaan työn jatkamista."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Syöttää ilmaa moottorille. Työssä kertyy pölyä ja kasvijätettä. Paha tukos rajoittaa ilmansaantia: teho laskee, polttoaineenkulutus ja moottorin kuluminen kasvavat.&#10;Ilmanoton voi puhdistaa puhaltimella ilman purkamista. Tämä ei korvaa ilmansuodattimen huoltoa."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Kuvaa ulkoisen ilmanoton likaisuutta. Paha tukos rajoittaa moottorin ilmansaantia. Puhaltaminen vähentää likaa; tarkista ilmansuodatin erikseen."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Ilmanoton lika ei vielä rajoita ilmansaantia. Ennaltaehkäisevää puhaltamista suositellaan."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Lika rajoittaa ilmaa, vähentää tehoa sekä lisää kulutusta ja moottorin kulumista. Puhaltaminen on tarpeen."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Voimakas ilmanrajoitus. Puhalla ilmanotto ennen työn jatkamista."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="Ohjaamosta puhaltamista varten voit asentaa CleanFix-kääntöpuhaltimen. Löydät sen korjaamolta: ”%s” → ”%s” → ”%s”."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="Pidä puhallusnäppäintä painettuna moottorin käydessä — oletuksena R. Puhallin poistaa osan jäähdyttimen ja ilmanottojen liasta, muttei puhdista ilmansuodatinta. Täydelliseen puhdistukseen käytä paineilmapuhallinta."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="Ei merkittävää likaa. Puhaltamista ei vielä tarvita."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Rasvan riittävyys"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Rasvatyyppi"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Kertoo, onko kohteessa tarpeeksi rasvaa. Rasva kuluu työssä, kuivuu säilytyksessä ja voi huuhtoutua sateessa. Sopiva tyyppi pitää varannon riittävänä pidempään."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Rasvaa on riittävästi."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="Varanto vähenee. Rasvapula ei vielä lisää kulumista, mutta täyttöä suositellaan."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Rasvapula lisää liittyvien osien kulumista. Lisää rasvaa ennen työn jatkamista."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Määrittää kulutuksen kuormituksessa, nopeassa pyörimisessä ja märissä oloissa. Valitse tyyppi kohteen mukaan."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Yleisrasva"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Raskaan kuorman rasva"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Laakerirasva"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Tasapainoinen valinta eri voitelupisteisiin."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Kuormitetuille tapeille, holkeille ja olkatapeille; kestää huuhtoutumista. Kuluu nopeammin nopeasti pyörivissä mekanismeissa."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Laakereille, ketjuille ja nivelakseleille. Kuluu nopeammin voimakkaasti kuormitetuissa nivelissä."/>
+        <text name="ads_inspection_tip_grease_mixing" text="Uusi rasva sekoittuu vanhaan: ominaisuudet riippuvat seoksesta, merkki näyttää vallitsevan tyypin. Pumppaaminen täyteen pisteeseen työntää vanhan rasvan pois."/>
+        <text name="ads_inspection_tip_grease_wear" text="Rasvatyyppi vaikuttaa kulutukseen; lisäkulumista syntyy rasvan puutteessa."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Tämä ajoneuvo ei käytä tätä voitelupistettä."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Suojaa työyksikön laakereita, ketjuja ja liikkuvia osia. Kuluu käytössä; kuorma ja kosteus nopeuttavat kulutusta.&#10;Suositus on [g=PREMIUM]laakerirasva[/g] nopeisiin mekanismeihin. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää huoltoa; [g=ORIGINAL]raskaan kuorman rasva[/g] kuluu tässä vielä nopeammin."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Suojaa etuakselin ja ohjauksen olkatappeja ja niveliä. Peltotyö lisää kulutusta, kosteus huuhtoutumista.&#10;Suositus on [g=ORIGINAL]MoS₂-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] kuluu pellolla nopeammin; [g=PREMIUM]laakerirasva[/g] sopii huonommin näihin kuormiin ja vaatii vielä tiheämpää täyttöä."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Suojaa puomin ja työvarusteiden tappeja ja holkkeja. Liikkeet, raskaat kuormat ja sade nopeuttavat kulutusta.&#10;Suositus on [g=ORIGINAL]MoS₂-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää täyttöä; [g=PREMIUM]laakerirasva[/g] kuluu kuormituksessa nopeammin ja sopii huonommin näihin niveliin."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Suojaa nostolaitteen ja nivelakselin niveliä. Nostaminen, kuorma ja pyöriminen lisäävät kulutusta; sade huuhtoutumista.&#10;Suositus on [g=LIZARD]yleisrasva[/g] tasapainoisena valintana. [g=ORIGINAL]Raskaan kuorman rasva[/g] kestää kuormitetussa nostolaitteessa pidempään, mutta kuluu akselin pyöriessä nopeammin. [g=PREMIUM]Laakerirasva[/g] sopii akselille, mutta kuluu nopeammin kuormitetuissa nostolaitteen nivelissä."/>
+        <text name="ads_inspection_tip_title_findings" text="Osien ulkoinen tarkastus"/>
+        <text name="ads_inspection_tip_findings_none" text="Joillakin osavioilla on ulkoisia merkkejä, jotka voi havaita tavallisessa silmämääräisessä tarkastuksessa.&#10;Epäilyttäviä merkkejä ei löytynyt. Tämä ei takaa, ettei vikoja ole: kaikki viat eivät näy ulospäin.&#10;Tulos koskee vain ajoneuvon osia. Kulutustarvikkeiden kunto arvioidaan erikseen."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Joillakin osavioilla on ulkoisia merkkejä, jotka voi havaita tavallisessa silmämääräisessä tarkastuksessa.&#10;Epäilyttävä merkki löytyi. Syyn ja osan kunnon selvitys edellyttää lisätarkastusta irrottamalla: käytä korjaamoa tai irrota osa itse mutterinvääntimellä.&#10;Ulkoinen tarkastus voi jättää huomaamatta muita vikoja, joilla ei ole näkyviä merkkejä. Kulutustarvikkeiden kunto arvioidaan erikseen."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Neste soveltuu käyttöön."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Taso on vielä sallittu; lisäämistä suositellaan."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Voitelu heikkenee. Lisää nestettä ennen työtä."/>
@@ -887,7 +1021,7 @@
         <text name="ads_service_interval_reset" text="Nollaa arvoon 0,0 t"/>
         <text name="ads_service_interval_set_title" text="MÄÄRITÄ HUOLTOVÄLI"/>
         <text name="ads_service_interval_apply" text="Ota muutokset käyttöön"/>
-        <text name="ads_service_interval_hint" text="Huoltoväli on oma huoltomuistutuksesi: kun mittarin viimeisestä nollauksesta kulunut aika ylittää sen, mod muistuttaa, että ajoneuvo on huollettava."/>
+        <text name="ads_service_interval_hint" text="Laskuri muistuttaa huollosta, kun nollauksen jälkeen on kertynyt asetettu määrä käyttötunteja. Huoltovälin muuttaminen tai nollaus muuttaa vain muistutusta, ei ajoneuvon fysiikkaa, kulumista, kulutustarvikkeiden kuntoa tai vikariskiä."/>
         <text name="ads_service_interval_warning" text="Huoltolaskuri on vain muistutus. Sen muuttaminen tai nollaaminen ei vaikuta kulumiseen, tarvikkeiden kuntoon, ajoneuvon suorituskykyyn tai vikariskiin. Se ei tarkista öljyä tai muita tarvikkeita, eikä nollaaminen palauta niiden kuntoa. Muuta kulumisnopeutta modin asetuksella ”Kuluvien Tarvikkeiden Kulumisen Kerroin”."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: tässä tunnit ovat reaaliaikaisia. Muualla kulunut ja koko huoltoväli näytetään aikakertoimella (nyt ×%g). Vain näyttö muuttuu; kuluminen noudattaa reaaliaikaa."/>
 

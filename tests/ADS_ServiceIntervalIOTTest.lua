@@ -175,10 +175,10 @@ local function element(y, height)
     }
 end
 local dialog = setmetatable({vehicle = v, intervalValues = {5, 16},
-    dialogElement = element(0, 516), headerIcon = element(352), titleText = element(377),
-    vehicleNameText = element(353), counterSection = element(236), intervalSection = element(106),
-    hintBox = element(20, 62), hintSurface = element(0, 62), hintText = element(8, 46),
-    iotHintText = element(8, 46), counterValueText = element(),
+    dialogElement = element(0, 550), headerIcon = element(386), titleText = element(411),
+    vehicleNameText = element(387), counterSection = element(270), intervalSection = element(140),
+    hintBox = element(20, 96), hintSurface = element(0, 96), hintText = element(8, 80),
+    iotHintText = element(8, 62), counterValueText = element(),
     intervalOption = {
         setTexts = function(self, texts) self.texts = texts end,
         setState = function(self, state) self.state = state end
@@ -187,14 +187,14 @@ dialog:updateContent()
 assert(dialog.iotHintText.visible and dialog.iotHintText.text == "* IOT: x5")
 assert(dialog.counterValueText.text == "1.0 h")
 assert(dialog.intervalOption.texts[2] == "16.0 h" and dialog.selectedInterval == 16)
-near(dialog.dialogElement.size[2], 578)
-near(dialog.hintBox.size[2], 124)
-near(dialog.hintSurface.size[2], 124)
+near(dialog.dialogElement.size[2], 612)
+near(dialog.hintBox.size[2], 158)
+near(dialog.hintSurface.size[2], 158)
 near(dialog.hintBox.position[2], 20)
 near(dialog.hintText.position[2], 70)
 dialog:updateContent()
-near(dialog.dialogElement.size[2], 578)
-near(dialog.hintBox.size[2], 124)
+near(dialog.dialogElement.size[2], 612)
+near(dialog.hintBox.size[2], 158)
 local sent
 ADS_ServiceIntervalRequestEvent = {send = function(...) sent = {...} end}
 dialog:onClickApply()
@@ -204,10 +204,10 @@ assert(sent[1] == v and sent[2] == 0 and sent[3] == false and sent[4] == true)
 g_modIsLoaded = {}
 dialog:updateContent()
 assert(not dialog.iotHintText.visible)
-near(dialog.dialogElement.size[2], 516)
-near(dialog.counterSection.position[2], 236)
-near(dialog.hintBox.size[2], 62)
-near(dialog.hintSurface.size[2], 62)
+near(dialog.dialogElement.size[2], 550)
+near(dialog.counterSection.position[2], 270)
+near(dialog.hintBox.size[2], 96)
+near(dialog.hintSurface.size[2], 96)
 near(dialog.hintText.position[2], 8)
 
 print("ADS service interval IOT tests passed")

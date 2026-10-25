@@ -213,6 +213,7 @@ local function updatePrimaryActionTarget(handTool, dt)
     local spec = getSpec(handTool)
     if spec.isReleased then
         spec.actionHintText = nil
+        spec.actionNoticeText = nil
         return
     end
 
@@ -222,12 +223,13 @@ local function updatePrimaryActionTarget(handTool, dt)
 
         if spec.canPour then
             spec.actionHintText, spec.actionHintIcon = ADS_Canisters.getPourHint(handTool)
+            spec.actionNoticeText = nil
         else
             local vehicle = ADS_Canisters.findInstallTarget(handTool)
             if spec.installActionEventId ~= nil then
                 g_inputBinding:setActionEventActive(spec.installActionEventId, vehicle ~= nil)
             end
-            spec.actionHintText, spec.actionHintIcon = ADS_Canisters.getInstallHint(handTool, vehicle)
+            spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText = ADS_Canisters.getInstallHint(handTool, vehicle)
         end
     end
 
@@ -259,6 +261,7 @@ function M:onLoad(xmlFile, baseDirectory)
     -- Owner client: primary action target refresh and its bottom hint.
     spec.actionTargetTimer = 0
     spec.actionHintText = nil
+    spec.actionNoticeText = nil
     spec.actionHintIcon = nil
 
     -- Pour state: server-owned, streamed so the owner's HUD follows it.
@@ -467,6 +470,7 @@ end
 function M:onHeldEnd()
     local spec = getSpec(self)
     spec.actionHintText = nil
+    spec.actionNoticeText = nil
     spec.actionTargetTimer = 0
     resetPourAnimation(self)
 
@@ -685,7 +689,11 @@ function M:onDraw()
     end
 
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
-        ADS_Hud.setHandActionHint(spec.actionHintText, spec.actionHintIcon)
+        ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon, ADS_Hud.COLOR_HINT_WARNING)
+    end
+    if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
+        ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
+            g_i18n:getText(spec.canPour and "ads_canister_pour" or "ads_part_install_action"))
     end
 
     if not spec.canPour then

@@ -83,6 +83,44 @@
         <text name="ads_debug_dt_cvt_status_format" text="Schade %s | warmte %s"/>
         <text name="ads_debug_dt_external_note" text="Balken: 0-150%, streepje: 100%. Extern = aftakas + verliezen aandrijflijn."/>
         <text name="ads_debug_dt_power_note" text="Werkelijk vermogen gebruikt het fysieke toerental; de vraag van de aftakas gebruikt het nominale toerental van elke verbruiker, zonder virtuele schaling."/>
+        <text name="ads_debug_hy_pump" text="Pomp"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
+        <text name="ads_debug_hy_type_gear" text="tandwiel, open center"/>
+        <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Gegevens"/>
+        <text name="ads_debug_hy_data_format" text="debiet %s | klep %s"/>
+        <text name="ads_debug_hy_oil" text="Olie"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscositeit x%.2f"/>
+        <text name="ads_debug_hy_efficiency" text="Rendement / slijtage"/>
+        <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Beschikbaar debiet"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | toeren %.0f%%"/>
+        <text name="ads_debug_hy_power" text="Vermogen / warmte"/>
+        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_relief" text="Overdrukventiel"/>
+        <text name="ads_debug_hy_relief_open" text="OPEN %.1f s | %.0f l/min"/>
+        <text name="ads_debug_hy_relief_closed" text="dicht"/>
+        <text name="ads_debug_hy_legacy" text="Oude factoren"/>
+        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_pressure" text="Druk"/>
+        <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Vraag / debiet"/>
+        <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
+        <text name="ads_debug_hy_no_consumers" text="Geen actieve verbruikers."/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_fn_lift" text="hef"/>
+        <text name="ads_debug_hy_fn_fold" text="klappen"/>
+        <text name="ads_debug_hy_fn_plowRotation" text="wenden"/>
+        <text name="ads_debug_hy_fn_cylinders" text="cilinders"/>
+        <text name="ads_debug_hy_fn_motor" text="motor"/>
+        <text name="ads_debug_hy_fn_steering" text="besturing"/>
+        <text name="ads_debug_hy_dir_up" text="omhoog"/>
+        <text name="ads_debug_hy_dir_down" text="omlaag"/>
+        <text name="ads_debug_hy_dir_neutral" text="~"/>
+        <text name="ads_debug_hy_stalled" text="VAST"/>
+        <text name="ads_debug_hy_engine_off" text="Motor uit: geen debiet."/>
+        <text name="ads_debug_hy_unavailable" text="Geen hydraulische pomp of simulatie uit."/>
+        <text name="ads_debug_hy_note" text="Alleen simulatie: nog geen invloed op slijtage of warmte. Druk: 0-ventiel; vraag: 0-150%, streep 100%."/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Doos reserveonderdelen"/>
@@ -674,6 +712,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="Niet beschikbaar in de mobiele werkplaats"/>
         <text name="ads_inspection_setup_unavailable" text="Niet beschikbaar in deze werkplaats"/>
         <text name="ads_inspection_setup_followup_title" text="AUTOMATISCH VERVOLG"/>
+        <text name="ads_inspection_setup_self_service_hint" text="Je hebt ervoor gekozen het werk zelf uit te voeren. Na het starten moet je het werk persoonlijk uitvoeren met de slagmoersleutel."/>
         <text name="ads_inspection_setup_auto_repair" text="Gevonden storingen automatisch repareren"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Onderhoud uitvoeren na inspectie"/>
         <text name="ads_inspection_setup_option_no" text="NEE"/>
@@ -702,6 +741,101 @@
         <text name="ads_inspection_lubrication_loader" text="Voorlader"/>
         <text name="ads_inspection_lubrication_hitch" text="Hefinrichting"/>
         <text name="ads_inspection_status_clean" text="Schoon"/>
+        <text name="ads_inspection_tip_title_info" text="Functie"/>
+        <text name="ads_inspection_tip_title_states" text="Vloeistoftoestand"/>
+        <text name="ads_inspection_tip_title_tiers" text="Verbruiksmiddelklasse"/>
+        <text name="ads_inspection_tip_intro_oil_states" text="Geeft de vloeistofkwaliteit aan en of het peil voldoende is. Tijdens het werk wordt vloeistof verbruikt, veroudert deze en raakt deze vervuild. Hoge belasting en oververhitting versnellen dit. Bij afnemende kwaliteit worden onderdelen minder beschermd tegen werkbelasting."/>
+        <text name="ads_inspection_tip_intro_coolant_states" text="Geeft de koelvloeistofkwaliteit aan en of het peil voldoende is. De vloeistof veroudert geleidelijk; oververhitting versnelt de achteruitgang. Lekkage en koken verlagen het peil. Slechte kwaliteit en een tekort verminderen de koeling."/>
+        <text name="ads_inspection_tip_intro_tiers" text="Bepaalt levensduur, belastbaarheid en werkeigenschappen. Kies de klasse voor het gebruik van het voertuig; slijtage verandert de klasse niet. Bij het mengen van vloeistoffen bepaalt de laagste klasse het mengsel. Bijvullen met een andere klasse kan de klasse van de hele vulling verlagen, maar niet verhogen."/>
+        <text name="ads_inspection_tip_title_hours" text="Uren sinds vervanging"/>
+        <text name="ads_inspection_tip_title_level" text="Vloeistofpeil"/>
+        <text name="ads_inspection_tip_title_volume" text="Vloeistofvolume"/>
+        <text name="ads_inspection_tip_hours" text="Toont de bedrijfsuren sinds de laatste geregistreerde vervanging van vloeistof of verbruiksmiddel. De registratie wordt normaal automatisch bijgewerkt bij vervanging. Met de potloodknop kunt u de urenstand bij de laatste vervanging handmatig invoeren.&#10;De teller meet de kwaliteit niet: zwaar werk kan een eerdere vervanging vereisen. Controleer ook de toestand."/>
+        <text name="ads_inspection_tip_level_intro" text="Toont het peil ten opzichte van MIN en MAX. Daartussen ligt het toegestane werkbereik."/>
+        <text name="ads_inspection_tip_level_green" text="Groen — normaal peil."/>
+        <text name="ads_inspection_tip_level_yellow" text="Geel — het peil heeft nog geen nadelige gevolgen, maar bijvullen wordt aanbevolen."/>
+        <text name="ads_inspection_tip_level_red" text="Rood — het voertuig ondervindt extra slijtage. Herstel een toegestaan peil vóór het werk."/>
+        <text name="ads_inspection_tip_level_maximum" text="MAX staat voor een volledig gevuld systeem."/>
+        <text name="ads_inspection_tip_volume" text="De eerste waarde is de huidige hoeveelheid vloeistof; de tweede de volledige capaciteit. Beide staan in liters.&#10;De hoeveelheid daalt door verbruik of lekkage en stijgt bij het bijvullen. De capaciteit hangt af van het voertuig en komt overeen met MAX op de peilmeter."/>
+        <text name="ads_inspection_tip_service_motorOil" text="Met de huidige instellingen wordt olie verversen om de [b]%s bedrijfsuren[/b] aanbevolen en het oliefilter vervangen om de [b]%s bedrijfsuren[/b]. Hoge belasting, oververhitting of snelle vervuiling kunnen eerder onderhoud vereisen. Controleer toestand en peil vóór het werk."/>
+        <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="Met de huidige instellingen wordt vloeistof verversen om de [b]%s bedrijfsuren[/b] aanbevolen en het filter vervangen om de [b]%s bedrijfsuren[/b]. Controleer bij zwaar werk of oververhitting ook de toestand: onderhoud kan eerder nodig zijn."/>
+        <text name="ads_inspection_tip_service_coolant" text="Met de huidige instellingen wordt verversen om de [b]%s bedrijfsuren[/b] aanbevolen. Vaak oververhitten versnelt veroudering en kan eerder verversen vereisen. Controleer bij dalend peil op lekkage en vul bij, ongeacht de onderhoudstermijn."/>
+        <text name="ads_inspection_tip_service_fluid_only" text="Met de huidige instellingen wordt vloeistof verversen om de [b]%s bedrijfsuren[/b] aanbevolen. Controleer bij zwaar werk of oververhitting ook de toestand: onderhoud kan eerder nodig zijn."/>
+        <text name="ads_inspection_tip_service_unconfigured" text="Met de huidige instellingen is voor deze vloeistof geen gepland verversingsinterval vastgelegd. Ga uit van de toestand."/>
+        <text name="ads_inspection_tip_service_note" text="Dit zijn richtlijnen voor gepland onderhoud, geen gegarandeerde levensduur: de werkelijke termijn hangt af van vloeistofklasse, belasting, temperatuur en voertuigtoestand. Regelmatige inspecties vóór het werk zorgen dat u de actuele toestand van het verbruiksmiddel kent."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Staat van verbruiksmiddel"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Dit voertuig gebruikt dit verbruiksmiddel niet."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Toont hoe vuil het filter is. Uitblazen kan de staat verbeteren, maar vuil dat niet uitgeblazen kan worden, hoopt zich geleidelijk op."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="De vervuiling van een intern filter is bij een gewone uitwendige inspectie niet te beoordelen."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Toont tekenen van accuveroudering. Staat en lading zijn verschillend: een goede accu kan leeg zijn, terwijl een versleten accu volledig geladen kan zijn."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Reinigt de lucht die de motor ingaat. Wordt vuil tijdens het werk, vooral op het veld en bij het oogsten. Sterke vervuiling beperkt de luchttoevoer en kan vermogen verlagen en motorslijtage verhogen.&#10;Het filter kan worden verwijderd en uitgeblazen. Dit verwijdert een deel van het vuil, maar geen blijvende vervuiling en vervangt periodieke vernieuwing niet."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Vangt vuil in de motorolie op. Intensief motorwerk verhoogt de vervuiling. Bij verstopping stroomt meer vuil door de omloopklep en verliest de olie sneller kwaliteit."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Vangt vuil uit de brandstof op. Hoe meer brandstof erdoor stroomt, hoe sneller het filter vervuilt. Ernstige verstopping beperkt de brandstoftoevoer en kan het motorvermogen verlagen."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Vangt vuil en slijtagedeeltjes in de olie van de betreffende systemen op. Intensief werk versnelt vervuiling. Een verstopt filter vangt minder vuil op en de olie verliest sneller kwaliteit."/>
+        <text name="ads_inspection_tip_battery_info" text="Start de motor en voedt elektrische verbruikers. Veroudert tijdens gebruik en opslag. Diepe ontlading, hitte en trillingen versnellen dit.&#10;Slijtage vermindert de beschikbare capaciteit en het startvermogen. Laden herstelt de lading, maar draait veroudering niet terug."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — voordelig voor wegwerk en weinig stoffige omstandigheden.&#10;Original — voor gemengd werk, inclusief gewone veldtaken.&#10;Premium — voor intensief werk in stof en langdurig oogsten."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — voordelig voor licht belaste machines.&#10;Original — voor dagelijks werk met wisselende intensiteit.&#10;Premium — voor langdurig zwaar werk en intensief gebruik."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — voordelig voor rustig weggebruik in een mild klimaat.&#10;Original — voor dagelijks gebruik onder uiteenlopende omstandigheden.&#10;Premium — voor veel koude starts en zwaar werk met trillingen en hoge temperaturen."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Bepaalt hoe snel het filter vervuilt onder verschillende werkomstandigheden."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Bepaalt de levensduur van het filter bij verschillende belastingen."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Bepaalt capaciteit, startvermogen en bestendigheid tegen gebruiksomstandigheden."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="Het filter is bruikbaar."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="De vervuiling beperkt de luchttoevoer nog niet. Verwijderen en uitblazen wordt aanbevolen."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Sterke vervuiling hindert de luchttoevoer. Blaas het filter uit; vervang het als de staat niet verbetert."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="Het filter is verwijderd. Werken zonder versnelt olievervuiling en afzettingen in de motor."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Het filter moet worden verwijderd om de staat te beoordelen. Deze melding alleen betekent geen defect. Gebruik een werkplaats of verwijder het zelf met een slagmoersleutel."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="De accu is bruikbaar."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Tekenen van veroudering; capaciteit en startvermogen nemen af."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Duidelijke tekenen van veroudering. Bereid vervanging voor."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="De accu is verwijderd. Monteer deze voor gebruik."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Met de huidige instellingen wordt vervanging elke [b]%s bedrijfsuren[/b] aanbevolen. Stof kan eerder uitblazen en vervangen vereisen."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="Met de huidige instellingen wordt vervanging elke [b]%s bedrijfsuren[/b] aanbevolen, samen met de motorolie."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="Met de huidige instellingen wordt vervanging elke [b]%s bedrijfsuren[/b] aanbevolen. Intensief werk kan eerder onderhoud vereisen."/>
+        <text name="ads_inspection_tip_service_battery" text="Vervanging op basis van de staat: het onderhoudsschema bevat geen vast vervangingsinterval."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Met de huidige instellingen is geen vervangingsinterval voor dit verbruiksmiddel ingesteld. Ga af op de staat."/>
+        <text name="ads_inspection_tip_consumable_note" text="Dit zijn richtlijnen voor gepland onderhoud, geen gegarandeerde levensduur: de werkelijke termijn hangt af van verbruiksmiddelklasse, belasting, temperatuur en voertuigtoestand. Regelmatige inspecties vóór het werk zorgen dat u de actuele toestand van het verbruiksmiddel kent."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Dit zijn richtlijnen voor gepland onderhoud, geen gegarandeerde levensduur: de werkelijke termijn hangt af van verbruiksmiddelklasse, belasting, temperatuur en voertuigtoestand. Controleer regelmatig de uren sinds vervanging; voor beoordeling van een intern filter is demontage nodig."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Toont de bedrijfsuren sinds de laatste geregistreerde vervanging van vloeistof of verbruiksmiddel. De registratie wordt normaal automatisch bijgewerkt bij vervanging. Met de potloodknop kunt u de urenstand bij de laatste vervanging handmatig invoeren.&#10;De teller meet de staat van het verbruiksmiddel niet: zwaar werk kan eerder vervanging vereisen. Controleer ook de staat."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Vangt vuil en slijtagedeeltjes in de olie van de betreffende systemen op. Intensief werk versnelt vervuiling. Een verstopt filter vangt minder vuil op en de olie verliest sneller kwaliteit."/>
+        <text name="ads_inspection_tip_title_clogging" text="Vervuiling"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Het uitblazen van radiateur en luchtinlaten is niet van toepassing op dit voertuig."/>
+        <text name="ads_inspection_tip_radiator_info" text="Voert warmte af van de motor en bijbehorende koelsystemen. Tijdens werk hopen stof en gewasresten zich op, vooral bij droog weer en oogsten. Vervuiling vermindert de koeling en verhoogt het risico op oververhitting onder belasting.&#10;De radiateur kan zonder demontage met een luchtblazer worden gereinigd."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Toont vervuiling aan de buitenzijde van de radiateur. Meer vuil betekent minder warmteafvoer. Uitblazen verwijdert vuil en herstelt de koeling."/>
+        <text name="ads_inspection_tip_radiator_clean" text="Geen aanzienlijke vervuiling. Uitblazen is nog niet nodig."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="De koeling is iets minder effectief. Uitblazen wordt aanbevolen vóór langdurig zwaar werk."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Vervuiling vermindert de koeling merkbaar. Blaas de radiateur uit en let op de temperaturen."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Sterke vervuiling verhoogt het risico op oververhitting onder belasting. Blaas de radiateur uit vóór verder zwaar werk."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Voorziet de motor van lucht. Stof en gewasresten hopen zich tijdens werk op. Ernstige verstopping beperkt de luchttoevoer: de motor verliest vermogen, verbruikt meer brandstof en slijt sneller.&#10;De inlaat kan zonder demontage worden uitgeblazen. Dit vervangt het onderhoud van het luchtfilter niet."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Toont vervuiling van de buitenste luchtinlaat. Ernstige verstopping beperkt de motorluchttoevoer. Uitblazen vermindert het vuil; controleer het luchtfilter apart."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Het vuil in de inlaat beperkt de luchttoevoer nog niet. Preventief uitblazen wordt aanbevolen."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Vervuiling beperkt de luchttoevoer, verlaagt vermogen en verhoogt verbruik en motorslijtage. Uitblazen is nodig."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Sterk beperkte luchttoevoer. Blaas de inlaat uit vóór verder werk."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="Voor uitblazen vanuit de cabine kunt u CleanFix, een omkeerbare ventilator, installeren. Verkrijgbaar in de werkplaats: ‘%s’ → ‘%s’ → ‘%s’."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="Houd bij draaiende motor de uitblaastoets vast — standaard R. De ventilator verwijdert een deel van het vuil uit radiateur en luchtinlaten, maar reinigt het luchtfilter niet. Gebruik een luchtblazer voor volledige reiniging."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="Geen aanzienlijke vervuiling. Uitblazen is nog niet nodig."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Vetvoorraad"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Vetsoort"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Toont of het onderdeel genoeg vet heeft. Vet wordt verbruikt tijdens werk, droogt uit bij opslag en kan door regen uitspoelen. Een geschikte soort houdt de voorraad langer op peil."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Er is genoeg vet."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="De voorraad daalt. Nog geen extra slijtage door vetgebrek, maar bijvullen wordt aanbevolen."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Vetgebrek verhoogt de slijtage van betrokken onderdelen. Vul bij vóór verder werk."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Bepaalt verbruik onder belasting, bij hoge draaisnelheden en bij vocht. Kies de soort voor het onderdeel."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Universeel"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Zware belasting"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Lagervet"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Een evenwichtige keuze voor verschillende smeerpunten."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Voor belaste pennen, bussen en fusees; goed bestand tegen uitspoelen. Sneller verbruikt in snel draaiende mechanismen."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Voor lagers, kettingen en aftakasgewrichten. Sneller verbruikt in zwaar belaste scharnieren."/>
+        <text name="ads_inspection_tip_grease_mixing" text="Nieuw vet mengt met het restant: eigenschappen hangen af van het mengsel, de badge toont de overheersende soort. Doorpompen in een vol smeerpunt verdringt oud vet."/>
+        <text name="ads_inspection_tip_grease_wear" text="De vetsoort beïnvloedt het verbruik; extra slijtage ontstaat bij vetgebrek."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Dit voertuig gebruikt dit smeerpunt niet."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Beschermt lagers, kettingen en bewegende delen van de werkeenheid. Verbruikt tijdens gebruik; belasting en vocht versnellen dit.&#10;[g=PREMIUM]Lagervet[/g] wordt aanbevolen voor snelle mechanismen. [g=LIZARD]Universeel[/g] vereist vaker onderhoud; vet voor [g=ORIGINAL]zware belasting[/g] wordt hier nog sneller verbruikt."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Beschermt fusees en verbindingen van vooras en stuurinrichting. Veldwerk versnelt verbruik, vocht spoelt vet uit.&#10;[g=ORIGINAL]MoS₂-vet voor zware belasting[/g] wordt aanbevolen. [g=LIZARD]Universeel[/g] wordt in het veld sneller verbruikt; [g=PREMIUM]lagervet[/g] past minder bij deze belasting en vereist nog vaker bijvullen."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Beschermt pennen en bussen van giek en uitrusting. Bewegingen, zware lasten en regen verhogen het verbruik.&#10;[g=ORIGINAL]MoS₂-vet voor zware belasting[/g] wordt aanbevolen. [g=LIZARD]Universeel[/g] vereist vaker bijvullen; [g=PREMIUM]lagervet[/g] wordt onder belasting sneller verbruikt en past minder bij deze scharnieren."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Beschermt verbindingen van hefinrichting en aftakas. Heffen, belasting en asrotatie verhogen verbruik; regen versnelt uitspoelen.&#10;[g=LIZARD]Universeel vet[/g] wordt aanbevolen als evenwichtige keuze. Vet voor [g=ORIGINAL]zware belasting[/g] gaat langer mee in de belaste hefinrichting, maar korter bij asrotatie. [g=PREMIUM]Lagervet[/g] past bij de as, maar wordt sneller verbruikt in belaste hefverbindingen."/>
+        <text name="ads_inspection_tip_title_findings" text="Uitwendige onderdeleninspectie"/>
+        <text name="ads_inspection_tip_findings_none" text="Sommige defecten aan onderdelen hebben uiterlijke tekenen die bij een eenvoudige visuele inspectie zichtbaar zijn.&#10;Er zijn geen verdachte tekenen gevonden. Dit garandeert niet dat er geen defecten zijn: sommige storingen zijn uitwendig niet zichtbaar.&#10;Dit resultaat geldt alleen voor voertuigonderdelen. De staat van verbruiksmiddelen wordt apart beoordeeld."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Sommige defecten aan onderdelen hebben uiterlijke tekenen die bij een eenvoudige visuele inspectie zichtbaar zijn.&#10;Er is een verdacht teken gevonden. Om oorzaak en staat vast te stellen is nadere inspectie met demontage nodig: gebruik een werkplaats of verwijder het onderdeel zelf met een slagmoersleutel.&#10;Uitwendige inspectie kan andere defecten zonder zichtbare tekenen missen. De staat van verbruiksmiddelen wordt apart beoordeeld."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="De vloeistof is bruikbaar."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Het peil is nog aanvaardbaar; bijvullen wordt aanbevolen."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="De smering verslechtert. Vul bij vóór het werk."/>
@@ -887,7 +1021,7 @@
         <text name="ads_service_interval_reset" text="Resetten naar 0,0 u"/>
         <text name="ads_service_interval_set_title" text="ONDERHOUDSINTERVAL INSTELLEN"/>
         <text name="ads_service_interval_apply" text="Wijzigingen toepassen"/>
-        <text name="ads_service_interval_hint" text="Het onderhoudsinterval is je eigen herinneringstimer voor onderhoud: zodra de bedrijfstijd sinds de laatste reset van de teller dit interval overschrijdt, herinnert de mod je eraan dat het voertuig toe is aan een beurt."/>
+        <text name="ads_service_interval_hint" text="De teller herinnert je aan onderhoud na het ingestelde aantal bedrijfsuren sinds de laatste reset. Het interval wijzigen of de teller resetten verandert alleen de herinnering, zonder invloed op de voertuigfysica, slijtage, verbruiksartikelen of storingskans."/>
         <text name="ads_service_interval_warning" text="De serviceteller is alleen een herinnering. Wijzigen of resetten heeft geen invloed op slijtage, de staat van verbruiksmiddelen, voertuigprestaties of de kans op storingen. Hij controleert geen olie of andere verbruiksmiddelen; resetten herstelt hun staat niet. Pas “Vermenigvuldiger Slijtage Verbruiksmiddelen” in de modinstellingen aan om de slijtagesnelheid te veranderen."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: hier staan echte uren. Elders worden het verstreken en volledige interval met de tijdsfactor weergegeven (nu ×%g). Alleen de weergave verandert; slijtage volgt de werkelijke tijd."/>
 

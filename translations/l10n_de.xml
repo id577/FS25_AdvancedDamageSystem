@@ -83,6 +83,44 @@
         <text name="ads_debug_dt_cvt_status_format" text="Schaden %s | Hitze %s"/>
         <text name="ads_debug_dt_external_note" text="Balken: 0-150%, Markierung: 100%. Extern = Zapfwelle + Antriebsverluste."/>
         <text name="ads_debug_dt_power_note" text="Die tatsächliche Leistung nutzt die physische Drehzahl; der Zapfwellenbedarf nutzt die Nenndrehzahl jedes Verbrauchers, ohne virtuelle Skalierung."/>
+        <text name="ads_debug_hy_pump" text="Pumpe"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
+        <text name="ads_debug_hy_type_gear" text="Zahnrad, Open Center"/>
+        <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Daten"/>
+        <text name="ads_debug_hy_data_format" text="Förderung %s | Ventil %s"/>
+        <text name="ads_debug_hy_oil" text="Öl"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | Viskosität x%.2f"/>
+        <text name="ads_debug_hy_efficiency" text="Wirkungsgrad / Verschleiß"/>
+        <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Verfügbarer Strom"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | Drehzahl %.0f%%"/>
+        <text name="ads_debug_hy_power" text="Leistung / Wärme"/>
+        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_relief" text="Druckbegrenzung"/>
+        <text name="ads_debug_hy_relief_open" text="OFFEN %.1f s | %.0f l/min"/>
+        <text name="ads_debug_hy_relief_closed" text="geschlossen"/>
+        <text name="ads_debug_hy_legacy" text="Alte Faktoren"/>
+        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_pressure" text="Druck"/>
+        <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Bedarf / Förderung"/>
+        <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
+        <text name="ads_debug_hy_no_consumers" text="Keine aktiven Verbraucher."/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_fn_lift" text="Heben"/>
+        <text name="ads_debug_hy_fn_fold" text="Klappen"/>
+        <text name="ads_debug_hy_fn_plowRotation" text="Wenden"/>
+        <text name="ads_debug_hy_fn_cylinders" text="Zylinder"/>
+        <text name="ads_debug_hy_fn_motor" text="Motor"/>
+        <text name="ads_debug_hy_fn_steering" text="Lenkung"/>
+        <text name="ads_debug_hy_dir_up" text="hoch"/>
+        <text name="ads_debug_hy_dir_down" text="runter"/>
+        <text name="ads_debug_hy_dir_neutral" text="~"/>
+        <text name="ads_debug_hy_stalled" text="BLOCKIERT"/>
+        <text name="ads_debug_hy_engine_off" text="Motor aus: keine Förderung."/>
+        <text name="ads_debug_hy_unavailable" text="Keine Hydraulikpumpe oder Simulation aus."/>
+        <text name="ads_debug_hy_note" text="Nur Simulation: noch ohne Einfluss auf Verschleiß und Wärme. Druck: 0-Ventil; Bedarf: 0-150%, Marke 100%."/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Ersatzteilkiste"/>
@@ -674,6 +712,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="In der mobilen Werkstatt nicht verfügbar"/>
         <text name="ads_inspection_setup_unavailable" text="In dieser Werkstatt nicht verfügbar"/>
         <text name="ads_inspection_setup_followup_title" text="AUTOMATISCHE FOLGEARBEITEN"/>
+        <text name="ads_inspection_setup_self_service_hint" text="Sie sind selbst als ausführende Person ausgewählt. Nach dem Start der Arbeiten müssen Sie diese persönlich mit dem Schlagschrauber durchführen."/>
         <text name="ads_inspection_setup_auto_repair" text="Erkannte Schäden automatisch reparieren"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Nach der Inspektion Wartung durchführen"/>
         <text name="ads_inspection_setup_option_no" text="NEIN"/>
@@ -702,6 +741,101 @@
         <text name="ads_inspection_lubrication_loader" text="Frontlader"/>
         <text name="ads_inspection_lubrication_hitch" text="Zapfen"/>
         <text name="ads_inspection_status_clean" text="Sauber"/>
+        <text name="ads_inspection_tip_title_info" text="Verwendungszweck"/>
+        <text name="ads_inspection_tip_title_states" text="Flüssigkeitszustand"/>
+        <text name="ads_inspection_tip_title_tiers" text="Betriebsstoffklasse"/>
+        <text name="ads_inspection_tip_intro_oil_states" text="Zeigt die Qualität der Flüssigkeit und ob ihr Füllstand ausreicht. Im Betrieb wird sie verbraucht, altert und verschmutzt. Hohe Last und Überhitzung beschleunigen dies. Mit sinkender Qualität nimmt der Schutz der Teile vor Arbeitsbelastungen ab."/>
+        <text name="ads_inspection_tip_intro_coolant_states" text="Zeigt die Kühlmittelqualität und ob der Füllstand ausreicht. Kühlmittel altert; Überhitzung beschleunigt den Verlust seiner Eigenschaften. Lecks und Verdampfen senken den Füllstand. Schlechte Qualität und Kühlmittelmangel mindern die Kühlleistung."/>
+        <text name="ads_inspection_tip_intro_tiers" text="Bestimmt Lebensdauer, Belastbarkeit und Betriebseigenschaften. Die Klasse wird passend zum Einsatz gewählt und ändert sich nicht durch Verschleiß. Beim Mischen von Flüssigkeiten bestimmt die niedrigste Klasse das Gemisch. Nachfüllen einer anderen Klasse kann die Klasse der gesamten Füllung senken, aber nicht erhöhen."/>
+        <text name="ads_inspection_tip_title_hours" text="Betriebsstunden seit Wechsel"/>
+        <text name="ads_inspection_tip_title_level" text="Flüssigkeitsstand"/>
+        <text name="ads_inspection_tip_title_volume" text="Flüssigkeitsmenge"/>
+        <text name="ads_inspection_tip_hours" text="Zeigt die Betriebsstunden seit dem letzten erfassten Flüssigkeits- oder Betriebsstoffwechsel. Der Eintrag wird beim Wechsel normalerweise automatisch aktualisiert. Mit der Stift-Schaltfläche lässt sich der Betriebsstundenzählerstand des letzten Wechsels manuell eintragen.&#10;Der Zähler misst nicht die Flüssigkeitsqualität: Schwere Arbeit kann einen früheren Wechsel erfordern. Auch den Zustand prüfen."/>
+        <text name="ads_inspection_tip_level_intro" text="Zeigt den Flüssigkeitsstand relativ zu MIN und MAX. Dazwischen liegt der zulässige Arbeitsbereich."/>
+        <text name="ads_inspection_tip_level_green" text="Grün — normaler Füllstand."/>
+        <text name="ads_inspection_tip_level_yellow" text="Gelb — der Füllstand verursacht noch keine Nachteile; Nachfüllen wird jedoch empfohlen."/>
+        <text name="ads_inspection_tip_level_red" text="Rot — das Fahrzeug erleidet zusätzlichen Verschleiß. Vor der Arbeit den zulässigen Füllstand herstellen."/>
+        <text name="ads_inspection_tip_level_maximum" text="MAX entspricht einer vollständigen Systemfüllung."/>
+        <text name="ads_inspection_tip_volume" text="Der erste Wert ist die aktuelle Flüssigkeitsmenge, der zweite das volle Fassungsvermögen. Beide Werte sind in Litern angegeben.&#10;Die Menge sinkt durch Verbrauch oder Lecks und steigt beim Nachfüllen. Das Fassungsvermögen hängt vom Fahrzeug ab und entspricht MAX an der Füllstandsanzeige."/>
+        <text name="ads_inspection_tip_service_motorOil" text="Bei den aktuellen Einstellungen wird ein Ölwechsel alle [b]%s Betriebsstunden[/b] empfohlen, der Ölfilterwechsel alle [b]%s Betriebsstunden[/b]. Hohe Last, Überhitzung oder schnelle Verschmutzung können einen früheren Wechsel erfordern. Vor der Arbeit Zustand und Füllstand prüfen."/>
+        <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="Bei den aktuellen Einstellungen wird ein Flüssigkeitswechsel alle [b]%s Betriebsstunden[/b] empfohlen, der Filterwechsel alle [b]%s Betriebsstunden[/b]. Bei schwerer Arbeit oder Überhitzung auch den Zustand beachten: Wartung kann früher nötig sein."/>
+        <text name="ads_inspection_tip_service_coolant" text="Bei den aktuellen Einstellungen wird ein Wechsel alle [b]%s Betriebsstunden[/b] empfohlen. Häufige Überhitzung beschleunigt die Alterung und kann einen früheren Wechsel erfordern. Bei sinkendem Füllstand unabhängig vom Wartungsintervall auf Lecks prüfen und nachfüllen."/>
+        <text name="ads_inspection_tip_service_fluid_only" text="Bei den aktuellen Einstellungen wird ein Flüssigkeitswechsel alle [b]%s Betriebsstunden[/b] empfohlen. Bei schwerer Arbeit oder Überhitzung auch den Zustand beachten: Wartung kann früher nötig sein."/>
+        <text name="ads_inspection_tip_service_unconfigured" text="Bei den aktuellen Einstellungen ist für diese Flüssigkeit kein planmäßiges Wechselintervall festgelegt. Am Zustand orientieren."/>
+        <text name="ads_inspection_tip_service_note" text="Dies sind Richtwerte für die planmäßige Wartung, keine garantierte Lebensdauer: Das tatsächliche Intervall hängt von Flüssigkeitsklasse, Last, Temperatur und Fahrzeugzustand ab. Regelmäßige Sichtprüfungen vor Arbeitsbeginn stellen sicher, dass der aktuelle Zustand des Betriebsstoffs bekannt ist."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Zustand des Verbrauchsteils"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Dieses Fahrzeug verwendet dieses Verbrauchsteil nicht."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Zeigt den Verschmutzungsgrad des Filters. Ausblasen kann den Zustand verbessern, doch nicht entfernbare Verschmutzungen sammeln sich allmählich an."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="Die Verschmutzung eines innenliegenden Filters lässt sich bei einer normalen Sichtprüfung nicht beurteilen."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Zeigt Anzeichen der Batteriealterung. Zustand und Ladezustand sind verschieden: Eine intakte Batterie kann entladen, eine verschlissene vollständig geladen sein."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Reinigt die Ansaugluft des Motors. Verschmutzt bei der Arbeit, besonders auf dem Feld und bei der Ernte. Starke Verschmutzung begrenzt die Luftzufuhr und kann Leistung verringern und Motorverschleiß erhöhen.&#10;Der Filter kann ausgebaut und ausgeblasen werden. Das entfernt einen Teil des Schmutzes, aber keine bleibenden Ablagerungen und ersetzt nicht den regelmäßigen Wechsel."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Hält Verunreinigungen im Motoröl zurück. Intensive Motorarbeit erhöht die Verschmutzung. Mit zunehmender Verstopfung gelangen mehr Verunreinigungen durch das Bypassventil, und das Öl verliert schneller an Qualität."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Hält Verunreinigungen im Kraftstoff zurück. Je mehr Kraftstoff den Filter durchströmt, desto schneller verschmutzt er. Starke Verstopfung begrenzt die Kraftstoffzufuhr und kann die Motorleistung verringern."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Hält Verunreinigungen und Abrieb im Öl der jeweiligen Baugruppen zurück. Intensive Arbeit beschleunigt die Verschmutzung. Mit zunehmender Verstopfung hält der Filter weniger Partikel zurück, und das Öl verliert schneller an Qualität."/>
+        <text name="ads_inspection_tip_battery_info" text="Startet den Motor und versorgt elektrische Verbraucher. Altert bei Nutzung und Lagerung. Tiefentladung, hohe Temperaturen und Vibrationen beschleunigen die Alterung.&#10;Verschleiß verringert nutzbare Kapazität und Startleistung. Laden stellt den Ladezustand wieder her, macht die Alterung aber nicht rückgängig."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — wirtschaftlich für Straßenarbeit und staubarme Bedingungen.&#10;Original — für gemischte Arbeit einschließlich üblicher Feldarbeiten.&#10;Premium — für intensive Arbeit bei Staub und lange Ernteeinsätze."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — wirtschaftlich für wenig belastete Fahrzeuge.&#10;Original — für tägliche Arbeit mit wechselnder Intensität.&#10;Premium — für lange schwere Einsätze und intensive Fahrzeugnutzung."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — wirtschaftlich für ruhigen Straßeneinsatz bei mildem Klima.&#10;Original — für den Alltag unter wechselnden Bedingungen.&#10;Premium — für häufige Kaltstarts und schwere Arbeit bei Vibrationen und hohen Temperaturen."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Bestimmt, wie schnell der Filter unter verschiedenen Arbeitsbedingungen verschmutzt."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Bestimmt die Filterstandzeit bei unterschiedlichen Belastungen."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Bestimmt Kapazität, Startleistung und Widerstandsfähigkeit gegenüber Einsatzbedingungen."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="Der Filter ist einsatzfähig."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="Die Verschmutzung begrenzt die Luftzufuhr noch nicht. Ausbau und Ausblasen werden empfohlen."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Starke Verschmutzung beeinträchtigt die Luftzufuhr. Filter ausblasen; bessert sich der Zustand nicht, ersetzen."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="Der Filter ist ausgebaut. Betrieb ohne Filter beschleunigt Ölverschmutzung und Ablagerungen im Motor."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Zur Zustandsprüfung muss der Filter ausgebaut werden. Diese Meldung allein bedeutet keinen Defekt. Nutze eine Werkstatt oder baue ihn selbst mit einem Schlagschrauber aus."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="Die Batterie ist einsatzfähig."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Alterungserscheinungen; verfügbare Kapazität und Startleistung nehmen ab."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Deutliche Alterungserscheinungen. Einen Austausch vorbereiten."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="Die Batterie ist ausgebaut. Vor dem Betrieb einbauen."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Bei aktuellen Einstellungen wird ein Wechsel alle [b]%s Betriebsstunden[/b] empfohlen. Staubige Bedingungen können früheres Ausblasen und Wechseln erfordern."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="Bei aktuellen Einstellungen wird ein Wechsel alle [b]%s Betriebsstunden[/b] zusammen mit dem Motoröl empfohlen."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="Bei aktuellen Einstellungen wird ein Wechsel alle [b]%s Betriebsstunden[/b] empfohlen. Intensive Arbeit kann frühere Wartung erfordern."/>
+        <text name="ads_inspection_tip_service_battery" text="Austausch nach Zustand: Der Wartungsplan enthält kein festes Wechselintervall."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Bei aktuellen Einstellungen ist für dieses Verbrauchsteil kein planmäßiges Wechselintervall festgelegt. Orientiere dich am Zustand."/>
+        <text name="ads_inspection_tip_consumable_note" text="Dies sind Richtwerte für die planmäßige Wartung, keine garantierte Lebensdauer: Das tatsächliche Intervall hängt von Verbrauchsteilklasse, Last, Temperatur und Fahrzeugzustand ab. Regelmäßige Sichtprüfungen vor Arbeitsbeginn stellen sicher, dass der aktuelle Zustand des Betriebsstoffs bekannt ist."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Dies sind Richtwerte für die planmäßige Wartung, keine garantierte Lebensdauer: Das tatsächliche Intervall hängt von Verbrauchsteilklasse, Last, Temperatur und Fahrzeugzustand ab. Prüfe regelmäßig die Betriebsstunden seit dem Wechsel; zur Zustandsprüfung innenliegender Filter ist ein Ausbau erforderlich."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Zeigt die Betriebsstunden seit dem letzten erfassten Flüssigkeits- oder Betriebsstoffwechsel. Der Eintrag wird beim Wechsel normalerweise automatisch aktualisiert. Mit der Stift-Schaltfläche lässt sich der Betriebsstundenzählerstand des letzten Wechsels manuell eintragen.&#10;Der Zähler misst nicht den Zustand des Verbrauchsteils: Schwere Arbeit kann einen früheren Wechsel erfordern. Prüfe auch seinen Zustand."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Hält Verunreinigungen und Abrieb im Öl der jeweiligen Baugruppen zurück. Intensive Arbeit beschleunigt die Verschmutzung. Mit zunehmender Verstopfung hält der Filter weniger Partikel zurück, und das Öl verliert schneller an Qualität."/>
+        <text name="ads_inspection_tip_title_clogging" text="Verschmutzung"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Das Ausblasen von Kühler und Lufteinlässen ist bei diesem Fahrzeug nicht vorgesehen."/>
+        <text name="ads_inspection_tip_radiator_info" text="Führt Wärme vom Motor und den zugehörigen Kühlsystemen ab. Bei der Arbeit sammeln sich Staub und Pflanzenreste, besonders bei Trockenheit und während der Ernte. Verschmutzung verringert die Kühlung und erhöht die Überhitzungsgefahr unter Last.&#10;Der Kühler lässt sich ohne Ausbau mit einem Druckluftbläser reinigen."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Zeigt die äußere Verschmutzung des Kühlers. Je stärker sie ist, desto schlechter wird Wärme abgeführt. Ausblasen entfernt Schmutz und stellt die Kühlleistung wieder her."/>
+        <text name="ads_inspection_tip_radiator_clean" text="Keine wesentliche Verschmutzung. Ausblasen ist noch nicht erforderlich."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Die Kühlung ist etwas schwächer. Vor längerer schwerer Arbeit wird Ausblasen empfohlen."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Die Verschmutzung beeinträchtigt die Kühlung merklich. Kühler ausblasen und Temperaturen beobachten."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Starke Verschmutzung erhöht die Überhitzungsgefahr unter Last. Kühler vor weiterer schwerer Arbeit ausblasen."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Versorgt den Motor mit Luft. Bei der Arbeit sammeln sich Staub und Pflanzenreste. Starke Verstopfung begrenzt die Luftzufuhr: Leistung sinkt, Kraftstoffverbrauch und Motorverschleiß steigen.&#10;Der Lufteinlass lässt sich ohne Ausbau mit einem Druckluftbläser reinigen. Das ersetzt nicht die Wartung des Luftfilters."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Zeigt die Verschmutzung des äußeren Lufteinlasses. Starke Verstopfung begrenzt die Motorluftzufuhr. Ausblasen entfernt Schmutz; den Luftfilter separat prüfen."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Die Verschmutzung des Lufteinlasses begrenzt die Luftzufuhr noch nicht. Vorbeugendes Ausblasen wird empfohlen."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Die Verschmutzung begrenzt die Luftzufuhr, senkt die Leistung und erhöht Verbrauch und Motorverschleiß. Ausblasen erforderlich."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Stark begrenzte Luftzufuhr. Lufteinlass vor weiterer Arbeit ausblasen."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="Für das Ausblasen aus der Kabine kann CleanFix, ein Umkehrlüfter, eingebaut werden. In der Werkstatt unter „%s“ → „%s“ → „%s“."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="Bei laufendem Motor die Ausblastaste halten — standardmäßig R. Der Lüfter entfernt einen Teil des Schmutzes aus Kühler und Lufteinlässen, reinigt aber nicht den Luftfilter. Für vollständige Reinigung einen Druckluftbläser verwenden."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="Keine wesentliche Verschmutzung. Ausblasen ist noch nicht erforderlich."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Schmierversorgung"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Schmierfetttyp"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Zeigt, ob die Baugruppe genug Fett hat. Es wird bei der Arbeit verbraucht, trocknet bei Lagerung und kann durch Regen ausgewaschen werden. Ein passender Typ hält den Vorrat länger ausreichend."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Genug Schmierfett vorhanden."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="Der Vorrat sinkt. Noch kein zusätzlicher Verschleiß durch Fettmangel, Nachschmieren wird aber empfohlen."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Fettmangel erhöht den Verschleiß betroffener Teile. Vor weiterer Arbeit nachschmieren."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Bestimmt den Fettverbrauch bei Last, hoher Drehzahl und Nässe. Wähle den Typ passend zur Baugruppe."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Universal"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Hochlast"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Lagerfett"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Ausgewogene Wahl für verschiedene Schmierstellen."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Für belastete Bolzen, Buchsen und Achsschenkel; gut gegen Auswaschen. Bei schnell drehenden Mechanismen schneller verbraucht."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Für Lager, Ketten und Gelenkwellen. Bei stark belasteten Gelenken schneller verbraucht."/>
+        <text name="ads_inspection_tip_grease_mixing" text="Neues Fett mischt sich mit dem Rest. Die Eigenschaften hängen von der Mischung ab; die Plakette zeigt den vorherrschenden Typ. Weiteres Pumpen in eine volle Schmierstelle verdrängt altes Fett."/>
+        <text name="ads_inspection_tip_grease_wear" text="Der Fetttyp beeinflusst den Verbrauch; zusätzlicher Verschleiß entsteht bei Fettmangel."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Dieses Fahrzeug verwendet diese Schmierstelle nicht."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Schützt Lager, Ketten und bewegliche Teile des Arbeitsaggregats. Wird im Betrieb verbraucht; hohe Last und Nässe erhöhen den Verbrauch.&#10;[g=PREMIUM]Lagerfett[/g] wird für schnell bewegte Mechanismen empfohlen. [g=LIZARD]Universalfett[/g] erfordert häufigere Wartung; [g=ORIGINAL]Hochlastfett[/g] wird hier noch schneller verbraucht."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Schützt Achsschenkel und bewegliche Verbindungen von Vorderachse und Lenkung. Feldarbeit erhöht den Verbrauch, Nässe wäscht Fett aus.&#10;Empfohlen wird [g=ORIGINAL]MoS₂-Hochlastfett[/g] für belastete, wassergefährdete Gelenke. [g=LIZARD]Universalfett[/g] wird im Feld schneller verbraucht; [g=PREMIUM]Lagerfett[/g] passt weniger zu diesen Lasten und erfordert noch häufigeres Nachschmieren."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Schützt Bolzen und Buchsen von Ausleger und Arbeitsgerät. Bewegungen, schwere Lasten und Regen erhöhen den Verbrauch.&#10;Empfohlen wird [g=ORIGINAL]MoS₂-Hochlastfett[/g] für belastete Gelenke. [g=LIZARD]Universalfett[/g] erfordert häufigeres Nachschmieren; [g=PREMIUM]Lagerfett[/g] wird unter Last schneller verbraucht und passt weniger zu diesen Gelenken."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Schützt bewegliche Verbindungen von Hubwerk und Gelenkwelle. Heben, Last und Wellendrehung erhöhen den Verbrauch. Regen beschleunigt das Auswaschen.&#10;Empfohlen wird [g=LIZARD]Universalfett[/g] als ausgewogene Wahl für Hubwerk und Welle. [g=ORIGINAL]Hochlastfett[/g] hält im belasteten Hubwerk länger, wird bei Wellendrehung aber schneller verbraucht. [g=PREMIUM]Lagerfett[/g] passt zur Welle, wird in belasteten Hubwerksgelenken aber schneller verbraucht."/>
+        <text name="ads_inspection_tip_title_findings" text="Äußere Bauteilprüfung"/>
+        <text name="ads_inspection_tip_findings_none" text="Einige Bauteildefekte haben äußere Anzeichen, die bei einer einfachen Sichtprüfung erkennbar sind.&#10;Derzeit wurden keine verdächtigen Anzeichen festgestellt. Das garantiert keine Fehlerfreiheit: Manche Defekte sind äußerlich nicht erkennbar.&#10;Das Ergebnis betrifft nur Fahrzeugbauteile. Der Zustand von Verbrauchsteilen wird separat beurteilt."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Einige Bauteildefekte haben äußere Anzeichen, die bei einer einfachen Sichtprüfung erkennbar sind.&#10;Ein verdächtiges Anzeichen wurde festgestellt. Zur Klärung der Ursache und des Bauteilzustands ist eine weitere Prüfung mit Ausbau erforderlich: Nutze eine Werkstatt oder baue das Bauteil selbst mit einem Schlagschrauber aus.&#10;Eine äußere Prüfung kann weitere Defekte ohne sichtbare Anzeichen übersehen. Der Zustand von Verbrauchsteilen wird separat beurteilt."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Die Flüssigkeit ist einsatzfähig."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Der Füllstand ist noch zulässig; Nachfüllen wird empfohlen."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Die Schmierung ist beeinträchtigt. Vor der Arbeit nachfüllen."/>
@@ -887,7 +1021,7 @@
         <text name="ads_service_interval_reset" text="Auf 0,0 Std zurücksetzen"/>
         <text name="ads_service_interval_set_title" text="WARTUNGSINTERVALL FESTLEGEN"/>
         <text name="ads_service_interval_apply" text="Änderungen übernehmen"/>
-        <text name="ads_service_interval_hint" text="Das Wartungsintervall ist Ihre eigene Wartungserinnerung: Ist die Betriebszeit seit dem letzten Zurücksetzen des Zählers überschritten, erinnert der Mod Sie daran, dass das Fahrzeug fällig ist."/>
+        <text name="ads_service_interval_hint" text="Der Zähler erinnert nach den eingestellten Betriebsstunden seit dem letzten Zurücksetzen an die Wartung. Intervalländerung und Zurücksetzen ändern nur die Erinnerung, nicht Fahrzeugphysik, Verschleiß, Verbrauchsmaterialzustand oder Ausfallrisiko."/>
         <text name="ads_service_interval_warning" text="Der Servicezähler ist nur eine Erinnerung. Ändern oder Zurücksetzen beeinflusst weder Verschleiß, Zustand der Verbrauchsmaterialien, Fahrzeugleistung noch Ausfallrisiko. Er prüft kein Öl oder anderes Verbrauchsmaterial; Zurücksetzen stellt dessen Zustand nicht wieder her. Die Verschleißrate ändern Sie in den Mod-Einstellungen unter „Verschleißmultiplikator Verbrauchsmaterial“."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: Hier gelten reale Stunden. Anderswo werden vergangenes und gesamtes Intervall mit dem Zeitfaktor angezeigt (aktuell ×%g). Die Skalierung ist rein visuell; Verschleiß folgt der Echtzeit."/>
 

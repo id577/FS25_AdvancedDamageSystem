@@ -12,6 +12,8 @@ local M = ADS_VehicleProfile
 -- visible grille geometry takes precedence over rotating fan pivots.
 -- Exhaust fuel classification uses catalog declarations before native engine
 -- consumers. Native DIESEL is provisional: it can also represent petrol.
+-- Implements without the ADS specialization resolve the same catalog (with
+-- variants) into a transient cache on the object; ADS_Hydraulic reads them.
 
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
@@ -140,6 +142,20 @@ end
 for _, componentId in ipairs(HARVEST_INSPECTION_COMPONENTS) do
     FEATURE_RULES["harvest.inspectionAccess." .. componentId] = {kind = "boolean"}
 end
+-- Hydraulic simulation data (ADS_Hydraulic). Machine fields describe the pump
+-- and its lifting gear; implement fields describe that implement's consumers.
+FEATURE_RULES["hydraulics.pumpType"] = {values = enum("gear", "loadSensing")}
+FEATURE_RULES["hydraulics.separateSteeringPump"] = {kind = "boolean"}
+for _, key in ipairs({"pumpFlowLpm", "reliefPressureBar", "ratedRpm", "rearLiftCapacityKg", "frontLiftCapacityKg",
+    "boomLiftCapacityKg", "liftCapacityKg", "strokeFlowLpm", "motorFlowLpm", "motorPressureBar"}) do
+    FEATURE_RULES["hydraulics." .. key] = {kind = "number", minimum = 0, maximum = 100000, exclusiveMinimum = true}
+end
+M.HYDRAULIC_FIELDS = {
+    pumpType = "string", separateSteeringPump = "boolean", pumpFlowLpm = "number", reliefPressureBar = "number",
+    ratedRpm = "number", rearLiftCapacityKg = "number", frontLiftCapacityKg = "number",
+    boomLiftCapacityKg = "number", liftCapacityKg = "number", strokeFlowLpm = "number",
+    motorFlowLpm = "number", motorPressureBar = "number"
+}
 
 local function normalizePath(path)
     return tostring(path or ""):gsub("\\", "/"):gsub("/+", "/"):lower()
@@ -192,7 +208,7 @@ function M.getCatalogKey(vehicle)
 end
 
 function M.addProfileWarning(vehicle, message)
-    local profile = getProfile(vehicle)
+    local profile = getProfile(vehicle) or (vehicle ~= nil and vehicle.adsCatalogProfile) or nil
     if profile == nil then return end
     profile.warnings = profile.warnings or {}
     profile.warningSet = profile.warningSet or {}
@@ -524,16 +540,9 @@ local function matchVariant(vehicle, variant)
     return matches and specificity or nil
 end
 
-function M.refreshCatalog(vehicle)
-    local profile = getProfile(vehicle)
-    if profile == nil then return end
-    profile.catalogKey = M.getCatalogKey(vehicle)
-    profile.catalogValues, profile.catalogSources = {}, {}
-    profile.featureValues, profile.featureSources = {}, {}
-    profile.warnings, profile.warningSet, profile.catalogVariants = {}, {}, {}
-    profile.transmissionType, profile.transmissionName, profile.thermostatType = nil, nil, nil
-    profile.coolingFanDrive = nil
-    profile.isTransmissionNameResolved, profile.electronicEngineControl = false, nil
+-- Fills catalogValues/catalogSources/catalogVariants of a profile-like table.
+local function resolveCatalogInto(vehicle, profile)
+    profile.catalogValues, profile.catalogSources, profile.catalogVariants = {}, {}, {}
     profile.catalogResolved, profile.catalogMatched = true, false
     if profile.catalogKey == nil then return end
     local entry = getCatalogEntry(vehicle, profile.catalogKey)
@@ -573,6 +582,32 @@ function M.refreshCatalog(vehicle)
             end
         end
     end
+end
+
+function M.refreshCatalog(vehicle)
+    local profile = getProfile(vehicle)
+    if profile == nil then return end
+    profile.catalogKey = M.getCatalogKey(vehicle)
+    profile.featureValues, profile.featureSources = {}, {}
+    profile.warnings, profile.warningSet = {}, {}
+    profile.transmissionType, profile.transmissionName, profile.thermostatType = nil, nil, nil
+    profile.coolingFanDrive = nil
+    profile.isTransmissionNameResolved, profile.electronicEngineControl = false, nil
+    resolveCatalogInto(vehicle, profile)
+end
+
+-- Implements and other objects without the ADS specialization keep a small
+-- catalog cache of their own; vehicles with ADS reuse their profile.
+function M.getObjectCatalogValue(object, path)
+    if object == nil then return nil end
+    if object.spec_AdvancedDamageSystem ~= nil then return M.getCatalogValue(object, path) end
+    local cache = object.adsCatalogProfile
+    if cache == nil then
+        cache = {catalogKey = M.getCatalogKey(object)}
+        object.adsCatalogProfile = cache
+        resolveCatalogInto(object, cache)
+    end
+    return cache.catalogValues[path], cache.catalogSources[path]
 end
 
 function M.getCatalogValue(vehicle, path)

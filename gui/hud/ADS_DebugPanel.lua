@@ -236,6 +236,7 @@ function M.getSectionStates(hud)
             consumables = false,
             temperature = false,
             drivetrain = false,
+            hydraulics = false,
             electrical = false,
             implements = false,
             service = false,
@@ -2825,6 +2826,120 @@ local function drawDrivetrainSection(context, view)
 end
 
 -- =====================================================================================
+--                              HYDRAULICS
+-- =====================================================================================
+
+-- Presentation only: every value comes from ADS_Hydraulic's server state.
+local HYDRAULIC_FLOW_BAR_MAX = 1.5
+
+local function buildHydraulicsDebugView(vehicle)
+    local rows = {}
+    local function text(key)
+        return g_i18n:getText("ads_debug_hy_" .. key)
+    end
+    local function metrics(firstLabel, firstValue, secondLabel, secondValue, firstActive)
+        rows[#rows + 1] = {kind = "metrics", entries = {
+            {label = firstLabel, value = firstValue, active = firstActive},
+            {label = secondLabel, value = secondValue}
+        }}
+    end
+    local function note(value, color)
+        rows[#rows + 1] = {kind = "note", text = value, color = color}
+    end
+    if vehicle.isServer ~= true then
+        note(g_i18n:getText("ads_debug_dt_server_only"))
+        return {rows = rows, lineCount = #rows}
+    end
+    local state = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(vehicle) or nil
+    if state == nil then
+        note(text("unavailable"))
+        return {rows = rows, lineCount = #rows}
+    end
+
+    local pump = state.pump
+    metrics(text("pump"), string.format(text("pump_format"), text("type_" .. pump.type), pump.maxFlow, pump.ratedRpm),
+        text("data"), string.format(text("data_format"), tostring(pump.sources.maxFlow), tostring(pump.sources.relief)))
+    metrics(text("oil"), string.format(text("oil_format"), state.oilTemperature, state.viscosityRatio),
+        text("efficiency"), string.format(text("efficiency_format"), state.volumetricEfficiency * 100, state.pumpWear * 100))
+    metrics(text("supply"), string.format(text("supply_format"), state.availableFlow, state.rpmRatio * 100),
+        text("power"), string.format(text("power_format"), state.inputPowerKw, state.heatPowerKw))
+    local legacyMove = ADS_Factors.get(vehicle, "hydraulicMotionLoad") or 0
+    local legacyLift = ADS_Factors.get(vehicle, "heavyLift") or 0
+    metrics(text("relief"), state.isReliefOpen
+            and string.format(text("relief_open"), state.reliefSeconds, state.reliefFlow) or text("relief_closed"),
+        text("legacy"), string.format(text("legacy_format"), legacyMove, legacyLift), state.isReliefOpen)
+    rows[#rows + 1] = {kind = "bar", label = text("pressure"), progress = state.pressure / math.max(state.relief, 1),
+        value = string.format(text("pressure_format"), state.pressure, state.relief),
+        color = state.isReliefOpen and {1.0, 0.35, 0.30, 1} or {0.38, 0.82, 1.0, 1}, tick = 1}
+    local demandRatio = state.availableFlow > 0 and state.demandFlow / state.availableFlow
+        or (state.demandFlow > 0 and HYDRAULIC_FLOW_BAR_MAX or 0)
+    rows[#rows + 1] = {kind = "bar", label = text("demand"), progress = demandRatio / HYDRAULIC_FLOW_BAR_MAX,
+        value = string.format(text("demand_format"), state.demandFlow, state.availableFlow),
+        color = demandRatio > 1 and {1.0, 0.66, 0.30, 1} or {0.35, 0.95, 0.45, 1},
+        tick = 1 / HYDRAULIC_FLOW_BAR_MAX}
+
+    if not state.isRunning then
+        note(text("engine_off"))
+    elseif #state.consumers == 0 then
+        note(text("no_consumers"))
+    end
+    for _, consumer in ipairs(state.consumers) do
+        local line = string.format(text("consumer_format"), tostring(consumer.name),
+            text("fn_" .. consumer.functionId), text("dir_" .. consumer.direction),
+            consumer.delivered, consumer.demand, consumer.required, tostring(consumer.flowSource))
+        if consumer.isStalled then line = text("stalled") .. " " .. line end
+        rows[#rows + 1] = {kind = "consumer", text = line,
+            color = consumer.isStalled and {1.0, 0.45, 0.40, 1} or {0.92, 0.95, 1, 1}}
+    end
+    note(text("note"))
+    return {rows = rows, lineCount = #rows}
+end
+
+local function drawHydraulicsSection(context, view)
+    local width = context.width
+    local textSize = context.textSize
+    local lineHeight = context.lineHeight
+    local mutedColor = {0.62, 0.66, 0.72, 1}
+    local function fittedText(x, y, maxWidth, value, color, bold, size)
+        size = size or textSize
+        local measuredWidth = getTextWidth(size, value)
+        if measuredWidth > maxWidth and measuredWidth > 0 then
+            size = size * maxWidth / measuredWidth
+        end
+        context.queueText(x, y, size, value, color, bold)
+    end
+    for index, row in ipairs(view.rows) do
+        local y = context.topY - (index - 1) * lineHeight
+        if row.kind == "bar" then
+            local barX = context.x + width * 0.18
+            local barWidth = width * 0.56
+            local barY = y - lineHeight * 0.62
+            local barHeight = lineHeight * 0.35
+            fittedText(context.x, y, width * 0.17, row.label, mutedColor, false)
+            context.queueRectangle(barX, barY, barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
+            local progress = math.clamp(row.progress or 0, 0, 1)
+            if progress > 0 then
+                context.queueRectangle(barX, barY, barWidth * progress, barHeight, row.color)
+            end
+            context.queueRectangle(barX + barWidth * math.clamp(row.tick or 1, 0, 1) - width * 0.0015,
+                barY - barHeight * 0.35, width * 0.0015, barHeight * 1.7, {0.86, 0.89, 0.94, 0.9})
+            fittedText(context.x + width * 0.76, y, width * 0.24, row.value, row.color, true)
+        elseif row.kind == "metrics" then
+            for column, entry in ipairs(row.entries) do
+                local columnX = context.x + (column - 1) * width * 0.5
+                fittedText(columnX, y, width * 0.15, entry.label, mutedColor, false)
+                local valueColor = entry.active == true and {1.0, 0.45, 0.40, 1} or {0.92, 0.95, 1, 1}
+                fittedText(columnX + width * 0.16, y, width * 0.33, entry.value, valueColor, false)
+            end
+        elseif row.kind == "consumer" then
+            fittedText(context.x, y, width, row.text, row.color, false, textSize * 0.95)
+        else
+            fittedText(context.x, y, width, row.text, row.color or mutedColor, false, textSize * 0.85)
+        end
+    end
+end
+
+-- =====================================================================================
 --                              DEBUG HUD ACTIVE
 -- =====================================================================================
 
@@ -3714,6 +3829,8 @@ function M.drawActiveVehicleHUD(self)
 
     local drivetrainView = isSectionExpanded("drivetrain")
         and buildDrivetrainDebugView(vehicle) or {rows = {}, lineCount = 0}
+    local hydraulicsView = isSectionExpanded("hydraulics")
+        and buildHydraulicsDebugView(vehicle) or {rows = {}, lineCount = 0}
 
     local serviceDataLines = {}
     local states = AdvancedDamageSystem.STATUS
@@ -3809,6 +3926,8 @@ function M.drawActiveVehicleHUD(self)
 
     table.insert(sections, {title = "Drivetrain", lines = {}, drivetrainView = drivetrainView,
         lineCount = drivetrainView.lineCount, group = "drivetrain", groupTitle = "Drivetrain"})
+    table.insert(sections, {title = "Hydraulics", lines = {}, hydraulicsView = hydraulicsView,
+        lineCount = hydraulicsView.lineCount, group = "hydraulics", groupTitle = "Hydraulics"})
     if isUnderService then
         table.insert(sections, {title = "Service Data", lines = serviceDataLines, group = "service", groupTitle = "Service Data"})
     end
@@ -3964,6 +4083,19 @@ function M.drawActiveVehicleHUD(self)
                 queueRectangle = queueRectangle
             }, section.drivetrainView)
             currentY = currentY - section.drivetrainView.lineCount * activeLineHeight
+            return
+        end
+        if section.hydraulicsView ~= nil then
+            drawHydraulicsSection({
+                x = textStartX,
+                topY = currentY,
+                width = panel.width - panel.padding * 2,
+                textSize = activeNormalSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle
+            }, section.hydraulicsView)
+            currentY = currentY - section.hydraulicsView.lineCount * activeLineHeight
             return
         end
         local sectionLines = section.lines or {}

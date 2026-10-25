@@ -3207,6 +3207,54 @@ ADS_Config = {
                 CRANE_ARM2_ROTATE_X = true,
                 CRANE_EC_TRANSLATE_Y = true
             }
+        },
+        -- Pump/consumer simulation (ADS_Hydraulic). Diagnostic only for now:
+        -- nothing here feeds wear, heat or effects yet.
+        SIMULATION = {
+            ENABLED = true,
+            -- Fallback pump when neither the catalog nor the vehicle XML declares one.
+            LOAD_SENSING_MIN_HP = 120,
+            FLOW_BASE_LPM = 25,
+            FLOW_PER_HP_LPM = 0.55,
+            FLOW_MIN_LPM = 30,
+            FLOW_MAX_LPM = 260,
+            RELIEF_PRESSURE_BAR = { gear = 190, loadSensing = 200 },
+            MAX_RPM_RATIO = 1.1,
+            -- Fallback lifting capacity as a share of the carrying object's own mass.
+            LIFT_CAPACITY_PER_MASS = { REAR = 0.9, FRONT = 0.45, BOOM = 0.4, IMPLEMENT = 3.0 },
+            STANDBY_PRESSURE_BAR = 25,
+            LOAD_SENSING_MARGIN_BAR = 20,
+            OPEN_CENTER_CIRCULATION_BAR = 8,
+            -- Hose/valve loss at full pump flow and reference viscosity.
+            LINE_LOSS_BAR_AT_MAX_FLOW = 6,
+            MECHANICAL_EFFICIENCY = 0.9,
+            -- Priority steering takes this share of the pump flow at full steering rate.
+            STEERING = { DEMAND_SHARE = 0.12, PRESSURE_RATIO = 0.4 },
+            -- Pressure of loads that are not weighed, as a share of the relief pressure.
+            FUNCTION_PRESSURE_RATIO = { fold = 0.5, plowRotation = 0.7, neutral = 0.45, motor = 0.55 },
+            -- Pump-side pressure while a load lowers under its own weight.
+            LOWERING_PRESSURE_BAR = 15,
+            -- An own boom (loader, telehandler, crane) is run at most of the pump flow.
+            BOOM_DEMAND_SHARE = 0.8,
+            -- Stroke flow estimates: cylinder volume / stroke time.
+            HITCH_CYLINDER_LITERS_PER_TONNE = 0.35,
+            IMPLEMENT_CYLINDER_LITERS_PER_TONNE = 0.6,
+            DEFAULT_STROKE_SECONDS = 4.0,
+            -- Native hitch moveTime is short (0.5 s default); real full strokes take 2-4 s.
+            MIN_STROKE_SECONDS = 2.0,
+            STROKE_FLOW_MIN_LPM = 5,
+            STROKE_FLOW_MAX_LPM = 120,
+            -- Viscosity relative to the reference temperature: exp(-slope * (T - Tref)).
+            OIL = {
+                REFERENCE_TEMPERATURE = 50,
+                VISCOSITY_SLOPE = 0.045,
+                MIN_VISCOSITY_RATIO = 0.25,
+                MAX_VISCOSITY_RATIO = 12
+            },
+            -- Internal leakage at relief pressure and reference viscosity; pump wear adds to it.
+            VOLUMETRIC = { BASE_LEAKAGE = 0.05, WEAR_LEAKAGE = 0.25, MIN_EFFICIENCY = 0.5 },
+            -- Boom tool height change per update that counts as lifting or lowering.
+            BOOM_HEIGHT_EPSILON_M = 0.002
         }
     },
 

@@ -83,6 +83,44 @@
         <text name="ads_debug_dt_cvt_status_format" text="Damage %s | heat %s"/>
         <text name="ads_debug_dt_external_note" text="Bars: 0-150%, tick: 100%. External = PTO + drivetrain losses."/>
         <text name="ads_debug_dt_power_note" text="Actual power uses physical RPM; PTO demand uses each consumer's nominal RPM, without virtual scaling."/>
+        <text name="ads_debug_hy_pump" text="Pump"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
+        <text name="ads_debug_hy_type_gear" text="gear, open centre"/>
+        <text name="ads_debug_hy_type_loadSensing" text="load sensing"/>
+        <text name="ads_debug_hy_data" text="Data"/>
+        <text name="ads_debug_hy_data_format" text="flow %s | relief %s"/>
+        <text name="ads_debug_hy_oil" text="Oil"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosity x%.2f"/>
+        <text name="ads_debug_hy_efficiency" text="Efficiency / wear"/>
+        <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Available flow"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | rpm %.0f%%"/>
+        <text name="ads_debug_hy_power" text="Power / heat"/>
+        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_relief" text="Relief valve"/>
+        <text name="ads_debug_hy_relief_open" text="OPEN %.1f s | %.0f l/min"/>
+        <text name="ads_debug_hy_relief_closed" text="closed"/>
+        <text name="ads_debug_hy_legacy" text="Old factors"/>
+        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_pressure" text="Pressure"/>
+        <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Demand / supply"/>
+        <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
+        <text name="ads_debug_hy_no_consumers" text="No active consumers."/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_fn_lift" text="lift"/>
+        <text name="ads_debug_hy_fn_fold" text="folding"/>
+        <text name="ads_debug_hy_fn_plowRotation" text="turnover"/>
+        <text name="ads_debug_hy_fn_cylinders" text="cylinders"/>
+        <text name="ads_debug_hy_fn_motor" text="motor"/>
+        <text name="ads_debug_hy_fn_steering" text="steering"/>
+        <text name="ads_debug_hy_dir_up" text="up"/>
+        <text name="ads_debug_hy_dir_down" text="down"/>
+        <text name="ads_debug_hy_dir_neutral" text="~"/>
+        <text name="ads_debug_hy_stalled" text="STALL"/>
+        <text name="ads_debug_hy_engine_off" text="Engine off: no pump flow."/>
+        <text name="ads_debug_hy_unavailable" text="No hydraulic pump or simulation disabled."/>
+        <text name="ads_debug_hy_note" text="Simulation only: no effect on wear or heat yet. Pressure bar: 0-relief; demand bar: 0-150%, tick 100%."/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Spare parts box"/>
@@ -674,6 +712,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="Not available in the mobile workshop"/>
         <text name="ads_inspection_setup_unavailable" text="Not available in this workshop"/>
         <text name="ads_inspection_setup_followup_title" text="AUTOMATIC FOLLOW-UP"/>
+        <text name="ads_inspection_setup_self_service_hint" text="You are selected to carry out the work yourself. After starting the work, you will need to perform it personally using the impact wrench."/>
         <text name="ads_inspection_setup_auto_repair" text="Repair detected faults automatically"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Perform maintenance after inspection"/>
         <text name="ads_inspection_setup_option_no" text="NO"/>
@@ -702,6 +741,101 @@
         <text name="ads_inspection_lubrication_loader" text="Loader"/>
         <text name="ads_inspection_lubrication_hitch" text="Hitch"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
+        <text name="ads_inspection_tip_title_info" text="Purpose"/>
+        <text name="ads_inspection_tip_title_states" text="Fluid condition"/>
+        <text name="ads_inspection_tip_title_tiers" text="Consumable grade"/>
+        <text name="ads_inspection_tip_intro_oil_states" text="Reflects fluid quality and whether its level is sufficient. During operation, fluid is consumed, ages and becomes contaminated. High loads and overheating accelerate deterioration. As quality falls, parts receive less protection against working loads."/>
+        <text name="ads_inspection_tip_intro_coolant_states" text="Reflects coolant quality and whether its level is sufficient. Coolant gradually ages, and overheating accelerates deterioration. Leaks and boiling reduce its level. Poor quality and insufficient coolant reduce cooling efficiency."/>
+        <text name="ads_inspection_tip_intro_tiers" text="Determines service life, resistance to loads and working properties. Choose a grade for the vehicle’s working conditions; it does not change as the consumable wears. When fluids are mixed, the lowest grade determines the mixture’s grade. Topping up with another grade can lower the grade of the entire fill, but cannot raise it."/>
+        <text name="ads_inspection_tip_title_hours" text="Hours since replacement"/>
+        <text name="ads_inspection_tip_title_level" text="Fluid level"/>
+        <text name="ads_inspection_tip_title_volume" text="Fluid volume"/>
+        <text name="ads_inspection_tip_hours" text="Shows how many operating hours the vehicle has worked since the last recorded fluid or consumable replacement. The record normally updates automatically during replacement, but you can enter the operating-hour reading of the last replacement manually using the pencil button.&#10;The counter does not measure fluid quality: heavy work may require an earlier change. Also check its condition."/>
+        <text name="ads_inspection_tip_level_intro" text="Shows the fluid level relative to MIN and MAX. The range between them is acceptable for operation."/>
+        <text name="ads_inspection_tip_level_green" text="Green — normal level."/>
+        <text name="ads_inspection_tip_level_yellow" text="Yellow — the level does not yet cause adverse effects, but topping up is recommended."/>
+        <text name="ads_inspection_tip_level_red" text="Red — the vehicle incurs additional wear. Restore an acceptable level before working."/>
+        <text name="ads_inspection_tip_level_maximum" text="MAX indicates a full system fill."/>
+        <text name="ads_inspection_tip_volume" text="The first value is the current amount of fluid; the second is the full system capacity. Both are shown in litres.&#10;The current amount falls through consumption or leaks and rises when topping up. Full capacity depends on the vehicle and corresponds to MAX on the level gauge."/>
+        <text name="ads_inspection_tip_service_motorOil" text="With the current settings, the recommended oil change interval is [b]%s operating hours[/b]; the oil filter interval is [b]%s operating hours[/b]. High loads, overheating or rapid contamination may require an earlier change. Check condition and level before working."/>
+        <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="With the current settings, the recommended fluid change interval is [b]%s operating hours[/b]; the filter interval is [b]%s operating hours[/b]. Under heavy loads or overheating, also check fluid condition: service may be needed sooner."/>
+        <text name="ads_inspection_tip_service_coolant" text="With the current settings, replacement is recommended every [b]%s operating hours[/b]. Frequent overheating accelerates ageing and may require an earlier change. A falling level requires leak checks and topping up regardless of the service interval."/>
+        <text name="ads_inspection_tip_service_fluid_only" text="With the current settings, fluid replacement is recommended every [b]%s operating hours[/b]. Under heavy loads or overheating, also check its condition: service may be needed sooner."/>
+        <text name="ads_inspection_tip_service_unconfigured" text="With the current settings, no scheduled replacement interval is defined for this fluid. Use its condition as a guide."/>
+        <text name="ads_inspection_tip_service_note" text="These are guidelines for scheduled maintenance, not a guaranteed lifespan: the actual interval depends on fluid grade, load, temperature and vehicle condition. Regular pre-shift inspections ensure that you know the current condition of the consumable."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Consumable condition"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="This vehicle does not use this consumable."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Reflects how dirty the filter is. Blowing it out can improve its condition, but contamination that cannot be blown out gradually accumulates."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="An internal filter’s contamination cannot be assessed during a normal external inspection."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Shows signs of battery ageing. Condition and charge are different parameters: a serviceable battery may be discharged, while a worn battery may be fully charged."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Cleans the air entering the engine. It becomes dirty during work, especially in fields and during harvesting. Heavy contamination restricts airflow and may reduce power and increase engine wear.&#10;The filter can be removed and blown out. Blowing removes some dirt, but cannot remove accumulated permanent contamination or replace periodic renewal."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Traps contaminants in engine oil. Intensive engine work increases contamination. As the filter clogs, more impurities pass through the bypass valve and the oil loses quality faster."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Traps contaminants carried by fuel. The more fuel passes through the filter, the faster it becomes dirty. Heavy clogging restricts fuel delivery and may reduce engine power."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Traps contaminants and wear particles in the oil of the relevant systems. Intensive work accelerates contamination. As the filter clogs, it traps fewer impurities and the oil loses quality faster."/>
+        <text name="ads_inspection_tip_battery_info" text="Starts the engine and powers electrical consumers. It gradually ages during use and storage. Deep discharge, high temperatures and vibration accelerate ageing.&#10;Wear reduces available capacity and starting performance. Charging restores charge but does not reverse ageing."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — an economical choice for road work and low-dust conditions.&#10;Original — for mixed work, including everyday field tasks.&#10;Premium — for intensive work in dust and prolonged harvesting."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — an economical choice for lightly loaded equipment.&#10;Original — for everyday work with varying intensity.&#10;Premium — for prolonged heavy work and intensive vehicle use."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — an economical choice for gentle road use in a mild climate.&#10;Original — for everyday use in varied conditions.&#10;Premium — for frequent cold starts and heavy work with vibration and high temperatures."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Determines how quickly the filter becomes dirty in different working conditions."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Determines filter service life under different loads."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Determines capacity, starting performance and resistance to operating conditions."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="The filter is suitable for use."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="Filter contamination does not yet restrict airflow. Removing and blowing it out is recommended."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Heavy contamination impairs airflow. Blow out the filter; replace it if its condition does not recover."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="The filter has been removed. Operating without it accelerates oil contamination and deposit formation in the engine."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="The filter must be removed to assess its condition. This message alone does not indicate a fault. Use a workshop’s services or remove it yourself with an impact wrench."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="The battery is suitable for use."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Signs of ageing; available capacity and starting performance are declining."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Pronounced signs of ageing. Prepare for replacement."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="The battery has been removed. Install it before operating."/>
+        <text name="ads_inspection_tip_service_airFilter" text="With the current settings, replacement is recommended every [b]%s operating hours[/b]. Dusty conditions may require earlier blowing and replacement."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="With the current settings, replacement is recommended every [b]%s operating hours[/b], together with the engine oil."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="With the current settings, replacement is recommended every [b]%s operating hours[/b]. Intensive work may require earlier service."/>
+        <text name="ads_inspection_tip_service_battery" text="Replace according to condition: the maintenance schedule has no fixed replacement interval."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="With the current settings, no scheduled replacement interval is defined for this consumable. Use its condition as a guide."/>
+        <text name="ads_inspection_tip_consumable_note" text="These are guidelines for scheduled maintenance, not a guaranteed lifespan: the actual interval depends on consumable grade, load, temperature and vehicle condition. Regular pre-shift inspections ensure that you know the current condition of the consumable."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="These are guidelines for scheduled maintenance, not a guaranteed lifespan: the actual interval depends on consumable grade, load, temperature and vehicle condition. Regularly check the hours since replacement; assessing an internal filter’s condition requires disassembly."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Shows how many operating hours the vehicle has worked since the last recorded fluid or consumable replacement. The record normally updates automatically during replacement, but you can enter the operating-hour reading of the last replacement manually using the pencil button.&#10;The counter does not measure the consumable’s condition: heavy work may require an earlier replacement. Also check its condition."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Traps contaminants and wear particles in the oil of the relevant systems. Intensive work accelerates contamination. As the filter clogs, it traps fewer impurities and the oil loses quality faster."/>
+        <text name="ads_inspection_tip_title_clogging" text="Clogging"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Radiator and air intake blow-out does not apply to this vehicle."/>
+        <text name="ads_inspection_tip_radiator_info" text="Removes heat from the engine and related cooling systems. Dust and crop debris accumulate during work, especially in dry weather and during harvesting. Contamination reduces cooling and increases the risk of overheating under load.&#10;The radiator can be cleaned with an air blower without disassembly."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Reflects contamination on the radiator’s exterior. More contamination means less effective heat removal. Blowing it out reduces contamination and restores cooling efficiency."/>
+        <text name="ads_inspection_tip_radiator_clean" text="No significant contamination. Blowing out is not yet needed."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Cooling is slightly less effective. Blowing out is recommended before prolonged heavy work."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Contamination noticeably reduces cooling. Blow out the radiator and monitor temperatures."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Heavy contamination increases the risk of overheating under load. Blow out the radiator before further heavy work."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Supplies air to the engine. Dust and crop debris accumulate during work. Heavy clogging restricts airflow: the engine loses power, uses more fuel and incurs additional wear.&#10;The intake can be cleaned with an air blower without disassembly. Cleaning it does not replace air filter maintenance."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Reflects contamination of the external air intake. Heavy clogging restricts engine airflow. Blowing out reduces contamination; check the air filter separately."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Intake contamination does not yet restrict airflow. Preventive blowing out is recommended."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Contamination restricts airflow, reduces power and increases fuel consumption and engine wear. Blow-out is required."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Severe airflow restriction. Blow out the intake before further work."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="For blow-out from the cab, install CleanFix — a reversible cooling fan. Find it in the workshop: “%s” → “%s” → “%s”."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="With the engine running, hold the blow-out key — R by default. The fan removes some contamination from the radiator and air intakes, but does not clean the air filter. Use an air blower for a full clean."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="No significant contamination. Blowing out is not yet needed."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Grease supply"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Grease type"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Shows whether the assembly has enough grease. Grease is consumed during work, gradually dries during storage and can be washed out by rain. A suitable type keeps the supply sufficient for longer."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="There is enough grease."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="The supply is falling. There is no additional wear from insufficient grease yet, but replenishment is recommended."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Insufficient grease increases wear on related parts. Replenish before further work."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Determines how quickly grease is consumed under load, at high rotational speeds and in wet conditions. Choose a type suited to the assembly."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Universal"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Heavy-duty"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Bearing"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="A balanced choice for different lubrication points."/>
+        <text name="ads_inspection_tip_grease_type_original" text="For loaded pins, bushings and kingpins; resists washout well. Consumed faster in fast-rotating mechanisms."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="For bearings, chains and PTO shaft joints. Consumed faster in heavily loaded pivots."/>
+        <text name="ads_inspection_tip_grease_mixing" text="New grease mixes with what remains: properties depend on the mixture, while the badge shows the dominant type. Continuing to pump a full point pushes out the old grease."/>
+        <text name="ads_inspection_tip_grease_wear" text="Grease type affects consumption rate; additional wear occurs when grease is insufficient."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="This vehicle does not use this lubrication point."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protects bearings, chains and other moving parts of the work unit. Consumed during operation; high loads and wet conditions increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-moving mechanisms. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster here."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Protects kingpins and moving joints of the front axle and steering. Consumed faster in field work and washed out in wet conditions.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded joints and washout resistance. [g=LIZARD]Universal[/g] is consumed faster in field work; [g=PREMIUM]bearing[/g] is less suited to these loads and needs even more frequent replenishment."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Protects boom and equipment pins and bushings. Boom movements, heavy loads and rain increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots. [g=LIZARD]Universal[/g] needs more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under load and is less suited to these joints."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Protects moving joints of the hitch and PTO shaft. Consumption increases when lifting implements, working under load and rotating the shaft. Rain accelerates washout.&#10;[g=LIZARD]Universal grease[/g] is recommended as a balanced choice for hitch and PTO joints. [g=ORIGINAL]Heavy-duty[/g] lasts longer in a loaded hitch but is consumed faster with shaft rotation. [g=PREMIUM]Bearing[/g] suits the shaft but is consumed faster in loaded hitch joints."/>
+        <text name="ads_inspection_tip_title_findings" text="External component inspection"/>
+        <text name="ads_inspection_tip_findings_none" text="Some component faults have external signs that can be noticed during a simple visual inspection.&#10;No suspicious signs have been found. This does not guarantee the absence of faults: some failures show no external signs.&#10;This result applies only to vehicle components. Consumable condition is assessed separately."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Some component faults have external signs that can be noticed during a simple visual inspection.&#10;A suspicious sign has been found. Further inspection with disassembly is required to determine the cause and component condition: use a workshop’s services or remove the component yourself with an impact wrench.&#10;External inspection may also miss other faults that show no visible signs. Consumable condition is assessed separately."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="The fluid is suitable for use."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="The level is still acceptable; topping up is recommended."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Lubrication is impaired. Top up before working."/>
@@ -887,7 +1021,7 @@
         <text name="ads_service_interval_reset" text="Reset to 0.0 h"/>
         <text name="ads_service_interval_set_title" text="SET SERVICE INTERVAL"/>
         <text name="ads_service_interval_apply" text="Apply changes"/>
-        <text name="ads_service_interval_hint" text="The service interval is your own maintenance reminder timer: once the operating time since the last counter reset exceeds it, the mod reminds you that the vehicle is due for service."/>
+        <text name="ads_service_interval_hint" text="The counter reminds you to service the vehicle after the set operating hours since its last reset. Changing the interval or resetting the counter only changes the reminder; it does not affect vehicle physics, wear, consumable condition or failure risk."/>
         <text name="ads_service_interval_warning" text="The service counter is a reminder only. Changing or resetting it does not affect wear, consumable condition, vehicle performance or failure risk. It does not check oil or other consumables, and resetting it does not restore their condition. To change how quickly consumables wear out, adjust “Consumables Wear Multiplier” in the mod settings."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: hours here are real hours. Elsewhere, elapsed and full intervals are displayed with the time multiplier (currently ×%g). Scaling is visual only; wear follows real time."/>
 

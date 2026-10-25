@@ -2100,7 +2100,7 @@ end
 --                     HAND ACTION HINTS
 -- ==========================================================
 
--- Client texts of the bottom hint line (ADS_Hud.setHandActionHint): what the
+-- Client texts of the native bottom context (ADS_Hud.showHandActionContext): what the
 -- held item's primary action will do to the targeted vehicle. They use the
 -- same rules as the requests, so a hint only shows when the action can start.
 
@@ -2157,16 +2157,26 @@ end
 
 --- Client: hint text and icon of a held part for its install target
 --- (findInstallTarget), or nil when the install cannot start. An occupied
---- slot is a replacement.
+--- slot is a replacement. A size mismatch returns an ADS warning as the
+--- third result, using the same compatibility rule as server installation.
 function M.getInstallHint(handTool, vehicle)
     local partState = vehicle ~= nil and getCarriedPartState(handTool) or nil
-    if partState == nil
-        or ADS_Consumables.getPartInstallBlockReason(vehicle, partState.targetId, partState) ~= nil then
+    if partState == nil then
         return nil
     end
 
     local hint = INSTALL_HINTS[partState.targetId]
     if hint == nil then
+        return nil
+    end
+
+    local reason = ADS_Consumables.getPartInstallBlockReason(vehicle, partState.targetId, partState)
+    if reason == ADS_Consumables.PART_BLOCK_REASONS.WRONG_GRADE then
+        local warning = string.format("%s: %s", g_i18n:getText(PART_NAME_KEYS[partState.targetId]),
+            g_i18n:getText("ads_part_install_wrong_grade"))
+        return nil, hint.icon, warning
+    end
+    if reason ~= nil then
         return nil
     end
 

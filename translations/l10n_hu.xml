@@ -83,6 +83,44 @@
         <text name="ads_debug_dt_cvt_status_format" text="Károsodás %s | hő %s"/>
         <text name="ads_debug_dt_external_note" text="Sávok: 0-150%, jelölés: 100%. Külső = TLT + hajtáslánc-veszteségek."/>
         <text name="ads_debug_dt_power_note" text="A tényleges teljesítmény a fizikai fordulatszámot használja; a TLT-igény az egyes fogyasztók névleges fordulatszámát használja, virtuális skálázás nélkül."/>
+        <text name="ads_debug_hy_pump" text="Szivattyú"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
+        <text name="ads_debug_hy_type_gear" text="fogaskerekes, nyitott központ"/>
+        <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Adatok"/>
+        <text name="ads_debug_hy_data_format" text="szállítás %s | szelep %s"/>
+        <text name="ads_debug_hy_oil" text="Olaj"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viszkozitás x%.2f"/>
+        <text name="ads_debug_hy_efficiency" text="Hatásfok / kopás"/>
+        <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Elérhető szállítás"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/perc | fordulat %.0f%%"/>
+        <text name="ads_debug_hy_power" text="Teljesítmény / hő"/>
+        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_relief" text="Nyomáshatároló"/>
+        <text name="ads_debug_hy_relief_open" text="NYITVA %.1f mp | %.0f l/perc"/>
+        <text name="ads_debug_hy_relief_closed" text="zárva"/>
+        <text name="ads_debug_hy_legacy" text="Régi tényezők"/>
+        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_pressure" text="Nyomás"/>
+        <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Igény / szállítás"/>
+        <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/perc"/>
+        <text name="ads_debug_hy_no_consumers" text="Nincs aktív fogyasztó."/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/perc | %.0f bar | %s"/>
+        <text name="ads_debug_hy_fn_lift" text="emelő"/>
+        <text name="ads_debug_hy_fn_fold" text="összecsukás"/>
+        <text name="ads_debug_hy_fn_plowRotation" text="forgatás"/>
+        <text name="ads_debug_hy_fn_cylinders" text="hengerek"/>
+        <text name="ads_debug_hy_fn_motor" text="motor"/>
+        <text name="ads_debug_hy_fn_steering" text="kormányzás"/>
+        <text name="ads_debug_hy_dir_up" text="fel"/>
+        <text name="ads_debug_hy_dir_down" text="le"/>
+        <text name="ads_debug_hy_dir_neutral" text="~"/>
+        <text name="ads_debug_hy_stalled" text="ELAKADT"/>
+        <text name="ads_debug_hy_engine_off" text="Motor leállítva: nincs szállítás."/>
+        <text name="ads_debug_hy_unavailable" text="Nincs hidraulikaszivattyú vagy a szimuláció ki van kapcsolva."/>
+        <text name="ads_debug_hy_note" text="Csak szimuláció: egyelőre nincs hatása a kopásra és a hőre. Nyomás: 0-szelep; igény: 0-150%, jel 100%."/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Pótalkatrészláda"/>
@@ -674,6 +712,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="Mobil műhelyben nem érhető el"/>
         <text name="ads_inspection_setup_unavailable" text="Ebben a műhelyben nem érhető el"/>
         <text name="ads_inspection_setup_followup_title" text="AUTOMATIKUS UTÓMUNKÁK"/>
+        <text name="ads_inspection_setup_self_service_hint" text="A munka elvégzésére saját magadat választottad. A munka elindítása után azt személyesen kell elvégezned az ütvecsavarozóval."/>
         <text name="ads_inspection_setup_auto_repair" text="Az észlelt hibák automatikus javítása"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Karbantartás elvégzése az átvizsgálás után"/>
         <text name="ads_inspection_setup_option_no" text="NEM"/>
@@ -702,6 +741,101 @@
         <text name="ads_inspection_lubrication_loader" text="Rakodó"/>
         <text name="ads_inspection_lubrication_hitch" text="Függesztés"/>
         <text name="ads_inspection_status_clean" text="Tiszta"/>
+        <text name="ads_inspection_tip_title_info" text="Rendeltetés"/>
+        <text name="ads_inspection_tip_title_states" text="Folyadék állapota"/>
+        <text name="ads_inspection_tip_title_tiers" text="Fogyóanyag osztálya"/>
+        <text name="ads_inspection_tip_intro_oil_states" text="A folyadék minőségét és a szint megfelelőségét jelzi. Munka közben a folyadék fogy, öregszik és szennyeződik. Nagy terhelés és túlmelegedés gyorsítja a romlást. A minőség csökkenésével gyengül az alkatrészek védelme a munkaterheléssel szemben."/>
+        <text name="ads_inspection_tip_intro_coolant_states" text="A hűtőfolyadék minőségét és a szint megfelelőségét jelzi. A folyadék fokozatosan öregszik, a túlmelegedés gyorsítja ezt. Szivárgás és forrás csökkenti a szintet. A rossz minőség és a folyadékhiány csökkenti a hűtés hatékonyságát."/>
+        <text name="ads_inspection_tip_intro_tiers" text="Meghatározza az élettartamot, a terhelhetőséget és az üzemi tulajdonságokat. Az osztályt a munkához kell választani, és kopással nem változik. Folyadékok keverésekor a legalacsonyabb osztály határozza meg a keveréket. Más osztály utántöltése csökkentheti a teljes töltet osztályát, de nem növelheti."/>
+        <text name="ads_inspection_tip_title_hours" text="Üzemórák a csere óta"/>
+        <text name="ads_inspection_tip_title_level" text="Folyadékszint"/>
+        <text name="ads_inspection_tip_title_volume" text="Folyadékmennyiség"/>
+        <text name="ads_inspection_tip_hours" text="Az utolsó rögzített folyadék- vagy fogyóanyagcsere óta eltelt üzemórákat mutatja. A bejegyzés cserekor általában automatikusan frissül. A ceruzagombbal kézzel is megadható az utolsó csere idején leolvasott üzemóra.&#10;A számláló nem mér minőséget: nehéz munka korábbi cserét igényelhet. Az állapotot is ellenőrizd."/>
+        <text name="ads_inspection_tip_level_intro" text="A szintet a MIN és MAX jelzéshez viszonyítja. Közöttük van az engedélyezett üzemi tartomány."/>
+        <text name="ads_inspection_tip_level_green" text="Zöld — normál szint."/>
+        <text name="ads_inspection_tip_level_yellow" text="Sárga — a szint még nem okoz káros hatást, de utántöltés ajánlott."/>
+        <text name="ads_inspection_tip_level_red" text="Piros — a jármű fokozottan kopik. Munka előtt állítsd helyre az engedélyezett szintet."/>
+        <text name="ads_inspection_tip_level_maximum" text="A MAX a rendszer teljes feltöltését jelzi."/>
+        <text name="ads_inspection_tip_volume" text="Az első érték a jelenlegi mennyiség, a második a rendszer teljes kapacitása. Mindkettő literben szerepel.&#10;A mennyiség fogyás vagy szivárgás miatt csökken, utántöltéssel nő. A kapacitás a járműtől függ, és a szintjelző MAX jelzésének felel meg."/>
+        <text name="ads_inspection_tip_service_motorOil" text="A jelenlegi beállításokkal az olajcsere [b]%s üzemóránként[/b], az olajszűrő cseréje [b]%s üzemóránként[/b] ajánlott. Nagy terhelés, túlmelegedés vagy gyors szennyeződés korábbi cserét igényelhet. Munka előtt ellenőrizd az állapotot és a szintet."/>
+        <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="A jelenlegi beállításokkal a folyadékcsere [b]%s üzemóránként[/b], a szűrő cseréje [b]%s üzemóránként[/b] ajánlott. Nehéz munkánál vagy túlmelegedésnél az állapotot is figyeld: korábbi szervizre lehet szükség."/>
+        <text name="ads_inspection_tip_service_coolant" text="A jelenlegi beállításokkal a csere [b]%s üzemóránként[/b] ajánlott. Gyakori túlmelegedés gyorsítja az öregedést, és korábbi cserét igényelhet. Csökkenő szintnél a szervizidőtől függetlenül keress szivárgást és tölts utána."/>
+        <text name="ads_inspection_tip_service_fluid_only" text="A jelenlegi beállításokkal a folyadékcsere [b]%s üzemóránként[/b] ajánlott. Nehéz munkánál vagy túlmelegedésnél az állapotot is figyeld: korábbi szervizre lehet szükség."/>
+        <text name="ads_inspection_tip_service_unconfigured" text="A jelenlegi beállításokkal ehhez a folyadékhoz nincs tervezett csereidő megadva. Az állapot alapján dönts."/>
+        <text name="ads_inspection_tip_service_note" text="Ezek a tervezett szerviz irányértékei, nem garantált élettartam: a tényleges idő a folyadék osztályától, terheléstől, hőmérséklettől és a jármű állapotától függ. A rendszeres műszak előtti ellenőrzések biztosítják, hogy ismerd a fogyóanyag aktuális állapotát."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Fogyóanyag állapota"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Ez a jármű nem használ ilyen fogyóanyagot."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="A szűrő szennyezettségét mutatja. A kifúvatás javíthatja az állapotot, de a levegővel nem eltávolítható szennyeződés fokozatosan felhalmozódik."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="A belső szűrő szennyezettsége szokásos külső szemrevételezéssel nem ítélhető meg."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Az akkumulátor öregedésének jeleit mutatja. Az állapot és a töltöttség különböző: egy jó akkumulátor lehet lemerült, egy elhasználódott pedig teljesen feltöltött."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Tisztítja a motorba jutó levegőt. Munka közben szennyeződik, főleg a földeken és betakarításkor. Az erős szennyeződés korlátozza a légáramot, csökkentheti a teljesítményt és növelheti a motorkopást.&#10;A szűrő kiszerelhető és kifúvatható. Ez a szennyeződés egy részét eltávolítja, de a maradandó lerakódást nem, és nem helyettesíti az időszakos cserét."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Felfogja a motorolaj szennyeződéseit. Az intenzív munka növeli a szennyeződést. Eltömődéskor több szennyeződés jut át a megkerülőszelepen, és az olaj gyorsabban veszít minőségéből."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Felfogja az üzemanyag szennyeződéseit. Minél több üzemanyag halad át rajta, annál gyorsabban szennyeződik. Az erős eltömődés korlátozza az ellátást és csökkentheti a motorteljesítményt."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Felfogja az érintett egységek olajában lévő szennyeződést és kopási részecskéket. Az intenzív munka gyorsítja a szennyeződést. Eltömődve kevesebb részecskét fog fel, és az olaj gyorsabban veszít minőségéből."/>
+        <text name="ads_inspection_tip_battery_info" text="Indítja a motort és táplálja az elektromos fogyasztókat. Használat és tárolás közben öregszik. A mélykisülés, a hőség és a rezgések gyorsítják ezt.&#10;A kopás csökkenti a használható kapacitást és az indítóképességet. A töltés helyreállítja a töltöttséget, de az öregedést nem fordítja vissza."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — gazdaságos választás közúti munkához, kevés porban.&#10;Original — vegyes munkához, a szokásos szántóföldi feladatokhoz is.&#10;Premium — intenzív poros munkához és hosszú betakarításhoz."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — gazdaságos választás kis terhelésű gépekhez.&#10;Original — változó intenzitású mindennapi munkához.&#10;Premium — tartós nehéz munkához és intenzív használathoz."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — gazdaságos választás nyugodt közúti használatra, enyhe éghajlaton.&#10;Original — mindennapi használatra, változó körülmények között.&#10;Premium — gyakori hidegindításhoz és rezgéssel, hőséggel járó nehéz munkához."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Meghatározza, milyen gyorsan szennyeződik a szűrő különböző munkakörülmények között."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Meghatározza a szűrő élettartamát különböző terheléseknél."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Meghatározza a kapacitást, indítóképességet és az üzemi körülményekkel szembeni ellenállást."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="A szűrő használható."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="A szennyeződés még nem korlátozza a légáramot. Kiszerelés és kifúvatás ajánlott."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Az erős szennyeződés rontja a légellátást. Fúvasd ki a szűrőt; ha nem javul, cseréld ki."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="A szűrő ki van szerelve. Nélküle gyorsabb az olajszennyeződés és a motor lerakódásképződése."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Az állapot felméréséhez ki kell szerelni a szűrőt. Ez az üzenet önmagában nem jelent hibát. Vedd igénybe a műhelyt, vagy szereld ki ütvecsavarozóval."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="Az akkumulátor használható."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Öregedési jelek; csökken a kapacitás és az indítóképesség."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Jelentős öregedési jelek. Készülj a cserére."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="Az akkumulátor ki van szerelve. Használat előtt szereld be."/>
+        <text name="ads_inspection_tip_service_airFilter" text="A jelenlegi beállításokkal [b]%s üzemóránként[/b] javasolt a csere. Porban korábbi kifúvatás és csere kellhet."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="A jelenlegi beállításokkal [b]%s üzemóránként[/b] javasolt a csere, a motorolajjal együtt."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="A jelenlegi beállításokkal [b]%s üzemóránként[/b] javasolt a csere. Intenzív munka korábbi karbantartást igényelhet."/>
+        <text name="ads_inspection_tip_service_battery" text="Csere állapot szerint: a karbantartási tervben nincs rögzített csereidőköz."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="A jelenlegi beállításokkal ehhez a fogyóanyaghoz nincs csereidőköz megadva. Az állapota alapján dönts."/>
+        <text name="ads_inspection_tip_consumable_note" text="Ezek a tervezett szerviz irányértékei, nem garantált élettartam: a tényleges idő a fogyóanyag osztályától, terheléstől, hőmérséklettől és a jármű állapotától függ. A rendszeres műszak előtti ellenőrzések biztosítják, hogy ismerd a fogyóanyag aktuális állapotát."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Ezek a tervezett szerviz irányértékei, nem garantált élettartam: a tényleges idő a fogyóanyag osztályától, terheléstől, hőmérséklettől és a jármű állapotától függ. Rendszeresen ellenőrizd a csere óta eltelt üzemórákat; a belső szűrő állapotának felméréséhez kiszerelés kell."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Az utolsó rögzített folyadék- vagy fogyóanyagcsere óta eltelt üzemórákat mutatja. A bejegyzés cserekor általában automatikusan frissül. A ceruzagombbal kézzel is megadható az utolsó csere idején leolvasott üzemóra.&#10;A számláló nem méri a fogyóanyag állapotát: nehéz munka esetén korábbi csere kellhet. Az állapotát is ellenőrizd."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Felfogja az érintett egységek olajában lévő szennyeződést és kopási részecskéket. Az intenzív munka gyorsítja a szennyeződést. Eltömődve kevesebb részecskét fog fel, és az olaj gyorsabban veszít minőségéből."/>
+        <text name="ads_inspection_tip_title_clogging" text="Szennyezettség"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="A hűtő és a légbeömlők kifúvatása ennél a járműnél nem alkalmazható."/>
+        <text name="ads_inspection_tip_radiator_info" text="Elvezeti a motor és a kapcsolódó hűtőrendszerek hőjét. Munka közben port és növényi maradványokat gyűjt, főleg száraz időben és betakarításkor. A szennyeződés rontja a hűtést és növeli a túlmelegedés veszélyét terhelés alatt.&#10;A hűtő szétszerelés nélkül tisztítható légfúvóval."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="A hűtő külső felületének szennyezettségét mutatja. Több szennyeződés rosszabb hőleadást jelent. A kifúvatás csökkenti a szennyeződést és helyreállítja a hűtést."/>
+        <text name="ads_inspection_tip_radiator_clean" text="Nincs jelentős szennyeződés. Kifúvatás még nem szükséges."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="A hűtés kissé gyengébb. Hosszú nehéz munka előtt kifúvatás javasolt."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="A szennyeződés érezhetően rontja a hűtést. Fúvasd ki a hűtőt és figyeld a hőmérsékleteket."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Az erős szennyeződés növeli a túlmelegedés veszélyét terhelés alatt. További nehéz munka előtt fúvasd ki a hűtőt."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Levegőt biztosít a motornak. Munka közben port és növényi maradványokat gyűjt. Az erős eltömődés korlátozza a levegőt: csökken a teljesítmény, nő a fogyasztás és a motorkopás.&#10;A légbeömlő szétszerelés nélkül kifúvatható. Ez nem helyettesíti a légszűrő karbantartását."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="A külső légbeömlő szennyezettségét mutatja. Az erős eltömődés korlátozza a motor levegőellátását. A kifúvatás csökkenti a szennyeződést; a légszűrőt külön ellenőrizd."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="A légbeömlő szennyeződése még nem korlátozza a levegőt. Megelőző kifúvatás javasolt."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="A szennyeződés korlátozza a levegőt, csökkenti a teljesítményt, növeli a fogyasztást és a motorkopást. Kifúvatás szükséges."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Erősen korlátozott levegőellátás. További munka előtt fúvasd ki a légbeömlőt."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="A fülkéből végzett kifúvatáshoz CleanFix irányváltó ventilátor szerelhető be. A műhelyben érhető el: „%s” → „%s” → „%s”."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="Járó motornál tartsd nyomva a kifúvatás gombját — alapból R. A ventilátor a hűtő és a légbeömlők szennyeződésének egy részét eltávolítja, de a légszűrőt nem tisztítja. Teljes tisztításhoz használj légfúvót."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="Nincs jelentős szennyeződés. Kifúvatás még nem szükséges."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Zsírellátottság"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Kenőzsír típusa"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Mutatja, elegendő-e a zsír a szerkezetben. Munka közben fogy, tároláskor szárad és az eső kimoshatja. A megfelelő típus tovább tartja fenn a készletet."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Elegendő a zsír."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="A készlet csökken. Zsírhiányból még nincs többletkopás, de pótlás ajánlott."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="A zsírhiány növeli az érintett alkatrészek kopását. További munka előtt pótold."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Meghatározza a fogyást terhelésnél, gyors forgásnál és nedvességben. A szerkezethez válassz típust."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Univerzális"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Nagy terhelésű"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Csapágyzsír"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Kiegyensúlyozott választás különböző kenési pontokhoz."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Terhelt csapokhoz, perselyekhez és függőcsapszegekhez; ellenáll a kimosódásnak. Gyorsan forgó mechanizmusokban gyorsabban fogy."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Csapágyakhoz, láncokhoz és kardánokhoz. Erősen terhelt csuklókban gyorsabban fogy."/>
+        <text name="ads_inspection_tip_grease_mixing" text="Az új zsír keveredik a maradékkal: a tulajdonságokat a keverék adja, a jelvény az uralkodó típust mutatja. A teli pont további pumpálása kiszorítja a régi zsírt."/>
+        <text name="ads_inspection_tip_grease_wear" text="A típus a fogyás sebességét befolyásolja; többletkopás zsírhiánynál keletkezik."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Ez a jármű nem használja ezt a kenési pontot."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Védi a munkaegység csapágyait, láncait és mozgó részeit. Üzem közben fogy; terhelés és nedvesség gyorsítja a fogyást.&#10;Gyors mechanizmusokhoz [g=PREMIUM]csapágyzsír[/g] ajánlott. Az [g=LIZARD]univerzális[/g] gyakoribb karbantartást igényel; a [g=ORIGINAL]nagy terhelésű[/g] itt még gyorsabban fogy."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Védi az első híd és a kormányzás csapjait, csuklóit. A szántóföldi munka gyorsítja a fogyást, a nedvesség kimossa.&#10;[g=ORIGINAL]Nagy terhelésű MoS₂-zsír[/g] ajánlott. Az [g=LIZARD]univerzális[/g] gyorsabban fogy a földön; a [g=PREMIUM]csapágyzsír[/g] kevésbé illik e terheléshez és még gyakoribb pótlást igényel."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Védi a gém és az eszközök csapjait, perselyeit. Mozgatás, nehéz teher és eső gyorsítja a fogyást.&#10;[g=ORIGINAL]Nagy terhelésű MoS₂-zsír[/g] ajánlott. Az [g=LIZARD]univerzális[/g] gyakoribb pótlást igényel; a [g=PREMIUM]csapágyzsír[/g] terhelésnél gyorsabban fogy és kevésbé illik e csuklókhoz."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Védi a függesztés és a kardán csuklóit. Emelés, terhelés és forgás növeli a fogyást; az eső a kimosódást.&#10;Az [g=LIZARD]univerzális zsír[/g] ajánlott kiegyensúlyozott választásként. A [g=ORIGINAL]nagy terhelésű[/g] tovább tart a terhelt függesztésben, de kardánforgásnál gyorsabban fogy. A [g=PREMIUM]csapágyzsír[/g] illik a kardánhoz, de terhelt függesztőcsuklókban gyorsabban fogy."/>
+        <text name="ads_inspection_tip_title_findings" text="Alkatrészek külső vizsgálata"/>
+        <text name="ads_inspection_tip_findings_none" text="Egyes alkatrészhibáknak egyszerű szemrevételezéssel felismerhető külső jelei vannak.&#10;Nem találtunk gyanús jelet. Ez nem garantálja a hibamentességet: egyes hibák kívülről nem láthatók.&#10;Az eredmény csak a jármű alkatrészeire vonatkozik. A fogyóanyagok állapotát külön értékeljük."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Egyes alkatrészhibáknak egyszerű szemrevételezéssel felismerhető külső jelei vannak.&#10;Gyanús jelet találtunk. Az ok és az alkatrész állapotának tisztázásához további, kiszereléssel járó vizsgálat kell: vedd igénybe a műhelyt, vagy szereld ki az alkatrészt ütvecsavarozóval.&#10;A külső vizsgálat más, látható jelek nélküli hibákat is elvéthet. A fogyóanyagok állapotát külön értékeljük."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="A folyadék használható."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="A szint még elfogadható; utántöltés ajánlott."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="A kenés romlik. Munka előtt töltsd fel."/>
@@ -887,7 +1021,7 @@
         <text name="ads_service_interval_reset" text="Nullázás 0,0 órára"/>
         <text name="ads_service_interval_set_title" text="SZERVIZINTERVALLUM BEÁLLÍTÁSA"/>
         <text name="ads_service_interval_apply" text="Módosítások alkalmazása"/>
-        <text name="ads_service_interval_hint" text="A szervizintervallum a saját karbantartási emlékeztetőd: ha az utolsó nullázás óta eltelt üzemidő átlépi, a mod figyelmeztet, hogy a jármű szervizre szorul."/>
+        <text name="ads_service_interval_hint" text="A számláló a nullázás óta beállított üzemórák elteltével emlékeztet a szervizre. Az időköz módosítása vagy a nullázás csak az emlékeztetőt változtatja, a jármű fizikáját, kopását, a fogyóanyagok állapotát és a meghibásodás esélyét nem."/>
         <text name="ads_service_interval_warning" text="A szervizszámláló csak emlékeztető. Módosítása vagy nullázása nem befolyásolja a kopást, a fogyóeszközök állapotát, a jármű teljesítményét vagy a meghibásodás kockázatát. Nem ellenőrzi az olajat vagy más fogyóeszközöket, és a nullázás nem állítja helyre az állapotukat. A kopás ütemét a mod beállításaiban, a „Fogyóeszközök Kopásának Szorzója” értékével módosíthatod."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: itt valós órák szerepelnek. Máshol az eltelt és teljes intervallum az időszorzóval jelenik meg (jelenleg ×%g). Csak a kijelzés változik; a kopás valós időben történik."/>
 

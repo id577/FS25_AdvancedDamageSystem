@@ -377,9 +377,10 @@ function M:onDraw()
         return
     end
 
-    if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
+    if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         local spec = getSpec(self)
-        ADS_Hud.setHandActionHint(spec.actionHintText, spec.actionHintIcon)
+        ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
+            g_i18n:getText("ads_canister_pour"))
     end
 
     local fillTypeIndex, liters = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(self))

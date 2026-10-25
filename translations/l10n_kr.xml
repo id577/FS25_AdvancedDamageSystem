@@ -83,6 +83,44 @@
         <text name="ads_debug_dt_cvt_status_format" text="손상 %s | 열 %s"/>
         <text name="ads_debug_dt_external_note" text="막대: 0-150%, 눈금: 100%. 외부 = PTO + 구동계 손실."/>
         <text name="ads_debug_dt_power_note" text="실제 출력은 물리 RPM을 사용하며, PTO 요구 출력은 가상 배율 없이 각 소비 장치의 정격 RPM을 사용합니다."/>
+        <text name="ads_debug_hy_pump" text="펌프"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
+        <text name="ads_debug_hy_type_gear" text="기어식, 오픈 센터"/>
+        <text name="ads_debug_hy_type_loadSensing" text="로드 센싱"/>
+        <text name="ads_debug_hy_data" text="데이터"/>
+        <text name="ads_debug_hy_data_format" text="유량 %s | 릴리프 %s"/>
+        <text name="ads_debug_hy_oil" text="오일"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | 점도 x%.2f"/>
+        <text name="ads_debug_hy_efficiency" text="효율 / 마모"/>
+        <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="가용 유량"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | RPM %.0f%%"/>
+        <text name="ads_debug_hy_power" text="동력 / 발열"/>
+        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_relief" text="릴리프 밸브"/>
+        <text name="ads_debug_hy_relief_open" text="열림 %.1f초 | %.0f l/min"/>
+        <text name="ads_debug_hy_relief_closed" text="닫힘"/>
+        <text name="ads_debug_hy_legacy" text="기존 요인"/>
+        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_pressure" text="압력"/>
+        <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="요구 / 공급"/>
+        <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
+        <text name="ads_debug_hy_no_consumers" text="작동 중인 소비 장치가 없습니다."/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_fn_lift" text="히치"/>
+        <text name="ads_debug_hy_fn_fold" text="접이"/>
+        <text name="ads_debug_hy_fn_plowRotation" text="반전"/>
+        <text name="ads_debug_hy_fn_cylinders" text="실린더"/>
+        <text name="ads_debug_hy_fn_motor" text="유압 모터"/>
+        <text name="ads_debug_hy_fn_steering" text="조향"/>
+        <text name="ads_debug_hy_dir_up" text="상승"/>
+        <text name="ads_debug_hy_dir_down" text="하강"/>
+        <text name="ads_debug_hy_dir_neutral" text="~"/>
+        <text name="ads_debug_hy_stalled" text="정지"/>
+        <text name="ads_debug_hy_engine_off" text="엔진 꺼짐: 펌프 유량 없음."/>
+        <text name="ads_debug_hy_unavailable" text="유압 펌프가 없거나 시뮬레이션이 꺼져 있습니다."/>
+        <text name="ads_debug_hy_note" text="시뮬레이션 전용: 아직 마모와 발열에 영향을 주지 않습니다. 압력: 0-릴리프; 요구: 0-150%, 눈금 100%."/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="예비 부품 상자"/>
@@ -674,6 +712,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="이동식 작업장에서는 사용할 수 없습니다"/>
         <text name="ads_inspection_setup_unavailable" text="이 작업장에서는 사용할 수 없습니다"/>
         <text name="ads_inspection_setup_followup_title" text="자동 후속 작업"/>
+        <text name="ads_inspection_setup_self_service_hint" text="작업 담당자로 본인이 선택되었습니다. 작업을 시작한 후 임팩트 렌치를 사용하여 직접 작업을 수행해야 합니다."/>
         <text name="ads_inspection_setup_auto_repair" text="발견된 고장 자동 수리"/>
         <text name="ads_inspection_setup_auto_maintenance" text="점검 후 정비 실시"/>
         <text name="ads_inspection_setup_option_no" text="아니요"/>
@@ -702,6 +741,101 @@
         <text name="ads_inspection_lubrication_loader" text="적재기 장비"/>
         <text name="ads_inspection_lubrication_hitch" text="링크"/>
         <text name="ads_inspection_status_clean" text="청결"/>
+        <text name="ads_inspection_tip_title_info" text="용도"/>
+        <text name="ads_inspection_tip_title_states" text="유체 상태"/>
+        <text name="ads_inspection_tip_title_tiers" text="소모품 등급"/>
+        <text name="ads_inspection_tip_intro_oil_states" text="유체의 품질과 수준이 충분한지를 나타냅니다. 작동 중 유체는 소모되고 노화되며 오염됩니다. 높은 부하와 과열은 악화를 가속합니다. 품질이 떨어지면 작업 부하에 대한 부품 보호가 약해집니다."/>
+        <text name="ads_inspection_tip_intro_coolant_states" text="냉각수의 품질과 수준이 충분한지를 나타냅니다. 냉각수는 점차 노화되며 과열은 성능 저하를 가속합니다. 누출과 끓음은 수준을 낮춥니다. 품질 저하와 냉각수 부족은 냉각 효율을 낮춥니다."/>
+        <text name="ads_inspection_tip_intro_tiers" text="수명, 부하에 대한 내성과 작동 특성을 결정합니다. 장비의 작업 조건에 맞춰 선택하며 마모에 따라 등급이 변하지는 않습니다. 유체를 혼합하면 가장 낮은 등급이 혼합물의 등급을 결정합니다. 다른 등급을 보충하면 전체 등급이 낮아질 수 있지만 높아지지는 않습니다."/>
+        <text name="ads_inspection_tip_title_hours" text="교환 후 작동 시간"/>
+        <text name="ads_inspection_tip_title_level" text="유체 수준"/>
+        <text name="ads_inspection_tip_title_volume" text="유체량"/>
+        <text name="ads_inspection_tip_hours" text="마지막으로 기록된 유체 또는 소모품 교환 이후의 작동 시간을 표시합니다. 교환 시 보통 자동으로 갱신되지만 연필 버튼으로 마지막 교환 당시의 시간계 수치를 직접 입력할 수도 있습니다.&#10;시간계는 품질을 측정하지 않습니다. 고부하 작업에서는 더 일찍 교환해야 할 수 있으므로 상태도 확인하십시오."/>
+        <text name="ads_inspection_tip_level_intro" text="MIN과 MAX 표시를 기준으로 수준을 나타냅니다. 두 표시 사이가 허용 작동 범위입니다."/>
+        <text name="ads_inspection_tip_level_green" text="초록색 — 정상 수준입니다."/>
+        <text name="ads_inspection_tip_level_yellow" text="노란색 — 아직 이 수준으로 인한 악영향은 없지만 보충을 권장합니다."/>
+        <text name="ads_inspection_tip_level_red" text="빨간색 — 차량에 추가 마모가 발생합니다. 작업 전에 허용 수준으로 복구하십시오."/>
+        <text name="ads_inspection_tip_level_maximum" text="MAX는 시스템이 완전히 채워진 상태를 뜻합니다."/>
+        <text name="ads_inspection_tip_volume" text="첫 번째 값은 현재 유체량이고 두 번째 값은 시스템의 전체 용량입니다. 둘 다 리터 단위입니다.&#10;소모나 누출로 양이 줄고 보충하면 늘어납니다. 전체 용량은 차량에 따라 다르며 수준 게이지의 MAX 표시에 해당합니다."/>
+        <text name="ads_inspection_tip_service_motorOil" text="현재 설정에서 권장 오일 교환 주기는 [b]%s 작동 시간[/b]이며 오일 필터 교환 주기는 [b]%s 작동 시간[/b]입니다. 높은 부하, 과열 또는 빠른 오염으로 더 일찍 교환해야 할 수 있습니다. 작업 전에 상태와 수준을 확인하십시오."/>
+        <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="현재 설정에서 권장 유체 교환 주기는 [b]%s 작동 시간[/b]이며 필터 교환 주기는 [b]%s 작동 시간[/b]입니다. 고부하 작업이나 과열 시 상태도 확인하십시오. 더 일찍 정비해야 할 수 있습니다."/>
+        <text name="ads_inspection_tip_service_coolant" text="현재 설정에서는 [b]%s 작동 시간[/b]마다 교환을 권장합니다. 잦은 과열은 노화를 가속하여 더 이른 교환이 필요할 수 있습니다. 수준이 낮아지면 정비 주기와 관계없이 누출을 점검하고 보충하십시오."/>
+        <text name="ads_inspection_tip_service_fluid_only" text="현재 설정에서는 [b]%s 작동 시간[/b]마다 유체 교환을 권장합니다. 고부하 작업이나 과열 시 상태도 확인하십시오. 더 일찍 정비해야 할 수 있습니다."/>
+        <text name="ads_inspection_tip_service_unconfigured" text="현재 설정에서는 이 유체의 계획 교환 주기가 지정되지 않았습니다. 상태를 기준으로 판단하십시오."/>
+        <text name="ads_inspection_tip_service_note" text="이는 정기 정비의 기준이며 수명을 보장하지 않습니다. 실제 주기는 유체 등급, 부하, 온도 및 차량 상태에 따라 달라집니다. 정기적인 작업 전 점검으로 소모품의 현재 상태를 파악할 수 있습니다."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="소모품 상태"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="이 차량은 이 소모품을 사용하지 않습니다."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="필터의 오염 정도를 나타냅니다. 에어 청소로 상태가 나아질 수 있지만, 공기로 제거할 수 없는 오염은 점차 쌓입니다."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="내부 필터의 오염은 일반적인 외관 점검으로 평가할 수 없습니다."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="배터리 노화의 징후를 보여줍니다. 상태와 충전량은 별개입니다. 정상 배터리도 방전될 수 있고, 노후 배터리도 완충될 수 있습니다."/>
+        <text name="ads_inspection_tip_airFilter_info" text="엔진으로 들어가는 공기를 정화합니다. 작업 중, 특히 밭일과 수확 중에 오염됩니다. 심한 오염은 공기 공급을 제한해 출력을 낮추고 엔진 마모를 늘릴 수 있습니다.&#10;필터를 탈거해 에어로 청소할 수 있습니다. 일부 오염은 제거되지만 누적된 영구 오염은 없어지지 않으므로 정기 교체가 필요합니다."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="엔진 오일의 이물질을 걸러냅니다. 강도 높은 작업은 오염을 늘립니다. 필터가 막히면 바이패스 밸브로 더 많은 이물질이 통과하며 오일 품질이 더 빨리 저하됩니다."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="연료에 섞인 이물질을 걸러냅니다. 통과하는 연료가 많을수록 더 빨리 오염됩니다. 심하게 막히면 연료 공급이 제한되어 엔진 출력이 낮아질 수 있습니다."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="해당 계통 오일의 이물질과 마모 입자를 걸러냅니다. 강도 높은 작업은 오염을 가속합니다. 필터가 막히면 걸러내는 이물질이 줄어 오일 품질이 더 빨리 저하됩니다."/>
+        <text name="ads_inspection_tip_battery_info" text="엔진 시동과 전기 장치에 전력을 공급합니다. 사용 중이나 보관 중에도 노화됩니다. 과방전, 고온, 진동은 노화를 가속합니다.&#10;마모는 사용 가능한 용량과 시동 성능을 낮춥니다. 충전은 충전량을 회복하지만 노화를 되돌리지는 않습니다."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — 도로 작업과 먼지가 적은 환경에 경제적인 선택입니다.&#10;Original — 일반적인 밭일을 포함한 복합 작업에 적합합니다.&#10;Premium — 먼지가 많은 고강도 작업과 장시간 수확에 적합합니다."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — 부하가 적은 장비에 경제적인 선택입니다.&#10;Original — 강도가 달라지는 일상 작업에 적합합니다.&#10;Premium — 장시간 중작업과 집중적인 장비 사용에 적합합니다."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — 온화한 기후의 가벼운 도로 작업에 경제적인 선택입니다.&#10;Original — 다양한 조건의 일상 운용에 적합합니다.&#10;Premium — 잦은 냉간 시동과 진동·고온이 있는 중작업에 적합합니다."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="작업 조건에 따른 필터 오염 속도를 결정합니다."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="부하에 따른 필터 사용 수명을 결정합니다."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="용량, 시동 성능, 운용 조건에 대한 내구성을 결정합니다."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="필터를 사용할 수 있습니다."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="오염이 아직 공기 공급을 제한하지 않습니다. 탈거 후 에어 청소를 권장합니다."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="심한 오염이 공기 공급을 방해합니다. 에어로 청소하고 상태가 회복되지 않으면 교체하세요."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="필터가 탈거되었습니다. 필터 없이 작업하면 오일 오염과 엔진 퇴적물 형성이 빨라집니다."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="상태를 평가하려면 필터를 탈거해야 합니다. 이 표시만으로 고장을 뜻하지는 않습니다. 정비소를 이용하거나 임팩트 렌치로 직접 탈거하세요."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="배터리를 사용할 수 있습니다."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="노화 징후가 있으며 용량과 시동 성능이 감소하고 있습니다."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="뚜렷한 노화 징후가 있습니다. 교체를 준비하세요."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="배터리가 탈거되었습니다. 운용 전에 장착하세요."/>
+        <text name="ads_inspection_tip_service_airFilter" text="현재 설정에서 권장 교체 주기는 [b]%s 작동 시간[/b]입니다. 먼지가 많으면 에어 청소와 교체가 더 일찍 필요할 수 있습니다."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="현재 설정에서 엔진 오일과 함께 [b]%s 작동 시간[/b]마다 교체를 권장합니다."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="현재 설정에서 [b]%s 작동 시간[/b]마다 교체를 권장합니다. 고강도 작업에서는 더 이른 정비가 필요할 수 있습니다."/>
+        <text name="ads_inspection_tip_service_battery" text="상태에 따라 교체합니다. 정비 계획에 고정 교체 주기는 없습니다."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="현재 설정에는 이 소모품의 정기 교체 주기가 없습니다. 상태를 기준으로 판단하세요."/>
+        <text name="ads_inspection_tip_consumable_note" text="이는 정기 정비의 기준이며 수명을 보장하지 않습니다. 실제 주기는 소모품 등급, 부하, 온도 및 차량 상태에 따라 달라집니다. 정기적인 작업 전 점검으로 소모품의 현재 상태를 파악할 수 있습니다."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="이는 정기 정비의 기준이며 수명을 보장하지 않습니다. 실제 주기는 소모품 등급, 부하, 온도 및 차량 상태에 따라 달라집니다. 교체 후 작동 시간을 정기적으로 확인하세요. 내부 필터 상태 평가에는 탈거가 필요합니다."/>
+        <text name="ads_inspection_tip_consumable_hours" text="마지막으로 기록된 유체 또는 소모품 교환 이후의 작동 시간을 표시합니다. 교환 시 보통 자동으로 갱신되지만 연필 버튼으로 마지막 교환 당시의 시간계 수치를 직접 입력할 수도 있습니다.&#10;이 계수기는 소모품 상태를 측정하지 않습니다. 가혹한 작업에서는 더 일찍 교체해야 할 수 있으므로 상태도 확인하세요."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="해당 계통 오일의 이물질과 마모 입자를 걸러냅니다. 강도 높은 작업은 오염을 가속합니다. 필터가 막히면 걸러내는 이물질이 줄어 오일 품질이 더 빨리 저하됩니다."/>
+        <text name="ads_inspection_tip_title_clogging" text="오염"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="이 차량에는 라디에이터와 공기 흡입구 에어 청소가 적용되지 않습니다."/>
+        <text name="ads_inspection_tip_radiator_info" text="엔진과 관련 냉각 계통의 열을 방출합니다. 작업 중, 특히 건조한 날씨와 수확 중에 먼지와 작물 잔해가 쌓입니다. 오염은 냉각을 약화하고 부하 상태의 과열 위험을 높입니다.&#10;라디에이터는 분해 없이 에어 블로어로 청소할 수 있습니다."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="라디에이터 외부 표면의 오염을 나타냅니다. 오염이 많을수록 열 방출이 약해집니다. 에어 청소는 오염을 줄이고 냉각 효율을 회복합니다."/>
+        <text name="ads_inspection_tip_radiator_clean" text="뚜렷한 오염이 없습니다. 아직 에어 청소가 필요하지 않습니다."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="냉각 효율이 약간 낮아졌습니다. 장시간 중작업 전에 에어 청소를 권장합니다."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="오염이 냉각을 뚜렷하게 약화합니다. 라디에이터를 청소하고 온도를 확인하세요."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="심한 오염으로 부하 상태의 과열 위험이 커집니다. 중작업을 계속하기 전에 라디에이터를 청소하세요."/>
+        <text name="ads_inspection_tip_airIntake_info" text="엔진에 공기를 공급합니다. 작업 중 먼지와 작물 잔해가 쌓입니다. 심하게 막히면 공기가 제한되어 엔진 출력은 낮아지고 연료 소비와 마모는 늘어납니다.&#10;흡입구는 분해 없이 에어 블로어로 청소할 수 있습니다. 이 청소가 에어 필터 정비를 대체하지는 않습니다."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="외부 공기 흡입구의 오염을 나타냅니다. 심한 막힘은 엔진 공기 공급을 제한합니다. 에어 청소는 오염을 줄이며, 에어 필터는 별도로 점검해야 합니다."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="흡입구 오염이 아직 공기 공급을 제한하지 않습니다. 예방적 에어 청소를 권장합니다."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="오염으로 공기가 제한되어 출력이 줄고 연료 소비와 엔진 마모가 늘어납니다. 에어 청소가 필요합니다."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="공기 공급이 심하게 제한됩니다. 작업을 계속하기 전에 흡입구를 청소하세요."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="운전석에서 청소하려면 CleanFix 역회전 냉각팬을 설치할 수 있습니다. 정비소에서 선택하세요: “%s” → “%s” → “%s”."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="엔진 작동 중 청소 키를 길게 누르세요. 기본값은 R입니다. 팬은 라디에이터와 흡입구의 오염 일부를 제거하지만 에어 필터는 청소하지 않습니다. 완전히 청소하려면 에어 블로어를 사용하세요."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="뚜렷한 오염이 없습니다. 아직 에어 청소가 필요하지 않습니다."/>
+        <text name="ads_inspection_tip_title_grease_states" text="그리스 공급 상태"/>
+        <text name="ads_inspection_tip_title_grease_types" text="그리스 종류"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="해당 부위에 그리스가 충분한지 나타냅니다. 작업 중 소모되고 보관 중 마르며 비에 씻겨 나갈 수 있습니다. 적합한 종류는 충분한 양을 더 오래 유지합니다."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="그리스가 충분합니다."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="그리스가 줄고 있습니다. 부족으로 인한 추가 마모는 아직 없지만 보충을 권장합니다."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="그리스 부족이 관련 부품의 마모를 늘립니다. 작업을 계속하기 전에 보충하세요."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="부하, 빠른 회전, 습한 환경에서의 소모 속도를 결정합니다. 부위에 맞게 선택하세요."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="범용"/>
+        <text name="ads_inspection_tip_grease_name_original" text="고하중용"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="베어링용"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="다양한 윤활 지점에 균형 잡힌 선택입니다."/>
+        <text name="ads_inspection_tip_grease_type_original" text="하중을 받는 핀, 부싱, 킹핀에 적합하며 물에 잘 씻겨 나가지 않습니다. 빠르게 회전하는 장치에서는 더 빨리 소모됩니다."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="베어링, 체인, PTO 조인트에 적합합니다. 큰 하중을 받는 관절에서는 더 빨리 소모됩니다."/>
+        <text name="ads_inspection_tip_grease_mixing" text="새 그리스는 남은 것과 섞입니다. 특성은 혼합물에 따라 달라지며 표시는 주된 종류를 나타냅니다. 가득 찬 지점에 계속 주입하면 기존 그리스가 밀려 나옵니다."/>
+        <text name="ads_inspection_tip_grease_wear" text="종류는 소모 속도에 영향을 줍니다. 추가 마모는 그리스가 부족할 때 발생합니다."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="이 차량은 이 윤활 지점을 사용하지 않습니다."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="작업 장치의 베어링, 체인, 움직이는 부품을 보호합니다. 작동 중 소모되며 부하와 습기가 소모를 가속합니다.&#10;빠른 장치에는 [g=PREMIUM]베어링 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 더 자주 정비해야 하며 [g=ORIGINAL]고하중용[/g]은 여기서 더욱 빨리 소모됩니다."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="앞차축과 조향 장치의 킹핀과 관절을 보호합니다. 밭일에서 빨리 소모되고 물에 씻겨 나갑니다.&#10;[g=ORIGINAL]MoS₂ 함유 고하중 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 밭에서 더 빨리 소모됩니다. [g=PREMIUM]베어링용[/g]은 이 부하에 덜 적합해 더욱 자주 보충해야 합니다."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="붐과 작업 장비의 핀과 부싱을 보호합니다. 움직임, 무거운 하중, 비가 소모를 가속합니다.&#10;[g=ORIGINAL]MoS₂ 함유 고하중 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 더 자주 보충해야 합니다. [g=PREMIUM]베어링용[/g]은 부하에서 빨리 소모되어 이 관절에 덜 적합합니다."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="히치와 PTO 샤프트의 움직이는 조인트를 보호합니다. 인양, 부하, 회전은 소모를 늘리며 비는 씻김을 가속합니다.&#10;균형 잡힌 선택으로 [g=LIZARD]범용 그리스[/g]를 권장합니다. [g=ORIGINAL]고하중용[/g]은 하중을 받는 히치에서 오래가지만 샤프트 회전 시 빨리 소모됩니다. [g=PREMIUM]베어링용[/g]은 샤프트에 적합하지만 하중을 받는 히치 조인트에서 빨리 소모됩니다."/>
+        <text name="ads_inspection_tip_title_findings" text="부품 외관 점검"/>
+        <text name="ads_inspection_tip_findings_none" text="일부 부품 고장은 간단한 육안 점검으로 발견할 수 있는 외부 징후를 보입니다.&#10;의심스러운 징후가 발견되지 않았습니다. 고장이 없음을 보장하지는 않습니다. 일부 고장은 외부 징후를 보이지 않습니다.&#10;이 결과는 차량 부품에만 해당합니다. 소모품 상태는 별도로 평가됩니다."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="일부 부품 고장은 간단한 육안 점검으로 발견할 수 있는 외부 징후를 보입니다.&#10;의심스러운 징후가 발견되었습니다. 원인과 부품 상태를 확인하려면 탈거를 통한 추가 점검이 필요합니다. 정비소를 이용하거나 임팩트 렌치로 부품을 직접 탈거하세요.&#10;외관 점검은 눈에 보이는 징후가 없는 다른 고장을 놓칠 수도 있습니다. 소모품 상태는 별도로 평가됩니다."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="사용에 적합한 유체입니다."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="수준은 아직 허용 범위 안에 있으며 보충을 권장합니다."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="윤활 성능이 저하됩니다. 작업 전에 보충하십시오."/>
@@ -887,7 +1021,7 @@
         <text name="ads_service_interval_reset" text="0.0시간으로 초기화"/>
         <text name="ads_service_interval_set_title" text="정비 주기 설정"/>
         <text name="ads_service_interval_apply" text="변경 사항 적용"/>
-        <text name="ads_service_interval_hint" text="정비 주기는 당신만의 정비 알림 타이머입니다. 카운터 마지막 초기화 이후 운행 시간을 초과하면 모드가 차량 정비 알림을 표시합니다."/>
+        <text name="ads_service_interval_hint" text="카운터는 마지막 초기화 이후 설정한 가동 시간이 지나면 정비를 알립니다. 주기를 변경하거나 카운터를 초기화하면 알림만 바뀌며, 차량 물리, 마모, 소모품 상태 또는 고장 위험에는 영향을 주지 않습니다."/>
         <text name="ads_service_interval_warning" text="정비 카운터는 알림용입니다. 설정을 변경하거나 초기화해도 마모, 소모품 상태, 차량 성능 또는 고장 위험에는 영향을 주지 않습니다. 오일이나 다른 소모품을 점검하지 않으며 초기화해도 상태가 복구되지 않습니다. 소모품의 마모 속도를 변경하려면 모드 설정에서 “소모품 마모 배속”을 조정하세요."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: 여기의 시간은 실제 시간입니다. 다른 화면에서는 경과 시간과 전체 정비 주기에 시간 배율(현재 ×%g)이 적용됩니다. 표시만 바뀌며 마모는 실제 시간을 따릅니다."/>
 

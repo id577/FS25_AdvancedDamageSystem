@@ -36,6 +36,7 @@ end
 -- list and the optional completed list the same way. Lists grow with their
 -- rows up to a maximum and scroll beyond it, and the dialog height follows
 -- the content.
+-- Self-service orders add a separate compact hint below the summary.
 -- Dealer handover optionally supplies a row-removal callback. Excluding a
 -- row re-quotes the selection and totals without deleting physical objects.
 local LAYOUT = {
@@ -51,6 +52,8 @@ local LAYOUT = {
     SUMMARY_ROW_BOTTOM = 9,
     SUMMARY_ROW_STEP = 36,
     SUMMARY_PADDING = 12,
+    SELF_SERVICE_HINT_HEIGHT = 64,
+    SELF_SERVICE_HINT_GAP = 10,
     START_ROW_STEP = 45,
     START_MAX_ROWS = 5,
     CANCEL_FINANCE_BOTTOM = 20,
@@ -204,6 +207,12 @@ function ADS_WorkOrderConfirmationDialog:layoutStartPage(toggleRows)
     local summaryY = toggleCount > 0
         and (LAYOUT.TOGGLE_BOTTOM + toggleCount * LAYOUT.TOGGLE_STEP + LAYOUT.TOGGLE_GAP)
         or LAYOUT.START_SUMMARY_BOTTOM
+    self.startSelfServiceHintSurface:setVisible(self.showSelfServiceHint == true)
+    if self.showSelfServiceHint then
+        setPixelY(self, self.startSelfServiceHintSurface, summaryY)
+        setPixelHeight(self, self.startSelfServiceHintSurface, LAYOUT.SELF_SERVICE_HINT_HEIGHT)
+        summaryY = summaryY + LAYOUT.SELF_SERVICE_HINT_HEIGHT + LAYOUT.SELF_SERVICE_HINT_GAP
+    end
     setPixelY(self, self.startSummarySurface, summaryY)
 
     -- Summary rows from the bottom: finish time, the optional wait, duration,
@@ -221,7 +230,8 @@ function ADS_WorkOrderConfirmationDialog:layoutStartPage(toggleRows)
     if self.startWaitRow ~= nil then
         self.startWaitRow:setVisible(self.showWaitRow == true)
     end
-    local summaryHeight = #summaryRows * LAYOUT.SUMMARY_ROW_STEP + LAYOUT.SUMMARY_PADDING
+    local summaryHeight = #summaryRows * LAYOUT.SUMMARY_ROW_STEP
+        + LAYOUT.SUMMARY_PADDING
     setPixelHeight(self, self.startSummarySurface, summaryHeight)
 
     local listY = summaryY + summaryHeight + LAYOUT.SECTION_GAP
@@ -308,6 +318,9 @@ function ADS_WorkOrderConfirmationDialog.show(data)
     dialog.removeProcedureCallback = data.removeProcedure
 
     local isCancel = dialog.mode == "cancel"
+    dialog.showSelfServiceHint = not isCancel and data.workshopType ~= nil
+        and ADS_PlayerWorkshop.isSelfService(
+            ADS_Workshop.getContext(data.workshopType, dialog.vehicle))
     dialog.startDialog:setVisible(not isCancel)
     dialog.cancelDialog:setVisible(isCancel)
     dialog.confirmButton:setText(data.confirmText or g_i18n:getText("button_confirm"))

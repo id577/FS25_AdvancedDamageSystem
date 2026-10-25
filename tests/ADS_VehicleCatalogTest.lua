@@ -62,7 +62,15 @@ local function componentIds(vehicle)
     return ids
 end
 
-equal(next(ADS_VehicleCatalog.vehicles), nil, "product catalog starts empty")
+-- Bundled product entries declare hydraulic data only, so construction
+-- defaults of real machines are still unchanged by the catalog.
+for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
+    for group in pairs(entry.features or {}) do
+        equal(group, "hydraulics", "bundled entry declares hydraulics only: " .. identity)
+    end
+    equal(entry.variants, nil, "bundled entry has no variants: " .. identity)
+end
+equal(ADS_VehicleCatalog.vehicles[key], nil, "fixture is not a product entry")
 equal(M.getCatalogKey({configFileName = "$data/vehicles/test/fixture.xml"}), key, "data token")
 equal(M.getCatalogKey({configFileName = "C:\\Game\\data\\vehicles\\test\\fixture.xml"}), key, "absolute game path")
 equal(M.getCatalogKey({configFileName = "C:/Mods/FS25_A/vehicles/fixture.xml"}), "fs25_a:vehicles/fixture.xml", "mod root")

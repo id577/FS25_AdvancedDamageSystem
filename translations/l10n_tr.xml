@@ -83,6 +83,44 @@
         <text name="ads_debug_dt_cvt_status_format" text="Hasar %s | ısı %s"/>
         <text name="ads_debug_dt_external_note" text="Çubuklar: 0-150%, işaret: 100%. Harici = PTO + aktarma organı kayıpları."/>
         <text name="ads_debug_dt_power_note" text="Gerçek güç fiziksel devri kullanır; PTO ihtiyacı, sanal ölçekleme olmadan her tüketicinin nominal devrini kullanır."/>
+        <text name="ads_debug_hy_pump" text="Pompa"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
+        <text name="ads_debug_hy_type_gear" text="dişli, açık merkez"/>
+        <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Veri"/>
+        <text name="ads_debug_hy_data_format" text="debi %s | valf %s"/>
+        <text name="ads_debug_hy_oil" text="Yağ"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viskozite x%.2f"/>
+        <text name="ads_debug_hy_efficiency" text="Verim / aşınma"/>
+        <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Kullanılabilir debi"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/dk | devir %.0f%%"/>
+        <text name="ads_debug_hy_power" text="Güç / ısı"/>
+        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_relief" text="Emniyet valfi"/>
+        <text name="ads_debug_hy_relief_open" text="AÇIK %.1f sn | %.0f l/dk"/>
+        <text name="ads_debug_hy_relief_closed" text="kapalı"/>
+        <text name="ads_debug_hy_legacy" text="Eski faktörler"/>
+        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_pressure" text="Basınç"/>
+        <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Talep / debi"/>
+        <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/dk"/>
+        <text name="ads_debug_hy_no_consumers" text="Aktif tüketici yok."/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/dk | %.0f bar | %s"/>
+        <text name="ads_debug_hy_fn_lift" text="kaldırıcı"/>
+        <text name="ads_debug_hy_fn_fold" text="katlama"/>
+        <text name="ads_debug_hy_fn_plowRotation" text="döndürme"/>
+        <text name="ads_debug_hy_fn_cylinders" text="silindirler"/>
+        <text name="ads_debug_hy_fn_motor" text="motor"/>
+        <text name="ads_debug_hy_fn_steering" text="direksiyon"/>
+        <text name="ads_debug_hy_dir_up" text="yukarı"/>
+        <text name="ads_debug_hy_dir_down" text="aşağı"/>
+        <text name="ads_debug_hy_dir_neutral" text="~"/>
+        <text name="ads_debug_hy_stalled" text="KİLİTLİ"/>
+        <text name="ads_debug_hy_engine_off" text="Motor kapalı: debi yok."/>
+        <text name="ads_debug_hy_unavailable" text="Hidrolik pompa yok veya simülasyon kapalı."/>
+        <text name="ads_debug_hy_note" text="Yalnızca simülasyon: henüz aşınma ve ısıya etkisi yok. Basınç: 0-valf; talep: %0-150, işaret %100."/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Yedek parça kutusu"/>
@@ -674,6 +712,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="Mobil serviste kullanılamaz"/>
         <text name="ads_inspection_setup_unavailable" text="Bu serviste kullanılamaz"/>
         <text name="ads_inspection_setup_followup_title" text="OTOMATİK TAKİP İŞLERİ"/>
+        <text name="ads_inspection_setup_self_service_hint" text="İşi yapacak kişi olarak kendinizi seçtiniz. İşi başlattıktan sonra darbeli somun sıkma aletini kullanarak bizzat yapmanız gerekir."/>
         <text name="ads_inspection_setup_auto_repair" text="Tespit edilen arızaları otomatik onar"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Denetimden sonra bakım yap"/>
         <text name="ads_inspection_setup_option_no" text="HAYIR"/>
@@ -702,6 +741,101 @@
         <text name="ads_inspection_lubrication_loader" text="Yükleyici"/>
         <text name="ads_inspection_lubrication_hitch" text="Askı"/>
         <text name="ads_inspection_status_clean" text="Temiz"/>
+        <text name="ads_inspection_tip_title_info" text="İşlev"/>
+        <text name="ads_inspection_tip_title_states" text="Sıvı durumu"/>
+        <text name="ads_inspection_tip_title_tiers" text="Sarf malzemesi sınıfı"/>
+        <text name="ads_inspection_tip_intro_oil_states" text="Sıvının kalitesini ve seviyesinin yeterliliğini gösterir. Çalışırken sıvı tüketilir, eskir ve kirlenir. Yüksek yük ve aşırı ısınma bozulmayı hızlandırır. Kalite düştükçe parçaların çalışma yüklerine karşı korunması azalır."/>
+        <text name="ads_inspection_tip_intro_coolant_states" text="Soğutma sıvısının kalitesini ve seviyesinin yeterliliğini gösterir. Sıvı zamanla eskir; aşırı ısınma özellik kaybını hızlandırır. Sızıntı ve kaynama seviyeyi düşürür. Kötü kalite ve sıvı eksikliği soğutma verimini azaltır."/>
+        <text name="ads_inspection_tip_intro_tiers" text="Ömrü, yüke dayanımı ve çalışma özelliklerini belirler. Sınıf çalışma koşullarına göre seçilir ve aşınmayla değişmez. Sıvılar karıştırıldığında en düşük sınıf karışımın sınıfını belirler. Başka sınıftan ekleme tüm dolumun sınıfını düşürebilir, ancak yükseltemez."/>
+        <text name="ads_inspection_tip_title_hours" text="Değişimden sonraki saatler"/>
+        <text name="ads_inspection_tip_title_level" text="Sıvı seviyesi"/>
+        <text name="ads_inspection_tip_title_volume" text="Sıvı hacmi"/>
+        <text name="ads_inspection_tip_hours" text="Son kaydedilen sıvı veya sarf malzemesi değişiminden beri geçen çalışma saatini gösterir. Kayıt değişim sırasında genellikle otomatik güncellenir. Kalem düğmesiyle son değişimdeki saat sayacı değeri elle girilebilir.&#10;Sayaç kaliteyi ölçmez: ağır çalışma daha erken değişim gerektirebilir. Durumu da kontrol edin."/>
+        <text name="ads_inspection_tip_level_intro" text="Seviyeyi MIN ve MAX işaretlerine göre gösterir. Araları izin verilen çalışma aralığıdır."/>
+        <text name="ads_inspection_tip_level_green" text="Yeşil — normal seviye."/>
+        <text name="ads_inspection_tip_level_yellow" text="Sarı — seviye henüz olumsuz etki yaratmaz, ancak tamamlanması önerilir."/>
+        <text name="ads_inspection_tip_level_red" text="Kırmızı — araç ek aşınmaya uğrar. Çalışmadan önce izin verilen seviyeyi sağlayın."/>
+        <text name="ads_inspection_tip_level_maximum" text="MAX, sistemin tamamen dolu olduğunu belirtir."/>
+        <text name="ads_inspection_tip_volume" text="İlk değer mevcut sıvı miktarı, ikincisi sistemin tam kapasitesidir. İkisi de litre olarak gösterilir.&#10;Miktar tüketim veya sızıntıyla azalır, tamamlandığında artar. Kapasite araca bağlıdır ve seviye göstergesindeki MAX işaretine karşılık gelir."/>
+        <text name="ads_inspection_tip_service_motorOil" text="Mevcut ayarlarda önerilen yağ değişim aralığı [b]%s çalışma saati[/b], yağ filtresi aralığı [b]%s çalışma saatidir[/b]. Yüksek yük, aşırı ısınma veya hızlı kirlenme daha erken değişim gerektirebilir. Çalışmadan önce durumu ve seviyeyi kontrol edin."/>
+        <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="Mevcut ayarlarda önerilen sıvı değişim aralığı [b]%s çalışma saati[/b], filtre aralığı [b]%s çalışma saatidir[/b]. Ağır işte veya aşırı ısınmada durumu da kontrol edin: bakım daha erken gerekebilir."/>
+        <text name="ads_inspection_tip_service_coolant" text="Mevcut ayarlarda her [b]%s çalışma saati[/b]nde değişim önerilir. Sık aşırı ısınma eskimeyi hızlandırır ve erken değişim gerektirebilir. Seviye düşerse bakım aralığından bağımsız olarak sızıntı kontrolü yapın ve tamamlayın."/>
+        <text name="ads_inspection_tip_service_fluid_only" text="Mevcut ayarlarda her [b]%s çalışma saati[/b]nde sıvı değişimi önerilir. Ağır işte veya aşırı ısınmada durumu da kontrol edin: bakım daha erken gerekebilir."/>
+        <text name="ads_inspection_tip_service_unconfigured" text="Mevcut ayarlarda bu sıvı için planlı değişim aralığı tanımlı değil. Durumunu esas alın."/>
+        <text name="ads_inspection_tip_service_note" text="Bunlar planlı bakım için yol göstericidir, garantili ömür değildir: gerçek süre sıvı sınıfına, yüke, sıcaklığa ve aracın durumuna bağlıdır. Düzenli vardiya öncesi kontroller, sarf malzemesinin güncel durumunu bilmenizi sağlar."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Sarf malzemesi durumu"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Bu araç bu sarf malzemesini kullanmaz."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Filtrenin kirlenme derecesini gösterir. Hava tutmak durumu iyileştirebilir, ancak havayla temizlenemeyen kir zamanla birikir."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="İç filtrenin kirlenmesi normal bir dış muayenede değerlendirilemez."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Akünün yaşlanma belirtilerini gösterir. Durum ve şarj farklıdır: sağlam bir akü boş, yıpranmış bir akü ise tam dolu olabilir."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Motora giren havayı temizler. Çalışırken, özellikle tarlada ve hasatta kirlenir. Yoğun kir hava akışını sınırlar; gücü azaltabilir ve motor aşınmasını artırabilir.&#10;Filtre sökülüp hava ile temizlenebilir. Bu, kirin bir kısmını giderir; kalıcı birikimi ortadan kaldırmaz ve düzenli değişimin yerini tutmaz."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Motor yağındaki kirleri tutar. Yoğun çalışma kirlenmeyi artırır. Filtre tıkandıkça baypas valfinden daha fazla kir geçer ve yağ kalitesi daha hızlı düşer."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Yakıtla gelen kirleri tutar. Filtreden ne kadar çok yakıt geçerse o kadar hızlı kirlenir. Ciddi tıkanma yakıt akışını sınırlar ve motor gücünü azaltabilir."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="İlgili sistemlerin yağındaki kir ve aşınma parçacıklarını tutar. Yoğun çalışma kirlenmeyi hızlandırır. Tıkandıkça daha az kir tutar ve yağ kalitesi daha hızlı düşer."/>
+        <text name="ads_inspection_tip_battery_info" text="Motoru çalıştırır ve elektrikli tüketicileri besler. Kullanım ve depolamada yaşlanır. Derin deşarj, yüksek sıcaklık ve titreşim yaşlanmayı hızlandırır.&#10;Aşınma kullanılabilir kapasiteyi ve marş performansını azaltır. Şarj etmek doluluğu geri getirir, yaşlanmayı geri almaz."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — yol işleri ve az tozlu ortamlar için ekonomik seçim.&#10;Original — günlük tarla işleri dahil karma çalışma için.&#10;Premium — yoğun tozlu çalışma ve uzun hasat işleri için."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — düşük yükte çalışan araçlar için ekonomik seçim.&#10;Original — değişken yoğunlukta günlük işler için.&#10;Premium — uzun süreli ağır çalışma ve yoğun kullanım için."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — ılıman iklimde sakin yol kullanımı için ekonomik seçim.&#10;Original — farklı koşullarda günlük kullanım için.&#10;Premium — sık soğuk çalıştırma, titreşimli ve sıcak ağır işler için."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Farklı çalışma koşullarında filtrenin kirlenme hızını belirler."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Farklı yükler altında filtre ömrünü belirler."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Kapasiteyi, marş performansını ve çalışma koşullarına dayanıklılığı belirler."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="Filtre kullanıma uygundur."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="Kirlenme henüz hava akışını sınırlamıyor. Söküp hava tutmanız önerilir."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Yoğun kirlenme hava akışını bozar. Filtreye hava tutun; durumu düzelmezse değiştirin."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="Filtre sökülmüş. Filtresiz çalışma yağ kirlenmesini ve motorda birikinti oluşumunu hızlandırır."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Durumu değerlendirmek için filtre sökülmelidir. Bu yazı tek başına arıza anlamına gelmez. Atölyeden hizmet alın veya darbeli somun sıkma aletiyle kendiniz sökün."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="Akü kullanıma uygundur."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Yaşlanma belirtileri; kapasite ve marş performansı azalıyor."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Belirgin yaşlanma belirtileri. Değişime hazırlanın."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="Akü sökülmüş. Çalıştırmadan önce takın."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Mevcut ayarlarda [b]%s çalışma saatinde[/b] bir değişim önerilir. Tozlu koşullar daha erken hava temizliği ve değişim gerektirebilir."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="Mevcut ayarlarda motor yağıyla birlikte [b]%s çalışma saatinde[/b] bir değişim önerilir."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="Mevcut ayarlarda [b]%s çalışma saatinde[/b] bir değişim önerilir. Yoğun çalışma daha erken bakım gerektirebilir."/>
+        <text name="ads_inspection_tip_service_battery" text="Durumuna göre değiştirilir: bakım planında sabit değişim aralığı yoktur."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Mevcut ayarlarda bu sarf malzemesi için değişim aralığı tanımlı değil. Durumuna göre karar verin."/>
+        <text name="ads_inspection_tip_consumable_note" text="Bunlar planlı bakım için yol göstericidir, garantili ömür değildir: gerçek süre sarf malzemesi sınıfına, yüke, sıcaklığa ve aracın durumuna bağlıdır. Düzenli vardiya öncesi kontroller, sarf malzemesinin güncel durumunu bilmenizi sağlar."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Bunlar planlı bakım için yol göstericidir, garantili ömür değildir: gerçek süre sarf malzemesi sınıfına, yüke, sıcaklığa ve aracın durumuna bağlıdır. Değişimden sonraki çalışma saatini düzenli kontrol edin; iç filtrenin durumunu değerlendirmek için sökmek gerekir."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Son kaydedilen sıvı veya sarf malzemesi değişiminden beri geçen çalışma saatini gösterir. Kayıt değişim sırasında genellikle otomatik güncellenir. Kalem düğmesiyle son değişimdeki saat sayacı değeri elle girilebilir.&#10;Sayaç sarf malzemesinin durumunu ölçmez: ağır çalışma daha erken değişim gerektirebilir. Durumunu da kontrol edin."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="İlgili sistemlerin yağındaki kir ve aşınma parçacıklarını tutar. Yoğun çalışma kirlenmeyi hızlandırır. Tıkandıkça daha az kir tutar ve yağ kalitesi daha hızlı düşer."/>
+        <text name="ads_inspection_tip_title_clogging" text="Kirlenme"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Radyatör ve hava girişlerini üfleyerek temizleme bu araç için geçerli değildir."/>
+        <text name="ads_inspection_tip_radiator_info" text="Motorun ve ilgili soğutma sistemlerinin ısısını uzaklaştırır. Çalışırken, özellikle kuru havada ve hasatta toz ve bitki artıkları birikir. Kir soğutmayı azaltır ve yük altında aşırı ısınma riskini artırır.&#10;Radyatör sökülmeden hava üfleyiciyle temizlenebilir."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Radyatör dış yüzeyinin kirlenmesini gösterir. Daha fazla kir, daha kötü ısı dağılımı demektir. Hava tutmak kiri azaltır ve soğutma verimini geri getirir."/>
+        <text name="ads_inspection_tip_radiator_clean" text="Belirgin kirlenme yok. Henüz hava temizliği gerekmiyor."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Soğutma biraz daha zayıf. Uzun ağır çalışma öncesi hava tutmanız önerilir."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Kir soğutmayı belirgin azaltıyor. Radyatöre hava tutun ve sıcaklıkları izleyin."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Yoğun kir yük altında aşırı ısınma riskini artırır. Ağır işe devam etmeden radyatöre hava tutun."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Motora hava sağlar. Çalışırken toz ve bitki artıkları birikir. Ciddi tıkanma havayı sınırlar: motor güç kaybeder, daha çok yakıt tüketir ve daha fazla aşınır.&#10;Hava girişi sökülmeden üfleyiciyle temizlenebilir. Bu işlem hava filtresi bakımının yerini tutmaz."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Dış hava girişinin kirlenmesini gösterir. Ciddi tıkanma motor havasını sınırlar. Hava tutmak kiri azaltır; hava filtresini ayrıca kontrol edin."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Girişteki kir henüz hava akışını sınırlamıyor. Önleyici hava temizliği önerilir."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Kir hava akışını sınırlar, gücü azaltır, yakıt tüketimini ve motor aşınmasını artırır. Hava temizliği gerekiyor."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Ciddi hava kısıtlaması. İşe devam etmeden hava girişini temizleyin."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="Kabinden temizlik için ters dönebilen CleanFix fanı takılabilir. Atölyede bulunur: “%s” → “%s” → “%s”."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="Motor çalışırken hava temizleme tuşunu basılı tutun — varsayılan R. Fan radyatör ve hava girişlerindeki kirin bir kısmını giderir, hava filtresini temizlemez. Tam temizlik için hava üfleyici kullanın."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="Belirgin kirlenme yok. Henüz hava temizliği gerekmiyor."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Gres yeterliliği"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Gres türü"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Ünitede yeterli gres olup olmadığını gösterir. Çalışırken tüketilir, depolamada kurur ve yağmurla yıkanabilir. Uygun tür yeterli miktarı daha uzun korur."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Yeterli gres var."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="Miktar azalıyor. Gres eksikliğinden ek aşınma henüz yok, ancak tamamlama önerilir."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Gres eksikliği ilgili parçaların aşınmasını artırır. Çalışmaya devam etmeden tamamlayın."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Yük, yüksek dönüş hızı ve ıslak koşullardaki tüketimi belirler. Üniteye uygun türü seçin."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Üniversal"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Ağır hizmet"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Rulman"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Farklı yağlama noktaları için dengeli seçim."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Yüklü pim, burç ve aks pimleri için; yıkanmaya dayanır. Hızlı dönen mekanizmalarda daha çabuk tüketilir."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Rulman, zincir ve kardan mafsalları için. Ağır yüklü mafsallarda daha çabuk tüketilir."/>
+        <text name="ads_inspection_tip_grease_mixing" text="Yeni gres kalanla karışır: özellikler karışıma bağlıdır, etiket baskın türü gösterir. Dolu noktaya pompalamaya devam etmek eski gresi dışarı iter."/>
+        <text name="ads_inspection_tip_grease_wear" text="Gres türü tüketim hızını etkiler; ek aşınma gres yetersizliğinde oluşur."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Bu araç bu yağlama noktasını kullanmaz."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="İş ünitesinin rulmanlarını, zincirlerini ve hareketli parçalarını korur. Çalışırken tüketilir; yük ve nem tüketimi hızlandırır.&#10;Hızlı mekanizmalar için [g=PREMIUM]rulman gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık bakım ister; [g=ORIGINAL]ağır hizmet[/g] burada daha da çabuk tüketilir."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Ön aks ve direksiyonun pimlerini ve hareketli bağlantılarını korur. Tarla işi tüketimi, nem yıkanmayı artırır.&#10;[g=ORIGINAL]MoS₂ içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] tarlada daha çabuk tüketilir; [g=PREMIUM]rulman[/g] bu yüklere daha az uygundur ve daha da sık tamamlama ister."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Bom ve ekipmanın pim ve burçlarını korur. Hareket, ağır yük ve yağmur tüketimi hızlandırır.&#10;[g=ORIGINAL]MoS₂ içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık tamamlama ister; [g=PREMIUM]rulman[/g] yük altında daha çabuk tüketilir ve bu mafsallara daha az uygundur."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Askı ve kardanın hareketli bağlantılarını korur. Kaldırma, yük ve dönüş tüketimi; yağmur yıkanmayı artırır.&#10;Dengeli seçim olarak [g=LIZARD]üniversal gres[/g] önerilir. [g=ORIGINAL]Ağır hizmet[/g] yüklü askıda daha uzun dayanır, kardan dönerken daha çabuk tüketilir. [g=PREMIUM]Rulman[/g] kardana uygundur, ancak yüklü askı mafsallarında daha çabuk tüketilir."/>
+        <text name="ads_inspection_tip_title_findings" text="Bileşenlerin dış muayenesi"/>
+        <text name="ads_inspection_tip_findings_none" text="Bazı bileşen arızalarının basit görsel muayenede fark edilebilen dış belirtileri vardır.&#10;Şüpheli belirti bulunmadı. Bu, arıza olmadığını garanti etmez: bazı arızalar dışarıdan belirti göstermez.&#10;Bu sonuç yalnızca araç bileşenleri içindir. Sarf malzemelerinin durumu ayrıca değerlendirilir."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Bazı bileşen arızalarının basit görsel muayenede fark edilebilen dış belirtileri vardır.&#10;Şüpheli bir belirti bulundu. Nedeni ve bileşenin durumunu belirlemek için sökerek ek inceleme gerekir: atölyeden hizmet alın veya bileşeni darbeli somun sıkma aletiyle kendiniz sökün.&#10;Dış muayene görünür belirti vermeyen başka arızaları da kaçırabilir. Sarf malzemelerinin durumu ayrıca değerlendirilir."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Sıvı kullanıma uygundur."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Seviye hâlâ kabul edilebilir; tamamlanması önerilir."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Yağlama kötüleşiyor. Çalışmadan önce tamamlayın."/>
@@ -887,7 +1021,7 @@
         <text name="ads_service_interval_reset" text="0,0 sa olarak sıfırla"/>
         <text name="ads_service_interval_set_title" text="BAKIM ARALIĞI BELİRLE"/>
         <text name="ads_service_interval_apply" text="Değişiklikleri uygula"/>
-        <text name="ads_service_interval_hint" text="Bakım aralığı sizin bakım hatırlatıcınızdır: sayaç son sıfırlanmadan bu yana geçen çalışma süresi bunu aştığında mod, aracın bakım zamanının geldiğini hatırlatır."/>
+        <text name="ads_service_interval_hint" text="Sayaç, son sıfırlamadan itibaren ayarlanan çalışma saati dolunca bakım hatırlatır. Aralığı değiştirmek veya sayacı sıfırlamak yalnızca hatırlatmayı değiştirir; araç fiziğini, aşınmayı, sarf malzemesi durumunu veya arıza riskini etkilemez."/>
         <text name="ads_service_interval_warning" text="Bakım sayacı yalnızca bir hatırlatıcıdır. Değiştirmek veya sıfırlamak aşınmayı, sarf malzemelerinin durumunu, araç performansını ya da arıza riskini etkilemez. Yağı veya diğer sarf malzemelerini kontrol etmez; sıfırlamak durumlarını yenilemez. Aşınma hızını değiştirmek için mod ayarlarında “Sarf Malzeme Aşınma Çarpanı” değerini ayarlayın."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: buradaki saatler gerçek saattir. Diğer ekranlarda geçen ve toplam bakım aralığı zaman çarpanıyla gösterilir (şu anda ×%g). Yalnızca görünüm değişir; aşınma gerçek zamana göre ilerler."/>
 

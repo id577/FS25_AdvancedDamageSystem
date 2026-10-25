@@ -456,9 +456,9 @@ end
 --                     ACTION HINT LINE
 -- ----------------------------------------------------------
 
--- Bottom hint line (ADS_Hud.setHandActionHint): what the primary action will
--- do to the vehicle in front of the tool. Same conditions as onActionCallback
--- and the server handlers, so the line only shows when the action applies.
+-- Native bottom context: what the primary action will do to the target.
+-- Explanations such as discarded grease remain in ADS_Hud.setHandActionHint.
+-- Reuse the callback/server rules to show only applicable actions.
 
 local function getVehicleName(vehicle)
     return vehicle.getFullName ~= nil and vehicle:getFullName() or ""
@@ -554,9 +554,9 @@ local getReloadHint
 local function getActionHintText(handTool)
     local spec = ensureSpec(handTool)
     if spec.toolKind == "greaseGun" then
-        local reloadHint = getReloadHint(handTool)
-        if reloadHint ~= nil then
-            return reloadHint
+        local reloadHint, noticeText = getReloadHint(handTool)
+        if reloadHint ~= nil or noticeText ~= nil then
+            return reloadHint, noticeText, g_i18n:getText("ads_ws_detail_replace")
         end
     end
 
@@ -564,7 +564,7 @@ local function getActionHintText(handTool)
     if spec.toolKind == "airBlower" then
         local hint, actionText = getAirBlowerHint(vehicle)
         setActionText(handTool, actionText or spec.activateText)
-        return hint
+        return hint, nil, actionText
     end
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return nil
@@ -585,7 +585,7 @@ local function updateActionHint(handTool, dt)
     spec.actionHintTimer = math.max((spec.actionHintTimer or 0) - (dt or 0), 0)
     if spec.actionHintTimer <= 0 then
         spec.actionHintTimer = ACTION_HINT_REFRESH_MS
-        spec.actionHintText = getActionHintText(handTool)
+        spec.actionHintText, spec.actionNoticeText, spec.actionContextText = getActionHintText(handTool)
         spec.actionHintIcon = HINT_ICONS[spec.toolKind]
     end
 
@@ -632,6 +632,8 @@ local function initializeToolState(handTool, spec)
     spec.airResistanceSoundPlaying = false
     spec.actionHintTimer = 0
     spec.actionHintText = nil
+    spec.actionNoticeText = nil
+    spec.actionContextText = nil
     spec.actionHintIcon = nil
     spec.samples = spec.samples or {}
 
@@ -1525,19 +1527,20 @@ getReloadHint = function(handTool)
     end
 
     if isGunFullOf(handTool, cartridge) then
-        return g_i18n:getText("ads_grease_gun_full")
+        return nil, g_i18n:getText("ads_grease_gun_full")
     end
 
     local text = string.format(g_i18n:getText("ads_hint_grease_reload"), getTierName(getCartridgeTier(cartridge)))
+    local notices = {}
     local boxCount = getBoxCartridgeCount(cartridge)
     if boxCount ~= nil then
-        text = text .. " " .. string.format(g_i18n:getText("ads_hint_grease_reload_box"), boxCount)
+        notices[#notices + 1] = string.format(g_i18n:getText("ads_hint_grease_reload_box"), boxCount)
     end
     local grams, _, tier = M.getGunGrease(handTool)
     if tier ~= nil and grams > 0 then
-        text = text .. " " .. string.format(g_i18n:getText("ads_hint_grease_reload_discard"), math.floor(grams + 0.5))
+        notices[#notices + 1] = string.format(g_i18n:getText("ads_hint_grease_reload_discard"), math.floor(grams + 0.5))
     end
-    return text
+    return text, #notices > 0 and table.concat(notices, " ") or nil
 end
 
 --- Owner client: line above the hand with the grease left in the gun.
@@ -1809,6 +1812,8 @@ function M:onHeldStart()
     spec.lastSentUseTargetVehicle = nil
     spec.actionHintTimer = 0
     spec.actionHintText = nil
+    spec.actionNoticeText = nil
+    spec.actionContextText = nil
     self:raiseActive()
 
     if spec.toolKind == 'jumperCables' and self.isClient and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
@@ -1837,6 +1842,8 @@ function M:onHeldEnd()
     spec.lastAirBlowerHintKey = nil
     spec.lastSentUseTargetVehicle = nil
     spec.actionHintText = nil
+    spec.actionNoticeText = nil
+    spec.actionContextText = nil
     setActionText(self, spec.activateText)
     setToolSoundState(self, false)
     setAirResistanceSoundState(self, false)
@@ -2238,7 +2245,11 @@ function M:onDraw()
     end
 
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
-        ADS_Hud.setHandActionHint(spec.actionHintText, spec.actionHintIcon)
+        ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon)
+    end
+    if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
+        ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
+            spec.actionContextText or spec.activateText)
     end
 
     if spec.toolKind == "greaseGun" then

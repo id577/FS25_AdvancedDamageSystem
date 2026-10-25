@@ -83,6 +83,44 @@
         <text name="ads_debug_dt_cvt_status_format" text="Daños %s | calor %s"/>
         <text name="ads_debug_dt_external_note" text="Barras: 0-150%, marca: 100%. Externa = TDF + pérdidas de transmisión."/>
         <text name="ads_debug_dt_power_note" text="La potencia real usa las RPM físicas; la demanda de la TDF usa las RPM nominales de cada consumidor, sin escalado virtual."/>
+        <text name="ads_debug_hy_pump" text="Bomba"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
+        <text name="ads_debug_hy_type_gear" text="de engranajes, centro abierto"/>
+        <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Datos"/>
+        <text name="ads_debug_hy_data_format" text="caudal %s | válvula %s"/>
+        <text name="ads_debug_hy_oil" text="Aceite"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosidad x%.2f"/>
+        <text name="ads_debug_hy_efficiency" text="Rendimiento / desgaste"/>
+        <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Caudal disponible"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | rpm %.0f%%"/>
+        <text name="ads_debug_hy_power" text="Potencia / calor"/>
+        <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
+        <text name="ads_debug_hy_relief" text="Válvula de alivio"/>
+        <text name="ads_debug_hy_relief_open" text="ABIERTA %.1f s | %.0f l/min"/>
+        <text name="ads_debug_hy_relief_closed" text="cerrada"/>
+        <text name="ads_debug_hy_legacy" text="Factores antiguos"/>
+        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_pressure" text="Presión"/>
+        <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Demanda / caudal"/>
+        <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
+        <text name="ads_debug_hy_no_consumers" text="Sin consumidores activos."/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_fn_lift" text="elevador"/>
+        <text name="ads_debug_hy_fn_fold" text="plegado"/>
+        <text name="ads_debug_hy_fn_plowRotation" text="volteo"/>
+        <text name="ads_debug_hy_fn_cylinders" text="cilindros"/>
+        <text name="ads_debug_hy_fn_motor" text="motor"/>
+        <text name="ads_debug_hy_fn_steering" text="dirección"/>
+        <text name="ads_debug_hy_dir_up" text="sube"/>
+        <text name="ads_debug_hy_dir_down" text="baja"/>
+        <text name="ads_debug_hy_dir_neutral" text="~"/>
+        <text name="ads_debug_hy_stalled" text="BLOQUEO"/>
+        <text name="ads_debug_hy_engine_off" text="Motor apagado: sin caudal."/>
+        <text name="ads_debug_hy_unavailable" text="Sin bomba hidráulica o simulación desactivada."/>
+        <text name="ads_debug_hy_note" text="Solo simulación: aún no afecta al desgaste ni al calor. Presión: 0-válvula; demanda: 0-150%, marca 100%."/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Caja de repuestos"/>
@@ -674,6 +712,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="No disponible en el taller móvil"/>
         <text name="ads_inspection_setup_unavailable" text="No disponible en este taller"/>
         <text name="ads_inspection_setup_followup_title" text="SEGUIMIENTO AUTOMÁTICO"/>
+        <text name="ads_inspection_setup_self_service_hint" text="Has elegido realizar el trabajo tú mismo. Tras iniciarlo, tendrás que llevarlo a cabo personalmente con la llave de impacto."/>
         <text name="ads_inspection_setup_auto_repair" text="Reparar automáticamente las fallas detectadas"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Realizar el mantenimiento tras la inspección"/>
         <text name="ads_inspection_setup_option_no" text="NO"/>
@@ -702,6 +741,101 @@
         <text name="ads_inspection_lubrication_loader" text="Cargadora"/>
         <text name="ads_inspection_lubrication_hitch" text="Enganche"/>
         <text name="ads_inspection_status_clean" text="Limpio"/>
+        <text name="ads_inspection_tip_title_info" text="Función"/>
+        <text name="ads_inspection_tip_title_states" text="Estado del líquido"/>
+        <text name="ads_inspection_tip_title_tiers" text="Gama del consumible"/>
+        <text name="ads_inspection_tip_intro_oil_states" text="Refleja la calidad del líquido y si su nivel es suficiente. Durante el uso se consume, envejece y se contamina. Las cargas altas y el sobrecalentamiento aceleran el deterioro. Al bajar la calidad, disminuye la protección de las piezas frente a las cargas de trabajo."/>
+        <text name="ads_inspection_tip_intro_coolant_states" text="Refleja la calidad del refrigerante y si su nivel es suficiente. Envejece gradualmente y el sobrecalentamiento acelera el deterioro. Las fugas y la ebullición reducen el nivel. La mala calidad y la falta de líquido reducen la eficacia de refrigeración."/>
+        <text name="ads_inspection_tip_intro_tiers" text="Determina la vida útil, la resistencia a las cargas y las propiedades de trabajo. Se elige según el uso del vehículo y no cambia con el desgaste. Al mezclar líquidos, la gama más baja determina la de la mezcla. Rellenar con otra gama puede bajar la gama de todo el circuito, pero no subirla."/>
+        <text name="ads_inspection_tip_title_hours" text="Horas desde el cambio"/>
+        <text name="ads_inspection_tip_title_level" text="Nivel del líquido"/>
+        <text name="ads_inspection_tip_title_volume" text="Volumen de líquido"/>
+        <text name="ads_inspection_tip_hours" text="Muestra las horas de funcionamiento desde el último cambio registrado de líquido o consumible. El registro suele actualizarse automáticamente al cambiarlo. Con el botón del lápiz puede introducir manualmente la lectura de horas del último cambio.&#10;El contador no mide la calidad: un trabajo pesado puede requerir un cambio antes. Compruebe también el estado."/>
+        <text name="ads_inspection_tip_level_intro" text="Muestra el nivel respecto a MIN y MAX. Entre ambas marcas está el rango de funcionamiento admisible."/>
+        <text name="ads_inspection_tip_level_green" text="Verde — nivel normal."/>
+        <text name="ads_inspection_tip_level_yellow" text="Amarillo — el nivel aún no causa efectos negativos, pero se recomienda rellenar."/>
+        <text name="ads_inspection_tip_level_red" text="Rojo — el vehículo sufre desgaste adicional. Restablezca un nivel admisible antes de trabajar."/>
+        <text name="ads_inspection_tip_level_maximum" text="MAX corresponde al llenado completo del sistema."/>
+        <text name="ads_inspection_tip_volume" text="El primer valor es la cantidad actual de líquido; el segundo, la capacidad total del sistema. Ambos se indican en litros.&#10;La cantidad disminuye por consumo o fugas y aumenta al rellenar. La capacidad depende del vehículo y corresponde a MAX en el indicador de nivel."/>
+        <text name="ads_inspection_tip_service_motorOil" text="Con los ajustes actuales, se recomienda cambiar el aceite cada [b]%s horas de funcionamiento[/b] y el filtro de aceite cada [b]%s horas[/b]. Las cargas altas, el sobrecalentamiento o la contaminación rápida pueden exigir un cambio antes. Revise el estado y el nivel antes de trabajar."/>
+        <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="Con los ajustes actuales, se recomienda cambiar el líquido cada [b]%s horas de funcionamiento[/b] y el filtro cada [b]%s horas[/b]. Con trabajo pesado o sobrecalentamiento, revise también el estado: puede requerir mantenimiento antes."/>
+        <text name="ads_inspection_tip_service_coolant" text="Con los ajustes actuales, se recomienda cambiarlo cada [b]%s horas de funcionamiento[/b]. El sobrecalentamiento frecuente acelera el envejecimiento y puede exigir un cambio antes. Si baja el nivel, revise fugas y rellene independientemente del intervalo."/>
+        <text name="ads_inspection_tip_service_fluid_only" text="Con los ajustes actuales, se recomienda cambiar el líquido cada [b]%s horas de funcionamiento[/b]. Con trabajo pesado o sobrecalentamiento, revise también el estado: puede requerir mantenimiento antes."/>
+        <text name="ads_inspection_tip_service_unconfigured" text="Con los ajustes actuales, no hay un intervalo de cambio programado para este líquido. Guíese por su estado."/>
+        <text name="ads_inspection_tip_service_note" text="Son orientaciones de mantenimiento programado, no una vida útil garantizada: el plazo real depende de la gama del líquido, la carga, la temperatura y el estado del vehículo. Las inspecciones regulares antes del turno garantizan que conozca el estado actual del consumible."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Estado del consumible"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Este vehículo no utiliza este consumible."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Refleja la suciedad del filtro. Soplarlo puede mejorar su estado, pero la contaminación que no se puede eliminar con aire se acumula con el tiempo."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="La suciedad de un filtro interno no se puede evaluar mediante una inspección exterior normal."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Muestra signos de envejecimiento de la batería. Estado y carga son parámetros distintos: una batería en buen estado puede estar descargada, y una desgastada totalmente cargada."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Limpia el aire que entra al motor. Se ensucia al trabajar, sobre todo en el campo y durante la cosecha. La suciedad intensa limita el aire y puede reducir la potencia y aumentar el desgaste del motor.&#10;El filtro se puede desmontar y soplar. El soplado elimina parte de la suciedad, pero no la contaminación permanente acumulada ni la necesidad de cambiarlo periódicamente."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Retiene impurezas del aceite del motor. El trabajo intensivo aumenta la contaminación. Al obstruirse el filtro, pasan más impurezas por la válvula de derivación y el aceite pierde calidad más rápido."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Retiene impurezas del combustible. Cuanto más combustible pasa, más rápido se ensucia. Una obstrucción intensa limita el suministro y puede reducir la potencia del motor."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Retiene impurezas y partículas de desgaste del aceite de los sistemas correspondientes. El trabajo intensivo acelera la suciedad. Al obstruirse, retiene menos impurezas y el aceite pierde calidad más rápido."/>
+        <text name="ads_inspection_tip_battery_info" text="Permite arrancar el motor y alimenta los consumidores eléctricos. Envejece durante el uso y el almacenamiento. Las descargas profundas, el calor y las vibraciones aceleran el envejecimiento.&#10;El desgaste reduce la capacidad disponible y el rendimiento de arranque. La recarga restaura la carga, pero no revierte el envejecimiento."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — opción económica para trabajo en carretera y con poco polvo.&#10;Original — para trabajo mixto, incluidas las tareas habituales del campo.&#10;Premium — para trabajo intenso con polvo y cosechas prolongadas."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — opción económica para vehículos con poca carga de trabajo.&#10;Original — para tareas diarias de intensidad variable.&#10;Premium — para trabajo pesado prolongado y uso intensivo."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — opción económica para uso tranquilo en carretera y clima suave.&#10;Original — para uso diario en condiciones variadas.&#10;Premium — para arranques en frío frecuentes y trabajo pesado con calor y vibraciones."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Determina la rapidez con que se ensucia el filtro en distintas condiciones de trabajo."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Determina la vida útil del filtro bajo distintas cargas."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Determina la capacidad, el rendimiento de arranque y la resistencia a las condiciones de uso."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="El filtro es apto para el uso."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="La suciedad aún no restringe el aire. Se recomienda desmontarlo y soplarlo."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="La suciedad intensa dificulta el aire. Sople el filtro; sustitúyalo si su estado no mejora."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="El filtro está desmontado. Trabajar sin él acelera la contaminación del aceite y los depósitos en el motor."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Es necesario desmontar el filtro para evaluar su estado. Este aviso por sí solo no indica una avería. Acuda a un taller o desmóntelo usted mismo con una llave de impacto."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="La batería es apta para el uso."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Signos de envejecimiento; disminuyen la capacidad y el rendimiento de arranque."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Signos claros de envejecimiento. Prepare su sustitución."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="La batería está desmontada. Instálela antes de utilizar el vehículo."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Con los ajustes actuales, se recomienda cambiarlo cada [b]%s horas de funcionamiento[/b]. El polvo puede exigir soplarlo y cambiarlo antes."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="Con los ajustes actuales, se recomienda cambiarlo cada [b]%s horas de funcionamiento[/b], junto con el aceite del motor."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="Con los ajustes actuales, se recomienda cambiarlo cada [b]%s horas de funcionamiento[/b]. El trabajo intensivo puede exigir un mantenimiento anticipado."/>
+        <text name="ads_inspection_tip_service_battery" text="Se sustituye según su estado: el plan de mantenimiento no incluye un intervalo fijo."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Con los ajustes actuales, no se ha definido un intervalo de sustitución para este consumible. Guíese por su estado."/>
+        <text name="ads_inspection_tip_consumable_note" text="Son orientaciones de mantenimiento programado, no una vida útil garantizada: el plazo real depende de la gama del consumible, la carga, la temperatura y el estado del vehículo. Las inspecciones regulares antes del turno garantizan que conozca el estado actual del consumible."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Son orientaciones de mantenimiento programado, no una vida útil garantizada: el plazo real depende de la gama del consumible, la carga, la temperatura y el estado del vehículo. Compruebe regularmente las horas desde el cambio; evaluar un filtro interno requiere desmontarlo."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Muestra las horas de funcionamiento desde el último cambio registrado de líquido o consumible. El registro suele actualizarse automáticamente al cambiarlo. Con el botón del lápiz puede introducir manualmente la lectura de horas del último cambio.&#10;El contador no mide el estado del consumible: el trabajo pesado puede exigir un cambio antes. Compruebe también su estado."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Retiene impurezas y partículas de desgaste del aceite de los sistemas correspondientes. El trabajo intensivo acelera la suciedad. Al obstruirse, retiene menos impurezas y el aceite pierde calidad más rápido."/>
+        <text name="ads_inspection_tip_title_clogging" text="Suciedad"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="La limpieza por soplado del radiador y las tomas de aire no se aplica a este vehículo."/>
+        <text name="ads_inspection_tip_radiator_info" text="Disipa el calor del motor y los sistemas de refrigeración relacionados. Acumula polvo y restos vegetales al trabajar, sobre todo con tiempo seco y en la cosecha. La suciedad reduce la refrigeración y aumenta el riesgo de sobrecalentamiento bajo carga.&#10;El radiador se puede limpiar con un soplador sin desmontarlo."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Refleja la suciedad exterior del radiador. Cuanta más suciedad, peor disipa el calor. El soplado elimina suciedad y restaura la refrigeración."/>
+        <text name="ads_inspection_tip_radiator_clean" text="No hay suciedad importante. Aún no es necesario soplar."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="La refrigeración es algo menos eficaz. Se recomienda soplar antes de trabajo pesado prolongado."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="La suciedad reduce claramente la refrigeración. Sople el radiador y vigile las temperaturas."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="La suciedad intensa aumenta el riesgo de sobrecalentamiento bajo carga. Sople el radiador antes de continuar con trabajo pesado."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Suministra aire al motor. Acumula polvo y restos vegetales al trabajar. Una obstrucción fuerte limita el aire: el motor pierde potencia, consume más combustible y sufre más desgaste.&#10;La toma se puede limpiar con un soplador sin desmontarla. Esto no sustituye el mantenimiento del filtro de aire."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Refleja la suciedad de la toma de aire exterior. Una obstrucción fuerte limita el aire del motor. El soplado reduce la suciedad; compruebe el filtro de aire por separado."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="La suciedad de la toma aún no limita el aire. Se recomienda un soplado preventivo."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="La suciedad limita el aire, reduce la potencia y aumenta el consumo y el desgaste del motor. Es necesario soplar."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Restricción grave del aire. Sople la toma antes de continuar el trabajo."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="Para soplar desde la cabina, instale CleanFix, un ventilador reversible. Disponible en el taller: «%s» → «%s» → «%s»."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="Con el motor en marcha, mantenga la tecla de soplado — R por defecto. El ventilador elimina parte de la suciedad del radiador y las tomas, pero no limpia el filtro de aire. Use un soplador para una limpieza completa."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="No hay suciedad importante. Aún no es necesario soplar."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Reserva de grasa"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Tipo de grasa"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Indica si hay suficiente grasa en el conjunto. Se consume al trabajar, se seca durante el almacenamiento y la lluvia puede arrastrarla. Un tipo adecuado conserva la reserva durante más tiempo."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Hay suficiente grasa."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="La reserva disminuye. Aún no hay desgaste adicional por falta de grasa, pero se recomienda reponerla."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="La falta de grasa aumenta el desgaste de las piezas relacionadas. Reponga antes de seguir trabajando."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Determina el consumo bajo carga, a alta velocidad de giro y con humedad. Elija según el conjunto."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Universal"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Cargas pesadas"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Rodamientos"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Opción equilibrada para diferentes puntos de engrase."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Para pasadores, casquillos y pivotes cargados; resiste el lavado. Se consume más rápido en mecanismos de giro rápido."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Para rodamientos, cadenas y juntas de cardán. Se consume más rápido en articulaciones muy cargadas."/>
+        <text name="ads_inspection_tip_grease_mixing" text="La grasa nueva se mezcla con la restante: las propiedades dependen de la mezcla y la etiqueta muestra el tipo predominante. Seguir bombeando en un punto lleno desplaza la grasa vieja."/>
+        <text name="ads_inspection_tip_grease_wear" text="El tipo afecta al consumo; el desgaste adicional aparece cuando falta grasa."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Este vehículo no utiliza este punto de engrase."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protege rodamientos, cadenas y piezas móviles del conjunto de trabajo. Se consume al funcionar; carga y humedad aceleran el consumo.&#10;Se recomienda [g=PREMIUM]grasa para rodamientos[/g] en mecanismos rápidos. La [g=LIZARD]universal[/g] exige más mantenimiento; la de [g=ORIGINAL]cargas pesadas[/g] se consume aún más rápido aquí."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Protege pivotes y juntas del eje delantero y la dirección. Se consume más rápido en el campo y el agua la arrastra.&#10;Se recomienda [g=ORIGINAL]grasa para cargas pesadas con MoS₂[/g] por carga y resistencia al agua. La [g=LIZARD]universal[/g] se consume más rápido en el campo; la de [g=PREMIUM]rodamientos[/g] se adapta peor a estas cargas y exige aún más reposiciones."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Protege pasadores y casquillos del brazo y el equipo. Movimientos, cargas pesadas y lluvia aceleran el consumo.&#10;Se recomienda [g=ORIGINAL]grasa para cargas pesadas con MoS₂[/g]. La [g=LIZARD]universal[/g] necesita más reposiciones; la de [g=PREMIUM]rodamientos[/g] se consume más bajo carga y se adapta peor a estas juntas."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Protege juntas del enganche y el cardán. Elevación, carga y giro aumentan el consumo; la lluvia acelera el lavado.&#10;Se recomienda [g=LIZARD]grasa universal[/g] como opción equilibrada. La de [g=ORIGINAL]cargas pesadas[/g] dura más en el enganche cargado, pero se consume más al girar el cardán. La de [g=PREMIUM]rodamientos[/g] sirve para el cardán, pero se consume más en las juntas cargadas del enganche."/>
+        <text name="ads_inspection_tip_title_findings" text="Inspección exterior de componentes"/>
+        <text name="ads_inspection_tip_findings_none" text="Algunas averías de componentes tienen señales externas que se aprecian en una simple inspección visual.&#10;No se han detectado señales sospechosas. Esto no garantiza la ausencia de averías: algunas no presentan señales externas.&#10;Este resultado solo se refiere a los componentes del vehículo. El estado de los consumibles se evalúa por separado."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Algunas averías de componentes tienen señales externas que se aprecian en una simple inspección visual.&#10;Se ha detectado una señal sospechosa. Para determinar la causa y el estado del componente se requiere una inspección adicional con desmontaje: acuda a un taller o desmonte el componente usted mismo con una llave de impacto.&#10;La inspección exterior también puede omitir otras averías sin señales visibles. El estado de los consumibles se evalúa por separado."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="El líquido es apto para su uso."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="El nivel aún es aceptable; se recomienda rellenar."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="La lubricación empeora. Rellene antes de trabajar."/>
@@ -887,7 +1021,7 @@
         <text name="ads_service_interval_reset" text="Reiniciar a 0,0 h"/>
         <text name="ads_service_interval_set_title" text="ESTABLECER INTERVALO DE SERVICIO"/>
         <text name="ads_service_interval_apply" text="Aplicar cambios"/>
-        <text name="ads_service_interval_hint" text="El intervalo de servicio es tu propio recordatorio de mantenimiento: cuando el tiempo de funcionamiento desde el último reinicio del contador lo supera, el mod te recuerda que el vehículo toca servicio."/>
+        <text name="ads_service_interval_hint" text="El contador recuerda el mantenimiento tras las horas de uso fijadas desde su último reinicio. Cambiar el intervalo o reiniciarlo solo modifica el recordatorio; no afecta a la física, el desgaste, el estado de los consumibles ni el riesgo de avería."/>
         <text name="ads_service_interval_warning" text="El contador de servicio solo es un recordatorio. Cambiarlo o reiniciarlo no afecta al desgaste, al estado de los consumibles, al rendimiento del vehículo ni al riesgo de averías. No comprueba el aceite ni otros consumibles, y reiniciarlo no restaura su estado. Para cambiar su velocidad de desgaste, ajusta «Multiplicador de Desgaste de Consumibles» en la configuración del mod."/>
         <text name="ads_service_interval_iot_hint" text="* IOT: aquí se usan horas reales. En otras pantallas, el intervalo transcurrido y el total se muestran con el multiplicador de tiempo (actualmente ×%g). Solo cambia la visualización; el desgaste sigue el tiempo real."/>
 

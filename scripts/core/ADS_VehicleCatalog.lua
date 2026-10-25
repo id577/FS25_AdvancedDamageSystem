@@ -7,7 +7,9 @@ local M = ADS_VehicleCatalog
 -- ==========================================================
 
 -- Construction declarations only. Resolution, validation and fallback rules
--- belong to ADS_VehicleProfile. No real machines are entered in this stage.
+-- belong to ADS_VehicleProfile. Real machines are entered in the data files of
+-- scripts/core/catalog/, one per vanilla shop category (tractorsS, plows, ...);
+-- each file only adds entries to M.vehicles and is loaded right after this one.
 -- Keys are installation-independent, case-insensitive XML identities:
 --   basegame:data/vehicles/<brand>/<model>/<model>.xml
 --   FS25_<mod>:vehicles/<model>.xml  (path relative to that mod's root)
@@ -48,6 +50,15 @@ local M = ADS_VehicleCatalog
 --       hasCottonFeedMonitor = bool, hasStoppageMonitor = bool,
 --       inspectionAccess = {<existing component id> = bool}}
 --   components = {<existing component id> = bool}
+--   hydraulics (ADS_Hydraulic; machines and implements alike):
+--       machine: pumpType = "gear" | "loadSensing", pumpFlowLpm, reliefPressureBar,
+--           ratedRpm, separateSteeringPump = bool, rearLiftCapacityKg,
+--           frontLiftCapacityKg, boomLiftCapacityKg (own boom/loader arm)
+--       implement: strokeFlowLpm (its own folding/turnover/cylinders; on a
+--           machine it is the flow of its own boom),
+--           liftCapacityKg (front loader/crane arm), motorFlowLpm and
+--           motorPressureBar (hydraulic motors running while turned on)
+--       Values are manufacturer data: litres per minute, bar, kg at the hitch.
 --
 -- Hardware and disabled mod systems still constrain declarations. Component
 -- false suppresses a part; true retains it only in a compatible system/assembly

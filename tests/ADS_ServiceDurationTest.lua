@@ -42,6 +42,34 @@ dofile("scripts/core/workshop/ADS_MobileWorkshop.lua")
 
 local M = ADS_Maintenance
 local P = M.PROCEDURE_TYPES
+do
+    local config = ADS_Config.MAINTENANCE
+    local originalMultiplier = config.CONSUMABLES_WEAR_MULTIPLIER
+    local originalPackages = config.WORKSHOP.SERVICE_PACKAGES
+    config.CONSUMABLES_WEAR_MULTIPLIER = 1
+    near(M.getRecommendedConsumableReplacementIntervalHours("motorOil"), 5, "basic oil cadence")
+    near(M.getRecommendedConsumableReplacementIntervalHours("oilFilter"), 5, "basic oil filter cadence")
+    near(M.getRecommendedConsumableReplacementIntervalHours("transmissionHydraulicOil"), 20, "full oil cadence")
+    near(M.getRecommendedConsumableReplacementIntervalHours("transmissionHydraulicOilFilter"), 10, "seasonal filter cadence")
+    near(M.getRecommendedConsumableReplacementIntervalHours("coolant"), 20, "full coolant cadence")
+    config.CONSUMABLES_WEAR_MULTIPLIER = 2
+    near(M.getRecommendedConsumableReplacementIntervalHours("motorOil"), 2.5, "wear setting changes recommendation")
+    near(M.getRecommendedConsumableReplacementIntervalHours("coolant"), 10, "wear setting scales full service")
+    config.WORKSHOP.SERVICE_PACKAGES = {
+        {id = "later", intervalMultiplier = 8, actionIds = {"consumable_motorOil_replace"}},
+        {id = "topup", intervalMultiplier = 0.1, actionIds = {"consumable_motorOil_top_up"}},
+        {id = "earlier", intervalMultiplier = 3, actionIds = {"consumable_motorOil_replace"}},
+        {id = "disabled", intervalMultiplier = 0, actionIds = {"consumable_motorOil_replace"}},
+        {id = "invalid", intervalMultiplier = math.huge, actionIds = {"consumable_motorOil_replace"}}
+    }
+    near(M.getRecommendedConsumableReplacementIntervalHours("motorOil"), 7.5, "earliest replacement package wins")
+    assert(M.getRecommendedConsumableReplacementIntervalHours("coolant") == nil, "unconfigured item has no invented interval")
+    assert(M.getRecommendedConsumableReplacementIntervalHours(nil) == nil, "missing item has no interval")
+    config.WORKSHOP.SERVICE_PACKAGES = {}
+    assert(M.getRecommendedConsumableReplacementIntervalHours("motorOil") == nil, "empty schedule has no interval")
+    config.CONSUMABLES_WEAR_MULTIPLIER = originalMultiplier
+    config.WORKSHOP.SERVICE_PACKAGES = originalPackages
+end
 local vehicle = {
     age = 1,
     spec_AdvancedDamageSystem = {maintainability = 0.8},

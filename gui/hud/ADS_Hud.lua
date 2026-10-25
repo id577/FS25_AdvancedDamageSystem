@@ -16,6 +16,7 @@ ADS_Hud.ROUNDED_PANEL_UV = {
     bottomRight = { 59, 59,  5,  5 }
 }
 ADS_Hud.COLOR_GAME_GREEN = {0.529, 0.706, 0, 1}
+ADS_Hud.COLOR_HINT_WARNING = {1, 0.5, 0, 1}
 ADS_Hud.NOTIFICATION_GAMEPAD_CLOSE_BUTTON = 1
 
 -- Panel extension left of the vanilla speedometer gauge, in vanilla HUD pixels
@@ -864,16 +865,78 @@ end
 --                              HAND ACTION HINT
 -- =====================================================================================
 
--- Bottom-center line naming what the held item can do right now ("Install
--- battery in ..."), with an icon of the action in front of the text. The held
--- item pushes its text every frame from onDraw; once it stops (put down,
--- switched, entered a vehicle) the line expires on its own. Any running
--- activity or visible notification takes priority and hides the hint.
+-- Available actions use the native bottom context display and its bound
+-- input glyph. This panel remains for explanations and restrictions only.
+-- Held items refresh their cached texts from onDraw; raycasts stay on their
+-- existing update timers. Activities and notifications take precedence.
 
 local HAND_ACTION_HINT_LIFETIME_MS = 250
 
+--- Submit every frame, like the game's attach context. Never replace a
+--- higher-priority native interaction (refuelling, unloading, etc.).
+function ADS_Hud.showHandActionContext(text, iconPath, inputAction, actionText)
+    local hud = ADS_Main ~= nil and ADS_Main.hud or nil
+    local missionHud = g_currentMission ~= nil and g_currentMission.hud or nil
+    local display = missionHud ~= nil and missionHud.contextActionDisplay or nil
+    if hud == nil or display == nil or ContextActionDisplay == nil or text == nil or text == ""
+        or inputAction == nil then
+        return
+    end
+
+    local notification = hud.notificationPanel
+    if notification ~= nil and notification.isVisible and notification.text ~= nil
+        and (g_time or 0) < (notification.endTime or 0) then
+        return
+    end
+    if hud.fieldInspectionActivityProgress ~= nil or hud.handActivity ~= nil
+        or hud.canisterPourDisplayCache ~= nil then
+        return
+    end
+
+    local priority = HUD.CONTEXT_PRIORITY.LOW
+    display:setContext(inputAction, ContextActionDisplay.CONTEXT_ICON.ATTACH, text, priority, actionText or text)
+    -- Remember only an accepted context. Another native interaction may win
+    -- later in this frame; the draw hook checks ownership again.
+    if display.contextAction == inputAction and display.text == utf8ToUpper(text)
+        and display.contextPriority == priority then
+        hud.handActionContext = hud.handActionContext or {}
+        local context = hud.handActionContext
+        context.inputAction = inputAction
+        context.text = display.text
+        context.actionText = display.actionText
+        context.iconPath = iconPath
+    end
+end
+
+-- Keep the native layout, controls and priority handling. Swap only the icon
+-- during its draw so setContext can still use the game's atlas-backed overlay.
+local function drawHandActionContext(display, superFunc, ...)
+    local hud = ADS_Main ~= nil and ADS_Main.hud or nil
+    local context = hud ~= nil and hud.handActionContext or nil
+    if context == nil or context.iconPath == nil or display.contextAction ~= context.inputAction
+        or display.text ~= context.text or display.actionText ~= context.actionText then
+        return superFunc(display, ...)
+    end
+
+    local originalIcon = display.iconOverlay
+    local icon = hud:getModIcon(context.iconPath)
+    -- Equal normalized dimensions stretch with the screen's aspect ratio.
+    -- Scale a pixel square through the native display, including its HUD scale.
+    local width, height = display:scalePixelValuesToScreenVector(48, 48)
+    icon:setDimension(width, height)
+    icon:setColor(unpack(HUD.COLOR.ACTIVE))
+    display.iconOverlay = icon
+    superFunc(display, ...)
+    display.iconOverlay = originalIcon
+end
+
+if ContextActionDisplay ~= nil and ContextActionDisplay.draw ~= nil then
+    ContextActionDisplay.draw = Utils.overwrittenFunction(ContextActionDisplay.draw, drawHandActionContext)
+end
+
 --- iconPath (optional): icon file relative to the mod directory.
-function ADS_Hud.setHandActionHint(text, iconPath)
+--- textColor (optional): RGBA text colour; ordinary explanations stay white.
+function ADS_Hud.setHandActionHint(text, iconPath, textColor)
     if ADS_Main == nil or ADS_Main.hud == nil then
         return
     end
@@ -882,11 +945,13 @@ function ADS_Hud.setHandActionHint(text, iconPath)
     if text == nil or text == "" then
         hud.handActionHint = nil
         hud.handActionHintIcon = nil
+        hud.handActionHintColor = nil
         return
     end
 
     hud.handActionHint = text
     hud.handActionHintIcon = iconPath
+    hud.handActionHintColor = textColor
     hud.handActionHintEndTime = (g_time or 0) + HAND_ACTION_HINT_LIFETIME_MS
 end
 
@@ -905,6 +970,7 @@ function ADS_Hud.clearHandActionHint()
     if ADS_Main ~= nil and ADS_Main.hud ~= nil then
         ADS_Main.hud.handActionHint = nil
         ADS_Main.hud.handActionHintIcon = nil
+        ADS_Main.hud.handActionHintColor = nil
     end
 end
 
@@ -963,7 +1029,11 @@ function ADS_Hud:drawHandActionHint()
 
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
-    setTextColor(1, 1, 1, 1)
+    if self.handActionHintColor ~= nil then
+        setTextColor(unpack(self.handActionHintColor))
+    else
+        setTextColor(1, 1, 1, 1)
+    end
     renderText(contentX + iconBlockWidth, contentY + iconSizeY * 0.5, textSize, text)
 
     setTextAlignment(RenderText.ALIGN_LEFT)

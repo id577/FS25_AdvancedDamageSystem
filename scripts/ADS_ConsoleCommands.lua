@@ -852,6 +852,111 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicInfo()
         (tonumber(guard.MAX_CONTINUOUS_STROKE_MS) or 0) / 1000, tonumber(guard.MIN_SPEED_KMH) or 0))
 end
 
+-- Prints the hydraulic simulation with the source of every value. "set" stores
+-- a transient manual value on the machine, or on an implement by its row index
+-- from ads_hydraulicInfo; "reset" removes them. Server-only, like the snapshot.
+local HYDRAULIC_SIM_USAGE = "ADS: Usage: ads_hydraulicSim [info | set <field> <value|clear> [implementIndex] | reset]"
+
+local function parseHydraulicValue(kind, text)
+    if text == nil then return nil, false end
+    if string.lower(text) == "clear" then return nil, true end
+    if kind == "number" then
+        local value = tonumber(text)
+        return value, value ~= nil
+    elseif kind == "boolean" then
+        local lowered = string.lower(text)
+        if lowered == "true" or lowered == "false" then return lowered == "true", true end
+        return nil, false
+    end
+    return text, true
+end
+
+local function getHydraulicCatalogStatus(object)
+    ADS_VehicleProfile.getObjectCatalogValue(object, "hydraulics.pumpType")
+    local spec = object.spec_AdvancedDamageSystem
+    local profile = spec ~= nil and spec.vehicleProfile or object.adsCatalogProfile or {}
+    return tostring(profile.catalogKey or ADS_VehicleProfile.getCatalogKey(object) or "no key"),
+        profile.catalogMatched == true and "catalog" or "not in catalog"
+end
+
+function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    if not vehicle.isServer then
+        print("ADS Hydraulic sim: the simulation is server-only; run the command on the host.")
+        return
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local args = parseArguments(rawArgs, ...)
+    local action = string.lower(args[1] or "info")
+    local objects = spec.implementObjects or {}
+    if action == "set" then
+        local field = args[2]
+        local kind = field ~= nil and ADS_VehicleProfile.HYDRAULIC_FIELDS[field] or nil
+        local object = args[4] == nil and vehicle or objects[tonumber(args[4]) or -1]
+        local value, parsed = parseHydraulicValue(kind, args[3])
+        if kind == nil or object == nil or not parsed or not ADS_Hydraulic.setOverride(object, field, value) then
+            local fields = {}
+            for name in pairs(ADS_VehicleProfile.HYDRAULIC_FIELDS) do fields[#fields + 1] = name end
+            table.sort(fields)
+            print(HYDRAULIC_SIM_USAGE)
+            print("Fields: " .. table.concat(fields, ", ") .. " | pumpType: gear|loadSensing")
+            return
+        end
+        print(string.format("ADS Hydraulic sim: %s = %s on %s (transient)", field, tostring(value),
+            object.getFullName ~= nil and object:getFullName() or tostring(object)))
+    elseif action == "reset" then
+        ADS_Hydraulic.clearOverrides(vehicle)
+        for _, object in ipairs(objects) do ADS_Hydraulic.clearOverrides(object) end
+        print("ADS Hydraulic sim: manual values removed.")
+    elseif action ~= "info" then
+        print(HYDRAULIC_SIM_USAGE)
+        return
+    end
+
+    -- Recalculate now so a manual value shows without waiting for the timer.
+    ADS_Hydraulic.update(vehicle, 0)
+    local state = ADS_Hydraulic.getState(vehicle)
+    if state == nil then
+        print("ADS Hydraulic sim: no hydraulic pump on this vehicle, or the simulation is disabled.")
+        return
+    end
+    local pump, sources = state.pump, state.pump.sources
+    local key, catalog = getHydraulicCatalogStatus(vehicle)
+    print(string.format("ADS Hydraulic sim: %s | %s (%s)", vehicle:getFullName(), key, catalog))
+    print(string.format("pump: %s (%s) | %.0f l/min (%s) | relief %.0f bar (%s) | rated %.0f rpm (%s) | separate steering %s (%s)",
+        pump.type, sources.type, pump.maxFlow, sources.maxFlow, pump.relief, sources.relief,
+        pump.ratedRpm, sources.ratedRpm, tostring(pump.separateSteeringPump), sources.separateSteeringPump))
+    print(string.format("lift: rear %.0f kg (%s) | front %.0f kg (%s) | boom %.0f kg (%s), %.0f l/min (%s)",
+        pump.rearLift, sources.rearLift, pump.frontLift, sources.frontLift,
+        pump.boomLift, sources.boomLift, pump.boomFlow, sources.boomFlow))
+    print(string.format("operating: engine %s | rpm %.0f%% | oil %.1f C, viscosity x%.2f | efficiency %.1f%% | pump wear %.1f%%",
+        tostring(state.isRunning), state.rpmRatio * 100, state.oilTemperature, state.viscosityRatio,
+        state.volumetricEfficiency * 100, state.pumpWear * 100))
+    print(string.format("circuit: %.1f bar | pump %.1f l/min | available %.1f | demand %.1f | delivered %.1f | relief %s %.1f s, %.1f l/min | power %.2f kW, heat %.2f kW",
+        state.pressure, state.pumpFlow, state.availableFlow, state.demandFlow, state.deliveredFlow,
+        state.isReliefOpen and "OPEN" or "closed", state.reliefSeconds, state.reliefFlow,
+        state.inputPowerKw, state.heatPowerKw))
+    for _, consumer in ipairs(state.consumers) do
+        print(string.format("  consumer %s | %s %s | %.1f / %.1f l/min (%s) | required %.0f bar | load %.0f / %.0f kg (%s)%s",
+            tostring(consumer.name), consumer.functionId, consumer.direction, consumer.delivered, consumer.demand,
+            tostring(consumer.flowSource), consumer.required, consumer.loadKg, consumer.capacityKg,
+            tostring(consumer.capacitySource or "-"), consumer.isStalled and " | STALLED" or ""))
+    end
+    for index, object in ipairs(objects) do
+        if object ~= vehicle and object.isDeleted ~= true then
+            local objectKey, objectCatalog = getHydraulicCatalogStatus(object)
+            local values = {}
+            for _, field in ipairs({"strokeFlowLpm", "motorFlowLpm", "motorPressureBar", "liftCapacityKg"}) do
+                local value, source = ADS_Hydraulic.getDataValue(object, field)
+                if value ~= nil then values[#values + 1] = string.format("%s=%s (%s)", field, tostring(value), source) end
+            end
+            print(string.format("  [%d] %s | %s (%s) | %s", index, object:getFullName(), objectKey, objectCatalog,
+                #values > 0 and table.concat(values, ", ") or "no data: strokes estimated, motors draw nothing"))
+        end
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:vehicleProfileInfo()
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then return end
@@ -3007,6 +3112,7 @@ addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehi
 addConsoleCommand("ads_vehicleProfileInfo", "Prints construction features, catalog identity, configurations and resolution sources.", "vehicleProfileInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_harvestInfo", "Prints harvest profile and cached drive/crop/unloading activity on the host.", "harvestInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_hydraulicInfo", "Prints implement hydraulic strokes, their command source, the stroke guard and hydraulic heat on the host.", "hydraulicInfo", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_hydraulicSim", "Hydraulic pump/consumer simulation on the host: data sources, circuit state, transient manual values. Usage: ads_hydraulicSim [info | set <field> <value|clear> [implementIndex] | reset]", "hydraulicSim", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setDirtAmount", "Sets vehicle dirt amount. Usage: ads_setDirtAmount [0.0-1.0]", "setDirtAmount", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setFuelLevel", "Sets vehicle fuel level. Usage: ads_setFuelLevel [0.0-1.0 or 0..100]", "setFuelLevel", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setHorsePower", "Sets horsepower on current vehicle. Usage: ads_setHorsePower [hp]", "setHorsePower", AdvancedDamageSystem.ConsoleCommands)

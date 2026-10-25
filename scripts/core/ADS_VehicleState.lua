@@ -32,6 +32,8 @@
 -- A stroke confirmed continuously while driving beyond the configured guard is
 -- treated as passive and logged once; each row records its command source.
 -- These samples are transient, pruned with the chain, and never saved/networked.
+-- Implement objects, parents and joints are cached beside the rows for the
+-- hydraulic simulation, which runs in the 200 ms group (ADS_Hydraulic).
 -- Main-simulation inactivity is decided here from live signals and those caches;
 -- the specialization saves its mode; timing stays transient and independent of snapshots.
 -- Selecting a parked vehicle with Tab does not interrupt its idle period.
@@ -1670,6 +1672,8 @@ local function updateImplementChainState(vehicle)
     local nextStrokeStates = {}
     local implements = {}
     local implementObjects = {}
+    local implementParents = {}
+    local implementJointDescs = {}
     local visited = {}
     local maxConnectedPtoAngleDeg = 0
     local hasConnectedPto = false
@@ -1778,6 +1782,8 @@ local function updateImplementChainState(vehicle)
         })
         -- Kept outside the snapshot rows: those are printed by console commands.
         implementObjects[#implements] = vehicleObj
+        implementParents[#implements] = parentObj
+        implementJointDescs[#implements] = jointDesc
 
         local attachedImplements = vehicleObj.getAttachedImplements ~= nil and vehicleObj:getAttachedImplements() or nil
         if attachedImplements ~= nil then
@@ -1838,6 +1844,11 @@ local function updateImplementChainState(vehicle)
     spec.hasConnectedPto = hasConnectedPto
     spec.isPtoActive = isPtoActive
     spec.implements = implements
+    -- Parallel to spec.implements: object, its parent and the parent's joint,
+    -- read by ADS_Hydraulic between snapshots.
+    spec.implementObjects = implementObjects
+    spec.implementParents = implementParents
+    spec.implementJointDescs = implementJointDescs
 end
 
 -- ==========================================================
@@ -2553,6 +2564,9 @@ function M.updateVehicleStateSnapshot(vehicle, dt)
         updateChassisVibState(vehicle, delayTwo)
         updateChassisSteeringState(vehicle, delayTwo)
         updateChassisBrakingState(vehicle)
+        if ADS_Hydraulic ~= nil then
+            ADS_Hydraulic.update(vehicle, delayTwo)
+        end
     end
 
     if spec.updateVehicleStateTimerThree >= delayThree then

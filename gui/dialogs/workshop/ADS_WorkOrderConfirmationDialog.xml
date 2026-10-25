@@ -54,6 +54,10 @@
                     <BinaryOption profile="adsWorkOrderOptionSwitch" id="orderOptionSwitch3" useYesNoTexts="true" onClick="onClickOrderOption3"/>
                 </GuiElement>
 
+                <RoundCorner profile="adsWorkOrderSelfServiceHintSurface" id="startSelfServiceHintSurface" position="20px 55px" visible="false">
+                    <Text profile="adsWorkOrderSelfServiceHint" id="startSelfServiceHint" text="$l10n_ads_inspection_setup_self_service_hint"/>
+                </RoundCorner>
+
                 <RoundCorner profile="adsWorkOrderStartSummarySurface" id="startSummarySurface" position="20px 55px">
                     <GuiElement profile="adsWorkOrderSummaryRow" id="startTotalRow" position="0px 81px">
                         <Bitmap profile="adsWorkOrderSummaryIcon" id="startTotalIcon"/>
@@ -165,6 +169,8 @@
         <Profile name="adsWorkOrderRemoveIcon" extends="adsWsRemoveButtonIcon"><position value="11px 8px"/></Profile>
 
         <Profile name="adsWorkOrderStartSummarySurface" extends="adsWsMainPanelSurface"><position value="0px 0px"/><size value="540px 120px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
+        <Profile name="adsWorkOrderSelfServiceHintSurface" extends="adsWorkOrderStartSummarySurface"><size value="540px 64px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsWorkOrderSelfServiceHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="16px 8px"/><size value="508px 48px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="5"/></Profile>
         <Profile name="adsWorkOrderSummaryRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="540px 31px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWorkOrderSummaryIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="16px 3px"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsWorkOrderSummaryLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="50px 0px"/><size value="250px 31px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>

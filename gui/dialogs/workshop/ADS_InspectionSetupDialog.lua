@@ -101,7 +101,39 @@ local function getUnavailableText(reason)
     return text
 end
 
+-- Keep the card/header spacing when the compact personal-work hint replaces
+-- the taller automatic follow-up section; restore the XML layout for staff.
+function ADS_InspectionSetupDialog:updateLayout(showFollowUp)
+    if self.baseLayout == nil then
+        self.baseLayout = {
+            height = self.dialogElement.size[2],
+            hintOffset = self.followupSection.size[2] - self.selfServiceHint.size[2],
+            positions = {}
+        }
+        for _, element in ipairs({self.headerIcon, self.titleText,
+                self.subtitleText, self.typeSection}) do
+            self.baseLayout.positions[element] = element.position[2]
+        end
+    end
+    local offset = showFollowUp and 0 or -self.baseLayout.hintOffset
+    for element, y in pairs(self.baseLayout.positions) do
+        element:setPosition(nil, y + offset)
+    end
+    self.dialogElement:setSize(nil, self.baseLayout.height + offset)
+end
+
 function ADS_InspectionSetupDialog:updateContent()
+    local ctx = ADS_Workshop.getContext(self.workshopType, self.vehicle)
+    local showFollowUp = not ADS_PlayerWorkshop.isSelfService(ctx)
+    self.followupSection:setVisible(showFollowUp)
+    self.selfServiceHint:setVisible(not showFollowUp)
+    self:updateLayout(showFollowUp)
+    if not showFollowUp then
+        -- The shared dialog can retain options from a previous staff inspection.
+        self.repairFollowupState = 1
+        self.maintenanceFollowupState = 1
+    end
+
     self.typeAvailability = {}
     for key, definition in pairs(getInspectionTypes()) do
         -- The same rule the server enforces on the work order.
@@ -154,9 +186,7 @@ function ADS_InspectionSetupDialog:updateContent()
 
     self:setInspectionType(self.inspectionType)
     self.quoteEpoch = ADS_Workshop.getQuoteEpoch()
-    self.contextSignature = ADS_Workshop.getContextSignature(
-        ADS_Workshop.getContext(self.workshopType, self.vehicle)
-    )
+    self.contextSignature = ADS_Workshop.getContextSignature(ctx)
 end
 
 -- The card quotes move with time based quote adjusters and context
@@ -216,6 +246,7 @@ function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
     self.quickCard:setSelected(inspectionType == "quick")
     self.standardCard:setSelected(inspectionType == "standard")
     self.fullCard:setSelected(inspectionType == "full")
+    self.startButton:setDisabled(self.typeAvailability[inspectionType] ~= true)
 end
 
 function ADS_InspectionSetupDialog:onClickInspectionType(button)
@@ -324,6 +355,10 @@ function ADS_InspectionSetupDialog:onClickStart()
     if self.vehicle == nil or definition == nil then
         return
     end
+    if not getInspectionQuote(self, definition).allowed then
+        self:updateContent()
+        return
+    end
     local descriptors = {{
         type = ADS_Maintenance.PROCEDURE_TYPES.INSPECTION,
         inspectionLevel = definition.level
@@ -335,6 +370,7 @@ function ADS_InspectionSetupDialog:onClickStart()
     ADS_WorkOrderConfirmationDialog.show({
         mode = "start",
         vehicle = self.vehicle,
+        workshopType = self.workshopType,
         showResetServiceInterval = false,
         title = g_i18n:getText("ads_inspection_setup_title"),
         question = g_i18n:getText("ads_inspection_confirm_question"),
