@@ -4605,9 +4605,17 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         quote.requirements.category = quote.category
     end
 
-    -- Intrinsic procedure checks first, then the workshop rules.
+    -- An unapproved repair contract outranks every other refusal: until the
+    -- customer approves, the only answer the player should see is that only
+    -- an inspection is allowed. Then the intrinsic procedure checks, then the
+    -- workshop rules.
     local valid, reason, reasonArgs = true, nil, nil
-    if handler.validate ~= nil then
+    if quote.procedure.type ~= M.PROCEDURE_TYPES.INSPECTION
+        and ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked ~= nil
+        and ADS_RepairContracts.isWorkLocked(vehicle) then
+        valid, reason = false, ADS_RepairContracts.WORK_LOCK_REASON
+        quote.blockedByWorkshop = true
+    elseif handler.validate ~= nil then
         valid, reason, reasonArgs = handler.validate(vehicle, quote.procedure, ctx)
     end
     if valid == true then
