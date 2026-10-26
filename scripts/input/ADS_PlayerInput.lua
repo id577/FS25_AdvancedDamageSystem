@@ -311,10 +311,6 @@ local function adsCancelSelfRepairPreparation()
 end
 
 local function adsTriggerSelfRepair(vehicle)
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
-        ADS_Hud.showNotification(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
-        return
-    end
     if adsSelfRepairBlockText ~= nil then
         ADS_Hud.showNotification(adsSelfRepairBlockText, 1500)
         return
@@ -407,8 +403,6 @@ local function adsSetWorkAction(targetVehicle)
     g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil)
     if working then
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_self_repair_stop_work"))
-    elseif targetVehicle ~= nil and ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(targetVehicle) then
-        g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_ws_error_vehicleForSale"))
     elseif targetVehicle ~= nil then
         local order = ADS_PlayerWorkshop.getRunningSelfServiceOrder(targetVehicle)
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(
@@ -447,11 +441,6 @@ end
 
 local function adsOnInputSelfRepairWork(inputComponent, actionName, inputValue, callbackState, isAnalog)
     if inputValue <= 0 or ADS_PlayerWorkshop == nil or adsGetHeldWrench(inputComponent.player) == nil then
-        return
-    end
-    if not ADS_PlayerWorkshop.isLocalWorking() and ADS_UsedVehicles ~= nil
-        and ADS_UsedVehicles.isVehicleForSale(adsWorkTargetVehicle) then
-        ADS_Hud.showNotification(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
         return
     end
     if ADS_PlayerWorkshop.isLocalWorking() then
@@ -634,9 +623,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         and ADS_PlayerWorkshop.getRunningSelfServiceOrder(adsInspectionVehicle) ~= nil then
         workTarget = adsInspectionVehicle
     end
-    local saleTarget = adsSelfRepairWrench ~= nil and ADS_UsedVehicles ~= nil
-        and ADS_UsedVehicles.isVehicleForSale(adsInspectionVehicle) and adsInspectionVehicle or nil
-    adsSetWorkAction(workTarget or saleTarget)
+    adsSetWorkAction(workTarget)
 
     local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil)
         or adsInspectionConsumeUntilRelease

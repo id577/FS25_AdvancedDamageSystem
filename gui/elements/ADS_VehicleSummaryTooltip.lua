@@ -1,5 +1,6 @@
 -- Shared vehicle-summary help for inspection, workshop and maintenance log.
 -- A whole metric row is one hover target, including its icon, label and values.
+-- Warranty and leasing chips share header layout and a periodic status refresh.
 -- Saved XML supplies the frame and line template; body lines are cloned once
 -- as needed. Text is measured only after the existing workshop hover delay.
 ADS_VehicleSummaryTooltip = ADS_VehicleSummaryTooltip or {}
@@ -10,6 +11,10 @@ local M = ADS_VehicleSummaryTooltip
 -- ====================================================================
 
 local TARGETS = {
+    {row = "vehicleWarrantyBadge", label = "vehicleWarrantyBadgeText", title = "ads_ws_vehicle_under_warranty",
+        text = "ads_summary_tip_warranty", note = "ads_summary_tip_warranty_note", warranty = true},
+    {row = "vehicleLeasingBadge", label = "vehicleLeasingBadgeText", title = "ads_ws_vehicle_leased",
+        text = "ads_summary_tip_leasing", note = "ads_summary_tip_leasing_note"},
     {row = "summaryValueRow", title = "ads_ws_label_value", text = "ads_summary_tip_value"},
     {row = "summaryAgeRow", title = "ads_ws_label_age", text = "ads_summary_tip_age"},
     {row = "summaryHoursRow", title = "ads_ws_label_operating_hours", text = "ads_summary_tip_hours"},
@@ -37,10 +42,12 @@ end
 local function getHoveredTarget(dialog)
     for _, target in ipairs(TARGETS) do
         local row = dialog[target.row]
-        if row ~= nil and isVisible(row)
-            and GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
-                row.absPosition[1], row.absPosition[2], row.absSize[1], row.absSize[2]) then
-            return target, row
+        for _, element in ipairs({row, target.label ~= nil and dialog[target.label] or nil}) do
+            if element ~= nil and isVisible(element)
+                and GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
+                    element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2]) then
+                return target, row or element
+            end
         end
     end
     return nil
@@ -74,7 +81,15 @@ local function wrapText(text, width, measure, emphasizeIntro)
     return lines, boldLines
 end
 
-local function showTooltip(dialog, target, row)
+local function getWarrantyRemainingText(vehicle)
+    local remaining = ADS_Warranty.getFactoryWarrantyRemaining(vehicle)
+    if remaining == nil then return nil end
+    return string.format(g_i18n:getText("ads_summary_tip_warranty_remaining"),
+        string.format("%.1f", remaining.months),
+        string.format("%.1f", remaining.operatingHours * ADS_Utils.getServiceIntervalDisplayScale()))
+end
+
+local function showTooltip(dialog, target, row, remainingText)
     local popup = dialog.vehicleSummaryTooltipBox
     local measure = dialog.vehicleSummaryTooltipText
     local width = getNormalizedScreenValues(600, 0)
@@ -88,6 +103,23 @@ local function showTooltip(dialog, target, row)
         text = string.format(text, unpack(labels))
     end
     local lines, boldLines = wrapText(text, width, measure, target.emphasizeIntro)
+    local lineColors = {}
+    local function appendParagraph(value, bold, color)
+        lines[#lines + 1] = ""
+        boldLines[#lines] = false
+        local extraLines, extraBold = wrapText(value, width, measure, bold)
+        for index, line in ipairs(extraLines) do
+            lines[#lines + 1] = line
+            boldLines[#lines], lineColors[#lines] = extraBold[index], color
+        end
+    end
+    if target.warranty then
+        remainingText = remainingText or getWarrantyRemainingText(dialog.vehicle)
+        if remainingText ~= nil then appendParagraph(remainingText, true) end
+    end
+    if target.note ~= nil then
+        appendParagraph(g_i18n:getText(target.note), false, ADS_Utils.COLOR_ORANGE)
+    end
     local _, headerHeight = getNormalizedScreenValues(0, 50)
     local popupWidth, popupHeight = width + 2 * padding[1], #lines * lineHeight + 2 * padding[2] + headerHeight
     popup:setSize(popupWidth, popupHeight)
@@ -113,6 +145,7 @@ local function showTooltip(dialog, target, row)
         local element = elements[index]
         element.textBold = boldLines[index]
         element:setText(line)
+        element:setTextColor(unpack(lineColors[index] or {1, 1, 1, 1}))
         element:setPosition(padding[1], padding[2] + (#lines - index) * lineHeight)
         element:setVisible(true)
     end
@@ -122,21 +155,53 @@ local function showTooltip(dialog, target, row)
     popup:setAbsolutePosition(math.max(0, math.min(row.absPosition[1], 1 - popup.absSize[1])),
         math.max(0, math.min(row.absPosition[2] + row.absSize[2] + gap, 1 - popup.absSize[2])))
     popup:setVisible(true)
+    return remainingText
+end
+
+-- Only status transitions remeasure the vehicle name. Remaining warranty text
+-- is checked on this same UI timer, and rewrapped only when its display changes.
+local function updateHeaderBadges(dialog, dt)
+    if ADS_Utils == nil or ADS_Utils.applyVehicleWarrantyBadge == nil then return false end
+    local interval = math.max(tonumber(ADS_Config.MAINTENANCE.WORKSHOP.HEADER_STATUS_UPDATE_DELAY) or 1000, 1)
+    local state = dialog.vehicleSummaryBadgeState
+    if state == nil or state.vehicle ~= dialog.vehicle then
+        state = {vehicle = dialog.vehicle, elapsed = interval}
+        dialog.vehicleSummaryBadgeState = state
+    end
+    state.elapsed = state.elapsed + dt
+    if state.elapsed < interval then return false end
+    state.elapsed = state.elapsed % interval
+    local warranty = ADS_Warranty ~= nil and ADS_Warranty.isFactoryWarrantyActive ~= nil
+        and ADS_Warranty.isFactoryWarrantyActive(dialog.vehicle) or false
+    local leased = ADS_Leasing ~= nil and ADS_Leasing.isLeasedVehicle ~= nil
+        and ADS_Leasing.isLeasedVehicle(dialog.vehicle) or false
+    if state.warranty ~= warranty or state.leased ~= leased then
+        ADS_Utils.applyVehicleWarrantyBadge(dialog.vehicle, dialog.vehicleNameValue or dialog.vehicleNameElement,
+            dialog.vehicleWarrantyBadge, dialog.vehicleWarrantyBadgeText,
+            dialog.vehicleLeasingBadge, dialog.vehicleLeasingBadgeText)
+        state.warranty, state.leased = warranty, leased
+    end
+    return true
 end
 
 -- ====================================================================
 -- HOVER LIFECYCLE
 -- ====================================================================
 
-function M.hide(dialog)
+function M.hide(dialog, resetHeader)
     dialog.vehicleSummaryTooltipState = nil
+    if resetHeader then dialog.vehicleSummaryBadgeState = nil end
     if dialog.vehicleSummaryTooltipBox ~= nil then dialog.vehicleSummaryTooltipBox:setVisible(false) end
 end
 
 function M.update(dialog, dt)
     local popup = dialog.vehicleSummaryTooltipBox
-    if popup == nil or dialog.vehicle == nil or dialog.isDialogOpen == false or dialog.managementOnly == true
-        or not g_inputBinding:getShowMouseCursor()
+    if popup == nil or dialog.vehicle == nil or dialog.isDialogOpen == false or dialog.managementOnly == true then
+        M.hide(dialog)
+        return
+    end
+    local headerTick = updateHeaderBadges(dialog, dt)
+    if not g_inputBinding:getShowMouseCursor()
         or g_gui.currentListener == nil or g_gui.currentListener.target ~= dialog
         or g_lastMousePosX == nil or g_lastMousePosY == nil then
         M.hide(dialog)
@@ -153,9 +218,17 @@ function M.update(dialog, dt)
         dialog.vehicleSummaryTooltipState = {target = target, vehicle = dialog.vehicle, elapsed = 0}
         return
     end
-    if popup:getIsVisible() then return end
+    if popup:getIsVisible() then
+        if target.warranty and headerTick then
+            local remainingText = getWarrantyRemainingText(dialog.vehicle)
+            if remainingText ~= state.remainingText then
+                state.remainingText = showTooltip(dialog, target, row, remainingText)
+            end
+        end
+        return
+    end
     state.elapsed = state.elapsed + dt
     if state.elapsed >= ADS_Config.MAINTENANCE.WORKSHOP.EQUIPMENT_TOOLTIP_DELAY then
-        showTooltip(dialog, target, row)
+        state.remainingText = showTooltip(dialog, target, row)
     end
 end

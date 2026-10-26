@@ -974,11 +974,16 @@ function M.getLocalPourDisplay()
         return nil
     end
 
+    -- The drum is the trolley's vanilla fill unit, synchronized by the game.
+    local _, drumLiters = M.getTrolleyFluid(M.getGunTrolley(handTool))
     return {
         consumableKey = spec.pourConsumableKey,
         level = spec.pourLevel or 0,
         capacity = spec.pourCapacity,
-        liters = (spec.pourLevel or 0) * spec.pourCapacity
+        liters = (spec.pourLevel or 0) * spec.pourCapacity,
+        sourceKind = "dispenser",
+        sourceLiters = drumLiters or 0,
+        sourceCapacity = M.LITERS_PER_BARREL
     }
 end
 

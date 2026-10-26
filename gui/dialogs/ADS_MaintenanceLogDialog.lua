@@ -663,7 +663,7 @@ function M.resolveHistoricalEntry(vehicle, logEntry)
     local battery = reportEntry.conditionData.consumables.battery
     -- Older inspections stored battery readings only in the scalar fields.
     -- Fall back to that inspection's values, never a later work snapshot.
-    local inspectionData = confirmedData.level >= ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
+    local inspectionData = confirmedData.level >= ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS
         and confirmedData.latestInspection.entry.conditionData or nil
     reportEntry.conditionData.batterySoc = battery ~= nil and battery.charge
         or (inspectionData ~= nil and inspectionData.batterySoc or nil)
@@ -765,9 +765,8 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     local activeEffects = conditionData.activeEffects or {}
     local hasEffectSnapshot = conditionData.activeEffects ~= nil
     local reportComponents = conditionData.components or {}
-    -- A reading is shown only as deep as the source measured it: the visual
-    -- inspection records no values at all, the standard one only the basic
-    -- readings marked with stdVisible, and the full diagnostics everything.
+    -- Consumable readings already confirmed by a visual inspection can be
+    -- shown here too. Vehicle performance retains its own standard/full gates.
     -- Older callers without field confirmations retain the snapshot fallback;
     -- work receipts with confirmations never imply a full diagnostic.
     local knowledgeLevel = math.floor(tonumber(reportEntry ~= nil
@@ -1140,7 +1139,7 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     local batterySoc = tonumber(conditionData.batterySoc)
     add({key = "ads_report_vehicle_spec_battery_charge", kind = "ratio",
         value = batterySoc ~= nil and clampUnitRatio(batterySoc) or nil,
-        stdVisible = true, group = GROUP_ELECTRICAL})
+        stdVisible = true, consumableVisible = true, group = GROUP_ELECTRICAL})
     local vehicleSpec = vehicle.spec_AdvancedDamageSystem or {}
     local batteryGrade = ADS_VehicleProfile ~= nil
         and ADS_VehicleProfile.getConsumableGrade ~= nil
@@ -1204,7 +1203,9 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         stdVisible = false, group = GROUP_ELECTRICAL})
     if knowledgeLevel < ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
         for _, spec in ipairs(data) do
-            if knowledgeLevel < ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
+            local basicVisible = knowledgeLevel >= ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
+                or (knowledgeLevel >= ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS and spec.consumableVisible == true)
+            if not basicVisible
                 or spec.stdVisible ~= true then
                 spec.value, spec.ratio, spec.currentValue = nil, nil, nil
             end
@@ -1474,7 +1475,8 @@ function M:updateScreen()
     centerTabContent(self.worksTabIcon, self.worksTabText, 244)
     self.vehicleNameValue:setText(self.vehicle:getFullName())
     ADS_Utils.applyVehicleWarrantyBadge(self.vehicle, self.vehicleNameValue,
-        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText)
+        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText,
+        self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)
     self.operatingHoursValue:setText(self.vehicle:getFormattedOperatingTime() .. " " .. getText("ads_ws_hours_unit", "h"))
     self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(self.vehicle.age) or 0), getText("ads_ws_age_unit", "months")))
     local sellPrice = self.vehicle.getSellPrice ~= nil and tonumber(self.vehicle:getSellPrice()) or 0
@@ -1904,11 +1906,11 @@ function M:update(dt)
 end
 
 function M:onOpen(superFunc)
-    ADS_VehicleSummaryTooltip.hide(self)
+    ADS_VehicleSummaryTooltip.hide(self, true)
     g_messageCenter:subscribe(MessageType.MONEY_CHANGED, self.updateScreen, self)
 end
 function M:onClose(superFunc)
-    ADS_VehicleSummaryTooltip.hide(self)
+    ADS_VehicleSummaryTooltip.hide(self, true)
     self.vehicle, self.logData, self.selectedEntry = nil, nil, nil
     self.expandedRows = {}
     g_messageCenter:unsubscribeAll(self)

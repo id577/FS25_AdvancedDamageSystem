@@ -23,8 +23,11 @@
 -- Finish forecasts use the clock sampled with the remaining service time.
 -- Historical reports reuse field confirmations within the selected visit,
 -- preserving inspection precision and excluding later work or live symptoms.
--- Visual and standard inspections confirm the same fluid readings: exact
--- levels and approximate quality. Other measurements keep their depth gates.
+-- Visual and standard inspections confirm the same readings for every
+-- consumable. Their precision is identical; full diagnostics remains exact.
+-- Component resource and efficiency require standard inspection; accumulated
+-- stress is measured only by full diagnostics. Earlier confirmed stress keeps
+-- its own source when a shallower inspection refreshes the other fields.
 -- Vehicle appraisal reuses list material and normative labor prices, without
 -- farm discounts, warranty coverage, work-order validation or queue state.
 -- The global service duration setting scales work time, preserving labor prices
@@ -85,7 +88,7 @@ M.SYNC_EPSILON = {
     OPERATING_HOURS = 0.001
 }
 
-M.WORK_ORDER_VERSION = 5
+M.WORK_ORDER_VERSION = 6
 
 M.WORK_ORDER_STATUS = {
     DRAFT = "draft",
@@ -902,25 +905,30 @@ local function serializeWorkOrder(workOrder)
         tostring(workOrder.followUpMaintenance or 0),
         ADS_Utils.encodeDelimitedString(serializeOrderOptions(workOrder.options)),
         ADS_Utils.encodeDelimitedString(serializeOrderLines(workOrder.orderLines)),
-        ADS_Utils.encodeDelimitedString(serializeWorkOrderHold(workOrder.hold))
+        ADS_Utils.encodeDelimitedString(serializeWorkOrderHold(workOrder.hold)),
+        tostring(math.max(math.floor(tonumber(workOrder.customerFarmId) or 0), 0))
     }
     local version = math.floor(tonumber(workOrder.version) or M.WORK_ORDER_VERSION)
     if version == 2 then
-        fields[17], fields[16], fields[15], fields[14], fields[13] = nil, nil, nil, nil, nil
+        fields[18], fields[17], fields[16], fields[15], fields[14], fields[13] = nil, nil, nil, nil, nil, nil
     elseif version == 3 or version == 4 then
-        fields[17], fields[16], fields[15] = nil, nil, nil
+        fields[18], fields[17], fields[16], fields[15] = nil, nil, nil, nil
+    elseif version == 5 then
+        fields[18] = nil
     end
     return table.concat(fields, "|")
 end
 
 -- Version 2 orders predate the automatic follow-up plan and therefore carry
 -- 10 to 12 fields; versions 3 and 4 always write all 14 fields (the optional
--- quote adjustment lines live inside the procedures).
+-- quote adjustment lines live inside the procedures). Version 6 adds the
+-- customer farm of an inspection of a listed UEY vehicle (0 = the owner).
 local WORK_ORDER_SERIALIZATION_LAYOUTS = {
     [2] = {[10] = true, [11] = true, [12] = true},
     [3] = {[14] = true},
     [4] = {[14] = true},
-    [5] = {[17] = true}
+    [5] = {[17] = true},
+    [6] = {[18] = true}
 }
 
 local function deserializeWorkOrder(serialized)
@@ -963,7 +971,9 @@ local function deserializeWorkOrder(serialized)
         ) or {},
         hold = #fields >= 17 and deserializeWorkOrderHold(
             ADS_Utils.decodeDelimitedString(fields[17])
-        ) or nil
+        ) or nil,
+        customerFarmId = #fields >= 18
+            and math.max(math.floor(tonumber(fields[18]) or 0), 0) or 0
     }
 end
 
@@ -1096,6 +1106,7 @@ function M.normalizeState(vehicle)
         spec.workOrder.options = normalizeOrderOptions(spec.workOrder.options)
         spec.workOrder.orderLines = spec.workOrder.orderLines or {}
         spec.workOrder.resetServiceInterval = spec.workOrder.resetServiceInterval == true
+        spec.workOrder.customerFarmId = math.max(math.floor(tonumber(spec.workOrder.customerFarmId) or 0), 0)
         spec.workOrder.nextProcedureId = math.max(
             math.floor(tonumber(spec.workOrder.nextProcedureId) or 1),
             1
@@ -2349,44 +2360,102 @@ function M.isAdditionalWorkActive(vehicle, targetId)
     return true
 end
 
+-- Fallback refusal when nothing more specific is known.
+local ADDITIONAL_WORK_NOT_APPLICABLE = "additionalWorkNotApplicable"
+M.ADDITIONAL_WORK_NOT_APPLICABLE = ADDITIONAL_WORK_NOT_APPLICABLE
+
 -- A work is applicable when its states exist on the vehicle. The check runs
 -- through the condition registry so engine and transmission works stay
--- unavailable on vehicles without a motor.
-function M.isAdditionalWorkApplicable(vehicle, targetId)
-    local definition = M.getAdditionalWorkDefinition(targetId)
-    if definition == nil or vehicle == nil then
-        return false
-    end
-    if definition.requiredMod ~= nil
-        and (g_modIsLoaded == nil or g_modIsLoaded[definition.requiredMod] ~= true) then
-        return false
-    end
-    if definition.repaintsVehicle == true then
-        return vehicle.spec_wearable ~= nil
-    end
-    if definition.replacesComponent ~= nil and (ADS_Components == nil
-        or ADS_Components.getComponentState == nil
-        or ADS_Components.getComponentState(vehicle, definition.replacesComponent) == nil) then
-        return false
-    end
+-- unavailable on vehicles without a motor. A state may name why it does not
+-- fit (isApplicable returns false, reasonCode, reasonArgs); the first named
+-- reason is kept.
+local function getAdditionalWorkStatesReason(vehicle, definition)
     local stateIds = getAdditionalWorkStateIds(definition)
     if #stateIds == 0 then
-        return true
+        return nil
     end
     local conditionRegistry = ADS_VehiclePerformance ~= nil
         and ADS_VehiclePerformance.getConditionDefinition or nil
     if conditionRegistry == nil then
-        return true
+        return nil
     end
+    local reason, reasonArgs = nil, nil
     for _, stateId in ipairs(stateIds) do
         local conditionDefinition = conditionRegistry(stateId)
         local state = conditionDefinition ~= nil and conditionDefinition.state or nil
-        if state == nil or state.isApplicable == nil
-            or state.isApplicable(vehicle) then
-            return true
+        if state == nil or state.isApplicable == nil then
+            return nil
+        end
+        local applicable, stateReason, stateReasonArgs = state.isApplicable(vehicle)
+        if applicable then
+            return nil
+        end
+        if reason == nil and stateReason ~= nil then
+            reason, reasonArgs = stateReason, stateReasonArgs
         end
     end
-    return false
+    return reason or ADDITIONAL_WORK_NOT_APPLICABLE, reasonArgs
+end
+
+-- The l10n name of the component a work replaces, as a reason argument.
+local function getComponentReasonName(componentId)
+    local componentDefinition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
+        and ADS_Components.getComponentDefinition(componentId) or nil
+    if componentDefinition ~= nil and componentDefinition.name ~= nil then
+        return "$l10n_" .. componentDefinition.name
+    end
+    return tostring(componentId)
+end
+
+-- The vehicle hardware a work needs (requiredApplicability), for example the
+-- electronic engine control unit a firmware is written to. A factory choice
+-- with an installed alternative skips the check: it is the only way to roll
+-- back a firmware installed before the requirement existed.
+local function hasAdditionalWorkHardware(vehicle, definition)
+    local applicability = definition.requiredApplicability
+    if applicability == nil or ADS_Components == nil or ADS_Components.isApplicable == nil then
+        return true
+    end
+    if definition.stateId == nil and definition.exclusiveGroup ~= nil
+        and not M.isAdditionalWorkActive(vehicle, definition.id) then
+        return true
+    end
+    return ADS_Components.isApplicable(vehicle, applicability) == true
+end
+
+--- Reason code (and its format arguments) a work cannot be ordered for on
+--- this vehicle, or nil when it is applicable. The card shows the reason
+--- (ads_ws_error_<code>) instead of hiding the work; server validation and
+--- applyAdditionalWork return the same code.
+function M.getAdditionalWorkUnavailableReason(vehicle, targetId)
+    local definition = M.getAdditionalWorkDefinition(targetId)
+    if definition == nil or vehicle == nil then
+        return ADDITIONAL_WORK_NOT_APPLICABLE
+    end
+    if definition.requiredMod ~= nil
+        and (g_modIsLoaded == nil or g_modIsLoaded[definition.requiredMod] ~= true) then
+        return "additionalWorkRequiresMod", {definition.requiredModTitle or definition.requiredMod}
+    end
+    if definition.repaintsVehicle == true then
+        return vehicle.spec_wearable == nil and "additionalWorkNoPaint" or nil
+    end
+    if definition.replacesComponent ~= nil and (ADS_Components == nil
+        or ADS_Components.getComponentState == nil
+        or ADS_Components.getComponentState(vehicle, definition.replacesComponent) == nil) then
+        return "additionalWorkComponentMissing", {getComponentReasonName(definition.replacesComponent)}
+    end
+    local stateReason, stateReasonArgs = getAdditionalWorkStatesReason(vehicle, definition)
+    if stateReason ~= nil then
+        return stateReason, stateReasonArgs
+    end
+    if not hasAdditionalWorkHardware(vehicle, definition) then
+        return "additionalWorkRequires_" .. tostring(definition.requiredApplicability)
+    end
+    return nil
+end
+
+function M.isAdditionalWorkApplicable(vehicle, targetId)
+    return M.getAdditionalWorkUnavailableReason(vehicle, targetId) == nil
 end
 
 -- The vanilla repaintVehicle() also charges the vanilla price and writes farm
@@ -2421,8 +2490,10 @@ function M.applyAdditionalWork(vehicle, targetId, ctx)
     elseif vehicle == nil or vehicle.addBreakdown == nil
         or vehicle.removeBreakdown == nil then
         return false, "invalidVehicle"
-    elseif not M.isAdditionalWorkApplicable(vehicle, targetId) then
-        return false, "additionalWorkNotApplicable"
+    end
+    local unavailableReason = M.getAdditionalWorkUnavailableReason(vehicle, targetId)
+    if unavailableReason ~= nil then
+        return false, unavailableReason
     end
 
     local removalIds = {}
@@ -3444,6 +3515,18 @@ end
 --                     WORK ORDER API
 -- ==========================================================
 
+-- Apply the same measurement boundary to new inspections and old snapshots.
+-- Leave historical records intact and never replace an earlier stress reading
+-- with an unmeasured value from a shallower inspection.
+local function getInspectedComponentFields(fields, inspectionLevel)
+    if inspectionLevel >= M.INSPECTION_LEVELS.COMPONENTS or fields.stress == nil then
+        return fields
+    end
+    local measured = ADS_Utils.shallowCopy(fields)
+    measured.stress = nil
+    return measured
+end
+
 local function serializeInspectionSnapshot(snapshot)
     if snapshot == nil then
         return ""
@@ -3490,6 +3573,9 @@ local function deserializeInspectionSnapshot(serialized)
     local components = ADS_Utils.deserializeComponentSnapshot(
         ADS_Utils.decodeDelimitedString(componentsField)
     )
+    for componentId, state in pairs(components or {}) do
+        components[componentId] = getInspectedComponentFields(state, level)
+    end
 
     -- Empty serialized sections mean "not inspected", not "inspected and no
     -- items found". Keeping those domains nil is what allows a later visual
@@ -3513,11 +3599,13 @@ local function deserializeInspectionSnapshot(serialized)
     }
 end
 
-local function getOwnerFarm(vehicle)
+-- The paying farm of a work order: the owner, or the customer stored in the
+-- order of a listed UEY vehicle (ADS_Workshop.getServiceFarmId).
+local function getServiceFarm(vehicle, workOrder)
     if vehicle == nil or g_farmManager == nil then
         return nil, nil
     end
-    local farmId = vehicle:getOwnerFarmId()
+    local farmId = ADS_Workshop.getServiceFarmId(vehicle, workOrder)
     if farmId == nil or farmId == FarmManager.SPECTATOR_FARM_ID then
         return nil, farmId
     end
@@ -3535,11 +3623,11 @@ end
 
 -- The single money entry of the workshop paths lives in ADS_Workshop
 -- .changeFarmBalance; this keeps the vehicle based call sites unchanged.
-local function changeWorkOrderBalance(vehicle, amount)
+local function changeWorkOrderBalance(vehicle, amount, workOrder)
     if amount == 0 then
         return true
     end
-    local _, farmId = getOwnerFarm(vehicle)
+    local _, farmId = getServiceFarm(vehicle, workOrder)
     return ADS_Workshop.changeFarmBalance(farmId, amount) == true
 end
 
@@ -3622,6 +3710,9 @@ local function createInspectionResult(vehicle, inspectionLevel)
         snapshot.condition = vehicle:getConditionLevel()
         snapshot.service = getServiceStateValue(vehicle)
         snapshot.components = ADS_Components.createComponentSnapshot(vehicle)
+        for componentId, fields in pairs(snapshot.components or {}) do
+            snapshot.components[componentId] = getInspectedComponentFields(fields, inspectionLevel)
+        end
     end
     return snapshot
 end
@@ -4099,11 +4190,14 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         local minimumRepairResource = tonumber(
             ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
         ) or 0.30
-        if definition.workshop == nil or definition.workshop.repairAllowed ~= true
-            or (tonumber(state.resource) or 0) < minimumRepairResource then
-            return false, "repairNotAllowed"
+        -- Keep the public refusal code stable; the quote carries the exact
+        -- restriction so help does not duplicate these eligibility rules.
+        if definition.workshop == nil or definition.workshop.repairAllowed ~= true then
+            return false, "repairNotAllowed", {repairRestriction = "componentNotRepairable"}
+        elseif (tonumber(state.resource) or 0) < minimumRepairResource then
+            return false, "repairNotAllowed", {repairRestriction = "componentTooWorn"}
         elseif M.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
-            return false, "repairNotAllowed"
+            return false, "repairNotAllowed", {repairRestriction = "componentTerminalDamage"}
         elseif not hasBreakdown
             and not M.hasRevealedStressFinding(vehicle, procedure.targetId)
             and not ADS_Components.getComponentMaintenanceAssessment(vehicle, procedure.targetId).requiresRepair
@@ -4452,8 +4546,10 @@ M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
     validate = function(vehicle, procedure, ctx)
         if M.getAdditionalWorkDefinition(procedure.targetId) == nil then
             return false, "additionalWorkNotFound"
-        elseif not M.isAdditionalWorkApplicable(vehicle, procedure.targetId) then
-            return false, "additionalWorkNotApplicable"
+        end
+        local unavailableReason, unavailableArgs = M.getAdditionalWorkUnavailableReason(vehicle, procedure.targetId)
+        if unavailableReason ~= nil then
+            return false, unavailableReason, unavailableArgs
         elseif M.isAdditionalWorkActive(vehicle, procedure.targetId) then
             return false, "additionalWorkAlreadyActive"
         end
@@ -4468,7 +4564,9 @@ M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
             serviceClass = "additionalWork",
             operation = definition ~= nil and definition.section or "additionalWork",
             trade = getAdditionalWorkTrade(definition),
-            features = {M.ADDITIONAL_WORKS_FEATURE}
+            features = {M.ADDITIONAL_WORKS_FEATURE},
+            -- Workshop types without the feature say where the works are done.
+            featureReason = "additionalWorksNotOffered"
         }
     end,
     quote = function(vehicle, procedure, ctx)
@@ -4582,11 +4680,6 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         return quote
     end
 
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
-        quote.reason = "vehicleForSale"
-        return quote
-    end
-
     local handler = procedureTypeHandlers[quote.procedure.type]
     if handler == nil then
         quote.reason = "invalidProcedureType"
@@ -4605,12 +4698,16 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         quote.requirements.category = quote.category
     end
 
-    -- An unapproved repair contract outranks every other refusal: until the
-    -- customer approves, the only answer the player should see is that only
-    -- an inspection is allowed. Then the intrinsic procedure checks, then the
-    -- workshop rules.
+    -- A listed UEY vehicle and an unapproved repair contract outrank every
+    -- other refusal: until the purchase or the customer's approval, the only
+    -- answer the player should see is that only an inspection is allowed.
+    -- Then the intrinsic procedure checks, then the workshop rules.
     local valid, reason, reasonArgs = true, nil, nil
     if quote.procedure.type ~= M.PROCEDURE_TYPES.INSPECTION
+        and ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        valid, reason = false, "vehicleForSale"
+        quote.blockedByWorkshop = true
+    elseif quote.procedure.type ~= M.PROCEDURE_TYPES.INSPECTION
         and ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked ~= nil
         and ADS_RepairContracts.isWorkLocked(vehicle) then
         valid, reason = false, ADS_RepairContracts.WORK_LOCK_REASON
@@ -5199,22 +5296,15 @@ local function buildConfirmedData(vehicle, logEntries)
                             present = true
                         }
                     end
-                    -- Visual and standard checks reveal the same fluid state.
-                    -- Their sources remain approximate for quality; only full
-                    -- diagnostics or replacement confirms its exact percentage.
-                    -- Other consumables and components keep their depth gates.
+                    -- All consumables use the same confirmation and precision
+                    -- rules at visual and standard depth. Components below
+                    -- still require their own inspection depth.
                     local measurementLevel = source.level
-                    for consumableId, state in pairs(snapshot.consumables or {}) do
-                        local fields
-                        if isBaseline or measurementLevel >= M.INSPECTION_LEVELS.CONSUMABLES
-                            or (measurementLevel >= M.INSPECTION_LEVELS.BREAKDOWNS
-                                and ADS_Consumables.getConsumableKind(consumableId) == "fluid") then
-                            fields = state
-                        end
-                        if fields ~= nil then
+                    if isBaseline or measurementLevel >= M.INSPECTION_LEVELS.BREAKDOWNS then
+                        for consumableId, state in pairs(snapshot.consumables or {}) do
                             local record = consumables[consumableId] or createConfirmedRecord()
                             consumables[consumableId] = record
-                            updateConfirmedRecord(record, source, fields)
+                            updateConfirmedRecord(record, source, state)
                         end
                     end
                     if isBaseline
@@ -5223,7 +5313,7 @@ local function buildConfirmedData(vehicle, logEntries)
                             local record = components[componentId]
                                 or createConfirmedRecord()
                             components[componentId] = record
-                            updateConfirmedRecord(record, source, state)
+                            updateConfirmedRecord(record, source, getInspectedComponentFields(state, measurementLevel))
                         end
                         if snapshot.condition ~= nil then
                             condition = snapshot.condition
@@ -5596,8 +5686,15 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return nil, "serverOnly"
     end
+    -- A listed vehicle takes an inspection order of a customer farm only
+    -- (its procedures are checked by quoteProcedure): the order stores that
+    -- farm for its payment and plans no follow-up work.
+    local customerFarmId = nil
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
-        return nil, "vehicleForSale"
+        customerFarmId = ADS_UsedVehicles.getCustomerFarmId(vehicle)
+        if customerFarmId == nil then
+            return nil, "vehicleForSale"
+        end
     end
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec.currentState ~= AdvancedDamageSystem.STATUS.READY
@@ -5644,11 +5741,12 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
         orderLines = {},
         hold = nil,
         resetServiceInterval = false,
-        followUpRepair = normalizeFollowUpOption(
+        customerFarmId = customerFarmId or 0,
+        followUpRepair = customerFarmId ~= nil and M.FOLLOW_UP.REPAIR.NONE or normalizeFollowUpOption(
             followUpRepair,
             M.FOLLOW_UP.REPAIR.MAX
         ),
-        followUpMaintenance = normalizeFollowUpOption(
+        followUpMaintenance = customerFarmId ~= nil and M.FOLLOW_UP.MAINTENANCE.NONE or normalizeFollowUpOption(
             followUpMaintenance,
             M.FOLLOW_UP.MAINTENANCE.MAX
         ),
@@ -5870,10 +5968,10 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
         (tonumber(workOrder.totalPrice) or 0) - (tonumber(workOrder.paidAmount) or 0),
         0
     )
-    local farm = getOwnerFarm(vehicle)
+    local farm = getServiceFarm(vehicle, workOrder)
     if charge > 0
         and (getFarmBalance(farm) < charge
-            or not changeWorkOrderBalance(vehicle, -charge)) then
+            or not changeWorkOrderBalance(vehicle, -charge, workOrder)) then
         for index = #workOrder.procedures, #workOrder.procedures - #appended + 1, -1 do
             table.remove(workOrder.procedures, index)
         end
@@ -6005,7 +6103,9 @@ local function getInspectionOutcomeKey(vehicle, inspectionLevel, snapshot)
                 end
             end
         end
+    end
 
+    if inspectionLevel >= M.INSPECTION_LEVELS.BREAKDOWNS then
         for consumableId, state in pairs(snapshot.consumables or {}) do
             if ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
                 local currentState = ADS_Consumables.getConsumableState(
@@ -6074,7 +6174,8 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false, "serverOnly"
     end
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
+        and not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, vehicle.spec_AdvancedDamageSystem.workOrder) then
         return false, "vehicleForSale"
     end
     if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
@@ -6173,13 +6274,13 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
             return false, reservedReason
         end
     end
-    local farm = getOwnerFarm(vehicle)
+    local farm = getServiceFarm(vehicle, workOrder)
     local paymentReason = nil
     if farm == nil then
         paymentReason = "farmNotFound"
     elseif workOrder.totalPrice > 0 and getFarmBalance(farm) < workOrder.totalPrice then
         paymentReason = "insufficientFunds"
-    elseif not changeWorkOrderBalance(vehicle, -workOrder.totalPrice) then
+    elseif not changeWorkOrderBalance(vehicle, -workOrder.totalPrice, workOrder) then
         paymentReason = "paymentFailed"
     end
     if paymentReason ~= nil then
@@ -6262,6 +6363,7 @@ function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInter
         return false, errorCode
     end
     workOrder.resetServiceInterval = resetServiceInterval == true
+        and (tonumber(workOrder.customerFarmId) or 0) == 0
 
     for _, descriptor in ipairs(descriptors) do
         local procedure, procedureError = M.addWorkOrderProcedure(vehicle, descriptor)
@@ -6306,7 +6408,7 @@ function M.cancelWorkOrder(vehicle)
             end
         end
         refund = math.max(refund, 0)
-        if refund > 0 and not changeWorkOrderBalance(vehicle, refund) then
+        if refund > 0 and not changeWorkOrderBalance(vehicle, refund, workOrder) then
             return false, "refundFailed"
         end
         workOrder.paidAmount = math.max(workOrder.paidAmount - refund, 0)
@@ -6539,11 +6641,13 @@ function M.forceFinishService(vehicle)
         return false
     end
 
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
+        and (spec.workOrder == nil or spec.workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING
+            or not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, spec.workOrder)) then
         return false
     end
 
-    local spec = vehicle.spec_AdvancedDamageSystem
     if spec.workOrder ~= nil and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
         local guard = #spec.workOrder.procedures + 1
         while spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING and guard > 0 do

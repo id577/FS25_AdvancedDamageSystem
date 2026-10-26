@@ -2003,6 +2003,7 @@ end
 ADS_Utils.VALUE_BADGE_COLORS = {
     ideal = {0.06, 0.20, 0.06, 1},
     green = {0.12, 0.20, 0.04, 1},
+    blue = {0.07, 0.16, 0.34, 1},
     yellow = {0.24, 0.18, 0.03, 1},
     orange = {0.26, 0.12, 0.02, 1},
     red = {0.24, 0.05, 0.04, 1}
@@ -2111,33 +2112,50 @@ function ADS_Utils.applyValueBadgeCentered(badgeElement, badgeTextElement, text,
 end
 
 -- Vehicle-summary headers share the same value-chip style as condition.
--- Reserve space for a long name, and restore it when a reused header loses
--- coverage. Presentation never initializes or modifies the warranty record.
-function ADS_Utils.applyVehicleWarrantyBadge(vehicle, nameElement, badgeElement, badgeTextElement)
-    local hasElements = hideBadge(badgeElement, badgeTextElement)
+-- Lay out warranty and leasing independently, reserving their combined width.
+-- Keep the public entry point and its warranty return value for integrations.
+-- Presentation never initializes or modifies either gameplay record.
+function ADS_Utils.applyVehicleWarrantyBadge(vehicle, nameElement, badgeElement, badgeTextElement,
+    leasingElement, leasingTextElement)
+    hideBadge(badgeElement, badgeTextElement)
+    hideBadge(leasingElement, leasingTextElement)
     if nameElement == nil then return false end
     nameElement.adsWarrantyFullWidth = nameElement.adsWarrantyFullWidth or nameElement.size[1]
     nameElement:setSize(nameElement.adsWarrantyFullWidth, nil)
-    if not hasElements or ADS_Warranty == nil or not ADS_Warranty.isFactoryWarrantyActive(vehicle) then
-        return false
-    end
     local pixelWidth = getBadgePixelWidth()
     local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
     if pixelWidth == nil or pixel == nil or pixel[2] == nil or pixel[2] <= 0 then return false end
-    local text = g_i18n:getText("ads_ws_vehicle_under_warranty")
-    local applied, badgeWidth = ADS_Utils.applyValueBadge(badgeElement, badgeTextElement,
-        text, ADS_Utils.VALUE_BADGE_COLORS.ideal, 0, 0, 16)
-    if not applied then return false end
-    local gap = 12
-    local available = math.max(nameElement.adsWarrantyFullWidth / pixelWidth - badgeWidth - gap, 0)
+    local badges, reserved = {}, 0
+    local function addBadge(active, element, textElement, textKey, color)
+        if not active then return false end
+        local applied, width = ADS_Utils.applyValueBadge(element, textElement,
+            g_i18n:getText(textKey), color, 0, 0, 16)
+        if applied then
+            local gap = #badges == 0 and 12 or 8
+            reserved = reserved + width + gap
+            badges[#badges + 1] = {element = element, text = textElement, width = width, gap = gap}
+        end
+        return applied
+    end
+    local warranty = addBadge(ADS_Warranty ~= nil and ADS_Warranty.isFactoryWarrantyActive(vehicle),
+        badgeElement, badgeTextElement, "ads_ws_vehicle_under_warranty", ADS_Utils.VALUE_BADGE_COLORS.ideal)
+    addBadge(leasingElement ~= nil and leasingTextElement ~= nil and ADS_Leasing ~= nil
+        and ADS_Leasing.isLeasedVehicle ~= nil and ADS_Leasing.isLeasedVehicle(vehicle), leasingElement, leasingTextElement,
+        "ads_ws_vehicle_leased", ADS_Utils.VALUE_BADGE_COLORS.blue)
+    if #badges == 0 then return false end
+    local available = math.max(nameElement.adsWarrantyFullWidth / pixelWidth - reserved, 0)
     local nameWidth = math.min(nameElement:getTextWidth(false) / pixelWidth, available)
     nameElement:setSize(available * pixelWidth, nil)
-    local position = GuiUtils.getNormalizedScreenValues(string.format("%dpx %dpx",
-        math.floor(nameElement.position[1] / pixelWidth + nameWidth + gap + 0.5),
-        math.floor((nameElement.position[2] + nameElement.size[2] * 0.5) / pixel[2] - 8 + 0.5)))
-    badgeElement:setPosition(position[1], position[2])
-    badgeTextElement:setPosition(position[1], position[2])
-    return true
+    local x = nameElement.position[1] / pixelWidth + nameWidth
+    local y = math.floor((nameElement.position[2] + nameElement.size[2] * 0.5) / pixel[2] - 8 + 0.5)
+    for _, badge in ipairs(badges) do
+        x = x + badge.gap
+        local position = GuiUtils.getNormalizedScreenValues(string.format("%dpx %dpx", math.floor(x + 0.5), y))
+        badge.element:setPosition(position[1], position[2])
+        badge.text:setPosition(position[1], position[2])
+        x = x + badge.width
+    end
+    return warranty
 end
 
 -- ==========================================================

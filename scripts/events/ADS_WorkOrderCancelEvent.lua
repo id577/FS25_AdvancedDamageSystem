@@ -29,7 +29,10 @@ local function canManageVehicle(connection, vehicle)
     end
     local userId = g_currentMission.userManager:getUserIdByConnection(connection)
     local farm = g_farmManager:getFarmByUserId(userId)
-    return farm ~= nil and farm.farmId == vehicle:getOwnerFarmId()
+    -- The farm the order serves: the owner, or the customer of an inspection
+    -- of a listed UEY vehicle (the yard itself is the spectator farm).
+    return farm ~= nil and farm.farmId ~= FarmManager.SPECTATOR_FARM_ID
+        and farm.farmId == ADS_Workshop.getServiceFarmId(vehicle, vehicle.spec_AdvancedDamageSystem.workOrder)
 end
 
 function ADS_WorkOrderCancelEvent:run(connection)

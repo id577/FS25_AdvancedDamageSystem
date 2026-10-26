@@ -1828,11 +1828,15 @@ function M.getLocalPourDisplay()
         return nil
     end
 
+    -- The proxy streams the canister's litres while pouring.
     return {
         consumableKey = spec.pourConsumableKey,
         level = spec.pourLevel or 0,
         capacity = spec.pourCapacity,
-        liters = (spec.pourLevel or 0) * spec.pourCapacity
+        liters = (spec.pourLevel or 0) * spec.pourCapacity,
+        sourceKind = "canister",
+        sourceLiters = spec.fillLevel or 0,
+        sourceCapacity = spec.capacity or 0
     }
 end
 

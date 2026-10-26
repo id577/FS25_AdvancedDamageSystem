@@ -1,6 +1,7 @@
--- Shared consumable help for pre-shift inspection, Maintenance and Overview.
+-- Shared consumable help for pre-shift inspection, Maintenance and Overview,
+-- plus workshop types, executor, component purpose, readings, states, classes, warranty and procedure help.
 -- Both dialogs use the same localized content, configured service intervals,
--- colored names and bold hour spans. Callers supply their lists/hover targets;
+-- colored names, inline section headings and bold hour spans. Callers supply their lists/hover targets;
 -- each dialog supplies its existing status palette for its own state help.
 ADS_ConsumableTooltip = ADS_ConsumableTooltip or {}
 local M = ADS_ConsumableTooltip
@@ -15,6 +16,7 @@ local BAR_COLOR_SEVERE = {0.95, 0.43, 0.10, 1.0}
 local BAR_COLOR_CRITICAL = {0.88, 0.18, 0.10, 1.0}
 local BAR_COLOR_DISABLED = {0.20, 0.20, 0.20, 1.0}
 local TEXT_COLOR = {0.8513, 0.8513, 0.8513, 1.0}
+local WHITE_TEXT_COLOR = {1, 1, 1, 1}
 local MUTED_TEXT_COLOR = {0.40, 0.40, 0.40, 1.0}
 M.COLORS = {
     OK = BAR_COLOR_OK, WARN = BAR_COLOR_WARN, SEVERE = BAR_COLOR_SEVERE,
@@ -35,10 +37,34 @@ local FLUID_TOOLTIP_KEYS = {
     ads_inspection_status_coolant_depleted = "ads_inspection_tip_coolant_depleted"
 }
 local FLUID_TOOLTIP_LINE_COUNT = 24
+local FLUID_TOOLTIP_STATUS_COUNT = 8
 -- Reserve inline runs for bold intervals and colored grease names in prose.
 local FLUID_TOOLTIP_INLINE_COUNT = 12
 local FLUID_TOOLTIP_WIDTH = 600
 local FLUID_TOOLTIP_TIERS = {"LIZARD", "ORIGINAL", "PREMIUM"}
+local COMPONENT_TOOLTIP_TIERS = {"USED", "AFTERMARKET", "OEM", "PREMIUM"}
+local WORKSHOP_TOOLTIP_TYPES = {"DEALER", "MOBILE", "OWN", "OWN_MOBILE", "PLAYER"}
+local COMPONENT_INFO_TOOLTIP_TARGETS = {
+    radiator = true, coolantPump = true, thermostat = true, coolingFanDrive = true, alternator = true,
+    starterMotor = true, engineControlUnit = true, engineWiringHarness = true, dryClutchPack = true,
+    powershiftClutchPack = true, torqueConverter = true, cvtVariator = true, manualGearSet = true,
+    powershiftGearSet = true, automaticGearSet = true, transmissionHydraulicControl = true,
+    differentialFinalDrive = true, finalReductionSet = true, ptoClutch = true, ptoDriveShaft = true,
+    brakeMechanisms = true, steeringMechanism = true, frontDriveAxle = true, trackTensioner = true,
+    harvestDrive = true, threshingSeparationUnit = true, unloadingAuger = true,
+    forageChoppingUnit = true, forageDischargeUnit = true, rootCropCleaningUnit = true,
+    vegetableHarvestingUnit = true, sugarcaneChoppingUnit = true, vineShakingUnit = true, cottonPickingUnit = true,
+    hopperUnloadingMechanism = true, unloadingConveyor = true, cottonModuleHandlingUnit = true,
+    cylinderPistonCranktrain = true, cylinderHeadValveTrain = true, turbocharger = true, engineOilPump = true,
+    highPressureFuelPump = true, injectorSet = true
+}
+local COMPONENT_TOOLTIP_STATUSES = {"noVisibleDefects", "normal", "attention", "preventiveRepair",
+    "replacement", "fault", "defect", "notInspected"}
+local COMPONENT_METRIC_TOOLTIP_KEYS = {
+    componentResource = "ads_ws_tip_component_resource",
+    componentEfficiency = "ads_ws_tip_component_efficiency",
+    componentStress = "ads_ws_tip_component_stress"
+}
 local FLUID_TOOLTIP_LEVEL_STATES = {
     {key = "ads_inspection_tip_level_green", color = BAR_COLOR_OK},
     {key = "ads_inspection_tip_level_yellow", color = BAR_COLOR_WARN},
@@ -50,13 +76,28 @@ local FLUID_TOOLTIP_TITLE_KEYS = {
     maintenanceStates = "ads_inspection_tip_title_states",
     maintenanceQuality = "ads_ws_detail_quality",
     maintenanceLevel = "ads_inspection_tip_title_level",
+    maintenanceFilterCondition = "ads_ws_tip_title_filter_states",
+    maintenanceGreaseLevel = "ads_ws_tip_title_grease_level",
+    maintenanceBatteryCondition = "ads_ws_tip_title_battery_states",
+    maintenanceBatteryCharge = "ads_ws_tip_title_battery_charge",
+    replaceBattery = "ads_ws_tip_title_replace_battery",
+    lubricate = "ads_ws_tip_title_grease_action",
+    replaceFilter = "ads_ws_tip_title_replace_filter",
     topUp = "ads_ws_tip_title_top_up",
     replaceFluid = "ads_ws_tip_title_replace_fluid",
     tiers = "ads_inspection_tip_title_tiers",
+    componentTiers = "ads_ws_tip_title_component_tiers",
+    componentStates = "ads_ws_tip_title_component_states",
+    componentResource = "ads_ws_detail_resource",
+    componentEfficiency = "ads_ws_detail_efficiency",
+    componentStress = "ads_ws_tip_title_component_stress",
+    componentWarranty = "ads_ws_tip_title_component_warranty",
     hours = "ads_inspection_tip_title_hours",
     level = "ads_inspection_tip_title_level",
     volume = "ads_inspection_tip_title_volume",
-    findings = "ads_inspection_tip_title_findings"
+    findings = "ads_inspection_tip_title_findings",
+    workshopType = "ads_ws_workshop_type_overline",
+    executor = "ads_ws_executor"
 }
 local FLUID_TOOLTIP_TARGETS = {
     {"tierBadgeText", "tiers"}, {"tierBadge", "tiers"},
@@ -75,8 +116,12 @@ local FLUID_QUALITY_STATUSES = {
 }
 local MAINTENANCE_FLUID_STATUSES = {"normal", "attention", "topUp", "replace", "unknown"}
 local MAINTENANCE_FILTER_STATUSES = {"normal", "attention", "replace", "dismantled", "unknown"}
+local MAINTENANCE_GREASE_STATUSES = {"normal", "attention", "lubricate", "unknown"}
+local MAINTENANCE_BATTERY_STATUSES = {"normal", "attention", "replace", "dismantled", "unknown"}
 local MAINTENANCE_TOOLTIP_KINDS = {
-    maintenanceStates = true, maintenanceQuality = true, maintenanceLevel = true,
+    maintenanceStates = true, maintenanceQuality = true, maintenanceLevel = true, maintenanceFilterCondition = true,
+    maintenanceGreaseLevel = true,
+    maintenanceBatteryCondition = true, maintenanceBatteryCharge = true,
     topUp = true, replaceFluid = true
 }
 local AIR_FILTER_TOOLTIP = {
@@ -146,6 +191,7 @@ function M.getType(vehicle, consumableKey)
 end
 
 function M.hide(self)
+    self.fluidConditionTooltipWarning = nil
     self.hoveredFluidConditionElement = nil
     self.hoveredFluidConditionKey = nil
     self.hoveredFluidConditionRow = nil
@@ -156,9 +202,14 @@ function M.hide(self)
 end
 
 local function isMouseOverFluidElement(element)
-    return element ~= nil and element:getIsVisible()
-        and GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
-            element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2])
+    if element == nil then return false end
+    local parent = element
+    while parent ~= nil do
+        if not parent:getIsVisible() then return false end
+        parent = parent.parent
+    end
+    return GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
+        element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2])
 end
 
 local function getHoveredFluidTooltip(cell, targets)
@@ -172,10 +223,30 @@ local function getHoveredFluidTooltip(cell, targets)
         if type(kind) == "function" then kind = kind(cell, element, entry[3]) end
         local applicable = not MAINTENANCE_TOOLTIP_KINDS[kind]
             or FLUID_QUALITY_STATUSES[cell.adsFluidTooltipRow.consumableKey] ~= nil
-            or (kind == "maintenanceStates" and PART_TOOLTIPS[cell.adsFluidTooltipRow.consumableKey] ~= nil
-                and PART_TOOLTIPS[cell.adsFluidTooltipRow.consumableKey] ~= BATTERY_TOOLTIP)
+            or (kind == "maintenanceStates" and PART_TOOLTIPS[cell.adsFluidTooltipRow.consumableKey] ~= nil)
+            or (kind == "maintenanceStates" and GREASE_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true)
+        if COMPONENT_METRIC_TOOLTIP_KEYS[kind] ~= nil or kind == "componentWarranty" then
+            applicable = cell.adsFluidTooltipType == "procedure" and cell.adsFluidTooltipRow.componentId ~= nil
+        elseif kind == "maintenanceFilterCondition" then
+            local part = PART_TOOLTIPS[cell.adsFluidTooltipRow.consumableKey]
+            applicable = part == AIR_FILTER_TOOLTIP or part == INTERNAL_FILTER_TOOLTIP
+        elseif kind == "maintenanceGreaseLevel" then
+            applicable = GREASE_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.consumableKey] == true
+        elseif kind == "maintenanceBatteryCondition" or kind == "maintenanceBatteryCharge" then
+            applicable = cell.adsFluidTooltipRow.consumableKey == "battery"
+        elseif cell.adsFluidTooltipType == "procedure" then
+            if kind == "info" and COMPONENT_INFO_TOOLTIP_TARGETS[cell.adsFluidTooltipRow.componentId] then
+                kind, applicable = "componentInfo", true
+            elseif kind == "tiers" and cell.adsFluidTooltipRow.componentId ~= nil then
+                kind, applicable = "componentTiers", true
+            elseif kind == "maintenanceStates" and cell.adsFluidTooltipRow.componentId ~= nil then
+                kind, applicable = "componentStates", true
+            else
+                applicable = type(kind) == "string" and (kind:match("^action:") ~= nil or kind:match("^card:") ~= nil)
+            end
+        end
         if kind ~= nil and applicable and isMouseOverFluidElement(element) then
-            return element, kind
+            return kind == "workshopType" and cell:getAttribute("workshopTypeIcon") or element, kind
         end
     end
     return nil
@@ -225,23 +296,168 @@ local function getGreaseTooltipColor(tier)
     return badge ~= nil and badge.color or TEXT_COLOR
 end
 
-local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor)
+local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, vehicle)
     local paragraphs = {}
     local paragraphLabels = {}
     local paragraphColors = {}
     local part = PART_TOOLTIPS[row.consumableKey]
     local external = EXTERNAL_TOOLTIP_TARGETS[row.target] == true
     local grease = GREASE_TOOLTIP_TARGETS[row.consumableKey] == true
-    if kind == "findings" then
+    if kind == "executor" then
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_executor_intro"))
+        for _, option in ipairs({"me", "staff"}) do
+            table.insert(paragraphs, "")
+            table.insert(paragraphs, "[h]" .. g_i18n:getText("ads_ws_executor_" .. option) .. ":[/h] "
+                .. g_i18n:getText("ads_ws_tip_executor_" .. option))
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_executor_change"))
+        paragraphColors[#paragraphs] = ADS_Utils.COLOR_ORANGE
+    elseif kind == "workshopType" then
+        local definition = ADS_Workshop.getType(row.workshopType)
+        local name = definition ~= nil and ("[w=" .. definition.key .. "]"
+            .. g_i18n:getText(definition.titleKey) .. "[/w]") or row.name
+        table.insert(paragraphs, string.format(g_i18n:getText("ads_ws_tip_workshop_type_current"), name))
+        for _, badge in ipairs(row.badges or {}) do
+            table.insert(paragraphs, "- " .. badge.text)
+            paragraphColors[#paragraphs] = badge.color
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_workshop_type_intro"))
+        table.insert(paragraphs, "")
+        for _, key in ipairs(WORKSHOP_TOOLTIP_TYPES) do
+            local workshop = ADS_Workshop.getType(key)
+            if workshop ~= nil then
+                table.insert(paragraphs, "[w=" .. key .. "]" .. g_i18n:getText(workshop.titleKey)
+                    .. "[/w] — " .. g_i18n:getText("ads_ws_tip_workshop_type_" .. key:lower()))
+            end
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_workshop_type_change"))
+        paragraphColors[#paragraphs] = ADS_Utils.COLOR_ORANGE
+    elseif kind == "findings" then
         local textKey = row.hasSuspiciousSymptoms and "ads_inspection_tip_findings_suspicious"
             or "ads_inspection_tip_findings_none"
         for paragraph in g_i18n:getText(textKey):gmatch("[^\r\n]+") do
             table.insert(paragraphs, paragraph)
         end
+    elseif kind == "componentInfo" then
+        local componentId = row.componentId
+        local prefix = "ads_ws_tip_component_" .. componentId .. "_"
+        local function addSection(section, text)
+            local heading = g_i18n:getText("ads_ws_tip_component_section_" .. section)
+            table.insert(paragraphs, "[h]" .. heading .. ":[/h] " .. text)
+        end
+        addSection("purpose", g_i18n:getText(prefix .. "purpose"))
+        local hours = ADS_Components.getComponentNominalLifeHours(componentId)
+        local nominalLife = hours ~= nil and hours * ADS_Utils.getServiceIntervalDisplayScale()
+            or ADS_Components.getComponentNominalLifeCycles(componentId)
+        if nominalLife ~= nil then
+            local displayLife = string.format("%.1f", nominalLife):gsub("%.0$", "")
+            table.insert(paragraphs, "")
+            addSection("life", string.format(g_i18n:getText(prefix .. "life"), displayLife))
+        end
+        local definition = ADS_Components.getComponentDefinition(componentId)
+        local passive = ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true
+            and (tonumber(definition ~= nil and definition.passiveWear) or 0) > 0
+        local cvtHydraulicControl = componentId == "transmissionHydraulicControl"
+            and ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.CVT_TRANSMISSION)
+        local directConveyor = componentId == "unloadingConveyor"
+            and ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.DIRECT_HARVEST_CONVEYOR)
+        local harvestYieldLoss = false
+        for _, effect in ipairs(definition ~= nil and definition.wearEffects or {}) do
+            if effect.id == "YIELD_REDUCTION_MODIFIER"
+                and effect.applicability == ADS_Components.APPLICABILITY.FINITE_HARVEST_HOPPER then
+                harvestYieldLoss = ADS_Components.isApplicable(vehicle, effect.applicability)
+                break
+            end
+        end
+        for _, suffix in ipairs({"activity", passive and "passive" or "no_passive", "factors", "wear", "failure", "service"}) do
+            local textSuffix = suffix
+            if directConveyor and (suffix == "activity" or suffix == "wear" or suffix == "failure") then
+                textSuffix = suffix .. "_direct"
+            elseif suffix == "wear" or suffix == "failure" then
+                textSuffix = cvtHydraulicControl and suffix .. "_cvt"
+                    or harvestYieldLoss and suffix .. "_hopper" or suffix
+            end
+            table.insert(paragraphs, "")
+            addSection(suffix == "no_passive" and "passive" or suffix, g_i18n:getText(prefix .. textSuffix))
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_component_life_warning"))
+        paragraphColors[#paragraphs] = ADS_Utils.COLOR_ORANGE
+    elseif kind == "componentWarranty" then
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_component_warranty"))
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_component_warranty_scope"))
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_component_warranty_term"))
+    elseif COMPONENT_METRIC_TOOLTIP_KEYS[kind] ~= nil then
+        table.insert(paragraphs, g_i18n:getText(COMPONENT_METRIC_TOOLTIP_KEYS[kind]))
+        if kind == "componentStress" and (tonumber(ADS_Config.COMPONENTS.STRESS_RECOVERY_RATE) or 0) <= 0 then
+            table.insert(paragraphs, g_i18n:getText("ads_ws_tip_component_stress_no_recovery"))
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_component_measurement_depth"))
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_component_measurement_confirmation"))
+    elseif kind == "componentStates" then
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_component_states_intro"))
+        table.insert(paragraphs, "")
+        for _, status in ipairs(COMPONENT_TOOLTIP_STATUSES) do
+            local color, label = getStatusColor(status, "component")
+            table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_ws_tip_component_state_" .. status))
+            paragraphLabels[#paragraphs] = {text = label, color = color}
+        end
+    elseif kind == "componentTiers" then
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_component_tiers_intro"))
+        table.insert(paragraphs, "")
+        for _, tier in ipairs(COMPONENT_TOOLTIP_TIERS) do
+            local badge = ADS_Utils.getTierBadge("component", tier)
+            table.insert(paragraphs, badge.text .. " — "
+                .. g_i18n:getText("ads_ws_tip_component_tier_" .. string.lower(tier)))
+            paragraphLabels[#paragraphs] = {text = badge.text, color = badge.color}
+        end
     elseif row.supported == false then
         table.insert(paragraphs, g_i18n:getText(grease and "ads_inspection_tip_grease_not_applicable"
             or external and "ads_inspection_tip_external_not_applicable" or part ~= nil
             and "ads_inspection_tip_consumable_not_applicable" or "ads_inspection_tip_fluid_not_applicable"))
+    elseif kind == "maintenanceBatteryCondition" or kind == "maintenanceBatteryCharge" or kind == "replaceBattery" then
+        local parameter = kind == "maintenanceBatteryCondition" and "condition"
+            or kind == "maintenanceBatteryCharge" and "charge" or "replace"
+        for paragraph in g_i18n:getText("ads_ws_tip_battery_" .. parameter):gmatch("[^\r\n]+") do
+            table.insert(paragraphs, paragraph)
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText(parameter == "replace"
+            and "ads_ws_tip_fluid_action_note" or "ads_ws_tip_battery_measurement"))
+    elseif kind == "maintenanceGreaseLevel" or kind == "lubricate" then
+        local key = kind == "lubricate" and "ads_ws_tip_grease_action" or "ads_ws_tip_grease_level"
+        for paragraph in g_i18n:getText(key):gmatch("[^\r\n]+") do
+            table.insert(paragraphs, paragraph)
+        end
+        if kind == "lubricate" then
+            table.insert(paragraphs, "")
+            table.insert(paragraphs, g_i18n:getText("ads_ws_tip_grease_selection"))
+            table.insert(paragraphs, "")
+            table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_action_note"))
+        end
+    elseif kind == "maintenanceFilterCondition" then
+        for paragraph in g_i18n:getText("ads_ws_tip_filter_condition"):gmatch("[^\r\n]+") do
+            table.insert(paragraphs, paragraph)
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_reading_note"))
+    elseif kind == "replaceFilter" then
+        for paragraph in g_i18n:getText("ads_ws_tip_filter_replace"):gmatch("[^\r\n]+") do
+            table.insert(paragraphs, paragraph)
+        end
+        if part == AIR_FILTER_TOOLTIP then
+            table.insert(paragraphs, "")
+            table.insert(paragraphs, g_i18n:getText("ads_ws_tip_filter_replace_used_air"))
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_action_note"))
     elseif kind == "maintenanceQuality" or kind == "maintenanceLevel" then
         local parameter = kind == "maintenanceQuality" and "quality" or "level"
         for paragraph in g_i18n:getText("ads_ws_tip_fluid_" .. parameter):gmatch("[^\r\n]+") do
@@ -259,6 +475,26 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor)
         end
         table.insert(paragraphs, "")
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_action_note"))
+    elseif kind == "maintenanceStates" and part == BATTERY_TOOLTIP then
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_battery_states_intro"))
+        table.insert(paragraphs, "")
+        for _, status in ipairs(MAINTENANCE_BATTERY_STATUSES) do
+            local color, label = getStatusColor(status)
+            table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_ws_tip_battery_state_" .. status))
+            paragraphLabels[#paragraphs] = {text = label, color = color}
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_reading_note"))
+    elseif kind == "maintenanceStates" and grease then
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_grease_states_intro"))
+        table.insert(paragraphs, "")
+        for _, status in ipairs(MAINTENANCE_GREASE_STATUSES) do
+            local color, label = getStatusColor(status)
+            table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_ws_tip_grease_state_" .. status))
+            paragraphLabels[#paragraphs] = {text = label, color = color}
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_reading_note"))
     elseif kind == "maintenanceStates" and part ~= nil then
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_filter_states_intro"))
         table.insert(paragraphs, "")
@@ -412,9 +648,9 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor)
     return paragraphs, paragraphLabels, paragraphColors
 end
 
--- Intervals and colored grease names stay together as styled spans.
+-- Intervals, section headings and colored names stay together as styled spans.
 -- Measure each styled run once when opening the popup, with the real GUI font.
-local function wrapFluidTooltipEmphasis(text, width, measure)
+local function wrapFluidTooltipEmphasis(text, width, measure, headingColor)
     local wrapped = {{}}
     local lineWidth = 0
     local pendingSpace = false
@@ -450,7 +686,7 @@ local function wrapFluidTooltipEmphasis(text, width, measure)
     end
     local function appendPlain(value)
         for whitespace, word in value:gmatch("([ \t\r\n]*)([^ \t\r\n]+)") do
-            appendToken(word, false, pendingSpace or whitespace ~= "")
+            appendToken(word, false, pendingSpace or whitespace ~= "", nil, headingColor ~= nil and WHITE_TEXT_COLOR or nil)
         end
         if value:find("[ \t\r\n]$") ~= nil then
             pendingSpace = true
@@ -467,6 +703,17 @@ local function wrapFluidTooltipEmphasis(text, width, measure)
             opening, contentStart, closingTag = greaseOpening, greaseEnd + 1, "[/g]"
             color = getGreaseTooltipColor(tier)
         end
+        local workshopOpening, workshopEnd, workshopKey = text:find("%[w=([%w_%-]+)%]", position)
+        if workshopOpening ~= nil and (opening == nil or workshopOpening < opening) then
+            opening, contentStart, closingTag = workshopOpening, workshopEnd + 1, "[/w]"
+            local definition = ADS_Workshop.getType(workshopKey)
+            color = definition ~= nil and definition.color or TEXT_COLOR
+        end
+        local headingOpening = text:find("[h]", position, true)
+        if headingOpening ~= nil and (opening == nil or headingOpening < opening) then
+            opening, contentStart, closingTag = headingOpening, headingOpening + 3, "[/h]"
+            color = headingColor
+        end
         if opening == nil then
             appendPlain(text:sub(position))
             break
@@ -480,14 +727,15 @@ local function wrapFluidTooltipEmphasis(text, width, measure)
         -- A trailing comma or full stop must stay on the same line as the interval.
         local punctuation = text:sub(closing + #closingTag):match("^[,.;:!?]+")
         local reservedWidth = punctuation ~= nil and measureRun(punctuation, false) or 0
-        appendToken(text:sub(contentStart, closing - 1), closingTag == "[/b]", pendingSpace, reservedWidth, color)
+        appendToken(text:sub(contentStart, closing - 1), closingTag == "[/b]", pendingSpace, reservedWidth,
+            color or (headingColor ~= nil and WHITE_TEXT_COLOR or nil))
         position = closing + #closingTag
     end
     measure.textBold = false
     return wrapped
 end
 
-function M.update(self, dt, lists, targets, getStatusColor)
+function M.update(self, dt, lists, targets, getStatusColor, getProcedureTooltip, extraCell)
     local popup = self.fluidConditionTooltipBox
     if not self.isDialogOpen or popup == nil
         or not g_inputBinding:getShowMouseCursor()
@@ -496,14 +744,19 @@ function M.update(self, dt, lists, targets, getStatusColor)
         M.hide(self)
         return
     end
-    local cell
-    for _, list in ipairs(lists) do
-        if isMouseOverFluidElement(list) then
-            cell = list:getElementAtScreenPosition(g_lastMousePosX, g_lastMousePosY)
-            break
+    -- Fixed workshop blocks share the same renderer and delay as recycled rows.
+    local cell = extraCell
+    local element, kind = getHoveredFluidTooltip(cell, cell ~= nil and cell.adsFluidTooltipTargets or nil)
+    if element == nil then
+        cell = nil
+        for _, list in ipairs(lists) do
+            if isMouseOverFluidElement(list) then
+                cell = list:getElementAtScreenPosition(g_lastMousePosX, g_lastMousePosY)
+                break
+            end
         end
+        element, kind = getHoveredFluidTooltip(cell, targets)
     end
-    local element, kind = getHoveredFluidTooltip(cell, targets)
     if element == nil or (MAINTENANCE_TOOLTIP_KINDS[kind] and self.workInProgress == true) then
         M.hide(self)
         return
@@ -520,10 +773,18 @@ function M.update(self, dt, lists, targets, getStatusColor)
         return
     end
     self.fluidConditionTooltipElapsed = self.fluidConditionTooltipElapsed + dt
-    if self.fluidConditionTooltipElapsed < ADS_Config.MAINTENANCE.WORKSHOP.EQUIPMENT_TOOLTIP_DELAY
-        or popup:getIsVisible() then
+    if self.fluidConditionTooltipElapsed < ADS_Config.MAINTENANCE.WORKSHOP.EQUIPMENT_TOOLTIP_DELAY then
         return
     end
+    self.fluidConditionTooltipElapsed = 0
+    -- Recheck only the hovered action at the normal help delay, so stock,
+    -- order selection and opening hours can change while the popup stays open.
+    local help = getProcedureTooltip ~= nil and getProcedureTooltip(self, row, kind) or nil
+    if (kind:match("^action:") ~= nil or kind:match("^card:") ~= nil) and help == nil then M.hide(self); return end
+    local warning = help ~= nil and help.warning or nil
+    if popup:getIsVisible() and self.fluidConditionTooltipWarning == warning then return end
+    self.fluidConditionTooltipWarning = warning
+    if help ~= nil then kind = help.kind end
 
     local measure = self.fluidConditionTooltipLine1
     local width = getNormalizedScreenValues(FLUID_TOOLTIP_WIDTH, 0)
@@ -533,12 +794,33 @@ function M.update(self, dt, lists, targets, getStatusColor)
     local lineColors = {}
     local inlineLines = {}
     local coloredLabels = {}
-    local paragraphs, paragraphLabels, paragraphColors = getFluidTooltipParagraphs(row, cell.adsFluidTooltipType, kind, getStatusColor)
+    local paragraphs, paragraphLabels, paragraphColors
+    if help ~= nil and help.description ~= nil then
+        paragraphs = {}
+        for paragraph in help.description:gmatch("[^\r\n]+") do
+            if #paragraphs > 0 then table.insert(paragraphs, "") end
+            table.insert(paragraphs, paragraph)
+        end
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, g_i18n:getText(help.noteKey or "ads_ws_tip_fluid_action_note"))
+        paragraphLabels, paragraphColors = {}, {}
+    else
+        paragraphs, paragraphLabels, paragraphColors = getFluidTooltipParagraphs(row, cell.adsFluidTooltipType, kind, getStatusColor, self.vehicle)
+    end
+    if warning ~= nil and warning ~= "" then
+        table.insert(paragraphs, "")
+        table.insert(paragraphs, warning)
+        paragraphColors[#paragraphs] = ADS_Utils.COLOR_ORANGE
+    end
     -- Wrap once when the tooltip opens; measuring text does not belong in the hover loop.
     for paragraphIndex, paragraph in ipairs(paragraphs) do
         local firstLine = #lines + 1
-        if paragraph:find("[b]", 1, true) ~= nil or paragraph:find("[g=", 1, true) ~= nil then
-            for _, runs in ipairs(wrapFluidTooltipEmphasis(paragraph, width, measure)) do
+        if paragraph:find("[b]", 1, true) ~= nil or paragraph:find("[g=", 1, true) ~= nil
+            or paragraph:find("[h]", 1, true) ~= nil or paragraph:find("[w=", 1, true) ~= nil then
+            -- Read the title's resolved profile color so headings follow the same GUI theme.
+            local headingColor = (kind == "componentInfo" or kind == "executor")
+                and (self.fluidConditionTooltipTitle.textColor or ADS_Utils.COLOR_GREEN) or nil
+            for _, runs in ipairs(wrapFluidTooltipEmphasis(paragraph, width, measure, headingColor)) do
                 local text = {}
                 for _, run in ipairs(runs) do text[#text + 1] = run.text end
                 lines[#lines + 1] = table.concat(text)
@@ -586,14 +868,17 @@ function M.update(self, dt, lists, targets, getStatusColor)
     local titleSize = GuiUtils.getNormalizedScreenValues("0px 28px")
     local titleGap = getNormalizedScreenValues(12, 0)
     local grease = GREASE_TOOLTIP_TARGETS[row.consumableKey] == true
-    local titleKey = kind == "maintenanceStates" and PART_TOOLTIPS[row.consumableKey] ~= nil
+    local titleKey = kind == "maintenanceStates" and row.consumableKey == "battery" and "ads_ws_tip_title_battery_states"
+        or kind == "maintenanceStates" and grease and "ads_inspection_tip_title_grease_states"
+        or kind == "maintenanceStates" and PART_TOOLTIPS[row.consumableKey] ~= nil
         and "ads_ws_tip_title_filter_states"
         or grease and kind == "states" and "ads_inspection_tip_title_grease_states"
         or grease and kind == "tiers" and "ads_inspection_tip_title_grease_types"
         or kind == "states" and EXTERNAL_TOOLTIP_TARGETS[row.target] == true
         and "ads_inspection_tip_title_clogging" or kind == "states" and PART_TOOLTIPS[row.consumableKey] ~= nil
         and "ads_inspection_tip_title_consumable_states" or FLUID_TOOLTIP_TITLE_KEYS[kind]
-    self.fluidConditionTooltipTitle:setText(g_i18n:getText(titleKey))
+    self.fluidConditionTooltipTitle:setText(kind == "componentInfo" and row.name or help ~= nil and help.title
+        or g_i18n:getText((help ~= nil and help.titleKey or titleKey) or "ads_ws_detail_available_actions"))
     self.fluidConditionTooltipTitle:setSize(width - iconSize[1] - titleGap, titleSize[2])
     self.fluidConditionTooltipTitle:setPosition(padding[1], popupHeight - padding[2] - titleSize[2])
     self.fluidConditionTooltipInfo:setPosition(popupWidth - padding[1] - iconSize[1],
@@ -603,8 +888,16 @@ function M.update(self, dt, lists, targets, getStatusColor)
     self.fluidConditionTooltipDivider:setPosition(padding[1],
         popupHeight - padding[2] - titleSize[2] - dividerGap)
     local inlineRuns = {}
-    for index = 1, FLUID_TOOLTIP_LINE_COUNT do
+    -- Longer translations may exceed the saved line slots. Retain extra
+    -- templates and hide them on shorter hovers instead of truncating content.
+    local lineCount = math.max(FLUID_TOOLTIP_LINE_COUNT, #lines, self.fluidConditionTooltipLineCount or 0)
+    self.fluidConditionTooltipLineCount = lineCount
+    for index = 1, lineCount do
         local textElement = self["fluidConditionTooltipLine" .. index]
+        if textElement == nil then
+            textElement = measure:clone(popup, false, true)
+            self["fluidConditionTooltipLine" .. index] = textElement
+        end
         textElement:setVisible(lines[index] ~= nil)
         if lines[index] ~= nil then
             local offset = lineOffsets[index] or 0
@@ -631,7 +924,9 @@ function M.update(self, dt, lists, targets, getStatusColor)
             end
         end
     end
-    for index = 1, FLUID_TOOLTIP_INLINE_COUNT do
+    local inlineCount = math.max(FLUID_TOOLTIP_INLINE_COUNT, #inlineRuns, self.fluidConditionTooltipInlineCount or 0)
+    self.fluidConditionTooltipInlineCount = inlineCount
+    for index = 1, inlineCount do
         local textElement = self["fluidConditionTooltipInline" .. index]
         if textElement == nil then
             -- Inline runs are derived from the loaded line template, without XML IDs.
@@ -649,10 +944,16 @@ function M.update(self, dt, lists, targets, getStatusColor)
             textElement:setPosition(run.x, run.y)
         end
     end
-    for index = 1, 6 do
+    for index = 1, FLUID_TOOLTIP_STATUS_COUNT do
         local textElement = self["fluidConditionTooltipStatus" .. index]
         local label = coloredLabels[index]
-        textElement:setVisible(label ~= nil)
+        if textElement == nil and label ~= nil then
+            -- Component help has more states than the six saved label slots.
+            -- Reuse the text template and retain the extra labels for later hovers.
+            textElement = measure:clone(popup, false, true)
+            self["fluidConditionTooltipStatus" .. index] = textElement
+        end
+        if textElement ~= nil then textElement:setVisible(label ~= nil) end
         if label ~= nil then
             textElement:setText(label.text)
             textElement:setTextColor(unpack(label.color))

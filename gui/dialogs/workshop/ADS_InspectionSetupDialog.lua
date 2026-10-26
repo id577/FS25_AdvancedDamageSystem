@@ -124,9 +124,12 @@ end
 
 function ADS_InspectionSetupDialog:updateContent()
     local ctx = ADS_Workshop.getContext(self.workshopType, self.vehicle)
-    local showFollowUp = not ADS_PlayerWorkshop.isSelfService(ctx)
+    local selfService = ADS_PlayerWorkshop.isSelfService(ctx)
+    -- A listed UEY vehicle allows the inspection alone: no follow-up work.
+    local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self.vehicle)
+    local showFollowUp = not selfService and not forSale
     self.followupSection:setVisible(showFollowUp)
-    self.selfServiceHint:setVisible(not showFollowUp)
+    self.selfServiceHint:setVisible(selfService)
     self:updateLayout(showFollowUp)
     if not showFollowUp then
         -- The shared dialog can retain options from a previous staff inspection.

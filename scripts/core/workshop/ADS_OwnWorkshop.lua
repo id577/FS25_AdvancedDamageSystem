@@ -1414,8 +1414,11 @@ local function getVehicleByUniqueId(uniqueId)
     return nil
 end
 
+-- The farm the vehicle's work serves: the owner, or the customer of an
+-- inspection of a listed UEY vehicle (ADS_Workshop.getServiceFarmId).
 local function getVehicleFarmId(vehicle)
-    return vehicle ~= nil and vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return ADS_Workshop.getServiceFarmId(vehicle, spec ~= nil and spec.workOrder or nil)
 end
 
 -- The bay list keeps the running orders of the own workshop building of a
@@ -1903,7 +1906,7 @@ function M.getSite(vehicle)
         return cached.site, cached.type
     end
     local site, siteType = nil, nil
-    for _, entry in ipairs(getOwnSellingPoints(vehicle:getOwnerFarmId())) do
+    for _, entry in ipairs(getOwnSellingPoints(ADS_Workshop.getServiceFarmId(vehicle))) do
         if ADS_Workshop.isVehicleInSellingPoint(entry.point, vehicle) then
             site, siteType = entry.point, entry.type
             break

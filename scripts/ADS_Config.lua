@@ -254,7 +254,7 @@ ADS_Config = {
                 NOMINAL_LIFE = 0.80,
                 IDLE_WEAR = 0.10,
                 PASSIVE_WEAR = 0.03,
-                STRESS_MULTIPLIER = 12.0,
+                STRESS_MULTIPLIER = 9.60,
                 WEAR_FACTORS = {
                     hydraulicLubricationDeficit = 3.0,
                     coldHydraulicOil = 21.0
@@ -280,7 +280,7 @@ ADS_Config = {
                 NOMINAL_LIFE = 0.90,
                 IDLE_WEAR = 0.05,
                 PASSIVE_WEAR = 0.02,
-                STRESS_MULTIPLIER = 10.0,
+                STRESS_MULTIPLIER = 8.00,
                 WEAR_FACTORS = {
                     loaderLubricationDeficit = 5.0,
                     vibration = 12.0
@@ -306,7 +306,7 @@ ADS_Config = {
         HARVEST = {
             DRIVE = {
                 NOMINAL_LIFE = 0.70, IDLE_WEAR = 0.12, PASSIVE_WEAR = 0.10,
-                STRESS_MULTIPLIER = 12.0,
+                STRESS_MULTIPLIER = 9.60,
                 WEAR_FACTORS = { wetCrop = 0.30, workUnitLubricationDeficit = 6.0, vibration = 4.0 },
                 PRICE_RATIO = 0.010, REPAIR_HOURS = 1.5, REPLACEMENT_HOURS = 1.0,
                 DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 1, QUICK_FIX_ALLOWED = true,
@@ -315,7 +315,7 @@ ADS_Config = {
             },
             THRESHING = {
                 NOMINAL_LIFE = 1.10, IDLE_WEAR = 0.07, PASSIVE_WEAR = 0.05,
-                STRESS_MULTIPLIER = 10.0,
+                STRESS_MULTIPLIER = 8.00,
                 WEAR_FACTORS = { wetCrop = 0.50, workUnitLubricationDeficit = 8.0, vibration = 6.0 },
                 PRICE_RATIO = 0.040, REPAIR_HOURS = 4.0, REPLACEMENT_HOURS = 3.0,
                 DIAGNOSTIC_DIFFICULTY = 0.45, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -326,7 +326,7 @@ ADS_Config = {
             },
             UNLOADING = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.07, PASSIVE_WEAR = 0.05,
-                STRESS_MULTIPLIER = 10.0,
+                STRESS_MULTIPLIER = 8.00,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 3.0 },
                 PRICE_RATIO = 0.015, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
                 DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
@@ -336,7 +336,7 @@ ADS_Config = {
             },
             FORAGE_CHOPPING = {
                 NOMINAL_LIFE = 0.80, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 14.0,
+                STRESS_MULTIPLIER = 11.20,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 8.0 },
                 PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -346,7 +346,7 @@ ADS_Config = {
             },
             FORAGE_DISCHARGE = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.08, PASSIVE_WEAR = 0.06,
-                STRESS_MULTIPLIER = 10.0,
+                STRESS_MULTIPLIER = 8.00,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 5.0 },
                 PRICE_RATIO = 0.020, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
                 DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -356,7 +356,7 @@ ADS_Config = {
             },
             ROOT_CROP = {
                 NOMINAL_LIFE = 0.90, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 12.0,
+                STRESS_MULTIPLIER = 9.60,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 7.0 },
                 PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -368,7 +368,7 @@ ADS_Config = {
             },
             VEGETABLE = {
                 NOMINAL_LIFE = 0.85, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 12.0,
+                STRESS_MULTIPLIER = 9.60,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 6.0 },
                 PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -380,7 +380,7 @@ ADS_Config = {
             },
             SUGARCANE = {
                 NOMINAL_LIFE = 0.75, IDLE_WEAR = 0.12, PASSIVE_WEAR = 0.10,
-                STRESS_MULTIPLIER = 14.0,
+                STRESS_MULTIPLIER = 11.20,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 8.0 },
                 PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -393,7 +393,7 @@ ADS_Config = {
             },
             VINE_SHAKING = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 14.0,
+                STRESS_MULTIPLIER = 11.20,
                 -- Grease protects joints and mounts, not the flexible rods themselves.
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 6.0 },
                 PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
@@ -407,7 +407,7 @@ ADS_Config = {
             },
             HOPPER_TIPPER = {
                 NOMINAL_LIFE = 1.20, IDLE_WEAR = 0.08, PASSIVE_WEAR = 0.06,
-                STRESS_MULTIPLIER = 10.0,
+                STRESS_MULTIPLIER = 8.00,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
                 PRICE_RATIO = 0.020, REPAIR_HOURS = 2.0, REPLACEMENT_HOURS = 1.5,
                 DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
@@ -416,7 +416,7 @@ ADS_Config = {
             },
             COTTON_PICKING = {
                 NOMINAL_LIFE = 0.90, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
-                STRESS_MULTIPLIER = 14.0,
+                STRESS_MULTIPLIER = 11.20,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 10.0, vibration = 6.0 },
                 PRICE_RATIO = 0.040, REPAIR_HOURS = 4.0, REPLACEMENT_HOURS = 3.0,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -428,7 +428,7 @@ ADS_Config = {
             },
             COTTON_MODULE = {
                 NOMINAL_LIFE = 1.10, IDLE_WEAR = 0.09, PASSIVE_WEAR = 0.07,
-                STRESS_MULTIPLIER = 12.0,
+                STRESS_MULTIPLIER = 9.60,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
                 PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
@@ -440,7 +440,7 @@ ADS_Config = {
             },
             CONVEYOR = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.09, PASSIVE_WEAR = 0.07,
-                STRESS_MULTIPLIER = 10.0,
+                STRESS_MULTIPLIER = 8.00,
                 WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 5.0 },
                 PRICE_RATIO = 0.020, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
                 DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
@@ -459,7 +459,7 @@ ADS_Config = {
             NOMINAL_LIFE = 1.00,
             IDLE_WEAR = 0.05,
             PASSIVE_WEAR = 0.03,
-            STRESS_MULTIPLIER = 10.0,
+            STRESS_MULTIPLIER = 8.00,
             WEAR_FACTORS = { vibration = 20.0, wheelSlip = 6.0 },
             DIAGNOSTIC_DIFFICULTY = 0.25,
             REPAIR_HOURS = 2.5,
@@ -544,7 +544,7 @@ ADS_Config = {
         STARTER_CYCLES_AT_DEFAULT_LIFESPAN = 400,
         STARTER_ESTIMATED_CYCLES_PER_OPERATING_HOUR = 3.0,
         STARTER_NOMINAL_LIFE = 0.75,
-        STARTER_STRESS_MULTIPLIER = 14.0,
+        STARTER_STRESS_MULTIPLIER = 11.20,
         STARTER_CRANKING_WEAR_MULTIPLIER = 8.0,
         STRESS_RECOVERY_DELAY_SECONDS = 5.0,
         STRESS_RECOVERY_RATE = 0.0,
@@ -566,7 +566,7 @@ ADS_Config = {
         -- Electronic control units do not gradually lose mechanical efficiency.
         -- Their late-life symptoms are intermittent control faults instead.
         ECU_NOMINAL_LIFE = 1.15,
-        ECU_STRESS_MULTIPLIER = 16.0,
+        ECU_STRESS_MULTIPLIER = 12.80,
         ECU_ENGINE_OVERHEAT_WEAR_MULTIPLIER = 65.0,
         ECU_VIBRATION_WEAR_MULTIPLIER = 16.2,
         ECU_WEAR_HESITATION_PROGRESS = 0.70,
@@ -1994,6 +1994,16 @@ ADS_Config = {
                 PITCH_MAX = 1.15,
                 VOLUME_SCALE = 1.0 -- Keep the fan audible over the engine at full speed.
             },
+            -- Cab lamp and signal of a running cycle (ADS_Hud): the fan icon takes
+            -- the general warning lamp's slot and flashes with every signal tone.
+            INDICATOR = {
+                ENABLED = true,
+                COLOR = {0.10, 0.85, 0.80, 1}, -- Aqua: apart from amber/red faults and the blue cold-engine lamp.
+                DIM_ALPHA = 0.30, -- Lamp brightness between tones, relative to COLOR.
+                SIGNAL_ENABLED = true,
+                SIGNAL_INTERVAL = 1500, -- Tone repeat period [ms].
+                FLASH_DURATION = 540 -- Length of the tone in sounds/fanReversalSignal.ogg [ms].
+            },
             DUST = {
                 ENABLED = true,
                 SYNC_INTERVAL = 500,
@@ -2107,6 +2117,7 @@ ADS_Config = {
 
         WORKSHOP = {
             EQUIPMENT_TOOLTIP_DELAY = 500, -- ms of hovering over one equipment icon.
+            HEADER_STATUS_UPDATE_DELAY = 1000, -- ms between vehicle-header status checks.
             DEALER_ALWAYS_AVAILABLE = false,
             -- The mobile workshop runs around the clock (at a night rate). The
             -- own workshop follows the hours of its staff (OWN_WORKSHOP
@@ -2917,7 +2928,13 @@ ADS_Config = {
         -- A work with a stateId installs that condition state when completed;
         -- the factory choice has no state of its own and removes the states
         -- of its alternatives. requiredMod gates installation without removing
-        -- an installed state. A work with repaintsVehicle resets the paint
+        -- an installed state; requiredModTitle is the mod name the card shows.
+        -- requiredApplicability names an ADS_Components applicability the
+        -- vehicle must have (engine firmware needs an electronic engine
+        -- control unit). A factory choice stays orderable while one of its
+        -- alternatives is installed, so a legacy install can be rolled back.
+        -- Unavailable works are never hidden: the card names the reason.
+        -- A work with repaintsVehicle resets the paint
         -- wear. A work with repaintPrice is a full repaint priced like a real
         -- one (F3): BASE + NEW_PRICE_RATIO of the new vehicle price, clamped
         -- to MIN..MAX and rounded to ROUND, whatever the paint wear; the own
@@ -2961,7 +2978,8 @@ ADS_Config = {
                 minPrice = 300,
                 maxPrice = 2500,
                 baseHours = 1.5,
-                exclusiveGroup = "engineFirmware"
+                exclusiveGroup = "engineFirmware",
+                requiredApplicability = "electronicEngineControl"
             },
             {
                 id = "engineChipTuning",
@@ -2976,6 +2994,7 @@ ADS_Config = {
                 maxPrice = 9000,
                 baseHours = 3.5,
                 exclusiveGroup = "engineFirmware",
+                requiredApplicability = "electronicEngineControl",
                 stateId = "ENGINE_POWER_FIRMWARE"
             },
             {
@@ -2991,6 +3010,7 @@ ADS_Config = {
                 maxPrice = 5000,
                 baseHours = 2.0,
                 exclusiveGroup = "engineFirmware",
+                requiredApplicability = "electronicEngineControl",
                 stateId = "ENGINE_ECONOMY_FIRMWARE"
             },
             {
@@ -3066,6 +3086,7 @@ ADS_Config = {
                 descriptionKey = "ads_ws_additional_anti_theft_system_description",
                 description = "",
                 requiredMod = "FS25_TheContractor",
+                requiredModTitle = "The Contractor",
                 priceRatio = 0.006,
                 minPrice = 800,
                 maxPrice = 1500,

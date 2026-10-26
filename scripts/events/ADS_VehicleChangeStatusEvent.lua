@@ -118,9 +118,13 @@ local function localizeNotification(payload)
 end
 
 
+-- The farm the work served gets the notice: the owner, or the customer of an
+-- inspection of a listed UEY vehicle (stored in its work order).
 local function notifyOwner(vehicle, text)
+    local spec = vehicle.spec_AdvancedDamageSystem
     if text == nil or text == "" or g_currentMission == nil
-        or g_currentMission:getFarmId() ~= vehicle:getOwnerFarmId() then
+        or g_currentMission:getFarmId() ~= ADS_Workshop.getServiceFarmId(
+            vehicle, spec ~= nil and spec.workOrder or nil) then
         return
     end
 

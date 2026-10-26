@@ -398,6 +398,14 @@
         <text name="ads_ws_header_status_until" text="do %s"/>
         <text name="ads_ws_header_status_opens_at" text="otevírá v %s"/>
         <text name="ads_ws_workshop_type_overline" text="Typ dílny"/>
+        <text name="ads_ws_tip_workshop_type_current" text="Aktuálně: %s"/>
+        <text name="ads_ws_tip_workshop_type_intro" text="Typ dílny určuje dostupné práce, vybavení, náklady a podmínky servisu."/>
+        <text name="ads_ws_tip_workshop_type_dealer" text="úplná nabídka prací včetně kompletní prohlídky, složitých oprav a doplňkových služeb. Zde je dostupný záruční servis. Práce jsou placené a může se čekat ve frontě."/>
+        <text name="ads_ws_tip_workshop_type_mobile" text="pomoc na místě bez přepravy vozidla. Výjezd se platí zvlášť a je třeba počkat na mechanika. Práce je dražší, v noci může být příplatek. Vybavení je omezené: ne všechny úkony jsou dostupné, ale nabízí se rychlá oprava."/>
+        <text name="ads_ws_tip_workshop_type_own" text="servis vlastními odborníky. Možnosti závisejí na personálu a zakoupeném vybavení. Práce na zakázce se zvlášť neúčtuje; platí se díly, materiál a provoz dílny."/>
+        <text name="ads_ws_tip_workshop_type_own_mobile" text="vaši odborníci používají vybavení mobilní dílny. Personál je společný s vlastní stálou dílnou. Bez zvláštních poplatků za práci a výjezd, ale s omezením mobilního vybavení."/>
+        <text name="ads_ws_tip_workshop_type_player" text="opravujete osobně se skříňkou na nářadí a rázovým utahovákem. Mimo dílnu máte základní nářadí; v servisní zóně mobilní dílny její vybavení a ve vlastní dílně veškeré instalované vybavení. Kapaliny a část spotřebních dílů se obsluhují ručně příslušnými předměty."/>
+        <text name="ads_ws_tip_workshop_type_change" text="Typ dílny změníte tlačítkem s tužkou u názvu, pokud na místě neběží žádné zakázky. Nabídka závisí na servisním místě: vlastní mobilní dílnu lze zvolit pouze pro mobilní místo."/>
         <text name="ads_ws_equipment_overline" text="Dostupné nářadí a vybavení:"/>
         <text name="ads_ws_start_work" text="Zahájit práci"/>
         <text name="ads_ws_cancel_work" text="Zrušit práci"/>
@@ -511,6 +519,453 @@
         <text name="ads_ws_tip_fluid_top_up" text="Doplní čerstvou kapalinu zvolené třídy na pracovní hladinu. Stará kapalina zůstává v systému: smíchání může zlepšit kvalitu, ale doplnění nenahrazuje pravidelnou úplnou výměnu.&#10;Při míchání určuje třídu směsi nejnižší z použitých tříd. Počítadlo motohodin od výměny se nevynuluje.&#10;Doplnění aktualizuje potvrzenou hladinu. Zobrazené hodnocení kvality zůstává do příští kontroly beze změny."/>
         <text name="ads_ws_tip_fluid_replace" text="Stará kapalina se vypustí a systém se naplní čerstvou kapalinou zvolené třídy. Obnoví se pracovní hladina a kvalita, aktualizuje se třída kapaliny a vynuluje se počítadlo motohodin od výměny.&#10;Výsledek údržby potvrdí nové hodnoty hladiny a kvality."/>
         <text name="ads_ws_tip_fluid_action_note" text="Tlačítko přidá práci do zakázky. Údržba proběhne po zahájení prací; k provedení jsou potřebné materiály."/>
+        <text name="ads_ws_tip_component_repair" text="Odstraňuje poruchy součásti a snižuje nahromaděné namáhání při zachování namontovaného dílu. Odborná oprava může částečně obnovit jeho zbývající životnost, ale neudělá z něj nový díl. Výsledek závisí na dílně a kvalifikaci pracovníka. Silně opotřebené a neopravitelné díly vyžadují výměnu."/>
+        <text name="ads_ws_tip_component_replace" text="Demontuje stávající díl a nahradí jej dílem vybrané třídy, čímž odstraní poruchy součásti. Zbývající životnost a nahromaděné namáhání závisí na stavu montovaného dílu: nový díl začíná bez opotřebení, použitý si zachovává své opotřebení a namáhání."/>
+        <text name="ads_ws_tip_component_action_note" text="Tlačítko přidá práci do zakázky. Oprava nebo výměna proběhne po zahájení prací."/>
+        <text name="ads_ws_tip_title_component_tiers" text="Třída náhradního dílu"/>
+        <text name="ads_ws_tip_component_tiers_intro" text="Určuje cenu, rychlost opotřebení, odolnost vůči zatížení a pravděpodobnost skryté vady. Hlavní rozdíly se projevují při těžké práci: pod zatížením hromadí díly různých tříd namáhání různou rychlostí. Volte díl podle intenzity používání vozidla."/>
+        <text name="ads_ws_tip_component_tier_used" text="Levná možnost pro obnovu staré techniky, příležitostné použití nebo dočasné opravy. Díl už je opotřebený a může si zachovat nahromaděné namáhání. Zbývající životnost se liší a riziko skryté vady je vyšší."/>
+        <text name="ads_ws_tip_component_tier_aftermarket" text="Nový díl za dostupnou cenu pro klidnou práci s menším zatížením. Opotřebovává se o něco rychleji než originální a je výrazně citlivější na náročné podmínky. Skryté vady jsou častější než u originálních dílů."/>
+        <text name="ads_ws_tip_component_tier_oem" text="Možnost pro pravidelný každodenní provoz se střídáním lehké a těžké práce. Běžné tempo opotřebení a odolnost vůči zatížení za mírnou cenu."/>
+        <text name="ads_ws_tip_component_tier_premium" text="Možnost pro intenzivní provoz a dlouhodobou práci pod vysokým zatížením. Opotřebovává se pomaleji, hromadí méně namáhání a skryté vady jsou méně časté. Stojí více; při občasném použití a lehké práci nemusí být příplatek opodstatněný."/>
+        <text name="ads_ws_tip_title_component_states" text="Stav součásti"/>
+        <text name="ads_ws_tip_component_states_intro" text="Zobrazuje poslední potvrzené údaje o součásti. Podrobnost závisí na hloubce prohlídky. Skutečný stav se mohl provozem změnit; staré výsledky nenahrazují opětovnou kontrolu."/>
+        <text name="ads_ws_tip_component_state_noVisibleDefects" text="Vizuální prohlídka neodhalila podezřelé známky. To nevylučuje skryté poruchy a neposkytuje úplné hodnocení opotřebení a nahromaděného namáhání."/>
+        <text name="ads_ws_tip_component_state_normal" text="Podle zkontrolovaných parametrů součást nevyžaduje údržbu. Pokračujte v provozu a pravidelně kontrolujte její stav."/>
+        <text name="ads_ws_tip_component_state_attention" text="Bylo zjištěno výrazné opotřebení nebo zvýšené nahromaděné namáhání. Při opotřebení sledujte zbývající životnost a plánujte výměnu; při zvýšeném namáhání se doporučuje preventivní oprava."/>
+        <text name="ads_ws_tip_component_state_preventiveRepair" text="Nahromaděné namáhání přiblížilo díl k selhání. Doporučuje se oprava před vznikem poruchy; pokud není možná, bude nutná výměna."/>
+        <text name="ads_ws_tip_component_state_replacement" text="Zbývající životnost je kriticky nízká. Doporučuje se díl vyměnit, i když se ještě neprojevila zjevná porucha."/>
+        <text name="ads_ws_tip_component_state_fault" text="Prohlídka odhalila poruchu součásti. Je nutná oprava nebo výměna; dostupná možnost závisí na poškození a stavu dílu."/>
+        <text name="ads_ws_tip_component_state_defect" text="Byla zjištěna skrytá vada urychlující opotřebení a hromadění namáhání. Odstranění příčiny vyžaduje výměnu: běžná oprava vadu neodstraní."/>
+        <text name="ads_ws_tip_component_state_notInspected" text="Pro hodnocení součásti chybí potvrzené údaje. Proveďte prohlídku; kontrola nahromaděného namáhání a skrytých vad vyžaduje úplnou diagnostiku."/>
+        <text name="ads_ws_tip_title_component_stress" text="Nahromaděné namáhání"/>
+        <text name="ads_ws_tip_component_resource" text="Zbývající životnost dílu. Klesá během provozu; náročné podmínky a nedostatečná údržba urychlují opotřebení. Pokles životnosti nemusí znamenat okamžitou poruchu, ale přibližuje nutnost výměny. Odborná oprava ji může částečně obnovit, díl však nebude nový. Při výměně se zohledňuje skutečný stav montovaného dílu."/>
+        <text name="ads_ws_tip_component_efficiency" text="Vyjadřuje vliv opotřebení na pracovní vlastnosti součásti. Nejde o zbývající životnost ani procento výkonu celého vozidla. Účinnost může zůstat vysoká i při opotřebení a klesat, když se projeví jeho následky. Poruchy se zohledňují samostatně a mohou narušit provoz i při vysoké účinnosti."/>
+        <text name="ads_ws_tip_component_stress" text="Ukazuje, jak blízko přivedlo nahromaděné zatížení díl k selhání. Hodnotí se vzhledem ke zbývající životnosti: stejné namáhání je nebezpečnější pro opotřebený díl. Vysoká hodnota znamená potřebu preventivní opravy. Oprava namáhání snižuje; po výměně závisí na stavu montovaného dílu."/>
+        <text name="ads_ws_tip_component_stress_no_recovery" text="Při aktuálním nastavení samotný prostoj namáhání nesnižuje."/>
+        <text name="ads_ws_tip_component_measurement_depth" text="Vizuální prohlídka tyto hodnoty neměří. Standardní prohlídka poskytuje přibližný odhad životnosti a účinnosti. Úplná diagnostika odhalí přesné hodnoty všech tří ukazatelů."/>
+        <text name="ads_ws_tip_component_measurement_confirmation" text="Zobrazují se poslední potvrzené údaje, nikoli aktuální stav v reálném čase. Méně důkladná prohlídka neaktualizuje hodnoty, které neměří. Oprava potvrzuje namáhání; pro aktualizaci životnosti a účinnosti je nutná nová prohlídka. Výměna potvrzuje všechny tři hodnoty."/>
+        <text name="ads_ws_tip_component_quick_fix" text="Dočasně zmírňuje projevy poruchy, aby pomohl dojet do dílny. Snižuje její rozvoj, ale neodstraňuje poruchu, neobnovuje životnost a nesnižuje nahromaděné namáhání. Porucha se může při provozu znovu zhoršit.&#10;Každou jednotlivou poruchu lze rychle opravit pouze jednou. Poté naplánujte úplnou opravu nebo výměnu součásti."/>
+        <text name="ads_ws_tip_block_quick_fix_no_fault" text="Pro rychlou opravu není potvrzena aktivní porucha. Proveďte prohlídku. Samotné opotřebení nebo nahromaděné namáhání tento postup neodstraní."/>
+        <text name="ads_ws_tip_block_quick_fix_not_allowed" text="Tato součást neumožňuje dočasnou opravu v terénu. Zvolte úplnou opravu nebo výměnu ve vhodné dílně."/>
+        <text name="ads_ws_tip_block_quick_fix_terminal" text="Porucha dosáhla stadia, kdy již rychlá oprava není možná. Součást je nutné vyměnit."/>
+        <text name="ads_ws_tip_block_quick_fix_used" text="Stávající poruchy této součásti již prošly rychlou opravou. Nelze ji opakovat; naplánujte úplnou opravu nebo výměnu."/>
+        <text name="ads_ws_tip_title_component_warranty" text="Záruka součásti"/>
+        <text name="ads_ws_tip_component_warranty" text="Na součást se vztahuje záruka vyřizovaná prodejcem. Oprava kryté poruchy je zdarma. Tovární záruka nebo záruka namontovaného dílu může krýt i výměnu; pro bezplatnou výměnu je nutné zvolit třídu dílu stanovenou zárukou."/>
+        <text name="ads_ws_tip_component_warranty_scope" text="Záruka na předchozí opravu kryje opakovanou opravu, ne výměnu dílu. Preventivní údržba a opotřebení bez poruchy samy o sobě nejsou záručním případem. Vada odhalená úplnou diagnostikou umožňuje záruční výměnu při platném krytí."/>
+        <text name="ads_ws_tip_component_warranty_term" text="Záruka je omezena časem a provozními hodinami: končí dosažením kteréhokoli z limitů."/>
+        <text name="ads_ws_tip_component_warranty_denied" text="Před touto poruchou součást získala významné zatížení kvůli nedostatečné údržbě. Opravu nebo výměnu platí majitel. Odmítnutí se vztahuje pouze na tuto poruchu; ostatní součásti si záruku zachovají. Výrobní vady mají při posouzení záruky přednost."/>
+        <text name="ads_ws_tip_component_radiator_purpose" text="Odvádí teplo z chladicí kapaliny motoru do okolního vzduchu."/>
+        <text name="ads_ws_tip_component_radiator_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu, údržbě a zatížení."/>
+        <text name="ads_ws_tip_component_radiator_activity" text="aktivně při jízdě s běžícím motorem nebo práci motoru pod zatížením. Při stání s běžícím motorem a malým zatížením opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_radiator_passive" text="Při aktuálním nastavení vzniká při venkovním stání mírné pasivní opotřebení; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_radiator_no_passive" text="Při aktuálním nastavení se chladič při stání pasivně neopotřebovává."/>
+        <text name="ads_ws_tip_component_radiator_factors" text="nízká hladina a špatná kvalita kapaliny, silné vibrace a nepříznivé počasí urychlují opotřebení a hromadění namáhání. Kontrolujte hladinu a kapalinu včas měňte."/>
+        <text name="ads_ws_tip_component_radiator_wear" text="silné opotřebení způsobuje úniky chladicí kapaliny. Hladina postupně klesá, zhoršuje chlazení a zvyšuje riziko přehřátí."/>
+        <text name="ads_ws_tip_component_radiator_failure" text="únik zesílí a může se dalším provozem zhoršovat. Prohlídka může odhalit stopy kapaliny na žebrech. Zkontrolujte hladinu a naplánujte opravu nebo výměnu chladiče."/>
+        <text name="ads_ws_tip_component_radiator_service" text="znečištěná žebra zhoršují chlazení samostatně; vyfoukejte prach a zbytky rostlin. Vyfoukání chladič vyčistí; odstranění úniku vyžaduje opravu nebo výměnu."/>
+        <text name="ads_ws_tip_component_coolantPump_purpose" text="Zajišťuje oběh chladicí kapaliny motorem a chladičem."/>
+        <text name="ads_ws_tip_component_coolantPump_life" text="Při aktuálním nastavení přibližně [b]%s hodin provozu motoru[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu, údržbě a zatížení."/>
+        <text name="ads_ws_tip_component_coolantPump_activity" text="aktivní opotřebení probíhá vždy při běžícím motoru, včetně volnoběhu. Samostatný režim pomalejšího opotřebení při volnoběhu není."/>
+        <text name="ads_ws_tip_component_coolantPump_passive" text="Při aktuálním nastavení vzniká při venkovním stání mírné pasivní opotřebení; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_coolantPump_no_passive" text="Při aktuálním nastavení se čerpadlo při stání pasivně neopotřebovává."/>
+        <text name="ads_ws_tip_component_coolantPump_factors" text="nízká hladina a špatná kvalita kapaliny, vysoké otáčky nezahřátého motoru a silné vibrace urychlují opotřebení a namáhání. Pečujte o kapalinu a vyhněte se vysokým otáčkám před zahřátím."/>
+        <text name="ads_ws_tip_component_coolantPump_wear" text="může se ozvat hučení ložiska čerpadla. Při dalším opotřebení vznikají úniky kapaliny. Pokles hladiny zhoršuje chlazení a zvyšuje riziko přehřátí."/>
+        <text name="ads_ws_tip_component_coolantPump_failure" text="únik a hluk zesílí. Prohlídka může odhalit stopy kapaliny u kontrolního otvoru čerpadla. Zkontrolujte hladinu a naplánujte opravu nebo výměnu."/>
+        <text name="ads_ws_tip_component_coolantPump_service" text="dolití doplní uniklou kapalinu, ale odstranění příčiny vyžaduje opravu nebo výměnu čerpadla. Použité čerpadlo nelze namontovat; pro výměnu je nutný nový díl."/>
+        <text name="ads_ws_tip_component_thermostat_purpose" text="Reguluje průtok chladicí kapaliny chladičem a pomáhá motoru zahřát se a udržet provozní teplotu."/>
+        <text name="ads_ws_tip_component_thermostat_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu, údržbě a podmínkách provozu."/>
+        <text name="ads_ws_tip_component_thermostat_activity" text="aktivně při běžícím zahřátém motoru a otevřeném termostatu. Během zahřívání nebo se zavřeným termostatem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_thermostat_passive" text="Při aktuálním nastavení vzniká při venkovním stání mírné pasivní opotřebení; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_thermostat_no_passive" text="Při vypnutém motoru se pasivně neopotřebovává, ani při venkovním stání."/>
+        <text name="ads_ws_tip_component_thermostat_factors" text="špatná kvalita kapaliny urychluje opotřebení a hromadění namáhání. Kapalinu včas měňte, aby si zachovala ochranné vlastnosti."/>
+        <text name="ads_ws_tip_component_thermostat_wear" text="termostat reaguje pomaleji na změny teploty a může se krátce zasekávat. Silné opotřebení omezuje otevření a zavření: motor se může déle zahřívat nebo přehřívat pod zatížením."/>
+        <text name="ads_ws_tip_component_thermostat_failure" text="prodlevy a zasekávání zesílí a rozsah otevření se zúží. Při úplném selhání zůstane termostat zavřený, brání chlazení přes chladič a vytváří riziko přehřátí."/>
+        <text name="ads_ws_tip_component_thermostat_service" text="sledujte neobvykle dlouhé zahřívání a nestálou teplotu motoru. Při podezření proveďte prohlídku. Termostat nelze opravit, musí se vyměnit za nový. Použitý termostat nelze namontovat."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_purpose" text="Pohání ventilátor vytvářející proud vzduchu přes chladič."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_life" text="Při aktuálním nastavení přibližně [b]%s hodin provozu motoru[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_activity" text="aktivní opotřebení probíhá vždy při běžícím motoru, včetně volnoběhu. Samostatný režim pomalejšího opotřebení při volnoběhu není."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_passive" text="Při aktuálním nastavení vzniká při venkovním stání mírné pasivní opotřebení; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_no_passive" text="Při aktuálním nastavení se pohon ventilátoru při stání pasivně neopotřebovává."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_factors" text="silné vibrace a vysoké otáčky ventilátoru urychlují opotřebení a namáhání. Udržujte chladič čistý a nepracujte se silnými vibracemi."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_wear" text="pohon hůře přenáší otáčení, proudění vzduchu chladičem slábne a může se ozvat neobvyklý hluk. Motor obtížněji udržuje normální teplotu pod zatížením."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_failure" text="proudění dále slábne a při úplném selhání se nucený oběh vzduchu zastaví. Riziko přehřátí roste hlavně při těžké práci malou rychlostí nebo ve stoje. Náporový vzduch za jízdy částečně pomáhá. Prohlídka může odhalit poškozený řemen nebo stopy oleje u pohonu."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_service" text="vadný pohon vyžaduje opravu nebo výměnu. Pro vhodná vozidla lze v úpravách dodatečných prací dílny namontovat reverzní ventilátor CleanFix. Při běžícím motoru umožňuje z kabiny vyfoukat část nečistot z chladiče a sání vzduchu."/>
+        <text name="ads_ws_tip_component_alternator_purpose" text="Napájí elektrická zařízení a nabíjí baterii při běžícím motoru."/>
+        <text name="ads_ws_tip_component_alternator_life" text="Při aktuálním nastavení přibližně [b]%s hodin provozu motoru[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_alternator_activity" text="aktivní opotřebení probíhá vždy při běžícím motoru, včetně volnoběhu. Samostatný režim pomalejšího opotřebení při volnoběhu není."/>
+        <text name="ads_ws_tip_component_alternator_passive" text="Při aktuálním nastavení vzniká při venkovním stání mírné pasivní opotřebení; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_alternator_no_passive" text="Při aktuálním nastavení se alternátor při stání pasivně neopotřebovává."/>
+        <text name="ads_ws_tip_component_alternator_factors" text="vysoké elektrické zatížení, přehřátí motoru, silné vibrace a nepříznivé počasí urychlují opotřebení a namáhání. Nabíjení hluboce vybité baterie a mnoho spotřebičů zatěžují alternátor zejména při nízkých otáčkách."/>
+        <text name="ads_ws_tip_component_alternator_wear" text="výkon alternátoru klesá a může se ozvat hučení ložiska. Baterie se nabíjí pomaleji; při vysokém odběru se může vybíjet i za běžícího motoru."/>
+        <text name="ads_ws_tip_component_alternator_failure" text="výkon klesá více a nastávají krátké výpadky nabíjení. Při úplném selhání přestane alternátor vyrábět proud a spotřebiče čerpají z baterie. Její vybíjení způsobuje problémy s napájením a dalším startem. Nízké napětí může rozsvítit kontrolku baterie."/>
+        <text name="ads_ws_tip_component_alternator_service" text="vypínejte nepotřebné spotřebiče. Hluboce vybitou baterii je vhodné předem nabít externí nabíječkou. Při výpadcích nabíjení proveďte prohlídku: alternátor potřebuje opravu nebo výměnu; nabíjení baterie pouze dočasně doplní energii."/>
+        <text name="ads_ws_tip_component_starterMotor_purpose" text="Roztáčí motor při startování."/>
+        <text name="ads_ws_tip_component_starterMotor_life" text="Při aktuálním nastavení přibližně [b]%s krátkých pokusů o start[/b] pro nový originální díl za výchozích podmínek. Životnost se spotřebovává hlavně pokusy o start, nikoli motohodinami běžícího motoru."/>
+        <text name="ads_ws_tip_component_starterMotor_activity" text="Opotřebovává se při každém skutečném pokusu o zapnutí, i když motor nenaskočí. Po nastartování se startér na chodu motoru nepodílí."/>
+        <text name="ads_ws_tip_component_starterMotor_passive" text="Při aktuálním nastavení je mimo startování pod širým nebem možné slabé pasivní opotřebení; střecha před ním chrání."/>
+        <text name="ads_ws_tip_component_starterMotor_no_passive" text="Při aktuálním nastavení nemá startér mimo pokusy o start žádné pasivní opotřebení."/>
+        <text name="ads_ws_tip_component_starterMotor_factors" text="Dlouhé protáčení a opakované pokusy bez dostatečných přestávek urychlují opotřebení a hromadění namáhání. Nízké nabití baterie a závady motoru mohou start prodloužit a startér dále zatěžovat."/>
+        <text name="ads_ws_tip_component_starterMotor_wear" text="Startování vyžaduje delší protáčení a startér odebírá více proudu. Baterie se rychleji vybíjí a další pokusy jsou obtížnější."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Startér nemusí zabrat: může cvakat, skřípat nebo se otáčet naprázdno bez protáčení motoru. Úplné selhání znemožní nastartování. Porucha startéru nezastaví již běžící motor."/>
+        <text name="ads_ws_tip_component_starterMotor_service" text="Před dalším pokusem zkontrolujte nabití baterie a příčinu obtížného startování. Dělejte přestávky místo nepřetržitého protáčení. Vadný startér vyžaduje opravu nebo výměnu; nabití baterie jeho poškození neodstraní."/>
+        <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Řídí chod motoru a přizpůsobuje jej aktuálním podmínkám a zatížení."/>
+        <text name="ads_ws_tip_component_engineControlUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin provozu motoru[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_engineControlUnit_activity" text="při běžícím motoru, včetně volnoběhu."/>
+        <text name="ads_ws_tip_component_engineControlUnit_passive" text="I při vypnutém motoru pokračuje pod širým nebem mírné opotřebení; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_engineControlUnit_no_passive" text="Při aktuálním nastavení se jednotka při vypnutém motoru neopotřebovává."/>
+        <text name="ads_ws_tip_component_engineControlUnit_factors" text="vysoké teploty v motorovém prostoru a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_engineControlUnit_wear" text="při silném opotřebení může docházet ke krátkým výpadkům chodu motoru a tahu při vysokém zatížení."/>
+        <text name="ads_ws_tip_component_engineControlUnit_failure" text="výpadky jsou častější, dostupný výkon klesá a startování je obtížnější. Může se rozsvítit kontrolka motoru. S rozvojem závady může motor zhasínat; úplné selhání znemožní nastartování."/>
+        <text name="ads_ws_tip_component_engineControlUnit_service" text="pravidelně provádějte prohlídku stroje, udržujte chladicí soustavu v dobrém stavu a vyhýbejte se práci se silnými vibracemi."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_purpose" text="Propojuje elektrické vybavení motoru a přenáší napájení a signály mezi jeho částmi."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_life" text="Při aktuálním nastavení přibližně [b]%s hodin provozu motoru[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_activity" text="při běžícím motoru, včetně volnoběhu."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_passive" text="I při vypnutém motoru pokračuje pod širým nebem mírné opotřebení; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_no_passive" text="Při aktuálním nastavení se svazek při vypnutém motoru neopotřebovává."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_factors" text="vysoké teploty pod kapotou, silné vibrace a vlhkost urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_wear" text="izolace a spoje jsou postupem času méně spolehlivé, což zvyšuje riziko elektrických závad."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_failure" text="dochází k výpadkům napájení — osvětlení může blikat nebo zhasínat a startování je obtížnější. Motor může ztrácet tah a zhasínat. Závažná závada znemožní chod i nastartování motoru."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_service" text="provádějte pravidelné prohlídky — mohou odhalit poškozenou izolaci nebo korozi konektorů. Vadný svazek lze opravit nebo vyměnit. Pro výměnu je nutný nový díl; montáž použitého svazku není podporována."/>
+        <text name="ads_ws_tip_component_dryClutchPack_purpose" text="Přenáší hnací sílu z motoru do převodovky a umožňuje je rozpojit při rozjezdu a řazení."/>
+        <text name="ads_ws_tip_component_dryClutchPack_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_dryClutchPack_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_dryClutchPack_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_dryClutchPack_no_passive" text="Při aktuálním nastavení se spojka při parkování s vypnutým motorem neopotřebovává."/>
+        <text name="ads_ws_tip_component_dryClutchPack_factors" text="dlouhodobé přetížení, příliš těžké přívěsy, prokluz kol a jízda v nízkých otáčkách pod velkým zatížením urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_dryClutchPack_wear" text="třecí plochy se opotřebovávají, čímž roste riziko prokluzu spojky pod zatížením."/>
+        <text name="ads_ws_tip_component_dryClutchPack_failure" text="spojka prokluzuje — otáčky motoru rostou, ale zrychlení a tah klesají. Rozjezd trvá déle a spotřeba paliva se zvyšuje. Při úplném selhání se přenos hnací síly prakticky zastaví, i když motor dál běží."/>
+        <text name="ads_ws_tip_component_dryClutchPack_service" text="volte převody a zatížení podle možností stroje; vyhýbejte se jízdě v nízkých otáčkách pod velkým zatížením a dlouhému prokluzu kol. Při známkách prokluzu spojky proveďte prohlídku. Spojku lze opravit nebo vyměnit; pro výměnu je nutný nový díl."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_purpose" text="Přenáší hnací sílu uvnitř převodovky Powershift a umožňuje řazení pod zatížením."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_factors" text="nízká hladina nebo špatný stav převodového oleje, vysoké otáčky před zahřátím převodovky, přehřátí, dlouhodobé přetížení, příliš těžké přívěsy a jízda v nízkých otáčkách pod velkým zatížením urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_wear" text="při silném opotřebení mohou spojky pod zatížením prokluzovat — otáčky motoru rostou, ale rychlost stoupá pomaleji a zrychlení slábne."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_failure" text="prokluz se zhoršuje a objevuje se při menším zatížení. Stroj se hůře rozjíždí a ztrácí tah. Při úplném selhání se přenos hnací síly prakticky zastaví, i když motor dál běží."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_service" text="sledujte hladinu a stav oleje, před těžkou prací převodovku zahřejte a nedopusťte přehřátí. Při známkách prokluzu proveďte prohlídku. Sadu spojek lze opravit nebo vyměnit; pro výměnu je nutný nový díl."/>
+        <text name="ads_ws_tip_component_torqueConverter_purpose" text="Umožňuje plynulý rozjezd stroje s automatickou převodovkou a vestavěná blokovací spojka snižuje ztráty při jízdě."/>
+        <text name="ads_ws_tip_component_torqueConverter_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_torqueConverter_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_torqueConverter_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_torqueConverter_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_torqueConverter_factors" text="nízká hladina nebo špatný stav převodového oleje, vysoké otáčky před zahřátím převodovky, přehřátí, dlouhodobé přetížení a příliš těžké přívěsy urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_torqueConverter_wear" text="při silném opotřebení může blokovací spojka prokluzovat. Při jízdě pod zatížením klesá tah a převodový olej se více zahřívá."/>
+        <text name="ads_ws_tip_component_torqueConverter_failure" text="prokluz blokovací spojky se zhoršuje, ztráty tahu a zahřívání oleje jsou výraznější. Stroj může bez blokování dál jet, ale těžká práce způsobuje výrazný pokles tahu a riziko přehřátí převodovky."/>
+        <text name="ads_ws_tip_component_torqueConverter_service" text="sledujte hladinu a stav oleje, před těžkou prací převodovku zahřejte a vyhýbejte se přetížení. Při neobvyklém zahřívání a ztrátě tahu proveďte prohlídku. Hydrodynamický měnič lze opravit nebo vyměnit."/>
+        <text name="ads_ws_tip_component_cvtVariator_purpose" text="Plynule mění převodový poměr a přizpůsobuje rychlost jízdy otáčkám motoru a zatížení."/>
+        <text name="ads_ws_tip_component_cvtVariator_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_cvtVariator_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_cvtVariator_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_cvtVariator_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_cvtVariator_factors" text="nízká hladina nebo špatný stav převodového oleje, vysoké otáčky před zahřátím převodovky, přehřátí, dlouhodobé přetížení, příliš těžké přívěsy a jízda v nízkých otáčkách pod velkým zatížením urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_cvtVariator_wear" text="při silném opotřebení vznikají ztráty při přenosu hnací síly — stroj hůře zrychluje a pod zatížením méně táhne, zatímco převodový olej se více zahřívá."/>
+        <text name="ads_ws_tip_component_cvtVariator_failure" text="ztráty tahu rostou a dosažení i udržení rychlosti pod zatížením je obtížnější. Větší zahřívání oleje zvyšuje riziko přehřátí převodovky. Při úplném selhání se přenos hnací síly prakticky zastaví."/>
+        <text name="ads_ws_tip_component_cvtVariator_service" text="sledujte hladinu a stav oleje, před těžkou prací převodovku zahřejte a vyhýbejte se přetížení. Při ztrátě tahu nebo neobvyklém zahřívání proveďte prohlídku. Variátor lze opravit v dílně nebo nahradit novým dílem; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_manualGearSet_purpose" text="Přenášejí hnací sílu na zvoleném převodu a synchronizátory pomáhají jeho plynulému zařazení."/>
+        <text name="ads_ws_tip_component_manualGearSet_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_manualGearSet_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_manualGearSet_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_manualGearSet_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_manualGearSet_factors" text="nízká hladina nebo špatný stav převodového oleje, vysoké otáčky před zahřátím převodovky, přehřátí, dlouhodobé přetížení, příliš těžké přívěsy a jízda v nízkých otáčkách pod velkým zatížením urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_manualGearSet_wear" text="při silném opotřebení se převod nemusí zařadit napoprvé nebo se zařadí se zpožděním. Další opotřebení může způsobit vyskakování převodu pod zatížením."/>
+        <text name="ads_ws_tip_component_manualGearSet_failure" text="neúspěšné řazení a vyskakování převodů jsou častější a přerušují přenos hnací síly. Úplné selhání znemožní řazení."/>
+        <text name="ads_ws_tip_component_manualGearSet_service" text="sledujte hladinu a stav oleje, před těžkou prací převodovku zahřejte a volte převod podle zatížení. Při obtížném řazení nebo samovolném vyřazování proveďte prohlídku. Celek lze opravit v dílně nebo vyměnit; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_purpose" text="Přenášejí hnací sílu zvoleným převodem a zajišťují potřebný poměr rychlosti jízdy a tažné síly."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_factors" text="nízká hladina nebo špatný stav převodového oleje, vysoké otáčky před zahřátím převodovky, přehřátí, dlouhodobé přetížení, příliš těžké přívěsy a jízda v nízkých otáčkách pod velkým zatížením urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_wear" text="při silném opotřebení se může objevit vytí sílící s rychlostí. Ztráty v převodovce rostou — tah klesá a převodový olej se více zahřívá."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_failure" text="hluk, zahřívání a ztráty tahu se zhoršují. Některé převody nemusí jít zařadit; s rozvojem závady jich zůstává dostupných méně. Závažná porucha může stroj znehybnit."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_service" text="sledujte hladinu a stav oleje, před těžkou prací převodovku zahřejte a vyhýbejte se přetížení. Při neobvyklém vytí nebo problémech s řazením proveďte prohlídku. Celek lze opravit v dílně nebo vyměnit; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_automaticGearSet_purpose" text="Přenášejí hnací sílu zvoleným převodem a zajišťují potřebný poměr rychlosti jízdy a tažné síly."/>
+        <text name="ads_ws_tip_component_automaticGearSet_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_automaticGearSet_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_automaticGearSet_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_automaticGearSet_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_automaticGearSet_factors" text="nízká hladina nebo špatný stav převodového oleje, vysoké otáčky před zahřátím převodovky, přehřátí, dlouhodobé přetížení a příliš těžké přívěsy urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_automaticGearSet_wear" text="při silném opotřebení se může objevit vytí sílící s rychlostí. Ztráty v převodovce rostou — tah klesá a převodový olej se více zahřívá."/>
+        <text name="ads_ws_tip_component_automaticGearSet_failure" text="hluk, zahřívání a ztráty tahu se zhoršují. Některé převody nemusí jít zařadit; s rozvojem závady jich zůstává dostupných méně. Závažná porucha může stroj znehybnit."/>
+        <text name="ads_ws_tip_component_automaticGearSet_service" text="sledujte hladinu a stav oleje, před těžkou prací převodovku zahřejte a vyhýbejte se přetížení. Při neobvyklém vytí nebo problémech s řazením proveďte prohlídku. Celek lze opravit v dílně nebo vyměnit; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_purpose" text="Řídí tlak a přívod oleje potřebné pro řazení a práci částí převodovky."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_factors" text="nízká hladina nebo špatný stav převodového oleje, vysoké otáčky před zahřátím převodovky, přehřátí a dlouhodobé nadměrné zatížení urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear" text="při silném opotřebení může být řazení opožděné a rázové. Objevují se úniky oleje."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure" text="zařazení trvá déle a je prudší, výpadky se opakují častěji. Úniky oleje sílí a zvyšují riziko poškození dalších částí převodového ústrojí."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_service" text="sledujte hladinu a stav oleje, před těžkou prací převodovku zahřejte a vyhněte se přehřátí. Při prodlevách, rázech nebo výpadcích tahu proveďte prohlídku. Hydraulický blok lze opravit nebo vyměnit; dolití doplní olej, ale neodstraní závadu."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear_cvt" text="při silném opotřebení se mohou objevit krátké výpadky tahu a snížení dosažitelné rychlosti. Objevují se úniky oleje."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure_cvt" text="výpadky tahu jsou delší a častější, udržení rychlosti je obtížnější a maximální rychlost se omezuje. Úniky oleje a riziko přehřátí rostou."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_purpose" text="Přenáší hnací sílu na hnací kola a umožňuje jim v zatáčkách otáčet se různou rychlostí."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_factors" text="nízká hladina nebo špatný stav oleje, dlouhodobé přetížení, příliš těžké přívěsy, prokluz kol, jízda v nízkých otáčkách pod velkým zatížením a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_wear" text="při silném opotřebení se může objevit vytí za jízdy, větší odpor otáčení a úniky oleje. Zrychlení a tah klesají a olej se více zahřívá."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_failure" text="vytí a úniky sílí, za jízdy se objevují rázy a krátké výpadky tahu. Úplné selhání zastaví přenos hnací síly na hnací kola."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_service" text="sledujte hladinu a stav oleje, vyhýbejte se přetížení a dlouhému prokluzu kol. Při vytí, rázech nebo stopách oleje proveďte prohlídku. Celek lze opravit v dílně nebo vyměnit; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_finalReductionSet_purpose" text="Dále snižují otáčky a zvyšují tažnou sílu na hnacích kolech."/>
+        <text name="ads_ws_tip_component_finalReductionSet_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_finalReductionSet_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_finalReductionSet_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_finalReductionSet_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_finalReductionSet_factors" text="nízká hladina nebo špatný stav oleje, přetížení, příliš těžké přívěsy, prokluz kol a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_finalReductionSet_wear" text="při silném opotřebení se může objevit vytí za jízdy, větší odpor otáčení a úniky oleje. Zrychlení a tah klesají a olej se více zahřívá."/>
+        <text name="ads_ws_tip_component_finalReductionSet_failure" text="vytí a úniky sílí a přenos hnací síly provázejí rázy. Vážné poškození může zablokovat kolo a ztížit pohyb."/>
+        <text name="ads_ws_tip_component_finalReductionSet_service" text="sledujte hladinu a stav oleje, vyhýbejte se přetížení a dlouhému prokluzu kol. Při vytí, rázech nebo stopách oleje proveďte prohlídku. Celek lze opravit v dílně nebo vyměnit; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_ptoClutch_purpose" text="Spojuje motor s pohonem vývodového hřídele a umožňuje zapínat a vypínat přenos výkonu na nářadí."/>
+        <text name="ads_ws_tip_component_ptoClutch_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_ptoClutch_activity" text="hlavně při práci vývodového hřídele. S vypnutým vývodovým hřídelem a běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_ptoClutch_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_ptoClutch_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_ptoClutch_factors" text="vysoké zatížení vývodového hřídele, zapínání ve vysokých otáčkách, velký úhel kardanu, silné vibrace a špatný stav nebo nedostatek převodového oleje urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_ptoClutch_wear" text="při silném opotřebení se může vývodový hřídel během práce samovolně vypínat a přerušovat práci nářadí."/>
+        <text name="ads_ws_tip_component_ptoClutch_failure" text="vypínání vývodového hřídele je častější a práce nářadí nespolehlivá. Úplné selhání zastaví pohon vývodového hřídele a znemožní jeho využití pro připojené nářadí."/>
+        <text name="ads_ws_tip_component_ptoClutch_service" text="zapínejte vývodový hřídel při nízkých otáčkách, volte nářadí podle výkonu stroje a vyhýbejte se ostrým zatáčkám s běžícím kardanem. Sledujte olej. Při samovolném vypínání proveďte prohlídku. Spojku lze opravit nebo vyměnit; pro výměnu je nutný nový díl."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_purpose" text="Přenáší otáčení a točivý moment z vývodového hřídele na připojené nářadí."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="hlavně při práci vývodového hřídele. S vypnutým vývodovým hřídelem a běžícím motorem opotřebení pokračuje pomaleji."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="vysoké zatížení vývodového hřídele, zapínání ve vysokých otáčkách, velký úhel kardanu, silné vibrace, nedostatečné mazání kloubů závěsu a kardanu a špatný stav nebo nedostatek převodového oleje."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="silné opotřebení zhoršuje přenos točivého momentu na nářadí."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="vypínání vývodového hřídele je častější a práce nářadí nespolehlivá. Úplné selhání zastaví pohon vývodového hřídele a znemožní jeho využití pro připojené nářadí."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="včas mažte klouby závěsu a kardanu, vyhýbejte se velkým úhlům za chodu a zapínání ve vysokých otáčkách. Prohlídka může odhalit poškozené drážkování nebo kryt. Vadný hřídel lze opravit nebo vyměnit."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Zpomalují a zastavují stroj přeměnou energie pohybu na teplo."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_activity" text="hlavně při brzdění. Při jízdě bez brzdění a při stání s běžícím motorem opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_factors" text="časté intenzivní brzdění, zvlášť s těžkým přívěsem ve vysoké rychlosti, a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_wear" text="silné opotřebení snižuje účinnost brzd a prodlužuje brzdnou dráhu."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_failure" text="brzdění dále slábne. Úplné selhání znemožní provozním brzdám zpomalovat stroj."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_service" text="provádějte pravidelné prohlídky a sledujte změny při brzdění. Zpomalování plánujte předem a vyhýbejte se přetížení. Mechanismy lze opravit nebo vyměnit; pro výměnu je nutný nový díl."/>
+        <text name="ads_ws_tip_component_steeringMechanism_purpose" text="Umožňuje zatáčení stroje a pomáhá udržovat zvolený směr jízdy."/>
+        <text name="ads_ws_tip_component_steeringMechanism_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_steeringMechanism_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_steeringMechanism_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_steeringMechanism_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_steeringMechanism_factors" text="otáčení volantem na místě nebo při malé rychlosti, zejména na přilnavém povrchu, silné vibrace a nedostatečné mazání kloubů řízení urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_steeringMechanism_wear" text="silné opotřebení snižuje odezvu řízení a vyžaduje více korekcí při manévrování."/>
+        <text name="ads_ws_tip_component_steeringMechanism_failure" text="stroj táhne do strany a odezva na otáčení volantem dále slábne. Vážná porucha velmi ztěžuje ovládání směru jízdy."/>
+        <text name="ads_ws_tip_component_steeringMechanism_service" text="včas udržujte mazací místa podvozku a pokud možno otáčejte koly za jízdy místo na místě. Při zhoršení ovladatelnosti proveďte prohlídku — může odhalit nadměrnou vůli kloubů. Mechanismus lze opravit nebo vyměnit."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_purpose" text="Přenáší hnací sílu na přední kola a zachycuje zatížení při jízdě a zatáčení."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_factors" text="přetížení, těžké přívěsy, dlouhý prokluz, silné vibrace, otáčení kol na místě a nedostatečné mazání kloubů urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_wear" text="při silném opotřebení se může objevit vytí sílící s rychlostí. Jízdní odpor roste a zrychlení i tah klesají."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_failure" text="vytí a jízdní odpor sílí, objevují se rázy a krátké výpadky tahu. Vážné poškození může zablokovat kolo a ztížit pohyb."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_service" text="dbejte na mazání podvozku, vyhýbejte se přetížení a dlouhému prokluzu a zpomalte na nerovnostech. Při vytí, rázech nebo těžkém chodu proveďte prohlídku. Nápravu lze opravit v dílně nebo vyměnit; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_trackTensioner_purpose" text="Udržují napnutí pásů a zajišťují jejich správnou práci při jízdě."/>
+        <text name="ads_ws_tip_component_trackTensioner_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_trackTensioner_activity" text="hlavně při jízdě. Při stání s běžícím motorem opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_trackTensioner_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_trackTensioner_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_trackTensioner_factors" text="silné vibrace na nerovnostech a dlouhý prokluz pásů urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_trackTensioner_wear" text="silné opotřebení zvyšuje jízdní odpor; stroj hůře zrychluje a pohybuje se obtížněji."/>
+        <text name="ads_ws_tip_component_trackTensioner_failure" text="jízdní odpor roste a objevuje se skřípání. Úplné selhání může zablokovat pásový podvozek a výrazně ztížit pohyb."/>
+        <text name="ads_ws_tip_component_trackTensioner_service" text="zpomalte na nerovnostech a vyhýbejte se dlouhému prokluzu. Provádějte pravidelné prohlídky — mohou odhalit viditelné prověšení pásu. Napínáky lze opravit v dílně nebo vyměnit za nové; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_harvestDrive_purpose" text="Pohání pracovní mechanismy sklízecího stroje."/>
+        <text name="ads_ws_tip_component_harvestDrive_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_harvestDrive_activity" text="hlavně při zapnutých pracovních mechanismech, i bez přísunu plodiny. Při vypnutých mechanismech a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_harvestDrive_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_harvestDrive_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_harvestDrive_factors" text="práce s vlhkou plodinou, nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_harvestDrive_wear" text="silné opotřebení snižuje pracovní rychlost sklizně — stroj musí jet pomaleji."/>
+        <text name="ads_ws_tip_component_harvestDrive_failure" text="pracovní rychlost dále klesá. Úplné selhání zastaví pracovní mechanismy a znemožní pokračovat ve sklizni."/>
+        <text name="ads_ws_tip_component_harvestDrive_service" text="včas udržujte mazací místa pracovního ústrojí. Při výrazném poklesu pracovní rychlosti proveďte prohlídku. Pohon lze opravit nebo nahradit novým dílem; je dostupná i rychlá oprava."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_purpose" text="Odděluje zrno od rostlinné hmoty a vede je do zásobníku."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_activity" text="hlavně při zapnutých pracovních mechanismech, i bez přísunu plodiny. Při vypnutých mechanismech a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_factors" text="práce s vlhkou plodinou, nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_wear" text="silné opotřebení zvyšuje ztráty úrody — do zásobníku se dostává méně zrna."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_failure" text="ztráty úrody dále rostou. Úplné selhání zastaví výmlat a separaci a znemožní pokračovat ve sklizni."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_service" text="pravidelně kontrolujte stav ústrojí a včas udržujte mazací místa pracovního agregátu. Ústrojí lze opravit v dílně nebo nahradit novým dílem; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_unloadingAuger_purpose" text="Přemisťuje sklizenou úrodu ze zásobníku do přívěsu nebo jiné přijímací nádoby."/>
+        <text name="ads_ws_tip_component_unloadingAuger_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_unloadingAuger_activity" text="hlavně při zapnutém vykládání, i když materiál právě neproudí do přijímací nádoby. Při vypnutém vykládání a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_unloadingAuger_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_unloadingAuger_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_unloadingAuger_factors" text="nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_unloadingAuger_wear" text="silné opotřebení zpomaluje vykládání a vyprázdnění zásobníku trvá déle."/>
+        <text name="ads_ws_tip_component_unloadingAuger_failure" text="rychlost vykládání dále klesá. Úplné selhání znemožní vykládání šnekem."/>
+        <text name="ads_ws_tip_component_unloadingAuger_service" text="včas udržujte mazací místa pracovního ústrojí. Při zpomalení vykládání proveďte prohlídku — může odhalit stopy tření šneku o kryt. Šnek lze opravit nebo nahradit novým dílem; je dostupná i rychlá oprava."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_purpose" text="Řeže rostlinnou hmotu před jejím podáním do vyhazovacího systému."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_activity" text="hlavně při zapnutých pracovních mechanismech, i bez přísunu plodiny. Při vypnutých mechanismech a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_factors" text="nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_wear" text="silné opotřebení snižuje pracovní rychlost sklizně — stroj musí jet pomaleji."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_failure" text="pracovní rychlost dále klesá. Úplné selhání zastaví pracovní mechanismy a znemožní pokračovat ve sklizni."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_service" text="včas udržujte mazací místa pracovního ústrojí. Při poklesu pracovní rychlosti proveďte prohlídku — může odhalit poškozené břity nožů. Ústrojí lze opravit v dílně nebo nahradit novým dílem; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_purpose" text="Vytváří proud vzduchu a vede nasekanou hmotu výmetnou rourou do přívěsu."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_activity" text="hlavně při zapnutém pracovním pohonu, i když hmota právě neproudí do přívěsu. Při vypnutém pohonu a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_factors" text="nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_wear" text="silné opotřebení snižuje pracovní rychlost sklizně — stroj musí jet pomaleji."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_failure" text="pracovní rychlost sklizně dále klesá. Úplné selhání znemožní vyhazování hmoty a pokračování sklizně."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_service" text="včas udržujte mazací místa pracovního ústrojí. Při poklesu pracovní rychlosti proveďte prohlídku — může odhalit stopy tření oběžného kola o kryt. Ústrojí lze opravit v dílně nebo nahradit novým dílem; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_purpose" text="Odděluje okopaniny od zeminy a rostlinných zbytků před jejich dopravou do zásobníku nebo vykládkou."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_activity" text="hlavně při zapnutých pracovních mechanismech, i bez přísunu plodiny. Při vypnutých mechanismech a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_factors" text="nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear" text="silné opotřebení snižuje pracovní rychlost sklizně — stroj musí jet pomaleji."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure" text="pracovní rychlost dále klesá. Úplné selhání zastaví pracovní mechanismy a znemožní pokračovat ve sklizni."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_service" text="včas ošetřujte mazací místa pracovního ústrojí. Při poklesu pracovní rychlosti proveďte prohlídku — může odhalit ohnuté pruty nebo prsty čisticího ústrojí. Ústrojí lze opravit v dílně nebo vyměnit za nový díl; rychlá oprava není k dispozici."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear_hopper" text="silné opotřebení snižuje pracovní rychlost při sklizni a zvyšuje ztráty — do zásobníku se dostane méně okopanin."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure_hopper" text="pracovní rychlost dále klesá a ztráty rostou. Úplná porucha zastaví čisticí ústrojí a znemožní pokračování sklizně."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_purpose" text="Sklízí zeleninu a čistí úrodu před dopravou do zásobníku nebo vykládkou."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_activity" text="hlavně při zapnutých pracovních mechanismech, i bez přísunu plodiny. Při vypnutých mechanismech a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_factors" text="nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear" text="silné opotřebení snižuje pracovní rychlost sklizně — stroj musí jet pomaleji."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure" text="pracovní rychlost dále klesá. Úplné selhání zastaví pracovní mechanismy a znemožní pokračovat ve sklizni."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_service" text="včas ošetřujte mazací místa pracovního ústrojí. Při poklesu pracovní rychlosti proveďte prohlídku. Ústrojí lze opravit v dílně nebo vyměnit za nový díl; rychlá oprava není k dispozici."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear_hopper" text="silné opotřebení snižuje pracovní rychlost při sklizni a zvyšuje ztráty — do zásobníku se dostane méně úrody."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure_hopper" text="pracovní rychlost dále klesá a ztráty rostou. Úplná porucha zastaví pracovní mechanismy a znemožní pokračování sklizně."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_purpose" text="Řeže a seká stonky cukrové třtiny před jejich dopravou do vykládacího systému."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_activity" text="hlavně při zapnutých pracovních mechanismech, i bez přísunu plodiny. Při vypnutých mechanismech a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_factors" text="nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear" text="silné opotřebení snižuje pracovní rychlost sklizně — stroj musí jet pomaleji."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure" text="pracovní rychlost dále klesá. Úplné selhání zastaví pracovní mechanismy a znemožní pokračovat ve sklizni."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_service" text="včas udržujte mazací místa pracovního ústrojí. Při poklesu pracovní rychlosti proveďte prohlídku — může odhalit poškozené břity nožů. Ústrojí lze opravit v dílně nebo nahradit novým dílem; rychlá oprava není dostupná."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear_hopper" text="silné opotřebení snižuje pracovní rychlost při sklizni a zvyšuje ztráty — do zásobníku se dostane méně úrody."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure_hopper" text="pracovní rychlost dále klesá a ztráty rostou. Úplná porucha zastaví pracovní mechanismy a znemožní pokračování sklizně."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_purpose" text="Setřásá bobule z rostlin a dopravuje je do sběrného systému."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_activity" text="hlavně při zapnutých pracovních mechanismech, i bez přísunu plodiny. Při vypnutých mechanismech a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_factors" text="nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání. Mazání chrání klouby a uchycení; samotné pružné setřásací pruty není třeba mazat."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear" text="silné opotřebení snižuje pracovní rychlost sklizně — stroj musí jet pomaleji."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure" text="pracovní rychlost dále klesá. Úplné selhání zastaví pracovní mechanismy a znemožní pokračovat ve sklizni."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_service" text="včas ošetřujte mazací místa pracovního ústrojí. Při poklesu pracovní rychlosti proveďte prohlídku. Ústrojí lze opravit v dílně nebo vyměnit za nový díl; rychlá oprava není k dispozici."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear_hopper" text="silné opotřebení snižuje pracovní rychlost při sklizni a zvyšuje ztráty — do zásobníku se dostane méně úrody."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure_hopper" text="pracovní rychlost dále klesá a ztráty rostou. Úplná porucha zastaví pracovní mechanismy a znemožní pokračování sklizně."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_purpose" text="Snímá bavlnu z otevřených tobolek a dopravuje ji do sběrného systému."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_activity" text="hlavně při zapnutých pracovních mechanismech, i bez přísunu plodiny. Při vypnutých mechanismech a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_factors" text="nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear" text="silné opotřebení snižuje pracovní rychlost sklizně — stroj musí jet pomaleji."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure" text="pracovní rychlost dále klesá. Úplné selhání zastaví pracovní mechanismy a znemožní pokračovat ve sklizni."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_service" text="včas ošetřujte mazací místa pracovního ústrojí. Při poklesu pracovní rychlosti proveďte prohlídku. Ústrojí lze opravit v dílně nebo vyměnit za nový díl; rychlá oprava není k dispozici. Prohlídka může odhalit poškozená sběrací vřetena nebo stírací kotouče, ale nepřítomnost vnějších příznaků nevylučuje vnitřní závadu."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear_hopper" text="silné opotřebení snižuje pracovní rychlost při sklizni a zvyšuje ztráty — do zásobníku se dostane méně úrody."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure_hopper" text="pracovní rychlost dále klesá a ztráty rostou. Úplná porucha zastaví pracovní mechanismy a znemožní pokračování sklizně."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_purpose" text="Zvedá a spouští zásobník, aby vyložil sklizenou úrodu do přijímací nádoby."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_activity" text="hlavní opotřebení vzniká při zvedání a spouštění zásobníku, i prázdného. Když zásobník stojí a motor běží, opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_factors" text="nedostatečné mazání mechanismů, nízká hladina nebo špatný stav hydraulického oleje a silné vibrace urychlují úbytek životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_wear" text="silné opotřebení zpomaluje zvedání a spouštění zásobníku, takže vykládka trvá déle."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_failure" text="pohyb zásobníku se dále zpomaluje. Úplná porucha znemožní zvedání a spouštění zásobníku."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_service" text="včas ošetřujte mazací místa pracovního ústrojí. Při zpomalení práce proveďte prohlídku. Ústrojí lze opravit nebo vyměnit za nový díl; k dispozici je i rychlá oprava. Sledujte hladinu a stav hydraulického oleje."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_purpose" text="Přesouvá sklizenou úrodu po dopravníku do přívěsu nebo jiné přijímací nádoby."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity" text="hlavně při zapnutém vykládání, i když materiál právě neproudí do přijímací nádoby. Při vypnutém vykládání a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_factors" text="nedostatečné mazání pracovních mechanismů a silné vibrace urychlují ztrátu životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear" text="silné opotřebení zpomaluje vykládání a vyprázdnění zásobníku trvá déle."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure" text="rychlost vykládky dále klesá. Úplná porucha zastaví dopravník a znemožní vykládku."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_service" text="včas ošetřujte mazací místa pracovního ústrojí. Při zpomalení práce proveďte prohlídku. Ústrojí lze opravit nebo vyměnit za nový díl; k dispozici je i rychlá oprava."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity_direct" text="hlavně při zapnutých pracovních mechanismech, i bez přísunu plodiny. Při vypnutých mechanismech a běžícím motoru opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear_direct" text="silné opotřebení snižuje pracovní rychlost sklizně — stroj musí jet pomaleji."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure_direct" text="pracovní rychlost při sklizni dále klesá. Úplná porucha zastaví dopravník a znemožní pokračování sklizně."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_purpose" text="Lisuje sklizenou bavlnu do modulu a vykládá jej ze stroje."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_activity" text="hlavní opotřebení vzniká při zapnutých pracovních mechanismech, formování nebo vykládce modulu, i bez přísunu bavlny. Když ústrojí nepracuje a motor běží, opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_factors" text="nedostatečné mazání mechanismů, nízká hladina nebo špatný stav hydraulického oleje a silné vibrace urychlují úbytek životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_wear" text="silné opotřebení snižuje pracovní rychlost při sklizni a zpomaluje vykládku hotového modulu."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_failure" text="závada formovacího ústrojí dále snižuje pracovní rychlost; úplná porucha zastaví formování modulu i další sklizeň. Závada vykládacího mechanismu zpomaluje vykládku hotového modulu, úplná porucha jeho vykládku znemožní."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_service" text="včas ošetřujte mazací místa pracovního ústrojí. Při poklesu pracovní rychlosti proveďte prohlídku. Ústrojí lze opravit v dílně nebo vyměnit za nový díl; rychlá oprava není k dispozici. Sledujte hladinu a stav hydraulického oleje."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_purpose" text="Mění tlak plynů ve válcích na otáčení klikového hřídele a vytváří výkon motoru."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_activity" text="při běžícím motoru. Na volnoběh opotřebení pokračuje, ale pomaleji než pod zatížením."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="nedostatečné mazání, vysoké zatížení zejména před zahřátím, práce v příliš nízkých otáčkách, znečištěný vzduchový filtr, usazeniny a přehřátí urychlují úbytek životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="silné opotřebení zvyšuje spotřebu motorového oleje a kouřivost a snižuje výkon motoru."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="kouřivost a klepání sílí, roste spotřeba paliva, startování je obtížnější a výkon vypadává. Vážná závada může motor zcela zastavit."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="sledujte hladinu a stav oleje, včas měňte olej i filtr, před zatížením motor zahřejte a vyhýbejte se přehřátí. Při kouřivosti, klepání nebo ztrátě výkonu proveďte diagnostiku s demontáží. Celek lze opravit nebo vyměnit; rychlá oprava není k dispozici."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Utěsňuje spalovací prostory a řídí přívod vzduchu i odvod výfukových plynů."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_activity" text="při běžícím motoru. Na volnoběh opotřebení pokračuje, ale pomaleji než pod zatížením."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="nedostatečné mazání, vysoké zatížení studeného motoru, dlouhá těžká práce, usazeniny a přehřátí urychlují úbytek životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="silné opotřebení způsobuje hluk ventilového rozvodu, zvyšuje spotřebu oleje a kouřivost a snižuje výkon motoru."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="hluk, kouřivost a spotřeba paliva rostou; motor běží nepravidelně, výkon vypadává a motor může zhasínat. Vážná závada znemožní další provoz."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="sledujte hladinu a stav oleje, včas měňte olej i filtr, před zatížením motor zahřejte a vyhýbejte se přehřátí. Při kouřivosti, klepání nebo ztrátě výkonu proveďte diagnostiku s demontáží. Celek lze opravit nebo vyměnit; rychlá oprava není k dispozici."/>
+        <text name="ads_ws_tip_component_turbocharger_purpose" text="Dodává stlačený vzduch do válců a pomáhá motoru vyvíjet výkon pod zatížením."/>
+        <text name="ads_ws_tip_component_turbocharger_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_turbocharger_activity" text="při běžícím motoru. Na volnoběh opotřebení pokračuje, ale pomaleji než pod zatížením."/>
+        <text name="ads_ws_tip_component_turbocharger_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_turbocharger_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_turbocharger_factors" text="nedostatečné mazání, vysoké zatížení zejména před zahřátím, znečištěný vzduchový filtr, usazeniny a přehřátí urychlují úbytek životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_turbocharger_wear" text="s opotřebením sílí pískání turba; silné opotřebení snižuje výkon a zvyšuje spotřebu oleje a kouřivost."/>
+        <text name="ads_ws_tip_component_turbocharger_failure" text="pískání a kouřivost sílí, roste spotřeba paliva i oleje a výkon dále klesá. Motor může zhasínat; vážná závada znemožní jeho provoz."/>
+        <text name="ads_ws_tip_component_turbocharger_service" text="pečujte o motorový olej a olejový i vzduchový filtr, před těžkou prací motor zahřejte a vyhýbejte se přehřátí. Při zesílení pískání, kouřivosti nebo spotřeby oleje proveďte prohlídku. Turbodmychadlo lze opravit nebo vyměnit; rychlá oprava je k dispozici."/>
+        <text name="ads_ws_tip_component_engineOilPump_purpose" text="Dodává motorový olej k pohyblivým částem motoru a zajišťuje jejich mazání."/>
+        <text name="ads_ws_tip_component_engineOilPump_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_engineOilPump_activity" text="při běžícím motoru. Na volnoběh opotřebení pokračuje, ale pomaleji než pod zatížením."/>
+        <text name="ads_ws_tip_component_engineOilPump_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_engineOilPump_factors" text="nízká hladina nebo špatný stav motorového oleje, vysoké zatížení, práce se studeným motorem a přehřátí urychlují úbytek životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="silné opotřebení zhoršuje mazání motoru a může způsobit klepání. Nedostatečné mazání urychluje opotřebení dalších součástí."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="mazání se dále zhoršuje, klepání sílí a motor se více zahřívá. To urychluje opotřebení dalších součástí; vážná porucha znemožní provoz motoru."/>
+        <text name="ads_ws_tip_component_engineOilPump_service" text="sledujte hladinu a stav motorového oleje a včas měňte filtr. Při klepání nebo známkách špatného mazání proveďte diagnostiku s demontáží: dolití oleje neopraví vadné čerpadlo. Oprava i rychlá oprava jsou k dispozici; výměna vyžaduje nový díl."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Vytváří vysoký tlak paliva pro zásobování vstřikovačů."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_activity" text="při běžícím motoru. Na volnoběh opotřebení pokračuje, ale pomaleji než pod zatížením."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_factors" text="práce s téměř prázdnou nádrží, studené palivo, dlouhodobě vysoká spotřeba paliva a znečištěný palivový filtr urychlují úbytek životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_wear" text="silné opotřebení ztěžuje startování, způsobuje kolísání volnoběžných otáček, snižuje výkon a může způsobovat výpadky výkonu pod zatížením."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_failure" text="kolísání otáček a výpadky výkonu sílí a čerpadlo začne kovově cvakat. Startování je obtížnější a motor může zhasínat. Vážná porucha znemožní jeho provoz."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_service" text="doplňujte palivo včas, včas měňte palivový filtr a před těžkou prací motor zahřejte. Při obtížném startování, kolísání otáček nebo cvakání proveďte diagnostiku s demontáží. Čerpadlo lze opravit nebo vyměnit; rychlá oprava je k dispozici. Tankování ani výměna filtru neopraví již vadné čerpadlo."/>
+        <text name="ads_ws_tip_component_injectorSet_purpose" text="Vstřikuje a rozprašuje palivo ve válcích, aby zajistil rovnoměrné spalování."/>
+        <text name="ads_ws_tip_component_injectorSet_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
+        <text name="ads_ws_tip_component_injectorSet_activity" text="při běžícím motoru. Na volnoběh opotřebení pokračuje, ale pomaleji než pod zatížením."/>
+        <text name="ads_ws_tip_component_injectorSet_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
+        <text name="ads_ws_tip_component_injectorSet_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
+        <text name="ads_ws_tip_component_injectorSet_factors" text="práce s téměř prázdnou nádrží, studené palivo, usazeniny v motoru a dlouhodobě vysoká spotřeba paliva urychlují úbytek životnosti a hromadění namáhání."/>
+        <text name="ads_ws_tip_component_injectorSet_wear" text="silné opotřebení způsobuje kolísání volnoběžných otáček, zvyšuje spotřebu a kouřivost a snižuje výkon; možné jsou obtížné starty a výpadky výkonu pod zatížením."/>
+        <text name="ads_ws_tip_component_injectorSet_failure" text="nepravidelný chod, výpadky výkonu a kouřivost sílí, spotřeba roste a startování je obtížnější. Motor může zhasínat; vážná porucha znemožní jeho provoz."/>
+        <text name="ads_ws_tip_component_injectorSet_service" text="nepracujte s téměř prázdnou nádrží, před zatížením motor zahřejte a vyhýbejte se dlouhému volnoběhu, který podporuje usazeniny. Při kouřivosti, nepravidelném chodu nebo obtížném startování proveďte diagnostiku s demontáží. Oprava i rychlá oprava jsou k dispozici; výměna vyžaduje novou sadu vstřikovačů."/>
+        <text name="ads_ws_tip_component_life_warning" text="Jde o orientační přirozenou životnost, nikoli zaručenou dobu do poruchy. Nepříznivé podmínky mohou způsobit selhání výrazně dříve."/>
+        <text name="ads_ws_tip_component_section_purpose" text="Účel"/>
+        <text name="ads_ws_tip_component_section_life" text="Životnost"/>
+        <text name="ads_ws_tip_component_section_activity" text="Kdy se opotřebovává"/>
+        <text name="ads_ws_tip_component_section_passive" text="Pasivní opotřebení"/>
+        <text name="ads_ws_tip_component_section_factors" text="Co urychluje opotřebení a přibližuje poruchu"/>
+        <text name="ads_ws_tip_component_section_wear" text="Následky opotřebení"/>
+        <text name="ads_ws_tip_component_section_failure" text="Při poruše"/>
+        <text name="ads_ws_tip_component_section_service" text="Údržba"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Vyměnit kapalinu a obnovit hladinu i kvalitu"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Nainstalovat nový spotřební materiál – 100% stav"/>
         <text name="ads_ws_detail_lubricate_description" text="Obnovit hladinu maziva a snížit opotřebení komponentu"/>
@@ -534,6 +989,53 @@
         <text name="ads_ws_detail_filter_attention_description" text="Filtr je zanesený kontaminací. Výměna obnoví plný průtok a účinnost filtrace."/>
         <text name="ads_ws_detail_filter_normal_description" text="Filtr je nadále použitelný a zajišťuje běžný průtok."/>
         <text name="ads_ws_tip_title_filter_states" text="Stav filtru"/>
+        <text name="ads_ws_tip_title_battery_states" text="Stav baterie"/>
+        <text name="ads_ws_tip_title_battery_charge" text="Nabití baterie"/>
+        <text name="ads_ws_tip_title_replace_battery" text="Výměna baterie"/>
+        <text name="ads_ws_tip_battery_states_intro" text="Celkové hodnocení potřeby výměny podle posledních potvrzených údajů. Baterie stárne a ztrácí dostupnou kapacitu a startovací schopnosti. Nabití se hodnotí zvlášť: i použitelná baterie může být vybitá."/>
+        <text name="ads_ws_tip_battery_state_normal" text="Podle dostupných údajů není výměna baterie zatím nutná."/>
+        <text name="ads_ws_tip_battery_state_attention" text="Baterie stárne, její dostupná kapacita a startovací schopnosti klesají. Sledujte stav a naplánujte výměnu."/>
+        <text name="ads_ws_tip_battery_state_replace" text="Baterie je silně opotřebená. Vyměňte ji: nabití obnoví náboj, ale neodstraní opotřebení."/>
+        <text name="ads_ws_tip_battery_state_dismantled" text="Baterie je demontovaná. Před dalším provozem namontujte vhodnou baterii."/>
+        <text name="ads_ws_tip_battery_state_unknown" text="Není dostatek potvrzených údajů. Pro posouzení stavu proveďte kontrolu."/>
+        <text name="ads_ws_tip_battery_condition" text="Ukazuje, nakolik si baterie zachovala pracovní vlastnosti. Vyšší hodnota znamená menší opotřebení.&#10;Stárnutí snižuje dostupnou kapacitu a startovací schopnosti. Hluboké vybití, vysoká teplota a vibrace proces urychlují. Nabíjení neobnovuje opotřebenou baterii."/>
+        <text name="ads_ws_tip_battery_charge" text="Ukazuje podíl dostupného náboje vůči současné využitelné kapacitě baterie.&#10;Náboj se spotřebovává při startování a provozu elektrických spotřebičů. Doplní jej funkční alternátor při běžícím motoru nebo nabíječka.&#10;Opotřebená baterie má omezenou dostupnou kapacitu i při plném nabití."/>
+        <text name="ads_ws_tip_battery_measurement" text="Vizuální a standardní kontrola poskytují přibližné hodnocení na stupnici. Úplná diagnostika ukazuje přesné procento. Zobrazují se poslední potvrzené údaje; stav a nabití se mohly během provozu změnit."/>
+        <text name="ads_ws_tip_battery_replace" text="Nahradí namontovanou baterii vhodnou baterií zvolené třídy. Nová baterie obnoví pracovní vlastnosti a vynuluje motohodiny od výměny.&#10;U baterie ze zásob se zohledňuje skutečný stav a nabití.&#10;Práce aktualizuje potvrzené údaje o stavu a nabití namontované baterie."/>
+        <text name="ads_ws_tip_title_grease_level" text="Zásoba maziva"/>
+        <text name="ads_ws_tip_title_grease_action" text="Mazání"/>
+        <text name="ads_ws_tip_grease_states_intro" text="Ukazuje, zda mazací místo potřebuje údržbu podle posledních potvrzených údajů. Mazivo se při práci spotřebovává, vysychá a může být vymýváno deštěm. Vhodný typ udrží dostatečnou zásobu déle."/>
+        <text name="ads_ws_tip_grease_state_normal" text="Podle dostupných údajů je maziva dostatek."/>
+        <text name="ads_ws_tip_grease_state_attention" text="Zásoba maziva klesá a blíží se hranici údržby. Sledujte hladinu a naplánujte mazání."/>
+        <text name="ads_ws_tip_grease_state_lubricate" text="Zásoba dosáhla hranice nutné údržby. Před další prací proveďte mazání: nedostatečné mazání zvyšuje opotřebení příslušných dílů."/>
+        <text name="ads_ws_tip_grease_state_unknown" text="Není dostatek potvrzených údajů. Pro posouzení zásoby maziva proveďte kontrolu."/>
+        <text name="ads_ws_tip_grease_level" text="Ukazuje zbývající zásobu maziva. Čím plnější stupnice, tím více maziva v celku zbývá.&#10;Zásoba klesá při práci, vysychání a vymývání. Spotřeba závisí na typu maziva, zatížení a pracovních podmínkách.&#10;Procento odpovídá poslední potvrzené kontrole nebo údržbě. Kontrola údaje aktualizuje."/>
+        <text name="ads_ws_tip_grease_action" text="Obslouží mazací místo: obnoví plnou zásobu a nastaví zvolený typ maziva. Použijte typ doporučený pro daný celek.&#10;Vhodné mazivo vydrží v určených podmínkách déle. Nevhodné se spotřebovává rychleji a vyžaduje častější údržbu.&#10;Mazání brání dalšímu opotřebení, ale neobnovuje opotřebené díly. Práce aktualizuje potvrzenou hladinu."/>
+        <text name="ads_ws_tip_grease_selection" text="Ve výchozím stavu se používá typ doporučený pro daný celek. Před zahájením prací zkontrolujte typ v zakázce, zejména při použití vlastních zásob."/>
+        <text name="ads_ws_tip_title_replace_filter" text="Výměna filtru"/>
+        <text name="ads_ws_tip_filter_condition" text="Ukazuje, nakolik je filtr bez nečistot. Čím plnější stupnice, tím čistší filtr. S hromaděním nečistot hodnota klesá.&#10;Vizuální a standardní kontrola poskytují přibližné hodnocení. Úplná diagnostika ukazuje přesné procento."/>
+        <text name="ads_ws_tip_filter_replace" text="Nahradí namontovaný filtr vhodným filtrem zvolené třídy. Nový filtr obnoví normální filtraci a vynuluje motohodiny od výměny.&#10;Dokončení práce aktualizuje potvrzené údaje o stavu filtru."/>
+        <text name="ads_ws_tip_filter_replace_used_air" text="Montáž použitého vzduchového filtru zachovává jeho skutečné znečištění. Počítadlo motohodin od výměny se nevynuluje."/>
+        <text name="ads_ws_tip_block_fluid" text="Pravidelně kontrolujte hladinu. Pokud kapalina ztratila kvalitu, zvolte úplnou výměnu."/>
+        <text name="ads_ws_tip_block_grease" text="V tomto místě je již dostatek maziva. Další mazání není potřeba; údržbu opakujte po snížení hladiny."/>
+        <text name="ads_ws_tip_block_self" text="Je zvolen svépomocný servis. Operace se provádí ručně bez přidání do zakázky. Připravte vhodnou kapalinu nebo spotřební díl a proveďte práci sami."/>
+        <text name="ads_ws_tip_block_materials" text="Doplňte potřebné množství materiálu zvolené třídy. Práci lze přidat předem, ale k provedení jsou nutné materiály."/>
+        <text name="ads_ws_tip_block_parts" text="Připravte vhodný spotřební díl v dostupné servisní oblasti. Ověřte typ, velikost a zvolenou třídu."/>
+        <text name="ads_ws_tip_block_tools" text="Připravte potřebné vybavení nebo zvolte dílnu, která jej má."/>
+        <text name="ads_ws_tip_block_workshop" text="Zvolte dílnu, která tuto operaci pro daný spotřební díl nebo součást nabízí."/>
+        <text name="ads_ws_tip_block_inspection" text="Chybějí potvrzené údaje o spotřebním dílu. Proveďte vizuální nebo standardní kontrolu a operaci zvolte znovu."/>
+        <text name="ads_ws_tip_block_closed" text="Počkejte na otevření nebo zvolte jinou otevřenou dílnu."/>
+        <text name="ads_ws_tip_block_busy" text="Před zahájením další zakázky počkejte na dokončení nynějších prací."/>
+        <text name="ads_ws_tip_block_exclusive" text="Neslučitelná operace „%s“ je již v zakázce. Odeberte ji a zvolte jinou operaci."/>
+        <text name="ads_ws_tip_block_staff" text="Najměte nebo vyškolte příslušného zaměstnance, případně navštivte jinou dílnu."/>
+        <text name="ads_ws_tip_block_contract" text="Nejprve s klientem dohodněte rozsah a cenu prací; do té doby je dostupná pouze kontrola."/>
+        <text name="ads_ws_tip_block_sale" text="Nejprve vozidlo kupte; do té doby je dostupná pouze kontrola."/>
+        <text name="ads_ws_tip_block_unavailable" text="Operace není dostupná pro zvolené vozidlo nebo spotřební díl. Ověřte podmínky servisu a kompatibilitu materiálů."/>
+        <text name="ads_ws_tip_block_component_not_repairable" text="Tuto součást nelze opravit. Chcete-li odstranit poruchu, zvolte výměnu a vhodný náhradní díl."/>
+        <text name="ads_ws_tip_block_component_worn" text="Díl je silně opotřebený: jeho zbývající životnost nestačí na opravu. Zvolte výměnu součásti."/>
+        <text name="ads_ws_tip_block_component_terminal" text="Porucha dosáhla stadia, kdy již není možná oprava. Pro obnovení funkčnosti je nutné součást vyměnit."/>
+        <text name="ads_ws_tip_block_component_no_repair" text="Nejsou zjištěny poruchy ani potvrzená potřeba preventivní opravy. Pokud vozidlo nefunguje správně, proveďte úplnou diagnostiku pro přesnější posouzení stavu součásti."/>
+        <text name="ads_ws_tip_block_component_no_used" text="U této součásti nelze použít použité náhradní díly. Vyberte nový díl jiné třídy."/>
         <text name="ads_ws_tip_filter_states_intro" text="Celkové hodnocení potřeby údržby podle posledních potvrzených údajů. Při práci filtr zachycuje nečistoty. Pokud od kontroly uplynula delší doba, skutečný stav se mohl změnit."/>
         <text name="ads_ws_tip_filter_state_normal" text="Podle dostupných údajů není výměna filtru zatím nutná."/>
         <text name="ads_ws_tip_filter_state_attention" text="Znečištění se blíží hranici výměny. Sledujte stav a naplánujte údržbu."/>
@@ -1108,7 +1610,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Znečištění chladiče a sání"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to, že chladič a přívody vzduchu vašeho vozidla jsou silně zanesené.&#10;&#10;Špinavý chladič nemůže efektivně odvádět teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Můžete je vyčistit v myčce nebo pomocí vzduchového dmychadla zakoupeného v obchodě.&#10;&#10;Stav chladiče a sání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to, že chladič a přívody vzduchu vašeho vozidla jsou silně zanesené.&#10;&#10;Špinavý chladič nemůže efektivně odvádět teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Můžete je vyčistit v myčce nebo pomocí vzduchového dmychadla zakoupeného v obchodě.&#10;&#10;V dílně si také můžete nechat namontovat reverzní ventilátor, který vyfouká prach z chladiče a přívodů vzduchu přímo z kabiny. Pro spuštění čištění podržte R při běžícím motoru.&#10;&#10;Stav chladiče a sání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Brzy bude nutné promazání"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Vaše %s bude brzy potřebovat promazání.&#10;&#10;V ADS úroveň promazání různých dílů postupně klesá, zejména když je daný díl silně vytížený a v deštivém počasí.&#10;&#10;Kupte si v obchodě mazací pistoli a stroj pravidelně promažte.&#10;&#10;Stav promazání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Nezbytně nutné mazání"/>
@@ -1122,7 +1624,7 @@
         <text name="ads_tutorial_service_interval_title" text="Servisní interval"/>
         <text name="ads_tutorial_service_interval_message" text="Věděli jste? Vlastní servisní interval si můžete nastavit v předprovozní prohlídce nebo v menu dílny. Jde o čítadlo provozních hodin: až vyprší, přístrojový panel vás upozorní, že vozidlo potřebuje servis.&#10;&#10;Interval se obvykle nastavuje podle výměny motorového oleje. Při vašem aktuálním nastavení je doporučený interval asi %s provozních hodin.&#10;&#10;Důležité: čítadlo nekontroluje stav oleje ani jiného spotřebního materiálu. Ten kontrolujte samostatně a v případě potřeby servis proveďte dříve."/>
         <text name="ads_tutorial_self_service_title" text="Samooobslužná údržba"/>
-        <text name="ads_tutorial_self_service_message" text="Mimochodem, v ADS si některé části vozidla můžete udržovat sami: vyměnit vybraný spotřební materiál, dolít kapaliny a mazat komponenty. Vyjde to levněji než návštěva dílny, ale zabere to váš čas. Potřebné materiály, díly a nástroje koupíte v obchodě."/>
+        <text name="ads_tutorial_self_service_message" text="Mimochodem, v ADS si můžete své vozidlo servisovat sami: měnit spotřební materiál, doplňovat kapaliny a mazat komponenty. S bednou na nářadí a rázovým utahovákem můžete dokonce opravovat a vyměňovat díly.&#10;&#10;Vlastní údržba a opravy vyjdou levněji než návštěva dílny, ale zaberou vám čas. Vše potřebné — materiály, náhradní díly a nářadí — koupíte v obchodě."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaké mazivo zvolit?"/>
         <text name="ads_tutorial_grease_selection_message" text="Věděli jste? Každé mazivo v ADS má svůj účel.&#10;&#10;Univerzální — hodí se všude, praktické pro různorodé úkoly.&#10;Vysokotlaké (MoS2) — pro zátěž a vlhkost: čepy řízení, přední náprava, ramena nakladače a závěsy. Méně vhodné pro provoz ve vysokých rychlostech.&#10;Ložiskové — pro rychle se otáčející díly: pracovní ústrojí kombajnů a klouby vývodového hřídele. Méně vhodné pro rázové zatížení.&#10;&#10;Nevhodné mazivo se spotřebovává rychleji než univerzální. Při výměně pokračujte v mazání i v plném bodě: čerstvé mazivo vytlačí to staré."/>
         <text name="ads_tutorial_part_tiers_title" text="Jak se liší náhradní díly?"/>
@@ -1179,8 +1681,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Prrr, zpomalte! Rychlá jízda nerovným terénem rychle odrovná odpružení vašeho vozidla %s. ADS sleduje průměrný zdvih odpružení a rychlost: bezohledná arkádová jízda se projeví zvýšeným opotřebením.&#10;&#10;Navíc tyhle vibrace škodí i ostatním systémům – hlavně hydraulice a elektrice. Jezděte plynule a s rozvahou."/>
         <text name="ads_tutorial_steering_title" text="Zatáčení na místě"/>
         <text name="ads_tutorial_steering_message" text="Nejlepší je nezatáčet koly, když stroj úplně stojí. Klade to velký odpor řízení, posilovači a komponentům přední nápravy, což zvyšuje opotřebení podvozku.&#10;&#10;Stačí se alespoň trochu rozjet a koly půjde otáčet mnohem snáze."/>
-        <text name="ads_tutorial_cranking_title" text="Časté startování"/>
-        <text name="ads_tutorial_cranking_message" text="Zdá se, že startujete motor příliš často. Každé nastartování posílá startérem velmi vysoký proud, což urychluje jeho opotřebení.&#10;&#10;Snažte se nestartovat každou chvíli a nevypínejte motor tak často, jako by byl stroj vybaven systémem start-stop."/>
+        <text name="ads_tutorial_cranking_title" text="Dlouhý chod startéru"/>
+        <text name="ads_tutorial_cranking_message" text="Dlouhé protáčení a opakované pokusy bez přestávek urychlují opotřebení startéru. Zkontrolujte nabití baterie a příčinu obtížného startování a mezi pokusy dělejte přestávky."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternátor pod velkým zatížením"/>
         <text name="ads_tutorial_alternator_load_message" text="Hluboce vybitá baterie zřejmě nutí alternátor pracovat na hranici možností, zejména v nízkých otáčkách. To urychluje jeho opotřebení.&#10;&#10;Mírně zvyšte otáčky motoru, aby se zatížení snížilo. Ještě lepší je baterii dobít startovací nabíječkou."/>
         <text name="ads_tutorial_hard_start_title" text="Těžký start"/>
@@ -1368,6 +1870,14 @@
         <text name="ads_canister_take_in_hand" text="Vzít kanystr do ruky"/>
         <text name="ads_canister_put_down" text="Položit kanystr"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
+        <text name="ads_activity_amount_grams" text="%d / %d g"/>
+        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
+        <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
+        <text name="ads_activity_source_canister" text="Canister %.0f l"/>
+        <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_grams" text="%d g"/>
+        <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Tento kanystr teď nelze vzít"/>
         <text name="ads_canister_hands_full" text="Nesete toho příliš mnoho, kanystr nevezmete"/>
         <text name="ads_canister_pour_empty" text="Kanystr je prázdný"/>
@@ -1568,7 +2078,7 @@
         <text name="ads_spec_part_types_premium" text="Prémiové"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
-        <text name="ads_ws_error_vehicleForSale" text="Majitel zakazuje rozebírat nebo servisovat vozidlo před koupí. Povolena je pouze prohlídka před prací."/>
+        <text name="ads_ws_error_vehicleForSale" text="Majitel zakazuje rozebírat nebo servisovat vozidlo před koupí. Povolena je pouze kontrola."/>
         <text name="ads_ws_error_contractNotAuthorized" text="Zákazník zatím práce neschválil. Povolena je jen prohlídka."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Toto vozidlo již prochází servisem. Před zahájením další zakázky počkejte na dokončení aktuálního servisu."/>
         <text name="ads_ws_error_workshopClosed" text="Dílna je momentálně zavřená."/>
@@ -1624,6 +2134,12 @@
         <text name="ads_ws_error_dealerQueueEmpty" text="Teď tu žádná fronta není"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Tento nárok byl zamítnut: před poruchou byla součást výrazně zatížena nedostatkem oleje či maziva nebo ucpanými filtry. Opravu platí vlastník. Záruka na ostatní součásti zůstává platná."/>
         <text name="ads_ws_vehicle_under_warranty" text="V záruce"/>
+        <text name="ads_ws_vehicle_leased" text="V pronájmu"/>
+        <text name="ads_summary_tip_warranty" text="Na vozidlo se vztahuje tovární záruka. Kryté závady dealer opraví zdarma. Záruka je omezena časem a motohodinami a končí dosažením kteréhokoli z těchto limitů."/>
+        <text name="ads_summary_tip_warranty_remaining" text="Zbývá: %s herních měsíců / %s motohodin."/>
+        <text name="ads_summary_tip_warranty_note" text="Údržba spotřebních materiálů a samotné přirozené opotřebení nejsou kryty zárukou. Nárok u konkrétní závady může být zamítnut, pokud k ní přispělo výrazné namáhání z nedostatečné údržby. Krytí ostatních součástí zůstává aktivní."/>
+        <text name="ads_summary_tip_leasing" text="Vozidlo je pronajaté. Při vrácení se hodnotí závady a skutečný stav spotřebních materiálů. Samotné přirozené opotřebení součástí není penalizováno. Cena oprav zohledňuje aktivní záruku."/>
+        <text name="ads_summary_tip_leasing_note" text="Před vrácením proveďte údržbu spotřebních materiálů a odstraňte závady — vrácení bez údržby může být dražší. Výrazné namáhání ze špatné údržby může vyžadovat preventivní opravu i bez aktivní závady. Dolití a mazání nesmaže nahromaděnou historii tohoto namáhání."/>
         <text name="ads_ws_warranty_claim_denied" text="Záruka zamítnuta"/>
         <text name="ads_ws_badge_warranty_claims_denied" text="nároky zamítnuté kvůli údržbě: %d"/>
         <text name="ads_ws_warranty_line" text="Záruka"/>
@@ -1662,6 +2178,10 @@
         <text name="ads_ws_executor" text="Provádí"/>
         <text name="ads_ws_executor_me" text="Já"/>
         <text name="ads_ws_executor_staff" text="Personál"/>
+        <text name="ads_ws_tip_executor_intro" text="Určuje, kdo provede zakázku ve vaší stálé nebo mobilní dílně."/>
+        <text name="ads_ws_tip_executor_me" text="opravujete osobně se skříňkou na nářadí a rázovým utahovákem a používáte připravené díly i dostupné vybavení."/>
+        <text name="ads_ws_tip_executor_staff" text="svěřujete práci odborníkům dílny. Možnosti a rychlost servisu závisejí na jejich kvalifikaci, dostupnosti a vybavení."/>
+        <text name="ads_ws_tip_executor_change" text="Zvolte vykonavatele před sestavením zakázky: změna vymaže aktuální seznam prací, protože dostupné postupy, zdroje dílů a náklady se mohou lišit. Po zahájení zakázky již vykonavatele změnit nelze."/>
         <text name="ads_ws_badge_own_staff" text="personál: %d · %s/měsíc"/>
         <text name="ads_ws_badge_player_worker" text="pracujete vy"/>
         <text name="ads_ws_badge_player_location_field" text="místo: pole"/>
@@ -1695,6 +2215,15 @@
         <text name="ads_spec_workshop_player" text="Svépomocí"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tento software nebo nastavení je již nainstalováno."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tato práce není pro toto vozidlo dostupná."/>
+        <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Chybí elektronická řídicí jednotka motoru: motor s mechanickým řízením nelze přeprogramovat."/>
+        <text name="ads_ws_error_additionalWorksNotOffered" text="Tyto práce provádí jen prodejce nebo personál vlastní dílny."/>
+        <text name="ads_ws_error_additionalWorkNoEngine" text="Tento stroj nemá motor."/>
+        <text name="ads_ws_error_additionalWorkElectricDrive" text="Nedostupné pro elektrická vozidla."/>
+        <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Chladič tohoto stroje se neucpává prachem z pole – reverzní ventilátor není potřeba."/>
+        <text name="ads_ws_error_additionalWorkComponentMissing" text="Tento stroj nemá díl: %s."/>
+        <text name="ads_ws_error_additionalWorkNoPaint" text="Tento stroj nemá lak, který by šlo ošetřit nebo přelakovat."/>
+        <text name="ads_ws_error_additionalWorkNotDrivable" text="Montuje se jen na stroje s místem řidiče."/>
+        <text name="ads_ws_error_additionalWorkRequiresMod" text="Vyžaduje mod „%s“."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Z této sekce lze do objednávky přidat pouze jednu práci."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->

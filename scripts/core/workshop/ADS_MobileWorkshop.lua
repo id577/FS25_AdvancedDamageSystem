@@ -320,9 +320,11 @@ ADS_Maintenance.registerProcedureType(QUICK_FIX, {
         if #getComponentBreakdowns(vehicle, procedure.targetId) == 0 then
             return false, "quickFixNoFault"
         end
-        if definition.workshop == nil or definition.workshop.quickFixAllowed == false
-            or ADS_Maintenance.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
+        if definition.workshop == nil or definition.workshop.quickFixAllowed == false then
             return false, "quickFixNotAllowed"
+        elseif ADS_Maintenance.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
+            -- Preserve the public code while identifying the exact refusal for help.
+            return false, "quickFixNotAllowed", {quickFixRestriction = "quickFixTerminalDamage"}
         end
         if #getOpenBreakdowns(vehicle, procedure.targetId) == 0 then
             return false, "quickFixAlreadyApplied"

@@ -15,5 +15,6 @@
       <slice id="oil" uvs="0px 139px 88px 88px" />
       <slice id="reliability" uvs="103px 885px 72px 72px" />
       <slice id="maintainability" uvs="215px 890px 72px 72px" />
+      <slice id="fanReversal" uvs="943px 0px 60px 60px" />
    </slices>
 </texture>

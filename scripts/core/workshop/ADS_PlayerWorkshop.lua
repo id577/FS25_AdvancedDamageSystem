@@ -35,7 +35,8 @@ local M = ADS_PlayerWorkshop
 -- vehicle of their farm (WORK_ZONE metres from its body), with the tool box
 -- the wrench belongs to near the vehicle (TOOL_BOX_DISTANCE); the input
 -- lives in ADS_PlayerInput, the rules below (M.findWorkVehicle,
--- M.getWorkBlockText).
+-- M.getWorkBlockText). A listed UEY vehicle opens it for any farm, for
+-- inspections only (ADS_UsedVehicles).
 -- The type accepts work orders (submittable = true): the start reserves the
 -- boxes (B4) after validation; draft progress checks never take boxes. The
 -- order then waits for a work session ("playerWork" progress rule). The
@@ -189,7 +190,7 @@ ADS_Workshop.registerKitResolver(M.PROVIDER_ID, function(ctx, vehicle)
         end
         return tools
     end
-    return ADS_OwnWorkshop.getEquipmentTools(ADS_OwnWorkshop.getRecord(vehicle:getOwnerFarmId()))
+    return ADS_OwnWorkshop.getEquipmentTools(ADS_OwnWorkshop.getRecord(ADS_Workshop.getServiceFarmId(vehicle)))
 end)
 
 -- Before the generic equipment rule. In the field the kit is not enough for
@@ -221,7 +222,7 @@ ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx
     if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getWorkNeed ~= nil then
         local need = ADS_OwnWorkshop.getWorkNeed(vehicle, procedure, requirements)
         if need ~= nil and need.equipment ~= nil
-            and not ADS_OwnWorkshop.hasEquipment(ADS_OwnWorkshop.getRecord(vehicle:getOwnerFarmId()), need.equipment) then
+            and not ADS_OwnWorkshop.hasEquipment(ADS_OwnWorkshop.getRecord(ADS_Workshop.getServiceFarmId(vehicle)), need.equipment) then
             return false, "playerNeedsEquipment", {"$l10n_ads_own_equipment_" .. need.equipment}
         end
     end
@@ -1035,9 +1036,6 @@ local function getPlayerPosition(player)
 end
 
 local function canWorkOn(player, vehicle)
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
-        return false
-    end
     if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
         return false
@@ -1047,14 +1045,22 @@ local function canWorkOn(player, vehicle)
         return false
     end
     local mission = g_currentMission
-    if mission == nil or vehicle:getOwnerFarmId() ~= mission:getFarmId() then
+    if mission == nil then
+        return false
+    end
+    -- A listed UEY vehicle belongs to the yard: any farm may inspect it, and
+    -- its window offers nothing but inspections (ADS_UsedVehicles).
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return ADS_UsedVehicles.canFarmOrderInspection(vehicle, mission:getFarmId())
+    end
+    if vehicle:getOwnerFarmId() ~= mission:getFarmId() then
         return false
     end
     return mission.accessHandler == nil or mission.accessHandler:canPlayerAccess(vehicle, player)
 end
 
---- Client: the vehicle of the player's farm closest to the player within the
---- work zone, or nil.
+--- Client: the vehicle of the player's farm (or a listed UEY vehicle to
+--- inspect) closest to the player within the work zone, or nil.
 function M.findWorkVehicle(player)
     if player == nil then
         return nil
@@ -1065,11 +1071,7 @@ function M.findWorkVehicle(player)
     end
     local best, bestDistance = nil, M.getWorkZone()
     for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
-        -- A seller's vehicle can be targeted to explain the refusal; this
-        -- does not grant preparation or work-session access.
-        if canWorkOn(player, vehicle) or (not vehicle.isDeleted
-            and vehicle.spec_AdvancedDamageSystem ~= nil
-            and ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)) then
+        if canWorkOn(player, vehicle) then
             local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
             if distance ~= nil and distance <= bestDistance then
                 best, bestDistance = vehicle, distance
@@ -1082,9 +1084,6 @@ end
 --- Why the player cannot open the self-service window at the vehicle with
 --- this wrench, as a l10n text, or nil.
 function M.getWorkBlockText(vehicle, wrench)
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
-        return g_i18n:getText("ads_ws_error_vehicleForSale")
-    end
     local box = M.getToolBox(wrench)
     local distance = nil
     if box ~= nil and box.rootNode ~= nil then
@@ -1449,12 +1448,13 @@ end
 
 --- Server: starts the work of userId on the vehicle.
 function M.startSession(vehicle, userId, connection)
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
-        return false, M.STOP_REASONS.FOR_SALE
-    end
     local order = M.getRunningSelfServiceOrder(vehicle)
     if order == nil then
         return false, M.STOP_REASONS.ORDER
+    end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
+        and not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, order) then
+        return false, M.STOP_REASONS.FOR_SALE
     end
     local current = sessions[vehicle]
     if current ~= nil and current.userId ~= userId then
@@ -1489,7 +1489,8 @@ function M.onSessionRequest(vehicle, start, reason, connection)
     if connection ~= nil then
         userId = mission.userManager:getUserIdByConnection(connection)
         local farm = g_farmManager:getFarmByUserId(userId)
-        if farm == nil or farm.farmId ~= vehicle:getOwnerFarmId() then
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if farm == nil or farm.farmId ~= ADS_Workshop.getServiceFarmId(vehicle, spec.workOrder) then
             return
         end
     end
@@ -1519,7 +1520,9 @@ function M.updateServerSession(ctx, vehicle)
     if session == nil or not M.isSelfService(ctx) then
         return
     end
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
+        and not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, spec ~= nil and spec.workOrder or nil) then
         M.stopSession(vehicle, M.STOP_REASONS.FOR_SALE)
         return
     end
@@ -1531,7 +1534,6 @@ function M.updateServerSession(ctx, vehicle)
             return
         end
     end
-    local spec = vehicle.spec_AdvancedDamageSystem
     if isOutsideForWork(ctx, vehicle, spec ~= nil and spec.workOrder or nil) then
         M.stopSession(vehicle, M.STOP_REASONS.OUTSIDE)
     end
@@ -1644,7 +1646,8 @@ end
 
 --- Why the player cannot go on working on the vehicle (M.STOP_REASONS), or nil.
 function M.getStopReason(player, vehicle)
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
+        and not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, M.getRunningSelfServiceOrder(vehicle)) then
         return M.STOP_REASONS.FOR_SALE
     end
     if player == nil then

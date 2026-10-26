@@ -1,13 +1,23 @@
 -- Consumable rows share inspection's live replacement-hour counter between name and status.
 -- Maintenance and Overview share consumable names, type and replacement-hour help.
--- Fluid/filter status help explains this window's recommendations and confirmed data.
+-- Consumable status help explains recommendations and confirmed data.
 -- Top-up cards explain when the fluid level is already sufficient.
--- Fluid metrics, entire action cards and compact buttons share parameter help.
+-- Consumable metrics, entire action cards and compact buttons share parameter help.
+-- Component readings, status, class badges and procedure cards share their help with Overview.
+-- Warranty chips and claim denials explain coverage and temporary repairs name each refusal.
+-- Otherwise available action cards name a closed workshop in the shared orange warning.
+-- Approved component purpose help uses nominal life from the component API and current wear settings.
+-- The workshop type plate and executor block share the styled popup and hover lifecycle.
 ADS_WorkshopDialog = {}
 ADS_WorkshopDialog.INSTANCE = nil
 
 local ADS_WorkshopDialog_mt = Class(ADS_WorkshopDialog, MessageDialog)
 local modDirectory = g_currentModDirectory
+local WORKSHOP_TOOLTIP_TARGETS = {
+    {"workshopTypeIcon", "workshopType"}, {"workshopTypeOverline", "workshopType"},
+    {"workshopTypeText", "workshopType"}, {"workshopTypeEditButton", "workshopType"},
+    {"executorControls", "executor"}
+}
 
 local function getFluidActionTooltipKind(cell, element, prefix)
     local cart = cell:getAttribute(prefix .. "ActionCartSurface")
@@ -17,21 +27,50 @@ local function getFluidActionTooltipKind(cell, element, prefix)
     end
     local row = cell.adsFluidTooltipRow
     local kind = row ~= nil and row[prefix .. "ActionKind"] or nil
-    return (kind == "topUp" or kind == "replaceFluid") and kind or nil
+    return kind ~= nil and ("action:" .. prefix) or nil
+end
+
+local function getConsumableConditionTooltipKind(cell)
+    local row = cell.adsFluidTooltipRow
+    if row ~= nil and row.componentId ~= nil then return "componentResource" end
+    if row ~= nil and row.detailKind == "filter" then return "maintenanceFilterCondition" end
+    if row ~= nil and row.detailKind == "lubrication" then return "maintenanceGreaseLevel" end
+    if row ~= nil and row.detailKind == "battery" then return "maintenanceBatteryCondition" end
+    return "maintenanceLevel"
+end
+
+local function getConsumableSecondaryTooltipKind(cell)
+    local row = cell.adsFluidTooltipRow
+    if row ~= nil and row.componentId ~= nil then return "componentEfficiency" end
+    return row ~= nil and row.detailKind == "battery" and "maintenanceBatteryCharge" or "maintenanceQuality"
+end
+
+local function getAdditionalProcedureTooltipKind(cell, element, index)
+    local row = cell.adsFluidTooltipRow
+    if row == nil or row.cards == nil or row.cards[index] == nil then return nil end
+    return "card:" .. index
 end
 
 local CONSUMABLE_TOOLTIP_TARGETS = {
     {"tierBadgeText", "tiers"}, {"tierBadge", "tiers"},
+    {"warrantyBadgeText", "componentWarranty"}, {"warrantyBadge", "componentWarranty"},
+    {"warrantyDenialDescription", "componentWarranty"},
     {"replacementHours", "hours"}, {"replacementHoursSurface", "hours"},
     {"statusIcon", "maintenanceStates"}, {"partStatus", "maintenanceStates"},
-    {"metricOneLabel", "maintenanceLevel"}, {"metricOneBarTrack", "maintenanceLevel"},
-    {"metricOneValue", "maintenanceLevel"},
-    {"metricTwoLabel", "maintenanceQuality"}, {"metricTwoBarTrack", "maintenanceQuality"},
-    {"metricTwoValue", "maintenanceQuality"},
+    {"metricOneLabel", getConsumableConditionTooltipKind}, {"metricOneBarTrack", getConsumableConditionTooltipKind},
+    {"metricOneValue", getConsumableConditionTooltipKind},
+    {"metricTwoLabel", getConsumableSecondaryTooltipKind}, {"metricTwoBarTrack", getConsumableSecondaryTooltipKind},
+    {"metricTwoValue", getConsumableSecondaryTooltipKind},
+    {"metricThreeLabel", "componentStress"}, {"metricThreeBarTrack", "componentStress"},
+    {"metricThreeValue", "componentStress"},
     {"primaryActionSurface", getFluidActionTooltipKind, "primary"},
     {"secondaryActionSurface", getFluidActionTooltipKind, "secondary"},
+    {"tertiaryActionSurface", getFluidActionTooltipKind, "tertiary"},
     {"primaryAction", getFluidActionTooltipKind, "primary"},
     {"secondaryAction", getFluidActionTooltipKind, "secondary"},
+    {"tertiaryAction", getFluidActionTooltipKind, "tertiary"},
+    {"card1", getAdditionalProcedureTooltipKind, 1}, {"card2", getAdditionalProcedureTooltipKind, 2},
+    {"card3", getAdditionalProcedureTooltipKind, 3},
     {"partIcon", "info"}, {"partName", "info"}
 }
 
@@ -870,6 +909,11 @@ local function getWorkshopBlockReason(self, quote)
     if quote ~= nil and quote.blockedByWorkshop == true then
         return ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
     end
+    -- Quotes remain available outside working hours so prices can be shown;
+    -- the dialog's schedule gate still prevents adding these jobs.
+    if (quote == nil or quote.allowed) and not getIsWorkshopOpen(self) then
+        return ADS_Workshop.formatReason("workshopClosed")
+    end
     return nil
 end
 
@@ -1436,7 +1480,7 @@ local function isAdditionalWorkSiblingSelected(self, workId)
     for _, other in ipairs(getAdditionalWorkDefinitions()) do
         if other.id ~= workId and other.exclusiveGroup == exclusiveGroup
             and self.orderSelection["additional_" .. other.id] == true then
-            return true
+            return true, "additional_" .. other.id
         end
     end
     return false
@@ -1625,16 +1669,12 @@ local function buildAdditionalWorkSections(self)
         return cards
     end
 
-    -- The own workshop shows only the works its staff and equipment can do;
-    -- a section left without cards is hidden.
-    local ctx = getWorkshopContext(self)
-    local function isAvailable(definition)
-        return ADS_OwnWorkshop == nil or ADS_OwnWorkshop.isAdditionalWorkAvailable == nil
-            or ADS_OwnWorkshop.isAdditionalWorkAvailable(ctx, definition)
-    end
+    -- Every configured work is listed in every workshop: a work the vehicle,
+    -- the workshop type or the own workshop staff cannot do stays visible and
+    -- its card names the reason.
     for _, definition in ipairs(getAdditionalWorkDefinitions()) do
         for _, section in ipairs(ADDITIONAL_WORK_SECTIONS) do
-            if definition.section == section.id and isAvailable(definition) then
+            if definition.section == section.id then
                 getSectionCards(section.id)[#getSectionCards(section.id) + 1] = {
                     definition = definition,
                     itemId = "additional_" .. definition.id
@@ -1876,9 +1916,9 @@ local function isCallOut(dialog)
 end
 
 --- options.callOut: the emergency call of the hired mobile workshop from the
---- pre-shift inspection (with workshopType MOBILE).
+--- pre-shift inspection (with workshopType MOBILE). A listed UEY vehicle
+--- opens too: its quotes allow inspections only (ADS_UsedVehicles).
 function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint, options)
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(vehicle) then return end
     if ADS_WorkshopDialog.INSTANCE == nil then
         ADS_WorkshopDialog.register()
     end
@@ -1991,7 +2031,7 @@ function ADS_WorkshopDialog.resolveExecutor(dialog, vehicle)
     end
     dialog.executorSwitch = switchable
     if switchable and workshopType == dialog.staffWorkshopType then
-        local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
+        local farmId = ADS_Workshop.getServiceFarmId(vehicle)
         local record = ADS_OwnWorkshop.getRecord(farmId)
         if ADS_OwnWorkshop.getStaffCount(record, farmId) == 0 then
             dialog.workshopType = types.PLAYER
@@ -2104,7 +2144,8 @@ function ADS_WorkshopDialog:updateScreen()
     self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
     self.vehicleNameValue:setText(self.vehicle:getFullName())
     ADS_Utils.applyVehicleWarrantyBadge(self.vehicle, self.vehicleNameValue,
-        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText)
+        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText,
+        self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)
     self.operatingHoursValue:setText(string.format(
         "%s %s",
         self.vehicle:getFormattedOperatingTime(),
@@ -2369,9 +2410,13 @@ local function getConsumableStatusText(statusKind)
     return getLocalizedText("ads_spec_state_unknown", "Unknown")
 end
 
-local function getConsumableTooltipStatus(statusKind)
+local function getConsumableTooltipStatus(statusKind, tooltipType)
+    if tooltipType == "component" then
+        local presentation, label = getComponentStatusPresentation(statusKind)
+        return presentation.color, label
+    end
     -- Reuse the row's labels and recommendation palette without simulating readings.
-    local recommendation = (statusKind == "replace" or statusKind == "topUp") and "critical"
+    local recommendation = (statusKind == "replace" or statusKind == "topUp" or statusKind == "lubricate") and "critical"
         or statusKind == "attention" and "recommended" or nil
     local presentation = statusKind == "dismantled"
         and COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.DISMOUNTED]
@@ -3453,6 +3498,8 @@ local ACTION_PRESENTATIONS = {
         title = "Repair",
         descriptionKey = "ads_ws_detail_repair_description",
         description = "Restore serviceable condition",
+        tooltipDescriptionKey = "ads_ws_tip_component_repair",
+        tooltipNoteKey = "ads_ws_tip_component_action_note",
         icon = "workshop_repair.dds"
     },
     replaceComponent = {
@@ -3460,6 +3507,8 @@ local ACTION_PRESENTATIONS = {
         title = "Replace",
         descriptionKey = "ads_ws_detail_replace_description",
         description = "Install a new component - 100% condition",
+        tooltipDescriptionKey = "ads_ws_tip_component_replace",
+        tooltipNoteKey = "ads_ws_tip_component_action_note",
         icon = "workshop_part_replacement.dds"
     },
     topUp = {
@@ -3495,6 +3544,8 @@ local ACTION_PRESENTATIONS = {
         title = "Quick fix",
         descriptionKey = "ads_ws_detail_quick_fix_description",
         description = "A quick temporary fix to reach a workshop under its own power",
+        tooltipDescriptionKey = "ads_ws_tip_component_quick_fix",
+        tooltipNoteKey = "ads_ws_tip_component_action_note",
         icon = "workshop_quick_fix.dds"
     }
 }
@@ -3685,6 +3736,110 @@ local function getMissingToolsText(self, quote)
     local reason, args = ADS_Workshop.getMissingToolsReason(getWorkshopContext(self),
         self.vehicle, quote.requirements.tools)
     return reason ~= nil and ADS_Workshop.formatReason(reason, args) or nil
+end
+
+local TOOLTIP_REASON_ACTIONS = {
+    fluidTopUpNotRequired = "fluid", lubricationAlreadyFull = "grease",
+    stockMaterialMissing = "materials", playerPartRequired = "parts", playerPartQualityMismatch = "parts",
+    workshopToolMissing = "tools", workshopEquipmentInsufficient = "tools", playerNeedsEquipment = "tools",
+    playerWorkshopRequired = "tools", ownNeedsEquipment = "tools", ownNeedsStaffAndEquipment = "staff",
+    ownNeedsStaff = "staff", workshopClosed = "closed", vehicleAlreadyServiced = "busy",
+    workshopConsumableNotOffered = "workshop", workshopFeatureMissing = "workshop", workshopServiceUnavailable = "workshop",
+    workshopMaintainabilityTooLow = "workshop", contractNotAuthorized = "contract", vehicleForSale = "sale"
+}
+
+local COMPONENT_PROCEDURE_WARNING_KEYS = {
+    componentNotRepairable = "ads_ws_tip_block_component_not_repairable",
+    componentTooWorn = "ads_ws_tip_block_component_worn",
+    componentTerminalDamage = "ads_ws_tip_block_component_terminal",
+    componentAlreadyRepaired = "ads_ws_tip_block_component_no_repair",
+    usedPartNotAllowed = "ads_ws_tip_block_component_no_used",
+    quickFixNoFault = "ads_ws_tip_block_quick_fix_no_fault",
+    quickFixNotAllowed = "ads_ws_tip_block_quick_fix_not_allowed",
+    quickFixTerminalDamage = "ads_ws_tip_block_quick_fix_terminal",
+    quickFixAlreadyApplied = "ads_ws_tip_block_quick_fix_used"
+}
+
+local function getProcedureTooltip(self, row, hoverKind)
+    if hoverKind == "componentWarranty" then
+        return {kind = hoverKind, warning = row.warrantyDenialDescription ~= nil
+            and row.warrantyDenialDescription ~= "" and g_i18n:getText("ads_ws_tip_component_warranty_denied") or nil}
+    end
+    local prefix = hoverKind:match("^action:(%a+)$")
+    local cardIndex = tonumber(hoverKind:match("^card:(%d)$"))
+    if prefix == nil and cardIndex == nil then return nil end
+    local card = cardIndex ~= nil and row.cards ~= nil and row.cards[cardIndex] or nil
+    local item = ORDER_ITEM_BY_ID[prefix ~= nil and row[prefix .. "Id"] or card ~= nil and card.itemId]
+    local presentation = prefix ~= nil and getActionPresentation(row, prefix) or card ~= nil and {
+        titleKey = card.definition ~= nil and card.definition.nameKey or card.titleKey,
+        descriptionKey = card.definition ~= nil and card.definition.descriptionKey or card.descriptionKey,
+        description = card.definition ~= nil and card.definition.description or card.description
+    } or nil
+    if item == nil or presentation == nil then return nil end
+    local quote = getOrderItemQuote(self, item, getOrderItemQuality(self, item))
+    local reason, args = quote ~= nil and not quote.allowed and quote.reason or nil,
+        quote ~= nil and quote.reasonArgs or nil
+    local sibling, siblingId
+    if card ~= nil and card.definition ~= nil then
+        sibling, siblingId = isAdditionalWorkSiblingSelected(self, card.definition.id)
+    end
+    if reason == nil then
+        if getRunningWorkOrder(self.vehicle) ~= nil then reason = "vehicleAlreadyServiced"
+        elseif not getIsWorkshopOpen(self) then reason = "workshopClosed"
+        elseif sibling then
+            local selected = ORDER_ITEM_BY_ID[siblingId]
+            reason, args = "exclusiveAction", {selected ~= nil and selected.name or ""}
+        elseif self.orderSelection[item.id] ~= true and isExclusiveActionSelected(self, item.id) then
+            local selectedId = getSelectedRowActionId(self, row)
+            local selected = ORDER_ITEM_BY_ID[selectedId]
+            reason, args = "exclusiveAction", {selected ~= nil and selected.name or ""}
+        elseif item.disabled and (item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID
+            or item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE) then
+            reason = "inspectionRequired"
+        elseif item.disabled and item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT then
+            reason = "quickFixNoFault"
+        end
+    end
+    local warning
+    if reason ~= nil then
+        warning = quote ~= nil and not quote.allowed and getWorkshopBlockReason(self, quote)
+            or ADS_Workshop.formatReason(reason, args)
+        if args ~= nil and args.labelKey ~= nil then warning = g_i18n:getText(args.labelKey) end
+        local action = TOOLTIP_REASON_ACTIONS[reason]
+        if reason == "workshopConsumableNotOffered" and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
+            action = "self"
+        end
+        local componentWarningKey = COMPONENT_PROCEDURE_WARNING_KEYS[
+            reason == "repairNotAllowed" and args ~= nil and args.repairRestriction
+                or reason == "quickFixNotAllowed" and args ~= nil and args.quickFixRestriction or reason
+        ]
+        if componentWarningKey ~= nil then
+            warning = g_i18n:getText(componentWarningKey)
+        elseif reason == "exclusiveAction" then
+            warning = string.format(g_i18n:getText("ads_ws_tip_block_exclusive"), args[1])
+        elseif reason == "inspectionRequired" then
+            warning = g_i18n:getText("ads_ws_tip_block_inspection")
+        elseif action == "self" or action == "grease" then
+            warning = g_i18n:getText("ads_ws_tip_block_" .. action)
+        elseif action ~= nil then
+            warning = warning .. " " .. g_i18n:getText("ads_ws_tip_block_" .. action)
+        end
+        if warning:find("ads_ws_error_", 1, true) ~= nil then
+            warning = g_i18n:getText("ads_ws_tip_block_unavailable")
+        end
+    elseif item.disabled then warning = item.blockedReasonText end
+    local kind = prefix ~= nil and row[prefix .. "ActionKind"] or "additional"
+    if kind == "replaceConsumable" and row.detailKind == "filter" then kind = "replaceFilter" end
+    if kind == "replaceConsumable" and row.detailKind == "battery" then kind = "replaceBattery" end
+    local known = kind == "topUp" or kind == "replaceFluid" or kind == "replaceFilter" or kind == "lubricate" or kind == "replaceBattery"
+    -- Expanded help is shared by every component; short card descriptions stay compact.
+    local description = presentation.tooltipDescriptionKey ~= nil
+        and g_i18n:getText(presentation.tooltipDescriptionKey)
+        or not known and (kind == "replaceConsumable" and item.name
+            or getLocalizedText(presentation.descriptionKey, presentation.description)) or nil
+    return {kind = kind, warning = warning, titleKey = not known and presentation.titleKey or nil,
+        title = card ~= nil and presentation.titleKey == nil and (card.title or item.name) or nil,
+        description = description, noteKey = presentation.tooltipNoteKey}
 end
 
 local function populateServiceDetails(self, cell, row, masked)
@@ -3923,10 +4078,15 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
         and ADS_Maintenance ~= nil
         and ADS_Maintenance.isAdditionalWorkActive ~= nil
         and ADS_Maintenance.isAdditionalWorkActive(self.vehicle, definition.id) == true
-    local applicable = definition == nil
-        or ADS_Maintenance == nil
-        or ADS_Maintenance.isAdditionalWorkApplicable == nil
-        or ADS_Maintenance.isAdditionalWorkApplicable(self.vehicle, definition.id) == true
+    -- A work the vehicle cannot take stays listed with its reason (for
+    -- example firmware on an engine without an electronic control unit).
+    local unavailableReason, unavailableArgs = nil, nil
+    if definition ~= nil and ADS_Maintenance ~= nil
+        and ADS_Maintenance.getAdditionalWorkUnavailableReason ~= nil then
+        unavailableReason, unavailableArgs =
+            ADS_Maintenance.getAdditionalWorkUnavailableReason(self.vehicle, definition.id)
+    end
+    local applicable = unavailableReason == nil
     local siblingSelected = definition ~= nil
         and isAdditionalWorkSiblingSelected(self, definition.id)
     local disabled = item == nil or item.disabled == true
@@ -3997,8 +4157,12 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     end
     local description = cell:getAttribute(prefix .. "Description")
     if description ~= nil then
-        local blockedReason = item ~= nil and getWorkshopBlockReason(self,
-            getOrderItemQuote(self, item, getOrderItemQuality(self, item))) or nil
+        -- The vehicle reason first, then what the workshop lacks (type, staff,
+        -- equipment, hours): both read in orange instead of the description.
+        local blockedReason = not active and unavailableReason ~= nil
+            and ADS_Workshop.formatReason(unavailableReason, unavailableArgs)
+            or item ~= nil and getWorkshopBlockReason(self,
+                getOrderItemQuote(self, item, getOrderItemQuality(self, item))) or nil
         local content = definition ~= nil
             and getLocalizedText(definition.descriptionKey, definition.description)
             or getLocalizedText(card.descriptionKey, card.description)
@@ -4009,14 +4173,15 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
         local color = blockedReason ~= nil and ADS_Utils.COLOR_ORANGE or description.adsBaseTextColor
         setAdditionalCardTextColor(description, color)
     end
-    -- A work that is already installed is not quoted again: its price and
-    -- duration read as dashes.
+    -- A work that is already installed, or that the vehicle cannot take, is
+    -- not quoted: its price and duration read as dashes.
     local note = cell:getAttribute(prefix .. "Note")
     if note ~= nil then
-        local price = not installedOnly and item ~= nil
+        local quoted = not installedOnly and unavailableReason == nil
+        local price = quoted and item ~= nil
             and g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
             or "-"
-        local duration = not installedOnly and item ~= nil and formatOrderItemHours(self, item) or "-"
+        local duration = quoted and item ~= nil and formatOrderItemHours(self, item) or "-"
         note:setText(price .. " · " .. duration)
         setAdditionalCardTextColor(note, {0.64, 0.70, 0.60, 1})
     end
@@ -4208,6 +4373,10 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         and ADS_ConsumableTooltip.isConsumable(row.consumableKey) then
         cell.adsFluidTooltipRow = row
         cell.adsFluidTooltipType = ADS_ConsumableTooltip.getType(self.vehicle, row.consumableKey)
+    elseif (list == self.repairList or list == self.overviewList) and row.primaryId ~= nil then
+        cell.adsFluidTooltipRow, cell.adsFluidTooltipType = row, "procedure"
+    elseif list == self.additionalWorksList and row.cards ~= nil then
+        cell.adsFluidTooltipRow, cell.adsFluidTooltipType = row, "procedure"
     end
 
     local masked = self.workInProgress == true
@@ -4386,6 +4555,19 @@ local HEADER_STATUS_COLOR_CLOSED = {0.8, 0.18, 0.12, 1}
 local WORKSHOP_TYPE_COLOR_UNKNOWN = {0.86, 0.86, 0.86, 1}
 local WORKSHOP_TYPE_ICON_UNKNOWN = "workshop_status_unknown.dds"
 
+local function getWorkshopBadgeColor(tone)
+    if tone == ADS_Workshop.BADGE_TONES.POSITIVE then
+        return ADS_Utils.COLOR_WORKSHOP_POSITIVE
+    elseif tone == ADS_Workshop.BADGE_TONES.NOTICE then
+        return ADS_Utils.COLOR_YELLOW
+    elseif tone == ADS_Workshop.BADGE_TONES.WARNING then
+        return ADS_Utils.COLOR_ORANGE
+    elseif tone == ADS_Workshop.BADGE_TONES.CRITICAL then
+        return ADS_Utils.COLOR_RED
+    end
+    return {0.85, 0.85, 0.82, 1}
+end
+
 local function getWorkshopTypePresentation(workshopType)
     local definition = ADS_Workshop.getType(workshopType)
     if definition == nil then
@@ -4507,14 +4689,30 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
         "Workshop"
     )))
     self.workshopTypeText:setTextColor(color[1], color[2], color[3], color[4])
-    -- Restore the former type-plate bullet points through their original
-    -- providers. Cache them in the existing header cycle, not on mouse hover.
+    -- Keep live details from their original providers in the richer type help.
+    -- Reuse the row until its contents change, so header ticks do not reset hover.
     self.workshopTypeTooltipBadges = ADS_Workshop.collectBadges(getWorkshopContext(self), self.vehicle)
     local badgeSignature = {}
     for _, badge in ipairs(self.workshopTypeTooltipBadges) do
         badgeSignature[#badgeSignature + 1] = tostring(badge.tone) .. ":" .. badge.text
     end
-    self.workshopTypeTooltipSignature = "type:" .. table.concat(badgeSignature, "|")
+    local signature = tostring(workshopType) .. ":" .. table.concat(badgeSignature, "|")
+    if self.workshopTypeTooltipCell == nil then
+        self.workshopTypeTooltipCell = {
+            adsFluidTooltipType = "workshopType", adsFluidTooltipTargets = WORKSHOP_TOOLTIP_TARGETS,
+            getAttribute = function(_, name) return self[name] end
+        }
+    end
+    if self.workshopTypeTooltipSignature ~= signature then
+        local badges = {}
+        for _, badge in ipairs(self.workshopTypeTooltipBadges) do
+            badges[#badges + 1] = {text = badge.text, color = getWorkshopBadgeColor(badge.tone)}
+        end
+        self.workshopTypeTooltipCell.adsFluidTooltipRow = {
+            workshopType = workshopType, name = getLocalizedText(workshopType, "Workshop"), badges = badges
+        }
+        self.workshopTypeTooltipSignature = signature
+    end
     if self.workshopTypeEditButton ~= nil then
         self.workshopTypeEditButton:setVisible(self.workshopSiteKey ~= nil and not isCallOut(self))
         self.workshopTypeEditButton:setDisabled(not self.workshopSiteEditable
@@ -4565,15 +4763,6 @@ local function isMouseOverTooltipElement(element)
 end
 
 local function getHoveredWorkshopTooltip(self)
-    if self.workshopTypeTooltipBadges ~= nil and #self.workshopTypeTooltipBadges > 0 then
-        for _, id in ipairs({"workshopTypeIcon", "workshopTypeOverline", "workshopTypeText"}) do
-            local element = self[id]
-            if isMouseOverTooltipElement(element) then
-                return self.workshopTypeIcon or element, self.workshopTypeTooltipSignature,
-                    self.workshopTypeTooltipBadges
-            end
-        end
-    end
     if isMouseOverTooltipElement(self.workshopEquipmentRow) then
         for index, symbol in ipairs(EQUIPMENT_SYMBOLS) do
             local icon = self["workshopEquipmentIcon" .. index]
@@ -4602,19 +4791,6 @@ local function getHoveredWorkshopTooltip(self)
         end
     end
     return nil
-end
-
-local function getWorkshopBadgeColor(tone)
-    if tone == ADS_Workshop.BADGE_TONES.POSITIVE then
-        return ADS_Utils.COLOR_WORKSHOP_POSITIVE
-    elseif tone == ADS_Workshop.BADGE_TONES.NOTICE then
-        return ADS_Utils.COLOR_YELLOW
-    elseif tone == ADS_Workshop.BADGE_TONES.WARNING then
-        return ADS_Utils.COLOR_ORANGE
-    elseif tone == ADS_Workshop.BADGE_TONES.CRITICAL then
-        return ADS_Utils.COLOR_RED
-    end
-    return {0.85, 0.85, 0.82, 1}
 end
 
 -- Informational icons and type labels use cursor coordinates independently of
@@ -4716,7 +4892,7 @@ end
 
 function ADS_WorkshopDialog:onOpen()
     ADS_ConsumableTooltip.hide(self)
-    ADS_VehicleSummaryTooltip.hide(self)
+    ADS_VehicleSummaryTooltip.hide(self, true)
     self:hideWorkshopEquipmentTooltip()
     ADS_WorkshopDialog:superClass().onOpen(self)
 
@@ -4849,7 +5025,7 @@ end
 
 function ADS_WorkshopDialog:onClose()
     ADS_ConsumableTooltip.hide(self)
-    ADS_VehicleSummaryTooltip.hide(self)
+    ADS_VehicleSummaryTooltip.hide(self, true)
     self:hideWorkshopEquipmentTooltip()
     self.orderRefreshPending = nil
     self.partsInventory = nil
@@ -4870,13 +5046,10 @@ function ADS_WorkshopDialog:onClose()
     ADS_WorkshopDialog:superClass().onClose(self)
 end
 
--- The additional works tab is shown only by workshop types that offer them.
+-- The additional works tab is shown in every workshop, also where the works
+-- are not done: the cards explain why (dealer and own workshop staff only).
 local function isAdditionalWorksAvailable(self)
-    -- An own workshop that can do none of the works (no diagnostician with
-    -- the bench, no bodyworker) has no sections left: the tab goes too.
-    return ADS_Workshop.hasFeature(getWorkshopContext(self),
-        ADS_Maintenance.ADDITIONAL_WORKS_FEATURE)
-        and (self.additionalWorkSections == nil or #self.additionalWorkSections > 0)
+    return self.additionalWorkSections == nil or #self.additionalWorkSections > 0
 end
 
 function ADS_WorkshopDialog:isManageAvailable()
@@ -5400,16 +5573,17 @@ function ADS_WorkshopDialog:startInspectionProgress()
 end
 
 function ADS_WorkshopDialog:updateConsumableTooltip(dt)
-    if (self.activePage ~= "maintenance" and self.activePage ~= "overview") or self.managementOnly == true then
-        ADS_ConsumableTooltip.hide(self)
-        return
-    end
     self.consumableTooltipLists = self.consumableTooltipLists or {}
-    local list = self.maintenanceList
-    if self.activePage == "overview" then list = self.overviewList end
+    local list
+    if self.managementOnly ~= true then
+        if self.activePage == "maintenance" then list = self.maintenanceList end
+        if self.activePage == "overview" then list = self.overviewList end
+        if self.activePage == "repair" then list = self.repairList end
+        if self.activePage == "additionalWorks" then list = self.additionalWorksList end
+    end
     self.consumableTooltipLists[1] = list
     ADS_ConsumableTooltip.update(self, dt, self.consumableTooltipLists,
-        CONSUMABLE_TOOLTIP_TARGETS, getConsumableTooltipStatus)
+        CONSUMABLE_TOOLTIP_TARGETS, getConsumableTooltipStatus, getProcedureTooltip, self.workshopTypeTooltipCell)
 end
 
 function ADS_WorkshopDialog:update(dt)
@@ -6311,7 +6485,7 @@ function ADS_WorkshopDialog:onClickStartWork()
             -- showed; a drifted quote is refused with "priceChanged".
             refreshWorkshopContext(self)
             local farm = g_farmManager ~= nil
-                and g_farmManager:getFarmById(self.vehicle:getOwnerFarmId()) or nil
+                and g_farmManager:getFarmById(ADS_Workshop.getServiceFarmId(self.vehicle)) or nil
             local balance = farm ~= nil
                 and (farm.getBalance ~= nil and farm:getBalance() or farm.money) or 0
             if totalPrice > 0 and (tonumber(balance) or 0) < totalPrice then

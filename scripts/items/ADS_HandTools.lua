@@ -1528,6 +1528,8 @@ local function requestGreaseStroke(handTool)
     spec.greasePointName = ADS_Consumables.getLubricationPointsName(keys)
     spec.greaseTargetVehicle = target
     spec.greaseKeys = keys
+    -- The HUD draws this stroke's grease from here to the new level.
+    spec.greaseLevelBeforeStroke = ADS_Consumables.getLubricationLevel(target, keys)
     if handTool.isServer then
         handTool:applyGreaseServer(target, side, nil)
     else
@@ -1574,7 +1576,10 @@ local function drawGunGreaseLine(handTool)
         math.floor(grams + 0.5), math.floor(capacity + 0.5), getTierName(tier)))
 end
 
---- Client HUD data for the local player's last stroke, or nil.
+--- Client HUD data for the local player's last stroke, or nil: the points'
+--- grams, the share of every grease type in them, the level before the
+--- stroke and the grease left in the gun. The level is the one the server
+--- streamed with the stroke; the shares follow the vehicle's consumables.
 function M.getLocalGreaseDisplay()
     local player = g_localPlayer
     if player == nil then
@@ -1588,28 +1593,31 @@ function M.getLocalGreaseDisplay()
         return nil
     end
 
-    -- The banner names the grease in the points: share of every type.
-    local title = g_i18n:getText("ads_grease_activity_" .. spec.greasePointName)
+    local level = spec.greaseLevel or 0
     local vehicle = spec.greaseTargetVehicle
+    local pointGrams, shares = 0, nil
     if vehicle ~= nil and not vehicle.isDeleted and spec.greaseKeys ~= nil then
-        local shares = ADS_Consumables.getGreaseShares(vehicle, spec.greaseKeys)
-        local parts = {}
-        for _, greaseType in ipairs(ADS_Consumables.GREASE_TYPES) do
-            if shares[greaseType] >= 0.005 then
-                table.insert(parts, string.format("%s %d%%",
-                    g_i18n:getText("ads_grease_type_short_" .. string.lower(greaseType)),
-                    math.floor(shares[greaseType] * 100 + 0.5)))
-            end
+        for _, key in ipairs(spec.greaseKeys) do
+            pointGrams = pointGrams + ADS_Consumables.getLubricationPointGrams(vehicle, key)
         end
-        if #parts > 0 then
-            title = g_i18n:getText("ads_lubrication_point_" .. spec.greasePointName)
-                .. ": " .. table.concat(parts, ", ")
-        end
+        shares = ADS_Consumables.getGreaseShares(vehicle, spec.greaseKeys)
     end
 
+    local levelBefore = spec.greaseLevelBeforeStroke
+    if levelBefore ~= nil and levelBefore >= level then
+        levelBefore = nil
+    end
+
+    local gunGrams, gunCapacity, gunTier = M.getGunGrease(handTool)
     return {
-        title = title,
-        level = spec.greaseLevel or 0
+        title = g_i18n:getText("ads_grease_activity_" .. spec.greasePointName),
+        level = level,
+        levelBefore = levelBefore,
+        pointGrams = pointGrams,
+        shares = shares,
+        gunTier = gunTier,
+        gunGrams = gunGrams,
+        gunCapacity = gunCapacity
     }
 end
 

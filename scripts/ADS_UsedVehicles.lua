@@ -7,8 +7,14 @@ local M = ADS_UsedVehicles
 -- converted into mechanical wear. UEY keeps its offer/negotiation factors,
 -- RedTape keeps its hour scaling and mission service baseline. Generated
 -- physical state uses the existing save and stream formats.
--- Live UEY listings allow pre-shift inspection only; sale access is queried
--- from UEY inventory so purchasing immediately unlocks normal service.
+-- A live UEY listing allows inspections only, like a repair contract before
+-- approval (ADS_RepairContracts): the pre-shift inspection and an inspection
+-- work order at any workshop. Every other procedure and all hands-on work
+-- (fluids, grease, parts, blowing out, charging) stay refused. Sale access is
+-- queried from UEY inventory so purchasing immediately unlocks normal service.
+-- The listed vehicle belongs to the yard (farm 0), so the farm that orders
+-- the inspection is its customer: it pays, the workshop serves it and it gets
+-- the notifications (M.getCustomerFarmId, ADS_Workshop.getServiceFarmId).
 
 -- ==========================================================
 --                        CONSTANTS
@@ -172,8 +178,8 @@ function M.isVehicleForSale(vehicle)
     return M.getUEYItem(vehicle) ~= nil
 end
 
---- Client feedback for a refused service action; pre-shift inspection stays
---- available. Callers recheck this when clicking, not just when opening a menu.
+--- Client feedback for a refused service action; inspections stay available.
+--- Callers recheck this when clicking, not just when opening a menu.
 function M.showServiceRefusal(vehicle)
     if not M.isVehicleForSale(vehicle) then
         return false
@@ -216,6 +222,111 @@ function M.getRedTapeScheme(vehicle)
     end
 
     return nil
+end
+
+-- ==========================================================
+--                  SELLER'S VEHICLE: INSPECTIONS
+-- ==========================================================
+--
+-- The customer farm of a listed vehicle, in this order: the farm stored in
+-- the work order (charges, refunds and notifications of that order); the
+-- farm of the request the server is serving (M.runAsCustomer); the farm of a
+-- running order; the farm on a UEY test drive; the local player's farm.
+
+-- Server: the farm of the request being served per vehicle (runAsCustomer).
+local requestFarms = {}
+
+local function isCustomerFarmId(farmId)
+    local spectator = FarmManager ~= nil and FarmManager.SPECTATOR_FARM_ID or 0
+    return type(farmId) == "number" and farmId > 0 and farmId ~= spectator
+end
+
+local function isActiveWorkOrder(workOrder)
+    local statuses = ADS_Maintenance ~= nil and ADS_Maintenance.WORK_ORDER_STATUS or nil
+    return workOrder ~= nil and statuses ~= nil
+        and (workOrder.status == statuses.DRAFT or workOrder.status == statuses.RUNNING)
+end
+
+local function getTestDriveFarmId(vehicle)
+    local item = M.getUEYItem(vehicle)
+    local testDrive = type(item) == "table" and item.testDrive or nil
+    return type(testDrive) == "table" and tonumber(testDrive.farmId) or nil
+end
+
+local function getLocalFarmId()
+    local mission = g_currentMission
+    return mission ~= nil and mission.getFarmId ~= nil and mission:getFarmId() or nil
+end
+
+--- Whether the work order may go on: on a listed vehicle every remaining
+--- procedure must be an inspection (ADS_Maintenance.quoteProcedure refuses
+--- the rest; an order started before the listing waits until the vehicle is
+--- bought back).
+function M.isWorkOrderAllowed(vehicle, workOrder)
+    if not M.isVehicleForSale(vehicle) then
+        return true
+    end
+    for _, procedure in ipairs(workOrder ~= nil and workOrder.procedures or {}) do
+        if procedure.type ~= ADS_Maintenance.PROCEDURE_TYPES.INSPECTION then
+            return false
+        end
+    end
+    return true
+end
+
+--- The farm a listed vehicle is serviced for, or nil (not listed, or no
+--- customer known). A given work order answers with its stored customer; an
+--- active one even after the purchase, so its charges and refunds stay with
+--- that farm.
+function M.getCustomerFarmId(vehicle, workOrder)
+    local forSale = vehicle ~= nil and M.isVehicleForSale(vehicle)
+    if workOrder ~= nil and isCustomerFarmId(workOrder.customerFarmId)
+        and (forSale or isActiveWorkOrder(workOrder)) then
+        return workOrder.customerFarmId
+    end
+    if not forSale then
+        return nil
+    end
+    if isCustomerFarmId(requestFarms[vehicle]) then
+        return requestFarms[vehicle]
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local current = spec ~= nil and spec.workOrder or nil
+    if isActiveWorkOrder(current) and isCustomerFarmId(current.customerFarmId) then
+        return current.customerFarmId
+    end
+    local testDriveFarmId = getTestDriveFarmId(vehicle)
+    if isCustomerFarmId(testDriveFarmId) then
+        return testDriveFarmId
+    end
+    local localFarmId = getLocalFarmId()
+    return isCustomerFarmId(localFarmId) and localFarmId or nil
+end
+
+--- Server: whether the farm of a request may order an inspection of a
+--- vehicle it does not own (a listed vehicle).
+function M.canFarmOrderInspection(vehicle, farmId)
+    return isCustomerFarmId(farmId) and M.isVehicleForSale(vehicle)
+end
+
+local function finishCustomerRequest(vehicle, previousFarmId, ok, ...)
+    requestFarms[vehicle] = previousFarmId
+    if not ok then
+        error((...), 0)
+    end
+    return ...
+end
+
+--- Server: runs callback(...) while the request of farmId is served, so a
+--- listed vehicle resolves that farm as its customer (workshop context,
+--- payment, the stored customer of a new work order).
+function M.runAsCustomer(vehicle, farmId, callback, ...)
+    if vehicle == nil then
+        return callback(...)
+    end
+    local previousFarmId = requestFarms[vehicle]
+    requestFarms[vehicle] = farmId
+    return finishCustomerRequest(vehicle, previousFarmId, pcall(callback, ...))
 end
 
 -- ==========================================================

@@ -180,6 +180,18 @@ function M.isFactoryWarrantyActive(vehicle)
             getOperatingHours(vehicle), ADS_Workshop.getAbsoluteHours())
 end
 
+--- Read-only factory term for header help; calendar conversion stays with warranty rules.
+function M.getFactoryWarrantyRemaining(vehicle)
+    if not isEnabled() or vehicle == nil then return nil end
+    local coverage = M.getRecord(vehicle).factory
+    local operatingHours, now = getOperatingHours(vehicle), ADS_Workshop.getAbsoluteHours()
+    if not isCoverageActive(coverage, operatingHours, now) then return nil end
+    return {
+        months = math.max((coverage.expiresAt - now) / getMonthHours(), 0),
+        operatingHours = math.max(coverage.opHoursLimit - operatingHours, 0)
+    }
+end
+
 --- Coverage that applies to a component: the record of its installed part
 --- when the part was replaced after the warranty system saw the vehicle,
 --- otherwise the factory coverage. Returns coverage, kind, coveredPartType

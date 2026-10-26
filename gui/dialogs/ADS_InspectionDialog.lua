@@ -255,36 +255,6 @@ function ADS_InspectionDialog.getDipstickBarColor(value)
     return getRowBarColor({ barMode = "dipstick" }, tonumber(value) or 0)
 end
 
--- Smooth version of the level bar colours for live progress (grease gun):
--- critical up to the critical threshold, blending through warn to ok across
--- the thresholds of getBarColor, so the colour moves while the bar fills.
-local LEVEL_COLOR_STOPS = {
-    { 0.25, BAR_COLOR_CRITICAL },
-    { 0.60, BAR_COLOR_WARN },
-    { 0.85, BAR_COLOR_OK }
-}
-
-function ADS_InspectionDialog.getLevelBarColor(value)
-    value = clamp01(tonumber(value) or 0, 0)
-    if value <= LEVEL_COLOR_STOPS[1][1] then
-        return LEVEL_COLOR_STOPS[1][2]
-    end
-
-    for i = 2, #LEVEL_COLOR_STOPS do
-        local lower, upper = LEVEL_COLOR_STOPS[i - 1], LEVEL_COLOR_STOPS[i]
-        if value <= upper[1] then
-            local t = (value - lower[1]) / (upper[1] - lower[1])
-            local color = {}
-            for c = 1, 4 do
-                color[c] = lower[2][c] + (upper[2][c] - lower[2][c]) * t
-            end
-            return color
-        end
-    end
-
-    return LEVEL_COLOR_STOPS[#LEVEL_COLOR_STOPS][2]
-end
-
 local function getStatusColor(statusKey, fallbackValue)
     if statusKey == "ads_inspection_status_requires_disassembly" then
         return MUTED_TEXT_COLOR
@@ -529,7 +499,8 @@ function ADS_InspectionDialog:updateVehicleSummary()
     self.vehicleImageElement:setImageFilename(imageFilename)
     self.vehicleNameElement:setText(vehicleName)
     ADS_Utils.applyVehicleWarrantyBadge(vehicle, self.vehicleNameElement,
-        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText)
+        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText,
+        self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)
 
     local sellPrice = vehicle.getSellPrice ~= nil and tonumber(vehicle:getSellPrice()) or 0
     local purchasePrice = vehicle.getPrice ~= nil and tonumber(vehicle:getPrice()) or sellPrice
@@ -719,17 +690,22 @@ function ADS_InspectionDialog:updateScreen()
     end
 
     local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self.vehicle)
-    -- Keep Back and its Esc binding active; hide only service actions.
+    -- Keep Back and its Esc binding active; hide only service actions. A
+    -- listed vehicle keeps the workshop calls: they offer inspections only.
     if self.inspectionActions ~= nil then
         self.inspectionActions:setVisible(true)
     end
     if self.inspectionBackButton ~= nil then
         self.inspectionBackButton:setVisible(true)
     end
-    for _, name in ipairs({"inspectionMobileButton", "inspectionRepairButton",
-        "inspectionIntervalButton", "inspectionPartsButton"}) do
+    for _, name in ipairs({"inspectionIntervalButton", "inspectionPartsButton"}) do
         if self[name] ~= nil then
             self[name]:setVisible(not forSale)
+        end
+    end
+    for _, name in ipairs({"inspectionMobileButton", "inspectionRepairButton"}) do
+        if self[name] ~= nil then
+            self[name]:setVisible(true)
         end
     end
 
@@ -1046,14 +1022,14 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
 end
 
 function ADS_InspectionDialog:onOpen()
-    ADS_VehicleSummaryTooltip.hide(self)
+    ADS_VehicleSummaryTooltip.hide(self, true)
     self:hideFluidConditionTooltip()
     ADS_InspectionDialog:superClass().onOpen(self)
     self.isDialogOpen = true
 end
 
 function ADS_InspectionDialog:onClose()
-    ADS_VehicleSummaryTooltip.hide(self)
+    ADS_VehicleSummaryTooltip.hide(self, true)
     self:hideFluidConditionTooltip()
     self.isDialogOpen = false
     self.vehicle = nil
@@ -1101,7 +1077,6 @@ function ADS_InspectionDialog:onClickParts()
 end
 
 function ADS_InspectionDialog:onClickMobileWorkshop()
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     local vehicle = self.vehicle
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return
@@ -1112,7 +1087,6 @@ function ADS_InspectionDialog:onClickMobileWorkshop()
 end
 
 function ADS_InspectionDialog:onClickSelfRepair()
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     local vehicle = self.vehicle
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return

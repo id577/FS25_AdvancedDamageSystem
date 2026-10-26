@@ -29,6 +29,8 @@
                 <Text profile="adsWsVehicleName" id="vehicleNameElement" text="-" textLayoutMode="scrolling"/>
                 <RoundCorner profile="adsVehicleWarrantyBadge" id="vehicleWarrantyBadge" visible="false"/>
                 <Text profile="adsVehicleWarrantyBadgeText" id="vehicleWarrantyBadgeText" text="" visible="false"/>
+                <RoundCorner profile="adsVehicleWarrantyBadge" id="vehicleLeasingBadge" visible="false"/>
+                <Text profile="adsVehicleWarrantyBadgeText" id="vehicleLeasingBadgeText" text="" visible="false"/>
                 <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 142px"/>
                 <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 108px"/>
                 <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 74px"/>

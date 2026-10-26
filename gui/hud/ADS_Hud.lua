@@ -233,6 +233,11 @@ function ADS_Hud:new()
         }
     }
 
+    -- Reversible fan cycle lamp, drawn in the general warning lamp's slot.
+    self.fanReversalIcon = g_overlayManager:createOverlay("ads_DashboardHud.fanReversal", 0, 0, 0, 0)
+    self.fanReversalSignal = nil
+    self.fanReversalDimColor = nil
+
     self.indicatorRuntime = {}
     self.indicatorSoundConfig = {
         engine =        { cooldownMs = 1800, sampleName = "warning" },
@@ -308,6 +313,7 @@ function ADS_Hud:setVehicle(vehicle)
     ADS_DebugPanel.onVehicleChanged(self, vehicle)
     if self.vehicle ~= vehicle then
         self.indicatorRuntime = {}
+        self.fanReversalSignal = nil
         self.throttlePedalLimitCache = nil
         self.throttlePedalLimitEndTime = 0
     end
@@ -700,47 +706,70 @@ local function fitActivityTitle(hud, text, size, maximumWidth)
 end
 
 --- fillColor (optional): colour of the filled track, game green by default.
-function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks, fillColor)
+--- details (optional) for refills, every field optional:
+---   valueText       replaces the percentage in the header ("32 / 40 g")
+---   segments        {{amount = 0..1 of the progress, color = {r,g,b,a}}, ...}
+---                   drawn one after another from the left; their sum is the
+---                   fill. Without them the fill is one colour.
+---   highlightFrom   progress where the current refill began: the part from
+---                   there to progress is drawn in highlightColor
+---   legend          {{color = ..., text = ...}, ...} chips under the track
+---   source          {label, fraction = 0..1, valueText, color}: thin bar of
+---                   the container the refill comes from
+function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks, fillColor, details)
+    details = details or {}
     local progressValue = math.max(tonumber(progress) or 0, 0)
     local textSize = self:scalePixelToScreenHeight(13)
     local percentTextSize = self:scalePixelToScreenHeight(13)
+    local smallTextSize = self:scalePixelToScreenHeight(10)
     local iconSizeX = self:scalePixelToScreenWidth(24)
     local iconSizeY = self:scalePixelToScreenHeight(24)
     local trackMinWidth = self:scalePixelToScreenWidth(300)
     local trackMaxWidth = self:scalePixelToScreenWidth(400)
-    local trackHeight = self:scalePixelToScreenHeight(5)
+    local trackHeight = self:scalePixelToScreenHeight(details.segments ~= nil and 7 or 5)
     local iconTextGap = self:scalePixelToScreenWidth(8)
     local percentGap = self:scalePixelToScreenWidth(10)
     local rowGap = self:scalePixelToScreenHeight(8)
     local paddingX = self:scalePixelToScreenWidth(14)
     local paddingY = self:scalePixelToScreenHeight(10)
-    local labelHeight = showFluidMarks and self:scalePixelToScreenHeight(12) or 0
-    local progressPosition = math.clamp(progressValue, 0, 1)
+    local hasLegend = details.legend ~= nil and #details.legend > 0
+    local labelHeight = (showFluidMarks or hasLegend) and self:scalePixelToScreenHeight(12) or 0
+    local source = details.source
+    local sourceTrackHeight = self:scalePixelToScreenHeight(4)
+    local sourceHeight = source ~= nil and self:scalePixelToScreenHeight(12) or 0
+    local sourceGap = source ~= nil and self:scalePixelToScreenHeight(6) or 0
     local minMarkPosition, maxMarkPosition = nil, nil
+    local getPosition = function(value)
+        return math.clamp(value, 0, 1)
+    end
 
     if showFluidMarks and ADS_InspectionDialog ~= nil
         and ADS_InspectionDialog.getDipstickBarPosition ~= nil then
-        progressPosition = ADS_InspectionDialog.getDipstickBarPosition(progressValue)
+        getPosition = function(value)
+            return math.clamp(ADS_InspectionDialog.getDipstickBarPosition(value), 0, 1)
+        end
         minMarkPosition = ADS_InspectionDialog.DIPSTICK_MIN_POSITION
         maxMarkPosition = ADS_InspectionDialog.DIPSTICK_MAX_POSITION
     end
+    local progressPosition = getPosition(progressValue)
 
-    local percentText = string.format("%d%%", math.floor(progressValue * 100 + 0.5))
+    local percentText = details.valueText or string.format("%d%%", math.floor(progressValue * 100 + 0.5))
     setTextBold(true)
     local percentTextWidth = getTextWidth(percentTextSize, percentText)
     setTextBold(false)
     local maximumTitleWidth = trackMaxWidth - iconSizeX - iconTextGap - percentGap - percentTextWidth
-    setTextBold(false)
     titleText, textSize = fitActivityTitle(self, titleText, textSize, maximumTitleWidth)
     local titleWidth = getTextWidth(textSize, titleText)
     local headerWidth = iconSizeX + iconTextGap + titleWidth + percentGap + percentTextWidth
     local trackWidth = math.max(trackMinWidth, headerWidth)
     local backgroundWidth = trackWidth + paddingX * 2
-    local backgroundHeight = paddingY * 2 + iconSizeY + rowGap + trackHeight + labelHeight
+    local backgroundHeight = paddingY * 2 + iconSizeY + rowGap + trackHeight + labelHeight + sourceGap + sourceHeight
     local backgroundX = 0.5 - backgroundWidth * 0.5
     local backgroundY = (g_hudAnchorBottom or 0.02) + self:scalePixelToScreenHeight(90)
     local contentX = backgroundX + paddingX
-    local trackY = backgroundY + paddingY + labelHeight
+    local sourceY = backgroundY + paddingY
+    local labelY = sourceY + sourceHeight + sourceGap
+    local trackY = labelY + labelHeight
     local headerY = trackY + trackHeight + rowGap
 
     self:drawPanelBackground(self.panelBackgroundRounded, backgroundX, backgroundY, backgroundWidth, backgroundHeight, {0, 0, 0, 0.78})
@@ -760,26 +789,93 @@ function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks
     setTextAlignment(RenderText.ALIGN_RIGHT)
     setTextBold(true)
     renderText(contentX + trackWidth, headerY + iconSizeY * 0.5, percentTextSize, percentText)
+    setTextBold(false)
 
     drawFilledRect(contentX, trackY, trackWidth, trackHeight, 0.16, 0.16, 0.16, 0.9)
-    local fillWidth = trackWidth * math.clamp(progressPosition, 0, 1)
-    if fillWidth > 0 then
-        drawFilledRect(contentX, trackY, fillWidth, trackHeight, unpack(fillColor or ADS_Hud.COLOR_GAME_GREEN))
+    if details.segments ~= nil then
+        local amount = 0
+        for _, segment in ipairs(details.segments) do
+            local fromX = contentX + trackWidth * getPosition(amount)
+            amount = amount + math.max(tonumber(segment.amount) or 0, 0)
+            local toX = contentX + trackWidth * getPosition(amount)
+            if toX > fromX then
+                drawFilledRect(fromX, trackY, toX - fromX, trackHeight, unpack(segment.color or ADS_Hud.COLOR_GAME_GREEN))
+            end
+        end
+    else
+        local fillWidth = trackWidth * progressPosition
+        if fillWidth > 0 then
+            drawFilledRect(contentX, trackY, fillWidth, trackHeight, unpack(fillColor or ADS_Hud.COLOR_GAME_GREEN))
+        end
+    end
+
+    local highlightFrom = tonumber(details.highlightFrom)
+    if highlightFrom ~= nil and details.highlightColor ~= nil then
+        local fromX = contentX + trackWidth * getPosition(highlightFrom)
+        local toX = contentX + trackWidth * progressPosition
+        if toX > fromX then
+            drawFilledRect(fromX, trackY, toX - fromX, trackHeight, unpack(details.highlightColor))
+        end
     end
 
     if minMarkPosition ~= nil and maxMarkPosition ~= nil then
         local markWidth = self:scalePixelToScreenWidth(1)
-        local markHeight = self:scalePixelToScreenHeight(9)
+        local markHeight = trackHeight + self:scalePixelToScreenHeight(4)
         for _, position in ipairs({minMarkPosition, maxMarkPosition}) do
             local markX = contentX + trackWidth * position - markWidth * 0.5
             drawFilledRect(markX, trackY - (markHeight - trackHeight) * 0.5, markWidth, markHeight, 1, 1, 1, 0.9)
         end
 
-        local labelY = backgroundY + paddingY + labelHeight * 0.5
+        local markLabelY = labelY + labelHeight * 0.5
         setTextAlignment(RenderText.ALIGN_CENTER)
-        setTextBold(false)
-        renderText(contentX + trackWidth * minMarkPosition, labelY, self:scalePixelToScreenHeight(9), "MIN")
-        renderText(contentX + trackWidth * maxMarkPosition, labelY, self:scalePixelToScreenHeight(9), "MAX")
+        renderText(contentX + trackWidth * minMarkPosition, markLabelY, self:scalePixelToScreenHeight(9), "MIN")
+        renderText(contentX + trackWidth * maxMarkPosition, markLabelY, self:scalePixelToScreenHeight(9), "MAX")
+    elseif hasLegend then
+        local chipSize = self:scalePixelToScreenHeight(7)
+        local chipWidth = self:scalePixelToScreenWidth(7)
+        local chipGap = self:scalePixelToScreenWidth(4)
+        local entryGap = self:scalePixelToScreenWidth(12)
+        local x = contentX
+        -- Three times the gap a centred chip would leave under the track;
+        -- the legend moves down inside its own row, nothing else shifts.
+        local legendGap = (labelHeight - chipSize) * 0.5 * 3
+        local legendY = labelY + labelHeight - legendGap - chipSize * 0.5
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        setTextColor(0.8, 0.8, 0.8, 1)
+        for _, entry in ipairs(details.legend) do
+            drawFilledRect(x, legendY - chipSize * 0.5, chipWidth, chipSize, unpack(entry.color or ADS_Hud.COLOR_GAME_GREEN))
+            x = x + chipWidth + chipGap
+            renderText(x, legendY, smallTextSize, entry.text)
+            x = x + getTextWidth(smallTextSize, entry.text) + entryGap
+        end
+        setTextColor(1, 1, 1, 1)
+    end
+
+    if source ~= nil then
+        -- Label and value take their own width; the bar fills the rest.
+        local barGap = self:scalePixelToScreenWidth(10)
+        local valueText = source.valueText or ""
+        local valueWidth = getTextWidth(smallTextSize, valueText)
+        local sourceLabel, sourceLabelSize = fitActivityTitle(self, source.label, smallTextSize,
+            self:scalePixelToScreenWidth(150))
+        local labelWidth = getTextWidth(sourceLabelSize, sourceLabel)
+        local rowCenterY = sourceY + sourceHeight * 0.5
+        local barX = contentX + labelWidth + barGap
+        local barWidth = math.max(trackWidth - labelWidth - valueWidth - barGap * 2, 0)
+
+        setTextColor(0.8, 0.8, 0.8, 1)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        renderText(contentX, rowCenterY, sourceLabelSize, sourceLabel)
+        setTextAlignment(RenderText.ALIGN_RIGHT)
+        renderText(contentX + trackWidth, rowCenterY, smallTextSize, valueText)
+        setTextColor(1, 1, 1, 1)
+
+        local barY = rowCenterY - sourceTrackHeight * 0.5
+        drawFilledRect(barX, barY, barWidth, sourceTrackHeight, 0.16, 0.16, 0.16, 0.9)
+        local sourceFill = barWidth * math.clamp(tonumber(source.fraction) or 0, 0, 1)
+        if sourceFill > 0 then
+            drawFilledRect(barX, barY, sourceFill, sourceTrackHeight, unpack(source.color or ADS_Hud.COLOR_GAME_GREEN))
+        end
     end
 
     setTextBold(false)
@@ -809,8 +905,122 @@ function ADS_Hud:drawHandActivity()
 end
 
 -- Bottom-center activity panel while a canister or the oil dispenser gun
--- is poured into a vehicle, and after a grease gun stroke. The grease bar
--- shows the level after the stroke, coloured by it (inspection colours).
+-- is poured into a vehicle, and after a grease gun stroke. Both show the
+-- amount in the vehicle (litres / grams) and a thin bar of the container it
+-- comes from. Fluids are coloured by the level like the inspection dipstick;
+-- the grease bar is split by grease type, each in its own colour, with the
+-- last stroke in a lighter shade.
+
+-- Grease type colours (ADS_Consumables.GREASE_TYPES): universal lithium amber,
+-- heavy MoS2 graphite blue, bearing polyurea red.
+ADS_Hud.GREASE_TYPE_COLORS = {
+    LIZARD = {0.937, 0.624, 0.153, 1},
+    ORIGINAL = {0.431, 0.561, 0.710, 1},
+    PREMIUM = {0.886, 0.294, 0.290, 1}
+}
+-- Colour of the source container's bar per fluid.
+local POUR_SOURCE_COLORS = {
+    motorOil = {0.788, 0.694, 0.180, 1},
+    transmissionHydraulicOil = {0.780, 0.451, 0.200, 1},
+    coolant = {0.365, 0.792, 0.647, 1}
+}
+local POUR_SOURCE_LABEL_KEYS = {
+    canister = "ads_activity_source_canister",
+    dispenser = "ads_activity_source_dispenser"
+}
+-- The panel stays up this long after the last pour frame or stroke.
+local REFILL_DISPLAY_HOLD_MS = 2000
+
+local function getLighterColor(color)
+    color = color or ADS_Hud.COLOR_GAME_GREEN
+    return {
+        color[1] + (1 - color[1]) * 0.45,
+        color[2] + (1 - color[2]) * 0.45,
+        color[3] + (1 - color[3]) * 0.45,
+        color[4] or 1
+    }
+end
+
+local function getGreaseTypeShortName(greaseType)
+    return g_i18n:getText("ads_grease_type_short_" .. string.lower(greaseType))
+end
+
+-- Panel details of a grease stroke: segments by type with the gun's grease
+-- last, so the lighter part of the last stroke sits on its own colour.
+local function buildGreaseDetails(display)
+    local pointGrams = math.max(tonumber(display.pointGrams) or 0, 0)
+    local gunTier = display.gunTier
+    -- Without the vehicle's data the fill is shown as the gun's grease.
+    local shares = display.shares or {[gunTier or "ORIGINAL"] = 1}
+    local order = {}
+    for _, greaseType in ipairs(ADS_Consumables.GREASE_TYPES) do
+        if greaseType ~= gunTier then
+            table.insert(order, greaseType)
+        end
+    end
+    if gunTier ~= nil then
+        table.insert(order, gunTier)
+    end
+
+    local segments, legend = {}, {}
+    for _, greaseType in ipairs(order) do
+        local share = tonumber(shares[greaseType]) or 0
+        local color = ADS_Hud.GREASE_TYPE_COLORS[greaseType]
+        table.insert(segments, {amount = display.level * share, color = color})
+        if share >= 0.005 then
+            table.insert(legend, {color = color, text = string.format("%s %d%%",
+                getGreaseTypeShortName(greaseType), math.floor(share * 100 + 0.5))})
+        end
+    end
+
+    local gunColor = ADS_Hud.GREASE_TYPE_COLORS[gunTier or ""]
+    local gunCapacity = math.max(tonumber(display.gunCapacity) or 0, 0)
+    local gunGrams = math.max(tonumber(display.gunGrams) or 0, 0)
+    local gunLabel = gunTier ~= nil
+        and string.format(g_i18n:getText("ads_activity_source_grease_gun"), getGreaseTypeShortName(gunTier))
+        or g_i18n:getText("ads_activity_source_grease_gun_empty")
+
+    return {
+        valueText = string.format(g_i18n:getText("ads_activity_amount_grams"),
+            math.floor(display.level * pointGrams + 0.5), math.floor(pointGrams + 0.5)),
+        segments = segments,
+        legend = legend,
+        highlightFrom = display.levelBefore,
+        highlightColor = gunColor ~= nil and getLighterColor(gunColor) or nil,
+        source = {
+            label = gunLabel,
+            fraction = gunCapacity > 0 and gunGrams / gunCapacity or 0,
+            valueText = string.format(g_i18n:getText("ads_activity_source_grams"), math.floor(gunGrams + 0.5)),
+            color = gunColor
+        }
+    }
+end
+
+local function buildPourDetails(display)
+    local capacity = math.max(tonumber(display.capacity) or 0, 0)
+    -- Coloured by the level like the dipstick of the pre-shift inspection.
+    local fillColor = ADS_InspectionDialog ~= nil and ADS_InspectionDialog.getDipstickBarColor ~= nil
+        and ADS_InspectionDialog.getDipstickBarColor(display.level) or nil
+    local details = {
+        valueText = string.format(g_i18n:getText("ads_activity_amount_liters"),
+            display.level * capacity, capacity),
+        fillColor = fillColor
+    }
+
+    local sourceCapacity = tonumber(display.sourceCapacity) or 0
+    local labelKey = POUR_SOURCE_LABEL_KEYS[display.sourceKind or ""]
+    if labelKey ~= nil and sourceCapacity > 0 then
+        local sourceLiters = math.max(tonumber(display.sourceLiters) or 0, 0)
+        details.source = {
+            label = string.format(g_i18n:getText(labelKey), sourceCapacity),
+            fraction = sourceLiters / sourceCapacity,
+            valueText = string.format(g_i18n:getText("ads_activity_source_liters"), sourceLiters),
+            color = POUR_SOURCE_COLORS[display.consumableKey]
+        }
+    end
+    return details
+end
+
 function ADS_Hud:drawCanisterPour()
     if ADS_Canisters == nil then
         return
@@ -822,20 +1032,14 @@ function ADS_Hud:drawCanisterPour()
         display = ADS_OilBarrels.getLocalPourDisplay()
     end
     if display ~= nil then
-        self.canisterPourDisplayCache = {
-            consumableKey = display.consumableKey,
-            level = display.level
-        }
-        self.canisterPourDisplayEndTime = now + 2000
+        self.canisterPourDisplayCache = display
+        self.canisterPourDisplayEndTime = now + REFILL_DISPLAY_HOLD_MS
     elseif adsHandTools ~= nil and adsHandTools.getLocalGreaseDisplay ~= nil then
         local greaseDisplay = adsHandTools.getLocalGreaseDisplay()
         if greaseDisplay ~= nil then
-            self.canisterPourDisplayCache = {
-                title = greaseDisplay.title,
-                level = greaseDisplay.level,
-                isLubrication = true
-            }
-            self.canisterPourDisplayEndTime = now + 2000
+            greaseDisplay.isLubrication = true
+            self.canisterPourDisplayCache = greaseDisplay
+            self.canisterPourDisplayEndTime = now + REFILL_DISPLAY_HOLD_MS
         end
     end
 
@@ -850,15 +1054,17 @@ function ADS_Hud:drawCanisterPour()
         return
     end
 
+    -- Details are built once per new display table, not every frame.
     if display.isLubrication then
-        local fillColor = ADS_InspectionDialog ~= nil and ADS_InspectionDialog.getLevelBarColor ~= nil
-            and ADS_InspectionDialog.getLevelBarColor(display.level) or nil
-        self:drawActivityPanel(display.title, display.level, ACTIVITY_LUBRICATION_ICON, false, fillColor)
+        display.details = display.details or buildGreaseDetails(display)
+        self:drawActivityPanel(display.title, display.level, ACTIVITY_LUBRICATION_ICON, false, nil, display.details)
         return
     end
 
+    display.details = display.details or buildPourDetails(display)
     local titleKey = POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
-    self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON, true)
+    self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON, true,
+        display.details.fillColor, display.details)
 end
 
 -- =====================================================================================
@@ -1406,6 +1612,49 @@ end
 --                              DASHBOARD
 -- =====================================================================================
 
+-- Reversible fan cycle: returns the fan lamp colour while a cycle runs, else
+-- nil, and plays the cab signal once per SIGNAL_INTERVAL. Evaluated every
+-- frame only while a cycle is shown: the flash has to start with the tone,
+-- which a timer step would visibly delay. Outside a cycle it is one lookup.
+function ADS_Hud:updateFanReversalLamp(vehicle)
+    local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.INDICATOR
+    local elapsed = nil
+    if config ~= nil and config.ENABLED == true and self.fanReversalIcon ~= nil
+        and ADS_Consumables ~= nil and ADS_Consumables.getRadiatorFanIndicatorElapsed ~= nil then
+        elapsed = ADS_Consumables.getRadiatorFanIndicatorElapsed(vehicle)
+    end
+    if elapsed == nil then
+        self.fanReversalSignal = nil
+        return nil
+    end
+
+    local interval = math.max(tonumber(config.SIGNAL_INTERVAL) or 1500, 100)
+    local toneIndex = math.floor(elapsed / interval)
+    local signal = self.fanReversalSignal
+    -- A new cycle right after the previous one restarts the clock.
+    if signal == nil or elapsed < signal.lastElapsed then
+        signal = {lastToneIndex = -1, lastElapsed = 0}
+        self.fanReversalSignal = signal
+    end
+    signal.lastElapsed = elapsed
+    if toneIndex > signal.lastToneIndex then
+        signal.lastToneIndex = toneIndex
+        if config.SIGNAL_ENABLED == true and ADS_Audio ~= nil then
+            ADS_Audio.play(vehicle, "vehicle.fanReversalSignal")
+        end
+    end
+
+    local color = config.COLOR
+    if elapsed - toneIndex * interval < (tonumber(config.FLASH_DURATION) or 540) then
+        return color
+    end
+    if self.fanReversalDimColor == nil then
+        local dimAlpha = math.clamp(tonumber(config.DIM_ALPHA) or 0.3, 0, 1)
+        self.fanReversalDimColor = {color[1], color[2], color[3], (color[4] or 1) * dimAlpha}
+    end
+    return self.fanReversalDimColor
+end
+
 function ADS_Hud:storeScaledValues()
     local arc = ADS_Hud.DASHBOARD_ARC
     local readingHeight = arc.textGap + arc.textSize
@@ -1445,6 +1694,9 @@ function ADS_Hud:storeScaledValues()
     end
     if self.emptySlotDot ~= nil then
         self.emptySlotDot:setDimension(self:scalePixelValuesToScreenVector(arc.emptySlotDotSize, arc.emptySlotDotSize))
+    end
+    if self.fanReversalIcon ~= nil then
+        self.fanReversalIcon:setDimension(self:scalePixelValuesToScreenVector(arc.iconSize, arc.iconSize))
     end
     self.indicatorValueTextSize = self:scalePixelToScreenHeight(arc.textSize)
     self.indicatorCompactTextSize = self:scalePixelToScreenHeight(arc.compactTextSize)
@@ -1647,6 +1899,7 @@ function ADS_Hud:drawDashboard()
     end
     local showsCompactReading = {}
     local hasServiceInterval = maintenanceInterval > 0 and self.indicators.service.year < spec.year
+    local fanReversalColor = self:updateFanReversalLamp(vehicle)
     local isServiceLit = false
 
     for hudIndicatorId, hudIndicatorData in pairs(self.indicators) do
@@ -1686,12 +1939,19 @@ function ADS_Hud:drawDashboard()
             hidesServiceLamp = hasServiceInterval and not isServiceLit
         end
 
-        if not isCompact and not hidesServiceLamp then
+        -- A running fan cycle owns the warning slot, even on vehicles too old
+        -- for the warning lamp: the reversible fan brings its own lamp.
+        local showsFanReversal = fanReversalColor ~= nil and hudIndicatorId == self.indicators.warning.name
+        if showsFanReversal then
+            self.fanReversalIcon:setPosition(posX + hudIndicatorData.offsetX, posY + hudIndicatorData.offsetY)
+            self.fanReversalIcon:setColor(unpack(fanReversalColor))
+            self.fanReversalIcon:render()
+        elseif not isCompact and not hidesServiceLamp then
             icon:setColor(unpack(displayColor))
             icon:render()
         end
 
-        if not isIndicatorVisible and not isCompact and hudIndicatorData.emptyDotOffsetX ~= nil and self.emptySlotDot ~= nil then
+        if not showsFanReversal and not isIndicatorVisible and not isCompact and hudIndicatorData.emptyDotOffsetX ~= nil and self.emptySlotDot ~= nil then
             self.emptySlotDot:setPosition(posX + hudIndicatorData.emptyDotOffsetX, posY + hudIndicatorData.emptyDotOffsetY)
             self.emptySlotDot:setColor(unpack(ADS_Hud.DASHBOARD_ARC.emptySlotDotColor))
             self.emptySlotDot:render()

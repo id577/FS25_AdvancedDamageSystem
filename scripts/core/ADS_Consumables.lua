@@ -1023,6 +1023,7 @@ function M.initializeState(vehicle)
     if spec.radiatorFanReversal ~= nil then M.stopRadiatorFanReversal(vehicle) end
     if spec.radiatorFanDust ~= nil then M.releaseRadiatorFanDust(vehicle) end
     if spec.radiatorFanAudio ~= nil then M.releaseRadiatorFanAudio(vehicle) end
+    spec.radiatorFanIndicator = nil
 
     spec.engineLubricationLevel = M.DEFAULTS.LEVEL
     spec.engineAirSupplyLevel = M.DEFAULTS.LEVEL
@@ -4085,6 +4086,37 @@ local function getFanPresentationTime()
     return g_time or (g_currentMission ~= nil and g_currentMission.time) or 0
 end
 
+-- Client copy of the running cycle window for the cab lamp (ADS_Hud). The
+-- start is fixed once, so periodic snapshots never shift the signal rhythm;
+-- only the end follows them. A fresh cycle (elapsed 0) restarts the rhythm.
+local function updateRadiatorFanIndicator(vehicle, status, remaining, elapsed)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    remaining = sanitizeNumber(remaining, 0, 0)
+    if not vehicle.isClient or status ~= "ACTIVE" or remaining <= 0 then
+        spec.radiatorFanIndicator = nil
+        return
+    end
+    local now = getFanPresentationTime()
+    elapsed = sanitizeNumber(elapsed, 0, 0)
+    local state = spec.radiatorFanIndicator
+    if state == nil or elapsed == 0 then
+        state = {startedAt = now - elapsed}
+        spec.radiatorFanIndicator = state
+    end
+    state.endsAt = now + remaining
+end
+
+--- Milliseconds since the running cycle started on this client, or nil when
+--- no cycle is shown.
+function M.getRadiatorFanIndicatorElapsed(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local state = spec ~= nil and spec.radiatorFanIndicator or nil
+    if state == nil then return nil end
+    local now = getFanPresentationTime()
+    if now >= state.endsAt then return nil end
+    return math.max(now - state.startedAt, 0)
+end
+
 -- ----------------------------------------------------------
 --                    FAN AUDIO PRESENTATION
 -- ----------------------------------------------------------
@@ -4264,6 +4296,7 @@ end
 
 function M.receiveRadiatorFanPresentation(vehicle, status, remaining, elapsed, demand)
     M.receiveRadiatorFanDust(vehicle, status, remaining, demand, elapsed)
+    updateRadiatorFanIndicator(vehicle, status, remaining, elapsed)
     if not vehicle.isClient or ADS_Audio == nil then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.radiatorFanAudio

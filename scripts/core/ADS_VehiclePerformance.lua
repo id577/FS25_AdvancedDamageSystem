@@ -1221,6 +1221,33 @@ local ENGINE_FIRMWARE_WEAR_COMPONENTS = {
     "injectorSet"
 }
 
+-- Workshop states name why they do not fit a vehicle: isApplicable returns
+-- false and a reason code (ads_ws_error_<code>) the workshop card shows.
+local function getMotorWorkUnavailableReason(vehicle)
+    if vehicle == nil or vehicle.getMotor == nil or vehicle:getMotor() == nil then
+        return "additionalWorkNoEngine"
+    end
+    return nil
+end
+
+local function getEngineWorkUnavailableReason(vehicle)
+    local reason = getMotorWorkUnavailableReason(vehicle)
+    if reason == nil and AdvancedDamageSystem.getVehicleCapability(vehicle, "isElectricVehicle") then
+        reason = "additionalWorkElectricDrive"
+    end
+    return reason
+end
+
+local function isMotorWorkApplicable(vehicle)
+    local reason = getMotorWorkUnavailableReason(vehicle)
+    return reason == nil, reason
+end
+
+local function isEngineWorkApplicable(vehicle)
+    local reason = getEngineWorkUnavailableReason(vehicle)
+    return reason == nil, reason
+end
+
 local function createEngineFirmwareEffects(firmware)
     local effects = {
         {
@@ -2348,7 +2375,10 @@ M.ConditionRegistry = {
         inspection = {},
         state = {
             isApplicable = function(vehicle)
-                return vehicle.spec_wearable ~= nil
+                if vehicle.spec_wearable == nil then
+                    return false, "additionalWorkNoPaint"
+                end
+                return true
             end,
             -- The workshop owns this state: the stored progress is the
             -- treatment level, it is never derived from telemetry, and only
@@ -2405,11 +2435,7 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            isApplicable = function(vehicle)
-                return vehicle ~= nil
-                    and vehicle.getMotor ~= nil
-                    and vehicle:getMotor() ~= nil
-            end,
+            isApplicable = isMotorWorkApplicable,
             checkActivate = function(vehicle)
                 local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
                 local breakdown = spec ~= nil
@@ -2449,11 +2475,7 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            isApplicable = function(vehicle)
-                return vehicle ~= nil
-                    and vehicle.getMotor ~= nil
-                    and vehicle:getMotor() ~= nil
-            end,
+            isApplicable = isMotorWorkApplicable,
             checkActivate = function(vehicle)
                 local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
                 local breakdown = spec ~= nil
@@ -2482,11 +2504,9 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            isApplicable = function(vehicle)
-                return vehicle ~= nil
-                    and vehicle.getMotor ~= nil
-                    and vehicle:getMotor() ~= nil
-            end,
+            -- Firmware calibrates a combustion engine; the control unit
+            -- requirement is checked by the work (requiredApplicability).
+            isApplicable = isEngineWorkApplicable,
             checkActivate = function(vehicle)
                 local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
                 local breakdown = spec ~= nil
@@ -2510,11 +2530,9 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            isApplicable = function(vehicle)
-                return vehicle ~= nil
-                    and vehicle.getMotor ~= nil
-                    and vehicle:getMotor() ~= nil
-            end,
+            -- Firmware calibrates a combustion engine; the control unit
+            -- requirement is checked by the work (requiredApplicability).
+            isApplicable = isEngineWorkApplicable,
             checkActivate = function(vehicle)
                 local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
                 local breakdown = spec ~= nil
@@ -2543,10 +2561,15 @@ M.ConditionRegistry = {
         inspection = {},
         state = {
             isApplicable = function(vehicle)
-                return vehicle ~= nil
-                    and AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") == true
-                    and AdvancedDamageSystem.getVehicleCapability(vehicle, "isElectricVehicle") ~= true
-                    and ADS_Components ~= nil
+                local reason = getEngineWorkUnavailableReason(vehicle)
+                if reason ~= nil then
+                    return false, reason
+                end
+                -- Trucks and cars do not collect field dust in the radiator.
+                if not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") then
+                    return false, "additionalWorkNoRadiatorDust"
+                end
+                return ADS_Components ~= nil
                     and ADS_Components.getComponentState(vehicle, "coolingFanDrive") ~= nil
             end,
             checkActivate = function(vehicle)
@@ -2570,7 +2593,10 @@ M.ConditionRegistry = {
         inspection = {},
         state = {
             isApplicable = function(vehicle)
-                return vehicle ~= nil and vehicle.spec_drivable ~= nil
+                if vehicle == nil or vehicle.spec_drivable == nil then
+                    return false, "additionalWorkNotDrivable"
+                end
+                return true
             end,
             checkActivate = function(vehicle)
                 local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil

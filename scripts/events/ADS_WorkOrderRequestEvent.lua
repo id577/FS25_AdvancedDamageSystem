@@ -154,34 +154,52 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
     self:run(connection)
 end
 
-local function canManageVehicle(connection, vehicle)
+-- The farm of the sender when it may order work on the vehicle: the owner,
+-- or any farm for an inspection of a listed UEY vehicle (its customer).
+local function getRequestFarmId(connection, vehicle)
     if connection:getIsServer() or vehicle == nil or not vehicle:getIsSynchronized()
         or vehicle.spec_AdvancedDamageSystem == nil then
-        return false
+        return nil
     end
     local userId = g_currentMission.userManager:getUserIdByConnection(connection)
     local farm = g_farmManager:getFarmByUserId(userId)
-    return farm ~= nil and farm.farmId == vehicle:getOwnerFarmId()
+    if farm == nil then
+        return nil
+    end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return ADS_UsedVehicles.canFarmOrderInspection(vehicle, farm.farmId) and farm.farmId or nil
+    end
+    return farm.farmId == vehicle:getOwnerFarmId() and farm.farmId or nil
+end
+
+function ADS_WorkOrderRequestEvent:submit(connection)
+    local workshopType, reason = ADS_Workshop.resolveRequestedType(
+        self.vehicle,
+        self.workshopType,
+        connection
+    )
+    if workshopType == nil then
+        return false, reason
+    end
+    return self.vehicle:submitWorkOrder(
+        workshopType,
+        self.descriptors,
+        self.resetServiceInterval,
+        self.followUpRepair,
+        self.followUpMaintenance,
+        self.expectedTotalPrice,
+        self.orderOptions
+    )
 end
 
 function ADS_WorkOrderRequestEvent:run(connection)
-    if canManageVehicle(connection, self.vehicle) then
-        local workshopType, reason = ADS_Workshop.resolveRequestedType(
-            self.vehicle,
-            self.workshopType,
-            connection
-        )
-        local success, result = false, reason
-        if workshopType ~= nil then
-            success, result = self.vehicle:submitWorkOrder(
-                workshopType,
-                self.descriptors,
-                self.resetServiceInterval,
-                self.followUpRepair,
-                self.followUpMaintenance,
-                self.expectedTotalPrice,
-                self.orderOptions
-            )
+    local farmId = getRequestFarmId(connection, self.vehicle)
+    if farmId ~= nil then
+        local success, result
+        if ADS_UsedVehicles ~= nil then
+            success, result = ADS_UsedVehicles.runAsCustomer(self.vehicle, farmId, self.submit, self, connection)
+        else
+            success, result = self:submit(connection)
         end
         connection:sendEvent(ADS_WorkOrderResultEvent.new(
             success,

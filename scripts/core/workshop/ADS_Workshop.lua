@@ -570,16 +570,32 @@ function M.getQuoteEpoch()
     return revision .. ":" .. getContextCacheStamp()
 end
 
+--- The farm a workshop serves for the vehicle: its owner, or for a listed
+--- UEY vehicle the customer farm that orders the inspection
+--- (ADS_UsedVehicles.getCustomerFarmId). A given work order answers with the
+--- customer it was ordered for.
+function M.getServiceFarmId(vehicle, workOrder)
+    if vehicle == nil then
+        return nil
+    end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.getCustomerFarmId ~= nil then
+        local customerFarmId = ADS_UsedVehicles.getCustomerFarmId(vehicle, workOrder)
+        if customerFarmId ~= nil then
+            return customerFarmId
+        end
+    end
+    return vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
+end
+
 local function getVehicleFarmId(vehicle)
-    return vehicle ~= nil and vehicle.getOwnerFarmId ~= nil
-        and vehicle:getOwnerFarmId() or nil
+    return M.getServiceFarmId(vehicle)
 end
 
 local function getVehicleCacheIdentity(vehicle)
     return vehicle ~= nil and tostring(vehicle.uniqueId or vehicle) or nil
 end
 
--- The key carries the owner farm and the cache hit re-checks it, so a sold
+-- The key carries the served farm and the cache hit re-checks it, so a sold
 -- or transferred vehicle resolves against its new farm immediately instead
 -- of serving the context of the previous owner within the same hour. This is
 -- the owner change detection: no game hook is needed, the change is noticed
@@ -767,9 +783,9 @@ local function getEnvironmentTime()
     }
 end
 
---- Builds a fresh resolved workshop context: the type definition, the owner
---- farm, the current time, the resolved parameter values, the resolved
---- feature set and the applied modifiers.
+--- Builds a fresh resolved workshop context: the type definition, the served
+--- farm (M.getServiceFarmId), the current time, the resolved parameter
+--- values, the resolved feature set and the applied modifiers.
 local function buildContext(workshopType, vehicle, options)
     local definition = M.getType(workshopType)
     local ctx = {
@@ -777,8 +793,7 @@ local function buildContext(workshopType, vehicle, options)
         typeKey = definition ~= nil and definition.key or nil,
         definition = definition,
         vehicle = vehicle,
-        farmId = vehicle ~= nil and vehicle.getOwnerFarmId ~= nil
-            and vehicle:getOwnerFarmId() or (options ~= nil and options.farmId or nil),
+        farmId = vehicle ~= nil and getVehicleFarmId(vehicle) or (options ~= nil and options.farmId or nil),
         time = (options ~= nil and options.time) or getEnvironmentTime(),
         values = {},
         features = {},
@@ -1260,10 +1275,12 @@ M.registerRule("consumables", {priority = 15, check = function(ctx, vehicle, pro
     return true
 end})
 
+-- requirements.featureReason lets a work say where it is done instead of the
+-- generic refusal.
 M.registerRule("features", {priority = 20, check = function(ctx, vehicle, procedure, requirements)
     for _, feature in ipairs(requirements ~= nil and requirements.features or {}) do
         if not M.hasFeature(ctx, feature) then
-            return false, "workshopFeatureMissing"
+            return false, requirements.featureReason or "workshopFeatureMissing"
         end
     end
     return true
@@ -1759,9 +1776,11 @@ end
 --- options.ignoreSchedule is set (the forced completion path); the progress
 --- rules run in that case as well and can inspect the options themselves.
 function M.canProgressWorkOrder(ctx, vehicle, workOrder, options)
-    -- Listing a vehicle also suspends existing orders, before any materials
-    -- are taken. Forced completion may bypass a schedule, not seller access.
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+    -- A listed vehicle allows inspections only: listing it suspends an order
+    -- with other work before any materials are taken. Forced completion may
+    -- bypass a schedule, not seller access.
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)
+        and not ADS_UsedVehicles.isWorkOrderAllowed(vehicle, workOrder) then
         return false, "vehicleForSale", {labelKey = "ads_ws_error_vehicleForSale"}
     end
     if not (type(options) == "table" and options.ignoreSchedule == true)
