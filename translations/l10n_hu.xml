@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Sürgős kenés szükséges"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="A(z) %s sürgősen kenést igényel.&#10;&#10;Az ADS-ben a különböző alkatrészek kenési szintje idővel folyamatosan csökken, különösen ha az adott alkatrész erősen dolgozik, és nedves az idő.&#10;&#10;Vásárolj zsírzót a boltban, és rendszeresen kend át a gépeidet.&#10;&#10;A kenési szintet átvizsgálással ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Bérelt jármű"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Vigyázz a bérelt járművekre, és időben végezd el a karbantartást: ellenőrizd a folyadékok szintjét és állapotát, cseréld a szűrőket és kend meg az alkatrészeket.&#10;&#10;A gondatlan használat és az elmaradt karbantartás többletköltségeket és büntetéseket okozhat a jármű visszaadásakor."/>
         <text name="ads_tutorial_needs_repair_title" text="Járműhiba"/>
         <text name="ads_tutorial_needs_repair_message" text="Úgy tűnik, valami nincs rendben ezzel: %s. Lehet, hogy az egyik alkatrésze meghibásodott.&#10;&#10;Mindenképp látogass el egy műhelybe, és végezz átvizsgálást. Ne halogasd a javítást: a hiba tovább romlik, és a javítás költsége is nő. Ha túl sokáig vársz, az alkatrész használhatatlanná válik, és költséges csere lesz szükséges."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Üresjárat és tárolás"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Megbízhatóság és javíthatóság"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Egyébként az ADS-ben számít a jármű márkája és kora. Sok prémium modell megbízhatóbb: az alkatrészei lassabban kopnak és ritkábban hibásodnak meg. Ugyanakkor a szervizelésük és javításuk gyakran többe kerül és tovább tart.&#10;&#10;Az egyszerűbb gépek, különösen a régebbi modellek, általában olcsóbban és gyorsabban karbantarthatók. A különösen jó javíthatóságú járművek akár terepen is javíthatók mobil műhellyel."/>
         <text name="ads_tutorial_hot_weather_title" text="Forró időjárás"/>
-        <text name="ads_tutorial_hot_weather_message" text="Hát, ma igazán meleg van. Ilyen időben különösen figyelned kell a hűtő tisztaságára, és kerülnöd kell a motor túlterhelését — különben a túlmelegedés csak idő kérdése.&#10;&#10;Ne feledd: a hűtő állapotát bármikor ellenőrizheted vizuális átvizsgálással, ha a gépre nézve nyomva tartod az R billentyűt, és meg is tisztíthatod a Légfúvóval."/>
+        <text name="ads_tutorial_hot_weather_message" text="Micsoda hőség van ma! Ilyen időben különösen ügyelj a hűtő tisztaságára, és ne terheld túl a motort — különben hamar túlmelegedhet.&#10;&#10;Szemrevételezéssel ellenőrizheted a hűtő állapotát: nézz a járműre, és tartsd nyomva az R billentyűt. A hűtőt Légfúvóval vagy megfordítható forgásirányú ventilátorral fújhatod tisztára, amelyet a műhely tuningrészlegében szereltethetsz be."/>
         <text name="ads_tutorial_wet_weather_title" text="Micsoda idő!"/>
         <text name="ads_tutorial_wet_weather_message" text="Micsoda szörnyű idő van ma. A nedvesség káros a kábelezésre, a generátorra és a radiátorra, ezért ezek az alkatrészek gyorsabban kopnak járó motor mellett.&#10;&#10;Ilyen időben a kitett alkatrészekben — mozgó részek, vonószerkezetek, rakodók — a kenés is gyorsabban fogy. Egyébként a gép fedett helyen, leállított motorral való tárolása felére csökkenti a kenőanyag-veszteséget, és megvédi a csapadék hatásaitól."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Alacsony a motorolaj szintje"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Hosszan tartó alapjárat"/>
         <text name="ads_tutorial_idle_deposit_message" text="Úgy tűnik, a gép túl sokáig járt alapjáraton. Kis motorterhelésnél lerakódások képződnek. Ezek gyorsabban eltömítik az olajszűrőt, rontják a motorolajat, és növelik egyes alkatrészek kopását.&#10;&#10;Ha most nincs szükség a gépre, jobb leállítani a motort."/>
         <text name="ads_tutorial_engine_overheat_title" text="Motor túlmelegedése"/>
-        <text name="ads_tutorial_engine_overheat_message" text="A motor kezd túlmelegedni. Ennek egy vagy több oka is lehet: a motor nagy terhelés alatt van, a hűtő eltömődött, forró az időjárás, vagy hiba van a jármű hűtőrendszerében.&#10;&#10;Légy résen: a túlmelegedés az egyik legpusztítóbb tényező bármilyen gépnél. Nemcsak a motort károsítja: a hűtőrendszert is a határára kényszeríti, és a motortér hője felgyorsítja a kábelezés és az elektromos alkatrészek öregedését."/>
+        <text name="ads_tutorial_engine_overheat_message" text="A motor túlmelegszik. Ennek egy vagy több oka is lehet: a motor nagy terhelés alatt van, a hűtő eltömődött, forró az időjárás, a motorolaj szintje vagy minősége túl alacsony, vagy hiba van a hűtőrendszerben.&#10;&#10;Légy résen: a túlmelegedés az egyik legpusztítóbb tényező bármilyen gépnél. Nemcsak a motort károsítja: a hűtőrendszert is a határára kényszeríti, és a motortér hője felgyorsítja a kábelezés és az elektromos alkatrészek öregedését."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT túlmelegedés"/>
         <text name="ads_tutorial_cvt_overheat_message" text="A CVT kezd túlmelegedni. Ennek egy vagy több oka is lehet: a váltó túlzott terhelés alatt van, a hűtő eltömődött, vagy nagyon meleg az idő. Például lehet, hogy túl nehéz ekét húzol, vagy túlterhelt pótkocsit vontatsz.&#10;&#10;Légy résen: a túlmelegedés az egyik legpusztítóbb dolog, ami egy CVT váltóval történhet."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Nehéz pótkocsi"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép"/>
         <text name="ads_tutorial_heavy_lift_message" text="Úgy tűnik, ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik, ami negatívan befolyásolja az élettartamát.&#10;&#10;Kövess egy egyszerű szabályt: a csatlakoztatott eszköz tömege ne haladja meg a jármű saját tömegének 60%%-át."/>
         <text name="ads_tutorial_cold_engine_title" text="Melegítsd be a gépet"/>
-        <text name="ads_tutorial_cold_engine_message" text="Melegítsd be a gépet, mielőtt munkára fognád. A hideg motor és váltó nagy fordulatszámon gyorsabban kopik, a hideg hidraulikaolajjal végzett munka pedig gyorsítja a hidraulikarendszer kopását.&#10;&#10;Törekedj 50 °C-ra a motornál és 45 °C-ra a váltónál. Külön melegszenek fel, ezért fokozatosan kezdd a munkát, kerülve a nagy fordulatszámot és a nehéz terhelést."/>
+        <text name="ads_tutorial_cold_engine_message" text="Melegítsd be a gépet, mielőtt munkára fognád. A hideg motor és váltó nagy fordulatszámon gyorsabban kopik, a hideg hidraulikaolajjal végzett munka pedig gyorsítja a hidraulikarendszer kopását.&#10;&#10;A motor és a váltó külön melegszik fel, ezért fokozatosan kezdd a munkát, kerülve a nagy fordulatszámot és a nehéz terhelést."/>
         <text name="ads_tutorial_pto_load_title" text="Nagy TLT-terhelés"/>
         <text name="ads_tutorial_pto_load_message" text="A csatlakoztatott munkagép láthatóan szinte a motor teljes teljesítményét felhasználja. Ez a terhelés gyorsítja a TLT tengelykapcsolójának és hajtótengelyének kopását. Használjon erősebb járművet vagy kisebb teljesítményigényű munkagépet."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="TLT bekapcsolása magas fordulatszámon"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Nincs hely a hordónak"/>
         <text name="ads_used_fluids_no_spot_confirm" text="A jármű közelében (5 m) nincs szabad hely a fáradt folyadékos hordónak. Mégis leereszti? A folyadék elvész!"/>
         <text name="ads_used_fluids_pickup_action" text="Kereskedő hívása elszállításhoz"/>
-        <text name="ads_used_fluids_deliver_action" text="Alkatrészek eladása és használt folyadékok leadása"/>
+        <text name="ads_used_fluids_deliver_action" text="Tárgyak eladása és használt folyadékok leadása"/>
         <text name="ads_used_fluids_pickup_title" text="Kereskedői elszállítás"/>
         <text name="ads_used_fluids_pickup_question" text="Az elszállítás árai %.0f%%-kal kedvezőtlenebbek."/>
         <text name="ads_used_fluids_pickup_confirm" text="Kereskedő hívása"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Átadási kosár"/>
         <text name="ads_disposal_quick_add" text="Gyors hozzáadás"/>
         <text name="ads_disposal_add_fluids" text="Összes folyadék"/>
-        <text name="ads_disposal_add_parts" text="Összes alkatrész"/>
+        <text name="ads_disposal_add_parts" text="Minden tárgy"/>
         <text name="ads_disposal_add_all" text="Minden hozzáadása"/>
         <text name="ads_disposal_confirm" text="Átadás megerősítése"/>
         <text name="ads_disposal_clear" text="Kosár ürítése"/>
         <text name="ads_disposal_empty" text="A kosár üres — adj hozzá tárgyakat a fenti listából"/>
         <text name="ads_disposal_quote_changed" text="A tárgyak vagy árak megváltoztak. Ellenőrizd a kosarat; ha egy tárgy nem elérhető, nyisd meg újra az ablakot."/>
         <text name="ads_used_fluids_selected_items" text="KIVÁLASZTOTT TÁRGYAK"/>
-        <text name="ads_used_fluids_deliver_question" text="Válaszd ki a kereskedőnek átadandó alkatrészeket és folyadékokat."/>
+        <text name="ads_used_fluids_deliver_question" text="Válaszd ki a kereskedőnek átadandó tárgyakat és folyadékokat."/>
         <text name="ads_parts_dispose_action" text="Alkatrész ingyenes megsemmisítése"/>
         <text name="ads_parts_dispose_title" text="Alkatrész megsemmisítése"/>
         <text name="ads_parts_dispose_question" text="Ingyen megsemmisíted: %s? Az alkatrész végleg törlődik, pénz nem jár érte."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Összesen"/>
         <text name="ads_used_fluids_income" text="Jóváírás"/>
         <text name="ads_used_fluids_expense" text="Terhelés"/>
+        <text name="ads_shop_category_maintenance" text="Gépkarbantartás"/>
+        <text name="ads_canister_motor_oil_30" text="Motorolaj kanna (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="UTTO-olaj kanna (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Hűtőfolyadék kanna (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Több kanna rögzítve érkezik a raklapon. Egyenként vehetők le."/>
+        <text name="ads_canister_function_30" text="Szervizfolyadék 30 l-es kannában"/>
         <text name="ads_canister_function" text="Szervizfolyadék 10 l-es kannában"/>
         <text name="ads_canister_motor_oil" text="Motorolaj kanna"/>
         <text name="ads_canister_motor_oil_lizard" text="Motorolaj kanna (Lizard)"/>

@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubricación urgente necesaria"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Tu %s necesita lubricación con urgencia.&#10;&#10;En ADS, el nivel de lubricación de varios componentes baja poco a poco con el tiempo, sobre todo cuando el componente correspondiente se usa mucho y con tiempo húmedo.&#10;&#10;Compra una engrasadora en la tienda y lubrica tu maquinaria con regularidad.&#10;&#10;Puedes comprobar el nivel de lubricación en la inspección: mantén pulsada la tecla R mientras miras el vehículo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Vehículo en alquiler"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Un estrés considerable por falta de aceite o grasa o filtros obstruidos puede excluir la avería relacionada de la garantía y exigir reparación preventiva o sustitución al precio normal del concesionario al devolver el leasing. Los defectos de fabricación tienen prioridad. El mantenimiento propio correcto es válido. Una reparación completa o sustitución inicia un nuevo período de evaluación; el servicio de consumibles por sí solo no borra el estrés anterior."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Cuida los vehículos de alquiler y realiza el mantenimiento a tiempo: vigila el nivel y el estado de los líquidos, cambia los filtros y lubrica los componentes.&#10;&#10;El uso descuidado y el mantenimiento atrasado pueden generar gastos adicionales y penalizaciones al devolver el vehículo."/>
         <text name="ads_tutorial_needs_repair_title" text="Fallo del vehículo"/>
         <text name="ads_tutorial_needs_repair_message" text="Parece que algo va mal con tu %s. Puede que una de sus piezas haya fallado.&#10;&#10;Asegúrate de visitar un taller y realizar una inspección. No pospongas las reparaciones: el fallo seguirá avanzando y el coste de la reparación aumentará. Si esperas demasiado, la pieza quedará inservible y hará falta una sustitución cara."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralentí y tiempo parado"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilidad y mantenibilidad"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Por cierto, en ADS la marca y la edad del vehículo importan. Muchos modelos premium son más fiables: sus componentes se desgastan más despacio y fallan menos. Sin embargo, su servicio y reparación suelen costar más y llevar más tiempo.&#10;&#10;Las máquinas más sencillas, especialmente los modelos antiguos, suelen ser más baratas y rápidas de mantener. Los vehículos con una mantenibilidad especialmente alta pueden repararse incluso en el campo con un taller móvil."/>
         <text name="ads_tutorial_hot_weather_title" text="Tiempo caluroso"/>
-        <text name="ads_tutorial_hot_weather_message" text="Hoy hace muchísimo calor. Con un tiempo así, debes vigilar especialmente la limpieza del radiador y evitar sobrecargar el motor; de lo contrario, el sobrecalentamiento será solo cuestión de tiempo.&#10;&#10;Recuerda: siempre puedes comprobar el estado del radiador con una inspección visual manteniendo pulsada la tecla R mientras miras la máquina, y también puedes limpiarlo con el Soplador de Aire."/>
+        <text name="ads_tutorial_hot_weather_message" text="¡Qué calor hace hoy! Con este tiempo, presta especial atención a la limpieza del radiador y evita sobrecargar el motor; de lo contrario, puede sobrecalentarse rápidamente.&#10;&#10;Puedes comprobar el radiador con una inspección visual: mantén pulsada R mientras miras el vehículo. Puedes limpiarlo con un Soplador de Aire o un ventilador reversible, que se puede instalar en la sección de tuning del taller."/>
         <text name="ads_tutorial_wet_weather_title" text="Vaya tiempo"/>
         <text name="ads_tutorial_wet_weather_message" text="Vaya tiempo tan malo hace hoy. La humedad perjudica al cableado, al alternador y al radiador, así que estos componentes se desgastan más rápido con el motor en marcha.&#10;&#10;Con este tiempo, la lubricación también se agota antes en los componentes expuestos: partes móviles, enganches y cargadores. Por cierto, guardar la máquina bajo techo con el motor apagado reduce a la mitad la pérdida de lubricación y evita los efectos de las precipitaciones."/>
         <text name="ads_tutorial_motor_oil_level_title" text="El nivel de aceite del motor está bajo"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Ralentí prolongado"/>
         <text name="ads_tutorial_idle_deposit_message" text="Parece que la máquina ha estado demasiado tiempo al ralentí. Con poca carga en el motor se forman depósitos. Estos obstruyen antes el filtro de aceite, degradan el aceite del motor y aumentan el desgaste de algunos componentes.&#10;&#10;Si ahora mismo no necesitas la máquina, es mejor apagar el motor."/>
         <text name="ads_tutorial_engine_overheat_title" text="Sobrecalentamiento del motor"/>
-        <text name="ads_tutorial_engine_overheat_message" text="El motor está empezando a sobrecalentarse. Esto puede ocurrir por una o varias razones: el motor está bajo mucha carga, el radiador está obstruido, hace calor o hay un fallo en el sistema de refrigeración del vehículo.&#10;&#10;Mantente alerta: el sobrecalentamiento es uno de los factores más destructivos para cualquier máquina. No solo perjudica al motor: el sistema de refrigeración trabaja al límite y el calor en el compartimento del motor acelera la degradación del cableado y de los componentes eléctricos."/>
+        <text name="ads_tutorial_engine_overheat_message" text="El motor se está sobrecalentando. Esto puede ocurrir por una o varias razones: el motor está bajo mucha carga, el radiador está obstruido, hace calor, el nivel o la calidad del aceite del motor es demasiado bajo o hay un fallo en el sistema de refrigeración.&#10;&#10;Mantente alerta: el sobrecalentamiento es uno de los factores más destructivos para cualquier máquina. No solo perjudica al motor: el sistema de refrigeración trabaja al límite y el calor en el compartimento del motor acelera la degradación del cableado y de los componentes eléctricos."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Sobrecalentamiento de la CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="La transmisión CVT está empezando a sobrecalentarse. Esto puede ocurrir por una o varias razones: la transmisión está bajo carga excesiva, el radiador está obstruido o hace mucho calor. Por ejemplo, puede que estés tirando de un arado demasiado pesado o remolcando un tráiler sobrecargado.&#10;&#10;Mantente atento: el sobrecalentamiento es una de las cosas más destructivas que le pueden pasar a una transmisión CVT."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Remolque pesado"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Implemento demasiado pesado"/>
         <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento es demasiado pesado para tu %s. La hidráulica está trabajando al límite, y eso afectará negativamente a su vida útil.&#10;&#10;Sigue una regla sencilla: el peso del implemento no debería superar el 60%% del propio peso del vehículo."/>
         <text name="ads_tutorial_cold_engine_title" text="Calienta tu máquina"/>
-        <text name="ads_tutorial_cold_engine_message" text="Calienta la máquina antes de ponerla a trabajar. Un motor y una transmisión fríos se desgastan más rápido a altas revoluciones, y usar aperos con aceite hidráulico frío acelera el desgaste del sistema hidráulico.&#10;&#10;Busca 50 °C para el motor y 45 °C para la transmisión. Se calientan por separado, así que empieza con suavidad, evitando altas revoluciones y cargas pesadas."/>
+        <text name="ads_tutorial_cold_engine_message" text="Calienta la máquina antes de ponerla a trabajar. Un motor y una transmisión fríos se desgastan más rápido a altas revoluciones, y usar aperos con aceite hidráulico frío acelera el desgaste del sistema hidráulico.&#10;&#10;El motor y la transmisión se calientan por separado, así que empieza con suavidad, evitando altas revoluciones y cargas pesadas."/>
         <text name="ads_tutorial_pto_load_title" text="Carga elevada de la TDF"/>
         <text name="ads_tutorial_pto_load_message" text="El apero conectado parece consumir casi toda la potencia del motor. Esta carga acelera el desgaste del embrague y del eje de transmisión de la TDF. Utiliza un vehículo más potente o un apero menos exigente."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Activación de la TDF a altas revoluciones"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="No hay sitio para un bidón"/>
         <text name="ads_used_fluids_no_spot_confirm" text="No hay sitio libre para un bidón de fluidos usados junto al vehículo (5 m). ¿Drenar de todos modos? ¡El fluido se perderá!"/>
         <text name="ads_used_fluids_pickup_action" text="Llamar al concesionario para la recogida"/>
-        <text name="ads_used_fluids_deliver_action" text="Vender piezas y entregar fluidos usados"/>
+        <text name="ads_used_fluids_deliver_action" text="Vender artículos y entregar líquidos usados"/>
         <text name="ads_used_fluids_pickup_title" text="Recogida del concesionario"/>
         <text name="ads_used_fluids_pickup_question" text="Los precios de recogida son un %.0f%% menos favorables."/>
         <text name="ads_used_fluids_pickup_confirm" text="Llamar al concesionario"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Cesta de entrega"/>
         <text name="ads_disposal_quick_add" text="Añadir rápidamente"/>
         <text name="ads_disposal_add_fluids" text="Todos los fluidos"/>
-        <text name="ads_disposal_add_parts" text="Todas las piezas"/>
+        <text name="ads_disposal_add_parts" text="Todos los artículos"/>
         <text name="ads_disposal_add_all" text="Añadir todo"/>
         <text name="ads_disposal_confirm" text="Confirmar entrega"/>
         <text name="ads_disposal_clear" text="Vaciar cesta"/>
         <text name="ads_disposal_empty" text="La cesta está vacía — añade objetos de la lista superior"/>
         <text name="ads_disposal_quote_changed" text="Los objetos o precios han cambiado. Revisa la cesta; si un objeto no está disponible, vuelve a abrir esta ventana."/>
         <text name="ads_used_fluids_selected_items" text="OBJETOS SELECCIONADOS"/>
-        <text name="ads_used_fluids_deliver_question" text="Selecciona piezas y fluidos para entregar al concesionario."/>
+        <text name="ads_used_fluids_deliver_question" text="Selecciona los artículos y líquidos para entregar al concesionario."/>
         <text name="ads_parts_dispose_action" text="Eliminar pieza gratis"/>
         <text name="ads_parts_dispose_title" text="Eliminar pieza"/>
         <text name="ads_parts_dispose_question" text="¿Destruir %s gratis? La pieza se eliminará permanentemente sin recibir dinero."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Abonado"/>
         <text name="ads_used_fluids_expense" text="Cargado"/>
+        <text name="ads_shop_category_maintenance" text="Mantenimiento de vehículos"/>
+        <text name="ads_canister_motor_oil_30" text="Bidón de aceite del motor (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="Bidón de aceite UTTO (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Bidón de refrigerante (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Varios bidones se entregan fijados a un palé. Retíralos uno por uno."/>
+        <text name="ads_canister_function_30" text="Fluido de servicio en bidón de 30 l"/>
         <text name="ads_canister_function" text="Fluido de servicio en bidón de 10 l"/>
         <text name="ads_canister_motor_oil" text="Bidón de aceite del motor"/>
         <text name="ads_canister_motor_oil_lizard" text="Bidón de aceite del motor (Lizard)"/>

@@ -15,7 +15,7 @@
         <canBeSold>true</canBeSold>
         <rotation>0</rotation>
         <brand>LIZARD</brand>
-        <category>pallets</category>
+        <category>adsVehicleMaintenance</category>
         <showInStore>false</showInStore>
         <financeCategory>OTHER</financeCategory>
         <shopHeight>0.7</shopHeight>
@@ -35,7 +35,7 @@
         <fillUnitConfigurations>
             <fillUnitConfiguration>
                 <fillUnits removeVehicleIfEmpty="false">
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_COOLANT_PREMIUM" capacity="10" startFillType="ADS_COOLANT_PREMIUM" startFillLevel="10" updateMass="false">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_COOLANT_PREMIUM" capacity="10" startFillType="ADS_COOLANT_PREMIUM" startFillLevel="10" updateMass="false" synchronizeFullFillLevel="true">
                         <fillRootNode node="component1"/>
                     </fillUnit>
                 </fillUnits>

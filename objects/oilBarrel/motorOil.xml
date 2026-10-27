@@ -18,7 +18,7 @@
         <canBeSold>true</canBeSold>
         <rotation>0</rotation>
         <brand>LIZARD</brand>
-        <category>pallets</category>
+        <category>adsVehicleMaintenance</category>
         <showInStore>false</showInStore>
         <financeCategory>OTHER</financeCategory>
         <storeIconRendering>

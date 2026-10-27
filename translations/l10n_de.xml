@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringendes Schmieren erforderlich"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Ihr %s braucht dringend eine Schmierung.&#10;&#10;Im ADS sinkt der Schmierstand verschiedener Komponenten mit der Zeit stetig, besonders wenn die entsprechende Komponente stark genutzt wird und bei nassem Wetter.&#10;&#10;Kaufen Sie im Shop eine Fettpresse und schmieren Sie Ihre Maschinen regelmäßig.&#10;&#10;Den Schmierstand prüfen Sie bei der Inspektion: Halten Sie die R-Taste gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Leasingfahrzeug"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Gehen Sie sorgsam mit Leasingfahrzeugen um und warten Sie sie rechtzeitig: Prüfen Sie Füllstand und Zustand der Flüssigkeiten, wechseln Sie Filter und schmieren Sie Komponenten.&#10;&#10;Nachlässiger Betrieb und verspätete Wartung können bei der Rückgabe zu zusätzlichen Kosten und Strafgebühren führen."/>
         <text name="ads_tutorial_needs_repair_title" text="Fahrzeugstörung"/>
         <text name="ads_tutorial_needs_repair_message" text="Mit Ihrem %s stimmt offenbar etwas nicht. Möglicherweise ist eines der Bauteile ausgefallen.&#10;&#10;Besuchen Sie unbedingt eine Werkstatt und führen Sie eine Inspektion durch. Verschieben Sie die Reparatur nicht: Der Defekt wird fortschreiten, und die Reparaturkosten steigen. Warten Sie zu lange, wird das Teil unbrauchbar und einen teuren Wechsel erfordern."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Leerlauf und Standzeit"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Zuverlässigkeit und Wartungsfreundlichkeit"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nebenbei: Im ADS zählen Marke und Alter des Fahrzeugs. Viele Premiummodelle sind zuverlässiger: Ihre Komponenten verschleißen langsamer und fallen seltener aus. Dafür kosten Wartung und Reparatur oft mehr und dauern länger.&#10;&#10;Einfachere Maschinen, besonders ältere Modelle, sind meist günstiger und schneller zu warten. Fahrzeuge mit besonders hoher Wartungsfreundlichkeit lassen sich sogar im Feld mit einer mobilen Werkstatt reparieren."/>
         <text name="ads_tutorial_hot_weather_title" text="Heißes Wetter"/>
-        <text name="ads_tutorial_hot_weather_message" text="Ganz schön heiß heute. Bei solchem Wetter sollten Sie besonders auf einen sauberen Kühler achten und den Motor möglichst nicht überlasten, sonst ist Überhitzung nur eine Frage der Zeit.&#10;&#10;Denken Sie daran: Den Kühlerzustand können Sie jederzeit mit einer Sichtprüfung kontrollieren, indem Sie die Taste R gedrückt halten, während Sie das Fahrzeug ansehen. Reinigen lässt er sich außerdem mit dem Air Blower."/>
+        <text name="ads_tutorial_hot_weather_message" text="Heute ist es wirklich heiß. Achten Sie bei solchem Wetter besonders auf einen sauberen Kühler und vermeiden Sie eine Überlastung des Motors — sonst droht schnell Überhitzung.&#10;&#10;Prüfen Sie den Kühler durch eine Sichtprüfung: Halten Sie R gedrückt, während Sie das Fahrzeug ansehen. Sie können den Kühler mit einem Air Blower oder einem reversierbaren Lüfter ausblasen, der in der Werkstatt im Tuning-Bereich eingebaut werden kann."/>
         <text name="ads_tutorial_wet_weather_title" text="Nasses Wetter"/>
         <text name="ads_tutorial_wet_weather_message" text="Was für ein furchtbares Wetter heute. Feuchtigkeit schadet Verkabelung, Lichtmaschine und Kühler, daher verschleißen diese Bauteile bei laufendem Motor schneller.&#10;&#10;Bei diesem Wetter geht auch die Schmierung in exponierten Bauteilen schneller zur Neige — bewegliche Teile, Anhängevorrichtungen und Lader. Übrigens halbiert das Abstellen der Maschine unter Dach bei ausgeschaltetem Motor den Schmierstoffverlust und verhindert die Folgen von Niederschlag."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motorölstand ist niedrig"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Zu langer Leerlauf"/>
         <text name="ads_tutorial_idle_deposit_message" text="Die Maschine läuft offenbar schon zu lange im Leerlauf. Bei geringer Motorlast bilden sich Ablagerungen. Sie lassen den Ölfilter schneller zusetzen, verschlechtern das Motoröl und erhöhen den Verschleiß einiger Bauteile.&#10;&#10;Wenn die Maschine gerade nicht gebraucht wird, ist es besser, den Motor abzustellen."/>
         <text name="ads_tutorial_engine_overheat_title" text="Motor überhitzt"/>
-        <text name="ads_tutorial_engine_overheat_message" text="Der Motor beginnt zu überhitzen. Das kann einen oder mehrere Gründe haben: Der Motor steht unter hoher Last, der Kühler ist verschmutzt, das Wetter ist heiß oder es gibt einen Defekt im Kühlsystem des Fahrzeugs.&#10;&#10;Bleiben Sie wachsam: Überhitzung ist einer der zerstörerischsten Faktoren für jede Maschine. Nicht nur der Motor leidet darunter. Das Kühlsystem arbeitet am Limit, und die Hitze im Motorraum beschleunigt die Alterung von Verkabelung und elektrischen Komponenten."/>
+        <text name="ads_tutorial_engine_overheat_message" text="Der Motor überhitzt. Das kann einen oder mehrere Gründe haben: Der Motor steht unter hoher Last, der Kühler ist verschmutzt, das Wetter ist heiß, der Motorölstand oder die Ölqualität ist zu niedrig oder es gibt einen Defekt im Kühlsystem.&#10;&#10;Bleiben Sie wachsam: Überhitzung ist einer der zerstörerischsten Faktoren für jede Maschine. Nicht nur der Motor leidet darunter. Das Kühlsystem arbeitet am Limit, und die Hitze im Motorraum beschleunigt die Alterung von Verkabelung und elektrischen Komponenten."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT überhitzt"/>
         <text name="ads_tutorial_cvt_overheat_message" text="Das CVT-Getriebe beginnt zu überhitzen. Das kann einen oder mehrere Gründe haben: Das Getriebe steht unter zu hoher Last, der Kühler ist verschmutzt oder das Wetter ist sehr heiß. Zum Beispiel ziehen Sie vielleicht einen zu schweren Pflug oder schleppen einen überladenen Anhänger.&#10;&#10;Bleiben Sie aufmerksam: Überhitzung gehört zu den zerstörerischsten Belastungen für ein CVT-Getriebe."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Schwerer Anhänger"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Anbaugerät zu schwer"/>
         <text name="ads_tutorial_heavy_lift_message" text="Dieses Anbaugerät ist offenbar zu schwer für Ihren %s. Die Hydraulik arbeitet bereits am Limit, und das wirkt sich negativ auf ihre Lebensdauer aus.&#10;&#10;Eine einfache Faustregel: Das Gewicht des Anbaugeräts sollte 60%% des Eigengewichts des Fahrzeugs nicht überschreiten."/>
         <text name="ads_tutorial_cold_engine_title" text="Maschine aufwärmen"/>
-        <text name="ads_tutorial_cold_engine_message" text="Wärmen Sie Ihre Maschine auf, bevor Sie sie einsetzen. Ein kalter Motor und ein kaltes Getriebe verschleißen bei hohen Drehzahlen schneller, und der Betrieb von Anbaugeräten mit kaltem Hydrauliköl beschleunigt den Verschleiß der Hydraulik.&#10;&#10;Streben Sie 50 °C für den Motor und 45 °C für das Getriebe an. Beide erwärmen sich getrennt, also beginnen Sie ruhig und vermeiden Sie hohe Drehzahlen und schwere Lasten."/>
+        <text name="ads_tutorial_cold_engine_message" text="Wärmen Sie Ihre Maschine auf, bevor Sie sie einsetzen. Ein kalter Motor und ein kaltes Getriebe verschleißen bei hohen Drehzahlen schneller, und der Betrieb von Anbaugeräten mit kaltem Hydrauliköl beschleunigt den Verschleiß der Hydraulik.&#10;&#10;Motor und Getriebe erwärmen sich getrennt, also beginnen Sie ruhig und vermeiden Sie hohe Drehzahlen und schwere Lasten."/>
         <text name="ads_tutorial_pto_load_title" text="Hohe Zapfwellenlast"/>
         <text name="ads_tutorial_pto_load_message" text="Das angehängte Gerät benötigt offenbar fast die gesamte Motorleistung. Diese Belastung beschleunigt den Verschleiß der Zapfwellenkupplung und Antriebswelle. Verwende ein leistungsstärkeres Fahrzeug oder ein Gerät mit geringerem Leistungsbedarf."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Zapfwelle bei hoher Drehzahl einschalten"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Kein Platz für ein Fass"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Neben dem Fahrzeug (5 m) ist kein freier Platz für ein Altflüssigkeits-Fass. Trotzdem ablassen? Die Flüssigkeit geht verloren!"/>
         <text name="ads_used_fluids_pickup_action" text="Händler zur Abholung rufen"/>
-        <text name="ads_used_fluids_deliver_action" text="Teile verkaufen und Altflüssigkeiten abgeben"/>
+        <text name="ads_used_fluids_deliver_action" text="Gegenstände verkaufen und Altflüssigkeiten abgeben"/>
         <text name="ads_used_fluids_pickup_title" text="Abholung durch Händler"/>
         <text name="ads_used_fluids_pickup_question" text="Abholpreise sind um %.0f%% ungünstiger."/>
         <text name="ads_used_fluids_pickup_confirm" text="Händler rufen"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Zur Übergabe"/>
         <text name="ads_disposal_quick_add" text="Schnellauswahl"/>
         <text name="ads_disposal_add_fluids" text="Alle Flüssigkeiten"/>
-        <text name="ads_disposal_add_parts" text="Alle Teile"/>
+        <text name="ads_disposal_add_parts" text="Alle Gegenstände"/>
         <text name="ads_disposal_add_all" text="Alles hinzufügen"/>
         <text name="ads_disposal_confirm" text="Übergabe bestätigen"/>
         <text name="ads_disposal_clear" text="Auswahl leeren"/>
         <text name="ads_disposal_empty" text="Die Auswahl ist leer — oben Gegenstände hinzufügen"/>
         <text name="ads_disposal_quote_changed" text="Gegenstände oder Preise haben sich geändert. Auswahl prüfen; bei nicht verfügbaren Gegenständen das Fenster erneut öffnen."/>
         <text name="ads_used_fluids_selected_items" text="AUSGEWÄHLTE GEGENSTÄNDE"/>
-        <text name="ads_used_fluids_deliver_question" text="Teile und Flüssigkeiten zur Übergabe an den Händler auswählen."/>
+        <text name="ads_used_fluids_deliver_question" text="Gegenstände und Flüssigkeiten zur Abgabe beim Händler auswählen."/>
         <text name="ads_parts_dispose_action" text="Teil kostenlos entsorgen"/>
         <text name="ads_parts_dispose_title" text="Teil entsorgen"/>
         <text name="ads_parts_dispose_question" text="%s kostenlos zerstören? Das Teil wird endgültig entfernt. Es gibt keine Auszahlung."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Gesamt"/>
         <text name="ads_used_fluids_income" text="Gutschrift"/>
         <text name="ads_used_fluids_expense" text="Belastung"/>
+        <text name="ads_shop_category_maintenance" text="Fahrzeugwartung"/>
+        <text name="ads_canister_motor_oil_30" text="Motoröl-Kanister (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="UTTO-Öl-Kanister (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Kühlmittel-Kanister (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Mehrere Kanister werden fest auf einer Palette geliefert. Einzeln entnehmen."/>
+        <text name="ads_canister_function_30" text="Betriebsflüssigkeit im 30-l-Kanister"/>
         <text name="ads_canister_function" text="Betriebsflüssigkeit im 10-l-Kanister"/>
         <text name="ads_canister_motor_oil" text="Motoröl-Kanister"/>
         <text name="ads_canister_motor_oil_lizard" text="Motoröl-Kanister (Lizard)"/>

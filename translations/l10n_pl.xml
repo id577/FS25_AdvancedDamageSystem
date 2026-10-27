@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Wymagane pilne smarowanie"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Twój %s pilnie wymaga smarowania.&#10;&#10;W ADS poziom smarowania różnych komponentów stopniowo spada z czasem, zwłaszcza gdy dany komponent jest intensywnie używany i przy wilgotnej pogodzie.&#10;&#10;Kup smarownicę w sklepie i regularnie smaruj swój sprzęt.&#10;&#10;Poziom smarowania sprawdzisz w inspekcji: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Pojazd w leasingu"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Znaczne obciążenie przez brak oleju lub smaru albo zatkane filtry może wykluczyć powiązaną awarię z gwarancji i wymagać naprawy zapobiegawczej lub wymiany po zwykłej cenie dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Prawidłowy serwis samodzielny jest dozwolony. Pełna naprawa lub wymiana rozpoczyna nowy okres oceny; sam serwis materiałów eksploatacyjnych nie usuwa historii obciążeń."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Dbaj o pojazdy leasingowane i serwisuj je na czas: sprawdzaj poziom i stan płynów, wymieniaj filtry i smaruj podzespoły.&#10;&#10;Niedbała eksploatacja i opóźniona konserwacja mogą skutkować dodatkowymi kosztami i karami przy zwrocie pojazdu."/>
         <text name="ads_tutorial_needs_repair_title" text="Usterka pojazdu"/>
         <text name="ads_tutorial_needs_repair_message" text="Wygląda na to, że coś jest nie tak z Twoim %s. Jedna z jego części mogła ulec awarii.&#10;&#10;Koniecznie odwiedź warsztat i wykonaj inspekcję. Nie odkładaj napraw: usterka będzie postępować, a koszt naprawy wzrośnie. Jeśli zbyt długo zwlekasz, część stanie się niezdatna do użytku i będzie potrzebna kosztowna wymiana."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Praca jałowa i postój"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Niezawodność i łatwość serwisowania"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nawiasem mówiąc, w ADS liczy się marka i wiek pojazdu. Wiele modeli premium jest bardziej niezawodnych: ich komponenty wolniej się zużywają i rzadziej ulegają awariom. Serwis i naprawy bywają jednak droższe i trwają dłużej.&#10;&#10;Prostsze maszyny, zwłaszcza starsze modele, są zwykle tańsze i szybsze w serwisowaniu. Pojazdy o wyjątkowo wysokiej łatwości serwisowania można naprawić nawet w terenie warsztatem mobilnym."/>
         <text name="ads_tutorial_hot_weather_title" text="Upalna pogoda"/>
-        <text name="ads_tutorial_hot_weather_message" text="Dziś jest naprawdę gorąco. Przy takiej pogodzie trzeba szczególnie pilnować czystości chłodnicy i unikać przeciążania silnika, bo przegrzanie będzie tylko kwestią czasu.&#10;&#10;Pamiętaj: stan chłodnicy zawsze możesz sprawdzić wizualnie, przytrzymując klawisz R i patrząc na maszynę, a także oczyścić ją za pomocą Air Blowera."/>
+        <text name="ads_tutorial_hot_weather_message" text="Ale dziś gorąco! W taką pogodę szczególnie dbaj o czystość chłodnicy i unikaj przeciążania silnika — inaczej szybko może się przegrzać.&#10;&#10;Stan chłodnicy sprawdzisz podczas oględzin: przytrzymaj R, patrząc na pojazd. Możesz ją przedmuchać za pomocą Air Blowera lub wentylatora rewersyjnego, który można zamontować w warsztacie w sekcji tuningu."/>
         <text name="ads_tutorial_wet_weather_title" text="Co za pogoda"/>
         <text name="ads_tutorial_wet_weather_message" text="Ale dziś paskudna pogoda. Wilgoć szkodzi przewodom, alternatorowi i chłodnicy, więc te elementy zużywają się szybciej przy pracującym silniku.&#10;&#10;W taką pogodę smar także szybciej ubywa z odsłoniętych podzespołów — części ruchomych, zaczepów i ładowarek. Nawiasem mówiąc, trzymanie maszyny pod dachem przy wyłączonym silniku o połowę zmniejsza ubytek smaru i zapobiega skutkom opadów."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Niski poziom oleju silnikowego"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Długa praca na biegu jałowym"/>
         <text name="ads_tutorial_idle_deposit_message" text="Wygląda na to, że maszyna zbyt długo pracowała na biegu jałowym. Przy małym obciążeniu silnika tworzą się osady. Zatykają one szybciej filtr oleju, pogarszają olej silnikowy i zwiększają zużycie niektórych podzespołów.&#10;&#10;Jeśli maszyna nie jest teraz potrzebna, lepiej wyłączyć silnik."/>
         <text name="ads_tutorial_engine_overheat_title" text="Przegrzewanie silnika"/>
-        <text name="ads_tutorial_engine_overheat_message" text="Silnik zaczyna się przegrzewać. Może się to zdarzyć z jednego lub kilku powodów: silnik pracuje pod dużym obciążeniem, chłodnica jest zapchana, jest gorąco albo w układzie chłodzenia pojazdu występuje usterka.&#10;&#10;Zachowaj czujność: przegrzanie to jeden z najbardziej niszczących czynników dla każdej maszyny. Nie szkodzi tylko silnikowi: układ chłodzenia pracuje na granicy swoich możliwości, a ciepło w komorze silnika przyspiesza degradację przewodów i podzespołów elektrycznych."/>
+        <text name="ads_tutorial_engine_overheat_message" text="Silnik się przegrzewa. Może to mieć jedną lub kilka przyczyn: silnik pracuje pod dużym obciążeniem, chłodnica jest zapchana, jest gorąco, poziom lub jakość oleju silnikowego jest zbyt niski albo w układzie chłodzenia występuje usterka.&#10;&#10;Zachowaj czujność: przegrzanie to jeden z najbardziej niszczących czynników dla każdej maszyny. Nie szkodzi tylko silnikowi: układ chłodzenia pracuje na granicy swoich możliwości, a ciepło w komorze silnika przyspiesza degradację przewodów i podzespołów elektrycznych."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Przegrzewanie CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="Przekładnia CVT zaczyna się przegrzewać. Może się to zdarzyć z jednego lub kilku powodów: skrzynia jest nadmiernie obciążona, chłodnica jest zapchana albo pogoda jest bardzo gorąca. Na przykład możesz ciągnąć zbyt ciężki pług lub holować przeładowaną przyczepę.&#10;&#10;Uważaj: przegrzanie to jedna z najbardziej niszczących rzeczy, jakie mogą spotkać przekładnię CVT."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Ciężka przyczepa"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Zbyt ciężki osprzęt"/>
         <text name="ads_tutorial_heavy_lift_message" text="Wygląda na to, że ten osprzęt jest za ciężki dla Twojego %s. Hydraulika pracuje na granicy możliwości, co negatywnie wpłynie na jej żywotność.&#10;&#10;Trzymaj się prostej zasady: masa osprzętu nie powinna przekraczać 60%% masy własnej pojazdu."/>
         <text name="ads_tutorial_cold_engine_title" text="Rozgrzej maszynę"/>
-        <text name="ads_tutorial_cold_engine_message" text="Rozgrzej maszynę przed rozpoczęciem pracy. Zimny silnik i skrzynia biegów zużywają się szybciej przy wysokich obrotach, a praca osprzętem na zimnym oleju hydraulicznym przyspiesza zużycie hydrauliki.&#10;&#10;Dąż do 50 °C dla silnika i 45 °C dla skrzyni biegów. Rozgrzewają się osobno, więc zaczynaj spokojnie, unikając wysokich obrotów i dużych obciążeń."/>
+        <text name="ads_tutorial_cold_engine_message" text="Rozgrzej maszynę przed rozpoczęciem pracy. Zimny silnik i skrzynia biegów zużywają się szybciej przy wysokich obrotach, a praca osprzętem na zimnym oleju hydraulicznym przyspiesza zużycie hydrauliki.&#10;&#10;Silnik i skrzynia biegów rozgrzewają się osobno, więc zaczynaj spokojnie, unikając wysokich obrotów i dużych obciążeń."/>
         <text name="ads_tutorial_pto_load_title" text="Wysokie obciążenie WOM"/>
         <text name="ads_tutorial_pto_load_message" text="Podłączona maszyna wydaje się wykorzystywać niemal całą moc silnika. Takie obciążenie przyspiesza zużycie sprzęgła i wału napędowego WOM. Użyj mocniejszego pojazdu lub mniej wymagającej maszyny."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Włączanie WOM przy wysokich obrotach"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Brak miejsca na beczkę"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Brak wolnego miejsca na beczkę zużytych płynów przy pojeździe (5 m). Spuścić mimo to? Płyn zostanie utracony!"/>
         <text name="ads_used_fluids_pickup_action" text="Wezwij dealera po odbiór"/>
-        <text name="ads_used_fluids_deliver_action" text="Sprzedaj części i oddaj zużyte płyny"/>
+        <text name="ads_used_fluids_deliver_action" text="Sprzedaj przedmioty i oddaj zużyte płyny"/>
         <text name="ads_used_fluids_pickup_title" text="Odbiór przez dealera"/>
         <text name="ads_used_fluids_pickup_question" text="Ceny przy odbiorze są o %.0f%% mniej korzystne."/>
         <text name="ads_used_fluids_pickup_confirm" text="Wezwij dealera"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Koszyk przekazania"/>
         <text name="ads_disposal_quick_add" text="Szybkie dodawanie"/>
         <text name="ads_disposal_add_fluids" text="Wszystkie płyny"/>
-        <text name="ads_disposal_add_parts" text="Wszystkie części"/>
+        <text name="ads_disposal_add_parts" text="Wszystkie przedmioty"/>
         <text name="ads_disposal_add_all" text="Dodaj wszystko"/>
         <text name="ads_disposal_confirm" text="Potwierdź przekazanie"/>
         <text name="ads_disposal_clear" text="Wyczyść koszyk"/>
         <text name="ads_disposal_empty" text="Koszyk jest pusty — dodaj przedmioty z listy powyżej"/>
         <text name="ads_disposal_quote_changed" text="Przedmioty lub ceny uległy zmianie. Sprawdź koszyk; jeśli przedmiot jest niedostępny, otwórz to okno ponownie."/>
         <text name="ads_used_fluids_selected_items" text="WYBRANE PRZEDMIOTY"/>
-        <text name="ads_used_fluids_deliver_question" text="Wybierz części i płyny do przekazania dealerowi."/>
+        <text name="ads_used_fluids_deliver_question" text="Wybierz przedmioty i płyny do przekazania dealerowi."/>
         <text name="ads_parts_dispose_action" text="Zutylizuj część bezpłatnie"/>
         <text name="ads_parts_dispose_title" text="Utylizacja części"/>
         <text name="ads_parts_dispose_question" text="Bezpłatnie zniszczyć %s? Część zostanie trwale usunięta bez wypłaty pieniędzy."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Razem"/>
         <text name="ads_used_fluids_income" text="Uznanie"/>
         <text name="ads_used_fluids_expense" text="Obciążenie"/>
+        <text name="ads_shop_category_maintenance" text="Obsługa techniczna"/>
+        <text name="ads_canister_motor_oil_30" text="Kanister oleju silnikowego (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="Kanister oleju UTTO (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Kanister płynu chłodniczego (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Kilka kanistrów jest dostarczanych na stałe na palecie. Zdejmuj je pojedynczo."/>
+        <text name="ads_canister_function_30" text="Płyn serwisowy w kanistrze 30 l"/>
         <text name="ads_canister_function" text="Płyn serwisowy w kanistrze 10 l"/>
         <text name="ads_canister_motor_oil" text="Kanister oleju silnikowego"/>
         <text name="ads_canister_motor_oil_lizard" text="Kanister oleju silnikowego (Lizard)"/>

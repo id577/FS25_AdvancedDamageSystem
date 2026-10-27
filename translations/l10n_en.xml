@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Urgent Lubrication Required"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Your %s urgently needs lubrication.&#10;&#10;In ADS, the lubrication level of various components steadily decreases over time, especially when the relevant component is used heavily and in wet weather.&#10;&#10;Buy a Grease Gun in the shop and lubricate your machinery regularly.&#10;&#10;You can check the lubrication level through inspection: hold the R key while looking at the vehicle."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Leased Vehicle"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Substantial stress from insufficient oil or grease or clogged filters may exclude the related failure from warranty and require preventive repair or replacement at the ordinary dealer price on lease return. Factory defects take priority. Correct self-service is valid. Proper component repair or replacement starts a new assessment period; consumable service alone does not erase past stress."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Take care of leased vehicles and service them on time: monitor fluid levels and condition, change filters, and lubricate components.&#10;&#10;Careless operation and overdue maintenance can lead to additional costs and penalties when returning the vehicle."/>
         <text name="ads_tutorial_needs_repair_title" text="Vehicle Fault"/>
         <text name="ads_tutorial_needs_repair_message" text="It looks like something is wrong with your %s. One of its parts may have failed.&#10;&#10;Make sure to visit a workshop and perform an inspection. Do not put off repairs: the fault will progress, and repair costs will rise. If you wait too long, the part will become unusable and require an expensive replacement."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Idle Time and Storage"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Reliability and Maintainability"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="By the way, in ADS, a vehicle's brand and age matter. Many premium models are more reliable: their components wear more slowly and fail less often. However, servicing and repairing them often costs more and takes longer.&#10;&#10;Simpler machines, especially older models, are usually cheaper and faster to maintain. Vehicles with especially high maintainability can even be repaired in the field with a mobile workshop."/>
         <text name="ads_tutorial_hot_weather_title" text="Hot Weather"/>
-        <text name="ads_tutorial_hot_weather_message" text="Well, it is really hot today. In weather like this, you need to watch radiator cleanliness especially closely and avoid overloading the engine — otherwise overheating is only a matter of time.&#10;&#10;Remember: you can always check the radiator condition with a visual inspection by holding the R key while looking at the machine, and you can also clean it with the Air Blower."/>
+        <text name="ads_tutorial_hot_weather_message" text="It is really hot today. In weather like this, take extra care to keep the radiator clean and avoid overloading the engine — otherwise it can quickly overheat.&#10;&#10;You can check the radiator’s condition with a visual inspection: hold R while looking at the vehicle. You can blow dust out of the radiator with an Air Blower or a reversible fan, which can be installed in the workshop’s tuning section."/>
         <text name="ads_tutorial_wet_weather_title" text="What a Weather!"/>
         <text name="ads_tutorial_wet_weather_message" text="What awful weather today. Moisture is bad for wiring, the alternator and the radiator, so these components wear faster while the engine is running.&#10;&#10;In this weather, lubrication also runs out faster in exposed components — working parts, hitches and loaders. By the way, storing the machine under cover with the engine off halves lubrication loss and prevents the effects of precipitation."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Engine Oil Level Is Low"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Extended Idling"/>
         <text name="ads_tutorial_idle_deposit_message" text="It looks like the machine has been idling for too long. With little load on the engine, deposits build up. They make the oil filter clog faster, degrade engine oil, and increase wear on some components.&#10;&#10;If the machine is not needed right now, it is better to shut the engine off."/>
         <text name="ads_tutorial_engine_overheat_title" text="Engine Overheating"/>
-        <text name="ads_tutorial_engine_overheat_message" text="The engine is starting to overheat. This can happen for one or several reasons: the engine is under heavy load, the radiator is clogged, the weather is hot, or there is a fault in the vehicle's cooling system.&#10;&#10;Stay alert: overheating is one of the most destructive factors for any machine. It does not only harm the engine: the cooling system is pushed to its limit, and heat in the engine bay accelerates the degradation of wiring and electrical components."/>
+        <text name="ads_tutorial_engine_overheat_message" text="The engine is overheating. This can happen for one or several reasons: the engine is under heavy load, the radiator is clogged, the weather is hot, the engine oil level or quality is too low, or there is a fault in the cooling system.&#10;&#10;Stay alert: overheating is one of the most destructive factors for any machine. It does not only harm the engine: the cooling system is pushed to its limit, and heat in the engine bay accelerates the degradation of wiring and electrical components."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT Overheating"/>
         <text name="ads_tutorial_cvt_overheat_message" text="The CVT is starting to overheat. This can happen for one or several reasons: the transmission is under excessive load, the radiator is clogged, or the weather is very hot. For example, you may be pulling a plow that is too heavy or towing an overloaded trailer.&#10;&#10;Stay alert: overheating is one of the most destructive things that can happen to a CVT transmission."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Heavy Trailer"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Attachment Too Heavy"/>
         <text name="ads_tutorial_heavy_lift_message" text="It looks like this implement is too heavy for your %s. The hydraulics are working at their limit, which will negatively affect their service life.&#10;&#10;Follow a simple rule: the attachment weight should not exceed 60%% of the vehicle's own weight."/>
         <text name="ads_tutorial_cold_engine_title" text="Warm Up Your Machine"/>
-        <text name="ads_tutorial_cold_engine_message" text="Warm up your machine before putting it to work. A cold engine and transmission wear faster at high RPM, while operating implements with cold hydraulic oil accelerates wear on the hydraulic system.&#10;&#10;Aim for 50 °C for the engine and 45 °C for the transmission. They warm up separately, so ease into work, avoiding high RPM and heavy loads."/>
+        <text name="ads_tutorial_cold_engine_message" text="Warm up your machine before putting it to work. A cold engine and transmission wear faster at high RPM, while operating implements with cold hydraulic oil accelerates wear on the hydraulic system.&#10;&#10;The engine and transmission warm up separately, so ease into work, avoiding high RPM and heavy loads."/>
         <text name="ads_tutorial_pto_load_title" text="High PTO Load"/>
         <text name="ads_tutorial_pto_load_message" text="The attached implement appears to be using almost all the engine's power. This load accelerates wear on the PTO clutch and drive shaft. Use a more powerful vehicle or a less demanding implement."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Engaging PTO at High RPM"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="No room for a used fluids drum"/>
         <text name="ads_used_fluids_no_spot_confirm" text="There is no free spot for a used fluids drum near the vehicle (5 m). Drain anyway? The fluid will be lost!"/>
         <text name="ads_used_fluids_pickup_action" text="Call the dealer for collection"/>
-        <text name="ads_used_fluids_deliver_action" text="Sell parts and hand over used fluids"/>
+        <text name="ads_used_fluids_deliver_action" text="Sell items and hand over used fluids"/>
         <text name="ads_used_fluids_pickup_title" text="Dealer collection"/>
         <text name="ads_used_fluids_pickup_question" text="Collection prices are %.0f%% less favorable."/>
         <text name="ads_used_fluids_pickup_confirm" text="Call the dealer"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Handover cart"/>
         <text name="ads_disposal_quick_add" text="Quick add"/>
         <text name="ads_disposal_add_fluids" text="All fluids"/>
-        <text name="ads_disposal_add_parts" text="All parts"/>
+        <text name="ads_disposal_add_parts" text="All items"/>
         <text name="ads_disposal_add_all" text="Add everything"/>
         <text name="ads_disposal_confirm" text="Confirm handover"/>
         <text name="ads_disposal_clear" text="Clear cart"/>
         <text name="ads_disposal_empty" text="Your cart is empty — add items from the list above"/>
         <text name="ads_disposal_quote_changed" text="Items or prices have changed. Review the cart; if an item is unavailable, reopen this window."/>
         <text name="ads_used_fluids_selected_items" text="SELECTED ITEMS"/>
-        <text name="ads_used_fluids_deliver_question" text="Select parts and fluids to hand over to the dealer."/>
+        <text name="ads_used_fluids_deliver_question" text="Select items and fluids to hand over to the dealer."/>
         <text name="ads_parts_dispose_action" text="Dispose of part for free"/>
         <text name="ads_parts_dispose_title" text="Dispose of part"/>
         <text name="ads_parts_dispose_question" text="Destroy %s for free? The part will be permanently removed and no money is paid."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Credited"/>
         <text name="ads_used_fluids_expense" text="Charged"/>
+        <text name="ads_shop_category_maintenance" text="Vehicle Maintenance"/>
+        <text name="ads_canister_motor_oil_30" text="Motor Oil Canister (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="UTTO Oil Canister (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Coolant Canister (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Multiple canisters arrive fixed on a pallet. Take them off one at a time."/>
+        <text name="ads_canister_function_30" text="Service fluid in a 30 l canister"/>
         <text name="ads_canister_function" text="Service fluid in a 10 l canister"/>
         <text name="ads_canister_motor_oil" text="Motor Oil Canister"/>
         <text name="ads_canister_motor_oil_lizard" text="Motor Oil Canister (Lizard)"/>

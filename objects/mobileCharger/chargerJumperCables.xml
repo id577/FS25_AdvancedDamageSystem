@@ -12,7 +12,7 @@
         <rotation>0</rotation>
         <brand>LIZARD</brand>
         <species>HANDTOOL</species>
-        <category>misc</category>
+        <category>adsVehicleMaintenance</category>
         <showInStore>false</showInStore>
         <canBeSold>false</canBeSold>
     </storeData>

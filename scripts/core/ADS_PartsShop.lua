@@ -45,6 +45,8 @@ local M = ADS_PartsShop
 --
 -- Installing a bought part never bills it again: the box carries its
 -- purchase cost (ADS_ServiceMaterial).
+-- Canisters and canister pallets share this dealer valuation and handover;
+-- their value follows remaining litres linearly rather than a part's wear curve.
 -- Resale uses the current new list price of the original model/tier and a
 -- resource curve; removed parts have value even with no unspent purchase cost.
 
@@ -261,12 +263,18 @@ function M.getPartResaleInfo(target, componentId, tier, resource, grade, count)
         newPrice = price, count = count, value = M.getResidualValue(price, resource, count)}
 end
 
---- Physical part valuation, independent of its unspent purchase cost. Old
+--- Physical item valuation, independent of its unspent purchase cost. Old
 --- boxes whose model is no longer installed fall back to that cost safely.
 function M.getResaleInfo(object)
     if object == nil or object.isDeleted then return nil end
     local info
-    if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object) then
+    local canister = ADS_Canisters ~= nil and ADS_Canisters.getCanisterSaleState ~= nil
+        and ADS_Canisters.getCanisterSaleState(object) or nil
+    if canister ~= nil then
+        info = canister
+        info.tier = ADS_Utils.getNameByValue(getConfig().CONSUMABLE_PART_QUALITIES, info.quality)
+        info.value = M.getResidualValue(info.newPrice * info.resource, 1, info.count)
+    elseif ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object) then
         local state = ADS_SparePartsBox.getState(object)
         if state.isPreview or ADS_SparePartsBox.isReserved(object) then return nil end
         local filename = state.vehicleModel

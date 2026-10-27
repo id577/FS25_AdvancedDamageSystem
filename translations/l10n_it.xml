@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificazione urgente necessaria"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Il tuo %s ha urgente bisogno di lubrificazione.&#10;&#10;In ADS, il livello di lubrificazione di vari componenti diminuisce col tempo, soprattutto quando il componente è molto sollecitato e con tempo umido.&#10;&#10;Compra una grassatrice nel negozio e lubrifica regolarmente le tue macchine.&#10;&#10;Puoi controllare il livello di lubrificazione con l&apos;ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Veicolo in leasing"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Tratta con cura i veicoli a noleggio ed esegui la manutenzione in tempo: controlla il livello e lo stato dei liquidi, cambia i filtri e lubrifica i componenti.&#10;&#10;Un uso negligente e una manutenzione tardiva possono comportare costi aggiuntivi e penali alla restituzione del veicolo."/>
         <text name="ads_tutorial_needs_repair_title" text="Guasto del veicolo"/>
         <text name="ads_tutorial_needs_repair_message" text="Sembra che qualcosa non vada nel tuo %s. Una delle sue parti potrebbe essersi guastata.&#10;&#10;Assicurati di andare in officina e fare un&apos;ispezione. Non rimandare le riparazioni: il guasto progredirà e il costo della riparazione aumenterà. Se aspetti troppo a lungo, la parte diventerà inutilizzabile e servirà una sostituzione costosa."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Minimo e fermo macchina"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Affidabilità e facilità di manutenzione"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A proposito: in ADS contano marca e età del veicolo. Molti modelli premium sono più affidabili: i loro componenti si consumano più lentamente e si guastano meno. Tuttavia, la loro manutenzione e riparazione spesso costa di più e richiede più tempo.&#10;&#10;Le macchine più semplici, specialmente i modelli più vecchi, sono di solito più economiche e rapide da mantenere. I veicoli particolarmente facili da mantenere possono essere riparati persino sul campo con un&apos;officina mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Clima caldo"/>
-        <text name="ads_tutorial_hot_weather_message" text="Oggi fa davvero molto caldo. Con un clima simile devi controllare con ancora più attenzione la pulizia del radiatore ed evitare di sovraccaricare il motore, altrimenti il surriscaldamento sarà solo questione di tempo.&#10;&#10;Ricorda: puoi sempre controllare lo stato del radiatore con un'ispezione visiva tenendo premuto il tasto R mentre guardi la macchina, e puoi anche pulirlo con l'Air Blower."/>
+        <text name="ads_tutorial_hot_weather_message" text="Che caldo oggi! Con questo tempo, presta particolare attenzione alla pulizia del radiatore ed evita di sovraccaricare il motore, altrimenti può surriscaldarsi rapidamente.&#10;&#10;Puoi controllare il radiatore con un’ispezione visiva: tieni premuto R mentre guardi il veicolo. Puoi soffiare via lo sporco con un Air Blower o una ventola reversibile, installabile nella sezione tuning dell’officina."/>
         <text name="ads_tutorial_wet_weather_title" text="Che tempo!"/>
         <text name="ads_tutorial_wet_weather_message" text="Che tempo terribile oggi. L'umidità fa male al cablaggio, all'alternatore e al radiatore, quindi questi componenti si usurano più in fretta a motore acceso.&#10;&#10;Con questo tempo anche la lubrificazione si esaurisce più rapidamente nei componenti esposti — parti in movimento, attacchi e caricatori. A proposito, ricoverare la macchina al coperto con il motore spento dimezza la perdita di lubrificante ed evita gli effetti delle precipitazioni."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Livello dell&apos;olio motore basso"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Minimo prolungato"/>
         <text name="ads_tutorial_idle_deposit_message" text="Sembra che la macchina sia rimasta troppo a lungo al minimo. Con poco carico sul motore si formano depositi. Questi intasano più in fretta il filtro dell'olio, degradano l'olio motore e aumentano l'usura di alcuni componenti.&#10;&#10;Se la macchina non serve in questo momento, è meglio spegnere il motore."/>
         <text name="ads_tutorial_engine_overheat_title" text="Surriscaldamento motore"/>
-        <text name="ads_tutorial_engine_overheat_message" text="Il motore sta iniziando a surriscaldarsi. Questo può accadere per una o più ragioni: il motore è sotto forte carico, il radiatore è ostruito, fa caldo oppure c'è un guasto nel sistema di raffreddamento del veicolo.&#10;&#10;Resta all'erta: il surriscaldamento è uno dei fattori più distruttivi per qualsiasi macchina. Non danneggia solo il motore: il sistema di raffreddamento lavora al limite e il calore nel vano motore accelera il degrado del cablaggio e dei componenti elettrici."/>
+        <text name="ads_tutorial_engine_overheat_message" text="Il motore si sta surriscaldando. Questo può accadere per una o più ragioni: il motore è sotto forte carico, il radiatore è ostruito, fa caldo, il livello o la qualità dell’olio motore è troppo basso oppure c’è un guasto nel sistema di raffreddamento.&#10;&#10;Resta all'erta: il surriscaldamento è uno dei fattori più distruttivi per qualsiasi macchina. Non danneggia solo il motore: il sistema di raffreddamento lavora al limite e il calore nel vano motore accelera il degrado del cablaggio e dei componenti elettrici."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Surriscaldamento CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="La trasmissione CVT sta iniziando a surriscaldarsi. Questo può accadere per una o più ragioni: la trasmissione è sotto carico eccessivo, il radiatore è ostruito oppure il clima è molto caldo. Ad esempio, potresti stare trainando un aratro troppo pesante o un rimorchio sovraccarico.&#10;&#10;Fai attenzione: il surriscaldamento è una delle cose più distruttive che possano capitare a una trasmissione CVT."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Rimorchio pesante"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Attrezzo troppo pesante"/>
         <text name="ads_tutorial_heavy_lift_message" text="Sembra che questo attrezzo sia troppo pesante per il tuo %s. L'idraulica sta lavorando al limite e questo avrà un effetto negativo sulla sua durata.&#10;&#10;Segui una regola semplice: il peso dell'attrezzo non dovrebbe superare il 60%% del peso proprio del veicolo."/>
         <text name="ads_tutorial_cold_engine_title" text="Scalda la tua macchina"/>
-        <text name="ads_tutorial_cold_engine_message" text="Scalda la macchina prima di metterla al lavoro. Un motore e una trasmissione freddi si usurano più in fretta ad alti regimi, e usare attrezzi con olio idraulico freddo accelera l'usura dell'impianto idraulico.&#10;&#10;Punta a 50 °C per il motore e 45 °C per la trasmissione. Si scaldano separatamente, quindi inizia con calma, evitando alti regimi e carichi pesanti."/>
+        <text name="ads_tutorial_cold_engine_message" text="Scalda la macchina prima di metterla al lavoro. Un motore e una trasmissione freddi si usurano più in fretta ad alti regimi, e usare attrezzi con olio idraulico freddo accelera l'usura dell'impianto idraulico.&#10;&#10;Il motore e la trasmissione si scaldano separatamente, quindi inizia con calma, evitando alti regimi e carichi pesanti."/>
         <text name="ads_tutorial_pto_load_title" text="Carico elevato sulla PDF"/>
         <text name="ads_tutorial_pto_load_message" text="L'attrezzo collegato sembra assorbire quasi tutta la potenza del motore. Questo carico accelera l'usura della frizione e dell'albero di trasmissione della PDF. Usa un veicolo più potente o un attrezzo meno esigente."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Innesto della PDF ad alto regime"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Nessuno spazio per un fusto"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Nessuno spazio libero per un fusto di fluidi esausti vicino al veicolo (5 m). Scaricare comunque? Il fluido andrà perso!"/>
         <text name="ads_used_fluids_pickup_action" text="Chiama il concessionario per il ritiro"/>
-        <text name="ads_used_fluids_deliver_action" text="Vendere ricambi e consegnare fluidi usati"/>
+        <text name="ads_used_fluids_deliver_action" text="Vendi oggetti e consegna fluidi usati"/>
         <text name="ads_used_fluids_pickup_title" text="Ritiro del concessionario"/>
         <text name="ads_used_fluids_pickup_question" text="I prezzi di ritiro sono meno vantaggiosi del %.0f%%."/>
         <text name="ads_used_fluids_pickup_confirm" text="Chiama il concessionario"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Carrello di consegna"/>
         <text name="ads_disposal_quick_add" text="Aggiunta rapida"/>
         <text name="ads_disposal_add_fluids" text="Tutti i fluidi"/>
-        <text name="ads_disposal_add_parts" text="Tutti i ricambi"/>
+        <text name="ads_disposal_add_parts" text="Tutti gli oggetti"/>
         <text name="ads_disposal_add_all" text="Aggiungi tutto"/>
         <text name="ads_disposal_confirm" text="Conferma consegna"/>
         <text name="ads_disposal_clear" text="Svuota carrello"/>
         <text name="ads_disposal_empty" text="Carrello vuoto — aggiungi oggetti dall'elenco sopra"/>
         <text name="ads_disposal_quote_changed" text="Oggetti o prezzi cambiati. Controlla il carrello; se un oggetto non è disponibile, riapri questa finestra."/>
         <text name="ads_used_fluids_selected_items" text="OGGETTI SELEZIONATI"/>
-        <text name="ads_used_fluids_deliver_question" text="Seleziona ricambi e fluidi da consegnare al concessionario."/>
+        <text name="ads_used_fluids_deliver_question" text="Seleziona gli oggetti e i fluidi da consegnare al concessionario."/>
         <text name="ads_parts_dispose_action" text="Smaltire il ricambio gratis"/>
         <text name="ads_parts_dispose_title" text="Smaltire il ricambio"/>
         <text name="ads_parts_dispose_question" text="Distruggere %s gratis? Il ricambio verrà eliminato definitivamente senza pagamento."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Totale"/>
         <text name="ads_used_fluids_income" text="Accreditato"/>
         <text name="ads_used_fluids_expense" text="Addebitato"/>
+        <text name="ads_shop_category_maintenance" text="Manutenzione dei veicoli"/>
+        <text name="ads_canister_motor_oil_30" text="Bidone di olio motore (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="Bidone di olio UTTO (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Bidone di refrigerante (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Più taniche vengono consegnate fissate su un pallet. Rimuovile una alla volta."/>
+        <text name="ads_canister_function_30" text="Fluido di servizio in bidone da 30 l"/>
         <text name="ads_canister_function" text="Fluido di servizio in bidone da 10 l"/>
         <text name="ads_canister_motor_oil" text="Bidone di olio motore"/>
         <text name="ads_canister_motor_oil_lizard" text="Bidone di olio motore (Lizard)"/>

@@ -1,5 +1,5 @@
 -- ==========================================================
---  ADS_ConsumablePack: shop item for fixed-size parts (battery, air filter).
+--  ADS_ConsumablePack: fixed cargo for parts and service canisters.
 --
 --  One store item per part with three configurations:
 --    * design                     - size grade (1 S, 2 M, 3 L)
@@ -14,13 +14,19 @@
 --  colliders on and sets the component mass (a loose part gets a physical
 --  floor of 12 kg, its own size and its centre of mass at half its height).
 --  The price is set by ADS_Canisters.
+--  Canister pallets use looseItemFilename to extract an existing filled item,
+--  with quality selected by fillUnit. Only their count is saved/streamed;
+--  the individual canister owns its fluid after extraction. They never become
+--  loose parts and cannot supply a vehicle while still attached to the pallet.
 --  Pallets use the shared GIANTS euro pallet visual, floor collisions and fork
 --  trigger. Loose parts retain their own scaled trigger and no pallet physics.
+--  The whole pallet can be hand-carried up to USED_FLUIDS.MAX_CARRY_MASS_KG,
+--  including its remaining cargo; firm grip still extracts one item only.
 --  Tension belts use the box outlines of grade#beltHulls when present,
 --  otherwise cached CPU cargo meshes; cooked physical colliders and labels
 --  are excluded from the belt outline. The collider shapes are registered as
---  node objects of the pack (the root is a compound TransformGroup), or belt
---  overlaps would never find it.
+--  node objects of the pack, so overlap callbacks can resolve either the
+--  component shape or one of its compound colliders to the same vehicle.
 --  A single part can be picked up with the hands and taken into a firm grip
 --  (R) like a canister: ADS_Canisters parks it and hands out the visual proxy
 --  <part>Hand.xml, whose grade and label follow this part (applyHandVisuals).
@@ -83,8 +89,11 @@ function ADS_ConsumablePack.initSpecialization()
     local schema = Vehicle.xmlSchema
     local key = "vehicle.adsConsumablePack"
     schema:setXMLSpecializationType("ADS_ConsumablePack")
-    schema:register(XMLValueType.STRING, key .. "#targetId", "Graded consumable id (battery, airFilter)")
+    schema:register(XMLValueType.STRING, key .. "#targetId", "Cargo kind (battery, airFilter or canister fluid)")
     schema:register(XMLValueType.STRING, key .. "#handTool", "Hand tool proxy XML shown while a single part is held")
+    schema:register(XMLValueType.STRING, key .. "#looseItemFilename", "Separate loose canister XML extracted from this pallet")
+    schema:register(XMLValueType.FLOAT, key .. "#litersPerItem", "Volume of one canister, for pallet information")
+    schema:register(XMLValueType.STRING, key .. "#infoTitleKey", "l10n key of the loaded pallet title")
     schema:register(XMLValueType.NODE_INDEX, key .. "#palletNode", "Pallet visual")
     schema:register(XMLValueType.NODE_INDEX, key .. "#palletCollision", "Parent of the pallet colliders")
     schema:register(XMLValueType.NODE_INDEX, key .. "#stacksNode", "Parent of all pallet stacks")
@@ -127,6 +136,8 @@ function ADS_ConsumablePack.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "showInfo", ADS_ConsumablePack.showInfo)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", ADS_ConsumablePack.getSellPrice)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMeshNodes", ADS_ConsumablePack.getMeshNodes)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getFillUnitCapacity", ADS_ConsumablePack.getFillUnitCapacity)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", ADS_ConsumablePack.getCanBePickedUp)
 end
 
 -- ==========================================================
@@ -176,10 +187,9 @@ local function getBeltHull(hullsNode, index)
     return {getChildAt(hullsNode, index)}
 end
 
---- The root is a compound TransformGroup, so physics queries report the
---- collider shapes below it. Tension belts (and other overlap/raycast users)
---- only recognise shapes registered as node objects, as the game does for
---- component roots; without this the pack was never caught by a belt.
+--- Physics queries may report individual compound colliders rather than the
+--- component shape. Register both paths to the same vehicle, or belt/raycast
+--- users cannot resolve a child collider to its cargo owner.
 local function registerColliderNodes(vehicle, spec)
     spec.colliderNodeObjects = {}
     local mission = g_currentMission
@@ -421,6 +431,10 @@ function ADS_ConsumablePack:onLoad(savegame)
     local spec = self[SPEC]
     local xml, key = self.xmlFile, "vehicle.adsConsumablePack"
     spec.targetId = xml:getValue(key .. "#targetId")
+    local looseItem = xml:getValue(key .. "#looseItemFilename")
+    spec.looseItemFilename = looseItem ~= nil and Utils.getFilename(looseItem, self.baseDirectory) or nil
+    spec.litersPerItem = xml:getValue(key .. "#litersPerItem")
+    spec.infoTitleKey = xml:getValue(key .. "#infoTitleKey")
     local handTool = xml:getValue(key .. "#handTool")
     spec.handToolFilename = handTool ~= nil and Utils.getFilename(handTool, self.baseDirectory) or nil
     spec.palletNode = xml:getValue(key .. "#palletNode", nil, self.components, self.i3dMappings)
@@ -463,8 +477,8 @@ function ADS_ConsumablePack:onLoad(savegame)
     registerColliderNodes(self, spec)
 
     local configuredAmount = getConfiguredAmount(self)
-    spec.isPallet = configuredAmount > 1
-    spec.remainingCount = configuredAmount
+    spec.isPallet = spec.looseItemFilename ~= nil or configuredAmount > 1
+    spec.remainingCount = math.min(configuredAmount, getMaxCount(spec))
 
     if spec.palletMountTrigger ~= nil and spec.palletMountTrigger ~= 0 then
         -- Mountable has already registered the loose-part trigger. Choose the
@@ -481,6 +495,9 @@ function ADS_ConsumablePack:onLoad(savegame)
             end
             mountable.dynamicMountTriggerId = spec.palletMountTrigger
             spec.mountTrigger = spec.palletMountTrigger
+        end
+        if unusedTrigger == spec.mountTrigger then
+            unusedTrigger = nil
         end
         if unusedTrigger ~= nil and unusedTrigger ~= 0 then
             setCollisionFilterGroup(unusedTrigger, 0)
@@ -530,8 +547,33 @@ end
 function ADS_ConsumablePack.getSelection(vehicle)
     local spec = vehicle[SPEC]
     local gradeIndex = math.clamp(getConfigId(vehicle, "design") or 1, 1, math.max(#spec.grades, 1))
-    local quality = ADS_Canisters.QUALITY_BY_FILL_UNIT_CONFIG[getConfigId(vehicle, "design2") or 2] or "ORIGINAL"
+    local qualityConfig = spec.looseItemFilename ~= nil and "fillUnit" or "design2"
+    local quality = ADS_Canisters.QUALITY_BY_FILL_UNIT_CONFIG[getConfigId(vehicle, qualityConfig) or 2] or "ORIGINAL"
     return gradeIndex, quality, spec.remainingCount
+end
+
+--- MultipleItemPurchase sums the capacity of its preview cargo. Fixed canisters
+--- have no bulk fill unit; report their total volume without enabling filling.
+function ADS_ConsumablePack.getFillUnitCapacity(self, superFunc, fillUnitIndex)
+    local spec = self[SPEC]
+    if spec ~= nil and spec.looseItemFilename ~= nil and spec.litersPerItem ~= nil
+        and fillUnitIndex == 1 then
+        return spec.litersPerItem * spec.remainingCount
+    end
+    return superFunc(self, fillUnitIndex)
+end
+
+--- Use the same total-mass limit as waste drums, preserving native access,
+--- mounting and pickup checks. Removing cargo immediately lowers this mass.
+function ADS_ConsumablePack.getCanBePickedUp(self, superFunc, byPlayer)
+    if not superFunc(self, byPlayer) then
+        return false
+    end
+    local spec = self[SPEC]
+    if spec ~= nil and spec.isPallet then
+        return self:getTotalMass() <= ADS_Config.USED_FLUIDS.MAX_CARRY_MASS_KG / 1000
+    end
+    return true
 end
 
 --- Belts follow the remaining cargo, including a single loose part.
@@ -566,7 +608,20 @@ function ADS_ConsumablePack.isPack(vehicle)
     return vehicle ~= nil and not vehicle.isDeleted and vehicle[SPEC] ~= nil
 end
 
---- Only a single loose part can be taken into the hand, never a loaded pallet.
+function ADS_ConsumablePack.isCanisterPallet(vehicle)
+    return ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC].looseItemFilename ~= nil
+end
+
+--- Filled stock still on the carrier; extracted canisters own their own fill state.
+function ADS_ConsumablePack.getCanisterPalletCargo(vehicle)
+    if not ADS_ConsumablePack.isCanisterPallet(vehicle)
+        or not ADS_ConsumablePack.isExtractablePallet(vehicle) then return nil end
+    local spec = vehicle[SPEC]
+    local _, quality, count = ADS_ConsumablePack.getSelection(vehicle)
+    return spec.looseItemFilename, spec.litersPerItem, quality, count
+end
+
+--- Only loose parts use the ADS firm grip; targeting a loaded pallet extracts cargo.
 function ADS_ConsumablePack.isGrippable(vehicle)
     local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
     return spec ~= nil and not spec.isPallet and spec.remainingCount == 1 and spec.handToolFilename ~= nil
@@ -637,12 +692,6 @@ function ADS_ConsumablePack.applyConfiguration(vehicle)
     local gradeIndex, quality, amount = ADS_ConsumablePack.getSelection(vehicle)
     local tierSuffix = TIER_SUFFIXES[quality] or "original"
     local onPallet = spec.isPallet
-
-    -- Only a single part may be picked up with the hands, never a loaded pallet.
-    if vehicle.supportsPickUp ~= nil then
-        spec.xmlSupportsPickUp = spec.xmlSupportsPickUp == nil and vehicle.supportsPickUp or spec.xmlSupportsPickUp
-        vehicle.supportsPickUp = spec.xmlSupportsPickUp and not onPallet
-    end
 
     setNodeVisibility(spec.palletNode, onPallet)
     setNodeVisibility(spec.stacksNode, onPallet)
@@ -715,12 +764,12 @@ end
 
 --- Removed parts have their own resale value; the source only retains its stock.
 function ADS_ConsumablePack.getSellPrice(self, superFunc)
+    local spec = self[SPEC]
     if ADS_PartsShop ~= nil and ADS_PartsShop.getResaleInfo ~= nil then
         local info = ADS_PartsShop.getResaleInfo(self)
         return info ~= nil and info.value or 0
     end
     local price = superFunc(self)
-    local spec = self[SPEC]
     if spec ~= nil and spec.isPallet then
         return price * math.clamp(spec.remainingCount / getConfiguredAmount(self), 0, 1)
     end
@@ -823,8 +872,11 @@ function ADS_ConsumablePack.extractPartServer(player, pallet, connection)
         design2 = getConfigId(pallet, "design2"),
         multipleItemPurchaseAmount = getSingleAmountConfigIdByFilename(pallet.configFileName)
     }
+    if spec.looseItemFilename ~= nil then
+        configurations = { fillUnit = getConfigId(pallet, "fillUnit") or 2 }
+    end
     local data = VehicleLoadingData.new()
-    data:setFilename(pallet.configFileName)
+    data:setFilename(spec.looseItemFilename or pallet.configFileName)
     data:setConfigurations(configurations)
     data:setPosition(spawnX, spawnY, spawnZ)
     data:setPropertyState(VehiclePropertyState.OWNED)
@@ -842,7 +894,8 @@ end
 --- part state and the purchase cost carried with it, or nil.
 function ADS_ConsumablePack.takePartServer(vehicle)
     local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
-    if spec == nil or not vehicle.isServer or spec.remainingCount <= 0 or spec.extractionPending then
+    if spec == nil or spec.looseItemFilename ~= nil or not vehicle.isServer
+        or spec.remainingCount <= 0 or spec.extractionPending then
         return nil
     end
     local state = ADS_ConsumablePack.getPartState(vehicle)
@@ -1202,7 +1255,7 @@ end
 --- (battery: health and soc, air filter: current and permanent clogging).
 function ADS_ConsumablePack.getPartState(vehicle)
     local spec = vehicle ~= nil and vehicle[SPEC] or nil
-    if spec == nil then
+    if spec == nil or spec.looseItemFilename ~= nil then
         return nil
     end
     local gradeIndex, quality = ADS_ConsumablePack.getSelection(vehicle)
@@ -1321,6 +1374,9 @@ function ADS_ConsumablePack.getInfoBoxTitle(vehicle)
     if spec.remainingCount <= 0 then
         return g_i18n:getText("ads_infohud_pallet_empty")
     end
+    if spec.infoTitleKey ~= nil then
+        return g_i18n:getText(spec.infoTitleKey)
+    end
     local key = PALLET_TITLE_KEYS[spec.targetId]
     return key ~= nil and g_i18n:getText(key) or nil
 end
@@ -1333,8 +1389,11 @@ local function getPalletInfoLines(vehicle)
         return {}
     end
     local gradeIndex, quality = ADS_ConsumablePack.getSelection(vehicle)
+    local size = spec.litersPerItem ~= nil
+        and string.format("%g %s", spec.litersPerItem, g_i18n:getText("unit_literShort"))
+        or ADS_Canisters.GRADE_BY_DESIGN_CONFIG[gradeIndex] or "-"
     return {
-        { title = g_i18n:getText("ads_part_info_size"), value = ADS_Canisters.GRADE_BY_DESIGN_CONFIG[gradeIndex] or "-" },
+        { title = g_i18n:getText("ads_part_info_size"), value = size },
         { title = g_i18n:getText("ads_part_info_quality"),
           value = g_i18n:getText("ads_ws_quality_" .. (TIER_SUFFIXES[quality] or "original")) },
         { title = g_i18n:getText("ads_part_info_count"), value = string.format("%d", spec.remainingCount) }

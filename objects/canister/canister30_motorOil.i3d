@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="canister30_motorOil" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <!-- Unscaled physical component and CPU belt hull enclosing the shared visual. -->
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="3" filename="canister30BeltHull.i3d"/>
+    <File fileId="2" filename="canister30Visual.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.4 0.4 0.4 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="canister30_motorOil.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="canister30" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="4" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <TransformGroup name="triggers" nodeId="5">
+        <Shape name="dynamicMountTrigger" scale="1.15 1.05 1.15" shapeId="1" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="6" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="fillTrigger" scale="6 5 6" shapeId="1" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x40000000" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+      <ReferenceNode name="canister30MotorOil" referenceId="2" nodeId="13"/>
+      <ReferenceNode name="canisterBeltHull" referenceId="3" referenceRuntimeLoaded="true" nodeId="30"/>
+    </Shape>
+  </Scene>
+
+</i3D>

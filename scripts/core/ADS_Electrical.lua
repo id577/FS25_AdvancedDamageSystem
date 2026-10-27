@@ -2,6 +2,8 @@
 -- received from a mobile charger uses mission time, integrated in bounded SOC
 -- steps so accelerated time still follows the existing charge acceptance curve.
 -- Parked interval context excludes newly enabled lights, starter and external sources.
+-- Consumer circuits share the existing current budget and expose terminal voltage
+-- to undervoltage states; the starter uses its prospective cranking voltage.
 ADS_Electrical = ADS_Electrical or {}
 
 local M = ADS_Electrical

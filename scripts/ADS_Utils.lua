@@ -1,6 +1,24 @@
 ADS_Utils = {}
 
 -- ==========================================================
+--                   NUMBER SERIALIZATION
+-- ==========================================================
+
+--- Match native float32 serialization before pricing/signing replicated values.
+function ADS_Utils.toFloat32(value)
+    if value == 0 or value ~= value then return value end
+    local sign = value < 0 and -1 or 1
+    local magnitude = math.abs(value)
+    if magnitude >= 2 ^ 128 - 2 ^ 103 then return sign * math.huge end
+    local step = math.max(2 ^ (math.floor(math.log(magnitude) / math.log(2)) - 23), 2 ^ -149)
+    local scaled = magnitude / step
+    local whole = math.floor(scaled)
+    local fraction = scaled - whole
+    if fraction > 0.5 or (fraction == 0.5 and whole % 2 ~= 0) then whole = whole + 1 end
+    return sign * whole * step
+end
+
+-- ==========================================================
 --                        NETWORK ACCESS
 -- ==========================================================
 

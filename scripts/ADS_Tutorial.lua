@@ -5,6 +5,8 @@
 -- retained through menus/cooldowns and discarded when the player changes vehicle.
 -- Missing presentation waits for readiness; an unexpected failure suspends only
 -- this module until the next map. Dialog callbacks cannot cross map sessions.
+-- Battery-discharge tips require low replicated charge; predicted starter
+-- undervoltage alone is not evidence of a discharged battery or a failed start.
 ADS_Tutorial = ADS_Tutorial or {}
 
 local M = ADS_Tutorial
@@ -476,6 +478,7 @@ local function updateTutorial(self, dt)
                     and (hasServerVehicleData or CLIENT_VEHICLE_MESSAGES[messageId] == true)
             end
             local isMotorStarted = vehicle:getIsMotorStarted()
+            local batterySoc = tonumber(spec.batterySoc)
             local speed = tonumber(vehicle:getLastSpeed()) or 0
             local engineTemperature = tonumber(spec.engineTemperature)
             local transmissionTemperature = tonumber(spec.transmissionTemperature)
@@ -600,7 +603,7 @@ local function updateTutorial(self, dt)
             elseif canShowMessage("LEASED_VEHICLE")
                 and ADS_Leasing.isLeasedVehicle(vehicle) then
                 showTutorialNotification(
-                    string.format(g_i18n:getText("ads_tutorial_leased_vehicle_message"), vehicle:getFullName()),
+                    g_i18n:getText("ads_tutorial_leased_vehicle_message"),
                     0,
                     g_i18n:getText("ads_tutorial_leased_vehicle_title"),
                     true
@@ -853,6 +856,8 @@ local function updateTutorial(self, dt)
                 and electricalSystemEnabled
                 and not isMotorStarted
                 and isStarterIdle(vehicle)
+                and batterySoc ~= nil and batterySoc >= 0
+                and batterySoc <= ADS_Config.TUTORIAL.BATTERY_LOW_SOC
                 and vehicle:hasBreakdown('STARTER_UNDERVOLTAGE') then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_battery_low_message"),
@@ -867,7 +872,9 @@ local function updateTutorial(self, dt)
             elseif canShowMessage("HARD_START")
                 and (engineSystemEnabled or electricalSystemEnabled or fuelSystemEnabled)
                 and vehicle:hasEffect("ENGINE_HARD_START_MODIFIER")
-                and not isMotorStarted then
+                and not isMotorStarted
+                -- A predicted starter penalty is not an observed difficult start.
+                and (not vehicle:hasBreakdown("STARTER_UNDERVOLTAGE") or not isStarterIdle(vehicle)) then
                 showTutorialNotification(
                     string.format(g_i18n:getText("ads_tutorial_hard_start_message"), vehicle:getFullName()),
                     0,

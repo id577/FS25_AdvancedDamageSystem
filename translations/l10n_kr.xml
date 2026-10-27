@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="긴급 윤활 필요"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s에 긴급히 윤활이 필요합니다.&#10;&#10;ADS에서는 다양한 구성품의 윤활 수준이 시간이 지남에 따라 꾸준히 줄어듭니다. 특히 해당 구성품을 많이 사용하거나 날씨가 습할 때 더욱 그렇습니다.&#10;&#10;상점에서 그리스건을 구입해 장비를 정기적으로 윤활하세요.&#10;&#10;윤활 수준은 점검으로 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_leased_vehicle_title" text="리스 차량"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: 오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="임대 차량을 소중히 다루고 제때 정비하세요. 각종 액체의 양과 상태를 확인하고, 필터를 교체하고, 부품을 윤활하세요.&#10;&#10;부주의한 운전과 정비 지연은 차량 반납 시 추가 비용과 위약금으로 이어질 수 있습니다."/>
         <text name="ads_tutorial_needs_repair_title" text="차량 이상"/>
         <text name="ads_tutorial_needs_repair_message" text="%s 차량에 뭔가 문제가 있는 것 같습니다. 부품 하나가 고장 났을 수 있습니다.&#10;&#10;반드시 정비소를 방문해 점검을 받으세요. 수리를 미루지 마세요. 문제가 계속 진행되고 수리 비용도 올라갑니다. 너무 오래 기다리면 부품을 사용할 수 없게 되어 비싼 교체가 필요합니다."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="공회전과 보관"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="신뢰성과 정비 용이성"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="참고로 ADS에서는 차량의 브랜드와 연식이 중요합니다. 많은 프리미엄 모델이 더 신뢰할 수 있습니다. 구성품의 마모가 느리고 고장이 적습니다. 다만 정비와 수리는 종종 더 비싸고 오래 걸립니다.&#10;&#10;단순한 기계, 특히 구형 모델은 대개 더 저렴하고 빠르게 정비할 수 있습니다. 정비 용이성이 특히 높은 차량은 이동식 작업장으로 현장 수리도 가능합니다."/>
         <text name="ads_tutorial_hot_weather_title" text="더운 날씨"/>
-        <text name="ads_tutorial_hot_weather_message" text="오늘은 정말 덥네요. 이런 날씨에는 라디에이터 청결 상태를 더욱 세심하게 확인하고 엔진 과부하를 피해야 합니다. 그렇지 않으면 과열은 시간문제입니다.&#10;&#10;기억하세요. 차량을 바라보며 R 키를 길게 눌러 시각 점검으로 라디에이터 상태를 확인할 수 있고, Air Blower로 청소도 할 수 있습니다."/>
+        <text name="ads_tutorial_hot_weather_message" text="오늘은 정말 덥네요. 이런 날씨에는 라디에이터를 깨끗하게 유지하고 엔진에 과부하가 걸리지 않도록 특히 주의하세요. 그렇지 않으면 금세 과열될 수 있습니다.&#10;&#10;차량을 바라보며 R 키를 길게 누르면 육안 점검으로 라디에이터 상태를 확인할 수 있습니다. Air Blower나 역회전 팬으로 라디에이터의 먼지를 불어낼 수 있으며, 역회전 팬은 정비소의 튜닝 메뉴에서 설치할 수 있습니다."/>
         <text name="ads_tutorial_wet_weather_title" text="정말 궂은 날씨"/>
         <text name="ads_tutorial_wet_weather_message" text="오늘 날씨가 정말 안 좋네요. 습기는 배선, 발전기, 라디에이터에 좋지 않아 엔진이 돌아가는 동안 이 부품들이 더 빨리 마모됩니다.&#10;&#10;이런 날씨에는 노출된 부품 — 움직이는 부분, 견인 장치, 로더 — 의 윤활도 더 빨리 소모됩니다. 참고로 엔진을 끄고 실내에 보관하면 윤활 손실이 절반으로 줄고 강수의 영향도 막을 수 있습니다."/>
         <text name="ads_tutorial_motor_oil_level_title" text="엔진오일 수준이 낮음"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="장시간 공회전"/>
         <text name="ads_tutorial_idle_deposit_message" text="차량이 너무 오래 공회전한 것 같습니다. 엔진 부하가 낮으면 침전물이 쌓입니다. 침전물은 오일 필터를 더 빨리 막히게 하고, 엔진 오일을 열화시키며, 일부 부품의 마모를 증가시킵니다.&#10;&#10;지금 차량이 필요하지 않다면 엔진을 끄는 것이 좋습니다."/>
         <text name="ads_tutorial_engine_overheat_title" text="엔진 과열"/>
-        <text name="ads_tutorial_engine_overheat_message" text="엔진이 과열되기 시작했습니다. 원인은 하나 이상일 수 있습니다. 엔진이 큰 부하를 받고 있거나, 라디에이터가 막혔거나, 날씨가 덥거나, 차량 냉각 시스템에 이상이 있을 수 있습니다.&#10;&#10;주의하세요. 과열은 모든 기계에 가장 치명적인 요인 중 하나입니다. 엔진만 손상되는 것이 아닙니다. 냉각 시스템은 한계까지 밀리며, 엔진룸의 열은 배선과 전기 부품의 열화를 가속합니다."/>
+        <text name="ads_tutorial_engine_overheat_message" text="엔진이 과열되고 있습니다. 원인은 하나 이상일 수 있습니다. 엔진이 큰 부하를 받고 있거나, 라디에이터가 막혔거나, 날씨가 덥거나, 엔진 오일의 양이나 품질이 너무 낮거나, 냉각 시스템에 이상이 있을 수 있습니다.&#10;&#10;주의하세요. 과열은 모든 기계에 가장 치명적인 요인 중 하나입니다. 엔진만 손상되는 것이 아닙니다. 냉각 시스템은 한계까지 밀리며, 엔진룸의 열은 배선과 전기 부품의 열화를 가속합니다."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT 과열"/>
         <text name="ads_tutorial_cvt_overheat_message" text="CVT 변속기가 과열되기 시작했습니다. 원인은 하나 이상일 수 있습니다. 변속기에 과도한 부하가 걸렸거나, 라디에이터가 막혔거나, 날씨가 매우 덥기 때문일 수 있습니다. 예를 들어 너무 무거운 쟁기를 끌고 있거나 과적된 트레일러를 견인하고 있을 수도 있습니다.&#10;&#10;주의하세요. 과열은 CVT 변속기에 일어날 수 있는 가장 치명적인 문제 중 하나입니다."/>
         <text name="ads_tutorial_heavy_trailer_title" text="무거운 트레일러"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
         <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s 차량에 너무 무거운 것 같습니다. 유압 시스템이 한계까지 일하고 있으며, 이는 수명에 부정적인 영향을 줍니다.&#10;&#10;간단한 기준을 따르세요. 작업기 무게는 차량 자체 중량의 60%%를 넘지 않아야 합니다."/>
         <text name="ads_tutorial_cold_engine_title" text="차량 예열하기"/>
-        <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 차량을 예열하세요. 차가운 엔진과 변속기는 높은 회전수에서 더 빨리 마모되며, 차가운 유압 오일로 작업기를 작동하면 유압 시스템의 마모가 빨라집니다.&#10;&#10;엔진은 50 °C, 변속기는 45 °C를 목표로 하세요. 두 부품은 따로 데워지므로, 높은 회전수와 무거운 부하를 피하고 천천히 작업을 시작하세요."/>
+        <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 차량을 예열하세요. 차가운 엔진과 변속기는 높은 회전수에서 더 빨리 마모되며, 차가운 유압 오일로 작업기를 작동하면 유압 시스템의 마모가 빨라집니다.&#10;&#10;엔진과 변속기는 따로 데워지므로, 높은 회전수와 무거운 부하를 피하고 천천히 작업을 시작하세요."/>
         <text name="ads_tutorial_pto_load_title" text="높은 PTO 부하"/>
         <text name="ads_tutorial_pto_load_message" text="연결된 작업기가 엔진 출력의 거의 전부를 사용하는 것으로 보입니다. 이러한 부하는 PTO 클러치와 구동축의 마모를 가속합니다. 더 강력한 차량이나 출력 요구량이 적은 작업기를 사용하세요."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="높은 회전수에서 PTO 작동"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="드럼을 놓을 자리 없음"/>
         <text name="ads_used_fluids_no_spot_confirm" text="차량 근처(5 m)에 폐유체 드럼을 놓을 빈 자리가 없습니다. 그래도 배출하시겠습니까? 유체가 손실됩니다!"/>
         <text name="ads_used_fluids_pickup_action" text="딜러에게 수거 요청"/>
-        <text name="ads_used_fluids_deliver_action" text="부품 판매 및 폐액 인계"/>
+        <text name="ads_used_fluids_deliver_action" text="물품 판매 및 폐유체 인계"/>
         <text name="ads_used_fluids_pickup_title" text="딜러 수거"/>
         <text name="ads_used_fluids_pickup_question" text="수거 가격은 %.0f%% 더 불리합니다."/>
         <text name="ads_used_fluids_pickup_confirm" text="딜러 호출"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="인계 장바구니"/>
         <text name="ads_disposal_quick_add" text="빠른 추가"/>
         <text name="ads_disposal_add_fluids" text="모든 유체"/>
-        <text name="ads_disposal_add_parts" text="모든 부품"/>
+        <text name="ads_disposal_add_parts" text="모든 물품"/>
         <text name="ads_disposal_add_all" text="모두 추가"/>
         <text name="ads_disposal_confirm" text="인계 확인"/>
         <text name="ads_disposal_clear" text="장바구니 비우기"/>
         <text name="ads_disposal_empty" text="장바구니가 비었습니다 — 위 목록에서 물품을 추가하세요"/>
         <text name="ads_disposal_quote_changed" text="물품 또는 가격이 변경되었습니다. 장바구니를 확인하세요. 물품을 이용할 수 없으면 창을 다시 여세요."/>
         <text name="ads_used_fluids_selected_items" text="선택한 물품"/>
-        <text name="ads_used_fluids_deliver_question" text="딜러에게 인계할 부품과 유체를 선택하세요."/>
+        <text name="ads_used_fluids_deliver_question" text="딜러에게 인계할 물품과 유체를 선택하세요."/>
         <text name="ads_parts_dispose_action" text="부품 무료 폐기"/>
         <text name="ads_parts_dispose_title" text="부품 폐기"/>
         <text name="ads_parts_dispose_question" text="%s을(를) 무료로 폐기하시겠습니까? 부품이 영구 삭제되며 대금은 지급되지 않습니다."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="합계"/>
         <text name="ads_used_fluids_income" text="입금"/>
         <text name="ads_used_fluids_expense" text="출금"/>
+        <text name="ads_shop_category_maintenance" text="차량 정비"/>
+        <text name="ads_canister_motor_oil_30" text="엔진오일 캐니스터 (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="UTTO 오일 캐니스터 (30 l)"/>
+        <text name="ads_canister_coolant_30" text="냉각수 캐니스터 (30 l)"/>
+        <text name="ads_canister_pallet_function" text="여러 개의 용기는 팔레트에 고정되어 배송됩니다. 하나씩 꺼내세요."/>
+        <text name="ads_canister_function_30" text="30 l 캐니스터의 정비 유체"/>
         <text name="ads_canister_function" text="10 l 캐니스터의 정비 유체"/>
         <text name="ads_canister_motor_oil" text="엔진오일 캐니스터"/>
         <text name="ads_canister_motor_oil_lizard" text="엔진오일 캐니스터 (Lizard)"/>

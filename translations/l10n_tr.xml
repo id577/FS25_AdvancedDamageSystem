@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Acil Yağlama Gerekli"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s aracınızın acilen yağlamaya ihtiyacı var.&#10;&#10;ADS&apos;de çeşitli bileşenlerin yağlama seviyesi zamanla istikrarlı biçimde düşer; özellikle ilgili bileşen çok kullanıldığında ve hava nemliyken.&#10;&#10;Mağazadan bir gres tabancası alın ve makinelerinizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini denetimle kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Kiralık Araç"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Kiralık araçlara özen gösterin ve bakımlarını zamanında yapın: sıvı seviyelerini ve durumunu kontrol edin, filtreleri değiştirin ve bileşenleri yağlayın.&#10;&#10;Dikkatsiz kullanım ve gecikmiş bakım, aracı iade ederken ek masraflara ve cezalara yol açabilir."/>
         <text name="ads_tutorial_needs_repair_title" text="Araç Arızası"/>
         <text name="ads_tutorial_needs_repair_message" text="Görünüşe göre %s’nizde bir sorun var. Parçalarından biri arızalanmış olabilir.&#10;&#10;Mutlaka bir servise gidip denetim yaptırın. Onarımı ertelemeyin: arıza ilerleyecek, onarım maliyetleri artacaktır. Çok beklerseniz parça kullanılamaz hale gelir ve pahalı bir değişim gerekir."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Bekleme Süresi ve Depolama"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Güvenilirlik ve Bakım Kolaylığı"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Bu arada ADS&apos;de aracın markası ve yaşı önemlidir. Birçok premium model daha güvenilirdir: bileşenleri daha yavaş aşınır ve daha az arızalanır. Ancak bakımları ve onarımları genellikle daha pahalıdır ve daha uzun sürer.&#10;&#10;Daha basit makineler, özellikle eski modeller, genellikle daha ucuz ve daha hızlı bakılır. Bakım kolaylığı özellikle yüksek olan araçlar mobil servisle sahada bile onarılabilir."/>
         <text name="ads_tutorial_hot_weather_title" text="Sıcak Hava"/>
-        <text name="ads_tutorial_hot_weather_message" text="Bugün hava gerçekten çok sıcak. Böyle havalarda, radyatörün temizliğine özellikle dikkat etmeli ve motoru aşırı yüklemekten kaçınmalısınız — aksi takdirde motorun aşırı ısınması an meselesi olur.&#10;&#10;Unutmayın: Makineye bakarken R tuşunu basılı tutarak radyatörün durumunu her zaman gözle kontrol edebilirsiniz; ayrıca Hava Üfleyici ile de temizleyebilirsiniz."/>
+        <text name="ads_tutorial_hot_weather_message" text="Bugün hava gerçekten sıcak. Böyle havalarda radyatörün temizliğine özellikle dikkat edin ve motoru aşırı yüklemeyin — aksi halde kısa sürede hararet yapabilir.&#10;&#10;Radyatörün durumunu görsel incelemeyle kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun. Radyatörü Hava Üfleyici veya atölyenin modifikasyon bölümünde takılabilen ters yönde çalışabilir bir fanla üfleyerek temizleyebilirsiniz."/>
         <text name="ads_tutorial_wet_weather_title" text="Ne hava ama!"/>
         <text name="ads_tutorial_wet_weather_message" text="Bugün hava berbat. Nem; kablolara, alternatöre ve radyatöre zarar verir, bu yüzden motor çalışırken bu parçalar daha hızlı aşınır.&#10;&#10;Bu havada açıkta kalan parçalarda — hareketli aksam, askı düzenekleri ve yükleyiciler — yağlama da daha hızlı tükenir. Bu arada, makineyi motor kapalıyken kapalı bir alanda saklamak yağ kaybını yarıya indirir ve yağışın etkilerini önler."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motor Yağı Seviyesi Düşük"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Uzun Süreli Rölantide Çalışma"/>
         <text name="ads_tutorial_idle_deposit_message" text="Görünüşe göre makine çok uzun süredir rölantide çalışıyor. Motordaki yük azken birikintiler oluşur. Bunlar yağ filtresini daha hızlı tıkar, motor yağını bozar ve bazı parçaların aşınmasını artırır.&#10;&#10;Makineye şu anda ihtiyaç duyulmuyorsa, motoru kapatmak daha iyidir."/>
         <text name="ads_tutorial_engine_overheat_title" text="Motorun Aşırı Isınması"/>
-        <text name="ads_tutorial_engine_overheat_message" text="Motor aşırı ısınmaya başlıyor. Bunun bir veya birkaç nedeni olabilir: motorun aşırı yüklenmesi, radyatörün tıkanması, havanın sıcak olması veya aracın soğutma sisteminde bir arıza olması.&#10;&#10;Dikkatli olun: Aşırı ısınma, herhangi bir makine için en yıkıcı faktörlerden biridir. Bu durum sadece motora zarar vermekle kalmaz: soğutma sistemi sınırlarına kadar zorlanır ve motor bölmesindeki ısı, kabloların ve elektrikli bileşenlerin aşınmasını hızlandırır."/>
+        <text name="ads_tutorial_engine_overheat_message" text="Motor aşırı ısınıyor. Bunun bir veya birkaç nedeni olabilir: motorun aşırı yüklenmesi, radyatörün tıkanması, havanın sıcak olması, motor yağı seviyesinin veya kalitesinin çok düşük olması ya da soğutma sisteminde bir arıza olması.&#10;&#10;Dikkatli olun: Aşırı ısınma, herhangi bir makine için en yıkıcı faktörlerden biridir. Bu durum sadece motora zarar vermekle kalmaz: soğutma sistemi sınırlarına kadar zorlanır ve motor bölmesindeki ısı, kabloların ve elektrikli bileşenlerin aşınmasını hızlandırır."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Otomatik Şanzıman(CVT) Aşırı Isınması"/>
         <text name="ads_tutorial_cvt_overheat_message" text="Otomatik Şanzıman(CVT) aşırı ısınmaya başlıyor. Bunun bir veya birkaç nedeni olabilir: şanzıman aşırı yük altında, radyatör tıkanmış ya da hava çok sıcak. Örneğin, çok ağır bir kar küreyici çekiyor ya da aşırı yüklü bir römork çekiyor olabilirsiniz.&#10;&#10;Dikkatli olun: Aşırı ısınma, bir Otomatik Şanzımana(CVT) olabilecek en yıkıcı sorunlardan biridir."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Ağır Römork"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
         <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Basit bir kurala uyun: Ekipmanın ağırlığı, aracın kendi ağırlığının %%60'ını aşmamalıdır."/>
         <text name="ads_tutorial_cold_engine_title" text="Makinenizi Isıtın"/>
-        <text name="ads_tutorial_cold_engine_message" text="Makineyi çalıştırmaya başlamadan önce ısıtın. Soğuk motor ve şanzıman yüksek devirde daha hızlı aşınır; soğuk hidrolik yağıyla ekipman çalıştırmak da hidrolik sistemin aşınmasını hızlandırır.&#10;&#10;Motor için 50 °C, şanzıman için 45 °C hedefleyin. İkisi ayrı ayrı ısınır; bu yüzden yüksek devirden ve ağır yüklerden kaçınarak işe yavaş başlayın."/>
+        <text name="ads_tutorial_cold_engine_message" text="Makineyi çalıştırmaya başlamadan önce ısıtın. Soğuk motor ve şanzıman yüksek devirde daha hızlı aşınır; soğuk hidrolik yağıyla ekipman çalıştırmak da hidrolik sistemin aşınmasını hızlandırır.&#10;&#10;Motor ve şanzıman ayrı ayrı ısınır; bu yüzden yüksek devirden ve ağır yüklerden kaçınarak işe yavaş başlayın."/>
         <text name="ads_tutorial_pto_load_title" text="Yüksek PTO yükü"/>
         <text name="ads_tutorial_pto_load_message" text="Bağlı ekipman motor gücünün neredeyse tamamını kullanıyor gibi görünüyor. Bu yük, PTO kavramasının ve tahrik milinin aşınmasını hızlandırır. Daha güçlü bir araç veya daha az güç isteyen bir ekipman kullanın."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="PTO'yu yüksek devirde devreye alma"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Varil için yer yok"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Aracın yakınında (5 m) atık sıvı varili için boş yer yok. Yine de boşaltılsın mı? Sıvı kaybolacak!"/>
         <text name="ads_used_fluids_pickup_action" text="Teslim almaya bayiyi çağır"/>
-        <text name="ads_used_fluids_deliver_action" text="Parçaları sat ve kullanılmış sıvıları teslim et"/>
+        <text name="ads_used_fluids_deliver_action" text="Eşyaları sat ve kullanılmış sıvıları teslim et"/>
         <text name="ads_used_fluids_pickup_title" text="Bayi teslim alımı"/>
         <text name="ads_used_fluids_pickup_question" text="Teslim alma fiyatları %.0f%% daha dezavantajlıdır."/>
         <text name="ads_used_fluids_pickup_confirm" text="Bayiyi çağır"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Teslim sepeti"/>
         <text name="ads_disposal_quick_add" text="Hızlı ekleme"/>
         <text name="ads_disposal_add_fluids" text="Tüm sıvılar"/>
-        <text name="ads_disposal_add_parts" text="Tüm parçalar"/>
+        <text name="ads_disposal_add_parts" text="Tüm eşyalar"/>
         <text name="ads_disposal_add_all" text="Hepsini ekle"/>
         <text name="ads_disposal_confirm" text="Teslimi onayla"/>
         <text name="ads_disposal_clear" text="Sepeti boşalt"/>
         <text name="ads_disposal_empty" text="Sepet boş — yukarıdaki listeden eşya ekleyin"/>
         <text name="ads_disposal_quote_changed" text="Eşyalar veya fiyatlar değişti. Sepeti kontrol edin; eşya kullanılamıyorsa bu pencereyi yeniden açın."/>
         <text name="ads_used_fluids_selected_items" text="SEÇİLEN EŞYALAR"/>
-        <text name="ads_used_fluids_deliver_question" text="Bayiye teslim edilecek parçaları ve sıvıları seçin."/>
+        <text name="ads_used_fluids_deliver_question" text="Bayiye teslim edilecek eşyaları ve sıvıları seçin."/>
         <text name="ads_parts_dispose_action" text="Parçayı ücretsiz imha et"/>
         <text name="ads_parts_dispose_title" text="Parça imhası"/>
         <text name="ads_parts_dispose_question" text="%s ücretsiz imha edilsin mi? Parça kalıcı olarak silinir ve ödeme yapılmaz."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Toplam"/>
         <text name="ads_used_fluids_income" text="Alacak"/>
         <text name="ads_used_fluids_expense" text="Borç"/>
+        <text name="ads_shop_category_maintenance" text="Araç Bakımı"/>
+        <text name="ads_canister_motor_oil_30" text="Motor Yağı Bidonu (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="UTTO Yağ Bidonu (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Soğutma Sıvısı Bidonu (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Birden fazla bidon palete sabitlenmiş olarak teslim edilir. Tek tek alın."/>
+        <text name="ads_canister_function_30" text="30 l bidonda servis sıvısı"/>
         <text name="ads_canister_function" text="10 l bidonda servis sıvısı"/>
         <text name="ads_canister_motor_oil" text="Motor Yağı Bidonu"/>
         <text name="ads_canister_motor_oil_lizard" text="Motor Yağı Bidonu (Lizard)"/>

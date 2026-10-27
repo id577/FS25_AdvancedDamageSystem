@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Graissage urgent requis"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Votre %s a un besoin urgent de graissage.&#10;&#10;Dans ADS, le niveau de graissage de divers composants diminue avec le temps, surtout lorsque le composant concerné est fortement utilisé et par temps humide.&#10;&#10;Achetez une graisseuse dans la boutique et graissez régulièrement votre matériel.&#10;&#10;Vous pouvez vérifier le niveau de graissage par l&apos;inspection : maintenez la touche R enfoncée en regardant le véhicule."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Véhicule en location"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés peuvent exclure la panne concernée de la garantie et imposer une réparation préventive ou un remplacement au tarif normal du concessionnaire au retour de location. Les défauts de fabrication sont prioritaires. Un entretien correct effectué soi-même est valable. Une réparation correcte ou un remplacement ouvre une nouvelle période d’évaluation ; l’entretien des consommables seul n’efface pas les contraintes passées."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Prenez soin des véhicules en location et entretenez-les à temps : surveillez le niveau et l’état des fluides, changez les filtres et lubrifiez les composants.&#10;&#10;Une utilisation négligente et un entretien tardif peuvent entraîner des frais supplémentaires et des pénalités à la restitution du véhicule."/>
         <text name="ads_tutorial_needs_repair_title" text="Défaut du véhicule"/>
         <text name="ads_tutorial_needs_repair_message" text="Il semble qu'il y ait un problème avec votre %s. L'une de ses pièces a peut-être lâché.&#10;&#10;Assurez-vous de passer à l'atelier pour effectuer une inspection. Ne remettez pas les réparations : la défaillance progressera et le coût de la réparation augmentera. Si vous attendez trop longtemps, la pièce deviendra inutilisable et exigera un remplacement coûteux."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti et immobilisation"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilité et facilité d&apos;entretien"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="À propos : dans ADS, la marque et l&apos;âge du véhicule comptent. Beaucoup de modèles premium sont plus fiables : leurs composants s&apos;usent plus lentement et tombent moins souvent en panne. En revanche, leur entretien et leurs réparations coûtent souvent plus cher et prennent plus de temps.&#10;&#10;Les machines plus simples, surtout les modèles anciens, sont généralement moins chères et plus rapides à entretenir. Les véhicules très faciles à entretenir peuvent même être réparés sur le terrain avec un atelier mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Temps chaud"/>
-        <text name="ads_tutorial_hot_weather_message" text="Il fait vraiment très chaud aujourd'hui. Par ce temps, il faut surveiller de près la propreté du radiateur et éviter de surcharger le moteur, sinon la surchauffe n'est qu'une question de temps.&#10;&#10;N'oubliez pas : vous pouvez toujours vérifier l'état du radiateur par une inspection visuelle en maintenant la touche R en regardant la machine, et vous pouvez aussi le nettoyer avec l'Air Blower."/>
+        <text name="ads_tutorial_hot_weather_message" text="Quelle chaleur aujourd’hui ! Par ce temps, veillez particulièrement à la propreté du radiateur et évitez de surcharger le moteur, sinon la surchauffe peut vite arriver.&#10;&#10;Vous pouvez vérifier le radiateur par une inspection visuelle : maintenez R en regardant le véhicule. Vous pouvez le nettoyer par soufflage avec un Air Blower ou un ventilateur réversible, disponible dans la section tuning de l’atelier."/>
         <text name="ads_tutorial_wet_weather_title" text="Quel temps !"/>
         <text name="ads_tutorial_wet_weather_message" text="Quel temps affreux aujourd'hui. L'humidité est mauvaise pour le câblage, l'alternateur et le radiateur, si bien que ces éléments s'usent plus vite lorsque le moteur tourne.&#10;&#10;Par ce temps, la lubrification s'épuise aussi plus vite dans les pièces exposées — pièces mobiles, attelages et chargeurs. D'ailleurs, stocker la machine à l'abri, moteur coupé, divise par deux la perte de lubrifiant et évite les effets des précipitations."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Niveau d&apos;huile moteur bas"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Ralenti prolongé"/>
         <text name="ads_tutorial_idle_deposit_message" text="La machine semble être restée trop longtemps au ralenti. Avec une faible charge moteur, des dépôts se forment. Ils encrassent plus vite le filtre à huile, dégradent l'huile moteur et augmentent l'usure de certaines pièces.&#10;&#10;Si la machine n'est pas nécessaire pour le moment, mieux vaut couper le moteur."/>
         <text name="ads_tutorial_engine_overheat_title" text="Surchauffe moteur"/>
-        <text name="ads_tutorial_engine_overheat_message" text="Le moteur commence à surchauffer. Cela peut arriver pour une ou plusieurs raisons : le moteur est fortement sollicité, le radiateur est encrassé, il fait chaud ou le système de refroidissement du véhicule présente un défaut.&#10;&#10;Restez vigilant : la surchauffe est l'un des facteurs les plus destructeurs pour une machine. Elle ne nuit pas seulement au moteur : le système de refroidissement travaille à sa limite, et la chaleur dans le compartiment moteur accélère la dégradation du câblage et des composants électriques."/>
+        <text name="ads_tutorial_engine_overheat_message" text="Le moteur surchauffe. Cela peut arriver pour une ou plusieurs raisons : le moteur est fortement sollicité, le radiateur est encrassé, il fait chaud, le niveau ou la qualité de l’huile moteur est trop faible, ou le système de refroidissement présente un défaut.&#10;&#10;Restez vigilant : la surchauffe est l'un des facteurs les plus destructeurs pour une machine. Elle ne nuit pas seulement au moteur : le système de refroidissement travaille à sa limite, et la chaleur dans le compartiment moteur accélère la dégradation du câblage et des composants électriques."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Surchauffe de la CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="La transmission CVT commence à surchauffer. Cela peut arriver pour une ou plusieurs raisons : la transmission subit une charge excessive, le radiateur est encrassé ou la météo est très chaude. Par exemple, vous tirez peut-être une charrue trop lourde ou vous remorquez une remorque surchargée.&#10;&#10;Restez attentif : la surchauffe est l'une des choses les plus destructrices qui puissent arriver à une transmission CVT."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Remorque trop lourde"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Outil trop lourd"/>
         <text name="ads_tutorial_heavy_lift_message" text="Cet outil semble trop lourd pour votre %s. L'hydraulique travaille à sa limite, ce qui aura un effet négatif sur sa durée de vie.&#10;&#10;Suivez une règle simple : le poids de l'outil ne devrait pas dépasser 60%% du poids propre du véhicule."/>
         <text name="ads_tutorial_cold_engine_title" text="Faites chauffer votre machine"/>
-        <text name="ads_tutorial_cold_engine_message" text="Faites chauffer votre machine avant de la mettre au travail. Un moteur et une transmission froids s'usent plus vite à haut régime, et l'utilisation d'outils avec de l'huile hydraulique froide accélère l'usure du système hydraulique.&#10;&#10;Visez 50 °C pour le moteur et 45 °C pour la transmission. Ils chauffent séparément, alors commencez en douceur, en évitant les hauts régimes et les charges lourdes."/>
+        <text name="ads_tutorial_cold_engine_message" text="Faites chauffer votre machine avant de la mettre au travail. Un moteur et une transmission froids s'usent plus vite à haut régime, et l'utilisation d'outils avec de l'huile hydraulique froide accélère l'usure du système hydraulique.&#10;&#10;Le moteur et la transmission chauffent séparément, alors commencez en douceur, en évitant les hauts régimes et les charges lourdes."/>
         <text name="ads_tutorial_pto_load_title" text="Charge élevée de la PDF"/>
         <text name="ads_tutorial_pto_load_message" text="L'outil attelé semble utiliser presque toute la puissance du moteur. Cette charge accélère l'usure de l'embrayage et de l'arbre d'entraînement de la PDF. Utilisez un véhicule plus puissant ou un outil moins exigeant."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Enclenchement de la PDF à haut régime"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Pas de place pour un fût"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Aucune place libre pour un fût de fluides usagés près du véhicule (5 m). Vidanger quand même ? Le fluide sera perdu !"/>
         <text name="ads_used_fluids_pickup_action" text="Appeler le concessionnaire pour la collecte"/>
-        <text name="ads_used_fluids_deliver_action" text="Vendre les pièces et remettre les fluides usagés"/>
+        <text name="ads_used_fluids_deliver_action" text="Vendre des objets et remettre les fluides usagés"/>
         <text name="ads_used_fluids_pickup_title" text="Collecte du concessionnaire"/>
         <text name="ads_used_fluids_pickup_question" text="Les tarifs de collecte sont %.0f%% moins favorables."/>
         <text name="ads_used_fluids_pickup_confirm" text="Appeler le concessionnaire"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Panier de remise"/>
         <text name="ads_disposal_quick_add" text="Ajout rapide"/>
         <text name="ads_disposal_add_fluids" text="Tous les fluides"/>
-        <text name="ads_disposal_add_parts" text="Toutes les pièces"/>
+        <text name="ads_disposal_add_parts" text="Tous les objets"/>
         <text name="ads_disposal_add_all" text="Tout ajouter"/>
         <text name="ads_disposal_confirm" text="Confirmer la remise"/>
         <text name="ads_disposal_clear" text="Vider le panier"/>
         <text name="ads_disposal_empty" text="Panier vide — ajoutez des objets de la liste ci-dessus"/>
         <text name="ads_disposal_quote_changed" text="Les objets ou les prix ont changé. Vérifiez le panier ; si un objet est indisponible, rouvrez cette fenêtre."/>
         <text name="ads_used_fluids_selected_items" text="OBJETS SÉLECTIONNÉS"/>
-        <text name="ads_used_fluids_deliver_question" text="Sélectionnez les pièces et fluides à remettre au concessionnaire."/>
+        <text name="ads_used_fluids_deliver_question" text="Sélectionnez les objets et fluides à remettre au concessionnaire."/>
         <text name="ads_parts_dispose_action" text="Éliminer gratuitement la pièce"/>
         <text name="ads_parts_dispose_title" text="Éliminer la pièce"/>
         <text name="ads_parts_dispose_question" text="Détruire %s gratuitement ? La pièce sera supprimée définitivement sans paiement."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Crédité"/>
         <text name="ads_used_fluids_expense" text="Débité"/>
+        <text name="ads_shop_category_maintenance" text="Entretien des véhicules"/>
+        <text name="ads_canister_motor_oil_30" text="Bidon d&apos;huile moteur (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="Bidon d&apos;huile UTTO (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Bidon de liquide de refroidissement (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Plusieurs bidons sont livrés fixés sur une palette. Retirez-les un par un."/>
+        <text name="ads_canister_function_30" text="Fluide de service en bidon de 30 l"/>
         <text name="ads_canister_function" text="Fluide de service en bidon de 10 l"/>
         <text name="ads_canister_motor_oil" text="Bidon d&apos;huile moteur"/>
         <text name="ads_canister_motor_oil_lizard" text="Bidon d&apos;huile moteur (Lizard)"/>

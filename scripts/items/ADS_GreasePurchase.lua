@@ -2,6 +2,8 @@
 --  ADS_GreasePurchase: one shop entry whose amount picks the item file.
 --  Used by grease cartridges (objects/greaseCartridge/buy_greaseCartridge.xml)
 --  and drum pallets (objects/oilBarrel/buy_<fluid>.xml).
+--  Canisters use the same selector: one loose item, or one fixed-cargo pallet
+--  whose remaining count follows the amount configuration (10 l and 30 l).
 --
 --  The vanilla multi-purchase item spawns its item once per amount
 --  configuration id. Here every amount configuration spawns exactly one item

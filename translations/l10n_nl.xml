@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringend smering nodig"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Je %s moet dringend gesmeerd worden.&#10;&#10;In ADS neemt het smeerniveau van diverse onderdelen gestaag af, vooral wanneer het betreffende onderdeel zwaar wordt gebruikt en bij nat weer.&#10;&#10;Koop een Vetspuit in de winkel en smeer je machines regelmatig.&#10;&#10;Je kunt het smeerniveau controleren via een inspectie: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Leasevoertuig"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Ga zorgvuldig om met geleasede voertuigen en onderhoud ze op tijd: controleer het peil en de staat van vloeistoffen, vervang filters en smeer onderdelen.&#10;&#10;Onzorgvuldig gebruik en achterstallig onderhoud kunnen bij het inleveren van het voertuig tot extra kosten en boetes leiden."/>
         <text name="ads_tutorial_needs_repair_title" text="Voertuigstoring"/>
         <text name="ads_tutorial_needs_repair_message" text="Het lijkt erop dat er iets mis is met je %s. Mogelijk is een van de onderdelen kapot.&#10;&#10;Ga zeker naar een werkplaats en laat een inspectie uitvoeren. Stel reparaties niet uit: de storing verergert en de reparatiekosten stijgen. Wacht je te lang, dan wordt het onderdeel onbruikbaar en is een dure vervanging nodig."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Stilstand en stalling"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Betrouwbaarheid en onderhoudbaarheid"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Trouwens, in ADS doen merk en leeftijd van een voertuig ertoe. Veel premiummodellen zijn betrouwbaarder: hun onderdelen slijten langzamer en gaan minder vaak kapot. Onderhoud en reparatie zijn echter vaak duurder en duren langer.&#10;&#10;Eenvoudigere machines, vooral oudere modellen, zijn meestal goedkoper en sneller te onderhouden. Voertuigen met een bijzonder hoge onderhoudbaarheid kunnen zelfs op het veld worden gerepareerd door een mobiele werkplaats."/>
         <text name="ads_tutorial_hot_weather_title" text="Warm weer"/>
-        <text name="ads_tutorial_hot_weather_message" text="Nou, het is echt heet vandaag. Bij dit weer moet je extra goed letten op een schone radiateur en de motor niet overbelasten — anders is oververhitting slechts een kwestie van tijd.&#10;&#10;Onthoud: je kunt de staat van de radiateur altijd controleren met een visuele inspectie door R ingedrukt te houden terwijl je naar de machine kijkt, en je kunt hem schoonmaken met de Luchtblazer."/>
+        <text name="ads_tutorial_hot_weather_message" text="Wat is het warm vandaag! Let bij dit weer extra op een schone radiateur en voorkom overbelasting van de motor — anders kan hij snel oververhit raken.&#10;&#10;Je kunt de radiateur visueel inspecteren: houd R ingedrukt terwijl je naar het voertuig kijkt. Je kunt hem schoonblazen met een Luchtblazer of een omkeerbare ventilator, die je in de tuningsectie van de werkplaats kunt laten installeren."/>
         <text name="ads_tutorial_wet_weather_title" text="Wat een weer!"/>
         <text name="ads_tutorial_wet_weather_message" text="Wat een rotweer vandaag. Vocht is slecht voor de bedrading, de dynamo en de radiateur, dus deze onderdelen slijten sneller terwijl de motor draait.&#10;&#10;Bij dit weer raakt de smering in blootgestelde onderdelen ook sneller op — werkende delen, hefinrichtingen en laders. Overigens halveert overdekt stallen met de motor uit het smeermiddelverlies en voorkomt het de gevolgen van neerslag."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motoroliepeil is laag"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Lang stationair draaien"/>
         <text name="ads_tutorial_idle_deposit_message" text="Het lijkt erop dat de machine te lang stationair heeft gedraaid. Bij weinig belasting op de motor bouwen zich afzettingen op. Die laten het oliefilter sneller verstoppen, degraderen de motorolie en verhogen de slijtage van sommige onderdelen.&#10;&#10;Als de machine nu niet nodig is, kun je de motor beter uitzetten."/>
         <text name="ads_tutorial_engine_overheat_title" text="Motor raakt oververhit"/>
-        <text name="ads_tutorial_engine_overheat_message" text="De motor begint oververhit te raken. Dat kan een of meer oorzaken hebben: de motor wordt zwaar belast, de radiateur is verstopt, het weer is warm, of er is een storing in het koelsysteem van het voertuig.&#10;&#10;Blijf alert: oververhitting is een van de meest schadelijke factoren voor elke machine. Het schaadt niet alleen de motor: het koelsysteem wordt tot het uiterste gedreven, en de hitte in de motorruimte versnelt de veroudering van bedrading en elektrische onderdelen."/>
+        <text name="ads_tutorial_engine_overheat_message" text="De motor raakt oververhit. Dat kan een of meer oorzaken hebben: de motor wordt zwaar belast, de radiateur is verstopt, het weer is warm, het motoroliepeil of de oliekwaliteit is te laag, of er is een storing in het koelsysteem.&#10;&#10;Blijf alert: oververhitting is een van de meest schadelijke factoren voor elke machine. Het schaadt niet alleen de motor: het koelsysteem wordt tot het uiterste gedreven, en de hitte in de motorruimte versnelt de veroudering van bedrading en elektrische onderdelen."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT raakt oververhit"/>
         <text name="ads_tutorial_cvt_overheat_message" text="De CVT begint oververhit te raken. Dat kan een of meer oorzaken hebben: de transmissie wordt te zwaar belast, de radiateur is verstopt, of het is erg heet. Misschien trek je een te zware ploeg of sleep je een overbeladen aanhanger.&#10;&#10;Blijf alert: oververhitting is een van de meest schadelijke dingen die een CVT-transmissie kan overkomen."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Zware aanhanger"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Werktuig te zwaar"/>
         <text name="ads_tutorial_heavy_lift_message" text="Het lijkt erop dat dit werktuig te zwaar is voor je %s. De hydrauliek werkt op haar limiet, wat nadelig is voor de levensduur.&#10;&#10;Volg een eenvoudige regel: het gewicht van het werktuig mag niet hoger zijn dan 60%% van het eigen gewicht van het voertuig."/>
         <text name="ads_tutorial_cold_engine_title" text="Laat je machine opwarmen"/>
-        <text name="ads_tutorial_cold_engine_message" text="Laat je machine opwarmen voordat je aan het werk gaat. Een koude motor en transmissie slijten sneller bij hoge toerentallen, en werktuigen bedienen met koude hydraulische olie versnelt de slijtage van het hydraulische systeem.&#10;&#10;Streef naar 50 °C voor de motor en 45 °C voor de transmissie. Ze warmen apart op, dus begin rustig, zonder hoge toerentallen en zware belasting."/>
+        <text name="ads_tutorial_cold_engine_message" text="Laat je machine opwarmen voordat je aan het werk gaat. Een koude motor en transmissie slijten sneller bij hoge toerentallen, en werktuigen bedienen met koude hydraulische olie versnelt de slijtage van het hydraulische systeem.&#10;&#10;De motor en transmissie warmen apart op, dus begin rustig en vermijd hoge toerentallen en zware belasting."/>
         <text name="ads_tutorial_pto_load_title" text="Hoge belasting aftakas"/>
         <text name="ads_tutorial_pto_load_message" text="Het aangekoppelde werktuig lijkt bijna al het motorvermogen te gebruiken. Deze belasting versnelt de slijtage van de aftakaskoppeling en de aftakas. Gebruik een krachtiger voertuig of een minder veeleisend werktuig."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Aftakas inschakelen bij hoog toerental"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Geen plek voor een vat"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Geen vrije plek voor een vat afgewerkte vloeistoffen bij het voertuig (5 m). Toch aftappen? De vloeistof gaat verloren!"/>
         <text name="ads_used_fluids_pickup_action" text="Dealer bellen voor ophalen"/>
-        <text name="ads_used_fluids_deliver_action" text="Onderdelen verkopen en gebruikte vloeistoffen inleveren"/>
+        <text name="ads_used_fluids_deliver_action" text="Voorwerpen verkopen en gebruikte vloeistoffen afgeven"/>
         <text name="ads_used_fluids_pickup_title" text="Ophalen door dealer"/>
         <text name="ads_used_fluids_pickup_question" text="Ophaalprijzen zijn %.0f%% ongunstiger."/>
         <text name="ads_used_fluids_pickup_confirm" text="Dealer bellen"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Overdrachtsmand"/>
         <text name="ads_disposal_quick_add" text="Snel toevoegen"/>
         <text name="ads_disposal_add_fluids" text="Alle vloeistoffen"/>
-        <text name="ads_disposal_add_parts" text="Alle onderdelen"/>
+        <text name="ads_disposal_add_parts" text="Alle voorwerpen"/>
         <text name="ads_disposal_add_all" text="Alles toevoegen"/>
         <text name="ads_disposal_confirm" text="Overdracht bevestigen"/>
         <text name="ads_disposal_clear" text="Mand leegmaken"/>
         <text name="ads_disposal_empty" text="De mand is leeg — voeg voorwerpen uit de lijst hierboven toe"/>
         <text name="ads_disposal_quote_changed" text="Voorwerpen of prijzen zijn gewijzigd. Controleer de mand; open dit venster opnieuw als een voorwerp niet beschikbaar is."/>
         <text name="ads_used_fluids_selected_items" text="GESELECTEERDE VOORWERPEN"/>
-        <text name="ads_used_fluids_deliver_question" text="Selecteer onderdelen en vloeistoffen voor overdracht aan de dealer."/>
+        <text name="ads_used_fluids_deliver_question" text="Selecteer de voorwerpen en vloeistoffen voor de dealer."/>
         <text name="ads_parts_dispose_action" text="Onderdeel gratis afvoeren"/>
         <text name="ads_parts_dispose_title" text="Onderdeel afvoeren"/>
         <text name="ads_parts_dispose_question" text="%s gratis vernietigen? Het onderdeel wordt definitief verwijderd zonder betaling."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Totaal"/>
         <text name="ads_used_fluids_income" text="Bijgeschreven"/>
         <text name="ads_used_fluids_expense" text="Afgeschreven"/>
+        <text name="ads_shop_category_maintenance" text="Voertuigonderhoud"/>
+        <text name="ads_canister_motor_oil_30" text="Jerrycan motorolie (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="Jerrycan UTTO-olie (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Jerrycan koelvloeistof (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Meerdere jerrycans worden vast op een pallet geleverd. Neem ze één voor één af."/>
+        <text name="ads_canister_function_30" text="Onderhoudsvloeistof in een jerrycan van 30 l"/>
         <text name="ads_canister_function" text="Onderhoudsvloeistof in een jerrycan van 10 l"/>
         <text name="ads_canister_motor_oil" text="Jerrycan motorolie"/>
         <text name="ads_canister_motor_oil_lizard" text="Jerrycan motorolie (Lizard)"/>

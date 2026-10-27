@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
-<vehicle type="multipleItemPurchase" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- The fillUnit configurations mirror items/coolant.xml by index, so the
+<vehicle type="adsGreasePurchase" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- Amount 1 spawns a loose canister; 2+ spawn one fixed-cargo pallet.
+         The fillUnit configurations mirror items/coolant.xml by index, so the
          selected quality is passed on to every spawned canister
          (MultipleItemPurchase copies configurations both store items share).
          Total price = canister price(quality) x amount, set by ADS_Canisters;
@@ -14,6 +15,7 @@
         </specs>
         <functions>
             <function>$l10n_ads_canister_function</function>
+            <function>$l10n_ads_canister_pallet_function</function>
         </functions>
         <image>images/pictures/store/coolant.dds</image>
         <price>35</price>
@@ -21,7 +23,7 @@
         <canBeSold>false</canBeSold>
         <rotation>0</rotation>
         <brand>LIZARD</brand>
-        <category>pallets</category>
+        <category>adsVehicleMaintenance</category>
         <showInStore>true</showInStore>
         <financeCategory>OTHER</financeCategory>
         <shopLoadingDelay initial="0.2" config="0.2"/>
@@ -32,7 +34,7 @@
     <base>
         <typeDesc>$l10n_ads_canister_coolant</typeDesc>
         <filename>$data/objects/multiPurchaseItem/multiPurchaseItem.i3d</filename>
-        <size width="1.2" length="1.8" height="0.5"/>
+        <size width="1.2" length="0.8" height="0.75"/>
         <supportsPickUp>true</supportsPickUp>
         <components>
             <component centerOfMass="0 0 0" solverIterationCount="10" mass="5"/>
@@ -58,23 +60,20 @@
         </fillUnitConfigurations>
     </fillUnit>
     <multipleItemPurchase filename="objects/canister/items/coolant.xml" isVehicle="true">
-        <offsets>
-            <offset amount="2" offset="0.16 0 0"/>
-            <offset amount="3" offset="0.16 0 -0.2"/>
-            <offset amount="5" offset="0.16 0 -0.4"/>
-            <offset amount="7" offset="0.16 0 -0.6"/>
-        </offsets>
         <itemPositions>
             <itemPosition position="0 0 0" rotation="0 0 0"/>
-            <itemPosition position="-0.281 0 0" rotation="0 0 0"/>
-            <itemPosition position="0 0 0.42" rotation="0 0 0"/>
-            <itemPosition position="-0.281 0 0.42" rotation="0 0 0"/>
-            <itemPosition position="0 0 0.84" rotation="0 0 0"/>
-            <itemPosition position="-0.281 0 0.84" rotation="0 0 0"/>
-            <itemPosition position="0 0 1.26" rotation="0 0 0"/>
-            <itemPosition position="-0.281 0 1.26" rotation="0 0 0"/>
         </itemPositions>
     </multipleItemPurchase>
+    <adsGreasePurchase>
+        <item filename="objects/canister/items/coolant.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+        <item filename="objects/canister/pallets/coolant10.xml"/>
+    </adsGreasePurchase>
     <multipleItemPurchaseAmountConfigurations>
         <multipleItemPurchaseAmountConfiguration name="1" price="0"/>
         <multipleItemPurchaseAmountConfiguration name="2" price="35"/>

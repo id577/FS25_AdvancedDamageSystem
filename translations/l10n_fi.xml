@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Kiireellistä voitelua tarvitaan"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s:si tarvitsee kiireellisesti voitelua.&#10;&#10;ADS:ssä eri komponenttien voitelun taso laskee ajan myötä, erityisesti kun kyseistä komponenttia käytetään paljon ja sää on märkä.&#10;&#10;Osta kaupasta rasvaprässi ja voitele koneesi säännöllisesti.&#10;&#10;Voit tarkistaa voitelun tason tarkastuksessa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Operatiivinen leasing-ajoneuvo"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Kohtele vuokrattuja ajoneuvoja huolellisesti ja huolla ne ajoissa: seuraa nesteiden määrää ja kuntoa, vaihda suodattimet ja voitele osat.&#10;&#10;Huolimaton käyttö ja viivästynyt huolto voivat aiheuttaa lisäkuluja ja sakkomaksuja ajoneuvoa palautettaessa."/>
         <text name="ads_tutorial_needs_repair_title" text="Ajoneuvon vika"/>
         <text name="ads_tutorial_needs_repair_message" text="Näyttää siltä, että %s:ssä on jotain vialla. Yksi sen osista on saattanut vikaantua.&#10;&#10;Muista vierailla korjaamossa ja suorittaa tarkastus. Älä lykkää korjausta: vika pahenee ja korjauskustannukset kasvavat. Jos odotat liian kauan, osa muuttuu käyttökelvottomaksi ja edellyttää kalliin vaihdon."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Käyttämättömyysaika ja varastointi"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Luotettavuus ja huollettavuus"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Muuten: ADS:ssä ajoneuvon merkillä ja iällä on väliä. Monet premium-mallit ovat luotettavampia: niiden komponentit kuluvat hitaammin ja hajoavat harvemmin. Niiden huolto ja korjaus kuitenkin maksavat usein enemmän ja kestävät kauemmin.&#10;&#10;Yksinkertaisemmat koneet, erityisesti vanhemmat mallit, ovat yleensä halvempia ja nopeampia huoltaa. Erityisen hyvin huollettavat ajoneuvot voi korjata jopa kentällä liikkuvalla korjaamolla."/>
         <text name="ads_tutorial_hot_weather_title" text="Kuuma sää"/>
-        <text name="ads_tutorial_hot_weather_message" text="No, tänään on todella kuumaa. Tällaisella säällä täytyy seurata jäähdyttimen puhtautta erityisen tarkasti ja välttää moottorin ylikuormittamista — muuten ylikuumeneminen on vain ajan kysymys.&#10;&#10;Muista: voit aina tarkistaa jäähdyttimen kunnon visuaalisella tarkastuksella pitämällä R-näppäintä pohjassa konetta katsoessasi, ja voit myös puhdistaa sen paineilmapuhaltimella."/>
+        <text name="ads_tutorial_hot_weather_message" text="Onpa tänään kuuma. Tällaisella säällä kannattaa huolehtia erityisesti jäähdyttimen puhtaudesta ja välttää moottorin ylikuormittamista — muuten se voi nopeasti ylikuumentua.&#10;&#10;Voit tarkistaa jäähdyttimen kunnon silmämääräisesti: pidä R pohjassa ajoneuvoa katsoessasi. Voit puhaltaa jäähdyttimen puhtaaksi paineilmapuhaltimella tai suunnanvaihtopuhaltimella, jonka voi asennuttaa korjaamon viritysosiossa."/>
         <text name="ads_tutorial_wet_weather_title" text="Huhhuh mikä keli!"/>
         <text name="ads_tutorial_wet_weather_message" text="Onpa kauhea ilma tänään. Kosteus on haitallista johdotukselle, laturille ja jäähdyttimelle, joten nämä osat kuluvat moottorin käydessä nopeammin.&#10;&#10;Tällaisella säällä voiteluaine myös vähenee nopeammin alttiissa osissa — liikkuvat osat, kiinnitykset ja kuormaajat. Muuten: koneen säilyttäminen katoksen alla moottori sammutettuna puolittaa voiteluaineen häviön ja estää sateen vaikutukset."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Moottoriöljyn taso on matala"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Pitkä joutokäynti"/>
         <text name="ads_tutorial_idle_deposit_message" text="Näyttää siltä, että kone on käynyt joutokäynnillä liian kauan. Kun moottorin kuormitus on vähäinen, siihen kertyy kerrostumia. Ne tukkivat öljynsuodattimen nopeammin, heikentävät moottoriöljyä ja lisäävät joidenkin osien kulumista.&#10;&#10;Jos konetta ei tarvita juuri nyt, moottori kannattaa sammuttaa."/>
         <text name="ads_tutorial_engine_overheat_title" text="Moottorin ylikuumeneminen"/>
-        <text name="ads_tutorial_engine_overheat_message" text="Moottori alkaa ylikuumentua. Tämä voi tapahtua yhdestä tai useammasta syystä: moottori on raskaassa kuormituksessa, jäähdytin on tukossa, sää on kuuma tai ajoneuvon jäähdytysjärjestelmässä on vika.&#10;&#10;Pysy valppaana: ylikuumeneminen on yksi tuhoisimmista tekijöistä mistä tahansa koneelle. Se ei vahingoita vain moottoria: jäähdytysjärjestelmä joutuu äärirajoilleen, ja lämpö moottoritilassa kiihdyttää johdotuksen ja sähkökomponenttien rapautumista."/>
+        <text name="ads_tutorial_engine_overheat_message" text="Moottori ylikuumenee. Syitä voi olla yksi tai useampia: moottori on raskaassa kuormituksessa, jäähdytin on tukossa, sää on kuuma, moottoriöljyn määrä tai laatu on liian alhainen tai jäähdytysjärjestelmässä on vika.&#10;&#10;Pysy valppaana: ylikuumeneminen on yksi tuhoisimmista tekijöistä mistä tahansa koneelle. Se ei vahingoita vain moottoria: jäähdytysjärjestelmä joutuu äärirajoilleen, ja lämpö moottoritilassa kiihdyttää johdotuksen ja sähkökomponenttien rapautumista."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT:n ylikuumeneminen"/>
         <text name="ads_tutorial_cvt_overheat_message" text="CVT alkaa ylikuumentua. Tämä voi tapahtua yhdestä tai useammasta syystä: vaihteisto on liiallisessa kuormituksessa, jäähdytin on tukossa tai sää on erittäin kuuma. Esimerkiksi saattaa olla, että vedät liian raskasta auraa tai hinaat ylikuormitettua perävaunua.&#10;&#10;Pysy valppaana: ylikuumeneminen on yksi tuhoisimmista asioista, joita CVT-vaihteistolle voi tapahtua."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Raskas perävaunu"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
         <text name="ads_tutorial_heavy_lift_message" text="Näyttää siltä, että tämä laite on liian raskas %s:lle. Hydrauliikka toimii äärirajoillaan, mikä vaikuttaa negatiivisesti sen käyttöikään.&#10;&#10;Noudata yksinkertaista sääntöä: kiinnitteen paino ei saa ylittää 60%% ajoneuvon omasta painosta."/>
         <text name="ads_tutorial_cold_engine_title" text="Lämmitä koneesi"/>
-        <text name="ads_tutorial_cold_engine_message" text="Lämmitä kone ennen työhön ryhtymistä. Kylmä moottori ja vaihteisto kuluvat suurilla kierroksilla nopeammin, ja työlaitteiden käyttö kylmällä hydrauliöljyllä nopeuttaa hydrauliikan kulumista.&#10;&#10;Tavoittele moottorille 50 °C ja vaihteistolle 45 °C. Ne lämpenevät erikseen, joten aloita rauhallisesti välttäen suuria kierroksia ja raskaita kuormia."/>
+        <text name="ads_tutorial_cold_engine_message" text="Lämmitä kone ennen työhön ryhtymistä. Kylmä moottori ja vaihteisto kuluvat suurilla kierroksilla nopeammin, ja työlaitteiden käyttö kylmällä hydrauliöljyllä nopeuttaa hydrauliikan kulumista.&#10;&#10;Moottori ja vaihteisto lämpenevät erikseen, joten aloita rauhallisesti välttäen suuria kierroksia ja raskaita kuormia."/>
         <text name="ads_tutorial_pto_load_title" text="Voimanoton suuri kuormitus"/>
         <text name="ads_tutorial_pto_load_message" text="Liitetty työkone näyttää käyttävän lähes kaiken moottoritehon. Tämä kuormitus nopeuttaa voimanoton kytkimen ja vetoakselin kulumista. Käytä tehokkaampaa ajoneuvoa tai vähemmän tehoa vaativaa työkonetta."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Voimanoton kytkentä suurilla kierroksilla"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Ei tilaa tynnyrille"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Ajoneuvon lähellä (5 m) ei ole vapaata paikkaa jätenestetynnyrille. Lasketaanko silti? Neste menetetään!"/>
         <text name="ads_used_fluids_pickup_action" text="Kutsu jälleenmyyjä noutamaan"/>
-        <text name="ads_used_fluids_deliver_action" text="Myy osat ja luovuta käytetyt nesteet"/>
+        <text name="ads_used_fluids_deliver_action" text="Myy tavaroita ja luovuta käytetyt nesteet"/>
         <text name="ads_used_fluids_pickup_title" text="Jälleenmyyjän nouto"/>
         <text name="ads_used_fluids_pickup_question" text="Noutohinnat ovat %.0f%% epäedullisemmat."/>
         <text name="ads_used_fluids_pickup_confirm" text="Kutsu jälleenmyyjä"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Luovutuskori"/>
         <text name="ads_disposal_quick_add" text="Pikalisäys"/>
         <text name="ads_disposal_add_fluids" text="Kaikki nesteet"/>
-        <text name="ads_disposal_add_parts" text="Kaikki osat"/>
+        <text name="ads_disposal_add_parts" text="Kaikki tavarat"/>
         <text name="ads_disposal_add_all" text="Lisää kaikki"/>
         <text name="ads_disposal_confirm" text="Vahvista luovutus"/>
         <text name="ads_disposal_clear" text="Tyhjennä kori"/>
         <text name="ads_disposal_empty" text="Kori on tyhjä — lisää tavaroita yllä olevasta luettelosta"/>
         <text name="ads_disposal_quote_changed" text="Tavarat tai hinnat ovat muuttuneet. Tarkista kori; jos tavara ei ole saatavilla, avaa ikkuna uudelleen."/>
         <text name="ads_used_fluids_selected_items" text="VALITUT TAVARAT"/>
-        <text name="ads_used_fluids_deliver_question" text="Valitse jälleenmyyjälle luovutettavat osat ja nesteet."/>
+        <text name="ads_used_fluids_deliver_question" text="Valitse jälleenmyyjälle luovutettavat tavarat ja nesteet."/>
         <text name="ads_parts_dispose_action" text="Hävitä osa ilmaiseksi"/>
         <text name="ads_parts_dispose_title" text="Osan hävittäminen"/>
         <text name="ads_parts_dispose_question" text="Tuhotaanko %s ilmaiseksi? Osa poistetaan pysyvästi ilman korvausta."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Yhteensä"/>
         <text name="ads_used_fluids_income" text="Hyvitetty"/>
         <text name="ads_used_fluids_expense" text="Veloitettu"/>
+        <text name="ads_shop_category_maintenance" text="Kaluston huolto"/>
+        <text name="ads_canister_motor_oil_30" text="Moottoriöljykanisteri (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="UTTO-öljykanisteri (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Jäähdytysnestekanisteri (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Useat kanisterit toimitetaan kiinnitettyinä lavalle. Ota ne pois yksi kerrallaan."/>
+        <text name="ads_canister_function_30" text="Huoltonestettä 30 litran kanisterissa"/>
         <text name="ads_canister_function" text="Huoltonestettä 10 litran kanisterissa"/>
         <text name="ads_canister_motor_oil" text="Moottoriöljykanisteri"/>
         <text name="ads_canister_motor_oil_lizard" text="Moottoriöljykanisteri (Lizard)"/>

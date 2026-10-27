@@ -1616,7 +1616,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Nezbytně nutné mazání"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Vaše %s nutně potřebuje namazat.&#10;&#10;V ADS se hladina mazání různých komponentů postupně snižuje, zvláště když se příslušný komponent hodně používá a za deštivého počasí.&#10;&#10;Kupte v obchodě maznici a pravidelně mažte svou techniku.&#10;&#10;Hladinu mazání zkontrolujete při prohlídce: podržte klávesu R při pohledu na vozidlo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Vozidlo z operativního leasingu"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Výrazné zatížení nedostatkem oleje či maziva nebo ucpanými filtry může vyloučit související poruchu ze záruky a vyžadovat preventivní opravu či výměnu za běžnou cenu prodejce při vrácení leasingu. Výrobní vady mají přednost. Správná vlastní údržba je platná. Řádná oprava či výměna zahájí nové období hodnocení; samotná údržba spotřebních dílů nesmaže historii zatížení."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="S pronajatými vozidly zacházejte šetrně a včas je servisujte: kontrolujte hladinu a stav kapalin, měňte filtry a mažte komponenty.&#10;&#10;Nedbalý provoz a opožděná údržba mohou při vrácení vozidla vést k dodatečným nákladům a pokutám."/>
         <text name="ads_tutorial_needs_repair_title" text="Závada na vozidle"/>
         <text name="ads_tutorial_needs_repair_message" text="Zdá se, že s vaším vozidlem %s není něco v pořádku. Jedna z jeho částí zřejmě selhala.&#10;&#10;Určitě navštivte dílnu a proveďte prohlídku. Opravu neodkládejte: závada se bude zhoršovat a náklady na opravu porostou. Pokud budete otálet příliš dlouho, díl se stane nepoužitelným a bude nutná nákladná výměna."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Volnoběh a parkování"/>
@@ -1638,7 +1638,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Spolehlivost a udržovatelnost"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Mimochodem, v ADS záleží na značce a stáří vozidla. Mnoho prémiových modelů je spolehlivějších: jejich komponenty se opotřebovávají pomaleji a méně často selhávají. Servis a opravy je však často stojí více a trvají déle.&#10;&#10;Jednodušší stroje, zejména starší modely, bývají levnější a rychlejší na údržbu. Vozidla s mimořádně vysokou udržovatelností lze opravit i v terénu mobilní dílnou."/>
         <text name="ads_tutorial_hot_weather_title" text="Horké počasí"/>
-        <text name="ads_tutorial_hot_weather_message" text="Dnes je opravdu horko. V takovém počasí musíte obzvláště bedlivě sledovat čistotu chladiče a vyhýbat se přetěžování motoru – jinak je přehřátí jen otázkou času.&#10;&#10;Nezapomeňte: stav chladiče můžete vždy zkontrolovat vizuálně (podržte R při pohledu na stroj) a vyčistit jej můžete vzduchovým dmychadlem."/>
+        <text name="ads_tutorial_hot_weather_message" text="Dnes je opravdu horko. Za takového počasí zvlášť dbejte na čistotu chladiče a nepřetěžujte motor — jinak se může rychle přehřát.&#10;&#10;Chladič můžete zkontrolovat vizuální prohlídkou: podržte R při pohledu na vozidlo. Vyfoukat ho můžete vzduchovým dmychadlem nebo reverzním ventilátorem, který lze namontovat v dílně v sekci tuningu."/>
         <text name="ads_tutorial_wet_weather_title" text="To je ale počasí!"/>
         <text name="ads_tutorial_wet_weather_message" text="Dnešní počasí nestojí za nic. Vlhkost nesvědčí kabeláži, alternátoru ani chladiči, takže se tyto díly za běhu motoru opotřebovávají rychleji.&#10;&#10;V takovém počasí také rychleji ubývá mazivo v odkrytých dílech — pohyblivých částech, závěsech a nakladačích. Mimochodem, odstavení stroje pod střechou s vypnutým motorem sníží ztrátu maziva na polovinu a zabrání účinkům srážek."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Nízká hladina motorového oleje"/>
@@ -1672,7 +1672,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Dlouhý volnoběh"/>
         <text name="ads_tutorial_idle_deposit_message" text="Zdá se, že stroj běží na volnoběh příliš dlouho. Při malém zatížení motoru se tvoří usazeniny. Ty rychleji zanášejí olejový filtr, zhoršují motorový olej a zvyšují opotřebení některých dílů.&#10;&#10;Pokud stroj právě nepotřebujete, raději motor vypněte."/>
         <text name="ads_tutorial_engine_overheat_title" text="Přehřívání motoru"/>
-        <text name="ads_tutorial_engine_overheat_message" text="Motor se začíná přehřívat. Může to mít několik příčin: motor je pod velkým zatížením, chladič je ucpaný, je horké počasí nebo je závada přímo v chladicím systému.&#10;&#10;Buďte ve střehu: přehřátí je jedním z nejničivějších faktorů pro každý stroj. Neškodí jen motoru, ale i chladicí soustavě, a vysoká teplota pod kapotou urychluje degradaci kabeláže a elektroniky."/>
+        <text name="ads_tutorial_engine_overheat_message" text="Motor se přehřívá. Může to mít jednu nebo více příčin: motor je pod velkým zatížením, chladič je zanesený, je horko, hladina nebo kvalita motorového oleje je příliš nízká nebo je závada v chladicím systému.&#10;&#10;Buďte ve střehu: přehřátí je jedním z nejničivějších faktorů pro každý stroj. Neškodí jen motoru, ale i chladicí soustavě, a vysoká teplota pod kapotou urychluje degradaci kabeláže a elektroniky."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Přehřívání CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="Převodovka CVT se začíná přehřívat. Příčinou může být nadměrné zatížení, ucpaný chladič nebo velmi horké počasí. Například můžete táhnout příliš těžký pluh nebo přetížený přívěs.&#10;&#10;Pozor: přehřátí je pro CVT převodovku jednou z nejhorších věcí, co se může stát."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Těžký přívěs"/>
@@ -1694,7 +1694,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
         <text name="ads_tutorial_heavy_lift_message" text="Zdá se, že toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici svých možností, což negativně ovlivní její životnost.&#10;&#10;Držte se pravidla: váha nářadí by neměla přesáhnout 60 %% vlastní váhy vozidla."/>
         <text name="ads_tutorial_cold_engine_title" text="Zahřejte svůj stroj"/>
-        <text name="ads_tutorial_cold_engine_message" text="Před prací stroj zahřejte. Studený motor a převodovka se při vysokých otáčkách opotřebovávají rychleji a provoz nářadí se studeným hydraulickým olejem zrychluje opotřebení hydrauliky.&#10;&#10;Snažte se dosáhnout 50 °C u motoru a 45 °C u převodovky. Zahřívají se odděleně, proto začněte zvolna a vyhněte se vysokým otáčkám a těžkému zatížení."/>
+        <text name="ads_tutorial_cold_engine_message" text="Před prací stroj zahřejte. Studený motor a převodovka se při vysokých otáčkách opotřebovávají rychleji a provoz nářadí se studeným hydraulickým olejem zrychluje opotřebení hydrauliky.&#10;&#10;Motor a převodovka se zahřívají odděleně, proto začněte zvolna a vyhněte se vysokým otáčkám a těžkému zatížení."/>
         <text name="ads_tutorial_pto_load_title" text="Vysoké zatížení vývodového hřídele"/>
         <text name="ads_tutorial_pto_load_message" text="Připojené nářadí zřejmě využívá téměř celý výkon motoru. Toto zatížení urychluje opotřebení spojky a hnacího hřídele vývodového pohonu. Použijte výkonnější vozidlo nebo méně náročné nářadí."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Zapnutí vývodového hřídele při vysokých otáčkách"/>
@@ -1766,7 +1766,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Není místo pro sud"/>
         <text name="ads_used_fluids_no_spot_confirm" text="U vozidla (5 m) není volné místo pro sud s upotřebenými kapalinami. Přesto vypustit? Kapalina bude ztracena!"/>
         <text name="ads_used_fluids_pickup_action" text="Zavolat prodejce pro odvoz"/>
-        <text name="ads_used_fluids_deliver_action" text="Prodat díly a odevzdat použité kapaliny"/>
+        <text name="ads_used_fluids_deliver_action" text="Prodat předměty a odevzdat použité kapaliny"/>
         <text name="ads_used_fluids_pickup_title" text="Odvoz prodejcem"/>
         <text name="ads_used_fluids_pickup_question" text="Ceny při odvozu jsou o %.0f%% méně výhodné."/>
         <text name="ads_used_fluids_pickup_confirm" text="Zavolat prodejce"/>
@@ -1775,14 +1775,14 @@
         <text name="ads_disposal_cart" text="Košík k předání"/>
         <text name="ads_disposal_quick_add" text="Rychlé přidání"/>
         <text name="ads_disposal_add_fluids" text="Všechny kapaliny"/>
-        <text name="ads_disposal_add_parts" text="Všechny díly"/>
+        <text name="ads_disposal_add_parts" text="Všechny předměty"/>
         <text name="ads_disposal_add_all" text="Přidat vše"/>
         <text name="ads_disposal_confirm" text="Potvrdit předání"/>
         <text name="ads_disposal_clear" text="Vyprázdnit košík"/>
         <text name="ads_disposal_empty" text="Košík je prázdný — přidejte předměty ze seznamu výše"/>
         <text name="ads_disposal_quote_changed" text="Předměty nebo ceny se změnily. Zkontrolujte košík; pokud je předmět nedostupný, otevřete okno znovu."/>
         <text name="ads_used_fluids_selected_items" text="VYBRANÉ PŘEDMĚTY"/>
-        <text name="ads_used_fluids_deliver_question" text="Vyberte díly a kapaliny k předání prodejci."/>
+        <text name="ads_used_fluids_deliver_question" text="Vyberte předměty a kapaliny k předání prodejci."/>
         <text name="ads_parts_dispose_action" text="Zdarma zlikvidovat díl"/>
         <text name="ads_parts_dispose_title" text="Likvidace dílu"/>
         <text name="ads_parts_dispose_question" text="Zdarma zničit %s? Díl bude trvale odstraněn bez vyplacení peněz."/>
@@ -1793,6 +1793,12 @@
         <text name="ads_used_fluids_total" text="Celkem"/>
         <text name="ads_used_fluids_income" text="Připsáno"/>
         <text name="ads_used_fluids_expense" text="Účtováno"/>
+        <text name="ads_shop_category_maintenance" text="Údržba techniky"/>
+        <text name="ads_canister_motor_oil_30" text="Kanystr s motorovým olejem (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="Kanystr s olejem UTTO (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Kanystr s chladicí kapalinou (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Více kanystrů je dodáno pevně na paletě. Odebírejte je po jednom."/>
+        <text name="ads_canister_function_30" text="Servisní kapalina v kanystru 30 l"/>
         <text name="ads_canister_function" text="Servisní kapalina v kanystru 10 l"/>
         <text name="ads_canister_motor_oil" text="Kanystr s motorovým olejem"/>
         <text name="ads_canister_motor_oil_lizard" text="Kanystr s motorovým olejem (Lizard)"/>

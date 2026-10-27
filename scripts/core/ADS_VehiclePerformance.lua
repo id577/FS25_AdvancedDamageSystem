@@ -31,6 +31,8 @@ local modDirectory = g_currentModDirectory or ""
 -- ADS adds no theft behavior and retains the mark when that mod is disabled.
 -- Light effects require the native Lights state and mask API; motorized
 -- objects without them must remain safe during save loading and MP joins.
+-- Physical torque refreshes require a native motorized node; scripted map
+-- equipment can retain a motor object without owning a physics motor.
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -1884,7 +1886,9 @@ M.ConditionRegistry = {
 
     -- Starter, judged on the voltage it would get while cranking (see
     -- ELECTRICAL.CONSUMERS.STARTER.prospective): slow cranking, and with too
-    -- little voltage the solenoid chatters instead of engaging.
+    -- little voltage the solenoid chatters instead of engaging. This estimate
+    -- must not announce low system voltage before any current is drawn, so
+    -- the battery lamp only joins once the solenoid may fail to engage.
     STARTER_UNDERVOLTAGE = defineConsumerUndervoltageState("STARTER", {
         isRelevant = isEngineStopped,
         -- The starter is the one consumer that must act during the crank.
@@ -1903,9 +1907,6 @@ M.ConditionRegistry = {
                 -- Extra cranking time, seconds.
                 value = { min = 0.5, max = 6.0 },
             },
-            metadata = {
-                message = "ads_breakdowns_voltage_sag_message",
-            },
         },
         {
             id = "STARTER_ENGAGEMENT_FAILURE_EFFECT",
@@ -1917,7 +1918,7 @@ M.ConditionRegistry = {
         },
         },
         indicators = {
-        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
     }),
 
@@ -6192,6 +6193,14 @@ function M.refreshMotorPerformance(vehicle, force)
         return false
     end
 
+    -- Motorized is also used by scripted map equipment without motor physics.
+    -- Do not cache a skipped refresh: a node may become available later.
+    local motorized = vehicle.spec_motorized
+    if motorized == nil or motorized.motor == nil
+        or motorized.motorizedNode == nil or motorized.motorizedNode == 0 then
+        return false
+    end
+
     local scale = getMotorPerformanceScale(vehicle)
     local performanceConfig = ADS_Config.VEHICLE_PERFORMANCE or {}
     local step = math.clamp(
@@ -6205,8 +6214,8 @@ function M.refreshMotorPerformance(vehicle, force)
         return false
     end
 
-    spec.lastAppliedMotorPerformanceScale = scale
     vehicle:updateMotorProperties()
+    spec.lastAppliedMotorPerformanceScale = scale
     return true
 end
 
@@ -13283,6 +13292,26 @@ function M.validateRegistries()
         end
     end
 
+    local electricalConsumers = ADS_Config.ELECTRICAL ~= nil and ADS_Config.ELECTRICAL.CONSUMERS or {}
+    for consumerId, consumer in pairs(electricalConsumers) do
+        if type(consumer) ~= "table" then
+            errorMessage("electrical consumer '%s' must define a table", tostring(consumerId))
+        else
+            local validVoltages = true
+            for _, fieldName in ipairs({ "failV", "degradeV", "recoverV", "circuitOhm" }) do
+                local value = tonumber(consumer[fieldName])
+                if value == nil or value ~= value or value < 0 or value == math.huge then
+                    errorMessage("electrical consumer '%s' has invalid %s", tostring(consumerId), fieldName)
+                    validVoltages = false
+                end
+            end
+            if validVoltages and (tonumber(consumer.failV) >= tonumber(consumer.degradeV)
+                    or tonumber(consumer.degradeV) > tonumber(consumer.recoverV)) then
+                errorMessage("electrical consumer '%s' needs failV < degradeV <= recoverV", tostring(consumerId))
+            end
+        end
+    end
+
     local componentsById = ADS_Components ~= nil and ADS_Components.COMPONENTS_BY_ID or {}
     for conditionId, definition in pairs(M.ConditionRegistry) do
         validateRegistryId("condition", conditionId, definition)
@@ -13303,6 +13332,14 @@ function M.validateRegistries()
             )
         end
         if definition.kind == M.CONDITION_KINDS.STATE then
+            if definition.electricalConsumerId ~= nil
+                and electricalConsumers[tostring(definition.electricalConsumerId)] == nil then
+                errorMessage(
+                    "state condition '%s' targets unknown electrical consumer '%s'",
+                    conditionId,
+                    tostring(definition.electricalConsumerId)
+                )
+            end
             if type(definition.state) ~= "table" then
                 errorMessage("state condition '%s' must define a state table", conditionId)
             elseif type(definition.state.checkActivate) ~= "function"
@@ -13330,7 +13367,6 @@ function M.validateRegistries()
                     tostring(effectDefinition.targetComponent)
                 )
             end
-            local electricalConsumers = ADS_Config.ELECTRICAL ~= nil and ADS_Config.ELECTRICAL.CONSUMERS or {}
             if effectDefinition.targetConsumer ~= nil
                 and electricalConsumers[tostring(effectDefinition.targetConsumer)] == nil then
                 errorMessage(

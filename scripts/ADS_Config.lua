@@ -3664,7 +3664,7 @@ ADS_Config = {
         -- Gameplay setting: drained fluids go into waste drums; off = the
         -- fluid simply disappears (no drums, no question before a drain).
         ENABLED = true,
-        -- Maximum hand-carried mass of a waste pallet, including drums and fluid.
+        -- Maximum hand-carried mass of waste and consumable pallets, including cargo.
         MAX_CARRY_MASS_KG = 100,
         -- A pallet of the vehicle's farm this close takes the fluid first
         -- (the fullest one first).
@@ -3788,7 +3788,47 @@ ADS_Config = {
         WINTER_HEATER_CURRENT_A = 20,
         PULSE_BASE_CURRENT_A = 2,
         PULSE_PEAK_CURRENT_A = 20,
-        IDLE_CURRENT_A = 0.3
+        IDLE_CURRENT_A = 0.3,
+        -- Let the bus recover after starting before judging running consumers.
+        START_GATE_MS = 5000,
+        -- Voltages use the internal 12 V reference, including 24 V vehicles.
+        -- degradeV starts the penalty, failV gives full severity, recoverV
+        -- clears it with hysteresis. Circuit resistance scales with battery size.
+        -- load selects an existing current budget; shared base/pulse circuits
+        -- observe that budget without adding the same current a second time.
+        CONSUMERS = {
+            LIGHTS = {
+                load = "lights", circuitOhm = 0.01,
+                degradeV = 11.5, failV = 9.0, recoverV = 12.0
+            },
+            CAB = {
+                load = "cab", circuitOhm = 0.015,
+                degradeV = 11.5, failV = 9.5, recoverV = 12.0
+            },
+            ECU = {
+                load = "base", circuitOhm = 0.01,
+                degradeV = 11.0, failV = 8.5, recoverV = 11.5
+            },
+            FUEL_SOLENOID = {
+                load = "base", circuitOhm = 0.01,
+                degradeV = 8.0, failV = 5.0, recoverV = 9.0
+            },
+            TCU = {
+                load = "base", circuitOhm = 0.01,
+                degradeV = 11.5, failV = 9.0, recoverV = 12.0
+            },
+            VALVES = {
+                load = "pulse", circuitOhm = 0.02,
+                degradeV = 10.5, failV = 7.0, recoverV = 11.0
+            },
+            -- Judged on the voltage under the crank load, not the resting bus:
+            -- 10-11 V is a healthy crank and 9.6 V the classic load-test limit,
+            -- so a sound battery clears the state and a worn one starts slowly.
+            STARTER = {
+                load = "starter", circuitOhm = 0.002, prospective = "crank",
+                degradeV = 9.6, failV = 7.5, recoverV = 10.0
+            }
+        }
     },
 
 -- ==========================================================
@@ -3797,6 +3837,7 @@ ADS_Config = {
 
     TUTORIAL = {
         MODE = true,
+        BATTERY_LOW_SOC = 0.2,
         INITIAL_MESSAGE_DELAY = 30000,
         UPDATE_DELAY = 1000,
         BY_THE_WAY_INTERVAL = 15 * 60 * 1000,

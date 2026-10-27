@@ -34,6 +34,8 @@
 --    dealer workshop, and the own workshop storekeeper for its own service.
 --    Dealer delivery includes physical parts in the same zone and dialog;
 --    outside the dealer, nearby parts and fluid pallets share one selection.
+--    Service canisters and their fixed-cargo pallets join the same catalog;
+--    they are priced as fresh fluid stock, separately from waste streams.
 --    Collection pays less and charges more than dealer delivery by one
 --    configured percentage, without a call-out fee. The quote compares the
 --    same selected items at dealer prices to show the forgone money.
@@ -651,15 +653,7 @@ end
 local function getPalletLiters(pallet)
     local liters = pallet ~= nil and pallet.getFillUnitFillLevel ~= nil and (pallet:getFillUnitFillLevel(1) or 0) or 0
     if liters <= 0 then return 0 end
-    -- The server calculates in doubles, but FillUnit sends float32. Round to
-    -- that same value before both pricing and signing, including ties to even;
-    -- decimal rounding alone still disagrees at half-millilitre boundaries.
-    local step = 2 ^ (math.floor(math.log(liters) / math.log(2)) - 23)
-    local scaled = liters / step
-    local whole = math.floor(scaled)
-    local fraction = scaled - whole
-    if fraction > 0.5 or (fraction == 0.5 and whole % 2 ~= 0) then whole = whole + 1 end
-    return whole * step
+    return ADS_Utils.toFloat32(liters)
 end
 
 -- ----------------------------------------------------------
@@ -714,11 +708,14 @@ local function newQuote()
     return { pallets = {}, parts = {}, lines = {}, income = 0, expense = 0, total = 0, dealerTotal = 0, pickupLoss = 0 }
 end
 
---- Parts eligible for dealer delivery or collection. Reserved,
+--- Parts and service canisters eligible for dealer delivery or collection. Reserved,
 --- preview, held and currently extracted parts never enter either action.
 function M.isPart(object)
     if not isValidVehicle(object) then return false end
     if ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(object) then return false end
+    if ADS_Canisters ~= nil and ADS_Canisters.isCanister ~= nil and ADS_Canisters.isCanister(object) then
+        return true
+    end
     if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object) then
         return not ADS_SparePartsBox.getState(object).isPreview and not ADS_SparePartsBox.isReserved(object)
     end
@@ -1021,13 +1018,23 @@ local function buildCatalogRows(quote)
         if line.part ~= nil then
             local part, info = line.part, line.info
             local name = part:getName()
-            if info.tier ~= nil then name = name .. " (" .. g_i18n:getText("ads_spec_part_types_" .. string.lower(info.tier)) .. ")" end
+            local qualityKey = info.isCanister and "ads_ws_quality_" .. string.lower(info.quality)
+                or (info.tier ~= nil and "ads_spec_part_types_" .. string.lower(info.tier) or nil)
+            if qualityKey ~= nil then
+                local suffix = " (" .. g_i18n:getText(qualityKey) .. ")"
+                -- Older canisters include quality in their configured vehicle name.
+                if string.sub(name, -#suffix) ~= suffix then name = name .. suffix end
+            end
             if (info.count or 1) > 1 then name = name .. " x" .. tostring(info.count) end
-            local isConsumable = ADS_PartsShop.getConsumablePart(info.componentId) ~= nil
+            local isConsumable = info.isCanister or ADS_PartsShop.getConsumablePart(info.componentId) ~= nil
                 or ADS_PartsShop.getGradedPart(info.componentId) ~= nil
             local iconDirectory = isConsumable and "images/icons/service/consumables/" or "images/icons/service/components/"
-            table.insert(rows, {object = part, kind = "parts", icon = MODULE_DIRECTORY .. iconDirectory .. info.componentId .. ".dds",
-                name = name, detail = "", price = formatSignedMoney(line.amount)})
+            local icon = info.isCanister and part.getImageFilename ~= nil and part:getImageFilename()
+                or MODULE_DIRECTORY .. iconDirectory .. info.componentId .. ".dds"
+            local detail = info.isCanister and string.format("%.1f / %.1f %s", info.liters, info.capacity,
+                g_i18n:getText("ads_ws_liters_unit")) or ""
+            table.insert(rows, {object = part, kind = "parts", icon = icon,
+                name = name, detail = detail, price = formatSignedMoney(line.amount)})
         else
             for _, pallet in ipairs(line.items) do
                 local liters = getPalletLiters(pallet)

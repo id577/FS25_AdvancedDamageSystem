@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D name="uttoOil30Pallet" version="1.6">
+    <Files>
+        <File fileId="1" filename="../../pallets/euroPalletBase.i3d" />
+        <File fileId="2" filename="../canister30UttoPalletVisual.i3d" />
+        <File fileId="3" filename="../canister30BeltHull.i3d" />
+    </Files>
+    <Materials>
+        <Material name="ads_collision" materialId="1" diffuseColor="1 1 1 1" />
+    </Materials>
+    <Shapes externalShapesFile="canisterPalletGeometry.i3d.shapes" />
+    <Scene>
+        <Shape name="canisterPallet" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="65" nodeId="1" shapeId="1" materialIds="1" nonRenderable="true" castsShadows="false" receiveShadows="false">
+            <TransformGroup name="colPallet" nodeId="2">
+                <TransformGroup name="colPalletDeck" nodeId="3" />
+                <ReferenceNode name="euroPalletBase" referenceId="1" referenceRuntimeLoaded="true" nodeId="4" />
+            </TransformGroup>
+            <TransformGroup name="palletVis" nodeId="5" />
+            <TransformGroup name="stacks" nodeId="6">
+                <TransformGroup name="slot1" nodeId="20" translation="-0.235 0.144 0.18" rotation="0 90 0">
+                    <ReferenceNode name="canister" referenceId="2" referenceRuntimeLoaded="true" nodeId="21" />
+                    <Shape name="colSlot1" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" materialIds="1" nodeId="22" />
+                </TransformGroup>
+                <TransformGroup name="slot2" nodeId="23" translation="0.235 0.144 0.18" rotation="0 90 0">
+                    <ReferenceNode name="canister" referenceId="2" referenceRuntimeLoaded="true" nodeId="24" />
+                    <Shape name="colSlot2" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" materialIds="1" nodeId="25" />
+                </TransformGroup>
+                <TransformGroup name="slot3" nodeId="26" translation="-0.235 0.144 -0.18" rotation="0 90 0">
+                    <ReferenceNode name="canister" referenceId="2" referenceRuntimeLoaded="true" nodeId="27" />
+                    <Shape name="colSlot3" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" materialIds="1" nodeId="28" />
+                </TransformGroup>
+                <TransformGroup name="slot4" nodeId="29" translation="0.235 0.144 -0.18" rotation="0 90 0">
+                    <ReferenceNode name="canister" referenceId="2" referenceRuntimeLoaded="true" nodeId="30" />
+                    <Shape name="colSlot4" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" materialIds="1" nodeId="31" />
+                </TransformGroup>
+            </TransformGroup>
+            <TransformGroup name="beltHulls" nodeId="7">
+                <TransformGroup name="unusedSingleHull" nodeId="8" />
+                <ReferenceNode name="hullSlot1" referenceId="3" referenceRuntimeLoaded="true" nodeId="80" translation="-0.235 0.144 0.18" rotation="0 90 0" />
+                <ReferenceNode name="hullSlot2" referenceId="3" referenceRuntimeLoaded="true" nodeId="82" translation="0.235 0.144 0.18" rotation="0 90 0" />
+                <ReferenceNode name="hullSlot3" referenceId="3" referenceRuntimeLoaded="true" nodeId="84" translation="-0.235 0.144 -0.18" rotation="0 90 0" />
+                <ReferenceNode name="hullSlot4" referenceId="3" referenceRuntimeLoaded="true" nodeId="86" translation="0.235 0.144 -0.18" rotation="0 90 0" />
+            </TransformGroup>
+        </Shape>
+    </Scene>
+</i3D>

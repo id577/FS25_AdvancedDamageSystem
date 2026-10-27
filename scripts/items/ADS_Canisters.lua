@@ -1,6 +1,11 @@
 -- Physical service containers, material pricing and shop availability.
 -- Required fill types and per-item dependencies come from their XML files;
 -- failed registrations block only purchases that need the missing material.
+-- Container-specific hand proxies keep the same server-owned grip/pour state.
+-- Loose canisters join the shared dealer handover registry through their
+-- service-material lifecycle; retail/resale volume and quality share one price rule.
+-- The mod's store category inherits the native pallets category type once it
+-- loads, keeping physical supplies and hand tools together under maintenance.
 ADS_Canisters = ADS_Canisters or {}
 
 local M = ADS_Canisters
@@ -15,6 +20,7 @@ local MOD_DIRECTORY = g_currentModDirectory
 M.HAND_TOOL_FILENAME = MOD_DIRECTORY .. "objects/canister/canisterHand.xml"
 M.HAND_TOOL_SPEC_NAME = "spec_" .. MOD_NAME .. ".adsCanisterHandTool"
 M.FILL_UNIT_INDEX = 1
+M.STORE_CATEGORY_NAME = "adsVehicleMaintenance"
 
 -- Texts the engine resolves without our mod environment (FillUnit
 -- #unitTextOverride: the shop reads it with the engine's g_i18n:getText, the
@@ -163,9 +169,9 @@ M.FLUIDS = {
     ADS_COOLANT_PREMIUM = { consumableKey = "coolant", tier = "PREMIUM", bodyNode = "bodyCoolant", labelNode = "labelCoolantPremium" }
 }
 
--- Shop canisters: one store item per fluid, the quality tier is the fillUnit
--- configuration index. Must match the fillUnitConfiguration order and the
--- capacity in objects/canister/items/*.xml and multipurchase/buy_*.xml.
+-- Shop canisters select quality by fillUnit configuration index. The standard
+-- size below matches the 10 l item/multi-purchase XMLs; larger retail items
+-- override capacity in SHOP_ITEMS and carry their own hand proxy.
 M.CANISTER_CAPACITY_LITERS = 10
 M.QUALITY_BY_FILL_UNIT_CONFIG = { "LIZARD", "ORIGINAL", "PREMIUM" }
 
@@ -174,14 +180,36 @@ M.QUALITY_BY_FILL_UNIT_CONFIG = { "LIZARD", "ORIGINAL", "PREMIUM" }
 M.GRADE_BY_DESIGN_CONFIG = { "S", "M", "L" }
 
 -- Store items whose price follows the workshop price per litre. Paths are
--- relative to the mod directory.
+-- relative to the mod directory. Capacity overrides keep retail pricing;
+-- liters marks drums, which use the bulk discount instead.
 local SHOP_ITEMS = {
     ["objects/canister/items/motorOil.xml"] = { consumableKey = "motorOil" },
+    ["objects/canister/items/motorOil30.xml"] = {
+        consumableKey = "motorOil", capacity = 30,
+        handTool = "objects/canister/canister30Hand.xml"
+    },
+    ["objects/canister/items/uttoOil30.xml"] = {
+        consumableKey = "transmissionHydraulicOil", capacity = 30,
+        handTool = "objects/canister/canister30UttoHand.xml"
+    },
+    ["objects/canister/items/coolant30.xml"] = {
+        consumableKey = "coolant", capacity = 30,
+        handTool = "objects/canister/canister30CoolantHand.xml"
+    },
     ["objects/canister/items/uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil" },
     ["objects/canister/items/coolant.xml"] = { consumableKey = "coolant" },
     ["objects/canister/multipurchase/buy_motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true },
     ["objects/canister/multipurchase/buy_uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true },
     ["objects/canister/multipurchase/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true },
+    ["objects/canister/multipurchase/buy_motorOil30.xml"] = { consumableKey = "motorOil", capacity = 30, isMultiPurchase = true },
+    ["objects/canister/multipurchase/buy_uttoOil30.xml"] = { consumableKey = "transmissionHydraulicOil", capacity = 30, isMultiPurchase = true },
+    ["objects/canister/multipurchase/buy_coolant30.xml"] = { consumableKey = "coolant", capacity = 30, isMultiPurchase = true },
+    ["objects/canister/pallets/motorOil10.xml"] = { consumableKey = "motorOil", capacity = 10, isMultiPurchase = true },
+    ["objects/canister/pallets/uttoOil10.xml"] = { consumableKey = "transmissionHydraulicOil", capacity = 10, isMultiPurchase = true },
+    ["objects/canister/pallets/coolant10.xml"] = { consumableKey = "coolant", capacity = 10, isMultiPurchase = true },
+    ["objects/canister/pallets/motorOil30.xml"] = { consumableKey = "motorOil", capacity = 30, isMultiPurchase = true },
+    ["objects/canister/pallets/uttoOil30.xml"] = { consumableKey = "transmissionHydraulicOil", capacity = 30, isMultiPurchase = true },
+    ["objects/canister/pallets/coolant30.xml"] = { consumableKey = "coolant", capacity = 30, isMultiPurchase = true },
     -- Barrel pallets (ADS_BarrelPallet): 200 l per drum, drum count = multipleItemPurchaseAmount.
     -- The shop entry is buy_<fluid>.xml (ADS_GreasePurchase): 1-2 drums spawn the euro pallet
     -- <fluid>Small.xml, 3-4 drums the double pallet <fluid>.xml; the item files price the spawned items.
@@ -220,6 +248,23 @@ local TOOL_ITEMS = {
         materialSlotName = "adsGreaseGun_mat"
     }
 }
+
+local shopItemsByFilename = nil
+
+local function getShopItemDefinition(filename)
+    if filename == nil then
+        return nil
+    end
+
+    if shopItemsByFilename == nil then
+        shopItemsByFilename = {}
+        for path, definition in pairs(SHOP_ITEMS) do
+            shopItemsByFilename[string.lower(string.gsub(MOD_DIRECTORY .. path, "\\", "/"))] = definition
+        end
+    end
+
+    return shopItemsByFilename[string.lower(string.gsub(filename, "\\", "/"))]
+end
 
 -- ==========================================================
 --                           STATE
@@ -320,6 +365,7 @@ end
 function M.getCanisterFluid(vehicle)
     if vehicle == nil or vehicle.isDeleted
         or vehicle.customEnvironment ~= MOD_NAME
+        or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle))
         or vehicle.getFillUnitFillType == nil then
         return nil
     end
@@ -389,12 +435,19 @@ function M.getHandToolFilenameFor(vehicle)
     if toolItem ~= nil then
         return MOD_DIRECTORY .. toolItem.handTool
     end
+    local canisterItem = vehicle ~= nil and vehicle.customEnvironment == MOD_NAME
+        and getShopItemDefinition(vehicle.configFileName) or nil
+    if canisterItem ~= nil and canisterItem.handTool ~= nil then
+        return MOD_DIRECTORY .. canisterItem.handTool
+    end
     return M.HAND_TOOL_FILENAME
 end
 
 --- Input texts: canisters keep their own wording, parts and tools use a neutral one.
 function M.getTakeInHandText(vehicle)
-    return g_i18n:getText(M.isCanister(vehicle) and "ads_canister_take_in_hand" or "ads_part_take_in_hand")
+    local canister = M.isCanister(vehicle)
+        or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isCanisterPallet(vehicle))
+    return g_i18n:getText(canister and "ads_canister_take_in_hand" or "ads_part_take_in_hand")
 end
 
 function M.getPutDownText(handTool)
@@ -494,23 +547,6 @@ end
 -- price is therefore recalculated as litres x workshop price per litre x
 -- amount; the static XML prices are only a fallback.
 
-local shopItemsByFilename = nil
-
-local function getShopItemDefinition(storeItem)
-    if storeItem == nil or storeItem.xmlFilename == nil then
-        return nil
-    end
-
-    if shopItemsByFilename == nil then
-        shopItemsByFilename = {}
-        for path, definition in pairs(SHOP_ITEMS) do
-            shopItemsByFilename[string.lower(MOD_DIRECTORY .. path)] = definition
-        end
-    end
-
-    return shopItemsByFilename[string.lower(storeItem.xmlFilename)]
-end
-
 local function getSelectedConfigId(storeItem, configurations, configName)
     local configId = configurations ~= nil and configurations[configName] or nil
     if configId == nil and StoreItemUtil.getDefaultConfigId ~= nil then
@@ -561,6 +597,11 @@ local function getContainerPricing()
     return pricing ~= nil and pricing.FLUID_CONTAINERS or {}
 end
 
+local function getRetailPriceForCapacity(unitPrice, capacity)
+    return roundToStep(unitPrice / M.CANISTER_CAPACITY_LITERS * capacity,
+        getContainerPricing().CANISTER_PRICE_STEP)
+end
+
 --- Shop price of one fixed-size part (battery, air filter) of a size grade
 --- and quality, rounded like every shop container; nil when unknown. The
 --- shop store item and the parts menu both sell at this price.
@@ -580,7 +621,7 @@ end
 --- Canisters are the retail reference; drums (definition.liters) are sold
 --- wholesale with a bulk discount. Unit prices are rounded to tidy steps.
 function M.getShopPrice(storeItem, configurations)
-    local definition = getShopItemDefinition(storeItem)
+    local definition = getShopItemDefinition(storeItem ~= nil and storeItem.xmlFilename or nil)
     if definition == nil then
         return nil
     end
@@ -624,11 +665,41 @@ function M.getShopPrice(storeItem, configurations)
         unitPrice = unitPrice / M.CANISTER_CAPACITY_LITERS * definition.liters * bulkMultiplier
         unitPrice = roundToStep(unitPrice, pricing.DRUM_PRICE_STEP)
     else
-        unitPrice = roundToStep(unitPrice, pricing.CANISTER_PRICE_STEP)
+        unitPrice = getRetailPriceForCapacity(unitPrice, definition.capacity or M.CANISTER_CAPACITY_LITERS)
     end
 
     local amount = definition.isMultiPurchase and getPurchaseAmount(storeItem, configurations) or 1
     return MathUtil.round(unitPrice * amount)
+end
+
+--- Dealer valuation input: one loose canister's actual fluid, or the untouched
+--- canisters still fixed to a pallet. Fluid value scales linearly with litres.
+function M.getCanisterSaleState(vehicle)
+    if vehicle == nil or vehicle.isDeleted or M.isParked(vehicle)
+        or (VehiclePropertyState ~= nil and vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG) then
+        return nil
+    end
+    local consumableKey, quality, capacity, liters, count
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isCanisterPallet(vehicle) then
+        local filename
+        filename, capacity, quality, count = ADS_ConsumablePack.getCanisterPalletCargo(vehicle)
+        local definition = getShopItemDefinition(filename)
+        if definition == nil or capacity == nil or count == nil then return nil end
+        consumableKey, liters = definition.consumableKey, capacity * count
+    else
+        local fillTypeIndex, info
+        fillTypeIndex, liters, capacity, info = M.getCanisterFluid(vehicle)
+        if info == nil then return nil end
+        consumableKey, quality, count = info.consumableKey, info.tier, 1
+    end
+    if capacity <= 0 or count <= 0 then return nil end
+    liters = ADS_Utils.toFloat32(liters)
+    local unitPrice = M.getCanisterPrice(consumableKey, quality)
+    if unitPrice == nil then return nil end
+    return {componentId = consumableKey, quality = quality, count = count, isCanister = true,
+        liters = liters, capacity = capacity * count,
+        newPrice = getRetailPriceForCapacity(unitPrice, capacity),
+        resource = math.clamp(liters / (capacity * count), 0, 1)}
 end
 
 --- StoreItemUtil.getCosts: config screen, default vehicle price.
@@ -748,6 +819,7 @@ local function getShopFillRequirements(storeItem)
     local xmlFile = XMLFile.load("adsShopFillTypes", storeItem.xmlFilename)
     if xmlFile ~= nil then
         configurations.itemFilename = xmlFile:getString("vehicle.multipleItemPurchase#filename")
+            or xmlFile:getString("vehicle.adsConsumablePack#looseItemFilename")
         configurations.itemFilenames = {}
         for index, key in xmlFile:iterator("vehicle.adsGreasePurchase.item") do
             configurations.itemFilenames[index] = xmlFile:getString(key .. "#filename")
@@ -826,7 +898,33 @@ function M.isPurchaseValid(data, superFunc, ...)
     return superFunc(data, ...) and M.getMissingShopFillTypes(data.storeItem, data.configurations) == nil
 end
 
+--- Register after native categories load and before any store items are read.
+--- The category type comes from PALLETS rather than an assumed engine type name.
+function M.registerStoreCategory(manager)
+    manager = manager or g_storeManager
+    if manager == nil then return false end
+    local name = string.upper(M.STORE_CATEGORY_NAME)
+    if manager:getCategoryByName(name) ~= nil then return true end
+    local pallets = manager:getCategoryByName("PALLETS")
+    if pallets == nil then return false end
+    local xmlFile = XMLFile.load("adsStoreCategory", MOD_DIRECTORY .. "modDesc.xml")
+    if xmlFile == nil then
+        Logging.warning("[ADS] Could not load the vehicle maintenance store category")
+        return false
+    end
+    local key = "modDesc.storeCategories.storeCategory(0)"
+    local registered = manager:addCategory(M.STORE_CATEGORY_NAME,
+        g_i18n:convertText(xmlFile:getString(key .. "#title"), MOD_NAME),
+        xmlFile:getString(key .. "#image"), pallets.type, MOD_DIRECTORY,
+        xmlFile:getString(key .. "#insertAfter"))
+    xmlFile:delete()
+    return registered
+end
+
 function M.installShopHooks()
+    StoreManager.loadCategoryFromXML = Utils.appendedFunction(
+        StoreManager.loadCategoryFromXML, M.registerStoreCategory)
+    M.registerStoreCategory()
     StoreItemUtil.getCosts = Utils.overwrittenFunction(StoreItemUtil.getCosts, M.getCosts)
     EconomyManager.getBuyPrice = Utils.overwrittenFunction(EconomyManager.getBuyPrice, M.getBuyPrice)
     ShopConfigScreen.onClickOk = Utils.overwrittenFunction(ShopConfigScreen.onClickOk, M.onShopBuy)
@@ -939,6 +1037,9 @@ end
 -- after loading a savegame otherwise waits for the i3d to stream in.
 local PRELOAD_I3D_FILES = {
     "objects/canister/canisterHand.i3d",
+    "objects/canister/canister30Hand.i3d",
+    "objects/canister/canister30UttoHand.i3d",
+    "objects/canister/canister30CoolantHand.i3d",
     "objects/greaseGun/greaseGun.i3d"
 }
 local preloadRequestIds = nil
@@ -2329,10 +2430,22 @@ function M.initSpecialization()
 end
 
 function M.registerEventListeners(vehicleType)
-    for _, name in ipairs({"onLoad", "onLoadFinished", "saveToXMLFile", "onWriteStream",
+    for _, name in ipairs({"onLoad", "onLoadFinished", "onDelete", "saveToXMLFile", "onWriteStream",
         "onReadStream", "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(vehicleType, name, M)
     end
+end
+
+function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", M.getSellPrice)
+end
+
+function M.getSellPrice(self, superFunc)
+    if ADS_Canisters.isCanister(self) and ADS_PartsShop ~= nil then
+        local info = ADS_PartsShop.getResaleInfo(self)
+        return info ~= nil and info.value or 0
+    end
+    return superFunc(self)
 end
 
 function M:onLoad(savegame)
@@ -2354,6 +2467,10 @@ end
 
 function M:onLoadFinished(savegame)
     local spec = self[MATERIAL_SPEC]
+    if ADS_OilBarrels ~= nil and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG
+        and ADS_Canisters.isCanister(self) then
+        ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
+    end
     if not self.isServer then return end
     if spec.legacyCanisterPrice ~= nil then
         -- Canisters cannot be refilled: their saved purchase price and current
@@ -2381,6 +2498,10 @@ function M:onLoadFinished(savegame)
     end
     M.setCost(self, price or 0)
     spec.isNewMaterial = false
+end
+
+function M:onDelete()
+    if ADS_OilBarrels ~= nil then ADS_OilBarrels.unregister(ADS_OilBarrels.pallets, self) end
 end
 
 function M.getCost(vehicle)
