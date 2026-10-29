@@ -1,0 +1,175 @@
+-- ==========================================================
+--                CATALOG: FORESTRY (forestry)
+-- ==========================================================
+
+-- Data entries only; the format is documented in ADS_VehicleCatalog.lua.
+-- Forestry harvesters, forwarders, skidder, feller buncher, excavators, material handler and similar machines
+-- (plus one grape/olive harvester). boomLiftCapacityKg is the lift at the end of the crane or boom.
+-- Entries marked "Claude estimate" are not manufacturer data.
+local vehicles = ADS_VehicleCatalog.vehicles
+
+-- Komatsu 951: work flow 528 l/min at 1600 rpm, 280 bar. Gross crane moment 275 kNm is not net payload; effective 2000
+-- kg capacity is estimated with allowance for boom mass.
+vehicles["basegame:data/vehicles/komatsu/harvester951/harvester951.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 528, reliefPressureBar = 280, boomLiftCapacityKg = 2000,
+            ratedRpm = 1600,
+            separateSteeringPump = false, sharedTransmissionCircuit = true
+        }
+    },
+    references = {"Komatsu 951 manufacturer brochure: LS pumps, 528 l/min at 1600 rpm, 280 bar; common hydrostat/work return filtration: https://sumitec.ru/upload/iblock/890/8906fc93d3e34eb451d498263984456f.pdf", "Review estimate: 2000 kg effective boom-end load including the head, below gross 275 kNm/(9.81*10.3 m)=2722 kg ceiling; steering from work supply, common work/hydrostatic reservoir"}
+}
+
+-- John Deere 1270G: 190+180 cc/rev LS pumps, 280 bar. Effective 560 l/min at 1600 rpm assumes 95% volumetric
+-- efficiency; 1500 kg crane-end load allows for boom mass below the gross-moment limit.
+vehicles["basegame:data/vehicles/johnDeere/harvester1270G/harvester1270G.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 560, reliefPressureBar = 280, boomLiftCapacityKg = 1500,
+            ratedRpm = 1600,
+            separateSteeringPump = false, sharedTransmissionCircuit = false
+        }
+    },
+    references = {"John Deere 1270G/1470G technical data: 190+180 cc/rev, 28 MPa, CH7 gross lift moment 197 kNm: https://buchhammer-handel.com/image/data/Catalog/%D0%A5%D0%B0%D1%80%D0%B2%D0%B5%D1%81%D1%82%D0%B5%D1%80%D1%8B/John%20Deere%201270G%208W%20-%202023%20-%200h/Technical%20Data%20John%20Deere%201270G%20%2B%201470G%20-eng.pdf", "Review estimate: 0.370*1600*0.95=562 l/min rounded to retained 560; 1500 kg effective load including head at a representative 10 m reach, not a manufacturer load chart; circuit flags"}
+}
+
+-- Rottne F20D: LS work pump 270 l/min at 1500 rpm, 220 bar, oil entirely separate from transmission. RK160 crane gross
+-- moment is 156 kNm, not 260.
+vehicles["basegame:data/vehicles/rottne/f20D/f20D.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 270, reliefPressureBar = 220, boomLiftCapacityKg = 1200,
+            ratedRpm = 1500,
+            separateSteeringPump = false, sharedTransmissionCircuit = false
+        }
+    },
+    references = {"Rottne F20D manufacturer sheet: 270 l/min at 1500 rpm, 3-22 MPa, work hydraulics separate from transmission, crane 156 kNm: https://dominga.lt/uploads/misko-technika/2020II/rottne-f20d-67-353-114426.pdf", "Review estimate: effective boom payload 1200 kg at representative 8.5 m reach, allowing for boom/grapple mass; steering shares work circuit"}
+}
+
+-- Ponsse Bison Active Frame: two geared-up 80 cc/rev work pumps, published 344 l/min at 1600 engine rpm; retain 350.
+-- K90+/K100+ gross moment 140/160 kNm does not establish 2600 kg net payload.
+vehicles["basegame:data/vehicles/ponsse/bison/bison.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 350, reliefPressureBar = 280, boomLiftCapacityKg = 1600,
+            ratedRpm = 1600,
+            separateSteeringPump = false, sharedTransmissionCircuit = false
+        }
+    },
+    references = {"Ponsse Bison Active Frame brochure: two 80 cc/rev working pumps, K90+/K100+ crane: https://ponsse.jp/wp-content/uploads/2024/10/bison_catalog_eng.pdf", "Ponsse Bison sales folder pp. 38/51: pump PTO ratios 1.28/1.41; work flow 344 l/min at 1600 engine rpm, crane gross moment 140/160 kNm: https://interexport.si/wp-content/uploads/2024/09/5Bison_AF_Sales_Folder.pdf", "Review estimate: retained 350 l/min differs from published 344 by less than 10%; 280 bar, 1600 kg effective payload at intermediate working reach and circuit flags; no net load chart found"}
+}
+
+-- John Deere 843L-II: 90 cc/rev variable axial piston main pump; estimated 160 l/min at 1800 rpm. Steering is budgeted
+-- from the work supply, not inferred to have a dedicated pump.
+vehicles["basegame:data/vehicles/johnDeere/fellerBuncher843L/fellerBuncher843L.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 160, reliefPressureBar = 280, boomLiftCapacityKg = 3500,
+            ratedRpm = 1800,
+            separateSteeringPump = false, sharedTransmissionCircuit = false
+        }
+    },
+    references = {"John Deere 843L-II specification, 90 cc/rev variable main pump: https://www.deere.com/assets/pdfs/common/products/sync/MWFB843LIIU-843L-II-wheeled-feller-buncher.pdf", "Review estimate: main circuit 160 l/min at 1800 rpm (90 cc/rev gives 162 theoretical); LS control approximation, 280 bar, 3500 kg, work-fed steering and separate transmission oil; dedicated saw loop not aggregated"}
+}
+
+-- John Deere 848L-II: retained 145 l/min estimate is referenced to 1800 rpm, not game maximum rpm. Steering is budgeted
+-- from the shared work supply.
+vehicles["basegame:data/vehicles/johnDeere/series848L/series848L.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 145, reliefPressureBar = 240, boomLiftCapacityKg = 3000,
+            ratedRpm = 1800,
+            separateSteeringPump = false, sharedTransmissionCircuit = false
+        }
+    },
+    references = {"John Deere 848L-II manufacturer specification, 85 cc/rev variable axial piston main pump: https://www.deere.com/assets/pdfs/common/products/skidders/msk848liiu-848l-ii-skidder.pdf", "Review estimate: 0.085*1800*0.95=145 l/min at 1800 rpm, 240 bar, grapple-arm 3000 kg; work-fed steering, separate transmission oil"}
+}
+
+-- Volvo EC250DL: retained effective 450 l/min is close to published 2x240 l/min; 350 bar models the range between
+-- normal and boost relief. Shared work/travel hydraulic reservoir.
+vehicles["basegame:data/vehicles/volvo/ec250DL/ec250DL.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 450, reliefPressureBar = 350, boomLiftCapacityKg = 8000,
+            ratedRpm = 1800,
+            separateSteeringPump = false, sharedTransmissionCircuit = true
+        }
+    },
+    references = {"Volvo EC250D/EC300D brochure: two variable piston pumps, EC250D 2x240 l/min, implement relief 33.3/36.3 MPa: https://www.volvoce.com/-/media/volvoce/global/products/excavators/crawler-excavators/brochures/brochure_ec250d_ec300d_t3_en_30_20035491_c.pdf?v=dko1Pw", "Review approximation: loadSensing represents the variable-pump system; retained flow/relief differ from brochure by less than 10%; estimated ratedRpm 1800 at nominal engine operating point, boom capacity varies with radius and forestry conversion"}
+}
+
+-- Volvo EC380DL: retained effective 620 l/min is close to published 2x300 l/min; 350 bar approximates 353 bar
+-- power-boost relief. Shared work/travel hydraulic reservoir.
+vehicles["basegame:data/vehicles/volvo/ec380DL/ec380DL.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 620, reliefPressureBar = 350, boomLiftCapacityKg = 12000,
+            ratedRpm = 1700,
+            separateSteeringPump = false, sharedTransmissionCircuit = true
+        }
+    },
+    references = {"Volvo EC380D/EC480D brochure: two variable piston pumps, EC380D 2x300 l/min, implement relief 32.4/35.3 MPa: https://www.volvoce.com/-/media/volvoce/global/products/excavators/crawler-excavators/brochures/brochure_ec380d_ec480d_en_30_20030338-e.pdf", "Review approximation: loadSensing represents the variable-pump system; retained flow/relief differ from brochure by less than 10%; estimated ratedRpm 1700 at nominal engine operating point, boom capacity varies with radius and forestry conversion"}
+}
+
+-- Sennebogen 835 G Hybrid: LS/LUDV work hydraulics 740 l/min, up to 350 bar; estimated flow reference is the 1800 rpm
+-- standard engine operating point.
+vehicles["basegame:data/vehicles/sennebogen/series835G/series835G.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 740, reliefPressureBar = 350, boomLiftCapacityKg = 10000,
+            ratedRpm = 1800,
+            separateSteeringPump = false, sharedTransmissionCircuit = true
+        }
+    },
+    references = {"Sennebogen 835 G Hybrid brochure: 740 l/min, up to 350 bar: https://rockbird.eu/wp-content/uploads/Datenblatt_Sennebogen_835G-de.pdf", "Review estimate: 1800 rpm flow reference, 10000 kg boom load at intermediate reach (not maximum outreach), work-fed steering and shared hydraulic travel reservoir; real pumps are power limited"}
+}
+
+-- Volvo L200H High Lift: lift pump relief 200 bar, second work/steering pump 280 bar. Model uses boom-circuit pressure
+-- and estimated combined effective flow 340 l/min.
+vehicles["basegame:data/vehicles/volvo/l200H/l200H.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 340, reliefPressureBar = 200, boomLiftCapacityKg = 10500,
+            ratedRpm = 1900,
+            separateSteeringPump = false, sharedTransmissionCircuit = false
+        }
+    },
+    references = {"Volvo L200H High Lift brochure: two LS work pumps, steering priority from pump 2; pump 1 20 MPa, pump 2 28 MPa: https://www.volvoce.com/-/media/volvoce/global/products/wheel-loaders/wheel-loaders/brochures/l200hhl/brochure_l200h_hl_t4f_en_22_20060628_d.pdf?v=DVFnPw", "Review estimate: total effective work flow 340 l/min at 1900 rpm, payload 10500 kg; separate transmission oil. One pressure value cannot represent both pump circuits"}
+}
+
+-- Prinoth Leitwolf Agripower (435 hp): retain estimated work hydraulics 180 l/min, 250 bar. Published 140 cc/rev drive
+-- pumps belong to track propulsion and are excluded.
+vehicles["basegame:data/vehicles/prinoth/leitwolf/leitwolf.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 180, reliefPressureBar = 250,
+            separateSteeringPump = false, sharedTransmissionCircuit = false
+        }
+    },
+    references = {"Prinoth Leitwolf Agripower manufacturer data sheet, closed-loop hydrostatic drive and 140 cc/rev drive pumps: https://bradleysmachinery.co.uk/wp-content/uploads/2023/06/bradleys-prinoth-uk-dealer-leitwolf-agripower-data-sheet-pdf-2023.pdf", "Review estimate: work-pump flow/type/pressure and oil separation; differential track steering does not draw steering-cylinder flow"}
+}
+
+-- Gregoire GL 8.6/8.4 (190/156 hp in FS25): estimated aggregate variable work supply 200 l/min, 220 bar for picking,
+-- conveyors, fans and positioning; excludes propulsion.
+vehicles["basegame:data/vehicles/gregoire/gl86/gl86.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 200, reliefPressureBar = 220,
+            separateSteeringPump = false, sharedTransmissionCircuit = true
+        }
+    },
+    references = {"Poclain GL7/GL8 case study confirms distinct hydrostatic traction and work modules, not pump flow: https://poclain.com/fr/actualites/success-story-les-vendangeuses-gregoire-gl7-gl8", "Review estimate: variable work supply represented by loadSensing, 200 l/min at 220 bar (73 kW at relief), working-drive budget about 140 l/min leaving 60 for transients; steering/work share, common work/travel hydraulic oil; precise flow source not found"}
+}
+
+-- Pfanzelt PM Trac III 2380/2385: standard LS operating pump 140 l/min at 210 bar; optional additional 120 l/min pump
+-- is excluded. Crane capacity remains estimated.
+vehicles["basegame:data/vehicles/pfanzelt/pmTraclll/pmTraclll.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 140, reliefPressureBar = 210, boomLiftCapacityKg = 1200,
+            separateSteeringPump = true, sharedTransmissionCircuit = false
+        }
+    },
+    references = {"Pfanzelt-hosted PM-TRAC III 2380 4F report: standard LS pump 140 l/min at 210 bar, optional extra 120 l/min: https://www.pfanzelt.com/en/pfanzelt-in-the-press/forestrycom-pfanzelt-pm-trac-iii-2380-4f-the-all-purpose-tractor-with-extra-everything/", "Review estimate: crane-class load 1200 kg, separateSteeringPump and sharedTransmissionCircuit"}
+}

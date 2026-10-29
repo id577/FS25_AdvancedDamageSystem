@@ -52,7 +52,9 @@ local M = ADS_VehicleCatalog
 --   components = {<existing component id> = bool}
 --   hydraulics (ADS_Hydraulic; machines and implements alike):
 --       machine: pumpType = "gear" | "loadSensing", pumpFlowLpm, reliefPressureBar,
---           ratedRpm, separateSteeringPump = bool, rearLiftCapacityKg,
+--           ratedRpm, separateSteeringPump = bool,
+--           sharedTransmissionCircuit = bool (work hydraulics share oil with the
+--           transmission; data only, not used by the simulation yet), rearLiftCapacityKg,
 --           frontLiftCapacityKg, boomLiftCapacityKg (own boom/loader arm)
 --       implement: strokeFlowLpm (its own folding/turnover/cylinders; on a
 --           machine it is the flow of its own boom),

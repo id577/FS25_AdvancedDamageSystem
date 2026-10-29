@@ -3655,6 +3655,33 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                          CABLES
+-- ==========================================================
+
+    -- Visual cables and hoses bent by the vehicle shader (scripts/items/ADS_Cables.lua).
+    CABLES = {
+        FILENAME = "objects/cables/cables.i3d",
+        MESH_NODES = { rope = "cableStraight", coil = "cableCoil" },
+        -- Half thickness of each mesh at diameterScale 1 (m), for floor contact.
+        MESH_RADIUS = { rope = 0.005, coil = 0.027 },
+        DEFAULT_LENGTH = 3.0,
+        DEFAULT_COLOR = { 0.05, 0.05, 0.05 },
+        -- Rope: one mesh per segment; shorter segments bend more smoothly.
+        SEGMENT_LENGTH = 0.3,
+        GRAVITY = 9.81,
+        DAMPING = 0.98,
+        ITERATIONS = 12,
+        MAX_STEP = 0.033,               -- s, longest simulated step per frame
+        FLOOR_PROBE_INTERVAL = 200,     -- ms between floor raycasts of a cable
+        FLOOR_PROBE_UP = 0.15,          -- m above a point where the floor ray starts
+        FLOOR_PROBE_DOWN = 3.0,
+        FLOOR_FRICTION = 0.5,           -- share of horizontal speed lost per frame on the floor
+        AXIS_TILT = 0.004,              -- keeps the curve tangent off the mesh axis (shader singularity)
+        -- Coil: sag of a pulled coil as a share of the distance between the ends.
+        COIL_TAUT_SAG = 0.03
+    },
+
+-- ==========================================================
 --                       USED FLUIDS
 -- ==========================================================
 

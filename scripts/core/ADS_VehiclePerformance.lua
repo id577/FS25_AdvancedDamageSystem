@@ -12020,6 +12020,11 @@ local function setMotorStateWithExhaust(vehicle, superFunc, ...)
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
     local result = superFunc(vehicle, ...)
+    local traceStarter = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.traceStarter or nil
+    if traceStarter ~= nil and vehicle.getMotorState ~= nil and previousState ~= vehicle:getMotorState() then
+        traceStarter(vehicle, vehicle:getMotorState() == MotorState.OFF,
+            "motor state %s -> %s", tostring(previousState), tostring(vehicle:getMotorState()))
+    end
     if ADS_ExhaustPuffs ~= nil then
         local currentState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or motorState
         ADS_ExhaustPuffs.onMotorStateChanged(vehicle, previousState, currentState)
@@ -12729,8 +12734,47 @@ function ADS_VehiclePerformance.onStartButtonAction(self, actionName, inputValue
     end
 end
 
+-- Diagnostic trace (ads_starterTrace): AdvancedDamageSystem.starterTrace is
+-- nil (off), true (every vehicle) or one vehicle. Server side only.
+function M.isStarterTraced(vehicle)
+    local target = AdvancedDamageSystem ~= nil and AdvancedDamageSystem.starterTrace or nil
+    return vehicle ~= nil and target ~= nil and (target == true or target == vehicle)
+end
+
+function M.traceStarter(vehicle, withStack, text, ...)
+    if not M.isStarterTraced(vehicle) then
+        return
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local starter = spec ~= nil and spec.components ~= nil and spec.components.starterMotor or nil
+    local nowMs = g_currentMission ~= nil and tonumber(g_currentMission.time) or 0
+    local name = vehicle.getFullName ~= nil and vehicle:getFullName() or tostring(vehicle)
+    print(string.format("ADS starter [%.0f ms] %s | starter %.5f | %s", nowMs, tostring(name),
+        starter ~= nil and (tonumber(starter.resource) or 0) or -1, string.format(text, ...)))
+    if withStack and debug ~= nil and debug.traceback ~= nil then
+        print(debug.traceback("ADS starter caller", 3))
+    end
+end
+
 function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed, settled)
     local spec = self.spec_AdvancedDamageSystem
+
+    -- Native startMotor ignores requests while the motor is STARTING or ON.
+    -- AutoDrive repeats its request during STARTING, and Motorized:onAIJobStarted
+    -- calls it on a running motor: neither engages the starter.
+    if spec ~= nil and not passed and self.getMotorState ~= nil and MotorState ~= nil then
+        local motorState = self:getMotorState()
+        if motorState == MotorState.STARTING or motorState == MotorState.ON then
+            superFunc(self, noEventSend)
+            return
+        end
+    end
+    if M.traceStarter ~= nil then
+        M.traceStarter(self, false, "startMotor: state=%s passed=%s settled=%s held=%s down=%s",
+            tostring(self.getMotorState ~= nil and self:getMotorState() or nil), tostring(passed), tostring(settled),
+            tostring(spec ~= nil and spec.startButtonHeld), tostring(spec ~= nil and spec.startButtonDown))
+    end
+
     local engineFailure = getEffectState(self, "ENGINE_FAILURE")
     local engineHardStart = getEffectState(self, "ENGINE_HARD_START_MODIFIER")
     local automaticMotorStartEnabled = g_currentMission ~= nil
@@ -12744,8 +12788,18 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         return
     end
 
+    -- Hired worker, Courseplay or AutoDrive. AutoDrive has no AIJob, so
+    -- getIsAIActive() alone misses it, yet it calls startMotor() every frame
+    -- until the motor state is ON (DrivePathModule, SpecialDrivingModule).
+    local adStateModule = self.ad ~= nil and self.ad.stateModule or nil
+    local isAutomationStart = not hasManualStartInput and (
+        (self.getIsAIActive ~= nil and self:getIsAIActive() == true)
+        or (self.getIsCpActive ~= nil and self:getIsCpActive() == true)
+        or (adStateModule ~= nil and adStateModule.isActive ~= nil and adStateModule:isActive() == true))
+    -- Starter faults (no engagement, dead starter, hard start) never stop an
+    -- automation start: one attempt, then the native start. The player keeps them.
     local starterFullFailure = M.resolveEffect(self, "STARTER_FULL_FAILURE_EFFECT")
-    if starterFullFailure ~= nil and starterFullFailure.value == true then
+    if starterFullFailure ~= nil and starterFullFailure.value == true and not isAutomationStart then
         local hardStartRuntime = M.getEffectRuntime(self, "ENGINE_HARD_START_MODIFIER")
         if hardStartRuntime ~= nil and hardStartRuntime.status ~= "IDLE" then
             hardStartRuntime.status = "IDLE"
@@ -12781,9 +12835,16 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
     -- Automatic start repeats the request every frame while the engine is off.
     -- Attempts refused by the blocking effects below never engage the starter,
     -- so they must not be recorded as starter attempts and accumulate wear.
-    local isBlockedAutomaticAttempt = isAutomaticStartAttempt
-        and not (self:getIsAIActive() and not engineFailure)
-        and (engineFailure ~= nil or engineHardStart ~= nil)
+    -- Automation never holds the key: it bypasses the hard start below, and a
+    -- failed engine stops it through disableAi, so its requests are refused
+    -- here in both automatic-start modes instead of cranking every second.
+    local isBlockedAutomaticAttempt
+    if isAutomationStart then
+        isBlockedAutomaticAttempt = engineFailure ~= nil
+    else
+        isBlockedAutomaticAttempt = isAutomaticStartAttempt
+            and (engineFailure ~= nil or engineHardStart ~= nil)
+    end
 
     if isBlockedAutomaticAttempt then
         return
@@ -12799,7 +12860,8 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         return M.startMotor(self, superFunc, noEventSend, passed, true)
     end
 
-    local engagementFailure = M.resolveEffect(self, "STARTER_ENGAGEMENT_FAILURE_EFFECT")
+    local engagementFailure = not isAutomationStart
+        and M.resolveEffect(self, "STARTER_ENGAGEMENT_FAILURE_EFFECT") or nil
     if engagementFailure ~= nil then
         if not self.isServer then
             if M.beginStarterAttempt(self, hasManualStartInput) then
@@ -12815,6 +12877,10 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
             AdvancedDamageSystem.flushInactiveSimulation(self)
         end
         ADS_Factors.recordEvent(self, "starterAttempt", 1)
+        if M.traceStarter ~= nil then
+            M.traceStarter(self, true, "ATTEMPT RECORDED: automation=%s autoStart=%s manual=%s",
+                tostring(isAutomationStart), tostring(isAutomaticStartAttempt), tostring(hasManualStartInput))
+        end
         if math.random() < math.clamp(tonumber(engagementFailure.value) or 0, 0, 1) then
             -- Failed engagement: click, free spin or grind (shares defined above).
             local roll = math.random()
@@ -12825,13 +12891,25 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
                 soundId = "vehicle.starterFreeSpin"
             end
             playBreakdownSound(self, soundId)
+            if M.traceStarter ~= nil then
+                M.traceStarter(self, false, "engagement FAILED (%s), chance %.2f: motor not started",
+                    soundId, math.clamp(tonumber(engagementFailure.value) or 0, 0, 1))
+            end
             return
+        end
+        if M.traceStarter ~= nil then
+            M.traceStarter(self, false, "engagement ok, chance of failure %.2f",
+                math.clamp(tonumber(engagementFailure.value) or 0, 0, 1))
         end
     elseif self.isServer and M.beginStarterAttempt(self, hasManualStartInput) then
         if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
             AdvancedDamageSystem.flushInactiveSimulation(self)
         end
         ADS_Factors.recordEvent(self, "starterAttempt", 1)
+        if M.traceStarter ~= nil then
+            M.traceStarter(self, true, "ATTEMPT RECORDED: automation=%s autoStart=%s manual=%s",
+                tostring(isAutomationStart), tostring(isAutomaticStartAttempt), tostring(hasManualStartInput))
+        end
     end
 
     if engineFailure == nil and engineHardStart == nil then
@@ -12839,7 +12917,7 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         return
     end
 
-    if self:getIsAIActive() and not engineFailure then
+    if isAutomationStart and not engineFailure then
         superFunc(self, noEventSend)
         return
     end

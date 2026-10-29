@@ -4079,6 +4079,15 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider * wearRateScale
     local previousResource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
     state.resource = math.clamp(previousResource - resourceLoss, 0, 1)
+    if definition.id == "starterMotor" and ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.traceStarter ~= nil and previousResource - state.resource > 0.000001 then
+        ADS_VehiclePerformance.traceStarter(vehicle, false,
+            "starter wear %.5f: events=%d eventPart=%.5f active=%s cranking=%s passive=%s inactive=%s dt=%.2fs factor=%.5f",
+            previousResource - state.resource, eventCount,
+            math.min(baseEventResourceLoss * wearRateScale, previousResource - state.resource),
+            tostring(isActive), tostring(vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_AdvancedDamageSystem.isCranking == true),
+            tostring(isPassive), tostring(inactive), dtHours * 3600, factorResourceLoss)
+    end
 
     -- The remaining resource is the stress ceiling, including below the
     -- effective floor used only for diagnostic stress ratios.

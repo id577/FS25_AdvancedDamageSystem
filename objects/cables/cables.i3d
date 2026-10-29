@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='iso-8859-1'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="cables" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0" />
+  </Asset>
+
+  <Files>
+  <File fileId="10" filename="$data/shaders/vehicleShader.xml" /><File fileId="11" filename="$data/shared/white_diffuse.png" /><File fileId="12" filename="$data/shared/connectionHoses/hosesAtlas_normal.png" /><File fileId="13" filename="$data/shared/connectionHoses/hosesAtlas_vmask.png" /><File fileId="14" filename="$data/shared/detailLibrary/nonMetallic/rubber/rubber_diffuse.png" /><File fileId="15" filename="$data/shared/detailLibrary/nonMetallic/rubber/rubber_normal.png" /><File fileId="16" filename="$data/shared/detailLibrary/nonMetallic/rubber/rubber_specular.png" /></Files>
+
+
+  <Materials>
+    <Material name="ads_cable_mat" materialId="1" customShaderId="10" customShaderVariation="localCatmullRom_uvTransform"><CustomParameter name="colorScale" value="0.05 0.05 0.05" /><CustomParameter name="lengthAndDiameter" value="1 1" /><CustomParameter name="porosity" value="0.5" /><Custommap name="detailDiffuse" fileId="14" /><Custommap name="detailNormal" fileId="15" /><Custommap name="detailSpecular" fileId="16" /><Texture fileId="11" /><Normalmap fileId="12" /><Glossmap fileId="13" /></Material></Materials>
+
+
+  <Shapes externalShapesFile="cables.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="cables" nodeId="5">
+      <Shape name="cableCoil" shapeId="1" clipDistance="60" nodeId="6" castsShadows="true" receiveShadows="true" materialIds="1" />
+      <Shape name="cableStraight" shapeId="2" clipDistance="60" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="1" />
+    </TransformGroup>
+  </Scene>
+
+</i3D>

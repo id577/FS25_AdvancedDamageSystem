@@ -277,6 +277,31 @@ function AdvancedDamageSystem.ConsoleCommands:reverseFan(rawArgs)
     end
 end
 
+-- Diagnostic: logs starter attempts, motor state changes and starter wear.
+-- Server side (single player or host); the log is written on that machine.
+function AdvancedDamageSystem.ConsoleCommands:starterTrace(rawArgs)
+    if g_currentMission ~= nil and not g_currentMission:getIsServer() then
+        print("ADS: ads_starterTrace works on the server only (single player or host).")
+        return
+    end
+    local args = parseArguments(rawArgs)
+    local mode = string.lower(args[1] or "on")
+    if mode == "off" then
+        AdvancedDamageSystem.starterTrace = nil
+        print("ADS starter trace: off")
+    elseif mode == "all" then
+        AdvancedDamageSystem.starterTrace = true
+        print("ADS starter trace: all vehicles")
+    elseif mode == "on" then
+        local vehicle = self:getTargetVehicle()
+        if vehicle == nil then return end
+        AdvancedDamageSystem.starterTrace = vehicle
+        print(string.format("ADS starter trace: %s", vehicle:getFullName()))
+    else
+        print("ADS: Usage: ads_starterTrace [on|all|off]")
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:aiWorker(rawArgs)
     if forwardRemoteCommand(self, "aiWorker", rawArgs) then return end
     local vehicle = self:getTargetVehicle()
@@ -877,6 +902,34 @@ local function getHydraulicCatalogStatus(object)
     local profile = spec ~= nil and spec.vehicleProfile or object.adsCatalogProfile or {}
     return tostring(profile.catalogKey or ADS_VehicleProfile.getCatalogKey(object) or "no key"),
         profile.catalogMatched == true and "catalog" or "not in catalog"
+end
+
+-- Lists shop vehicles with their catalog keys so catalog data files can be prepared per category.
+function AdvancedDamageSystem.ConsoleCommands:shopVehicleKeys(rawArgs, ...)
+    local args = parseArguments(rawArgs, ...)
+    local filter = args[1] ~= nil and string.lower(args[1]) or nil
+    local rows, count = {"catalogKey\tcategory\tbrand\tname\tprice"}, 0
+    for _, item in pairs(g_storeManager:getItems()) do
+        local categories = item.categoryNames or {}
+        local category = string.lower(tostring(categories[1] or ""))
+        local key = item.xmlFilename ~= nil and ADS_VehicleProfile.getCatalogKey({
+            configFileName = item.xmlFilename, baseDirectory = item.baseDir, customEnvironment = item.customEnvironment
+        }) or nil
+        if key ~= nil and (filter == nil or category:find(filter, 1, true) ~= nil or key:find(filter, 1, true) ~= nil) then
+            local brand = g_brandManager ~= nil and g_brandManager:getBrandByIndex(item.brandIndex) or nil
+            rows[#rows + 1] = string.format("%s\t%s\t%s\t%s\t%s", key, category, tostring(brand ~= nil and brand.name or ""),
+                tostring(item.name), tostring(item.price))
+            count = count + 1
+        end
+    end
+    -- Written into the mod folder so a linked development session can read it; delete it afterwards.
+    local path = (AdvancedDamageSystem.MOD_DIRECTORY or g_currentModDirectory or getUserProfileAppPath()) .. "ads_shopVehicleKeys.tsv"
+    local file = io.open(path, "w")
+    if file ~= nil then
+        file:write(table.concat(rows, "\n"), "\n")
+        file:close()
+    end
+    print(string.format("ADS shop vehicles: %d rows written to %s", count, path))
 end
 
 function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
@@ -2432,8 +2485,8 @@ local function printRepairContract(vehicle)
     end
     print(string.format("--- Repair contract %s (%s, ref %s) ---", tostring(quote.contractId),
         tostring(quote.kind), tostring(quote.ref)))
-    print(string.format("stage=%s state=%s operational=%s tampered=%s fieldService=%s operatingHours=%.1f (lifespan %s)",
-        tostring(status.stage), tostring(status.state), tostring(status.operational), tostring(status.tampered),
+    print(string.format("state=%s operational=%s tampered=%s fieldService=%s operatingHours=%.1f (lifespan %s)",
+        tostring(status.state), tostring(status.operational), tostring(status.tampered),
         tostring(quote.fieldService), tonumber(quote.operatingHours) or 0,
         tostring(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN)))
     print(string.format("estimate %s at %s (market %.2f, parts %.2f, labor %.2f h, tools %s)",
@@ -2454,9 +2507,8 @@ local function printRepairContract(vehicle)
     for _, item in ipairs(quote.items or {}) do
         local options = {}
         for _, option in ipairs(item.toolOptions or {}) do
-            options[#options + 1] = string.format("%s=%s(parts %.0f, %.1f h)", tostring(option.operation),
-                #option.tools > 0 and table.concat(option.tools, "+") or "hand",
-                tonumber(option.partsCost) or 0, tonumber(option.laborHours) or 0)
+            options[#options + 1] = string.format("%s=%s", tostring(option.operation),
+                #option.tools > 0 and table.concat(option.tools, "+") or "hand")
         end
         print(string.format("  %-10s %-40s %-18s %8.2f done=%s%s %s", tostring(item.kind), tostring(item.id),
             tostring(item.procedure), tonumber(item.price) or 0,
@@ -2472,19 +2524,6 @@ local function printRepairContract(vehicle)
         print(string.format("farm %s: canDo=%s missing=%s places=%s", tostring(farmCheck.farmId),
             tostring(farmCheck.canDo), #farmCheck.missing > 0 and table.concat(farmCheck.missing, ",") or "-",
             #places > 0 and table.concat(places, " ") or "none"))
-        local plan = farmCheck.plan
-        local planned = {}
-        for _, item in ipairs(plan.items) do
-            if item.subcontract then
-                planned[#planned + 1] = string.format("%s=subcontract %.0f", tostring(item.id),
-                    tonumber(item.subcontractPrice) or 0)
-            elseif item.operation ~= nil then
-                planned[#planned + 1] = string.format("%s=%s@%s", tostring(item.id), item.operation,
-                    tostring(item.place))
-            end
-        end
-        print(string.format("farm plan: parts %.0f, %.1f h, subcontract %.0f; %s", plan.partsCost,
-            plan.laborHours, plan.subcontractCost, table.concat(planned, " ")))
     end
     local _, findings = ADS_RepairContracts.checkTampering(vehicle)
     for _, finding in ipairs(findings) do
@@ -2521,10 +2560,6 @@ function AdvancedDamageSystem.ConsoleCommands:contract(...)
             return
         end
         printRepairContract(vehicle)
-    elseif command == "authorize" then
-        local ok, reason = ADS_RepairContracts.authorize(vehicle)
-        print(ok and "ADS: Repair contract authorized: all work is allowed now."
-            or string.format("ADS: Authorize failed: %s", tostring(reason)))
     elseif command == "release" then
         local ok, reason = ADS_RepairContracts.release(vehicle)
         print(ok and "ADS: Repair contract released." or string.format("ADS: Release failed: %s", tostring(reason)))
@@ -2539,7 +2574,7 @@ function AdvancedDamageSystem.ConsoleCommands:contract(...)
     elseif command == "status" or command == "quote" or command == "tamper" then
         printRepairContract(vehicle)
     else
-        print("ADS: Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | authorize | release | clear]")
+        print("ADS: Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | release | clear]")
     end
 end
 
@@ -3100,9 +3135,70 @@ function AdvancedDamageSystem.ConsoleCommands:beltMeshInfo(rawArgs, ...)
 end
 
 -- ==========================================================
+--                       CABLE PROTOTYPE
+-- ==========================================================
+
+local CABLE_TEST_COLORS = {
+    red = { 0.55, 0.02, 0.02 },
+    black = { 0.03, 0.03, 0.03 },
+    yellow = { 0.8, 0.55, 0.02 },
+    blue = { 0.03, 0.12, 0.6 }
+}
+
+--- Client-only visual test: one cable from a fixed point in front of the player
+--- to the player's right hand area. Walk around to drag it.
+function AdvancedDamageSystem.ConsoleCommands:cableTest(rawArgs, ...)
+    local args = parseArguments(rawArgs, ...)
+    local kind = string.lower(args[1] or "rope")
+    if self.testCable ~= nil then
+        ADS_Cables.deleteCable(self.testCable)
+        self.testCable = nil
+    end
+    if kind == "off" then
+        print("ADS: test cable removed.")
+        return
+    end
+    if kind ~= ADS_Cables.KIND.ROPE and kind ~= ADS_Cables.KIND.COIL then
+        print("ADS: Usage: ads_cableTest [rope|coil|off] [length] [red|black|yellow|blue] [diameterScale]")
+        return
+    end
+
+    local camera = getCamera()
+    if camera == nil or camera == 0 then
+        print("ADS: No active camera.")
+        return
+    end
+    local ax, ay, az = localToWorld(camera, 0, -0.8, -1.5)
+    local isCoil = kind == ADS_Cables.KIND.COIL
+    local color = CABLE_TEST_COLORS[string.lower(args[3] or (isCoil and "blue" or "red"))] or CABLE_TEST_COLORS.red
+    self.testCable = ADS_Cables.createCable({
+        kind = kind,
+        length = tonumber(args[2]) or (isCoil and 1.5 or 4),
+        color = color,
+        diameterScale = tonumber(args[4]) or 1,
+        getStart = function()
+            return ax, ay, az
+        end,
+        getEnd = function()
+            local cam = getCamera()
+            if cam == nil or cam == 0 then
+                return nil
+            end
+            return localToWorld(cam, 0.2, -0.35, -0.55)
+        end
+    })
+    if self.testCable == nil then
+        print("ADS: Cable could not be created (see log).")
+        return
+    end
+    print(string.format("ADS: test %s cable created (%.1f m). ads_cableTest off removes it.", kind, self.testCable.length))
+end
+
+-- ==========================================================
 --                        REGISTRATION
 -- ==========================================================
 
+addConsoleCommand("ads_cableTest", "Visual cable prototype from a point in front of you to your hand. Usage: ads_cableTest [rope|coil|off] [length] [red|black|yellow|blue] [diameterScale]", "cableTest", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_beltMeshInfo", "Lists the meshes nearby objects hand to tension belts. Usage: ads_beltMeshInfo [radius]", "beltMeshInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_previewPartsBoxes", "Creates S/M/L preview boxes beside the current vehicle. Usage: ads_previewPartsBoxes [componentId] [OEM|AFTERMARKET|PREMIUM|USED]", "previewPartsBoxes", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_spawnPartsBox", "Creates a real spare part for the current vehicle (free; carries the list price). Usage: ads_spawnPartsBox [componentId] [OEM|AFTERMARKET|PREMIUM|USED] [cost]", "spawnPartsBox", AdvancedDamageSystem.ConsoleCommands)
@@ -3113,6 +3209,7 @@ addConsoleCommand("ads_handoverInfo", "Logs nearby parts/waste handover state an
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_aiWorker", "Hired-worker shift rules of the current vehicle: what self-service would do and why the worker would refuse; service applies self-service now. Usage: ads_aiWorker [status|service]", "aiWorker", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_starterTrace", "Logs starter attempts, motor state changes and starter wear of the current vehicle (on), every vehicle (all) or stops (off). Usage: ads_starterTrace [on|all|off]", "starterTrace", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reverseFan","Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
@@ -3121,7 +3218,7 @@ addConsoleCommand("ads_dealerQueueInfo", "Prints the current dealer queue for wo
 addConsoleCommand("ads_ownWorkshop", "Own workshop upgrades of the farm of the current vehicle. Usage: ads_ownWorkshop [info | hire|train|fire <mechanic|diagnostician|receptionist|storekeeper|bodyworker> | buy|sell <lift|crane|diagnosticBench|partsStorage|paintBooth> | cancel <planId> | finish | pay]", "ownWorkshop", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_staffProvider", "Test the external staff API without editing Contractor. Usage: ads_staffProvider [info | set <role> <level> [status] [name...] | remove <role> | clear | stop]", "staffProvider", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_warrantyInfo", "Prints the warranty record of the current vehicle.", "warrantyInfo", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_contract", "Repair contract of the current vehicle (The Contractor API). Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | authorize | release | clear (contract off, vehicle as new)]", "contract", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_contract", "Repair contract of the current vehicle (The Contractor API). Usage: ads_contract [status | prepare <breakdown|repair|maintenance> [severity 1-3] [player|mobile] [seed] | release | clear (contract off, vehicle as new)]", "contract", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for all installed components.", "randomizeComponents", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
@@ -3131,6 +3228,7 @@ addConsoleCommand("ads_vehicleProfileInfo", "Prints construction features, catal
 addConsoleCommand("ads_harvestInfo", "Prints harvest profile and cached drive/crop/unloading activity on the host.", "harvestInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_hydraulicInfo", "Prints implement hydraulic strokes, their command source, the stroke guard and hydraulic heat on the host.", "hydraulicInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_hydraulicSim", "Hydraulic pump/consumer simulation on the host: data sources, circuit state, transient manual values. Usage: ads_hydraulicSim [info | set <field> <value|clear> [implementIndex] | reset]", "hydraulicSim", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_shopVehicleKeys", "Writes shop vehicle catalog keys, categories and names to ads_shopVehicleKeys.tsv in the mod folder. Usage: ads_shopVehicleKeys [category or key part]", "shopVehicleKeys", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setDirtAmount", "Sets vehicle dirt amount. Usage: ads_setDirtAmount [0.0-1.0]", "setDirtAmount", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setFuelLevel", "Sets vehicle fuel level. Usage: ads_setFuelLevel [0.0-1.0 or 0..100]", "setFuelLevel", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setHorsePower", "Sets horsepower on current vehicle. Usage: ads_setHorsePower [hp]", "setHorsePower", AdvancedDamageSystem.ConsoleCommands)

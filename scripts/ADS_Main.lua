@@ -26,6 +26,7 @@ source(modDirectory .. "scripts/ADS_Tutorial.lua")
 source(modDirectory .. "scripts/items/ADS_Canisters.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
 source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
+source(modDirectory .. "scripts/items/ADS_Cables.lua")
 
 -- ----------------------------------------------------------
 --                         GUI
@@ -1025,6 +1026,7 @@ end
 
 function M:update(dt)
     ADS_Canisters.updateFillTypeWarning()
+    ADS_Cables.update(dt)
     -- Workshop state changes of the previous frame travel as one batch.
     if ADS_WorkshopState ~= nil then
         ADS_WorkshopState.flushPendingSync()
@@ -1164,6 +1166,7 @@ function M:deleteMap()
     ADS_Config._loaded = nil
     ADS_SettingsPage.reset()
     ADS_Canisters.releaseAssets()
+    ADS_Cables.deleteAll()
 end
 
 -- ==========================================================
