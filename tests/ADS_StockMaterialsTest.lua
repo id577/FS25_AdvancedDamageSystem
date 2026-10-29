@@ -1,0 +1,156 @@
+-- Stock materials of the own workshop staff (D1, claude/self-service-plan.md):
+-- without a storekeeper the staff takes fluids, grease, battery and air
+-- filter from the workshop storage: opened drums, opened canisters, full
+-- drums, full canisters; an empty canister disappears; the purchase cost
+-- moves with the material.
+-- Run with: node tmp/lua-check/run-lua.js tests/ADS_StockMaterialsTest.lua
+
+local function equal(actual, expected, message)
+    if actual ~= expected then
+        error(string.format("%s: expected %s, got %s", message, tostring(expected), tostring(actual)))
+    end
+end
+
+unpack = unpack or table.unpack
+table.unpack = table.unpack or unpack
+math.log10 = math.log10 or function(value) return math.log(value) / math.log(10) end
+math.clamp = function(value, minimum, maximum)
+    return math.min(math.max(value, minimum), maximum)
+end
+
+AdvancedDamageSystem = {
+    STATUS = {READY = "ready", INSPECTION = "inspection", MAINTENANCE = "maintenance",
+        REPAIR = "repair", BROKEN = "broken"},
+    sanitizeNumber = function(value, fallback, minimum, maximum)
+        local result = tonumber(value) or tonumber(fallback) or 0
+        if minimum ~= nil then result = math.max(result, minimum) end
+        if maximum ~= nil then result = math.min(result, maximum) end
+        return result
+    end,
+    getVehicleCapability = function() return false end,
+    getIsElectricVehicle = function() return false end
+}
+ADS_Factors = {get = function() return 0 end, getEventCount = function() return 0 end}
+ADS_VehiclePerformance = {
+    ConditionRegistry = {}, CONDITION_KINDS = {COMPONENT = "component"},
+    beginEffectUpdateBatch = function() end, endEffectUpdateBatch = function() end,
+    resolveEffectForComponent = function() return 1 end,
+    didCrossEffectThreshold = function() return false end,
+    didResolvedEffectBucketChange = function() return false end,
+    raiseDirty = function() end, markDirty = function() end
+}
+g_currentMission = {
+    environment = {dayTime = 2 * 3600000, currentDay = 5, currentPeriod = 3, currentYear = 2027},
+    missionInfo = {timeScale = 1}
+}
+g_i18n = {getText = function(_, key) return key end}
+g_time = 0
+addModEventListener = function() end
+
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/workshop/ADS_Workshop.lua")
+dofile("scripts/core/ADS_Components.lua")
+dofile("scripts/core/workshop/ADS_WorkshopState.lua")
+dofile("scripts/core/ADS_Maintenance.lua")
+dofile("scripts/core/workshop/ADS_OwnWorkshop.lua")
+g_currentModName = "ADS_TEST"
+g_currentModDirectory = ""
+dofile("scripts/items/ADS_SparePartsBox.lua")
+dofile("scripts/core/workshop/ADS_PlayerWorkshop.lua")
+ADS_Consumables = ADS_Consumables or {}
+ADS_Consumables.getMaintenanceComponentHours = function() return 0 end
+ADS_Consumables.getMaintenanceRecord = ADS_Consumables.getMaintenanceRecord or function() return {badMs = {}} end
+dofile("scripts/core/workshop/ADS_DealerWorkshop.lua")
+
+
+
+local P = ADS_PlayerWorkshop
+local M = ADS_Maintenance
+ToolType = ToolType or {UNDEFINED = 0}
+
+-- Stubs of the physical items.
+ADS_Canisters = ADS_Canisters or {}
+local fluids = {[1] = {consumableKey = "motorOil", tier = "ORIGINAL"}, [2] = {consumableKey = "motorOil", tier = "PREMIUM"}}
+ADS_Canisters.getFluidInfo = function(fillType) return fluids[fillType] end
+ADS_Canisters.getCanisterFluid = function(object) return object.canister and 1 or nil end
+ADS_Canisters.isParked = function(object) return object.parked == true end
+ADS_Canisters.isToolItem = function() return false end
+local costs = {}
+ADS_ServiceMaterial = {consumeCost = function(object, amount, total)
+    local cost = (costs[object] or 0) * amount / total
+    costs[object] = (costs[object] or 0) - cost
+    return cost
+end}
+local function container(name, level, capacity, canister, fillType)
+    local object = {name = name, level = level, canister = canister, isServer = true,
+        spec_fillUnit = {fillUnits = {{}}}}
+    function object:getFillUnitFillLevel() return self.level end
+    function object:getFillUnitFillType() return fillType or 1 end
+    function object:getFillUnitCapacity() return capacity end
+    function object:getOwnerFarmId() return 1 end
+    function object:addFillUnitFillLevel(_, _, delta) self.level = self.level + delta end
+    function object:delete() self.isDeleted = true end
+    costs[object] = level  -- 1 per litre
+    return object
+end
+
+local fullCan = container("fullCan", 10, 10, true)
+local openCan = container("openCan", 4, 10, true)
+local fullDrums = container("fullDrums", 400, 800, false)
+local openDrum = container("openDrum", 330, 800, false)
+local premium = container("premium", 10, 10, true, 2)
+local held = container("held", 10, 10, true); held.parked = true
+local inventory = {stock = {}}
+for _, object in ipairs({fullCan, openCan, fullDrums, openDrum, premium, held}) do
+    P.collectStockSources(object, inventory.stock)
+end
+equal(#inventory.stock, 6, "held canister skipped, opened drum apart")
+local need = {kind = P.STOCK_KINDS.FLUID, key = "motorOil", tier = "ORIGINAL", amount = 150}
+local order = {}
+for _, source in ipairs(P.getStockSources(need, inventory)) do order[#order + 1] = source.object.name end
+equal(table.concat(order, ","), "openDrum,openCan,openDrum,fullDrums,fullCan", "use order")
+equal(P.getStockAmount(need, inventory), 744, "original oil on the shelves")
+print("ADS_StockMaterials: sources and order passed")
+
+-- Taking 140 l: the opened drum gives 130, the opened canister 4 and is
+-- removed, the next full drum of that pallet the rest.
+local vehicle = {isServer = true}
+local ok, cost = P.takeStock(vehicle, {kind = P.STOCK_KINDS.FLUID, key = "motorOil", tier = "ORIGINAL",
+    amount = 140}, inventory)
+equal(ok, true, "taken")
+equal(openDrum.level, 194, "opened drum, then its next drum")
+equal(openCan.level, 0, "opened canister emptied")
+equal(openCan.isDeleted, true, "empty canister removed")
+equal(fullDrums.level, 400, "full drums untouched")
+equal(fullDrums.isDeleted, nil, "a drum pallet stays")
+equal(math.floor(cost + 0.5), 140, "purchase cost moves with the litres")
+equal(fullCan.level, 10, "full canister untouched")
+local tooMuch = P.takeStock(vehicle, {kind = P.STOCK_KINDS.FLUID, key = "motorOil", tier = "PREMIUM",
+    amount = 20}, inventory)
+equal(tooMuch, false, "not enough premium")
+equal(premium.level, 10, "nothing taken when short")
+print("ADS_StockMaterials: taking passed")
+
+-- An order needs all of its material at once.
+local inv2 = {stock = {}}
+P.collectStockSources(container("c1", 10, 10, true), inv2.stock)
+local savedNeed = P.getStockNeed
+P.getStockNeed = function(_, procedure) return procedure.need end
+equal(P.checkOrderStock(vehicle, {{need = {kind = "fluid", key = "motorOil", tier = "ORIGINAL", amount = 6}},
+    {need = {kind = "fluid", key = "motorOil", tier = "ORIGINAL", amount = 6}}}, inv2), false, "12 l from 10 l")
+equal(P.checkOrderStock(vehicle, {{need = {kind = "fluid", key = "motorOil", tier = "ORIGINAL", amount = 6}},
+    {stockCost = 3, need = {kind = "fluid", key = "motorOil", tier = "ORIGINAL", amount = 6}}}, inv2), true,
+    "taken material is not counted again")
+P.getStockNeed = savedNeed
+print("ADS_StockMaterials: order check passed")
+
+-- Which procedures take stock.
+local types = M.PROCEDURE_TYPES
+equal(P.isStockProcedure({type = types.REPLACE_FLUID, targetId = "motorOil"}), true, "fluid change")
+equal(P.isStockProcedure({type = types.LUBRICATE, targetId = "chassisLubrication"}), true, "lubrication")
+equal(P.isStockProcedure({type = types.REPLACE_CONSUMABLE, targetId = "battery"}), true, "battery")
+equal(P.isStockProcedure({type = types.REPLACE_CONSUMABLE, targetId = "oilFilter"}), false, "boxed filter")
+equal(P.isStockProcedure({type = types.REPAIR_COMPONENT, targetId = "radiator"}), false, "repair")
+equal(P.isPartShortageReason("stockMaterialMissing"), true, "planning allowed when short")
+print("ADS_StockMaterials: procedures passed")

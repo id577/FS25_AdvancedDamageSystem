@@ -1,0 +1,647 @@
+-- Self-service workshop type (WORKSHOP.TYPES.PLAYER) and
+-- scripts/core/workshop/ADS_PlayerWorkshop.lua: pricing, equipment, real
+-- time, access rules, badges and the not-yet-submittable state.
+-- Run with: node tmp/lua-check/run-lua.js tests/ADS_PlayerWorkshopTest.lua
+
+local function equal(actual, expected, message)
+    if actual ~= expected then
+        error(string.format("%s: expected %s, got %s", message, tostring(expected), tostring(actual)))
+    end
+end
+
+math.clamp = function(value, minimum, maximum)
+    return math.min(math.max(value, minimum), maximum)
+end
+
+AdvancedDamageSystem = {
+    STATUS = {READY = "ready", INSPECTION = "inspection", MAINTENANCE = "maintenance", REPAIR = "repair", BROKEN = "broken"},
+    sanitizeNumber = function(value, fallback, minimum, maximum)
+        value = tonumber(value) or fallback or 0
+        if minimum then value = math.max(value, minimum) end
+        if maximum then value = math.min(value, maximum) end
+        return value
+    end
+}
+g_currentMission = {
+    environment = {dayTime = 2 * 3600000, currentDay = 5, currentPeriod = 3, currentYear = 2027},
+    missionInfo = {timeScale = 1}
+}
+g_i18n = {getText = function(_, key) return key end}
+
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/workshop/ADS_Workshop.lua")
+dofile("scripts/core/ADS_Maintenance.lua")
+g_currentModName = "ADS_TEST"
+g_currentModDirectory = ""
+dofile("scripts/items/ADS_SparePartsBox.lua")
+dofile("scripts/core/workshop/ADS_PlayerWorkshop.lua")
+
+local W = ADS_Workshop
+local PLAYER = AdvancedDamageSystem.WORKSHOP.PLAYER
+local DEALER = AdvancedDamageSystem.WORKSHOP.DEALER
+local CATEGORIES = W.WORK_CATEGORIES
+
+-- ==========================================================
+--                      TYPE AND PRICING
+-- ==========================================================
+
+equal(W.getTypeKey(PLAYER), "PLAYER", "self-service type registered")
+equal(W.getTypes()[3].key, "OWN", "existing type order kept")
+local ctx = W.getContext(PLAYER, nil)
+equal(W.getLaborRate(ctx), 0, "no labor rate")
+equal(W.getLaborMultiplier(ctx, CATEGORIES.COMPONENT_REPLACEMENT), 0, "no component labor")
+equal(W.getPartMultiplier(ctx, CATEGORIES.COMPONENT_REPLACEMENT), 0, "part paid by its parts box")
+equal(W.getMaterialMultiplier(ctx, CATEGORIES.FLUID), 0, "nothing charged at the start (boxed parts are paid when bought)")
+equal(W.getSuppliesMultiplier(ctx), 0, "no shop supplies")
+equal(W.getPriceMultiplier(ctx, CATEGORIES.INSPECTION), 0, "own inspection is free")
+equal(W.getEquipmentLevel(ctx), 1, "field kit")
+equal(W.isOpen(ctx), true, "the player works around the clock")
+equal(W.isConsumableOffered(ctx, "oilFilter"), true, "boxed filters serviced")
+equal(W.isConsumableOffered(ctx, "motorOil"), false, "oil changed with its own items, not here")
+equal(W.isConsumableOffered(ctx, "battery"), false, "battery changed by hand")
+equal(W.isConsumableOffered(W.getContext(DEALER, nil), "motorOil"), true, "other types service everything")
+equal(W.offersServicePackages(ctx), false, "no service packages")
+equal(W.offersServicePackages(DEALER), true, "dealer service packages")
+equal(W.allowsQualityChoice(ctx), false, "quality of the part at hand")
+equal(W.allowsQualityChoice(DEALER), true, "dealer quality choice")
+
+-- ==========================================================
+--                         REAL TIME
+-- ==========================================================
+
+equal(W.getRealSecondsPerWorkHour(ctx), 60, "one norm hour takes a real minute")
+equal(W.getRealSecondsPerWorkHour(W.getContext(DEALER, nil)), 0, "other types run on the game clock")
+ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.SECONDS_PER_NORM_HOUR = 90
+ADS_Config.notifyConfigValuesChanged()
+ctx = W.getContext(PLAYER, nil)
+equal(W.getRealSecondsPerWorkHour(ctx), 90, "the setting reaches the context")
+
+-- ==========================================================
+--                       ACCESS RULES
+-- ==========================================================
+
+local ok, reason = W.checkProcedure(ctx, nil, {}, {category = CATEGORIES.COMPONENT_REPAIR, equipmentLevel = 2})
+equal(ok, false, "workshop work refused in the field")
+equal(reason, "playerWorkshopRequired", "named as a workshop need")
+ok, reason = W.checkProcedure(ctx, nil,
+    {type = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT, targetId = "radiator"},
+    {category = CATEGORIES.COMPONENT_REPLACEMENT, equipmentLevel = 1, parts = {componentId = "radiator", tier = "OEM", quantity = 1}})
+equal(reason, "playerPartRequired", "replacement needs its spare part")
+equal(W.checkProcedure(ctx, nil, {}, {category = CATEGORIES.COMPONENT_REPAIR, equipmentLevel = 1}), true,
+    "field repair allowed")
+equal(select(2, W.checkProcedure(ctx, nil, {targetId = "motorOil"}, {category = CATEGORIES.FLUID})),
+    "workshopConsumableNotOffered", "oil change refused")
+equal(W.checkProcedure(ctx, nil, {targetId = "fuelFilter"}, {category = CATEGORIES.CONSUMABLE}), true,
+    "filter change allowed")
+local dealer = W.getContext(DEALER, nil)
+equal(W.checkProcedure(dealer, nil, {}, {category = CATEGORIES.COMPONENT_REPLACEMENT, equipmentLevel = 2}), true,
+    "other types unaffected")
+
+-- ==========================================================
+--                     ORDERS AND BADGES
+-- ==========================================================
+
+equal(W.isSubmittable(PLAYER), true, "self-service orders accepted (B4)")
+equal(W.isSubmittable(DEALER), true, "other types accept orders")
+equal(W.resolveRequestedType(nil, PLAYER), PLAYER, "server accepts a self-service order")
+equal(W.resolveRequestedType(nil, DEALER), DEALER, "dealer orders accepted")
+-- A started self-service order waits for its work session (B5 runs it).
+local waiting, waitingReason, hold = W.canProgressWorkOrder(ctx, nil, {})
+equal(waiting, false, "self-service order waits without a session")
+equal(waitingReason, "playerWorkWaiting", "waiting reason")
+equal(hold.labelKey, "ads_ws_hold_player_work", "waiting label")
+local _, dealerReason = W.canProgressWorkOrder(W.getContext(DEALER, nil), nil, {})
+equal(dealerReason ~= "playerWorkWaiting", true, "other types unaffected by the wait")
+
+local badges = W.collectBadges(ctx, nil)
+equal(#badges, 2, "location and worker badges only")
+equal(badges[1].text, "ads_ws_badge_player_location_field", "location first: the field")
+equal(badges[2].id, "playerWorker", "worker badge")
+for _, badge in ipairs(W.collectBadges(dealer, nil)) do
+    equal(badge.id ~= "playerWorker" and badge.id ~= "playerLocation", true, "no self-service badges elsewhere")
+end
+
+-- ==========================================================
+--                     WORK AT A VEHICLE
+-- ==========================================================
+
+-- Flat world: a node is a table with a position; vehicles are not rotated.
+function worldToLocal(node, x, y, z) return x - node.x, y - node.y, z - node.z end
+function getWorldTranslation(node) return node.x, node.y, node.z end
+g_i18n.getText = function(_, key)
+    return key == "ads_self_repair_tool_box_needed" and "box within %d m" or key
+end
+g_currentMission.getFarmId = function() return 1 end
+VehiclePropertyState = {OWNED = 1, SHOP_CONFIG = 3}
+
+local function newVehicle(x, z, farmId)
+    return {
+        spec_AdvancedDamageSystem = {}, rootNode = {x = x, y = 0, z = z},
+        size = {width = 3, length = 6, widthOffset = 0, lengthOffset = 0.5},
+        propertyState = 1,
+        getIsADSExcluded = function() return false end,
+        getOwnerFarmId = function() return farmId or 1 end
+    }
+end
+
+local tractor = newVehicle(0, 0)
+equal(ADS_Utils.getDistanceToVehicleBounds(tractor, 0, 0, 0), 0, "inside the body")
+equal(ADS_Utils.getDistanceToVehicleBounds(tractor, 4.5, 0, 0.5), 3, "beside the body")
+equal(ADS_Utils.getDistanceToVehicleBounds(tractor, 0, 0, 5.5), 2, "length offset counted")
+
+local foreign = newVehicle(4, 0, 2)
+local shopPreview = newVehicle(-4, 0)
+shopPreview.propertyState = 3
+ADS_Main = {vehicles = {a = tractor, b = foreign, c = shopPreview}}
+local player = {getPosition = function() return 3.5, 0, 0 end}
+equal(ADS_PlayerWorkshop.findWorkVehicle(player), tractor, "own vehicle in the work zone")
+player.getPosition = function() return -2, 0, 0 end
+equal(ADS_PlayerWorkshop.findWorkVehicle(player), tractor, "shop previews are not worked on")
+player.getPosition = function() return 0, 0, 10 end
+equal(ADS_PlayerWorkshop.findWorkVehicle(player), nil, "too far from every vehicle")
+
+local box = {configFileName = "mods/ADS/objects/toolBox/toolBox.xml", rootNode = {x = 7, y = 0, z = 0}}
+local wrench = {configFileName = "mods/ADS/objects/toolBox/impactWrench.xml",
+    spec_tethered = {attachedHolder = {parent = box}}}
+equal(ADS_PlayerWorkshop.isImpactWrench(wrench), true, "wrench recognised")
+equal(ADS_PlayerWorkshop.isImpactWrench({configFileName = "data/handTools/chainsaw.xml"}), false, "other tools ignored")
+equal(ADS_PlayerWorkshop.getToolBox(wrench), box, "wrench belongs to its box")
+equal(ADS_PlayerWorkshop.getWorkBlockText(tractor, wrench), nil, "box near the vehicle")
+box.rootNode.x = 20
+equal(ADS_PlayerWorkshop.getWorkBlockText(tractor, wrench), "box within 6 m", "box too far")
+equal(ADS_PlayerWorkshop.getWorkBlockText(tractor, {configFileName = wrench.configFileName}), "box within 6 m",
+    "a wrench without its box")
+
+print("ADS_PlayerWorkshop: type, pricing, real time, rules, badges and work access passed")
+
+-- ==========================================================
+--                 PHYSICAL PARTS AND QUOTES
+-- ==========================================================
+
+local P = ADS_PlayerWorkshop
+local T = ADS_Maintenance.PROCEDURE_TYPES
+local types = AdvancedDamageSystem.PART_TYPES
+tractor.configFileName = "tractor.xml"
+local function part(component, tier, x, model)
+    return {rootNode = {x = x or 4, y = 0, z = 0},
+        ["spec_ADS_TEST.adsSparePartsBox"] = {
+            state = {componentId = component, tier = tier, vehicleModel = model or tractor.configFileName},
+            reservation = {vehicleId = "", workOrderId = 0}}}
+end
+local component = {type = T.REPLACE_COMPONENT, targetId = "radiator", partType = types.OEM}
+local filter = {type = T.REPLACE_CONSUMABLE, targetId = "fuelFilter", consumableQuality = "PREMIUM"}
+local oem = part("radiator", "OEM", 11.5)
+local premium = part("radiator", "PREMIUM")
+local filterBox = part("fuelFilter", "PREMIUM")
+local foreignBox = part("radiator", "OEM", 4, "other.xml")
+local reserved = part("radiator", "OEM")
+reserved["spec_ADS_TEST.adsSparePartsBox"].reservation.vehicleId = "anotherVehicle"
+local preview = part("radiator", "OEM")
+preview["spec_ADS_TEST.adsSparePartsBox"].state.isPreview = true
+local distant = part("radiator", "OEM", 31.51)
+g_currentMission.vehicleSystem = {vehicles = {oem, oem, premium, filterBox, foreignBox, reserved, preview, distant}}
+local inventory = P.scanParts(tractor)
+equal(#inventory.boxes, 5, "scan excludes reserved/distant and deduplicates objects")
+local qualities = P.getAvailableQualities(tractor, component, inventory)
+equal(#qualities, 2, "only compatible real boxes offer quality")
+equal(qualities[1].tier, "OEM", "OEM quality found")
+equal(qualities[1].count, 1, "one box counts once")
+equal(P.getAvailableQualities(tractor, filter, inventory)[1].value, "PREMIUM", "filter domain quality")
+equal(P.checkOrderParts(tractor, {component, filter}, inventory), true, "component and filter both covered")
+local allOk, missingReason, allocation = P.checkOrderParts(tractor, {component, component}, inventory)
+equal(allOk, false, "one box cannot serve two procedures")
+equal(missingReason, "playerPartQualityMismatch", "second demand only has another quality")
+equal(allocation[1].boxes[1], oem, "first procedure allocated its box")
+equal(allocation[2].allowed, false, "second procedure blocked")
+equal(select(2, P.checkOrderParts(tractor, {filter, filter}, inventory)), "playerPartRequired",
+    "exhausted filter stock is missing, not a quality mismatch")
+local movedSignature = inventory.signature
+oem.rootNode.x = 11.51
+inventory = P.scanParts(tractor)
+equal(inventory.signature ~= movedSignature, true, "body radius crossing changes snapshot")
+equal(select(2, P.checkOrderParts(tractor, {component}, inventory)), "playerPartQualityMismatch", "wrong quality reason")
+local originalLocation = P.getLocation
+P.getLocation = function() return P.LOCATIONS.OWN_WORKSHOP end
+equal(P.getPartsRadius(tractor), 30, "own workshop radius")
+equal(P.checkOrderParts(tractor, {component}), true, "own workshop includes a box beyond field radius")
+P.getLocation = originalLocation
+g_currentMission.vehicleSystem.vehicles = {foreignBox, reserved, preview}
+equal(select(2, P.checkOrderParts(tractor, {component})), "playerPartRequired", "incompatible/reserved/preview parts never cover demand")
+g_currentMission.vehicleSystem.vehicles = {premium, filterBox}
+ADS_Components = {
+    getComponentDefinition = function() return {workshop = {requiredEquipmentLevel = {replacement = 1},
+        priceRatio = 0.05, laborHours = {replacement = 1}, usedPartAllowed = false}} end,
+    getComponentState = function() return {} end
+}
+tractor.getPrice = function() return 100000 end
+tractor.spec_AdvancedDamageSystem.maintainability = 1
+local quote = ADS_Maintenance.quoteProcedure(tractor, component, PLAYER)
+equal(quote.allowed, false, "quote rejects wrong physical tier")
+equal(quote.reason, "playerPartQualityMismatch", "quote exposes part rule reason")
+equal(quote.blockedByWorkshop, true, "quote uses workshop block presentation")
+equal(quote.requirements.parts.tier, "OEM", "quote carries part demand")
+component.partType = types.PREMIUM
+quote = ADS_Maintenance.quoteProcedure(tractor, component, PLAYER)
+equal(quote.allowed, true, "quote accepts matching physical tier")
+equal(quote.partPrice, 0, "box acquisition does not bill the component again")
+equal(ADS_Maintenance.getProcedurePartRequirement(filter).tier, "PREMIUM", "filter tier conversion")
+for tier, quality in pairs(ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PART_QUALITIES) do
+    for _, target in ipairs(ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PARTS) do
+        equal(ADS_Maintenance.getProcedurePartRequirement({type = T.REPLACE_CONSUMABLE,
+            targetId = target.id, consumableQuality = quality}).tier, tier, "all boxed filter mappings")
+    end
+end
+equal(ADS_Maintenance.getProcedurePartRequirement({type = T.REPAIR_COMPONENT, targetId = "radiator"}), nil,
+    "repairs do not need replacement boxes")
+equal(P.hasActiveWork(tractor), false, "idle vehicle")
+tractor.spec_AdvancedDamageSystem.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING, hold = {}}
+equal(P.hasActiveWork(tractor), true, "held running order blocks hint")
+tractor.spec_AdvancedDamageSystem.workOrder.status = ADS_Maintenance.WORK_ORDER_STATUS.DRAFT
+equal(P.hasActiveWork(tractor), false, "draft is not running")
+tractor.spec_AdvancedDamageSystem.fieldInspection = {isActive = true}
+equal(P.hasActiveWork(tractor), true, "visual inspection blocks hint")
+tractor.spec_AdvancedDamageSystem.fieldInspection.isActive = false
+tractor.spec_AdvancedDamageSystem.currentState = AdvancedDamageSystem.STATUS.INSPECTION
+equal(P.hasActiveWork(tractor), true, "workshop inspection blocks hint")
+equal(W.getQualitySource(ctx), "nearbyParts", "type declares physical quality source")
+equal(W.allowsQualityChoice(ctx), false, "global quality row stays hidden")
+equal(P.getOpenDuration(), 1000, "one-second preparation")
+print("ADS_PlayerWorkshop: physical stock, allocation, quotes and activity checks passed")
+
+tractor.isServer = true
+tractor.spec_AdvancedDamageSystem.currentState = AdvancedDamageSystem.STATUS.READY
+tractor.spec_AdvancedDamageSystem.workOrder = {
+    status = ADS_Maintenance.WORK_ORDER_STATUS.DRAFT, workshopType = PLAYER,
+    procedures = {component, component}, options = {}}
+g_currentMission.vehicleSystem.vehicles = {premium}
+equal(select(2, ADS_Maintenance.startWorkOrder(tractor)), "playerPartRequired",
+    "server refuses double demand before pricing or billing")
+premium.rootNode.x = 30
+equal(select(2, ADS_Maintenance.startWorkOrder(tractor)), "playerPartRequired",
+    "server rescans moved stock rather than trusting an old inventory")
+
+g_currentMission.vehicleSystem.vehicles = {premium}
+premium.rootNode.x = 4
+local shortage = P.getMissingParts(tractor, {component, component, filter, filter})
+equal(#shortage, 2, "shortage combines same-component/tier demands")
+equal(shortage[1].tier, "PREMIUM", "shortage keeps component quality")
+equal(shortage[1].count, 1, "one matching box deducted from two demands")
+equal(shortage[2].count, 2, "missing filter quantity")
+equal(#P.getSelectableQualities(tractor, component), 1, "present tier limits choice to physical stock")
+component.partType = types.OEM
+equal(#P.getSelectableQualities(tractor, component), 3, "missing requested tier offers new purchasable qualities")
+equal(#P.getSelectableQualities(tractor, filter), 3, "missing filter offers all three purchasable qualities")
+print("ADS_PlayerWorkshop: wishlist quality and shortage purchase requests passed")
+
+-- ==========================================================
+--                  WORK SESSION (B5)
+-- ==========================================================
+
+local STATUS = ADS_Maintenance.WORK_ORDER_STATUS
+tractor.uniqueId = "tractor1"
+tractor.spec_AdvancedDamageSystem.fieldInspection = nil
+tractor.spec_AdvancedDamageSystem.currentState = AdvancedDamageSystem.STATUS.READY
+local work = {type = T.REPLACE_COMPONENT, targetId = "radiator", partType = types.PREMIUM,
+    duration = 3600000, remainingTime = 3600000}
+local order = {id = 7, status = STATUS.RUNNING, workshopType = PLAYER, procedures = {work}, completedProcedures = {}}
+tractor.spec_AdvancedDamageSystem.workOrder = order
+local workBox = part("radiator", "PREMIUM", 4)
+workBox.uniqueId = "box1"
+workBox["spec_ADS_TEST.adsSparePartsBox"].reservation = {vehicleId = "tractor1", workOrderId = 7}
+workBox.delete = function(self) self.isDeleted = true end
+g_currentMission.vehicleSystem.vehicles = {workBox}
+g_server = {}
+g_currentMission.playerUserId = 1
+local states = {}
+local originalOnSessionState = P.onSessionState
+P.onSessionState = function(vehicle, active, reason) states[#states + 1] = {active = active, reason = reason} end
+
+equal(P.getRunningSelfServiceOrder(tractor), order, "running self-service order found")
+equal(P.hasActiveWork(tractor, true), false, "own order does not block the wrench")
+equal(P.hasActiveWork(tractor), true, "own order still blocks the inspection")
+equal(select(2, W.canProgressWorkOrder(ctx, tractor, order)), "playerWorkWaiting", "waits without a worker")
+
+P.requestSession(tractor, true)
+equal(states[#states].active, true, "work started")
+equal(P.hasSession(tractor), true, "server session")
+equal(work.partBoxId, "box1", "older order binds the box it holds")
+equal(W.canProgressWorkOrder(ctx, tractor, order), true, "progresses while the player works")
+P.requestSession(tractor, false, P.STOP_REASONS.ZONE)
+equal(states[#states].active, false, "work stopped")
+equal(states[#states].reason, "zone", "stop reason travels back")
+equal(P.hasSession(tractor), false, "session gone")
+
+workBox.rootNode.x = 40
+P.requestSession(tractor, true)
+equal(states[#states].reason, "part", "part out of reach refuses the start")
+equal(P.hasSession(tractor), false, "no session without the part")
+workBox.rootNode.x = 4
+P.requestSession(tractor, true)
+equal(P.hasSession(tractor), true, "part at hand: started")
+workBox.rootNode.x = 40
+equal(P.canBeginProcedure(ctx, tractor, order, work), false, "unstarted procedure checks its part")
+equal(states[#states].reason, "part", "and stops the work")
+work.remainingTime = 1000
+equal(P.canBeginProcedure(ctx, tractor, order, work), true, "started procedure is not checked again")
+equal(P.canBeginProcedure(W.getContext(DEALER, nil), tractor, order, {type = T.REPLACE_COMPONENT}), true,
+    "other workshops are not checked")
+
+ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, ctx, tractor, order, work)
+equal(workBox.isDeleted, true, "box used up when its procedure completes")
+
+workBox.isDeleted = false
+workBox.rootNode.x = 4
+work.remainingTime = 3600000
+P.requestSession(tractor, true)
+ADS_Workshop.emit(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED, ctx, tractor, order, STATUS.COMPLETED)
+equal(P.hasSession(tractor), false, "session ends with the order")
+equal(states[#states].reason, "done", "completion reason")
+
+-- The worker's own checks.
+local held = wrench
+local worker = {
+    getIsInVehicle = function() return false end,
+    getHeldHandTool = function() return held end,
+    getIsHoldingHandTool = function() return held ~= nil end,
+    getPosition = function() return 3, 0, 0 end
+}
+box.rootNode.x = 6
+equal(P.getStopReason(worker, tractor), nil, "all conditions hold")
+worker.getPosition = function() return 6, 0, 0 end
+equal(P.getStopReason(worker, tractor), "zone", "walked away")
+worker.getPosition = function() return 3, 0, 0 end
+box.rootNode.x = 20
+equal(P.getStopReason(worker, tractor), "toolBox", "tool box left behind")
+box.rootNode.x = 6
+held = nil
+equal(P.getStopReason(worker, tractor), "wrench", "wrench put away")
+worker.getIsInVehicle = function() return true end
+equal(P.getStopReason(worker, tractor), "vehicle", "got into a vehicle")
+print("ADS_PlayerWorkshop: work session, part checks and box use passed")
+
+-- Work sounds: background while worked on, random accents, silence after.
+local played, loopActive, playing = {}, nil, {}
+ADS_Audio = {
+    getDefinition = function() return {variants = {"a", "b", "c", "d", "e", "f"}} end,
+    updateLoop = function(_, _, options) loopActive = options.active end,
+    play = function(_, _, options) played[#played + 1] = options.variant; playing[options.variant] = true; return true end,
+    isPlaying = function(_, _, options) return playing[options.variant] == true end
+}
+ADS_Main.vehicles = {tractor}
+order.status = STATUS.RUNNING
+order.hold = nil
+for _ = 1, 400 do
+    P.updateWorkSounds(100)
+    for variant in pairs(playing) do playing[variant] = nil end
+end
+equal(loopActive, true, "background loop while the player works")
+equal(#played > 5, true, "accents play over 40 s")
+for index = 2, #played do
+    equal(played[index] ~= played[index - 1], true, "no accent twice in a row")
+end
+order.hold = {labelKey = "ads_ws_hold_player_work"}
+P.updateWorkSounds(100)
+equal(loopActive, false, "silence when the work stops")
+print("ADS_PlayerWorkshop: work sounds passed")
+
+-- ==========================================================
+--                   PAUSE AND RESUME (B6)
+-- ==========================================================
+
+ADS_Audio = nil
+order.status = STATUS.RUNNING
+order.completedProcedures = {}
+work.remainingTime = work.duration
+workBox.isDeleted = false
+workBox.rootNode.x = 4
+local function holdLabel()
+    return select(3, W.canProgressWorkOrder(ctx, tractor, order)).labelKey
+end
+equal(holdLabel(), "ads_ws_hold_player_work", "fresh order waits for the start")
+P.requestSession(tractor, true)
+P.requestSession(tractor, false, P.STOP_REASONS.ZONE)
+equal(holdLabel(), "ads_ws_hold_player_pause_zone", "pause names its reason")
+P.requestSession(tractor, false, P.STOP_REASONS.TOOL_BOX)
+equal(holdLabel(), "ads_ws_hold_player_pause_tool_box", "a paused order learns a newer reason")
+work.remainingTime = 1000
+equal(P.hasWorkProgress(order), true, "work done")
+ADS_Workshop.emit(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED, ctx, tractor, order, STATUS.CANCELLED)
+equal(holdLabel(), "ads_ws_hold_player_pause_loaded", "progress without a known reason: after a load")
+
+-- An own inspection order keeps the vehicle at hand for the wrench.
+tractor.spec_AdvancedDamageSystem.currentState = AdvancedDamageSystem.STATUS.INSPECTION
+equal(P.hasActiveWork(tractor, true), false, "own inspection order does not block the wrench")
+equal(P.hasActiveWork(tractor), true, "it still blocks the pre-shift inspection")
+tractor.spec_AdvancedDamageSystem.currentState = AdvancedDamageSystem.STATUS.READY
+
+-- A window pauses the work and resumes it when it closes.
+local guiOpen = false
+g_gui = {getIsGuiVisible = function() return guiOpen end}
+held = wrench
+worker.getIsInVehicle = function() return false end
+worker.getPosition = function() return 3, 0, 0 end
+g_localPlayer = worker
+ADS_Hud = {setHandActivity = function() end, clearHandActivity = function() end, showNotification = function() end}
+P.onSessionState = function(vehicle, active, reason)
+    states[#states + 1] = {active = active, reason = reason}
+    originalOnSessionState(vehicle, active, reason)
+end
+P.requestSession(tractor, true)
+equal(P.hasSession(tractor), true, "working")
+guiOpen = true
+P.updateClient(16)
+equal(P.hasSession(tractor), false, "an open window pauses")
+equal(holdLabel(), "ads_ws_hold_player_pause_menu", "menu pause label")
+P.updateClient(16)
+equal(P.hasSession(tractor), false, "stays paused while the window is open")
+guiOpen = false
+P.updateClient(16)
+equal(P.hasSession(tractor), true, "resumes when the window closes")
+guiOpen = true
+P.updateClient(16)
+worker.getPosition = function() return 9, 0, 0 end
+guiOpen = false
+P.updateClient(16)
+equal(P.hasSession(tractor), false, "no resume away from the vehicle")
+equal(holdLabel(), "ads_ws_hold_player_pause_zone", "the real reason replaces the menu")
+print("ADS_PlayerWorkshop: pause reasons, window pause and resume passed")
+
+-- ==========================================================
+--                LOST BOXES AND RESERVATIONS (B7)
+-- ==========================================================
+
+local SPEC_KEY = "spec_ADS_TEST.adsSparePartsBox"
+P.localSession = nil
+g_gui = nil
+P.requestSession(tractor, false, P.STOP_REASONS.PLAYER)
+local function reservationOf(box) return box[SPEC_KEY].reservation.vehicleId end
+order.status = STATUS.RUNNING
+order.completedProcedures = {}
+workBox.isServer = true
+workBox.isDeleted = false
+workBox.rootNode.x = 4
+workBox[SPEC_KEY].reservation = {vehicleId = "tractor1", workOrderId = 7}
+work.partBoxId = "box1"
+local spare = part("radiator", "PREMIUM", 30)
+spare.uniqueId = "box2"
+spare.isServer = true
+g_currentMission.vehicleSystem.vehicles = {tractor, workBox, spare}
+
+-- A started procedure only needs its box to exist.
+work.remainingTime = 1000
+workBox.isDeleted = true
+equal(P.canBeginProcedure(ctx, tractor, order, work), false, "a lost box stops even a started procedure")
+equal(holdLabel(), "ads_ws_hold_player_pause_lost", "lost part label")
+spare.rootNode.x = 5
+equal(P.canBeginProcedure(ctx, tractor, order, work), true, "a bought box of the same part takes over")
+equal(work.partBoxId, "box2", "procedure bound to the new box")
+equal(reservationOf(spare), "tractor1", "new box reserved")
+
+-- A distant box gives way to the same part nearby before the start.
+workBox.isDeleted = false
+workBox[SPEC_KEY].reservation = {vehicleId = "", workOrderId = 0}
+work.partBoxId = "box2"
+work.remainingTime = work.duration
+spare.rootNode.x = 40
+workBox.rootNode.x = 4
+equal(P.canBeginProcedure(ctx, tractor, order, work), true, "nearby free box substitutes a distant one")
+equal(work.partBoxId, "box1", "bound to the nearby box")
+equal(reservationOf(workBox), "tractor1", "nearby box reserved")
+equal(reservationOf(spare), "", "distant box freed")
+
+-- Stale reservations are freed; live ones stay.
+spare[SPEC_KEY].reservation = {vehicleId = "soldTractor", workOrderId = 3}
+equal(P.releaseStaleReservations(), 1, "box of a vanished order freed")
+equal(reservationOf(spare), "", "stale reservation gone")
+equal(reservationOf(workBox), "tractor1", "running order keeps its box")
+order.status = STATUS.CANCELLED
+equal(P.releaseStaleReservations(), 1, "box of a finished order freed")
+print("ADS_PlayerWorkshop: lost boxes, substitution and stale reservations passed")
+
+-- ==========================================================
+--                    BOXED PART INSTALLATION
+-- ==========================================================
+
+-- Exercise the real maintenance handler and component installer after the
+-- box resolver has bound a legacy order or selected a substitute.
+do
+    dofile("scripts/core/ADS_Components.lua")
+    ADS_Components.recalculateSystemResources = function() end
+    local vehicle = newVehicle(0, 0)
+    vehicle.isServer = true
+    vehicle.uniqueId = "conditionTractor"
+    vehicle.configFileName = tractor.configFileName
+    local installed = {resource = 0.1, stress = 0.9, partType = types.OEM, defect = true}
+    vehicle.spec_AdvancedDamageSystem.components = {radiator = installed}
+    vehicle.spec_AdvancedDamageSystem.activeBreakdowns = {}
+    vehicle.spec_AdvancedDamageSystem.adsDirtyFlag_components = 8
+    local dirty = 0
+    vehicle.raiseDirtyFlags = function(_, flag)
+        equal(flag, 8, "installed state uses component dirty flag")
+        dirty = dirty + 1
+    end
+    vehicle.getActiveBreakdowns = function() return {} end
+    vehicle.replaceADSComponent = ADS_Components.replaceComponent
+    local procedure = {type = T.REPLACE_COMPONENT, targetId = "radiator", partType = types.USED,
+        duration = 3600000, remainingTime = 3600000}
+    local workOrder = {id = 9, workshopType = PLAYER, status = STATUS.RUNNING,
+        procedures = {procedure}, completedProcedures = {}}
+    local first = part("radiator", "USED", 4)
+    first.uniqueId, first.isServer = "conditionBox1", true
+    first[SPEC_KEY].state.resource, first[SPEC_KEY].state.stress = 0.83, 0.298
+    first[SPEC_KEY].reservation = {vehicleId = vehicle.uniqueId, workOrderId = workOrder.id}
+    first.delete = function(self) self.isDeleted = true end
+    g_currentMission.vehicleSystem.vehicles = {vehicle, first}
+    local handler = ADS_Maintenance.getProcedureTypeHandler(T.REPLACE_COMPONENT)
+    local originalRandom = math.random
+    local draws = 0
+    math.random = function() draws = draws + 1; return 1 end
+    equal(handler.apply(vehicle, workOrder, procedure, ctx), true, "loaded older order installs boxed state")
+    equal(procedure.partBoxId, first.uniqueId, "loaded order binds its reserved box")
+    equal(installed.resource, 0.83, "installation keeps saved box resource")
+    equal(installed.stress, 0.298, "installation keeps saved box stress")
+    equal(installed.partType, types.OEM, "used box installs an OEM part")
+    equal(procedure.partType, types.USED, "order keeps the purchased tier for pricing and warranty")
+    equal(draws, 1, "boxed installation does not reroll condition")
+    equal(dirty, 1, "boxed installation synchronizes component state")
+    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, ctx, vehicle, workOrder, procedure)
+    equal(first.isDeleted, true, "installed box consumed on successful completion")
+
+    local substitute = part("radiator", "USED", 4)
+    substitute.uniqueId, substitute.isServer = "conditionBox2", true
+    substitute[SPEC_KEY].state.resource, substitute[SPEC_KEY].state.stress = 0.57, 0.412
+    substitute.delete = first.delete
+    g_currentMission.vehicleSystem.vehicles = {vehicle, first, substitute}
+    equal(P.canBeginProcedure(ctx, vehicle, workOrder, procedure), true, "substitute selected after loss")
+    equal(procedure.partBoxId, substitute.uniqueId, "procedure references substitute")
+    equal(handler.apply(vehicle, workOrder, procedure, ctx), true, "substitute installed")
+    equal(installed.resource, 0.57, "resource comes from substitute rather than original box")
+    equal(installed.stress, 0.412, "stress comes from substitute rather than original box")
+    equal(draws, 2, "substitution also rolls only a defect")
+    equal(first[SPEC_KEY].state.resource, 0.83, "original box condition unchanged")
+    equal(substitute[SPEC_KEY].state.resource, 0.57, "substitute condition unchanged")
+
+    -- The same physical-parts path serves staff without a storekeeper.
+    local own = W.getContext(AdvancedDamageSystem.WORKSHOP.OWN, vehicle)
+    ADS_OwnWorkshop = {needsPhysicalParts = function(context) return context == own end}
+    equal(handler.apply(vehicle, workOrder, procedure, own), true, "own staff uses physical condition")
+    equal(installed.resource, 0.57, "own staff retains box resource")
+    equal(draws, 3, "own staff does not reroll condition")
+
+    local function rejected(message)
+        local previousDraws, previousDirty = draws, dirty
+        equal(handler.apply(vehicle, workOrder, procedure, ctx), false, message)
+        equal(draws, previousDraws, "rejection does not roll")
+        equal(dirty, previousDirty, "rejection does not dirty component state")
+        equal(installed.resource, 0.57, "rejection preserves installed state")
+    end
+    substitute[SPEC_KEY].reservation.vehicleId = "anotherTractor"
+    rejected("another vehicle's box rejected")
+    substitute[SPEC_KEY].reservation.vehicleId = vehicle.uniqueId
+    substitute[SPEC_KEY].reservation.workOrderId = 10
+    rejected("another order's box rejected")
+    substitute[SPEC_KEY].reservation.workOrderId = workOrder.id
+    substitute[SPEC_KEY].state.tier = "OEM"
+    rejected("wrong tier rejected")
+    substitute[SPEC_KEY].state.tier = "USED"
+    substitute[SPEC_KEY].state.vehicleModel = "other.xml"
+    rejected("wrong model rejected")
+    substitute[SPEC_KEY].state.vehicleModel = vehicle.configFileName
+    substitute[SPEC_KEY].state.resource = -1
+    rejected("uninitialized box state rejected without reroll")
+    substitute[SPEC_KEY].state.resource = 0.57
+    substitute.isDeleted = true
+    rejected("lost box rejected at completion")
+    vehicle.isServer = false
+    rejected("client cannot install box condition")
+    vehicle.isServer = true
+
+    -- Workshops that supply their own parts retain the existing generator.
+    local previousDraws = draws
+    equal(handler.apply(vehicle, workOrder, procedure, dealer), true, "dealer supplies its own part")
+    equal(draws - previousDraws, 3, "dealer USED part rolls condition and defect")
+    equal(installed.resource, 0.9, "dealer uses existing resource generator")
+    equal(installed.stress, 0.5, "dealer uses existing stress generator")
+    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, ctx, vehicle, workOrder, procedure)
+    equal(substitute.isDeleted, true, "no deleted box rebound after completion")
+    math.random = originalRandom
+    ADS_OwnWorkshop = nil
+    print("ADS_PlayerWorkshop: boxed installation, substitution, staff, validation and dirty state passed")
+end
+
+-- Instant inspection setting: the player's inspections run at once, the
+-- rest of the order still waits for the wrench work.
+;(function()
+    local saved = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
+    ADS_Config.MAINTENANCE.INSTANT_INSPECTION = true
+    local types = ADS_Maintenance.PROCEDURE_TYPES
+    local inspection = {type = types.INSPECTION, inspectionLevel = 1}
+    local repair = {type = types.REPAIR_COMPONENT, targetId = "turbocharger"}
+    equal(ADS_PlayerWorkshop.isInstantProcedure(inspection), true, "inspection is instant")
+    equal(ADS_PlayerWorkshop.isInstantProcedure(repair), false, "repair is not")
+    ADS_Config.MAINTENANCE.INSTANT_INSPECTION = false
+    equal(ADS_PlayerWorkshop.isInstantProcedure(inspection), false, "setting off")
+    ADS_Config.MAINTENANCE.INSTANT_INSPECTION = saved
+    print("ADS_PlayerWorkshop: instant inspection passed")
+end)()

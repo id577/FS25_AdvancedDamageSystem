@@ -37,6 +37,8 @@ temp/
 .cache/
 .sass-cache/
 .eslintcache
+__pycache__/
+*.pyc
 coverage/
 
 # Build outputs
@@ -52,13 +54,10 @@ out/
 # Project-specific
 dataS_decompile/
 data_dump/
-AGENTS.md
-CLAUDE.md
 /packMod.ps1
 FS25_*
 FS22_*
 1_other_data/
-tests/
 output/
 tools/
 claude/

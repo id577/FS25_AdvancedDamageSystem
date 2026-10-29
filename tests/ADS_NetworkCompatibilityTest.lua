@@ -1,0 +1,718 @@
+local function assertEqual(actual, expected, message)
+    if actual ~= expected then
+        error(string.format("%s: expected %s, got %s", message, tostring(expected), tostring(actual)))
+    end
+end
+
+local function assertTrue(value, message)
+    assertEqual(value == true, true, message)
+end
+
+local function assertDeepEqual(actual, expected, message, seen)
+    if type(actual) ~= type(expected) then
+        error(message .. ": type mismatch")
+    end
+    if type(actual) ~= "table" then
+        assertEqual(actual, expected, message)
+        return
+    end
+
+    seen = seen or {}
+    if seen[actual] == expected then
+        return
+    end
+    seen[actual] = expected
+    for key, value in pairs(expected) do
+        assertDeepEqual(actual[key], value, message .. "." .. tostring(key), seen)
+    end
+    for key in pairs(actual) do
+        if expected[key] == nil then
+            error(message .. ": unexpected key " .. tostring(key))
+        end
+    end
+end
+
+math.clamp = function(value, minimum, maximum)
+    return math.min(math.max(value, minimum), maximum)
+end
+
+dofile("scripts/ADS_Utils.lua")
+
+assertEqual(
+    ADS_Utils.serializeEffectSnapshot({
+        EFFECT_A = {value = 0.125, metadata = {maxSpeed = 0.9}},
+        EFFECT_B = true
+    }),
+    "EFFECT_A|0.125000;EFFECT_B|",
+    "unrelated effect encoding remains byte-for-byte unchanged"
+)
+assertEqual(
+    ADS_Utils.serializeEffectSnapshot({
+        TRANSMISSION_RATIO_MODIFIER = {
+            value = 0.08,
+            metadata = {maxSpeed = 0.08, maxSpeedLimit = 5}
+        }
+    }),
+    "TRANSMISSION_RATIO_MODIFIER|0.080000|0.080000|5.000000",
+    "transmission tuning snapshot encodes both speed fields"
+)
+assertEqual(
+    ADS_Utils.serializeEffectSnapshot({
+        TRANSMISSION_RATIO_MODIFIER = {value = 0.08, metadata = {maxSpeedLimit = 5}}
+    }),
+    "TRANSMISSION_RATIO_MODIFIER|0.080000||5.000000",
+    "transmission tuning snapshot preserves a missing max-speed slot"
+)
+assertEqual(
+    ADS_Utils.serializeEffectSnapshot({
+        TRANSMISSION_RATIO_MODIFIER = {value = 0.08, metadata = {maxSpeed = 0.08}}
+    }),
+    "TRANSMISSION_RATIO_MODIFIER|0.080000|0.080000|",
+    "transmission tuning snapshot preserves a missing limit slot"
+)
+assertEqual(
+    ADS_Utils.serializeEffectSnapshot({
+        TRANSMISSION_RATIO_MODIFIER = {
+            value = 0,
+            metadata = {maxSpeed = 0, maxSpeedLimit = 0}
+        }
+    }),
+    "TRANSMISSION_RATIO_MODIFIER|0.000000|0.000000|0.000000",
+    "zero transmission tuning metadata remains explicit"
+)
+
+local decodedTuning = ADS_Utils.deserializeEffectSnapshot(
+    "TRANSMISSION_RATIO_MODIFIER|0.080000|0.080000|5.000000"
+).TRANSMISSION_RATIO_MODIFIER
+assertEqual(decodedTuning.value, 0.08, "transmission tuning value decodes")
+assertEqual(decodedTuning.metadata.maxSpeed, 0.08, "transmission max-speed ratio decodes")
+assertEqual(decodedTuning.metadata.maxSpeedLimit, 5, "transmission max-speed limit decodes")
+local decodedMissingMaxSpeed = ADS_Utils.deserializeEffectSnapshot(
+    "TRANSMISSION_RATIO_MODIFIER|0.080000||5.000000"
+).TRANSMISSION_RATIO_MODIFIER
+assertEqual(decodedMissingMaxSpeed.metadata.maxSpeed, nil, "missing max-speed ratio stays nil")
+assertEqual(decodedMissingMaxSpeed.metadata.maxSpeedLimit, 5, "limit survives a missing ratio")
+local decodedMissingLimit = ADS_Utils.deserializeEffectSnapshot(
+    "TRANSMISSION_RATIO_MODIFIER|0.080000|0.080000|"
+).TRANSMISSION_RATIO_MODIFIER
+assertEqual(decodedMissingLimit.metadata.maxSpeed, 0.08, "ratio survives a missing limit")
+assertEqual(decodedMissingLimit.metadata.maxSpeedLimit, nil, "missing limit stays nil")
+local decodedLegacyTuning = ADS_Utils.deserializeEffectSnapshot(
+    "TRANSMISSION_RATIO_MODIFIER|-0.080000"
+).TRANSMISSION_RATIO_MODIFIER
+assertEqual(decodedLegacyTuning.value, -0.08, "legacy two-field tuning value decodes")
+assertEqual(decodedLegacyTuning.metadata, nil, "a negative legacy value does not infer speed metadata")
+assertEqual(
+    ADS_Utils.deserializeEffectSnapshot("EFFECT_A,EFFECT_B").EFFECT_B,
+    true,
+    "legacy CSV effect snapshots remain supported"
+)
+
+local defaultPayload = ADS_Utils.serializeMaintenanceLogEntry({})
+local defaultParts = {}
+for part in string.gmatch(defaultPayload .. "|", "(.-)|") do
+    defaultParts[#defaultParts + 1] = part
+end
+assertEqual(#defaultParts, 36, "maintenance log field count")
+assertEqual(defaultParts[34], "false", "manual service wire default")
+assertEqual(defaultParts[35], "0", "manual fluid volume wire default")
+assertEqual(defaultParts[36], "-1", "unset manual timestamp wire default")
+assertEqual(defaultParts[8], "false", "legacy optionThree wire default")
+assertEqual(defaultParts[9], "true", "visible wire default")
+assertEqual(defaultParts[15], "-1", "nil condition sentinel")
+assertEqual(defaultParts[16], "-1", "nil service sentinel")
+assertEqual(defaultParts[25], "1", "battery-health wire position")
+
+local decodedDefaults = ADS_Utils.deserializeMaintenanceLogEntry(defaultPayload)
+assertEqual(decodedDefaults.type, nil, "empty type remains nil")
+assertEqual(decodedDefaults.location, "UNKNOWN", "location default")
+assertEqual(decodedDefaults.optionOne, "NONE", "option default")
+assertEqual(decodedDefaults.isVisible, true, "visibility default")
+assertEqual(decodedDefaults.conditionData.condition, nil, "condition nil round trip")
+assertEqual(decodedDefaults.conditionData.service, nil, "service nil round trip")
+assertDeepEqual(decodedDefaults.conditionData.components, {}, "component defaults")
+assertDeepEqual(decodedDefaults.conditionData.activeIndicators, {}, "indicator defaults")
+assertEqual(decodedDefaults.priceLines, nil, "no price lines by default")
+assertEqual(decodedDefaults.isManualService, false, "default entries are not grouped as manual")
+assertEqual(decodedDefaults.liters, 0, "default manual fluid volume")
+
+local populatedEntry = {
+    id = 42,
+    type = "inspection",
+    price = 123.5,
+    date = { day = 7, month = 8, year = 2026 },
+    location = "DEALER",
+    optionOne = "FULL",
+    optionTwo = "REPORT",
+    optionThree = false,
+    isVisible = "false",
+    isCompleted = 1,
+    isLegacyEntry = true,
+    procedureType = "inspect|full",
+    targetId = "engine,main",
+    breakdownId = "seal;failure",
+    workOrderId = 91,
+    inspectionLevel = 3,
+    inspectionSnapshot = "line one|line two%",
+    priceLines = {
+        {id = "warranty~plan", labelKey = "ads_ws_warranty_discount",
+            kind = "discount", amount = -25.5, requestedAmount = -40}
+    },
+    conditionData = {
+        year = 4,
+        operatingHours = 88.25,
+        age = 12,
+        condition = 0,
+        service = 0.75,
+        reliability = 0.82,
+        maintainability = 0.66,
+        batterySoc = 0.44,
+        batteryHealth = 0.55,
+        components = {
+            ["engine|main"] = {
+                resource = 0.7,
+                breakdownProgress = 0.2,
+                stress = 0.3,
+                efficiency = 0.8,
+                partType = "oil,filter",
+                resourceState = "worn;soon"
+            }
+        },
+        activeEffects = {
+            EFFECT_B = true,
+            EFFECT_A = { value = 0.125 },
+            TRANSMISSION_RATIO_MODIFIER = {
+                value = 0.08,
+                metadata = {maxSpeed = 0.08, maxSpeedLimit = 5}
+            }
+        },
+        activeBreakdowns = {
+            failureA = {
+                isVisible = true,
+                isSelectedForRepair = false,
+                componentId = "engine|main",
+                breakdownProgress = 0.375
+            }
+        },
+        selectedBreakdowns = { "failureA", "failureB" },
+        activeIndicators = { warningB = true, warningA = true, hidden = false },
+        consumables = { oil = { level = 0.45, quality = 0.8 } }
+    }
+}
+
+local populatedPayload = ADS_Utils.serializeMaintenanceLogEntry(populatedEntry)
+local decodedPopulated = ADS_Utils.deserializeMaintenanceLogEntry(populatedPayload)
+assertEqual(decodedPopulated.optionThree, false, "legacy string boolean normalization")
+assertEqual(decodedPopulated.isVisible, false, "serialized string boolean normalization")
+assertEqual(decodedPopulated.procedureType, populatedEntry.procedureType, "escaped procedure type")
+assertEqual(decodedPopulated.targetId, populatedEntry.targetId, "escaped target")
+assertEqual(decodedPopulated.inspectionSnapshot, populatedEntry.inspectionSnapshot, "escaped inspection snapshot")
+assertEqual(decodedPopulated.priceLines[1].labelKey, "ads_ws_warranty_discount", "price line label survives")
+assertEqual(decodedPopulated.priceLines[1].amount, -25.5, "price line amount survives")
+assertEqual(decodedPopulated.priceLines[1].id, "warranty~plan", "the line separator is escaped in fields")
+assertEqual(decodedPopulated.priceLines[1].requestedAmount, -40, "the requested amount survives")
+assertEqual(decodedPopulated.conditionData.condition, 0, "zero optional float")
+assertEqual(decodedPopulated.conditionData.components["engine|main"].partType, "oil,filter", "component snapshot")
+assertEqual(decodedPopulated.conditionData.activeEffects.EFFECT_A.value, 0.125, "effect snapshot")
+assertEqual(decodedPopulated.conditionData.activeEffects.EFFECT_B, true, "flag effect snapshot")
+assertEqual(decodedPopulated.conditionData.activeEffects.TRANSMISSION_RATIO_MODIFIER.metadata.maxSpeed,
+    0.08, "full log round trip keeps transmission max-speed ratio")
+assertEqual(decodedPopulated.conditionData.activeEffects.TRANSMISSION_RATIO_MODIFIER.metadata.maxSpeedLimit,
+    5, "full log round trip keeps transmission max-speed limit")
+assertEqual(decodedPopulated.conditionData.activeBreakdowns.failureA.componentId, "engine|main", "breakdown snapshot")
+assertEqual(decodedPopulated.conditionData.activeIndicators.warningA, true, "indicator snapshot")
+assertEqual(decodedPopulated.conditionData.activeIndicators.hidden, nil, "inactive indicator omitted")
+assertEqual(decodedPopulated.conditionData.consumables.oil.quality, 0.8, "consumables snapshot")
+assertEqual(ADS_Utils.serializeMaintenanceLogEntry(decodedPopulated), populatedPayload, "populated codec symmetry")
+
+local legacyBooleanPayload = ADS_Utils.serializeMaintenanceLogEntry({ optionThree = "0" })
+local legacyBooleanParts = {}
+for part in string.gmatch(legacyBooleanPayload .. "|", "(.-)|") do
+    legacyBooleanParts[#legacyBooleanParts + 1] = part
+end
+assertEqual(legacyBooleanParts[8], "0", "legacy optionThree representation is preserved on write")
+assertEqual(
+    ADS_Utils.deserializeMaintenanceLogEntry(legacyBooleanPayload).optionThree,
+    false,
+    "legacy optionThree representation is normalized on read"
+)
+
+local legacyPayload = table.concat({
+    "5", "repair", "99", "1,2,2024", "OWN", "A", "B", "true", "false", "true", "true"
+}, "|")
+local decodedLegacy = ADS_Utils.deserializeMaintenanceLogEntry(legacyPayload)
+assertEqual(decodedLegacy.id, 5, "short record id")
+assertEqual(decodedLegacy.isLegacyEntry, true, "short record legacy flag")
+assertEqual(decodedLegacy.conditionData.year, 0, "short record year default")
+assertEqual(decodedLegacy.conditionData.condition, nil, "short record optional default")
+assertEqual(decodedLegacy.conditionData.batterySoc, 1, "short record battery default")
+assertEqual(decodedLegacy.isManualService, false, "old records keep their grouping")
+assertDeepEqual(decodedLegacy.conditionData.consumables, {}, "short record snapshot default")
+assertEqual(ADS_Utils.deserializeMaintenanceLogEntry("too|short"), nil, "invalid short record")
+
+Event = {}
+function Event.new(metaTable)
+    return setmetatable({}, metaTable)
+end
+function Class(classTable)
+    return { __index = classTable }
+end
+function InitEventClass() end
+MessageType = {}
+local nextMessageId = 0
+function nextMessageTypeId()
+    nextMessageId = nextMessageId + 1
+    return nextMessageId
+end
+
+local stream = {}
+local streamIndex = 1
+local function resetStream(tokens)
+    stream = tokens or {}
+    streamIndex = 1
+end
+local function writeToken(kind, value)
+    stream[#stream + 1] = { kind, value }
+end
+local function readToken(kind)
+    local token = stream[streamIndex]
+    streamIndex = streamIndex + 1
+    assertEqual(token[1], kind, "stream token type " .. tostring(streamIndex - 1))
+    return token[2]
+end
+function streamWriteString(_, value) writeToken("string", value) end
+function streamReadString() return readToken("string") end
+function streamWriteBool(_, value) writeToken("bool", value) end
+function streamReadBool() return readToken("bool") end
+function streamWriteFloat32(_, value) writeToken("float32", value) end
+function streamReadFloat32() return readToken("float32") end
+function streamWriteInt32(_, value) writeToken("int32", value) end
+function streamReadInt32() return readToken("int32") end
+NetworkUtil = {
+    writeNodeObject = function(_, value) writeToken("node", value) end,
+    readNodeObject = function() return readToken("node") end
+}
+
+local serverConnection = { getIsServer = function() return true end }
+local unauthorizedConnection = { getIsServer = function() return false end }
+local ownerConnection = { getIsServer = function() return false end }
+local unauthorizedUser = { getIsMasterUser = function() return false end }
+local ownerUser = { getIsMasterUser = function() return true end }
+g_currentMission = {
+    getIsServer = function() return true end,
+    userManager = {
+        getUserIdByConnection = function(_, connection)
+            return connection == ownerConnection and 1 or 2
+        end,
+        getUserByUserId = function(_, userId)
+            return userId == 1 and ownerUser or unauthorizedUser
+        end
+    },
+    getFarmId = function() return 10 end,
+    hud = { addSideNotification = function() end },
+    showBlinkingWarning = function() end
+}
+g_farmManager = {
+    getFarmByUserId = function(_, userId)
+        if userId == 1 then
+            return { farmId = 10, userIdToPlayer = { [1] = { isFarmManager = true } } }
+        end
+        return { farmId = 20, userIdToPlayer = { [2] = { isFarmManager = false } } }
+    end
+}
+local broadcastCalls = {}
+g_server = {
+    broadcastEvent = function(_, event, sendLocal, ignoreConnection, relevantObject)
+        broadcastCalls[#broadcastCalls + 1] = {
+            event = event,
+            sendLocal = sendLocal,
+            ignoreConnection = ignoreConnection,
+            relevantObject = relevantObject
+        }
+    end
+}
+g_messageCenter = { publish = function() end }
+g_i18n = { getText = function(_, key) return key end }
+ADS_Audio = { play = function() end, playRandom = function() end, play2D = function() end }
+local settingsSideEffectCalls = 0
+dofile("gui/pages/ADS_SettingsPage.lua")
+local applyPendingConfigSideEffects = ADS_SettingsPage.applyPendingConfigSideEffects
+ADS_SettingsPage.applyPendingConfigSideEffects = function(...)
+    settingsSideEffectCalls = settingsSideEffectCalls + 1
+    applyPendingConfigSideEffects(...)
+end
+local batteryRescaleCalls = 0
+local batteryDirtyCalls = 0
+ADS_Electrical = {
+    rescaleBatteryChargeFromSoc = function() batteryRescaleCalls = batteryRescaleCalls + 1 end,
+    markDirty = function() batteryDirtyCalls = batteryDirtyCalls + 1 end
+}
+local workshopUpdateCalls = 0
+ADS_Main = {
+    isWorkshopOpen = false,
+    vehicles = {},
+    forceWorkshopUpdate = function() workshopUpdateCalls = workshopUpdateCalls + 1 end,
+    applyWorkshopState = function(self, isOpen, forceNotify)
+        if forceNotify or self.isWorkshopOpen ~= isOpen then
+            self.isWorkshopOpen = isOpen
+            g_messageCenter:publish(MessageType.ADS_WORKSHOP_CHANGE_STATUS, self.isWorkshopOpen)
+        end
+    end
+}
+dofile("scripts/ADS_Config.lua")
+local realConfig = ADS_Config
+ADS_Config = {
+    VEHICLE_PERFORMANCE = { EXHAUST_SMOKE = realConfig.VEHICLE_PERFORMANCE.EXHAUST_SMOKE },
+    USED_FLUIDS = realConfig.USED_FLUIDS,
+    normalizeExhaustSmokeSetting = realConfig.normalizeExhaustSmokeSetting,
+    getDefaultSettingValue = realConfig.getDefaultSettingValue,
+    MAINTENANCE = {
+        CONSUMABLES_WEAR_MULTIPLIER = 7,
+        INSTANT_INSPECTION = true,
+        PARK_VEHICLE = true,
+        GLOBAL_SERVICE_PRICE_MULTIPLIER = 1.2,
+        GLOBAL_SERVICE_TIME_MULTIPLIER = 1.3,
+        PLAYER_WORKSHOP = { SECONDS_PER_NORM_HOUR = 75 },
+        OWN_WORKSHOP = { MANAGEMENT_ENABLED = true, CONTRACTOR_STAFF_ENABLED = true,
+            SALARY_MULTIPLIER = 1, EQUIPMENT_PRICE_MULTIPLIER = 1, UPGRADE_TIME_MULTIPLIER = 1 },
+        WORKSHOP = {
+            DEALER_ALWAYS_AVAILABLE = true,
+            MOBILE_ALWAYS_AVAILABLE = false,
+            OWN_ALWAYS_AVAILABLE = true,
+            OPEN_HOUR = 6,
+            CLOSE_HOUR = 22
+        }
+    },
+    COMPONENTS = {
+        VEHICLE_LIFESPAN = 120,
+        PASSIVE_WEAR_ENABLED = true,
+        SYSTEM_STRESS_GLOBAL_MULTIPLIER = 0.9
+    },
+    SPECIALIZATION = { ENABLE_WARNING_MESSAGES = true },
+    AI_WORKER = {
+        ENABLED = true,
+        CONTRACT_VEHICLE_PROTECTION = true,
+        PID = { TARGET_STRESS = 0.25, MIN_SPEED = 4 }
+    },
+    THERMAL = {
+        ENGINE = { MAX_HEAT = 1.1 },
+        TRANSMISSION = {
+            CVT_MAX_HEAT = 1.2,
+            MANUAL_MAX_HEAT = 0.75,
+            POWERSHIFT_MAX_HEAT = 0.85
+        },
+        TEMPERATURE_CHANGE_SPEED = 1.5,
+        MAX_DIRT_INFLUENCE = 0.3,
+        WARMING_BOOST_POWER = 1.1,
+        COOLING_SLOWDOWN_POWER = 0.8
+    },
+    ELECTRICAL = {
+        BATTERY_USABLE_CAPACITY_FACTOR = 0.2,
+        ALT_MAX_OUTPUT = 110,
+        IDLE_CURRENT_A = 0.7
+    },
+    CONSUMABLES = {
+        CLOGGING_SPEED = 1.4,
+        VISUAL_INSPECTION_DURATION = 7000,
+        PRESHIFT_INSPECTION_CACHE_ENABLED = true
+    },
+    TUTORIAL = { MODE = true },
+    DEBUG = true,
+    saveToXMLFile = function() end
+}
+
+local commandCalls = 0
+local dirtyFlagCalls = 0
+AdvancedDamageSystem = {
+    ConsoleCommands = {
+        setCondition = function() commandCalls = commandCalls + 1 end
+    },
+    raiseAllADSDirtyFlags = function() dirtyFlagCalls = dirtyFlagCalls + 1 end
+}
+Logging = { error = function() end }
+local runtimes = {}
+local starterAttempts = 0
+ADS_VehiclePerformance = {
+    getEffectRuntime = function(_, effectId)
+        runtimes[effectId] = runtimes[effectId] or {}
+        return runtimes[effectId]
+    end,
+    beginStarterAttempt = function()
+        starterAttempts = starterAttempts + 1
+        return true
+    end
+}
+ADS_Factors = { recordEvent = function() end }
+
+dofile("scripts/events/ADS_LogEntrySyncEvent.lua")
+dofile("scripts/events/ADS_SettingsSyncEvent.lua")
+dofile("scripts/events/ADS_ConsoleCommandEvent.lua")
+dofile("scripts/events/ADS_EffectSyncEvent.lua")
+dofile("scripts/events/ADS_VehicleChangeStatusEvent.lua")
+dofile("scripts/events/ADS_WorkshopChangeStatusEvent.lua")
+
+local vehicle = {
+    isServer = true,
+    ownerFarmId = 10,
+    spec_AdvancedDamageSystem = { maintenanceLog = {}, startButtonHeld = true },
+    getIsSynchronized = function() return true end,
+    getIsADSExcluded = function() return false end,
+    getOwnerFarmId = function() return 10 end,
+    getIsActiveForInput = function() return false end,
+    getMotor = function(self)
+        self.motor = self.motor or {}
+        return self.motor
+    end,
+    reconcileEffectLifecycle = function(self)
+        self.reconcileCalls = (self.reconcileCalls or 0) + 1
+    end,
+    startMotor = function(self)
+        self.startMotorCalls = (self.startMotorCalls or 0) + 1
+    end
+}
+
+local workshopRefreshCalls = 0
+ADS_WorkshopDialog = {
+    INSTANCE = {
+        vehicle = vehicle,
+        isDialogOpen = true,
+        updateScreen = function() workshopRefreshCalls = workshopRefreshCalls + 1 end,
+        buildServiceData = function() workshopRefreshCalls = workshopRefreshCalls + 1 end,
+        setupServiceLists = function() workshopRefreshCalls = workshopRefreshCalls + 1 end,
+        updateInspectionState = function() workshopRefreshCalls = workshopRefreshCalls + 1 end
+    }
+}
+
+local function assertEventRoundTrip(event, eventClass, connection, message)
+    resetStream()
+    event:writeStream(1, connection)
+    local firstTokens = stream
+    resetStream(firstTokens)
+    local decoded = eventClass.emptyNew()
+    decoded:readStream(1, connection)
+    resetStream()
+    decoded:writeStream(1, connection)
+    assertDeepEqual(stream, firstTokens, message)
+end
+
+assertEventRoundTrip(
+    ADS_LogEntrySyncEvent.new(vehicle, populatedPayload, false),
+    ADS_LogEntrySyncEvent,
+    serverConnection,
+    "log event stream symmetry"
+)
+assertEventRoundTrip(ADS_SettingsSyncEvent.new(), ADS_SettingsSyncEvent, serverConnection, "settings stream symmetry")
+assertEventRoundTrip(
+    ADS_ConsoleCommandEvent.new("setCondition", "0.5", nil, vehicle),
+    ADS_ConsoleCommandEvent,
+    serverConnection,
+    "console stream symmetry"
+)
+assertEventRoundTrip(
+    ADS_EffectSyncEvent.new(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 250, 4, 125),
+    ADS_EffectSyncEvent,
+    serverConnection,
+    "effect stream symmetry"
+)
+assertEventRoundTrip(
+    ADS_VehicleChangeStatusEvent.new(vehicle, "complete"),
+    ADS_VehicleChangeStatusEvent,
+    serverConnection,
+    "vehicle-status stream symmetry"
+)
+assertEventRoundTrip(
+    ADS_WorkshopChangeStatusEvent.new(true),
+    ADS_WorkshopChangeStatusEvent,
+    serverConnection,
+    "workshop-status stream symmetry"
+)
+
+local settingsDefaults = ADS_SettingsSyncEvent.emptyNew()
+resetStream()
+settingsDefaults:writeStream(1, serverConnection)
+assertEqual(#stream, 43, "settings field count")
+assertEqual(stream[1][2], ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, "settings float fallback reads config")
+assertEqual(stream[3][2], ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, "settings bool fallback reads config")
+assertEqual(stream[#stream][1], "bool", "Contractor setting appends a bool without shifting existing fields")
+assertEqual(stream[#stream][2], true, "Contractor setting fallback reads config")
+
+ADS_SettingsPage:generateAllSteps()
+ADS_SettingsPage:onThermalSensitivityChanged(4)
+local pendingThermalConfig = ADS_SettingsPage.pendingConfig
+assertEqual(pendingThermalConfig.engineMaxHeat, 1.1, "thermal sensitivity sets engine heat ceiling")
+assertEqual(pendingThermalConfig.transMaxHeat, 1.1, "thermal sensitivity sets cvt heat ceiling")
+assertEqual(pendingThermalConfig.transManualMaxHeat, 0.75 * (1.1 / 1.2), "thermal sensitivity scales manual heat ceiling")
+assertEqual(pendingThermalConfig.transPsMaxHeat, 0.85 * (1.1 / 1.2), "thermal sensitivity scales powershift heat ceiling")
+ADS_SettingsPage.reset()
+
+vehicle.spec_AdvancedDamageSystem.maintenanceLog = {}
+ADS_LogEntrySyncEvent.new(vehicle, populatedPayload, false):run(unauthorizedConnection)
+assertEqual(#vehicle.spec_AdvancedDamageSystem.maintenanceLog, 0, "unauthorized log event rejected")
+
+local oldWearMultiplier = ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER
+local unauthorizedSettings = ADS_SettingsSyncEvent.new()
+unauthorizedSettings.consumablesWearMultiplier = 999
+unauthorizedSettings:run(unauthorizedConnection)
+assertEqual(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, oldWearMultiplier, "unauthorized settings rejected")
+
+ADS_ConsoleCommandEvent.new("setCondition", "0.1", nil, vehicle):run(unauthorizedConnection)
+assertEqual(commandCalls, 0, "unauthorized console command rejected")
+
+runtimes.ENGINE_FAILURE = { status = "SAFE" }
+ADS_EffectSyncEvent.new(vehicle, "ENGINE_FAILURE", "FAILED", 0, 0, 0):run(unauthorizedConnection)
+assertEqual(runtimes.ENGINE_FAILURE.status, "SAFE", "unauthorized effect rejected")
+
+broadcastCalls = {}
+ADS_VehicleChangeStatusEvent.new(vehicle, "forged"):run(unauthorizedConnection)
+assertEqual(#broadcastCalls, 0, "unauthorized vehicle status rejected")
+
+ADS_Main.isWorkshopOpen = false
+ADS_WorkshopChangeStatusEvent.new(true):run(unauthorizedConnection)
+assertEqual(ADS_Main.isWorkshopOpen, false, "unauthorized workshop status rejected")
+
+vehicle.spec_AdvancedDamageSystem.maintenanceLog = {}
+workshopRefreshCalls = 0
+ADS_LogEntrySyncEvent.new(vehicle, populatedPayload, false):run(serverConnection)
+assertEqual(#vehicle.spec_AdvancedDamageSystem.maintenanceLog, 1, "authorized log append")
+assertEqual(vehicle.spec_AdvancedDamageSystem.lastLogEntry.id, 42, "authorized last log entry")
+assertEqual(workshopRefreshCalls, 4, "open workshop refreshed after log append")
+ADS_LogEntrySyncEvent.new(vehicle, defaultPayload, true):run(serverConnection)
+assertEqual(#vehicle.spec_AdvancedDamageSystem.maintenanceLog, 1, "authorized log replacement")
+assertEqual(vehicle.spec_AdvancedDamageSystem.lastLogEntry.id, 0, "replacement updates last log entry")
+
+local batteryVehicle = {
+    spec_AdvancedDamageSystem = {},
+    getIsADSExcluded = function() return false end
+}
+ADS_Main.vehicles = { batteryVehicle }
+local saveCalls = 0
+ADS_Config.saveToXMLFile = function() saveCalls = saveCalls + 1 end
+local settingsRequest = ADS_SettingsSyncEvent.new()
+settingsRequest.consumablesWearMultiplier = 9
+settingsRequest.batteryUsableCapacityFactor = 0.25
+broadcastCalls = {}
+settingsRequest:run(ownerConnection)
+assertEqual(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, 9, "authorized settings applied")
+assertEqual(ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR, 0.25, "battery setting applied")
+assertEqual(settingsSideEffectCalls > 0, true, "settings side effects applied")
+assertEqual(batteryRescaleCalls, 1, "battery state rescaled")
+assertEqual(batteryDirtyCalls, 1, "battery state marked dirty")
+assertEqual(saveCalls, 1, "authorized settings saved")
+assertEqual(#broadcastCalls, 1, "authorized settings rebroadcast")
+assertEqual(broadcastCalls[1].ignoreConnection, ownerConnection, "settings rebroadcast excludes sender")
+assertEqual(workshopUpdateCalls > 0, true, "workshop availability refreshed")
+
+AdvancedDamageSystem.ConsoleCommands.setCondition = function(self)
+    assertEqual(self._overrideVehicle, vehicle, "console override vehicle during command")
+    commandCalls = commandCalls + 1
+end
+ADS_ConsoleCommandEvent.new("setCondition", "0.1", nil, vehicle):run(ownerConnection)
+assertEqual(commandCalls, 1, "authorized console command executed")
+assertEqual(dirtyFlagCalls, 1, "console command raises ADS dirty flags")
+assertEqual(AdvancedDamageSystem.ConsoleCommands._overrideVehicle, nil, "console override cleared after success")
+AdvancedDamageSystem.ConsoleCommands.setCondition = function() error("expected test failure") end
+ADS_ConsoleCommandEvent.new("setCondition", "0.1", nil, vehicle):run(ownerConnection)
+assertEqual(dirtyFlagCalls, 1, "failed console command does not raise dirty flags")
+assertEqual(AdvancedDamageSystem.ConsoleCommands._overrideVehicle, nil, "console override cleared after failure")
+
+runtimes.GEAR_SHIFT_FAILURE_CHANCE = {}
+ADS_EffectSyncEvent.new(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 250, 4, 125):run(serverConnection)
+assertEqual(runtimes.GEAR_SHIFT_FAILURE_CHANCE.status, "FAILED", "gear failure status")
+assertEqual(runtimes.GEAR_SHIFT_FAILURE_CHANCE.timer, 250, "gear failure timer")
+assertEqual(vehicle:getMotor().gearChangeTimer, 125, "gear failure motor timer")
+assertEqual(vehicle:getMotor().autoGearChangeTimer, 125, "gear failure auto timer")
+
+runtimes.FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = {}
+ADS_EffectSyncEvent.new(
+    vehicle,
+    "FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT",
+    "INTERRUPTING",
+    450,
+    0,
+    1.4
+):run(serverConnection)
+assertEqual(runtimes.FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT.timer, 450, "final-drive timer")
+assertEqual(runtimes.FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT.amplitude, 1, "final-drive amplitude clamp")
+assertEqual(runtimes.FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT.active, true, "final-drive active state")
+
+broadcastCalls = {}
+runtimes.ENGINE_HARD_START_MODIFIER = {}
+ADS_EffectSyncEvent.new(vehicle, "ENGINE_HARD_START_MODIFIER", "CRANKING", 300, 2, 0.4):run(ownerConnection)
+assertEqual(starterAttempts, 1, "hard-start bookkeeping runs once")
+assertEqual(#broadcastCalls, 1, "hard-start relayed once")
+assertEqual(broadcastCalls[1].sendLocal, nil, "hard-start relay sendLocal")
+assertEqual(broadcastCalls[1].ignoreConnection, ownerConnection, "hard-start relay excludes sender")
+assertEqual(broadcastCalls[1].relevantObject, vehicle, "hard-start relay relevant object")
+
+dofile("scripts/core/workshop/ADS_Workshop.lua")
+
+local mainFile = assert(io.open("scripts/ADS_Main.lua", "r"))
+local mainSource = mainFile:read("*a")
+mainFile:close()
+
+local workshopStart = assert(mainSource:find("function M:evaluateWorkshopState()", 1, true))
+local workshopEnd = assert(mainSource:find("--                         CORE UPDATE", workshopStart, true))
+local workshopSource = "M = ADS_Main\n" .. mainSource:sub(workshopStart, workshopEnd - 1)
+local compileWorkshopSource = loadstring or load
+assert(compileWorkshopSource(workshopSource))()
+
+local workshopMessages = {}
+local workshopNetworkCalls = 0
+g_messageCenter.publish = function(_, messageType, isOpen)
+    workshopMessages[#workshopMessages + 1] = { messageType = messageType, isOpen = isOpen }
+end
+ADS_WorkshopChangeStatusEvent.send = function(isOpen)
+    workshopNetworkCalls = workshopNetworkCalls + 1
+    workshopMessages[#workshopMessages + 1] = { sent = isOpen, stateDuringSend = ADS_Main.isWorkshopOpen }
+end
+g_currentMission = {
+    environment = { dayTime = 0 },
+    getIsServer = function() return true end
+}
+ADS_Main.isWorkshopOpen = false
+
+g_currentMission.environment.dayTime = 5.999 * 60 * 60 * 1000
+assertEqual(ADS_Main:evaluateWorkshopState(), false, "workshop remains closed before opening hour")
+g_currentMission.environment.dayTime = 6 * 60 * 60 * 1000
+assertEqual(ADS_Main:evaluateWorkshopState(), true, "workshop opens at opening hour")
+g_currentMission.environment.dayTime = 21.999 * 60 * 60 * 1000
+assertEqual(ADS_Main:evaluateWorkshopState(), true, "workshop remains open before closing hour")
+g_currentMission.environment.dayTime = 22 * 60 * 60 * 1000
+assertEqual(ADS_Main:evaluateWorkshopState(), false, "workshop closes at closing hour")
+
+g_currentMission.environment.dayTime = 6 * 60 * 60 * 1000
+ADS_Main:forceWorkshopUpdate()
+assertEqual(ADS_Main.isWorkshopOpen, true, "server workshop change is applied")
+assertEqual(workshopNetworkCalls, 1, "server workshop change is sent")
+assertEqual(#workshopMessages, 2, "server workshop change is published")
+assertEqual(workshopMessages[1].sent, true, "server sends before local publish")
+assertEqual(workshopMessages[1].stateDuringSend, true, "server sends the applied workshop state")
+assertEqual(workshopMessages[2].isOpen, true, "server publishes changed state")
+
+ADS_Main:forceWorkshopUpdate()
+assertEqual(workshopNetworkCalls, 1, "unchanged workshop state is not sent")
+assertEqual(#workshopMessages, 2, "unchanged workshop state is not published")
+
+ADS_Main:forceWorkshopUpdate(true)
+assertEqual(workshopNetworkCalls, 2, "forced server workshop state is sent")
+assertEqual(#workshopMessages, 4, "forced server workshop state is published")
+
+g_currentMission.getIsServer = function() return false end
+g_currentMission.environment.dayTime = 22 * 60 * 60 * 1000
+ADS_Main:forceWorkshopUpdate()
+assertEqual(ADS_Main.isWorkshopOpen, false, "client workshop recalculation is applied")
+assertEqual(workshopNetworkCalls, 2, "client workshop recalculation does not send")
+assertEqual(#workshopMessages, 5, "client workshop recalculation is published")
+
+ADS_Main.isWorkshopOpen = false
+ADS_WorkshopChangeStatusEvent.new(true):run(serverConnection)
+assertEqual(ADS_Main.isWorkshopOpen, true, "incoming workshop state is applied")
+assertEqual(workshopNetworkCalls, 2, "incoming workshop state does not echo")
+assertEqual(#workshopMessages, 6, "incoming workshop state is published")
+ADS_WorkshopChangeStatusEvent.new(true):run(serverConnection)
+assertEqual(#workshopMessages, 7, "repeated incoming workshop state is published")
+ADS_WorkshopChangeStatusEvent.new(false):run(unauthorizedConnection)
+assertEqual(ADS_Main.isWorkshopOpen, true, "unauthorized incoming workshop state is rejected")
+assertEqual(#workshopMessages, 7, "rejected incoming workshop state is not published")
+
+print("ADS network compatibility tests passed")

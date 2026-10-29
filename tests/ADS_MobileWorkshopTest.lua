@@ -1,0 +1,235 @@
+-- Inspection call-out routing, arrival forecasts, saved holds and requests.
+-- Run with a Lua 5.1+ host: dofile("tests/ADS_MobileWorkshopTest.lua")
+local function assertEqual(actual, expected, message)
+    if actual ~= expected then
+        error(string.format("%s: expected %s, got %s", message, tostring(expected), tostring(actual)))
+    end
+end
+
+math.clamp = function(value, minimum, maximum)
+    return math.min(math.max(value, minimum), maximum)
+end
+AdvancedDamageSystem = {
+    STATUS = {READY = "ready", INSPECTION = "inspection", MAINTENANCE = "maintenance", REPAIR = "repair", BROKEN = "broken"},
+    INSPECTION_TYPES = {VISUAL = "visual", STANDARD = "standard", COMPLETE = "complete"},
+    PART_TYPES = {OEM = "oem", USED = "used", AFTERMARKET = "aftermarket", PREMIUM = "premium"},
+    sanitizeNumber = function(value, fallback, minimum, maximum)
+        value = tonumber(value) or fallback or 0
+        if minimum ~= nil then value = math.max(value, minimum) end
+        if maximum ~= nil then value = math.min(value, maximum) end
+        return value
+    end
+}
+g_currentMission = {
+    environment = {dayTime = 12 * 3600000, currentDay = 5},
+    getIsServer = function() return true end
+}
+local scanner
+addModEventListener = function(listener) scanner = listener end
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/workshop/ADS_Workshop.lua")
+dofile("scripts/core/workshop/ADS_WorkshopState.lua")
+dofile("scripts/core/ADS_Maintenance.lua")
+dofile("scripts/core/workshop/ADS_MobileWorkshop.lua")
+
+local mobileType = AdvancedDamageSystem.WORKSHOP.MOBILE
+local legacyCallOutType = "ads_spec_workshop_mobile_call_out"
+local mobile = ADS_Workshop.getContext(mobileType)
+-- The inspection call-out merged into MOBILE: one hired mobile workshop with
+-- every rule (call-out fee, off-hours rate, arrival, quick fix). Its former
+-- id from saves and older clients resolves to MOBILE.
+local otherMobile = {}
+for name, value in pairs(ADS_Workshop.getType(mobileType)) do
+    otherMobile[name] = value
+end
+otherMobile.id = "test_other_mobile"
+ADS_Workshop.registerType("OTHER_MOBILE", otherMobile)
+assertEqual(AdvancedDamageSystem.WORKSHOP.MOBILE_CALL_OUT, nil, "no separate call-out type")
+assertEqual(ADS_Workshop.getType(legacyCallOutType), ADS_Workshop.getType(mobileType),
+    "the former call-out id is the mobile workshop")
+assertEqual(ADS_Workshop.resolveRequestedType(nil, legacyCallOutType), mobileType,
+    "server maps a former call-out request to the mobile workshop")
+assertEqual(ADS_Workshop.getContext(legacyCallOutType).type, mobileType, "former call-out orders run as mobile")
+assertEqual(ADS_Workshop.detectWorkshopType({isOwnWorkshop = true, isMobileWorkshop = true}), mobileType,
+    "physical mobile workshops retain their ordinary type")
+assertEqual(ADS_MobileWorkshop.isQuickFixOffered(mobile), true, "the mobile workshop offers the quick fix")
+
+local arrival = ADS_MobileWorkshop.getArrivalHours(mobile)
+assertEqual(arrival > 0, true, "the mobile workshop waits for its mechanic")
+assertEqual(ADS_Workshop.collectStartDelay(mobile, nil, {}), arrival,
+    "order start and forecast use the same arrival delay")
+for _, definition in ipairs(ADS_Workshop.getTypes()) do
+    if not ADS_Workshop.getContext(definition.id).features[ADS_MobileWorkshop.FIELD_SERVICE_FEATURE] then
+        assertEqual(ADS_MobileWorkshop.getArrivalHours(ADS_Workshop.getContext(definition.id)), 0,
+            "other workshops never wait for the mobile mechanic")
+    end
+end
+local function hasArrivalBadge(ctx)
+    for _, badge in ipairs(ADS_Workshop.collectBadges(ctx)) do
+        if badge.id == ADS_MobileWorkshop.ARRIVAL_ID then return true end
+    end
+    return false
+end
+assertEqual(hasArrivalBadge(mobile), true, "the mobile workshop displays its arrival forecast")
+g_currentMission.environment.dayTime = 23 * 3600000
+assertEqual(ADS_MobileWorkshop.getArrivalHours(ADS_Workshop.getContext(mobileType)) > 0, true,
+    "the mobile workshop waits at night as well")
+
+local dirtyCount = 0
+local vehicle = {
+    uniqueId = "mobile-test",
+    isServer = true,
+    spec_AdvancedDamageSystem = {adsDirtyFlag_maintenance = 1},
+    getOperatingTime = function() return 0 end,
+    raiseDirtyFlags = function() dirtyCount = dirtyCount + 1 end
+}
+local order = {
+    id = 1, workshopType = legacyCallOutType, status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING,
+    hold = {labelKey = ADS_MobileWorkshop.HOLD_LABEL, untilHours = ADS_Workshop.getAbsoluteHours() + 1, explicit = true},
+    procedures = {}, completedProcedures = {}
+}
+local restored = ADS_Maintenance.deserializeWorkOrder(ADS_Maintenance.serializeWorkOrder(order))
+assertEqual(restored.hold.labelKey, ADS_MobileWorkshop.HOLD_LABEL, "save serializer preserves arrival status")
+assertEqual(restored.hold.untilHours, order.hold.untilHours, "save serializer preserves arrival deadline")
+assertEqual(ADS_Workshop.canProgressWorkOrder(ADS_Workshop.getContext(restored.workshopType), vehicle, restored),
+    false, "a saved call-out order keeps waiting for the mechanic")
+vehicle.spec_AdvancedDamageSystem.workOrder = restored
+ADS_Main = {vehicles = {vehicle}}
+restored.workshopType = mobileType
+scanner:update(2000)
+assertEqual(restored.hold ~= nil, true, "server scan keeps the arrival hold of a mobile order")
+restored.hold = {labelKey = "otherHold", explicit = true}
+scanner:update(2000)
+assertEqual(restored.hold.labelKey, "otherHold", "server scan preserves unrelated holds")
+vehicle.isServer = false
+restored.hold = order.hold
+scanner:update(2000)
+assertEqual(restored.hold, order.hold, "clients cannot clear synchronized arrival holds")
+vehicle.isServer = true
+ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, mobile, vehicle, order, {})
+assertEqual(ADS_MobileWorkshop.getArrivalHours(mobile, vehicle), 0,
+    "a second order starts immediately while the mechanic remains on site")
+-- A multiplayer client sees the operating time as a rounded Float32: a
+-- counter slightly below the stored visit hour still means "on site", so
+-- the client's total matches the server's (no call-out fee on either side).
+local serverOperatingTime = 75.8 * 3600000
+vehicle.getOperatingTime = function() return serverOperatingTime end
+ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, mobile, vehicle, order, {})
+assertEqual(ADS_MobileWorkshop.isMechanicOnSite(vehicle), true,
+    "server keeps the mechanic on site right after the work")
+vehicle.getOperatingTime = function() return serverOperatingTime - 16 end
+assertEqual(ADS_MobileWorkshop.isMechanicOnSite(vehicle), true,
+    "a client counter rounded below the visit hour keeps the mechanic on site")
+local mobileCallOutLines = ADS_Workshop.collectOrderChargeLines(mobile, vehicle, {quotes = {{price = 1}}})
+assertEqual(#mobileCallOutLines, 0, "the client charges no call-out fee while the mechanic is on site")
+vehicle.getOperatingTime = function() return serverOperatingTime + 0.2 * 3600000 end
+assertEqual(ADS_MobileWorkshop.isMechanicOnSite(vehicle), false,
+    "the mechanic leaves once the vehicle ran past the on-site limit")
+vehicle.getOperatingTime = function() return serverOperatingTime - 0.05 * 3600000 end
+assertEqual(ADS_MobileWorkshop.isMechanicOnSite(vehicle), false,
+    "a counter clearly before the visit is not treated as rounding")
+-- FS25 gives every multiplayer client its own local Vehicle.uniqueId; the
+-- server id arrives in the ADS stream. Vehicle scoped state must be found by
+-- the server id, or the client quotes the call-out fee the server skips.
+local clientVehicle = {
+    uniqueId = "client-local-id",
+    isServer = false,
+    spec_AdvancedDamageSystem = {serverUniqueId = vehicle.uniqueId},
+    getOperatingTime = function() return serverOperatingTime end
+}
+assertEqual(ADS_WorkshopState.getVehicleKey(clientVehicle), vehicle.uniqueId,
+    "a client keys vehicle state by the server uniqueId")
+assertEqual(ADS_WorkshopState.getVehicleKey(vehicle), vehicle.uniqueId,
+    "the server keys vehicle state by its own uniqueId")
+assertEqual(ADS_MobileWorkshop.isMechanicOnSite(clientVehicle), true,
+    "a client with a local uniqueId still sees the mechanic on site")
+assertEqual(#ADS_Workshop.collectOrderChargeLines(mobile, clientVehicle, {quotes = {{price = 1}}}), 0,
+    "a client quotes no call-out fee while the server skips it")
+clientVehicle.spec_AdvancedDamageSystem.serverUniqueId = nil
+assertEqual(ADS_MobileWorkshop.isMechanicOnSite(clientVehicle), false,
+    "without the server id the local id finds no record (the reported bug)")
+vehicle.getOperatingTime = function() return 0 end
+
+-- The existing request stream carries the type id without extra fields.
+Class = function() return {} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+InitEventClass = function() end
+local values, readIndex = {}, 0
+local function writeValue(_, value) values[#values + 1] = value end
+local function readValue()
+    readIndex = readIndex + 1
+    return values[readIndex]
+end
+streamWriteString, streamWriteBool = writeValue, writeValue
+streamWriteUInt8, streamWriteUInt16, streamWriteFloat32 = writeValue, writeValue, writeValue
+streamReadString, streamReadBool = readValue, readValue
+streamReadUInt8, streamReadUInt16, streamReadFloat32 = readValue, readValue, readValue
+NetworkUtil = {writeNodeObject = writeValue, readNodeObject = readValue}
+dofile("scripts/events/ADS_WorkOrderRequestEvent.lua")
+local request = ADS_WorkOrderRequestEvent.new(vehicle, mobileType, {}, false)
+ADS_WorkOrderRequestEvent.writeStream(request)
+local received = {run = function() end}
+ADS_WorkOrderRequestEvent.readStream(received)
+assertEqual(received.workshopType, mobileType, "network request carries the mobile type")
+assertEqual(readIndex, #values, "request consumes exactly the fields it writes")
+
+-- Closing inspection clears its vehicle; the handler must retain it locally.
+g_currentModDirectory = ""
+MessageDialog = {}
+dofile("gui/elements/ADS_ConsumableTooltip.lua")
+dofile("gui/dialogs/ADS_InspectionDialog.lua")
+dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
+local openedDialog
+g_gui = {showDialog = function(_, name) openedDialog = name end}
+ADS_WorkshopDialog.INSTANCE = {updateScreen = function() end}
+vehicle.getCurrentStatus = function() return "ready" end
+g_workshopScreen = {isOwnWorkshop = true}
+local inspection = {
+    vehicle = vehicle,
+    close = function(self) self.vehicle = nil end
+}
+ADS_InspectionDialog.onClickMobileWorkshop(inspection)
+assertEqual(openedDialog, "ADS_WorkshopDialog", "inspection button opens the full workshop menu")
+assertEqual(ADS_WorkshopDialog.INSTANCE.vehicle, vehicle, "inspection button retains the selected vehicle")
+assertEqual(ADS_WorkshopDialog.INSTANCE.workshopType, mobileType,
+    "inspection button opens the mobile workshop, ignoring stale vanilla flags")
+assertEqual(ADS_WorkshopDialog.INSTANCE.callOut, true, "as an emergency call")
+g_workshopScreen = {isMobileWorkshop = true}
+ADS_WorkshopDialog.show(vehicle)
+assertEqual(ADS_WorkshopDialog.INSTANCE.workshopType, mobileType,
+    "ordinary workshop opening")
+assertEqual(ADS_WorkshopDialog.INSTANCE.callOut, false, "ordinary opening is no emergency call")
+
+-- The quote keeps its public refusal code while distinguishing a component
+-- that cannot be patched from a fault that has already become terminal.
+local originalComponents = ADS_Components
+local patchAllowed, faultProgress, hasFault = true, 0.5, true
+ADS_Components = {
+    getComponentDefinition = function() return {workshop = {quickFixAllowed = patchAllowed}} end,
+    getComponentState = function() return {resource = 0.8} end
+}
+local quickFixVehicle = {uniqueId = "quick-fix-restrictions", isServer = true,
+    spec_AdvancedDamageSystem = {}, getActiveBreakdowns = function()
+        return hasFault and {testFault = {componentId = "radiator", breakdownProgress = faultProgress}} or {}
+    end}
+local quickFixHandler = ADS_Maintenance.getProcedureTypeHandler(ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT)
+local procedure = {targetId = "radiator"}
+local allowed, reason, args = quickFixHandler.validate(quickFixVehicle, procedure, mobile)
+assertEqual(allowed, true, "a supported nonterminal fault remains eligible for a quick fix")
+patchAllowed = false
+allowed, reason, args = quickFixHandler.validate(quickFixVehicle, procedure, mobile)
+assertEqual(allowed, false, "an unsuitable component still blocks a quick fix")
+assertEqual(reason, "quickFixNotAllowed", "unsuitable component retains its public refusal code")
+assertEqual(args, nil, "unsuitable component uses the ordinary field-repair refusal")
+patchAllowed, faultProgress = true, 1.0
+allowed, reason, args = quickFixHandler.validate(quickFixVehicle, procedure, mobile)
+assertEqual(allowed, false, "terminal faults still block a quick fix")
+assertEqual(reason, "quickFixNotAllowed", "terminal fault retains its public refusal code")
+assertEqual(args.quickFixRestriction, "quickFixTerminalDamage", "terminal damage has its own corrective explanation")
+hasFault = false
+allowed, reason = quickFixHandler.validate(quickFixVehicle, procedure, mobile)
+assertEqual(reason, "quickFixNoFault", "missing faults retain their own inspection instruction")
+ADS_Components = originalComponents
+
+print("ADS_MobileWorkshopTest: PASS")
