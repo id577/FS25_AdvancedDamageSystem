@@ -42,8 +42,18 @@ local M = ADS_RepairContracts
 --         seed = 12345,               -- optional, repeats the same vehicle
 --         operatingHours = 4200,      -- optional; default a random OPERATING_HOURS_SHARE
 --                                     -- of the component lifespan (VEHICLE_LIFESPAN)
---         ref = "tc_contract_17"      -- the other mod's contract id
+--         ref = "tc_contract_17",     -- the other mod's contract id
+--         targets = {{consumable = "battery"}}
+--                                     -- maintenance only, optional: exactly what's worn
 --     })
+--
+-- Targets (getInfo().targets): a service of exactly these consumables
+-- instead of a random share. They're worn as a service wears them, at any
+-- severity (the battery included), and only they are the contract's items,
+-- quote and status, whatever else the history left worn. Refusals:
+-- invalidTargets (not a list of {consumable = id}, an unknown id, a
+-- duplicate, or targets on another kind), targetNotApplicable (the vehicle
+-- has no such consumable, checked before anything changes).
 --     local quote = ADS_RepairContracts.getQuote(vehicle)
 --     -- {workshopType, price, marketPrice, partsCost, laborHours, operatingHours,
 --     --  toolList,       -- tools of the priced work (every item together)
@@ -691,27 +701,34 @@ local function getConsumableProcedureType(vehicle, consumableId)
 end
 
 --- Wears a share of the consumables; every consumable below the thresholds
---- afterwards is part of the service.
+--- afterwards is part of the service. With targets, wears exactly those and
+--- the service is them alone.
 local function applyMaintenance(vehicle, random, request)
     local config = getConfig().MAINTENANCE or {}
-    local pool = {}
-    for _, consumableId in ipairs(getApplicableConsumables(vehicle)) do
-        if consumableId ~= "battery" or request.severity >= 3 then
-            pool[#pool + 1] = consumableId
+    if request.targets ~= nil then
+        for _, consumableId in ipairs(request.targets) do
+            wearConsumable(vehicle, consumableId, random, request.severity)
         end
-    end
-    local counts = config.WORN_BY_SEVERITY or {}
-    local count = math.min(tonumber(counts[request.severity]) or request.severity * 2, #pool)
-    for _ = 1, count do
-        local consumableId = table.remove(pool, pickIndex(random, #pool))
-        wearConsumable(vehicle, consumableId, random, request.severity)
+    else
+        local pool = {}
+        for _, consumableId in ipairs(getApplicableConsumables(vehicle)) do
+            if consumableId ~= "battery" or request.severity >= 3 then
+                pool[#pool + 1] = consumableId
+            end
+        end
+        local counts = config.WORN_BY_SEVERITY or {}
+        local count = math.min(tonumber(counts[request.severity]) or request.severity * 2, #pool)
+        for _ = 1, count do
+            local consumableId = table.remove(pool, pickIndex(random, #pool))
+            wearConsumable(vehicle, consumableId, random, request.severity)
+        end
     end
     ADS_Consumables.refreshDerivedOilState(vehicle)
     ADS_Consumables.raiseDirty(vehicle)
 
     local consumables = {}
-    for _, consumableId in ipairs(getApplicableConsumables(vehicle)) do
-        if not M.isConsumableServiced(vehicle, consumableId) then
+    for _, consumableId in ipairs(request.targets or getApplicableConsumables(vehicle)) do
+        if request.targets ~= nil or not M.isConsumableServiced(vehicle, consumableId) then
             consumables[#consumables + 1] = {
                 id = consumableId,
                 consumableId = consumableId,
@@ -942,6 +959,27 @@ end
 --                        PREPARATION
 -- ==========================================================
 
+-- A service's targets as consumable ids, nil without any, or nil,
+-- "invalidTargets".
+local function normalizeTargets(kind, targets)
+    if targets == nil then
+        return nil
+    end
+    if kind ~= M.KINDS.MAINTENANCE or type(targets) ~= "table" or #targets == 0 then
+        return nil, "invalidTargets"
+    end
+    local ids, seen = {}, {}
+    for _, target in ipairs(targets) do
+        local consumableId = type(target) == "table" and target.consumable or nil
+        if getConsumableItem(consumableId) == nil or seen[consumableId] then
+            return nil, "invalidTargets"
+        end
+        seen[consumableId] = true
+        ids[#ids + 1] = consumableId
+    end
+    return ids
+end
+
 local function normalizeRequest(request)
     if type(request) ~= "table" then
         return nil, "invalidRequest"
@@ -965,6 +1003,10 @@ local function normalizeRequest(request)
     if request.operatingHours ~= nil and (operatingHours == nil or operatingHours < 0) then
         return nil, "invalidOperatingHours"
     end
+    local targets, targetsReason = normalizeTargets(kind, request.targets)
+    if targetsReason ~= nil then
+        return nil, targetsReason
+    end
     return {
         kind = kind,
         severity = math.clamp(math.floor(tonumber(request.severity) or 2), 1, 3),
@@ -972,7 +1014,8 @@ local function normalizeRequest(request)
         maxFaults = math.max(math.floor(tonumber(request.maxFaults) or 3), 1),
         seed = math.floor(seed),
         operatingHours = operatingHours,
-        ref = request.ref
+        ref = request.ref,
+        targets = targets
     }
 end
 
@@ -987,8 +1030,9 @@ end
 
 --- Server: prepares a contract vehicle (see the header). Returns true,
 --- contractId or false, reason: notServer, invalidVehicle, adsExcluded,
---- alreadyContract, invalidRequest/Kind/FieldService/Seed/Ref, vehicleBusy,
---- initializationFailed, noApplicableFaults.
+--- alreadyContract, invalidRequest/Kind/FieldService/Seed/Ref/Targets,
+--- targetNotApplicable, vehicleBusy, initializationFailed,
+--- noApplicableFaults, noApplicableConsumables.
 function M.prepareVehicle(vehicle, request)
     if not isServer() or (vehicle ~= nil and vehicle.isServer == false) then
         return false, "notServer"
@@ -1005,6 +1049,12 @@ function M.prepareVehicle(vehicle, request)
     local normalized, reason = normalizeRequest(request)
     if normalized == nil then
         return false, reason
+    end
+    -- Before the history: a target the vehicle hasn't got leaves it untouched.
+    for _, consumableId in ipairs(normalized.targets or {}) do
+        if not ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
+            return false, "targetNotApplicable"
+        end
     end
 
     -- A second stream: the history below consumes the seed itself.
@@ -1142,7 +1192,9 @@ function M.getInfo()
     return {
         version = M.API_VERSION,
         kinds = {M.KINDS.BREAKDOWN, M.KINDS.REPAIR, M.KINDS.MAINTENANCE},
-        fieldServices = {M.FIELD_SERVICES.PLAYER, M.FIELD_SERVICES.MOBILE}
+        fieldServices = {M.FIELD_SERVICES.PLAYER, M.FIELD_SERVICES.MOBILE},
+        -- prepareVehicle takes a service's targets.
+        targets = true
     }
 end
 
