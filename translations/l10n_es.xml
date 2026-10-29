@@ -84,17 +84,16 @@
         <text name="ads_debug_dt_external_note" text="Barras: 0-150%, marca: 100%. Externa = TDF + pérdidas de transmisión."/>
         <text name="ads_debug_dt_power_note" text="La potencia real usa las RPM físicas; la demanda de la TDF usa las RPM nominales de cada consumidor, sin escalado virtual."/>
         <text name="ads_debug_hy_pump" text="Bomba"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="de engranajes, centro abierto"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Datos"/>
-        <text name="ads_debug_hy_data_format" text="caudal %s | válvula %s"/>
         <text name="ads_debug_hy_oil" text="Aceite"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosidad x%.2f"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosidad x%.2f | llenado bomba %.0f%%"/>
+        <text name="ads_debug_hy_oil_state" text="Aceite: nivel / calidad / filtro"/>
+        <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% obstruido"/>
+        <text name="ads_debug_hy_fill" text="Llenado bomba"/>
+        <text name="ads_debug_hy_fill_format" text="frío x%.2f | aire x%.2f | filtro x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendimiento / desgaste"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Caudal disponible"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | rpm %.0f%%"/>
         <text name="ads_debug_hy_power" text="Potencia / calor"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Válvula de alivio"/>
@@ -102,9 +101,18 @@
         <text name="ads_debug_hy_relief_closed" text="cerrada"/>
         <text name="ads_debug_hy_legacy" text="Factores antiguos"/>
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_load_rear" text="Carga trasera"/>
+        <text name="ads_debug_hy_load_front" text="Carga delantera"/>
+        <text name="ads_debug_hy_steer" text="Dirección"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min máx | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_speed" text="Velocidad de dirección"/>
+        <text name="ads_debug_hy_steer_free" text="plena"/>
+        <text name="ads_debug_hy_steer_limited" text="%.0f%% (poco caudal)"/>
+        <text name="ads_debug_hy_steer_stalled" text="%.0f%% (válvula dirección)"/>
+        <text name="ads_debug_hy_steer_manual" text="%.0f%% (manual, motor apagado)"/>
+        <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Presión"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Demanda / caudal"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Sin consumidores activos."/>
         <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
@@ -113,6 +121,8 @@
         <text name="ads_debug_hy_fn_plowRotation" text="volteo"/>
         <text name="ads_debug_hy_fn_cylinders" text="cilindros"/>
         <text name="ads_debug_hy_fn_motor" text="motor"/>
+        <text name="ads_debug_hy_fn_tipping" text="basculante"/>
+        <text name="ads_debug_hy_fn_auxiliary" text="auxiliares"/>
         <text name="ads_debug_hy_fn_steering" text="dirección"/>
         <text name="ads_debug_hy_dir_up" text="sube"/>
         <text name="ads_debug_hy_dir_down" text="baja"/>
@@ -120,7 +130,30 @@
         <text name="ads_debug_hy_stalled" text="BLOQUEO"/>
         <text name="ads_debug_hy_engine_off" text="Motor apagado: sin caudal."/>
         <text name="ads_debug_hy_unavailable" text="Sin bomba hidráulica o simulación desactivada."/>
-        <text name="ads_debug_hy_note" text="Solo simulación: aún no afecta al desgaste ni al calor. Presión: 0-válvula; demanda: 0-150%, marca 100%."/>
+        <text name="ads_debug_hy_note" text="Solo simulación: aún no afecta al desgaste ni al calor."/>
+        <text name="ads_debug_hy_sec_base" text="DATOS BASE"/>
+        <text name="ads_debug_hy_sec_live" text="FUNCIONAMIENTO"/>
+        <text name="ads_debug_hy_sec_consumers" text="CONSUMIDORES"/>
+        <text name="ads_debug_hy_flow" text="Caudal"/>
+        <text name="ads_debug_hy_relief_setting" text="Válvula"/>
+        <text name="ads_debug_hy_rated_rpm" text="Régimen nominal"/>
+        <text name="ads_debug_hy_steering" text="Dirección"/>
+        <text name="ads_debug_hy_steering_separate" text="bomba propia"/>
+        <text name="ads_debug_hy_steering_main" text="bomba principal"/>
+        <text name="ads_debug_hy_circuit" text="Circuito"/>
+        <text name="ads_debug_hy_circuit_shared" text="con transmisión"/>
+        <text name="ads_debug_hy_circuit_separate" text="separado"/>
+        <text name="ads_debug_hy_lift_rear" text="Elevador tras."/>
+        <text name="ads_debug_hy_lift_front" text="Elevador del."/>
+        <text name="ads_debug_hy_lift_boom" text="Elevación brazo"/>
+        <text name="ads_debug_hy_boom_flow" text="Caudal brazo"/>
+        <text name="ads_debug_hy_supply_bar" text="Salida bomba"/>
+        <text name="ads_debug_hy_demand_bar" text="Demanda"/>
+        <text name="ads_debug_hy_fmt_flow" text="%.0f l/min"/>
+        <text name="ads_debug_hy_fmt_bar" text="%.0f bar"/>
+        <text name="ads_debug_hy_fmt_kg" text="%.0f kg"/>
+        <text name="ads_debug_hy_fmt_rpm" text="%.0f rpm"/>
+        <text name="ads_debug_hy_supply_bar_format" text="%.0f / %.0f l/min"/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Caja de repuestos"/>
@@ -368,18 +401,6 @@
         <text name="ads_ws_option_no" text="No"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
-        <text name="ads_summary_tip_value" text="Izquierda: valor de venta actual estimado. Derecha: precio de un vehículo nuevo con la misma configuración.&#10;La valoración considera el estado de componentes y consumibles, las averías y la pintura. El mantenimiento y las reparaciones pueden aumentar el valor, pero no devuelven por sí solos el vehículo al estado de nuevo."/>
-        <text name="ads_summary_tip_age" text="Edad del vehículo en meses del juego. Aumenta con el calendario, aunque el vehículo no se utilice.&#10;Las reparaciones, el mantenimiento y el cambio de componentes no reinician la edad."/>
-        <text name="ads_summary_tip_hours" text="Horas totales de funcionamiento durante la vida del vehículo. Aumentan mientras el motor funciona.&#10;Las reparaciones y el mantenimiento no reinician esta lectura. Las horas desde el cambio de cada consumible se registran por separado."/>
-        <text name="ads_summary_tip_service" text="Izquierda: horas desde el último reinicio del contador de servicio. Derecha: intervalo de mantenimiento elegido.&#10;Es un recordatorio de mantenimiento programado. No evalúa el estado real de componentes y consumibles: el servicio puede ser necesario antes.&#10;« %s » permite ajustar el intervalo y reiniciar el contador. Solo cambia el recordatorio: no restaura el vehículo ni modifica la velocidad de desgaste o el riesgo de avería."/>
-        <text name="ads_summary_tip_condition" text="Es el estado de los componentes en el momento de la inspección, no una evaluación actual en tiempo real.&#10;Si la inspección fue hace mucho, el valor puede diferir mucho de la realidad: el desgaste continúa y las averías nuevas pueden no haberse detectado. Haga otra inspección para obtener información actual.&#10;La valoración global refleja la vida restante de los componentes según inspecciones confirmadas y trabajos terminados. La profundidad determina la precisión: palabras o porcentaje. Una buena valoración global no descarta un componente averiado.&#10;«%s» indica datos confirmados insuficientes. «%s» requiere otra inspección. Los consumibles se evalúan por separado."/>
-        <text name="ads_summary_tip_reliability" text="Describe la fiabilidad de diseño del vehículo. En iguales condiciones, un nivel mayor ralentiza el desgaste y la acumulación de estrés por condiciones adversas.&#10;Es una característica de marca y modelo: no baja con el desgaste ni sube tras reparar. Incluso una fiabilidad alta exige mantenimiento."/>
-        <text name="ads_summary_tip_maintainability" text="Describe la facilidad y complejidad del mantenimiento. Una mayor reparabilidad reduce el tiempo de trabajo y el coste de reparaciones y repuestos.&#10;También afecta al equipo necesario y a la disponibilidad de ciertos trabajos según las condiciones. Facilitar el mantenimiento no significa menos averías."/>
-        <text name="ads_summary_tip_inspection" text="Fecha de la última inspección completada registrada en el historial. Abrir la ventana de inspección previa al turno no actualiza esta fecha.&#10;Indica cuándo se hizo la revisión, no su profundidad. Incluso una revisión reciente no garantiza la ausencia de averías ocultas: la información depende del diagnóstico realizado."/>
-        <text name="ads_summary_tip_log_cost" text="Suma de gastos registrados en el historial del vehículo: inspecciones, mantenimiento, reparaciones y otros trabajos anotados.&#10;Solo incluye gastos del registro. La compra del vehículo, el combustible y otros costes no registrados aquí quedan fuera."/>
-        <text name="ads_summary_tip_log_cost_per_hour" text="Gastos del registro divididos por las horas reales trabajadas desde que el mod empezó a registrar este vehículo. Las horas anteriores no cuentan.&#10;Una reparación cara puede elevar notablemente el valor; seguir trabajando sin nuevos gastos puede reducirlo gradualmente."/>
-        <text name="ads_summary_tip_log_services" text="Número de tareas de mantenimiento completadas y registradas.&#10;Se cuentan tareas individuales: un pedido puede incluir varios cambios de consumibles y engrases, aumentando el contador varias unidades. El mantenimiento propio también cuenta si se registra."/>
-        <text name="ads_summary_tip_log_breakdowns" text="Número de averías marcadas como resueltas en reparaciones completadas. Una reparación puede resolver varias y aumentar el contador varias unidades.&#10;Es un dato del historial de reparaciones. No muestra cuántas averías hay ahora ni garantiza su ausencia."/>
         <text name="ads_ws_label_value" text="Valor"/>
         <text name="ads_ws_label_age" text="Antigüedad"/>
         <text name="ads_ws_label_operating_hours" text="Horas de operación"/>
@@ -398,14 +419,6 @@
         <text name="ads_ws_header_status_until" text="hasta %s"/>
         <text name="ads_ws_header_status_opens_at" text="abre a las %s"/>
         <text name="ads_ws_workshop_type_overline" text="Tipo de taller"/>
-        <text name="ads_ws_tip_workshop_type_current" text="Actual: %s"/>
-        <text name="ads_ws_tip_workshop_type_intro" text="El tipo de taller determina los trabajos disponibles, el equipo, los costes y las condiciones del servicio."/>
-        <text name="ads_ws_tip_workshop_type_dealer" text="toda la gama de trabajos, incluida la inspección completa, reparaciones complejas y servicios adicionales. Aquí se atiende la garantía. Los trabajos se pagan y puede haber cola."/>
-        <text name="ads_ws_tip_workshop_type_mobile" text="asistencia en el lugar sin transportar el vehículo. El desplazamiento se paga aparte y hay que esperar al mecánico. La mano de obra cuesta más y puede haber recargo nocturno. El equipo es limitado: no están disponibles todos los procedimientos, pero se ofrece reparación rápida."/>
-        <text name="ads_ws_tip_workshop_type_own" text="servicio a cargo de tus especialistas. Las posibilidades dependen del personal y del equipo adquirido. La mano de obra del pedido no se cobra aparte; siguen existiendo gastos de piezas, materiales y mantenimiento del taller."/>
-        <text name="ads_ws_tip_workshop_type_own_mobile" text="tus especialistas utilizan el equipo del taller móvil. Comparte personal con tu taller fijo. No hay cobro separado de mano de obra ni desplazamiento, pero se aplican las limitaciones del equipo móvil."/>
-        <text name="ads_ws_tip_workshop_type_player" text="reparas personalmente con una caja de herramientas y una llave de impacto. Fuera del taller dispones de herramientas básicas; en la zona de servicio de un taller móvil, de su equipo; y en tu taller, de todo el equipo instalado. Los fluidos y algunos consumibles se mantienen manualmente con los objetos adecuados."/>
-        <text name="ads_ws_tip_workshop_type_change" text="Cambia el tipo de taller con el lápiz junto al nombre cuando no haya pedidos en curso en el lugar. Las opciones dependen del punto de servicio: el taller móvil propio solo puede elegirse para un punto móvil."/>
         <text name="ads_ws_equipment_overline" text="Herramientas y equipos disponibles:"/>
         <text name="ads_ws_start_work" text="Iniciar trabajo"/>
         <text name="ads_ws_cancel_work" text="Cancelar trabajo"/>
@@ -504,549 +517,14 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Rellenar / Sustituir"/>
         <text name="ads_ws_detail_top_up" text="Rellenar"/>
         <text name="ads_ws_detail_lubricate" text="Lubricar"/>
-        <text name="ads_ws_detail_top_up_description" text="Restablecer el nivel de trabajo del líquido"/>
-        <text name="ads_ws_detail_fluid_top_up_not_required" text="Hay suficiente líquido. No es necesario rellenar."/>
-        <text name="ads_ws_detail_self_service_manual_replacement" text="Autoservicio: realiza la sustitución manualmente."/>
-        <text name="ads_ws_tip_fluid_quality" text="Indica hasta qué punto el líquido conserva sus propiedades de funcionamiento. En uso envejece y se contamina; la carga y el sobrecalentamiento aceleran su deterioro.&#10;Las inspecciones visual y estándar ofrecen una estimación en la barra. El diagnóstico completo muestra el porcentaje exacto."/>
-        <text name="ads_ws_tip_fluid_level" text="Indica la cantidad de líquido respecto a la capacidad total del sistema. Cualquier inspección, incluida la visual, confirma el nivel exacto en el momento de la revisión. Si el nivel es insuficiente, hay que rellenar."/>
-        <text name="ads_ws_tip_oil_quality_effect" text="La pérdida de calidad reduce la protección de las piezas bajo carga."/>
-        <text name="ads_ws_tip_coolant_quality_effect" text="La pérdida de calidad empeora la disipación de calor y aumenta el riesgo de sobrecalentamiento."/>
-        <text name="ads_ws_tip_oil_level_effect" text="La falta de aceite perjudica la lubricación y aumenta el desgaste de los conjuntos afectados."/>
-        <text name="ads_ws_tip_coolant_level_effect" text="La falta de líquido reduce la eficacia de refrigeración y aumenta el riesgo de sobrecalentamiento."/>
-        <text name="ads_ws_tip_fluid_reading_note" text="Se muestran los últimos datos confirmados. El estado real puede haber cambiado tras usar el vehículo."/>
-        <text name="ads_ws_tip_title_top_up" text="Rellenado"/>
-        <text name="ads_ws_tip_title_replace_fluid" text="Cambio de líquido"/>
-        <text name="ads_ws_tip_fluid_top_up" text="Añade líquido nuevo de la clase elegida hasta el nivel de trabajo. El líquido viejo permanece en el sistema: la mezcla puede mejorar la calidad, pero rellenar no sustituye los cambios completos periódicos.&#10;Al mezclar, la clase más baja determina la clase de toda la mezcla. El contador de horas desde el cambio no se reinicia.&#10;El rellenado actualiza el nivel confirmado. La evaluación de calidad mostrada se conserva hasta la próxima inspección."/>
-        <text name="ads_ws_tip_fluid_replace" text="Se vacía el líquido viejo y se llena el sistema con líquido nuevo de la clase elegida. Se restablecen el nivel de trabajo y la calidad, se actualiza la clase y se reinicia el contador de horas desde el cambio.&#10;El resultado del mantenimiento confirma los nuevos valores de nivel y calidad."/>
-        <text name="ads_ws_tip_fluid_action_note" text="El botón añade el trabajo a la orden. El mantenimiento se realiza después de iniciar los trabajos; se necesitan materiales para ejecutarlo."/>
-        <text name="ads_ws_tip_component_repair" text="Soluciona las averías del componente y reduce el estrés acumulado sin sustituir la pieza instalada. Una reparación cualificada puede recuperar parte de su vida útil restante, pero no deja la pieza como nueva. El resultado depende del taller y de la cualificación del operario. Las piezas muy desgastadas o irreparables deben sustituirse."/>
-        <text name="ads_ws_tip_component_replace" text="Retira la pieza instalada y la sustituye por un repuesto de la categoría elegida, solucionando las averías del componente. La vida útil restante y el estrés acumulado dependen del estado del repuesto: una pieza nueva comienza sin desgaste, mientras que una usada conserva su desgaste y estrés."/>
-        <text name="ads_ws_tip_component_action_note" text="El botón añade el trabajo a la orden. La reparación o sustitución se realiza después de iniciar los trabajos."/>
-        <text name="ads_ws_tip_title_component_tiers" text="Categoría del repuesto"/>
-        <text name="ads_ws_tip_component_tiers_intro" text="Determina el precio, el ritmo de desgaste, la resistencia a las cargas y la probabilidad de un defecto oculto. Las diferencias principales aparecen durante el trabajo pesado: bajo carga, las piezas de distintas categorías acumulan estrés a ritmos diferentes. Elija según la intensidad de uso del vehículo."/>
-        <text name="ads_ws_tip_component_tier_used" text="Una opción económica para restaurar maquinaria antigua, uso ocasional o reparaciones temporales. La pieza ya tiene desgaste y puede conservar estrés acumulado. La vida útil restante varía y el riesgo de un defecto oculto es mayor."/>
-        <text name="ads_ws_tip_component_tier_aftermarket" text="Una pieza nueva a un precio asequible para trabajo suave con cargas ligeras. Se desgasta algo más rápido que una original y es notablemente más sensible a las condiciones difíciles. Los defectos ocultos son más frecuentes que en las piezas originales."/>
-        <text name="ads_ws_tip_component_tier_oem" text="Una opción para el uso cotidiano regular alternando trabajos ligeros y pesados. Ritmo de desgaste y resistencia a las cargas estándar a un precio moderado."/>
-        <text name="ads_ws_tip_component_tier_premium" text="Una opción para uso intensivo y cargas elevadas prolongadas. Se desgasta más despacio, acumula menos estrés y presenta defectos ocultos con menor frecuencia. Cuesta más; para uso ocasional y trabajos ligeros, el sobreprecio puede no estar justificado."/>
-        <text name="ads_ws_tip_title_component_states" text="Estado del componente"/>
-        <text name="ads_ws_tip_component_states_intro" text="Refleja los últimos datos confirmados del componente. El detalle depende de la profundidad de la inspección. El estado real puede haber cambiado con el uso; los resultados antiguos no sustituyen una nueva revisión."/>
-        <text name="ads_ws_tip_component_state_noVisibleDefects" text="La inspección visual no encontró indicios sospechosos. Esto no descarta averías ocultas ni permite evaluar por completo el desgaste y el estrés acumulado."/>
-        <text name="ads_ws_tip_component_state_normal" text="Los parámetros comprobados no indican necesidad de mantenimiento. Continúe utilizando el vehículo y revise el componente con regularidad."/>
-        <text name="ads_ws_tip_component_state_attention" text="Se detectó desgaste notable o estrés acumulado elevado. Si hay desgaste, vigile la vida útil restante y planifique la sustitución; si el estrés es elevado, se recomienda una reparación preventiva."/>
-        <text name="ads_ws_tip_component_state_preventiveRepair" text="El estrés acumulado ha acercado la pieza al fallo. Se recomienda reparar antes de que aparezca una avería; si no es posible repararla, habrá que sustituirla."/>
-        <text name="ads_ws_tip_component_state_replacement" text="La vida útil restante es críticamente baja. Se recomienda sustituir la pieza aunque todavía no haya aparecido una avería evidente."/>
-        <text name="ads_ws_tip_component_state_fault" text="La inspección detectó una avería del componente. Es necesario reparar o sustituir; la opción disponible depende del daño y del estado de la pieza."/>
-        <text name="ads_ws_tip_component_state_defect" text="Se detectó un defecto oculto que acelera el desgaste y la acumulación de estrés. Es necesario sustituir para eliminar la causa: una reparación normal no elimina el defecto."/>
-        <text name="ads_ws_tip_component_state_notInspected" text="No hay suficientes datos confirmados para evaluar el componente. Realice una inspección; se necesita un diagnóstico completo para comprobar el estrés acumulado y los defectos ocultos."/>
-        <text name="ads_ws_tip_title_component_stress" text="Estrés acumulado"/>
-        <text name="ads_ws_tip_component_resource" text="La vida útil restante de la pieza. Disminuye con el uso; las condiciones difíciles y el mantenimiento insuficiente aceleran el desgaste. Su reducción no implica una avería inmediata, pero acerca la necesidad de sustitución. Una reparación cualificada puede recuperarla parcialmente sin dejar la pieza como nueva. La sustitución tiene en cuenta el estado real del repuesto instalado."/>
-        <text name="ads_ws_tip_component_efficiency" text="Refleja cómo afecta el desgaste a las propiedades de funcionamiento del componente. No es la vida útil restante ni un porcentaje de la potencia total del vehículo. La eficiencia puede seguir alta pese al desgaste y disminuir cuando aparecen sus efectos. Las averías se consideran por separado y pueden alterar el funcionamiento incluso con eficiencia alta."/>
-        <text name="ads_ws_tip_component_stress" text="Indica cuánto han acercado las cargas acumuladas la pieza al fallo. Se evalúa respecto a la vida útil restante: el mismo estrés es más peligroso en una pieza desgastada. Una lectura alta indica necesidad de reparación preventiva. La reparación reduce el estrés; tras la sustitución depende del estado del repuesto instalado."/>
-        <text name="ads_ws_tip_component_stress_no_recovery" text="Con la configuración actual, dejar el vehículo parado no reduce por sí solo el estrés."/>
-        <text name="ads_ws_tip_component_measurement_depth" text="La inspección visual no mide estos valores. La estándar ofrece una estimación aproximada de la vida útil restante y la eficiencia. El diagnóstico completo revela los valores exactos de los tres indicadores."/>
-        <text name="ads_ws_tip_component_measurement_confirmation" text="Se muestran las últimas lecturas confirmadas, no el estado actual en tiempo real. Una inspección menos profunda no actualiza los valores que no puede medir. La reparación confirma el estrés; otra inspección es necesaria para actualizar la vida útil restante y la eficiencia. La sustitución confirma los tres valores."/>
-        <text name="ads_ws_tip_component_quick_fix" text="Atenúa temporalmente los efectos de una avería para ayudar a llegar al taller. Reduce su progresión sin eliminarla, recuperar vida útil ni quitar el estrés acumulado. La avería puede volver a empeorar con el uso.&#10;Cada avería individual solo admite una reparación rápida. Después, planifique una reparación completa o la sustitución del componente."/>
-        <text name="ads_ws_tip_block_quick_fix_no_fault" text="No hay una avería activa confirmada para la reparación rápida. Realice una inspección. El desgaste o el estrés acumulado por sí solos no se corrigen con este procedimiento."/>
-        <text name="ads_ws_tip_block_quick_fix_not_allowed" text="Este componente no admite una reparación temporal en el campo. Elija una reparación completa o sustitución en un taller adecuado."/>
-        <text name="ads_ws_tip_block_quick_fix_terminal" text="La avería ha llegado a una fase en la que la reparación rápida ya no es posible. Es necesario sustituir el componente."/>
-        <text name="ads_ws_tip_block_quick_fix_used" text="Las averías actuales de este componente ya recibieron una reparación rápida. No puede repetirse; planifique una reparación completa o sustitución."/>
-        <text name="ads_ws_tip_title_component_warranty" text="Garantía del componente"/>
-        <text name="ads_ws_tip_component_warranty" text="El componente tiene cobertura de garantía atendida por el concesionario. La reparación es gratuita si la avería está cubierta. La garantía de fábrica o del repuesto instalado también puede cubrir la sustitución; para ello debe elegir la categoría de repuesto prevista por la garantía."/>
-        <text name="ads_ws_tip_component_warranty_scope" text="La garantía de una reparación anterior cubre otra reparación, pero no la sustitución de la pieza. El mantenimiento preventivo y el desgaste sin avería no constituyen por sí solos un caso de garantía. Un defecto revelado por el diagnóstico completo permite sustituir la pieza en garantía mientras siga vigente."/>
-        <text name="ads_ws_tip_component_warranty_term" text="La garantía está limitada por tiempo y horas de funcionamiento: termina al alcanzar cualquiera de los límites."/>
-        <text name="ads_ws_tip_component_warranty_denied" text="Antes de esta avería, el componente acumuló una carga importante por mantenimiento insuficiente. El propietario paga la reparación o sustitución. El rechazo solo afecta a esta avería; los demás componentes conservan su cobertura. Los defectos de fábrica tienen prioridad al evaluar la garantía."/>
-        <text name="ads_ws_tip_component_radiator_purpose" text="Transfiere el calor del refrigerante del motor al aire del entorno."/>
-        <text name="ads_ws_tip_component_radiator_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría, el mantenimiento y las cargas."/>
-        <text name="ads_ws_tip_component_radiator_activity" text="el desgaste es activo al circular con el motor encendido o trabajar con el motor bajo carga. Parado con el motor encendido y poca carga, el desgaste continúa más despacio."/>
-        <text name="ads_ws_tip_component_radiator_passive" text="Con la configuración actual, hay un ligero desgaste pasivo al estacionar al aire libre; guardar bajo techo protege de él."/>
-        <text name="ads_ws_tip_component_radiator_no_passive" text="Con la configuración actual, el radiador no sufre desgaste pasivo al estar estacionado."/>
-        <text name="ads_ws_tip_component_radiator_factors" text="el nivel bajo y la mala calidad del refrigerante, las vibraciones intensas y el mal tiempo aceleran el desgaste y la acumulación de estrés. Revise el nivel del refrigerante y cámbielo a tiempo."/>
-        <text name="ads_ws_tip_component_radiator_wear" text="un desgaste elevado provoca fugas de refrigerante. El nivel baja gradualmente, empeora la refrigeración y aumenta el riesgo de sobrecalentamiento."/>
-        <text name="ads_ws_tip_component_radiator_failure" text="la fuga aumenta y puede empeorar si se sigue usando. Una inspección puede revelar restos de refrigerante en las aletas. Revise el nivel y planifique la reparación o sustitución del radiador."/>
-        <text name="ads_ws_tip_component_radiator_service" text="la suciedad de las aletas reduce aparte la refrigeración; elimine polvo y restos vegetales con aire. El soplado limpia el radiador; una fuga requiere reparación o sustitución."/>
-        <text name="ads_ws_tip_component_coolantPump_purpose" text="Hace circular el refrigerante por el motor y el radiador."/>
-        <text name="ads_ws_tip_component_coolantPump_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento del motor[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría, el mantenimiento y las cargas."/>
-        <text name="ads_ws_tip_component_coolantPump_activity" text="el desgaste activo continúa siempre que el motor está encendido, incluso al ralentí. El ralentí no dispone de un modo independiente de desgaste reducido."/>
-        <text name="ads_ws_tip_component_coolantPump_passive" text="Con la configuración actual, hay un ligero desgaste pasivo al estacionar al aire libre; guardar bajo techo protege de él."/>
-        <text name="ads_ws_tip_component_coolantPump_no_passive" text="Con la configuración actual, la bomba no sufre desgaste pasivo al estar estacionada."/>
-        <text name="ads_ws_tip_component_coolantPump_factors" text="nivel bajo y mala calidad del refrigerante, altas revoluciones antes de calentar el motor y vibraciones intensas aceleran el desgaste y el estrés. Cuide el refrigerante y evite altas revoluciones antes de calentar."/>
-        <text name="ads_ws_tip_component_coolantPump_wear" text="puede aparecer un zumbido del rodamiento de la bomba. Con más desgaste surgen fugas de refrigerante. La bajada del nivel empeora la refrigeración y aumenta el riesgo de sobrecalentamiento."/>
-        <text name="ads_ws_tip_component_coolantPump_failure" text="la fuga y el ruido aumentan. Una inspección puede revelar restos de refrigerante en el orificio de drenaje de la bomba. Revise el nivel y planifique una reparación o sustitución."/>
-        <text name="ads_ws_tip_component_coolantPump_service" text="rellenar repone el líquido perdido, pero eliminar la causa exige reparar o sustituir la bomba. No se pueden instalar bombas usadas; para la sustitución hace falta una pieza nueva."/>
-        <text name="ads_ws_tip_component_thermostat_purpose" text="Regula el paso del refrigerante por el radiador para ayudar al motor a calentarse y mantener la temperatura de trabajo."/>
-        <text name="ads_ws_tip_component_thermostat_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría, el mantenimiento y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_thermostat_activity" text="activamente con el motor encendido y caliente y el termostato abierto. Durante el calentamiento o con el termostato cerrado, el desgaste continúa más despacio."/>
-        <text name="ads_ws_tip_component_thermostat_passive" text="Con la configuración actual, hay un ligero desgaste pasivo al estacionar al aire libre; guardar bajo techo protege de él."/>
-        <text name="ads_ws_tip_component_thermostat_no_passive" text="Con el motor apagado no hay desgaste pasivo, incluso al estacionar al aire libre."/>
-        <text name="ads_ws_tip_component_thermostat_factors" text="la mala calidad del refrigerante acelera el desgaste y el estrés acumulado. Cámbielo a tiempo para mantener sus propiedades protectoras."/>
-        <text name="ads_ws_tip_component_thermostat_wear" text="el termostato responde más despacio a los cambios de temperatura y puede atascarse brevemente. El desgaste elevado limita su apertura y cierre: el motor puede tardar más en calentarse o sobrecalentarse bajo carga."/>
-        <text name="ads_ws_tip_component_thermostat_failure" text="aumentan los retrasos y atascos y se reduce el recorrido de apertura. Al fallar por completo queda cerrado, dificulta la refrigeración por el radiador y crea riesgo de sobrecalentamiento."/>
-        <text name="ads_ws_tip_component_thermostat_service" text="observe calentamientos inusualmente lentos y temperaturas inestables. Ante sospechas, realice una inspección. El termostato no se repara; debe sustituirse por uno nuevo. No se pueden instalar termostatos usados."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_purpose" text="Acciona el ventilador que crea el flujo de aire a través del radiador."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento del motor[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_activity" text="el desgaste activo continúa siempre que el motor está encendido, incluso al ralentí. El ralentí no dispone de un modo independiente de desgaste reducido."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_passive" text="Con la configuración actual, hay un ligero desgaste pasivo al estacionar al aire libre; guardar bajo techo protege de él."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_no_passive" text="Con la configuración actual, el accionamiento del ventilador no sufre desgaste pasivo al estar estacionado."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_factors" text="las vibraciones intensas y la alta velocidad del ventilador aceleran el desgaste y el estrés. Mantenga limpio el radiador y evite trabajar con fuertes vibraciones."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_wear" text="el accionamiento transmite peor el giro, disminuye el flujo de aire del radiador y puede aparecer ruido anormal. Al motor le cuesta más mantener la temperatura normal bajo carga."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_failure" text="el flujo se debilita más y un fallo completo detiene la ventilación forzada. Aumenta especialmente el riesgo de sobrecalentamiento con trabajo pesado a baja velocidad o parado. El aire de marcha ayuda parcialmente. La inspección puede revelar daños en la correa o restos de aceite junto al accionamiento."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_service" text="el accionamiento averiado requiere reparación o sustitución. Los vehículos compatibles pueden instalar un ventilador reversible CleanFix en las mejoras de los trabajos adicionales del taller. Con el motor encendido permite expulsar parte de la suciedad del radiador y las tomas de aire desde la cabina."/>
-        <text name="ads_ws_tip_component_alternator_purpose" text="Alimenta el equipo eléctrico y carga la batería con el motor en marcha."/>
-        <text name="ads_ws_tip_component_alternator_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento del motor[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_alternator_activity" text="el desgaste activo continúa siempre que el motor está encendido, incluso al ralentí. El ralentí no dispone de un modo independiente de desgaste reducido."/>
-        <text name="ads_ws_tip_component_alternator_passive" text="Con la configuración actual, hay un ligero desgaste pasivo al estacionar al aire libre; guardar bajo techo protege de él."/>
-        <text name="ads_ws_tip_component_alternator_no_passive" text="Con la configuración actual, el alternador no sufre desgaste pasivo al estar estacionado."/>
-        <text name="ads_ws_tip_component_alternator_factors" text="la alta carga eléctrica, el sobrecalentamiento del motor, las vibraciones intensas y el mal tiempo aceleran el desgaste y el estrés. Cargar una batería muy descargada y usar muchos consumidores exige especialmente al alternador a bajas revoluciones."/>
-        <text name="ads_ws_tip_component_alternator_wear" text="disminuye la capacidad del alternador y puede aparecer ruido del rodamiento. La batería se carga más despacio; con gran consumo puede descargarse incluso con el motor encendido."/>
-        <text name="ads_ws_tip_component_alternator_failure" text="la producción cae más y aparecen interrupciones temporales de carga. Al fallar por completo deja de producir corriente y el equipo consume la reserva de la batería. Al descargarse surgen problemas de alimentación y de nuevo arranque. La baja tensión puede encender el indicador de batería."/>
-        <text name="ads_ws_tip_component_alternator_service" text="apague los consumidores innecesarios. Es recomendable cargar antes una batería muy descargada con un cargador externo. Si la carga es intermitente, realice una inspección: el alternador necesita reparación o sustitución; recargar la batería solo repone temporalmente la energía."/>
-        <text name="ads_ws_tip_component_starterMotor_purpose" text="Hace girar el motor durante el arranque."/>
-        <text name="ads_ws_tip_component_starterMotor_life" text="Con la configuración actual, unas [b]%s tentativas cortas de arranque[/b] para una pieza original nueva en condiciones de referencia. Su vida útil se consume principalmente en los intentos de arranque, no en las horas con el motor en marcha."/>
-        <text name="ads_ws_tip_component_starterMotor_activity" text="Se desgasta en cada intento real de activación, aunque el motor no arranque. Una vez arrancado el motor, el motor de arranque no interviene en su funcionamiento."/>
-        <text name="ads_ws_tip_component_starterMotor_passive" text="Con la configuración actual, puede sufrir un ligero desgaste pasivo al aire libre fuera de los arranques; un techo lo protege."/>
-        <text name="ads_ws_tip_component_starterMotor_no_passive" text="Con la configuración actual, el motor de arranque no sufre desgaste pasivo fuera de los intentos de arranque."/>
-        <text name="ads_ws_tip_component_starterMotor_factors" text="El accionamiento prolongado y los intentos repetidos sin pausas suficientes aceleran el desgaste y la acumulación de estrés. Una batería con poca carga y las averías del motor pueden alargar el arranque y sobrecargar el motor de arranque."/>
-        <text name="ads_ws_tip_component_starterMotor_wear" text="El arranque requiere más tiempo y el motor de arranque consume más corriente. La batería se descarga antes, dificultando los siguientes intentos."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Puede no engranar: se pueden oír clics, chirridos o un giro libre sin mover el motor. Un fallo total impide arrancar. Una avería del motor de arranque no detiene un motor que ya está funcionando."/>
-        <text name="ads_ws_tip_component_starterMotor_service" text="Antes de volver a intentarlo, comprueba la carga de la batería y la causa del arranque difícil. Haz pausas en lugar de accionarlo continuamente. Un motor de arranque averiado necesita reparación o sustitución; cargar la batería no repara sus daños."/>
-        <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Controla el funcionamiento del motor, adaptándolo a las condiciones y la carga actuales."/>
-        <text name="ads_ws_tip_component_engineControlUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento del motor[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_engineControlUnit_activity" text="mientras el motor está en marcha, también al ralentí."/>
-        <text name="ads_ws_tip_component_engineControlUnit_passive" text="Incluso con el motor apagado, continúa un ligero desgaste al aire libre; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_engineControlUnit_no_passive" text="Con la configuración actual, la unidad no se desgasta con el motor apagado."/>
-        <text name="ads_ws_tip_component_engineControlUnit_factors" text="las altas temperaturas del compartimento del motor y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_engineControlUnit_wear" text="un desgaste elevado puede provocar interrupciones breves del motor y pérdidas de fuerza con cargas altas."/>
-        <text name="ads_ws_tip_component_engineControlUnit_failure" text="las interrupciones son más frecuentes, disminuye la potencia disponible y el arranque se dificulta. Puede encenderse el testigo del motor. A medida que la avería avanza, el motor puede calarse; un fallo total impide arrancar."/>
-        <text name="ads_ws_tip_component_engineControlUnit_service" text="inspecciona el vehículo con regularidad, mantén el sistema de refrigeración en buen estado y evita trabajar con vibraciones fuertes."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_purpose" text="Conecta los equipos eléctricos del motor, transmitiendo alimentación y señales entre sus elementos."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento del motor[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_activity" text="mientras el motor está en marcha, también al ralentí."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_passive" text="Incluso con el motor apagado, continúa un ligero desgaste al aire libre; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_no_passive" text="Con la configuración actual, el mazo no se desgasta con el motor apagado."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_factors" text="las altas temperaturas bajo el capó, las vibraciones fuertes y la humedad aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_wear" text="el aislamiento y las conexiones pierden fiabilidad con el tiempo, aumentando el riesgo de fallos eléctricos."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_failure" text="aparecen interrupciones de alimentación — las luces pueden parpadear o apagarse y el arranque se dificulta. El motor puede perder fuerza y calarse. Una avería grave impide que el motor funcione o arranque."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_service" text="realiza inspecciones periódicas — pueden revelar daños en el aislamiento o corrosión en los conectores. Un mazo averiado puede repararse o sustituirse. La sustitución requiere una pieza nueva; no se admite instalar un mazo usado."/>
-        <text name="ads_ws_tip_component_dryClutchPack_purpose" text="Transmite la fuerza del motor a la caja de cambios y permite desacoplarlos al iniciar la marcha y cambiar de marcha."/>
-        <text name="ads_ws_tip_component_dryClutchPack_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_dryClutchPack_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_dryClutchPack_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_dryClutchPack_no_passive" text="Con la configuración actual, el embrague no se desgasta al estar aparcado con el motor apagado."/>
-        <text name="ads_ws_tip_component_dryClutchPack_factors" text="la sobrecarga prolongada, los remolques demasiado pesados, el patinaje de las ruedas y trabajar a bajas revoluciones con mucha carga aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_dryClutchPack_wear" text="las superficies de fricción se desgastan, aumentando el riesgo de que el embrague patine bajo carga."/>
-        <text name="ads_ws_tip_component_dryClutchPack_failure" text="el embrague patina — suben las revoluciones del motor, pero disminuyen la aceleración y la fuerza de tracción. Iniciar la marcha tarda más y aumenta el consumo. Con un fallo total, la transmisión de fuerza prácticamente cesa aunque el motor siga funcionando."/>
-        <text name="ads_ws_tip_component_dryClutchPack_service" text="elige marchas y cargas adecuadas al vehículo; evita forzar el motor a bajas revoluciones y el patinaje prolongado de las ruedas. Realiza una inspección si el embrague muestra signos de patinaje. El embrague puede repararse o sustituirse; la sustitución requiere una pieza nueva."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_purpose" text="Transmite la fuerza dentro de la caja Powershift y permite cambiar de marcha bajo carga."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_factors" text="un nivel bajo o mal estado del aceite de transmisión, las altas revoluciones antes de calentar la caja, el sobrecalentamiento, la sobrecarga prolongada, los remolques demasiado pesados y forzar el motor a bajas revoluciones aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_wear" text="un desgaste elevado puede hacer patinar los embragues bajo carga — suben las revoluciones del motor, pero la velocidad aumenta más despacio y la aceleración se vuelve lenta."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_failure" text="el patinaje se agrava y aparece con cargas menores. El vehículo inicia peor la marcha y pierde fuerza de tracción. Con un fallo total, la transmisión de fuerza prácticamente cesa aunque el motor siga funcionando."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_service" text="vigila el nivel y el estado del aceite, calienta la caja antes del trabajo pesado y evita el sobrecalentamiento. Realiza una inspección si hay patinaje. El conjunto de embragues puede repararse o sustituirse; la sustitución requiere una pieza nueva."/>
-        <text name="ads_ws_tip_component_torqueConverter_purpose" text="Permite iniciar la marcha con suavidad en vehículos con caja automática, y su bloqueo integrado reduce las pérdidas durante la conducción."/>
-        <text name="ads_ws_tip_component_torqueConverter_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_torqueConverter_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_torqueConverter_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_torqueConverter_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_torqueConverter_factors" text="un nivel bajo o mal estado del aceite de transmisión, las altas revoluciones antes de calentar la caja, el sobrecalentamiento, la sobrecarga prolongada y los remolques demasiado pesados aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_torqueConverter_wear" text="un desgaste elevado puede hacer patinar el embrague de bloqueo. Al circular bajo carga, disminuye la fuerza de tracción y el aceite de transmisión se calienta más."/>
-        <text name="ads_ws_tip_component_torqueConverter_failure" text="aumenta el patinaje del bloqueo, con pérdidas de tracción y calentamiento del aceite más acusados. El vehículo puede seguir moviéndose sin bloqueo, pero el trabajo pesado provoca una pérdida importante de fuerza y riesgo de sobrecalentamiento de la caja."/>
-        <text name="ads_ws_tip_component_torqueConverter_service" text="vigila el nivel y el estado del aceite, calienta la caja antes del trabajo pesado y evita sobrecargarla. Realiza una inspección si hay calentamiento inusual y pérdida de fuerza. El convertidor de par puede repararse o sustituirse."/>
-        <text name="ads_ws_tip_component_cvtVariator_purpose" text="Varía suavemente la relación de transmisión, adaptando la velocidad de desplazamiento al régimen del motor y a la carga."/>
-        <text name="ads_ws_tip_component_cvtVariator_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_cvtVariator_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_cvtVariator_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_cvtVariator_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_cvtVariator_factors" text="un nivel bajo o mal estado del aceite de transmisión, las altas revoluciones antes de calentar la caja, el sobrecalentamiento, la sobrecarga prolongada, los remolques demasiado pesados y forzar el motor a bajas revoluciones aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_cvtVariator_wear" text="un desgaste elevado provoca pérdidas de transmisión — empeoran la aceleración y la fuerza de tracción bajo carga, y el aceite de transmisión se calienta más."/>
-        <text name="ads_ws_tip_component_cvtVariator_failure" text="aumentan las pérdidas de fuerza y cuesta más alcanzar y mantener la velocidad bajo carga. El mayor calentamiento del aceite aumenta el riesgo de sobrecalentamiento de la caja. Un fallo total prácticamente interrumpe la transmisión de fuerza."/>
-        <text name="ads_ws_tip_component_cvtVariator_service" text="vigila el nivel y el estado del aceite, calienta la caja antes del trabajo pesado y evita sobrecargarla. Realiza una inspección si hay pérdida de fuerza o calentamiento inusual. El variador puede repararse en un taller o sustituirse por una pieza nueva; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_manualGearSet_purpose" text="Transmiten la fuerza en la marcha seleccionada, mientras los sincronizadores ayudan a engranarla con suavidad al cambiar."/>
-        <text name="ads_ws_tip_component_manualGearSet_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_manualGearSet_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_manualGearSet_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_manualGearSet_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_manualGearSet_factors" text="un nivel bajo o mal estado del aceite de transmisión, las altas revoluciones antes de calentar la caja, el sobrecalentamiento, la sobrecarga prolongada, los remolques demasiado pesados y forzar el motor a bajas revoluciones aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_manualGearSet_wear" text="con un desgaste elevado, las marchas pueden no entrar al primer intento o hacerlo con retraso. Un desgaste mayor puede hacer que una marcha salte bajo carga."/>
-        <text name="ads_ws_tip_component_manualGearSet_failure" text="los cambios fallidos y las marchas que saltan son más frecuentes, interrumpiendo la transmisión de fuerza. Un fallo total impide cambiar de marcha."/>
-        <text name="ads_ws_tip_component_manualGearSet_service" text="vigila el nivel y el estado del aceite, calienta la caja antes del trabajo pesado y elige una marcha adecuada a la carga. Realiza una inspección si cuesta cambiar o una marcha se desengrana sola. El conjunto puede repararse en un taller o sustituirse; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_purpose" text="Transmiten la fuerza mediante la marcha seleccionada, proporcionando el equilibrio necesario entre velocidad y fuerza de tracción."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_factors" text="un nivel bajo o mal estado del aceite de transmisión, las altas revoluciones antes de calentar la caja, el sobrecalentamiento, la sobrecarga prolongada, los remolques demasiado pesados y forzar el motor a bajas revoluciones aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_wear" text="un desgaste elevado puede provocar un aullido que aumenta con la velocidad. Crecen las pérdidas de la caja — disminuye la fuerza y el aceite de transmisión se calienta más."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_failure" text="aumentan el ruido, el calentamiento y las pérdidas de fuerza. Algunas marchas pueden dejar de entrar; quedan menos disponibles conforme avanza la avería. Un fallo grave puede inmovilizar el vehículo."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_service" text="vigila el nivel y el estado del aceite, calienta la caja antes del trabajo pesado y evita sobrecargarla. Realiza una inspección si hay ruidos inusuales o problemas para engranar marchas. El conjunto puede repararse en un taller o sustituirse; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_automaticGearSet_purpose" text="Transmiten la fuerza mediante la marcha seleccionada, proporcionando el equilibrio necesario entre velocidad y fuerza de tracción."/>
-        <text name="ads_ws_tip_component_automaticGearSet_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_automaticGearSet_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_automaticGearSet_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_automaticGearSet_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_automaticGearSet_factors" text="un nivel bajo o mal estado del aceite de transmisión, las altas revoluciones antes de calentar la caja, el sobrecalentamiento, la sobrecarga prolongada y los remolques demasiado pesados aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_automaticGearSet_wear" text="un desgaste elevado puede provocar un aullido que aumenta con la velocidad. Crecen las pérdidas de la caja — disminuye la fuerza y el aceite de transmisión se calienta más."/>
-        <text name="ads_ws_tip_component_automaticGearSet_failure" text="aumentan el ruido, el calentamiento y las pérdidas de fuerza. Algunas marchas pueden dejar de entrar; quedan menos disponibles conforme avanza la avería. Un fallo grave puede inmovilizar el vehículo."/>
-        <text name="ads_ws_tip_component_automaticGearSet_service" text="vigila el nivel y el estado del aceite, calienta la caja antes del trabajo pesado y evita sobrecargarla. Realiza una inspección si hay ruidos inusuales o problemas para engranar marchas. El conjunto puede repararse en un taller o sustituirse; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_purpose" text="Controla la presión y el caudal de aceite necesarios para engranar marchas y accionar los elementos de la caja."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_factors" text="un nivel bajo o mal estado del aceite de transmisión, las altas revoluciones antes de calentar la caja, el sobrecalentamiento y la carga excesiva prolongada aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear" text="un desgaste elevado puede retrasar el engranado y provocar tirones. Aparecen fugas de aceite."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure" text="el engranado es más lento y brusco, y los fallos se repiten más. Las fugas aumentan, elevando el riesgo de dañar otros elementos de la transmisión."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_service" text="vigila el nivel y el estado del aceite, calienta la caja antes del trabajo pesado y evita el sobrecalentamiento. Realiza una inspección si hay retrasos al engranar, tirones o pérdidas de fuerza. El bloque hidráulico puede repararse o sustituirse; rellenar repone el aceite, pero no corrige la avería."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear_cvt" text="un desgaste elevado puede causar breves pérdidas de fuerza y reducir la velocidad disponible. Aparecen fugas de aceite."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure_cvt" text="las pérdidas de fuerza son más largas y frecuentes, cuesta mantener la velocidad y se limita la velocidad máxima. Aumentan las fugas y el riesgo de sobrecalentamiento."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_purpose" text="Transmite la fuerza a las ruedas motrices y permite que giren a distinta velocidad en las curvas."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_factors" text="un nivel bajo o mal estado del aceite, la sobrecarga prolongada, los remolques demasiado pesados, el patinaje de las ruedas, forzar el motor a bajas revoluciones y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_wear" text="un desgaste elevado puede causar aullidos al circular, mayor resistencia al giro y fugas de aceite. Empeoran la aceleración y la fuerza de tracción, y el aceite se calienta más."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_failure" text="el ruido y las fugas aumentan, con tirones y breves pérdidas de fuerza al circular. Un fallo total interrumpe la transmisión de fuerza a las ruedas motrices."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_service" text="vigila el nivel y el estado del aceite, evita sobrecargas y el patinaje prolongado de las ruedas. Realiza una inspección si hay ruidos, tirones o rastros de aceite. El conjunto puede repararse en un taller o sustituirse; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_finalReductionSet_purpose" text="Reducen aún más la velocidad de giro y aumentan la fuerza de tracción en las ruedas motrices."/>
-        <text name="ads_ws_tip_component_finalReductionSet_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_finalReductionSet_activity" text="principalmente durante el desplazamiento. El desgaste continúa más despacio al estar parado con el motor en marcha."/>
-        <text name="ads_ws_tip_component_finalReductionSet_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_finalReductionSet_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_finalReductionSet_factors" text="un nivel bajo o mal estado del aceite, la sobrecarga, los remolques demasiado pesados, el patinaje de las ruedas y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_finalReductionSet_wear" text="un desgaste elevado puede causar aullidos al circular, mayor resistencia al giro y fugas de aceite. Empeoran la aceleración y la fuerza de tracción, y el aceite se calienta más."/>
-        <text name="ads_ws_tip_component_finalReductionSet_failure" text="aumentan el ruido y las fugas, y aparecen tirones en la transmisión. Un daño grave puede bloquear una rueda e impedir el desplazamiento normal."/>
-        <text name="ads_ws_tip_component_finalReductionSet_service" text="vigila el nivel y el estado del aceite, evita sobrecargas y el patinaje prolongado de las ruedas. Realiza una inspección si hay ruidos, tirones o rastros de aceite. El conjunto puede repararse en un taller o sustituirse; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_ptoClutch_purpose" text="Conecta el motor con la toma de fuerza y permite activar o interrumpir la transmisión de potencia al apero."/>
-        <text name="ads_ws_tip_component_ptoClutch_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_ptoClutch_activity" text="principalmente con la toma de fuerza funcionando. El desgaste continúa más despacio con la toma apagada y el motor en marcha."/>
-        <text name="ads_ws_tip_component_ptoClutch_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_ptoClutch_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_ptoClutch_factors" text="la alta carga de la toma de fuerza, activarla a altas revoluciones, un ángulo grande del cardán, las vibraciones fuertes y el aceite de transmisión insuficiente o en mal estado aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_ptoClutch_wear" text="un desgaste elevado puede desconectar la toma de fuerza por sí sola durante el trabajo, interrumpiendo el apero."/>
-        <text name="ads_ws_tip_component_ptoClutch_failure" text="las desconexiones son más frecuentes y el trabajo del apero es poco fiable. Un fallo total detiene la toma de fuerza e impide usar el apero mediante ella."/>
-        <text name="ads_ws_tip_component_ptoClutch_service" text="activa la toma a bajas revoluciones, adapta el apero a la potencia del vehículo y evita giros cerrados con el cardán girando. Vigila el aceite. Inspecciona si hay desconexiones involuntarias. El embrague de la toma puede repararse o sustituirse; la sustitución requiere una pieza nueva."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_purpose" text="Transmite el giro y el par de la toma de fuerza al apero conectado."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="principalmente con la toma de fuerza funcionando. El desgaste continúa más despacio con la toma apagada y el motor en marcha."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="alta carga de la toma de fuerza, activarla a altas revoluciones, ángulo grande del cardán, vibraciones fuertes, engrase insuficiente de las uniones del enganche y el cardán, y aceite de transmisión insuficiente o en mal estado."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="un desgaste elevado empeora la transmisión de par al apero."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="las desconexiones son más frecuentes y el trabajo del apero es poco fiable. Un fallo total detiene la toma de fuerza e impide usar el apero mediante ella."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="engrasa a tiempo las uniones del enganche y el cardán, evita ángulos grandes en funcionamiento y la activación a altas revoluciones. Una inspección puede revelar daños en las estrías o la protección. El eje averiado puede repararse o sustituirse."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Reducen la velocidad y detienen el vehículo convirtiendo la energía del movimiento en calor."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_activity" text="principalmente al frenar. Al circular sin frenar o estar parado con el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_factors" text="las frenadas fuertes y frecuentes, especialmente con un remolque pesado a alta velocidad, y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_wear" text="un desgaste elevado reduce la eficacia del frenado y aumenta la distancia de detención."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_failure" text="el frenado se debilita aún más. Un fallo total impide que los frenos de servicio reduzcan la velocidad del vehículo."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_service" text="realiza inspecciones periódicas y observa los cambios al frenar. Anticipa las reducciones de velocidad y evita sobrecargas. Los mecanismos pueden repararse o sustituirse; la sustitución requiere una pieza nueva."/>
-        <text name="ads_ws_tip_component_steeringMechanism_purpose" text="Permite girar el vehículo y ayuda a mantener la dirección de marcha elegida."/>
-        <text name="ads_ws_tip_component_steeringMechanism_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_steeringMechanism_activity" text="principalmente durante el desplazamiento. Parado con el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_steeringMechanism_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_steeringMechanism_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_steeringMechanism_factors" text="girar la dirección parado o a baja velocidad, especialmente en superficies con mucho agarre, las vibraciones fuertes y el engrase insuficiente de las articulaciones aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_steeringMechanism_wear" text="un desgaste elevado hace que la dirección responda menos y requiera más correcciones al maniobrar."/>
-        <text name="ads_ws_tip_component_steeringMechanism_failure" text="el vehículo se desvía hacia un lado y la respuesta de la dirección se debilita aún más. Un fallo grave dificulta enormemente controlar la dirección de marcha."/>
-        <text name="ads_ws_tip_component_steeringMechanism_service" text="atiende a tiempo los puntos de engrase del chasis y gira las ruedas en movimiento cuando sea posible. Inspecciona si empeora la maniobrabilidad — puede detectarse holgura excesiva en las articulaciones. El mecanismo puede repararse o sustituirse."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_purpose" text="Transmite la fuerza a las ruedas delanteras y soporta las cargas al circular y girar."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_activity" text="principalmente durante el desplazamiento. Parado con el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_factors" text="las sobrecargas, los remolques pesados, el patinaje prolongado, las vibraciones fuertes, girar las ruedas parado y el engrase insuficiente de las articulaciones aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_wear" text="un desgaste elevado puede causar un aullido que aumenta con la velocidad. Crece la resistencia al movimiento y disminuyen la aceleración y la tracción."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_failure" text="el ruido y la resistencia al movimiento aumentan, con tirones y breves pérdidas de fuerza. Un daño grave puede bloquear una rueda y dificultar el desplazamiento."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_service" text="cuida el engrase del chasis, evita sobrecargas y patinajes prolongados, y reduce la velocidad en terreno irregular. Inspecciona si hay ruidos, tirones o dificultad para avanzar. El eje puede repararse en un taller o sustituirse; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_trackTensioner_purpose" text="Mantienen la tensión de las orugas para que funcionen correctamente durante el movimiento."/>
-        <text name="ads_ws_tip_component_trackTensioner_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_trackTensioner_activity" text="principalmente durante el desplazamiento. Parado con el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_trackTensioner_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_trackTensioner_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_trackTensioner_factors" text="las vibraciones fuertes en terreno irregular y el patinaje prolongado de las orugas aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_trackTensioner_wear" text="un desgaste elevado aumenta la resistencia al movimiento; el vehículo acelera peor y avanza con más dificultad."/>
-        <text name="ads_ws_tip_component_trackTensioner_failure" text="aumenta la resistencia al movimiento y aparecen chirridos. Un fallo total puede bloquear el tren de orugas y dificultar gravemente el desplazamiento."/>
-        <text name="ads_ws_tip_component_trackTensioner_service" text="reduce la velocidad en terreno irregular y evita el patinaje prolongado. Inspecciona con regularidad — puede detectarse una oruga visiblemente floja. Los tensores pueden repararse en un taller o sustituirse por nuevos; no disponen de reparación rápida."/>
-        <text name="ads_ws_tip_component_harvestDrive_purpose" text="Acciona los mecanismos de trabajo de la máquina cosechadora."/>
-        <text name="ads_ws_tip_component_harvestDrive_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_harvestDrive_activity" text="principalmente con los mecanismos de trabajo activados, incluso sin entrada de cosecha. Con los mecanismos apagados y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_harvestDrive_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_harvestDrive_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_harvestDrive_factors" text="trabajar con cosecha húmeda, el engrase insuficiente de los mecanismos y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_harvestDrive_wear" text="un desgaste elevado reduce la velocidad de trabajo durante la cosecha — el vehículo debe avanzar más despacio."/>
-        <text name="ads_ws_tip_component_harvestDrive_failure" text="la velocidad de trabajo cae aún más. Un fallo total detiene los mecanismos e impide seguir cosechando."/>
-        <text name="ads_ws_tip_component_harvestDrive_service" text="atiende a tiempo los puntos de engrase del conjunto de trabajo. Inspecciona si la velocidad de trabajo disminuye notablemente. El accionamiento puede repararse o sustituirse por una pieza nueva; también admite reparación rápida."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_purpose" text="Separa el grano de la masa vegetal y lo dirige a la tolva."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_activity" text="principalmente con los mecanismos de trabajo activados, incluso sin entrada de cosecha. Con los mecanismos apagados y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_factors" text="trabajar con cosecha húmeda, el engrase insuficiente de los mecanismos y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_wear" text="un desgaste elevado aumenta las pérdidas de cosecha — llega menos grano a la tolva."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_failure" text="las pérdidas de cosecha aumentan aún más. Un fallo total detiene la trilla y la separación, impidiendo seguir cosechando."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_service" text="comprueba el estado del conjunto con regularidad y atiende a tiempo los puntos de engrase del equipo de trabajo. El conjunto puede repararse en un taller o sustituirse por una pieza nueva; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_unloadingAuger_purpose" text="Traslada la cosecha desde la tolva a un remolque u otro recipiente receptor."/>
-        <text name="ads_ws_tip_component_unloadingAuger_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_unloadingAuger_activity" text="principalmente con la descarga activada, aunque en ese momento no llegue material al recipiente receptor. Con la descarga apagada y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_unloadingAuger_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_unloadingAuger_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_unloadingAuger_factors" text="el engrase insuficiente de los mecanismos de trabajo y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_unloadingAuger_wear" text="un desgaste elevado ralentiza la descarga y vaciar la tolva lleva más tiempo."/>
-        <text name="ads_ws_tip_component_unloadingAuger_failure" text="la velocidad de descarga cae aún más. Un fallo total impide descargar por el sinfín."/>
-        <text name="ads_ws_tip_component_unloadingAuger_service" text="atiende a tiempo los puntos de engrase del conjunto de trabajo. Inspecciona si la descarga se ralentiza — pueden detectarse marcas de roce del sinfín contra la carcasa. El sinfín puede repararse o sustituirse por una pieza nueva; también admite reparación rápida."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_purpose" text="Pica la masa vegetal antes de enviarla al sistema de expulsión."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_activity" text="principalmente con los mecanismos de trabajo activados, incluso sin entrada de cosecha. Con los mecanismos apagados y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_factors" text="el engrase insuficiente de los mecanismos de trabajo y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_wear" text="un desgaste elevado reduce la velocidad de trabajo durante la cosecha — el vehículo debe avanzar más despacio."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_failure" text="la velocidad de trabajo cae aún más. Un fallo total detiene los mecanismos e impide seguir cosechando."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_service" text="atiende a tiempo los puntos de engrase del conjunto de trabajo. Inspecciona si baja la velocidad de trabajo — pueden detectarse daños en los filos de las cuchillas. El conjunto puede repararse en un taller o sustituirse por una pieza nueva; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_purpose" text="Genera una corriente de aire y dirige la masa picada al remolque por el tubo de descarga."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_activity" text="principalmente con el accionamiento de trabajo activado, incluso sin enviar material a un remolque. Con el accionamiento apagado y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_factors" text="el engrase insuficiente de los mecanismos de trabajo y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_wear" text="un desgaste elevado reduce la velocidad de trabajo durante la cosecha — el vehículo debe avanzar más despacio."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_failure" text="la velocidad de trabajo durante la cosecha cae aún más. Un fallo total impide expulsar el material y continuar cosechando."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_service" text="atiende a tiempo los puntos de engrase del conjunto de trabajo. Inspecciona si baja la velocidad de trabajo — pueden detectarse marcas de roce de la turbina contra la carcasa. El conjunto puede repararse en un taller o sustituirse por una pieza nueva; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_purpose" text="Separa los tubérculos y raíces de la tierra y los restos vegetales antes de enviarlos a la tolva o descargarlos."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_activity" text="principalmente con los mecanismos de trabajo activados, incluso sin entrada de cosecha. Con los mecanismos apagados y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_factors" text="el engrase insuficiente de los mecanismos de trabajo y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear" text="un desgaste elevado reduce la velocidad de trabajo durante la cosecha — el vehículo debe avanzar más despacio."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure" text="la velocidad de trabajo cae aún más. Un fallo total detiene los mecanismos e impide seguir cosechando."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_service" text="mantén a tiempo los puntos de engrase de la unidad de trabajo. Si baja la velocidad de trabajo, realiza una inspección: puede revelar barras o dedos deformados en la unidad de limpieza. La unidad puede repararse en un taller o sustituirse por una pieza nueva; no admite reparación rápida."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear_hopper" text="el desgaste intenso reduce la velocidad de trabajo durante la cosecha y aumenta las pérdidas: llegan menos tubérculos y raíces a la tolva."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure_hopper" text="la velocidad de trabajo disminuye aún más y aumentan las pérdidas. Un fallo total detiene la unidad de limpieza e impide continuar la cosecha."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_purpose" text="Recoge hortalizas y limpia la cosecha antes de enviarla a la tolva o descargarla."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_activity" text="principalmente con los mecanismos de trabajo activados, incluso sin entrada de cosecha. Con los mecanismos apagados y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_factors" text="el engrase insuficiente de los mecanismos de trabajo y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear" text="un desgaste elevado reduce la velocidad de trabajo durante la cosecha — el vehículo debe avanzar más despacio."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure" text="la velocidad de trabajo cae aún más. Un fallo total detiene los mecanismos e impide seguir cosechando."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_service" text="mantén a tiempo los puntos de engrase de la unidad de trabajo. Si baja la velocidad de trabajo, realiza una inspección. La unidad puede repararse en un taller o sustituirse por una pieza nueva; no admite reparación rápida."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear_hopper" text="el desgaste intenso reduce la velocidad de trabajo durante la cosecha y aumenta las pérdidas: llega menos cosecha a la tolva."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure_hopper" text="la velocidad de trabajo disminuye aún más y aumentan las pérdidas. Un fallo total detiene los mecanismos de trabajo e impide continuar la cosecha."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_purpose" text="Corta y trocea los tallos de caña de azúcar antes de enviarlos al sistema de descarga."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_activity" text="principalmente con los mecanismos de trabajo activados, incluso sin entrada de cosecha. Con los mecanismos apagados y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_factors" text="el engrase insuficiente de los mecanismos de trabajo y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear" text="un desgaste elevado reduce la velocidad de trabajo durante la cosecha — el vehículo debe avanzar más despacio."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure" text="la velocidad de trabajo cae aún más. Un fallo total detiene los mecanismos e impide seguir cosechando."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_service" text="atiende a tiempo los puntos de engrase del conjunto de trabajo. Inspecciona si baja la velocidad de trabajo — pueden detectarse daños en los filos de las cuchillas. El conjunto puede repararse en un taller o sustituirse por una pieza nueva; no dispone de reparación rápida."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear_hopper" text="el desgaste intenso reduce la velocidad de trabajo durante la cosecha y aumenta las pérdidas: llega menos cosecha a la tolva."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure_hopper" text="la velocidad de trabajo disminuye aún más y aumentan las pérdidas. Un fallo total detiene los mecanismos de trabajo e impide continuar la cosecha."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_purpose" text="Desprende las bayas de las plantas mediante sacudidas y las envía al sistema de recogida."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_activity" text="principalmente con los mecanismos de trabajo activados, incluso sin entrada de cosecha. Con los mecanismos apagados y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_factors" text="el engrase insuficiente de los mecanismos de trabajo y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés. El engrase protege las articulaciones y las fijaciones; las varillas flexibles de sacudida no necesitan engrase."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_wear" text="un desgaste elevado reduce la velocidad de trabajo durante la cosecha — el vehículo debe avanzar más despacio."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_failure" text="la velocidad de trabajo cae aún más. Un fallo total detiene los mecanismos e impide seguir cosechando."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_service" text="mantén a tiempo los puntos de engrase de la unidad de trabajo. Si baja la velocidad de trabajo, realiza una inspección. La unidad puede repararse en un taller o sustituirse por una pieza nueva; no admite reparación rápida."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_wear_hopper" text="el desgaste intenso reduce la velocidad de trabajo durante la cosecha y aumenta las pérdidas: llega menos cosecha a la tolva."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_failure_hopper" text="la velocidad de trabajo disminuye aún más y aumentan las pérdidas. Un fallo total detiene los mecanismos de trabajo e impide continuar la cosecha."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_purpose" text="Extrae el algodón de las cápsulas abiertas y lo envía al sistema de recogida."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_activity" text="principalmente con los mecanismos de trabajo activados, incluso sin entrada de cosecha. Con los mecanismos apagados y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_factors" text="el engrase insuficiente de los mecanismos de trabajo y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_wear" text="un desgaste elevado reduce la velocidad de trabajo durante la cosecha — el vehículo debe avanzar más despacio."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_failure" text="la velocidad de trabajo cae aún más. Un fallo total detiene los mecanismos e impide seguir cosechando."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_service" text="mantén a tiempo los puntos de engrase de la unidad de trabajo. Si baja la velocidad de trabajo, realiza una inspección. La unidad puede repararse en un taller o sustituirse por una pieza nueva; no admite reparación rápida. Una inspección puede revelar husillos recolectores o despojadores dañados, pero la ausencia de señales externas no descarta una avería interna."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_wear_hopper" text="el desgaste intenso reduce la velocidad de trabajo durante la cosecha y aumenta las pérdidas: llega menos cosecha a la tolva."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_failure_hopper" text="la velocidad de trabajo disminuye aún más y aumentan las pérdidas. Un fallo total detiene los mecanismos de trabajo e impide continuar la cosecha."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_purpose" text="Eleva y baja la tolva para descargar la cosecha en un recipiente receptor."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_activity" text="el desgaste principal se produce al elevar o bajar la tolva, incluso vacía. Con la tolva inmóvil y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_factors" text="el engrase insuficiente de los mecanismos, un nivel bajo o un mal estado del aceite hidráulico y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_wear" text="el desgaste intenso ralentiza la elevación y el descenso de la tolva, por lo que la descarga tarda más."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_failure" text="la tolva se mueve aún más despacio. Un fallo total impide que el mecanismo eleve o baje la tolva."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_service" text="mantén a tiempo los puntos de engrase de la unidad de trabajo. Si el funcionamiento se ralentiza, realiza una inspección. La unidad puede repararse o sustituirse por una pieza nueva; también admite reparación rápida. Vigila el nivel y el estado del aceite hidráulico."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_purpose" text="Transporta la cosecha por una cinta hasta un remolque u otro recipiente receptor."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_activity" text="principalmente con la descarga activada, aunque en ese momento no llegue material al recipiente receptor. Con la descarga apagada y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_factors" text="el engrase insuficiente de los mecanismos de trabajo y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_wear" text="un desgaste elevado ralentiza la descarga y vaciar la tolva lleva más tiempo."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_failure" text="la velocidad de descarga disminuye aún más. Un fallo total detiene la cinta e impide descargar."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_service" text="mantén a tiempo los puntos de engrase de la unidad de trabajo. Si el funcionamiento se ralentiza, realiza una inspección. La unidad puede repararse o sustituirse por una pieza nueva; también admite reparación rápida."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_activity_direct" text="principalmente con los mecanismos de trabajo activados, incluso sin entrada de cosecha. Con los mecanismos apagados y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_wear_direct" text="un desgaste elevado reduce la velocidad de trabajo durante la cosecha — el vehículo debe avanzar más despacio."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_failure_direct" text="la velocidad de trabajo durante la cosecha disminuye aún más. Un fallo total detiene la cinta e impide continuar la cosecha."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_purpose" text="Compacta el algodón cosechado en un módulo y lo descarga de la máquina."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_activity" text="el desgaste principal se produce con los mecanismos de trabajo activados, durante la formación o descarga del módulo, incluso sin entrada de algodón. Con la unidad inactiva y el motor en marcha, el desgaste continúa [b]mucho más despacio[/b]."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_factors" text="el engrase insuficiente de los mecanismos, un nivel bajo o un mal estado del aceite hidráulico y las vibraciones fuertes aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_wear" text="el desgaste intenso reduce la velocidad de trabajo durante la cosecha y ralentiza la descarga del módulo terminado."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_failure" text="una avería de la unidad de formación reduce aún más la velocidad de trabajo; un fallo total detiene la formación del módulo y la cosecha. Una avería del mecanismo de descarga ralentiza la salida del módulo terminado, mientras que un fallo total impide descargarlo."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_service" text="mantén a tiempo los puntos de engrase de la unidad de trabajo. Si baja la velocidad de trabajo, realiza una inspección. La unidad puede repararse en un taller o sustituirse por una pieza nueva; no admite reparación rápida. Vigila el nivel y el estado del aceite hidráulico."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_purpose" text="Transforma la presión de los gases en los cilindros en giro del cigüeñal para generar potencia."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_activity" text="con el motor en marcha. El desgaste continúa al ralentí, pero más despacio que bajo carga."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="la lubricación insuficiente, las cargas altas sobre todo en frío, el trabajo a muy bajas revoluciones, un filtro de aire sucio, los depósitos y el sobrecalentamiento aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="el desgaste intenso aumenta el consumo de aceite y el humo del escape y reduce la potencia."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="aumentan el humo, los golpeteos y el consumo de combustible; el arranque se dificulta y aparecen interrupciones de potencia. Una avería grave puede detener por completo el motor."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="vigila el nivel y el estado del aceite, cambia a tiempo el aceite y su filtro, calienta el motor antes de cargarlo y evita el sobrecalentamiento. Si hay humo, golpeteos o pérdida de potencia, realiza un diagnóstico con desmontaje. El conjunto puede repararse o sustituirse; no admite reparación rápida."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Sella las cámaras de combustión y controla la entrada de aire y la salida de gases de escape."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_activity" text="con el motor en marcha. El desgaste continúa al ralentí, pero más despacio que bajo carga."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="la lubricación insuficiente, las cargas altas en frío, el trabajo pesado prolongado, los depósitos y el sobrecalentamiento aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="el desgaste intenso provoca ruido en el mecanismo de válvulas, aumenta el consumo de aceite y el humo y reduce la potencia."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="aumentan el ruido, el humo y el consumo de combustible; aparecen funcionamiento irregular y tirones, y el motor puede calarse. Una avería grave impide seguir utilizándolo."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="vigila el nivel y el estado del aceite, cambia a tiempo el aceite y su filtro, calienta el motor antes de cargarlo y evita el sobrecalentamiento. Si hay humo, golpeteos o pérdida de potencia, realiza un diagnóstico con desmontaje. El conjunto puede repararse o sustituirse; no admite reparación rápida."/>
-        <text name="ads_ws_tip_component_turbocharger_purpose" text="Suministra aire a presión a los cilindros para ayudar al motor a generar potencia bajo carga."/>
-        <text name="ads_ws_tip_component_turbocharger_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_turbocharger_activity" text="con el motor en marcha. El desgaste continúa al ralentí, pero más despacio que bajo carga."/>
-        <text name="ads_ws_tip_component_turbocharger_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_turbocharger_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_turbocharger_factors" text="la lubricación insuficiente, las cargas altas sobre todo en frío, un filtro de aire sucio, los depósitos y el sobrecalentamiento aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_turbocharger_wear" text="el silbido del turbo aumenta con el desgaste; un desgaste intenso reduce la potencia y aumenta el consumo de aceite y el humo."/>
-        <text name="ads_ws_tip_component_turbocharger_failure" text="aumentan el silbido, el humo y el consumo de combustible y aceite, y la potencia cae aún más. El motor puede calarse; una avería grave impide su funcionamiento."/>
-        <text name="ads_ws_tip_component_turbocharger_service" text="mantén el aceite del motor y los filtros de aceite y aire, calienta el motor antes de trabajos pesados y evita el sobrecalentamiento. Si aumentan el silbido, el humo o el consumo de aceite, realiza una inspección. El turbo puede repararse o sustituirse; admite reparación rápida."/>
-        <text name="ads_ws_tip_component_engineOilPump_purpose" text="Suministra aceite a las piezas móviles del motor para mantener su lubricación."/>
-        <text name="ads_ws_tip_component_engineOilPump_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_engineOilPump_activity" text="con el motor en marcha. El desgaste continúa al ralentí, pero más despacio que bajo carga."/>
-        <text name="ads_ws_tip_component_engineOilPump_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_engineOilPump_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_engineOilPump_factors" text="el nivel bajo o el mal estado del aceite, las cargas altas, el trabajo en frío y el sobrecalentamiento aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="el desgaste intenso empeora la lubricación del motor y puede provocar golpeteos. La lubricación deficiente acelera el desgaste de otros componentes."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="la lubricación empeora aún más, aumentan los golpeteos y el motor se calienta más. Esto acelera el desgaste de otros componentes; un fallo grave impide el funcionamiento del motor."/>
-        <text name="ads_ws_tip_component_engineOilPump_service" text="vigila el nivel y el estado del aceite del motor y cambia su filtro a tiempo. Si hay golpeteos o señales de mala lubricación, realiza un diagnóstico con desmontaje: rellenar aceite no arregla una bomba averiada. Admite reparación y reparación rápida; para sustituirla se necesita una pieza nueva."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Genera alta presión de combustible para alimentar los inyectores."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_activity" text="con el motor en marcha. El desgaste continúa al ralentí, pero más despacio que bajo carga."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_factors" text="el trabajo con el depósito casi vacío, el combustible frío, una demanda alta y prolongada de combustible y un filtro de combustible sucio aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_wear" text="el desgaste intenso dificulta el arranque, hace oscilar el ralentí, reduce la potencia y puede causar interrupciones de potencia bajo carga."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_failure" text="las oscilaciones de régimen y las interrupciones de potencia empeoran, y aparece un repiqueteo metálico en la bomba. El arranque se dificulta aún más y el motor puede calarse. Un fallo grave impide su funcionamiento."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_service" text="reposta con antelación, cambia a tiempo el filtro de combustible y calienta el motor antes de trabajos pesados. Si cuesta arrancar, el ralentí oscila o aparece repiqueteo, realiza un diagnóstico con desmontaje. La bomba puede repararse o sustituirse; admite reparación rápida. Repostar y cambiar el filtro no arregla una avería ya existente en la bomba."/>
-        <text name="ads_ws_tip_component_injectorSet_purpose" text="Inyecta y pulveriza el combustible en los cilindros para lograr una combustión uniforme."/>
-        <text name="ads_ws_tip_component_injectorSet_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento activo[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
-        <text name="ads_ws_tip_component_injectorSet_activity" text="con el motor en marcha. El desgaste continúa al ralentí, pero más despacio que bajo carga."/>
-        <text name="ads_ws_tip_component_injectorSet_passive" text="Continúa un ligero desgaste al aparcar al aire libre incluso con el motor apagado; guardarlo bajo techo lo protege."/>
-        <text name="ads_ws_tip_component_injectorSet_no_passive" text="No hay desgaste al estar aparcado con el motor apagado, incluso al aire libre."/>
-        <text name="ads_ws_tip_component_injectorSet_factors" text="el trabajo con el depósito casi vacío, el combustible frío, los depósitos en el motor y una demanda alta y prolongada de combustible aceleran la pérdida de vida útil y la acumulación de estrés."/>
-        <text name="ads_ws_tip_component_injectorSet_wear" text="el desgaste intenso hace oscilar el ralentí, aumenta el consumo y el humo y reduce la potencia; puede haber arranque difícil e interrupciones de potencia bajo carga."/>
-        <text name="ads_ws_tip_component_injectorSet_failure" text="empeoran el funcionamiento irregular, las interrupciones de potencia y el humo, aumenta el consumo y el arranque se dificulta. El motor puede calarse; un fallo grave impide su funcionamiento."/>
-        <text name="ads_ws_tip_component_injectorSet_service" text="evita trabajar con el depósito casi vacío, calienta el motor antes de cargarlo y evita el ralentí prolongado, que favorece los depósitos. Si hay humo, funcionamiento irregular o arranque difícil, realiza un diagnóstico con desmontaje. Admite reparación y reparación rápida; la sustitución requiere un juego de inyectores nuevo."/>
-        <text name="ads_ws_tip_component_life_warning" text="Es una referencia de desgaste natural, no un plazo garantizado hasta la avería. Las condiciones adversas pueden causar un fallo mucho antes."/>
-        <text name="ads_ws_tip_component_section_purpose" text="Función"/>
-        <text name="ads_ws_tip_component_section_life" text="Vida útil"/>
-        <text name="ads_ws_tip_component_section_activity" text="Cuándo se desgasta"/>
-        <text name="ads_ws_tip_component_section_passive" text="Desgaste pasivo"/>
-        <text name="ads_ws_tip_component_section_factors" text="Qué acelera el desgaste y acerca el fallo"/>
-        <text name="ads_ws_tip_component_section_wear" text="Efectos del desgaste"/>
-        <text name="ads_ws_tip_component_section_failure" text="En caso de avería"/>
-        <text name="ads_ws_tip_component_section_service" text="Mantenimiento"/>
+        <text name="ads_ws_detail_top_up_description" text="Restaurar el nivel del fluido sin cambiar su calidad"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Cambiar el fluido y restaurar nivel y calidad"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Instalar un consumible nuevo – estado al 100 %"/>
         <text name="ads_ws_detail_lubricate_description" text="Restaurar el nivel de lubricación y reducir el desgaste del componente"/>
         <text name="ads_ws_detail_fluid_attention_description" text="El estado del fluido requiere atención. El rellenado restaura el nivel; el cambio restaura nivel y calidad."/>
         <text name="ads_ws_detail_fluid_normal_description" text="El nivel y la calidad del fluido están dentro del rango normal de funcionamiento."/>
-        <text name="ads_ws_tip_fluid_states_intro" text="Evaluación general del nivel y la calidad del líquido según los últimos datos confirmados. El líquido se consume y pierde sus propiedades con el uso. Si la última revisión fue hace tiempo, su estado real puede haber cambiado."/>
-        <text name="ads_ws_tip_fluid_state_normal" text="Según los datos disponibles, ni el nivel ni la calidad requieren mantenimiento."/>
-        <text name="ads_ws_tip_fluid_state_attention" text="La calidad ha disminuido o el nivel se acerca al umbral de rellenado. Vigila el estado y programa el mantenimiento."/>
-        <text name="ads_ws_tip_fluid_state_topUp" text="El nivel es insuficiente. Rellena antes de seguir trabajando. Rellenar no sustituye los cambios completos periódicos de líquido."/>
-        <text name="ads_ws_tip_fluid_state_replace" text="La calidad ha alcanzado el umbral de sustitución obligatoria. Sustituye el líquido; rellenar no es suficiente."/>
-        <text name="ads_ws_tip_fluid_state_unknown" text="No hay suficientes datos confirmados. Realiza una inspección para evaluar el estado."/>
-        <text name="ads_ws_tip_fluid_states_note" text="Si el nivel y la calidad empeoran a la vez, solo se muestra una recomendación. La sustitución tiene prioridad: revisa ambos valores en la fila desplegada."/>
-        <text name="ads_ws_tip_motorOil_topUp" text="La falta de aceite perjudica la lubricación del motor y aumenta el desgaste."/>
-        <text name="ads_ws_tip_motorOil_replace" text="El aceite protege menos las piezas del motor bajo carga."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="La falta de aceite perjudica el funcionamiento y la lubricación del sistema hidráulico."/>
-        <text name="ads_ws_tip_hydraulicOil_replace" text="El aceite protege menos las piezas del sistema hidráulico bajo carga."/>
-        <text name="ads_ws_tip_transmissionOil_topUp" text="La falta de aceite perjudica la lubricación de la transmisión y aumenta el desgaste."/>
-        <text name="ads_ws_tip_transmissionOil_replace" text="El aceite protege menos las piezas de la transmisión bajo carga."/>
-        <text name="ads_ws_tip_coolant_topUp" text="La falta de líquido reduce la eficacia de refrigeración y aumenta el riesgo de sobrecalentamiento."/>
-        <text name="ads_ws_tip_coolant_replace" text="El líquido disipa peor el calor, aumentando el riesgo de sobrecalentamiento."/>
         <text name="ads_ws_detail_filter_attention_description" text="El filtro está restringido por la contaminación. La sustitución restaura el caudal completo y la eficacia de filtrado."/>
         <text name="ads_ws_detail_filter_normal_description" text="El filtro sigue siendo utilizable y garantiza el caudal normal."/>
-        <text name="ads_ws_tip_title_filter_states" text="Estado del filtro"/>
-        <text name="ads_ws_tip_title_battery_states" text="Estado de la batería"/>
-        <text name="ads_ws_tip_title_battery_charge" text="Carga de la batería"/>
-        <text name="ads_ws_tip_title_replace_battery" text="Cambio de batería"/>
-        <text name="ads_ws_tip_battery_states_intro" text="Evaluación general de la necesidad de sustitución según los últimos datos confirmados. La batería envejece y pierde capacidad disponible y capacidad de arranque. La carga se evalúa aparte: una batería apta también puede estar descargada."/>
-        <text name="ads_ws_tip_battery_state_normal" text="Según los datos disponibles, todavía no es necesario sustituir la batería."/>
-        <text name="ads_ws_tip_battery_state_attention" text="La batería envejece y disminuyen su capacidad disponible y su capacidad de arranque. Vigila el estado y programa su sustitución."/>
-        <text name="ads_ws_tip_battery_state_replace" text="La batería está muy desgastada. Sustitúyela: la recarga recupera la carga, pero no elimina el desgaste."/>
-        <text name="ads_ws_tip_battery_state_dismantled" text="Se ha desmontado la batería. Instala una adecuada antes de volver a utilizar el vehículo."/>
-        <text name="ads_ws_tip_battery_state_unknown" text="No hay suficientes datos confirmados. Realiza una inspección para evaluar el estado."/>
-        <text name="ads_ws_tip_battery_condition" text="Indica cuánto conserva la batería sus propiedades de funcionamiento. Un valor mayor significa menos desgaste.&#10;El envejecimiento reduce la capacidad disponible y el arranque. Las descargas profundas, el calor y las vibraciones lo aceleran. Recargar no restaura una batería desgastada."/>
-        <text name="ads_ws_tip_battery_charge" text="Indica la proporción de carga disponible respecto a la capacidad útil actual de la batería.&#10;La carga se consume al arrancar y al usar equipos eléctricos. Puede recuperarse con un alternador operativo y el motor en marcha o con un cargador.&#10;Una batería desgastada conserva una capacidad limitada incluso completamente cargada."/>
-        <text name="ads_ws_tip_battery_measurement" text="Las inspecciones visual y estándar ofrecen una estimación en la barra. El diagnóstico completo muestra el porcentaje exacto. Se muestran los últimos datos confirmados; el estado y la carga reales pueden haber cambiado durante el uso."/>
-        <text name="ads_ws_tip_battery_replace" text="Sustituye la batería instalada por una adecuada de la clase elegida. Una batería nueva recupera las propiedades de funcionamiento y reinicia las horas desde el cambio.&#10;Si se usa una batería de las existencias, se tienen en cuenta su estado y carga reales.&#10;El trabajo actualiza los datos confirmados de estado y carga de la batería instalada."/>
-        <text name="ads_ws_tip_title_grease_level" text="Reserva de grasa"/>
-        <text name="ads_ws_tip_title_grease_action" text="Engrase"/>
-        <text name="ads_ws_tip_grease_states_intro" text="Indica si el punto de engrase necesita mantenimiento según los últimos datos confirmados. La grasa se consume al trabajar, se seca y puede perderse con la lluvia. Un tipo adecuado mantiene una reserva suficiente durante más tiempo."/>
-        <text name="ads_ws_tip_grease_state_normal" text="Según los datos disponibles, hay suficiente grasa."/>
-        <text name="ads_ws_tip_grease_state_attention" text="La reserva disminuye y se acerca al umbral de mantenimiento. Vigila el nivel y programa el engrase."/>
-        <text name="ads_ws_tip_grease_state_lubricate" text="La reserva ha alcanzado el umbral de mantenimiento necesario. Engrasa antes de seguir trabajando: la lubricación insuficiente aumenta el desgaste de las piezas afectadas."/>
-        <text name="ads_ws_tip_grease_state_unknown" text="No hay suficientes datos confirmados. Realiza una inspección para evaluar la reserva de grasa."/>
-        <text name="ads_ws_tip_grease_level" text="Indica la reserva de grasa restante. Cuanto más llena esté la barra, más grasa queda en el conjunto.&#10;La reserva disminuye por el uso, el secado y el lavado. El consumo depende del tipo de grasa, la carga y las condiciones de trabajo.&#10;El porcentaje corresponde a la última revisión o mantenimiento confirmado. Una inspección actualiza los datos."/>
-        <text name="ads_ws_tip_grease_action" text="Mantiene el punto de engrase: recupera la reserva completa y establece el tipo elegido. Usa el tipo recomendado para este conjunto.&#10;La grasa adecuada dura más en sus condiciones previstas. La inadecuada se consume más rápido y requiere mantenimiento más frecuente.&#10;El engrase previene más desgaste, pero no restaura piezas desgastadas. El trabajo actualiza el nivel confirmado."/>
-        <text name="ads_ws_tip_grease_selection" text="Por defecto se usa el tipo recomendado para el conjunto. Antes de iniciar el trabajo, comprueba el tipo elegido en la orden, especialmente con existencias propias."/>
-        <text name="ads_ws_tip_title_replace_filter" text="Cambio de filtro"/>
-        <text name="ads_ws_tip_filter_condition" text="Indica hasta qué punto el filtro está libre de suciedad. Cuanto más llena esté la barra, más limpio estará. El valor baja al acumularse suciedad.&#10;Las inspecciones visual y estándar ofrecen una estimación. El diagnóstico completo muestra el porcentaje exacto."/>
-        <text name="ads_ws_tip_filter_replace" text="Sustituye el filtro instalado por uno adecuado de la clase elegida. Un filtro nuevo recupera la filtración normal y reinicia el contador de horas desde el cambio.&#10;El trabajo actualiza los datos confirmados del estado del filtro."/>
-        <text name="ads_ws_tip_filter_replace_used_air" text="Instalar un filtro de aire usado conserva su suciedad real. El contador de horas desde el cambio no se reinicia."/>
-        <text name="ads_ws_tip_block_fluid" text="Comprueba el nivel regularmente. Si el líquido ha perdido calidad, elige un cambio completo."/>
-        <text name="ads_ws_tip_block_grease" text="Este punto ya tiene suficiente grasa. No necesita lubricación adicional; repite el mantenimiento cuando baje el nivel."/>
-        <text name="ads_ws_tip_block_self" text="Has elegido autoservicio. Esta operación se realiza manualmente, sin añadirla a una orden. Prepara el líquido o consumible adecuado y realiza el trabajo."/>
-        <text name="ads_ws_tip_block_materials" text="Repón la cantidad necesaria de material de la clase elegida. Puedes añadir el trabajo por adelantado, pero necesitarás materiales para realizarlo."/>
-        <text name="ads_ws_tip_block_parts" text="Prepara un consumible adecuado en la zona accesible de mantenimiento. Comprueba el tipo, tamaño y clase elegida."/>
-        <text name="ads_ws_tip_block_tools" text="Prepara el equipo necesario o elige un taller que lo tenga."/>
-        <text name="ads_ws_tip_block_workshop" text="Elige un taller que realice esta operación para el consumible o componente."/>
-        <text name="ads_ws_tip_block_inspection" text="Faltan datos confirmados del consumible. Realiza una inspección visual o estándar y vuelve a elegir la operación."/>
-        <text name="ads_ws_tip_block_closed" text="Espera a que abra o elige otro taller abierto."/>
-        <text name="ads_ws_tip_block_busy" text="Espera a que terminen los trabajos actuales antes de iniciar la siguiente orden."/>
-        <text name="ads_ws_tip_block_exclusive" text="La operación incompatible «%s» ya está en la orden. Retírala para elegir otra operación."/>
-        <text name="ads_ws_tip_block_staff" text="Contrata o forma al empleado adecuado, o acude a otro taller."/>
-        <text name="ads_ws_tip_block_contract" text="Acuerda primero los trabajos y su coste con el cliente; hasta entonces solo se puede inspeccionar."/>
-        <text name="ads_ws_tip_block_sale" text="Compra primero el vehículo; hasta entonces solo se puede inspeccionar."/>
-        <text name="ads_ws_tip_block_unavailable" text="Esta operación no está disponible para el vehículo o consumible elegido. Comprueba las condiciones de servicio y la compatibilidad de los materiales."/>
-        <text name="ads_ws_tip_block_component_not_repairable" text="Este componente no admite reparación. Para solucionar la avería, elija la sustitución y un repuesto adecuado."/>
-        <text name="ads_ws_tip_block_component_worn" text="La pieza está muy desgastada: su vida útil restante no permite repararla. Elija la sustitución del componente."/>
-        <text name="ads_ws_tip_block_component_terminal" text="La avería ha llegado a una fase en la que ya no es posible repararla. Es necesario sustituir el componente para restablecer el funcionamiento."/>
-        <text name="ads_ws_tip_block_component_no_repair" text="No hay averías ni una necesidad confirmada de reparación preventiva. Si el vehículo no funciona correctamente, realice un diagnóstico completo para evaluar mejor el estado del componente."/>
-        <text name="ads_ws_tip_block_component_no_used" text="Este componente no admite repuestos usados. Elija un repuesto nuevo de otra categoría."/>
-        <text name="ads_ws_tip_filter_states_intro" text="Evaluación general de las necesidades de mantenimiento según los últimos datos confirmados. El filtro acumula suciedad durante el uso. Si la última revisión fue hace tiempo, su estado real puede haber cambiado."/>
-        <text name="ads_ws_tip_filter_state_normal" text="Según los datos disponibles, todavía no es necesario sustituir el filtro."/>
-        <text name="ads_ws_tip_filter_state_attention" text="La suciedad se acerca al umbral de sustitución. Vigila el estado y programa el mantenimiento."/>
-        <text name="ads_ws_tip_filter_state_replace" text="El filtro está muy sucio. Sustitúyelo para recuperar una filtración normal."/>
-        <text name="ads_ws_tip_filter_state_unknown" text="No hay suficientes datos confirmados. Realiza una inspección para evaluar el estado."/>
-        <text name="ads_ws_tip_filter_state_dismantled" text="Se ha desmontado el filtro. Instala uno adecuado antes de volver a utilizar el vehículo."/>
-        <text name="ads_ws_tip_filter_effect_airFilter" text="La suciedad intensa restringe la entrada de aire, puede reducir la potencia y aumentar el desgaste del motor."/>
-        <text name="ads_ws_tip_filter_effect_fuelFilter" text="La suciedad intensa restringe el suministro de combustible y puede reducir la potencia del motor."/>
-        <text name="ads_ws_tip_filter_effect_oilFilter" text="La suciedad intensa empeora la filtración del aceite del motor y acelera su pérdida de calidad."/>
-        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="La suciedad intensa empeora la filtración del aceite de los conjuntos afectados y acelera su pérdida de calidad."/>
-        <text name="ads_ws_tip_filter_airFilter_cleaning" text="El filtro se puede desmontar y limpiar con aire. El soplado elimina parte de la suciedad, pero no la contaminación permanente acumulada ni la necesidad de sustituirlo periódicamente."/>
         <text name="ads_ws_detail_battery_attention_description" text="La salud de la batería está reducida. La sustitución restaura la fiabilidad de arranque y eléctrica."/>
         <text name="ads_ws_detail_battery_normal_description" text="La salud de la batería y la fiabilidad eléctrica son normales."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="La lubricación es insuficiente. El servicio restaura el nivel de lubricación y reduce el desgaste del componente."/>
@@ -1082,7 +560,6 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="La eliminación no ha sido confirmada."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="No se encontraron problemas durante la última inspección."/>
-        <text name="ads_ws_overview_no_data" text="Todavía no hay datos de inspección de este vehículo."/>
         <text name="ads_ws_detail_data_as_of" text="Datos actualizados a %s · %s en la revisión · %s desde entonces"/>
         <text name="ads_ws_detail_source_initial" text="Datos iniciales"/>
         <text name="ads_ws_overview_performance" text="Rendimiento"/>
@@ -1094,8 +571,6 @@
         <text name="ads_ws_status_overline" text="Estado de datos"/>
         <text name="ads_ws_status_outdated_title" text="Datos desactualizados"/>
         <text name="ads_ws_status_outdated_description" text="Repita la inspección del vehículo"/>
-        <text name="ads_ws_status_unknown_title" text="Sin datos"/>
-        <text name="ads_ws_status_unknown_description" text="Inspecciona el vehículo para conocer su estado"/>
         <text name="ads_ws_status_success_title" text="Máquina operativa"/>
         <text name="ads_ws_status_success_description" text="Sin recomendaciones de mantenimiento"/>
         <text name="ads_ws_status_warning_title" text="Se requiere atención"/>
@@ -1321,79 +796,6 @@
         <text name="ads_inspection_tip_service_fluid_only" text="Con los ajustes actuales, se recomienda cambiar el líquido cada [b]%s horas de funcionamiento[/b]. Con trabajo pesado o sobrecalentamiento, revise también el estado: puede requerir mantenimiento antes."/>
         <text name="ads_inspection_tip_service_unconfigured" text="Con los ajustes actuales, no hay un intervalo de cambio programado para este líquido. Guíese por su estado."/>
         <text name="ads_inspection_tip_service_note" text="Son orientaciones de mantenimiento programado, no una vida útil garantizada: el plazo real depende de la gama del líquido, la carga, la temperatura y el estado del vehículo. Las inspecciones regulares antes del turno garantizan que conozca el estado actual del consumible."/>
-        <text name="ads_inspection_tip_title_consumable_states" text="Estado del consumible"/>
-        <text name="ads_inspection_tip_consumable_not_applicable" text="Este vehículo no utiliza este consumible."/>
-        <text name="ads_inspection_tip_intro_airFilter_states" text="Refleja la suciedad del filtro. Soplarlo puede mejorar su estado, pero la contaminación que no se puede eliminar con aire se acumula con el tiempo."/>
-        <text name="ads_inspection_tip_intro_internalFilter_states" text="La suciedad de un filtro interno no se puede evaluar mediante una inspección exterior normal."/>
-        <text name="ads_inspection_tip_intro_battery_states" text="Muestra signos de envejecimiento de la batería. Estado y carga son parámetros distintos: una batería en buen estado puede estar descargada, y una desgastada totalmente cargada."/>
-        <text name="ads_inspection_tip_airFilter_info" text="Limpia el aire que entra al motor. Se ensucia al trabajar, sobre todo en el campo y durante la cosecha. La suciedad intensa limita el aire y puede reducir la potencia y aumentar el desgaste del motor.&#10;El filtro se puede desmontar y soplar. El soplado elimina parte de la suciedad, pero no la contaminación permanente acumulada ni la necesidad de cambiarlo periódicamente."/>
-        <text name="ads_inspection_tip_oilFilter_info" text="Retiene impurezas del aceite del motor. El trabajo intensivo aumenta la contaminación. Al obstruirse el filtro, pasan más impurezas por la válvula de derivación y el aceite pierde calidad más rápido."/>
-        <text name="ads_inspection_tip_fuelFilter_info" text="Retiene impurezas del combustible. Cuanto más combustible pasa, más rápido se ensucia. Una obstrucción intensa limita el suministro y puede reducir la potencia del motor."/>
-        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Retiene impurezas y partículas de desgaste del aceite de los sistemas correspondientes. El trabajo intensivo acelera la suciedad. Al obstruirse, retiene menos impurezas y el aceite pierde calidad más rápido."/>
-        <text name="ads_inspection_tip_battery_info" text="Permite arrancar el motor y alimenta los consumidores eléctricos. Envejece durante el uso y el almacenamiento. Las descargas profundas, el calor y las vibraciones aceleran el envejecimiento.&#10;El desgaste reduce la capacidad disponible y el rendimiento de arranque. La recarga restaura la carga, pero no revierte el envejecimiento."/>
-        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — opción económica para trabajo en carretera y con poco polvo.&#10;Original — para trabajo mixto, incluidas las tareas habituales del campo.&#10;Premium — para trabajo intenso con polvo y cosechas prolongadas."/>
-        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — opción económica para vehículos con poca carga de trabajo.&#10;Original — para tareas diarias de intensidad variable.&#10;Premium — para trabajo pesado prolongado y uso intensivo."/>
-        <text name="ads_inspection_tip_battery_tiers" text="Lizard — opción económica para uso tranquilo en carretera y clima suave.&#10;Original — para uso diario en condiciones variadas.&#10;Premium — para arranques en frío frecuentes y trabajo pesado con calor y vibraciones."/>
-        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Determina la rapidez con que se ensucia el filtro en distintas condiciones de trabajo."/>
-        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Determina la vida útil del filtro bajo distintas cargas."/>
-        <text name="ads_inspection_tip_intro_battery_tiers" text="Determina la capacidad, el rendimiento de arranque y la resistencia a las condiciones de uso."/>
-        <text name="ads_inspection_tip_airFilter_clean" text="El filtro es apto para el uso."/>
-        <text name="ads_inspection_tip_airFilter_loading" text="La suciedad aún no restringe el aire. Se recomienda desmontarlo y soplarlo."/>
-        <text name="ads_inspection_tip_airFilter_restricted" text="La suciedad intensa dificulta el aire. Sople el filtro; sustitúyalo si su estado no mejora."/>
-        <text name="ads_inspection_tip_airFilter_dismantled" text="El filtro está desmontado. Trabajar sin él acelera la contaminación del aceite y los depósitos en el motor."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Es necesario desmontar el filtro para evaluar su estado. Este aviso por sí solo no indica una avería. Acuda a un taller o desmóntelo usted mismo con una llave de impacto."/>
-        <text name="ads_inspection_tip_battery_serviceable" text="La batería es apta para el uso."/>
-        <text name="ads_inspection_tip_battery_oxidation" text="Signos de envejecimiento; disminuyen la capacidad y el rendimiento de arranque."/>
-        <text name="ads_inspection_tip_battery_corrosion" text="Signos claros de envejecimiento. Prepare su sustitución."/>
-        <text name="ads_inspection_tip_battery_dismantled" text="La batería está desmontada. Instálela antes de utilizar el vehículo."/>
-        <text name="ads_inspection_tip_service_airFilter" text="Con los ajustes actuales, se recomienda cambiarlo cada [b]%s horas de funcionamiento[/b]. El polvo puede exigir soplarlo y cambiarlo antes."/>
-        <text name="ads_inspection_tip_service_oilFilter" text="Con los ajustes actuales, se recomienda cambiarlo cada [b]%s horas de funcionamiento[/b], junto con el aceite del motor."/>
-        <text name="ads_inspection_tip_service_internalFilter" text="Con los ajustes actuales, se recomienda cambiarlo cada [b]%s horas de funcionamiento[/b]. El trabajo intensivo puede exigir un mantenimiento anticipado."/>
-        <text name="ads_inspection_tip_service_battery" text="Se sustituye según su estado: el plan de mantenimiento no incluye un intervalo fijo."/>
-        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Con los ajustes actuales, no se ha definido un intervalo de sustitución para este consumible. Guíese por su estado."/>
-        <text name="ads_inspection_tip_consumable_note" text="Son orientaciones de mantenimiento programado, no una vida útil garantizada: el plazo real depende de la gama del consumible, la carga, la temperatura y el estado del vehículo. Las inspecciones regulares antes del turno garantizan que conozca el estado actual del consumible."/>
-        <text name="ads_inspection_tip_internalFilter_note" text="Son orientaciones de mantenimiento programado, no una vida útil garantizada: el plazo real depende de la gama del consumible, la carga, la temperatura y el estado del vehículo. Compruebe regularmente las horas desde el cambio; evaluar un filtro interno requiere desmontarlo."/>
-        <text name="ads_inspection_tip_consumable_hours" text="Muestra las horas de funcionamiento desde el último cambio registrado de líquido o consumible. El registro suele actualizarse automáticamente al cambiarlo. Con el botón del lápiz puede introducir manualmente la lectura de horas del último cambio.&#10;El contador no mide el estado del consumible: el trabajo pesado puede exigir un cambio antes. Compruebe también su estado."/>
-        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Retiene impurezas y partículas de desgaste del aceite de los sistemas correspondientes. El trabajo intensivo acelera la suciedad. Al obstruirse, retiene menos impurezas y el aceite pierde calidad más rápido."/>
-        <text name="ads_inspection_tip_title_clogging" text="Suciedad"/>
-        <text name="ads_inspection_tip_external_not_applicable" text="La limpieza por soplado del radiador y las tomas de aire no se aplica a este vehículo."/>
-        <text name="ads_inspection_tip_radiator_info" text="Disipa el calor del motor y los sistemas de refrigeración relacionados. Acumula polvo y restos vegetales al trabajar, sobre todo con tiempo seco y en la cosecha. La suciedad reduce la refrigeración y aumenta el riesgo de sobrecalentamiento bajo carga.&#10;El radiador se puede limpiar con un soplador sin desmontarlo."/>
-        <text name="ads_inspection_tip_intro_radiator_states" text="Refleja la suciedad exterior del radiador. Cuanta más suciedad, peor disipa el calor. El soplado elimina suciedad y restaura la refrigeración."/>
-        <text name="ads_inspection_tip_radiator_clean" text="No hay suciedad importante. Aún no es necesario soplar."/>
-        <text name="ads_inspection_tip_radiator_slightly_dirty" text="La refrigeración es algo menos eficaz. Se recomienda soplar antes de trabajo pesado prolongado."/>
-        <text name="ads_inspection_tip_radiator_dirty" text="La suciedad reduce claramente la refrigeración. Sople el radiador y vigile las temperaturas."/>
-        <text name="ads_inspection_tip_radiator_critically_clogged" text="La suciedad intensa aumenta el riesgo de sobrecalentamiento bajo carga. Sople el radiador antes de continuar con trabajo pesado."/>
-        <text name="ads_inspection_tip_airIntake_info" text="Suministra aire al motor. Acumula polvo y restos vegetales al trabajar. Una obstrucción fuerte limita el aire: el motor pierde potencia, consume más combustible y sufre más desgaste.&#10;La toma se puede limpiar con un soplador sin desmontarla. Esto no sustituye el mantenimiento del filtro de aire."/>
-        <text name="ads_inspection_tip_intro_airIntake_states" text="Refleja la suciedad de la toma de aire exterior. Una obstrucción fuerte limita el aire del motor. El soplado reduce la suciedad; compruebe el filtro de aire por separado."/>
-        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="La suciedad de la toma aún no limita el aire. Se recomienda un soplado preventivo."/>
-        <text name="ads_inspection_tip_airIntake_dirty" text="La suciedad limita el aire, reduce la potencia y aumenta el consumo y el desgaste del motor. Es necesario soplar."/>
-        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Restricción grave del aire. Sople la toma antes de continuar el trabajo."/>
-        <text name="ads_inspection_tip_cleanfix_install" text="Para soplar desde la cabina, instale CleanFix, un ventilador reversible. Disponible en el taller: «%s» → «%s» → «%s»."/>
-        <text name="ads_inspection_tip_cleanfix_use" text="Con el motor en marcha, mantenga la tecla de soplado — R por defecto. El ventilador elimina parte de la suciedad del radiador y las tomas, pero no limpia el filtro de aire. Use un soplador para una limpieza completa."/>
-        <text name="ads_inspection_tip_airIntake_clean" text="No hay suciedad importante. Aún no es necesario soplar."/>
-        <text name="ads_inspection_tip_title_grease_states" text="Reserva de grasa"/>
-        <text name="ads_inspection_tip_title_grease_types" text="Tipo de grasa"/>
-        <text name="ads_inspection_tip_intro_grease_states" text="Indica si hay suficiente grasa en el conjunto. Se consume al trabajar, se seca durante el almacenamiento y la lluvia puede arrastrarla. Un tipo adecuado conserva la reserva durante más tiempo."/>
-        <text name="ads_inspection_tip_grease_lubricated" text="Hay suficiente grasa."/>
-        <text name="ads_inspection_tip_grease_lubricant_low" text="La reserva disminuye. Aún no hay desgaste adicional por falta de grasa, pero se recomienda reponerla."/>
-        <text name="ads_inspection_tip_grease_lubrication_required" text="La falta de grasa aumenta el desgaste de las piezas relacionadas. Reponga antes de seguir trabajando."/>
-        <text name="ads_inspection_tip_intro_grease_types" text="Determina el consumo bajo carga, a alta velocidad de giro y con humedad. Elija según el conjunto."/>
-        <text name="ads_inspection_tip_grease_name_lizard" text="Universal"/>
-        <text name="ads_inspection_tip_grease_name_original" text="Cargas pesadas"/>
-        <text name="ads_inspection_tip_grease_name_premium" text="Rodamientos"/>
-        <text name="ads_inspection_tip_grease_type_lizard" text="Opción equilibrada para diferentes puntos de engrase."/>
-        <text name="ads_inspection_tip_grease_type_original" text="Para pasadores, casquillos y pivotes cargados; resiste el lavado. Se consume más rápido en mecanismos de giro rápido."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Para rodamientos, cadenas y juntas de cardán. Se consume más rápido en articulaciones muy cargadas."/>
-        <text name="ads_inspection_tip_grease_mixing" text="La grasa nueva se mezcla con la restante: las propiedades dependen de la mezcla y la etiqueta muestra el tipo predominante. Seguir bombeando en un punto lleno desplaza la grasa vieja."/>
-        <text name="ads_inspection_tip_grease_wear" text="El tipo afecta al consumo; el desgaste adicional aparece cuando falta grasa."/>
-        <text name="ads_inspection_tip_grease_not_applicable" text="Este vehículo no utiliza este punto de engrase."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protege rodamientos, cadenas y piezas móviles del conjunto de trabajo. Se consume al funcionar; carga y humedad aceleran el consumo.&#10;Se recomienda [g=PREMIUM]grasa para rodamientos[/g] en mecanismos rápidos. La [g=LIZARD]universal[/g] exige más mantenimiento; la de [g=ORIGINAL]cargas pesadas[/g] se consume aún más rápido aquí."/>
-        <text name="ads_inspection_tip_chassisLubrication_info" text="Protege pivotes y juntas del eje delantero y la dirección. Se consume más rápido en el campo y el agua la arrastra.&#10;Se recomienda [g=ORIGINAL]grasa para cargas pesadas con MoS₂[/g] por carga y resistencia al agua. La [g=LIZARD]universal[/g] se consume más rápido en el campo; la de [g=PREMIUM]rodamientos[/g] se adapta peor a estas cargas y exige aún más reposiciones."/>
-        <text name="ads_inspection_tip_loaderLubrication_info" text="Protege pasadores y casquillos del brazo y el equipo. Movimientos, cargas pesadas y lluvia aceleran el consumo.&#10;Se recomienda [g=ORIGINAL]grasa para cargas pesadas con MoS₂[/g]. La [g=LIZARD]universal[/g] necesita más reposiciones; la de [g=PREMIUM]rodamientos[/g] se consume más bajo carga y se adapta peor a estas juntas."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Protege juntas del enganche y el cardán. Elevación, carga y giro aumentan el consumo; la lluvia acelera el lavado.&#10;Se recomienda [g=LIZARD]grasa universal[/g] como opción equilibrada. La de [g=ORIGINAL]cargas pesadas[/g] dura más en el enganche cargado, pero se consume más al girar el cardán. La de [g=PREMIUM]rodamientos[/g] sirve para el cardán, pero se consume más en las juntas cargadas del enganche."/>
-        <text name="ads_inspection_tip_title_findings" text="Inspección exterior de componentes"/>
-        <text name="ads_inspection_tip_findings_none" text="Algunas averías de componentes tienen señales externas que se aprecian en una simple inspección visual.&#10;No se han detectado señales sospechosas. Esto no garantiza la ausencia de averías: algunas no presentan señales externas.&#10;Este resultado solo se refiere a los componentes del vehículo. El estado de los consumibles se evalúa por separado."/>
-        <text name="ads_inspection_tip_findings_suspicious" text="Algunas averías de componentes tienen señales externas que se aprecian en una simple inspección visual.&#10;Se ha detectado una señal sospechosa. Para determinar la causa y el estado del componente se requiere una inspección adicional con desmontaje: acuda a un taller o desmonte el componente usted mismo con una llave de impacto.&#10;La inspección exterior también puede omitir otras averías sin señales visibles. El estado de los consumibles se evalúa por separado."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="El líquido es apto para su uso."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="El nivel aún es aceptable; se recomienda rellenar."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="La lubricación empeora. Rellene antes de trabajar."/>
@@ -1610,13 +1012,13 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador y tomas de aire obstruidos"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="El radiador y las tomas de aire de tu vehículo parecen estar muy obstruidos.&#10;&#10;Un radiador sucio no puede disipar el calor con eficacia, y unas tomas de aire obstruidas pueden restringir el flujo de aire al motor. Esto reduce la potencia y aumenta el consumo de combustible.&#10;&#10;Puedes limpiarlos en una estación de lavado o con el Soplador de Aire de la tienda.&#10;&#10;También puedes instalar un ventilador reversible en un taller para expulsar el polvo del radiador y de las tomas de aire desde la cabina. Para iniciar la limpieza, mantén pulsada R con el motor en marcha.&#10;&#10;Puedes comprobar el estado del radiador y de las tomas de aire mediante la inspección: mantén pulsada la tecla R mientras miras al vehículo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="El radiador y las tomas de aire de tu vehículo parecen estar muy obstruidos.&#10;&#10;Un radiador sucio no puede disipar el calor con eficacia, y unas tomas de aire obstruidas pueden restringir el flujo de aire al motor. Esto reduce la potencia y aumenta el consumo de combustible.&#10;&#10;Puedes limpiarlos en una estación de lavado o con el Soplador de Aire de la tienda.&#10;&#10;Puedes comprobar el estado del radiador y de las tomas de aire mediante la inspección: mantén pulsada la tecla R mientras miras al vehículo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubricación necesaria pronto"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Tu %s pronto necesitará lubricación.&#10;&#10;En ADS, el nivel de lubricación de varios componentes baja con el tiempo, sobre todo cuando el componente en cuestión trabaja mucho y con tiempo lluvioso.&#10;&#10;Compra una Engrasadora en la tienda y lubrica tu máquina con regularidad.&#10;&#10;Puedes comprobar el nivel de lubricación mediante la inspección: mantén pulsada la tecla R mientras miras al vehículo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubricación urgente necesaria"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Tu %s necesita lubricación con urgencia.&#10;&#10;En ADS, el nivel de lubricación de varios componentes baja poco a poco con el tiempo, sobre todo cuando el componente correspondiente se usa mucho y con tiempo húmedo.&#10;&#10;Compra una engrasadora en la tienda y lubrica tu maquinaria con regularidad.&#10;&#10;Puedes comprobar el nivel de lubricación en la inspección: mantén pulsada la tecla R mientras miras el vehículo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Vehículo en alquiler"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Cuida los vehículos de alquiler y realiza el mantenimiento a tiempo: vigila el nivel y el estado de los líquidos, cambia los filtros y lubrica los componentes.&#10;&#10;El uso descuidado y el mantenimiento atrasado pueden generar gastos adicionales y penalizaciones al devolver el vehículo."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Un estrés considerable por falta de aceite o grasa o filtros obstruidos puede excluir la avería relacionada de la garantía y exigir reparación preventiva o sustitución al precio normal del concesionario al devolver el leasing. Los defectos de fabricación tienen prioridad. El mantenimiento propio correcto es válido. Una reparación completa o sustitución inicia un nuevo período de evaluación; el servicio de consumibles por sí solo no borra el estrés anterior."/>
         <text name="ads_tutorial_needs_repair_title" text="Fallo del vehículo"/>
         <text name="ads_tutorial_needs_repair_message" text="Parece que algo va mal con tu %s. Puede que una de sus piezas haya fallado.&#10;&#10;Asegúrate de visitar un taller y realizar una inspección. No pospongas las reparaciones: el fallo seguirá avanzando y el coste de la reparación aumentará. Si esperas demasiado, la pieza quedará inservible y hará falta una sustitución cara."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralentí y tiempo parado"/>
@@ -1624,7 +1026,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalo de servicio"/>
         <text name="ads_tutorial_service_interval_message" text="¿Sabías que? Puedes configurar un intervalo de servicio personalizado en la inspección preoperativa o en el menú del taller. Es un contador de horas de funcionamiento: cuando vence, el salpicadero te recuerda que el vehículo toca servicio.&#10;&#10;El intervalo suele ajustarse al cambio de aceite del motor. Con tus ajustes actuales, el intervalo recomendado es de unas %s horas de funcionamiento.&#10;&#10;Importante: el contador no comprueba el estado del aceite ni de otros consumibles. Inspecciónalos por separado y adelanta el servicio cuando haga falta."/>
         <text name="ads_tutorial_self_service_title" text="Autoservicio de mantenimiento"/>
-        <text name="ads_tutorial_self_service_message" text="Por cierto, en ADS puedes mantener tu vehículo tú mismo: cambiar consumibles, rellenar líquidos y lubricar componentes. Con una caja de herramientas y una llave de impacto, incluso puedes reparar y sustituir piezas.&#10;&#10;Hacer el mantenimiento y las reparaciones por tu cuenta cuesta menos que acudir a un taller, pero requiere tiempo. Puedes comprar todo lo necesario — materiales, repuestos y herramientas — en la tienda."/>
+        <text name="ads_tutorial_self_service_message" text="Por cierto, en ADS puedes mantener algunas partes de tu vehículo por tu cuenta: sustituir los consumibles aptos, rellenar fluidos y lubricar componentes. Sale más barato que ir al taller, pero lleva tu tiempo. Puedes comprar los materiales, piezas y herramientas que necesites en la tienda."/>
         <text name="ads_tutorial_grease_selection_title" text="¿Qué grasa elegir?"/>
         <text name="ads_tutorial_grease_selection_message" text="¿Sabía que cada grasa de ADS tiene su propia función?&#10;&#10;Universal — sirve para todo, cómoda para tareas variadas.&#10;Alta presión (MoS2) — para cargas y humedad: pivotes de dirección, eje delantero, brazos de la cargadora y enganches. Menos adecuada para el uso a alta velocidad.&#10;Rodamientos — para piezas en rotación rápida: unidades de trabajo de las cosechadoras y juntas de la TDF. Menos adecuada para impactos.&#10;&#10;Una grasa inadecuada se consume más rápido que la universal. Para reemplazarla, siga bombeando en el punto ya saturado: la grasa nueva expulsará la antigua."/>
         <text name="ads_tutorial_part_tiers_title" text="¿En qué se diferencian los repuestos?"/>
@@ -1638,7 +1040,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilidad y mantenibilidad"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Por cierto, en ADS la marca y la edad del vehículo importan. Muchos modelos premium son más fiables: sus componentes se desgastan más despacio y fallan menos. Sin embargo, su servicio y reparación suelen costar más y llevar más tiempo.&#10;&#10;Las máquinas más sencillas, especialmente los modelos antiguos, suelen ser más baratas y rápidas de mantener. Los vehículos con una mantenibilidad especialmente alta pueden repararse incluso en el campo con un taller móvil."/>
         <text name="ads_tutorial_hot_weather_title" text="Tiempo caluroso"/>
-        <text name="ads_tutorial_hot_weather_message" text="¡Qué calor hace hoy! Con este tiempo, presta especial atención a la limpieza del radiador y evita sobrecargar el motor; de lo contrario, puede sobrecalentarse rápidamente.&#10;&#10;Puedes comprobar el radiador con una inspección visual: mantén pulsada R mientras miras el vehículo. Puedes limpiarlo con un Soplador de Aire o un ventilador reversible, que se puede instalar en la sección de tuning del taller."/>
+        <text name="ads_tutorial_hot_weather_message" text="Hoy hace muchísimo calor. Con un tiempo así, debes vigilar especialmente la limpieza del radiador y evitar sobrecargar el motor; de lo contrario, el sobrecalentamiento será solo cuestión de tiempo.&#10;&#10;Recuerda: siempre puedes comprobar el estado del radiador con una inspección visual manteniendo pulsada la tecla R mientras miras la máquina, y también puedes limpiarlo con el Soplador de Aire."/>
         <text name="ads_tutorial_wet_weather_title" text="Vaya tiempo"/>
         <text name="ads_tutorial_wet_weather_message" text="Vaya tiempo tan malo hace hoy. La humedad perjudica al cableado, al alternador y al radiador, así que estos componentes se desgastan más rápido con el motor en marcha.&#10;&#10;Con este tiempo, la lubricación también se agota antes en los componentes expuestos: partes móviles, enganches y cargadores. Por cierto, guardar la máquina bajo techo con el motor apagado reduce a la mitad la pérdida de lubricación y evita los efectos de las precipitaciones."/>
         <text name="ads_tutorial_motor_oil_level_title" text="El nivel de aceite del motor está bajo"/>
@@ -1672,7 +1074,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Ralentí prolongado"/>
         <text name="ads_tutorial_idle_deposit_message" text="Parece que la máquina ha estado demasiado tiempo al ralentí. Con poca carga en el motor se forman depósitos. Estos obstruyen antes el filtro de aceite, degradan el aceite del motor y aumentan el desgaste de algunos componentes.&#10;&#10;Si ahora mismo no necesitas la máquina, es mejor apagar el motor."/>
         <text name="ads_tutorial_engine_overheat_title" text="Sobrecalentamiento del motor"/>
-        <text name="ads_tutorial_engine_overheat_message" text="El motor se está sobrecalentando. Esto puede ocurrir por una o varias razones: el motor está bajo mucha carga, el radiador está obstruido, hace calor, el nivel o la calidad del aceite del motor es demasiado bajo o hay un fallo en el sistema de refrigeración.&#10;&#10;Mantente alerta: el sobrecalentamiento es uno de los factores más destructivos para cualquier máquina. No solo perjudica al motor: el sistema de refrigeración trabaja al límite y el calor en el compartimento del motor acelera la degradación del cableado y de los componentes eléctricos."/>
+        <text name="ads_tutorial_engine_overheat_message" text="El motor está empezando a sobrecalentarse. Esto puede ocurrir por una o varias razones: el motor está bajo mucha carga, el radiador está obstruido, hace calor o hay un fallo en el sistema de refrigeración del vehículo.&#10;&#10;Mantente alerta: el sobrecalentamiento es uno de los factores más destructivos para cualquier máquina. No solo perjudica al motor: el sistema de refrigeración trabaja al límite y el calor en el compartimento del motor acelera la degradación del cableado y de los componentes eléctricos."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Sobrecalentamiento de la CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="La transmisión CVT está empezando a sobrecalentarse. Esto puede ocurrir por una o varias razones: la transmisión está bajo carga excesiva, el radiador está obstruido o hace mucho calor. Por ejemplo, puede que estés tirando de un arado demasiado pesado o remolcando un tráiler sobrecargado.&#10;&#10;Mantente atento: el sobrecalentamiento es una de las cosas más destructivas que le pueden pasar a una transmisión CVT."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Remolque pesado"/>
@@ -1681,8 +1083,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Eh, más despacio. Conducir rápido por terreno irregular desgastará muy deprisa la suspensión de tu %s. ADS controla el recorrido medio de la suspensión y la velocidad: conducir de forma temeraria, estilo arcade, se traducirá en mayor desgaste.&#10;&#10;Además, esas vibraciones también perjudican a otros sistemas, especialmente a la hidráulica y a la parte eléctrica. Conduce con suavidad y sin prisas."/>
         <text name="ads_tutorial_steering_title" text="Girar parado"/>
         <text name="ads_tutorial_steering_message" text="Lo mejor es no girar la dirección con la máquina parada. Eso somete a una gran carga a la caja de dirección, a la dirección asistida y a los componentes del eje delantero, lo que aumenta el desgaste del tren de rodaje.&#10;&#10;Basta con empezar a moverse un poco para que las ruedas giren con mucha más facilidad."/>
-        <text name="ads_tutorial_cranking_title" text="Uso prolongado del motor de arranque"/>
-        <text name="ads_tutorial_cranking_message" text="El accionamiento prolongado y los intentos repetidos sin pausas aceleran el desgaste del motor de arranque. Comprueba la carga de la batería y la causa del arranque difícil, y haz pausas entre intentos."/>
+        <text name="ads_tutorial_cranking_title" text="Arranques frecuentes"/>
+        <text name="ads_tutorial_cranking_message" text="Parece que estás arrancando el motor con demasiada frecuencia. Cada arranque hace pasar una corriente muy alta por el motor de arranque, lo que acelera su desgaste.&#10;&#10;Procura no accionar el motor de arranque tan a menudo y no apagar el motor constantemente como si la máquina tuviera sistema start-stop."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternador bajo carga intensa"/>
         <text name="ads_tutorial_alternator_load_message" text="Una batería profundamente descargada parece estar haciendo trabajar al alternador cerca de su límite, especialmente a bajas revoluciones. Esto acelera su desgaste.&#10;&#10;Sube un poco las revoluciones del motor para reducir la carga. Mejor aún: recarga la batería con un arrancador auxiliar."/>
         <text name="ads_tutorial_hard_start_title" text="Arranque difícil"/>
@@ -1694,7 +1096,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Implemento demasiado pesado"/>
         <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento es demasiado pesado para tu %s. La hidráulica está trabajando al límite, y eso afectará negativamente a su vida útil.&#10;&#10;Sigue una regla sencilla: el peso del implemento no debería superar el 60%% del propio peso del vehículo."/>
         <text name="ads_tutorial_cold_engine_title" text="Calienta tu máquina"/>
-        <text name="ads_tutorial_cold_engine_message" text="Calienta la máquina antes de ponerla a trabajar. Un motor y una transmisión fríos se desgastan más rápido a altas revoluciones, y usar aperos con aceite hidráulico frío acelera el desgaste del sistema hidráulico.&#10;&#10;El motor y la transmisión se calientan por separado, así que empieza con suavidad, evitando altas revoluciones y cargas pesadas."/>
+        <text name="ads_tutorial_cold_engine_message" text="Calienta la máquina antes de ponerla a trabajar. Un motor y una transmisión fríos se desgastan más rápido a altas revoluciones, y usar aperos con aceite hidráulico frío acelera el desgaste del sistema hidráulico.&#10;&#10;Busca 50 °C para el motor y 45 °C para la transmisión. Se calientan por separado, así que empieza con suavidad, evitando altas revoluciones y cargas pesadas."/>
         <text name="ads_tutorial_pto_load_title" text="Carga elevada de la TDF"/>
         <text name="ads_tutorial_pto_load_message" text="El apero conectado parece consumir casi toda la potencia del motor. Esta carga acelera el desgaste del embrague y del eje de transmisión de la TDF. Utiliza un vehículo más potente o un apero menos exigente."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Activación de la TDF a altas revoluciones"/>
@@ -1766,7 +1168,7 @@
         <text name="ads_used_fluids_no_spot_title" text="No hay sitio para un bidón"/>
         <text name="ads_used_fluids_no_spot_confirm" text="No hay sitio libre para un bidón de fluidos usados junto al vehículo (5 m). ¿Drenar de todos modos? ¡El fluido se perderá!"/>
         <text name="ads_used_fluids_pickup_action" text="Llamar al concesionario para la recogida"/>
-        <text name="ads_used_fluids_deliver_action" text="Vender artículos y entregar líquidos usados"/>
+        <text name="ads_used_fluids_deliver_action" text="Vender piezas y entregar fluidos usados"/>
         <text name="ads_used_fluids_pickup_title" text="Recogida del concesionario"/>
         <text name="ads_used_fluids_pickup_question" text="Los precios de recogida son un %.0f%% menos favorables."/>
         <text name="ads_used_fluids_pickup_confirm" text="Llamar al concesionario"/>
@@ -1775,14 +1177,14 @@
         <text name="ads_disposal_cart" text="Cesta de entrega"/>
         <text name="ads_disposal_quick_add" text="Añadir rápidamente"/>
         <text name="ads_disposal_add_fluids" text="Todos los fluidos"/>
-        <text name="ads_disposal_add_parts" text="Todos los artículos"/>
+        <text name="ads_disposal_add_parts" text="Todas las piezas"/>
         <text name="ads_disposal_add_all" text="Añadir todo"/>
         <text name="ads_disposal_confirm" text="Confirmar entrega"/>
         <text name="ads_disposal_clear" text="Vaciar cesta"/>
         <text name="ads_disposal_empty" text="La cesta está vacía — añade objetos de la lista superior"/>
         <text name="ads_disposal_quote_changed" text="Los objetos o precios han cambiado. Revisa la cesta; si un objeto no está disponible, vuelve a abrir esta ventana."/>
         <text name="ads_used_fluids_selected_items" text="OBJETOS SELECCIONADOS"/>
-        <text name="ads_used_fluids_deliver_question" text="Selecciona los artículos y líquidos para entregar al concesionario."/>
+        <text name="ads_used_fluids_deliver_question" text="Selecciona piezas y fluidos para entregar al concesionario."/>
         <text name="ads_parts_dispose_action" text="Eliminar pieza gratis"/>
         <text name="ads_parts_dispose_title" text="Eliminar pieza"/>
         <text name="ads_parts_dispose_question" text="¿Destruir %s gratis? La pieza se eliminará permanentemente sin recibir dinero."/>
@@ -1793,12 +1195,6 @@
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Abonado"/>
         <text name="ads_used_fluids_expense" text="Cargado"/>
-        <text name="ads_shop_category_maintenance" text="Mantenimiento de vehículos"/>
-        <text name="ads_canister_motor_oil_30" text="Bidón de aceite del motor (30 l)"/>
-        <text name="ads_canister_utto_oil_30" text="Bidón de aceite UTTO (30 l)"/>
-        <text name="ads_canister_coolant_30" text="Bidón de refrigerante (30 l)"/>
-        <text name="ads_canister_pallet_function" text="Varios bidones se entregan fijados a un palé. Retíralos uno por uno."/>
-        <text name="ads_canister_function_30" text="Fluido de servicio en bidón de 30 l"/>
         <text name="ads_canister_function" text="Fluido de servicio en bidón de 10 l"/>
         <text name="ads_canister_motor_oil" text="Bidón de aceite del motor"/>
         <text name="ads_canister_motor_oil_lizard" text="Bidón de aceite del motor (Lizard)"/>
@@ -1876,14 +1272,6 @@
         <text name="ads_canister_take_in_hand" text="Tomar el bidón en la mano"/>
         <text name="ads_canister_put_down" text="Dejar el bidón"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
-        <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
-        <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
-        <text name="ads_activity_source_canister" text="Canister %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Este bidón no se puede coger ahora"/>
         <text name="ads_canister_hands_full" text="Llevas demasiadas cosas para coger el bidón"/>
         <text name="ads_canister_pour_empty" text="El bidón está vacío"/>
@@ -2084,8 +1472,7 @@
         <text name="ads_spec_part_types_premium" text="Superior"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
-        <text name="ads_ws_error_vehicleForSale" text="El propietario prohíbe desmontar o mantener este vehículo antes de comprarlo. Solo se permite la inspección."/>
-        <text name="ads_ws_error_contractNotAuthorized" text="El cliente aún no ha aprobado los trabajos. Solo se permite la inspección."/>
+        <text name="ads_ws_error_vehicleForSale" text="El propietario prohíbe desmontar o mantener este vehículo antes de comprarlo. Solo se permite una inspección previa al trabajo."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Este vehículo ya está en mantenimiento. Espera a que termine el servicio actual antes de iniciar otra orden de trabajo."/>
         <text name="ads_ws_error_workshopClosed" text="El taller está cerrado en este momento."/>
         <text name="ads_ws_error_insufficientFunds" text="No hay dinero suficiente para iniciar esta orden de servicio."/>
@@ -2140,12 +1527,6 @@
         <text name="ads_ws_error_dealerQueueEmpty" text="Ahora mismo no hay cola"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Se rechaza esta avería: antes del fallo, la pieza acumuló un estrés considerable por falta de aceite o grasa o filtros obstruidos. El propietario paga la reparación. La garantía de los demás componentes se mantiene."/>
         <text name="ads_ws_vehicle_under_warranty" text="En garantía"/>
-        <text name="ads_ws_vehicle_leased" text="En alquiler"/>
-        <text name="ads_summary_tip_warranty" text="Este vehículo tiene garantía de fábrica. Las averías cubiertas se reparan gratis en el concesionario. La garantía está limitada por tiempo y horas de funcionamiento y termina cuando se alcanza cualquiera de esos límites."/>
-        <text name="ads_summary_tip_warranty_remaining" text="Restante: %s meses de juego / %s horas de funcionamiento."/>
-        <text name="ads_summary_tip_warranty_note" text="El mantenimiento de consumibles y el desgaste natural por sí solos no están cubiertos. Puede rechazarse una reclamación por una avería concreta si contribuyó a ella un estrés importante por mantenimiento insuficiente. La cobertura de los demás componentes sigue activa."/>
-        <text name="ads_summary_tip_leasing" text="Este vehículo está alquilado. Al devolverlo se evalúan las averías y el estado real de los consumibles. El desgaste natural de los componentes por sí solo no se penaliza. Los costes de reparación tienen en cuenta la garantía activa."/>
-        <text name="ads_summary_tip_leasing_note" text="Mantén los consumibles y repara las averías antes de devolver el vehículo: devolverlo sin mantenimiento puede salir más caro. Un estrés importante por mal mantenimiento puede exigir reparaciones preventivas incluso sin averías activas. Rellenar y engrasar no borra el historial acumulado de ese estrés."/>
         <text name="ads_ws_warranty_claim_denied" text="Garantía rechazada"/>
         <text name="ads_ws_badge_warranty_claims_denied" text="solicitudes rechazadas por mantenimiento: %d"/>
         <text name="ads_ws_warranty_line" text="Garantía"/>
@@ -2184,10 +1565,6 @@
         <text name="ads_ws_executor" text="Ejecutor"/>
         <text name="ads_ws_executor_me" text="Yo"/>
         <text name="ads_ws_executor_staff" text="Personal"/>
-        <text name="ads_ws_tip_executor_intro" text="Selecciona quién realizará la orden de trabajo en tu taller fijo o móvil."/>
-        <text name="ads_ws_tip_executor_me" text="reparas personalmente con una caja de herramientas y una llave de impacto, usando las piezas preparadas y el equipo disponible."/>
-        <text name="ads_ws_tip_executor_staff" text="encargas los trabajos a los especialistas del taller. Las posibilidades y la rapidez del servicio dependen de su cualificación, disponibilidad y equipo."/>
-        <text name="ads_ws_tip_executor_change" text="Elige al ejecutor antes de preparar la orden: al cambiarlo se vacía la lista de trabajos, ya que los procedimientos disponibles, las fuentes de piezas y los costes pueden variar. No se puede cambiar una vez iniciada la orden."/>
         <text name="ads_ws_badge_own_staff" text="personal: %d · %s/mes"/>
         <text name="ads_ws_badge_player_worker" text="tú haces el trabajo"/>
         <text name="ads_ws_badge_player_location_field" text="lugar: campo"/>
@@ -2221,15 +1598,6 @@
         <text name="ads_spec_workshop_player" text="Por tu cuenta"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Este software o ajuste ya está instalado."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Este trabajo no está disponible para este vehículo."/>
-        <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Sin unidad de control electrónico del motor: un motor de control mecánico no tiene software que reprogramar."/>
-        <text name="ads_ws_error_additionalWorksNotOffered" text="Estos trabajos solo los realiza el concesionario o el personal de tu propio taller."/>
-        <text name="ads_ws_error_additionalWorkNoEngine" text="Este vehículo no tiene motor."/>
-        <text name="ads_ws_error_additionalWorkElectricDrive" text="No disponible para vehículos eléctricos."/>
-        <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="El radiador de este vehículo no se obstruye con polvo del campo: no necesita un ventilador reversible."/>
-        <text name="ads_ws_error_additionalWorkComponentMissing" text="Este vehículo no tiene el componente: %s."/>
-        <text name="ads_ws_error_additionalWorkNoPaint" text="Este vehículo no tiene pintura que tratar o repintar."/>
-        <text name="ads_ws_error_additionalWorkNotDrivable" text="Solo se instala en vehículos con puesto de conductor."/>
-        <text name="ads_ws_error_additionalWorkRequiresMod" text="Requiere el mod «%s»."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Solo se puede añadir un trabajo de esta sección al pedido."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2248,6 +1616,9 @@
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="¡El motor está frío! ¡Altas revoluciones causan desgaste!"/>
         <text name="ads_spec_overheat_engine_message" text="¡Atención! Sobrecalentamiento del motor."/>
+        <text name="ads_spec_hydraulic_flow_low_motor" text="Caudal hidráulico bajo: el accionamiento del apero limita la velocidad de trabajo. Aumente las revoluciones del motor."/>
+        <text name="ads_spec_hydraulic_oil_cold" text="El aceite hidráulico está frío y espeso: la hidráulica va lenta. Deje que el aceite se caliente a revoluciones moderadas."/>
+        <text name="ads_spec_hydraulic_flow_critical" text="Caudal hidráulico crítico: el accionamiento del apero funciona a la velocidad de trabajo mínima. Aumente las revoluciones del motor."/>
         <text name="ads_spec_overheat_transmission_message" text="¡Atención! Sobrecalentamiento de la transmisión."/>
         <text name="ads_spec_this_month" text="Este mes"/>
         <text name="ads_spec_never" text="Nunca"/>

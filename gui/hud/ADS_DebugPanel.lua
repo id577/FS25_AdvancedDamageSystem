@@ -2381,6 +2381,11 @@ local function drawTemperatureCards(context, view)
             if source == nil then
                 return
             end
+            if source.isHeader then
+                -- Group header: bold coloured caption without value or bar.
+                context.queueText(columnX, y, context.textSize * 0.86, tostring(source.label or ""), source.color or factorColor, true)
+                return
+            end
             local value = math.max(tonumber(source.value) or 0, 0)
             local minimum = tonumber(source.minimum) or 0
             local maximum = math.max(tonumber(source.maximum) or 1, minimum + 0.000001)
@@ -2830,18 +2835,40 @@ end
 -- =====================================================================================
 
 -- Presentation only: every value comes from ADS_Hydraulic's server state.
-local HYDRAULIC_FLOW_BAR_MAX = 1.5
+-- Layout: base data (what the simulation defaults to), operation metrics, then three bars with their own
+-- colours: pump output, consumer demand (same l/min scale, so they compare directly) and pressure.
+local HYDRAULIC_COLORS = {
+    baseHeader = {0.62, 0.78, 1.0, 1},
+    liveHeader = {0.78, 0.66, 1.0, 1},
+    consumerHeader = {1.0, 0.80, 0.40, 1},
+    supply = {0.25, 0.85, 0.80, 1},
+    demand = {1.0, 0.76, 0.28, 1},
+    demandOverload = {1.0, 0.45, 0.32, 1},
+    pressure = {0.40, 0.62, 1.0, 1},
+    pressureRelief = {1.0, 0.30, 0.50, 1},
+    value = {0.92, 0.95, 1, 1},
+    estimate = {1.0, 0.82, 0.45, 1}
+}
+-- Short tag per data source: where the number came from (estimate = formula default, not real data).
+local HYDRAULIC_SOURCE_TAGS = {
+    estimate = {text = "EST", color = {1.0, 0.82, 0.45, 1}},
+    catalog = {text = "CAT", color = {0.45, 0.90, 0.55, 1}},
+    xml = {text = "XML", color = {0.50, 0.85, 1.0, 1}},
+    console = {text = "CON", color = {1.0, 0.55, 0.85, 1}}
+}
 
 local function buildHydraulicsDebugView(vehicle)
     local rows = {}
     local function text(key)
-        return g_i18n:getText("ads_debug_hy_" .. key)
+        return (g_i18n:getText("ads_debug_hy_" .. key))
+    end
+    local function header(title, color)
+        rows[#rows + 1] = {kind = "header", text = title, color = color}
     end
     local function metrics(firstLabel, firstValue, secondLabel, secondValue, firstActive)
-        rows[#rows + 1] = {kind = "metrics", entries = {
-            {label = firstLabel, value = firstValue, active = firstActive},
-            {label = secondLabel, value = secondValue}
-        }}
+        local entries = {{label = firstLabel, value = firstValue, active = firstActive}}
+        if secondLabel ~= nil then entries[2] = {label = secondLabel, value = secondValue} end
+        rows[#rows + 1] = {kind = "metrics", entries = entries}
     end
     local function note(value, color)
         rows[#rows + 1] = {kind = "note", text = value, color = color}
@@ -2857,27 +2884,85 @@ local function buildHydraulicsDebugView(vehicle)
     end
 
     local pump = state.pump
-    metrics(text("pump"), string.format(text("pump_format"), text("type_" .. pump.type), pump.maxFlow, pump.ratedRpm),
-        text("data"), string.format(text("data_format"), tostring(pump.sources.maxFlow), tostring(pump.sources.relief)))
-    metrics(text("oil"), string.format(text("oil_format"), state.oilTemperature, state.viscosityRatio),
+    local sources = pump.sources
+    -- Value and its source tag in one entry of a two-column data row.
+    local function data(label, value, source)
+        return {label = label, value = value, source = source}
+    end
+    local function dataRow(first, second)
+        rows[#rows + 1] = {kind = "data", entries = {first, second}}
+    end
+    local function yesNo(isFirst, firstKey, secondKey)
+        return text(isFirst and firstKey or secondKey)
+    end
+
+    header(text("sec_base"), HYDRAULIC_COLORS.baseHeader)
+    dataRow(data(text("pump"), text("type_" .. pump.type), sources.type),
+        data(text("flow"), string.format(text("fmt_flow"), pump.maxFlow), sources.maxFlow))
+    dataRow(data(text("relief_setting"), string.format(text("fmt_bar"), pump.relief), sources.relief),
+        data(text("rated_rpm"), string.format(text("fmt_rpm"), pump.ratedRpm), sources.ratedRpm))
+    dataRow(data(text("steering"), yesNo(pump.separateSteeringPump == true, "steering_separate", "steering_main"),
+            sources.separateSteeringPump),
+        data(text("circuit"), yesNo(pump.sharedTransmissionCircuit == true, "circuit_shared", "circuit_separate"),
+            sources.sharedTransmissionCircuit))
+    dataRow(data(text("lift_rear"), string.format(text("fmt_kg"), pump.rearLift), sources.rearLift),
+        data(text("lift_front"), string.format(text("fmt_kg"), pump.frontLift), sources.frontLift))
+    dataRow(data(text("lift_boom"), string.format(text("fmt_kg"), pump.boomLift), sources.boomLift),
+        data(text("boom_flow"), string.format(text("fmt_flow"), pump.boomFlow), sources.boomFlow))
+
+    header(text("sec_live"), HYDRAULIC_COLORS.liveHeader)
+    metrics(text("oil"), string.format(text("oil_format"), state.oilTemperature, state.viscosityRatio, (state.suctionFill or 1) * 100),
         text("efficiency"), string.format(text("efficiency_format"), state.volumetricEfficiency * 100, state.pumpWear * 100))
-    metrics(text("supply"), string.format(text("supply_format"), state.availableFlow, state.rpmRatio * 100),
-        text("power"), string.format(text("power_format"), state.inputPowerKw, state.heatPowerKw))
+    -- Shared oil condition and what each suction loss leaves of the pump fill.
+    metrics(text("oil_state"), string.format(text("oil_state_format"), (state.oilLevel or 1) * 100,
+            (state.oilQuality or 1) * 100, (state.filterClogging or 0) * 100),
+        text("fill"), string.format(text("fill_format"), state.coldFill or 1, state.airFill or 1, state.filterFill or 1))
+    metrics(text("power"), string.format(text("power_format"), state.inputPowerKw, state.heatPowerKw),
+        text("relief"), state.isReliefOpen
+            and string.format(text("relief_open"), state.reliefSeconds, state.reliefFlow) or text("relief_closed"))
+    -- Weight the machine's own hitches carry now, against their lifting capacity.
+    local hitchLoad = {}
+    for _, consumer in ipairs(state.consumers) do
+        if consumer.functionId == "lift" and consumer.carrier ~= nil then
+            local entry = hitchLoad[consumer.carrier] or {loadKg = 0, capacityKg = consumer.capacityKg}
+            entry.loadKg = entry.loadKg + consumer.loadKg
+            hitchLoad[consumer.carrier] = entry
+        end
+    end
+    local function loadText(entry)
+        if entry == nil then return "--" end
+        return string.format(text("load_format"), entry.loadKg, entry.capacityKg,
+            entry.capacityKg > 0 and entry.loadKg / entry.capacityKg * 100 or 0)
+    end
+    metrics(text("load_rear"), loadText(hitchLoad.rear), text("load_front"), loadText(hitchLoad.front))
+    -- Steering: flow at fast steering, the pressure the wheels need now, and how fast they may follow.
+    local steering = state.steering or {}
+    local fullRate = math.max(ADS_Config.HYDRAULICS.SIMULATION.STEERING.FULL_RATE, 0.001)
+    local steerSpeed = text("steer_free")
+    if steering.mode == "limited" or steering.mode == "stalled" or steering.mode == "manual" then
+        steerSpeed = string.format(text("steer_" .. steering.mode), (steering.maxRate or 0) / fullRate * 100)
+    end
+    metrics(text("steer"), string.format(text("steer_format"), steering.fullFlow or 0, steering.pressure or 0,
+        steering.relief or 0), text("steer_speed"), steerSpeed)
     local legacyMove = ADS_Factors.get(vehicle, "hydraulicMotionLoad") or 0
     local legacyLift = ADS_Factors.get(vehicle, "heavyLift") or 0
-    metrics(text("relief"), state.isReliefOpen
-            and string.format(text("relief_open"), state.reliefSeconds, state.reliefFlow) or text("relief_closed"),
-        text("legacy"), string.format(text("legacy_format"), legacyMove, legacyLift), state.isReliefOpen)
+    metrics(text("legacy"), string.format(text("legacy_format"), legacyMove, legacyLift))
+
+    -- Pump output and demand share one l/min scale (0..max(nominal flow, demand)): the demand bar's tick shows
+    -- the flow available right now, the output bar's tick the nominal flow.
+    local flowScale = math.max(pump.maxFlow, state.demandFlow, 1)
+    rows[#rows + 1] = {kind = "bar", label = text("supply_bar"), progress = state.availableFlow / flowScale,
+        value = string.format(text("supply_bar_format"), state.availableFlow, pump.maxFlow),
+        color = HYDRAULIC_COLORS.supply, tick = pump.maxFlow / flowScale}
+    rows[#rows + 1] = {kind = "bar", label = text("demand_bar"), progress = state.demandFlow / flowScale,
+        value = string.format(text("demand_format"), state.demandFlow, state.availableFlow),
+        color = state.demandFlow > state.availableFlow and HYDRAULIC_COLORS.demandOverload or HYDRAULIC_COLORS.demand,
+        tick = state.availableFlow / flowScale}
     rows[#rows + 1] = {kind = "bar", label = text("pressure"), progress = state.pressure / math.max(state.relief, 1),
         value = string.format(text("pressure_format"), state.pressure, state.relief),
-        color = state.isReliefOpen and {1.0, 0.35, 0.30, 1} or {0.38, 0.82, 1.0, 1}, tick = 1}
-    local demandRatio = state.availableFlow > 0 and state.demandFlow / state.availableFlow
-        or (state.demandFlow > 0 and HYDRAULIC_FLOW_BAR_MAX or 0)
-    rows[#rows + 1] = {kind = "bar", label = text("demand"), progress = demandRatio / HYDRAULIC_FLOW_BAR_MAX,
-        value = string.format(text("demand_format"), state.demandFlow, state.availableFlow),
-        color = demandRatio > 1 and {1.0, 0.66, 0.30, 1} or {0.35, 0.95, 0.45, 1},
-        tick = 1 / HYDRAULIC_FLOW_BAR_MAX}
+        color = state.isReliefOpen and HYDRAULIC_COLORS.pressureRelief or HYDRAULIC_COLORS.pressure, tick = 1}
 
+    header(text("sec_consumers"), HYDRAULIC_COLORS.consumerHeader)
     if not state.isRunning then
         note(text("engine_off"))
     elseif #state.consumers == 0 then
@@ -2886,10 +2971,11 @@ local function buildHydraulicsDebugView(vehicle)
     for _, consumer in ipairs(state.consumers) do
         local line = string.format(text("consumer_format"), tostring(consumer.name),
             text("fn_" .. consumer.functionId), text("dir_" .. consumer.direction),
-            consumer.delivered, consumer.demand, consumer.required, tostring(consumer.flowSource))
+            consumer.delivered, consumer.potentialDemand or consumer.demand, consumer.required,
+            tostring(consumer.flowSource))
         if consumer.isStalled then line = text("stalled") .. " " .. line end
         rows[#rows + 1] = {kind = "consumer", text = line,
-            color = consumer.isStalled and {1.0, 0.45, 0.40, 1} or {0.92, 0.95, 1, 1}}
+            color = consumer.isStalled and {1.0, 0.45, 0.40, 1} or HYDRAULIC_COLORS.value}
     end
     note(text("note"))
     return {rows = rows, lineCount = #rows}
@@ -2900,6 +2986,8 @@ local function drawHydraulicsSection(context, view)
     local textSize = context.textSize
     local lineHeight = context.lineHeight
     local mutedColor = {0.62, 0.66, 0.72, 1}
+    local trackColor = {0.13, 0.14, 0.17, 0.95}
+    local tickColor = {0.86, 0.89, 0.94, 0.9}
     local function fittedText(x, y, maxWidth, value, color, bold, size)
         size = size or textSize
         local measuredWidth = getTextWidth(size, value)
@@ -2910,25 +2998,44 @@ local function drawHydraulicsSection(context, view)
     end
     for index, row in ipairs(view.rows) do
         local y = context.topY - (index - 1) * lineHeight
-        if row.kind == "bar" then
+        if row.kind == "header" then
+            -- Accent stripe, bold title and a thin rule under it.
+            local color = row.color or mutedColor
+            context.queueRectangle(context.x, y - lineHeight * 0.85, width * 0.006, lineHeight * 0.7, color)
+            fittedText(context.x + width * 0.014, y, width * 0.6, row.text, color, true)
+            context.queueRectangle(context.x, y - lineHeight * 0.95, width,
+                math.max(lineHeight * 0.04, 0.0004), {color[1], color[2], color[3], 0.35})
+        elseif row.kind == "bar" then
+            -- Taller bar with a coloured label so the three bars read apart at a glance.
             local barX = context.x + width * 0.18
             local barWidth = width * 0.56
-            local barY = y - lineHeight * 0.62
-            local barHeight = lineHeight * 0.35
-            fittedText(context.x, y, width * 0.17, row.label, mutedColor, false)
-            context.queueRectangle(barX, barY, barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
+            local barHeight = lineHeight * 0.5
+            local barY = y - lineHeight * 0.72
+            fittedText(context.x, y, width * 0.17, row.label, row.color, true)
+            context.queueRectangle(barX, barY, barWidth, barHeight, trackColor)
             local progress = math.clamp(row.progress or 0, 0, 1)
             if progress > 0 then
                 context.queueRectangle(barX, barY, barWidth * progress, barHeight, row.color)
             end
             context.queueRectangle(barX + barWidth * math.clamp(row.tick or 1, 0, 1) - width * 0.0015,
-                barY - barHeight * 0.35, width * 0.0015, barHeight * 1.7, {0.86, 0.89, 0.94, 0.9})
+                barY - barHeight * 0.25, width * 0.0015, barHeight * 1.5, tickColor)
             fittedText(context.x + width * 0.76, y, width * 0.24, row.value, row.color, true)
+        elseif row.kind == "data" then
+            for column, entry in ipairs(row.entries) do
+                local columnX = context.x + (column - 1) * width * 0.5
+                fittedText(columnX, y, width * 0.16, entry.label, mutedColor, false)
+                local tag = HYDRAULIC_SOURCE_TAGS[entry.source]
+                local valueColor = entry.source == "estimate" and HYDRAULIC_COLORS.estimate or HYDRAULIC_COLORS.value
+                fittedText(columnX + width * 0.17, y, width * 0.24, entry.value, valueColor, true)
+                if tag ~= nil then
+                    fittedText(columnX + width * 0.42, y, width * 0.07, tag.text, tag.color, false, textSize * 0.8)
+                end
+            end
         elseif row.kind == "metrics" then
             for column, entry in ipairs(row.entries) do
                 local columnX = context.x + (column - 1) * width * 0.5
                 fittedText(columnX, y, width * 0.15, entry.label, mutedColor, false)
-                local valueColor = entry.active == true and {1.0, 0.45, 0.40, 1} or {0.92, 0.95, 1, 1}
+                local valueColor = entry.active == true and {1.0, 0.45, 0.40, 1} or HYDRAULIC_COLORS.value
                 fittedText(columnX + width * 0.16, y, width * 0.33, entry.value, valueColor, false)
             end
         elseif row.kind == "consumer" then

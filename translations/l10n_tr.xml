@@ -84,17 +84,16 @@
         <text name="ads_debug_dt_external_note" text="Çubuklar: 0-150%, işaret: 100%. Harici = PTO + aktarma organı kayıpları."/>
         <text name="ads_debug_dt_power_note" text="Gerçek güç fiziksel devri kullanır; PTO ihtiyacı, sanal ölçekleme olmadan her tüketicinin nominal devrini kullanır."/>
         <text name="ads_debug_hy_pump" text="Pompa"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="dişli, açık merkez"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Veri"/>
-        <text name="ads_debug_hy_data_format" text="debi %s | valf %s"/>
         <text name="ads_debug_hy_oil" text="Yağ"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | viskozite x%.2f"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viskozite x%.2f | pompa dolumu %.0f%%"/>
+        <text name="ads_debug_hy_oil_state" text="Yağ: seviye / kalite / filtre"/>
+        <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% tıkalı"/>
+        <text name="ads_debug_hy_fill" text="Pompa dolumu"/>
+        <text name="ads_debug_hy_fill_format" text="soğuk x%.2f | hava x%.2f | filtre x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Verim / aşınma"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Kullanılabilir debi"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/dk | devir %.0f%%"/>
         <text name="ads_debug_hy_power" text="Güç / ısı"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Emniyet valfi"/>
@@ -102,9 +101,18 @@
         <text name="ads_debug_hy_relief_closed" text="kapalı"/>
         <text name="ads_debug_hy_legacy" text="Eski faktörler"/>
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_load_rear" text="Arka yük"/>
+        <text name="ads_debug_hy_load_front" text="Ön yük"/>
+        <text name="ads_debug_hy_steer" text="Direksiyon"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/dk maks | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_speed" text="Direksiyon hızı"/>
+        <text name="ads_debug_hy_steer_free" text="tam"/>
+        <text name="ads_debug_hy_steer_limited" text="%.0f%% (düşük debi)"/>
+        <text name="ads_debug_hy_steer_stalled" text="%.0f%% (direksiyon valfi)"/>
+        <text name="ads_debug_hy_steer_manual" text="%.0f%% (manuel, motor kapalı)"/>
+        <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Basınç"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Talep / debi"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/dk"/>
         <text name="ads_debug_hy_no_consumers" text="Aktif tüketici yok."/>
         <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/dk | %.0f bar | %s"/>
@@ -113,6 +121,8 @@
         <text name="ads_debug_hy_fn_plowRotation" text="döndürme"/>
         <text name="ads_debug_hy_fn_cylinders" text="silindirler"/>
         <text name="ads_debug_hy_fn_motor" text="motor"/>
+        <text name="ads_debug_hy_fn_tipping" text="damperleme"/>
+        <text name="ads_debug_hy_fn_auxiliary" text="yardımcı"/>
         <text name="ads_debug_hy_fn_steering" text="direksiyon"/>
         <text name="ads_debug_hy_dir_up" text="yukarı"/>
         <text name="ads_debug_hy_dir_down" text="aşağı"/>
@@ -120,7 +130,30 @@
         <text name="ads_debug_hy_stalled" text="KİLİTLİ"/>
         <text name="ads_debug_hy_engine_off" text="Motor kapalı: debi yok."/>
         <text name="ads_debug_hy_unavailable" text="Hidrolik pompa yok veya simülasyon kapalı."/>
-        <text name="ads_debug_hy_note" text="Yalnızca simülasyon: henüz aşınma ve ısıya etkisi yok. Basınç: 0-valf; talep: %0-150, işaret %100."/>
+        <text name="ads_debug_hy_note" text="Yalnızca simülasyon: henüz aşınma ve ısıya etkisi yok."/>
+        <text name="ads_debug_hy_sec_base" text="TEMEL VERİ"/>
+        <text name="ads_debug_hy_sec_live" text="ÇALIŞMA"/>
+        <text name="ads_debug_hy_sec_consumers" text="TÜKETİCİLER"/>
+        <text name="ads_debug_hy_flow" text="Debi"/>
+        <text name="ads_debug_hy_relief_setting" text="Emniyet valfi"/>
+        <text name="ads_debug_hy_rated_rpm" text="Nominal devir"/>
+        <text name="ads_debug_hy_steering" text="Direksiyon"/>
+        <text name="ads_debug_hy_steering_separate" text="kendi pompası"/>
+        <text name="ads_debug_hy_steering_main" text="ana pompa"/>
+        <text name="ads_debug_hy_circuit" text="Devre"/>
+        <text name="ads_debug_hy_circuit_shared" text="şanzımanla ortak"/>
+        <text name="ads_debug_hy_circuit_separate" text="ayrı"/>
+        <text name="ads_debug_hy_lift_rear" text="Arka kaldırma"/>
+        <text name="ads_debug_hy_lift_front" text="Ön kaldırma"/>
+        <text name="ads_debug_hy_lift_boom" text="Bom kaldırma"/>
+        <text name="ads_debug_hy_boom_flow" text="Bom debisi"/>
+        <text name="ads_debug_hy_supply_bar" text="Pompa çıkışı"/>
+        <text name="ads_debug_hy_demand_bar" text="Talep"/>
+        <text name="ads_debug_hy_fmt_flow" text="%.0f l/min"/>
+        <text name="ads_debug_hy_fmt_bar" text="%.0f bar"/>
+        <text name="ads_debug_hy_fmt_kg" text="%.0f kg"/>
+        <text name="ads_debug_hy_fmt_rpm" text="%.0f rpm"/>
+        <text name="ads_debug_hy_supply_bar_format" text="%.0f / %.0f l/min"/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Yedek parça kutusu"/>
@@ -368,18 +401,6 @@
         <text name="ads_ws_option_no" text="Hayır"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
-        <text name="ads_summary_tip_value" text="Solda: aracın tahmini güncel satış değeri. Sağda: aynı yapılandırmadaki yeni aracın fiyatı.&#10;Değerleme bileşenlerin ve sarf malzemelerinin durumunu, arızaları ve boyayı dikkate alır. Bakım ve onarım değeri artırabilir, ancak tek başına aracı yeni duruma getirmez."/>
-        <text name="ads_summary_tip_age" text="Aracın oyun ayı cinsinden yaşı. Araç kullanılmasa bile oyun takvimiyle artar.&#10;Onarım, bakım ve bileşen değişimi yaşı sıfırlamaz."/>
-        <text name="ads_summary_tip_hours" text="Aracın ömrü boyunca toplam çalışma saati. Motor çalışırken artar.&#10;Onarım ve bakım bu değeri sıfırlamaz. Her sarf malzemesinin değişiminden sonraki saatler ayrıca tutulur."/>
-        <text name="ads_summary_tip_service" text="Solda: servis sayacının son sıfırlanmasından sonraki çalışma saati. Sağda: seçilen bakım aralığı.&#10;Bu, planlı bakım hatırlatıcısıdır. Bileşen ve sarf malzemelerinin gerçek durumunu ölçmez: daha erken bakım gerekebilir.&#10;“%s” üzerinden aralığı ayarlayıp sayacı sıfırlayabilirsiniz. Yalnızca hatırlatıcı değişir: araç onarılmaz, aşınma hızı veya arıza riski etkilenmez."/>
-        <text name="ads_summary_tip_condition" text="Bu, bileşenlerin muayene anındaki durumudur; gerçek zamanlı güncel bir değerlendirme değildir.&#10;Muayene uzun zaman önce yapıldıysa değer gerçek durumdan çok farklı olabilir: aşınma sürer, yeni arızalar fark edilmemiş olabilir. Güncel bilgi için yeni teşhis yaptırın.&#10;Genel değerlendirme onaylı muayene ve biten işlere göre kalan bileşen ömrünü gösterir. Teşhis derinliği hassasiyeti belirler: sözcükler veya yüzde. Yüksek genel değer tek bir bileşenin arızasını dışlamaz.&#10;“%s” yeterli onaylı veri olmadığını belirtir. “%s” yeni muayene gerektirir. Sarf malzemeleri ayrıca değerlendirilir."/>
-        <text name="ads_summary_tip_reliability" text="Aracın yapısal güvenilirliğini tanımlar. Aynı koşullarda yüksek seviye, aşınmayı ve olumsuz çalışma koşullarından stres birikimini yavaşlatır.&#10;Marka ve modelin özelliğidir: aşınmayla düşmez, onarımla yükselmez. Yüksek güvenilirlik de bakım gerektirir."/>
-        <text name="ads_summary_tip_maintainability" text="Bakımın kolaylığını ve karmaşıklığını tanımlar. Yüksek onarılabilirlik çalışma süresini, onarım ve parça maliyetini azaltır.&#10;Gerekli donanımı ve bazı işlerin farklı koşullarda yapılabilirliğini de etkiler. Kolay bakım daha az arıza demek değildir."/>
-        <text name="ads_summary_tip_inspection" text="Bakım geçmişine kaydedilmiş son tamamlanan muayenenin tarihi. Vardiya öncesi muayene penceresini açmak tarihi güncellemez.&#10;Tarih kontrolün zamanını gösterir, derinliğini değil. Yakın tarihli muayene bile gizli arıza olmadığını garanti etmez: bilgi yapılan teşhise bağlıdır."/>
-        <text name="ads_summary_tip_log_cost" text="Araç geçmişine kaydedilen giderlerin toplamı: muayene, bakım, onarım ve diğer kayıtlı işler.&#10;Yalnızca günlükteki giderler sayılır. Araç alımı, yakıt ve burada kaydedilmeyen diğer maliyetler dahil değildir."/>
-        <text name="ads_summary_tip_log_cost_per_hour" text="Günlük giderleri, modun aracı izlemeye başlamasından sonraki gerçek çalışma saatine bölünür. Daha önce biriken saatler sayılmaz.&#10;Pahalı bir onarım değeri belirgin artırabilir; yeni gider olmadan çalışmaya devam etmek zamanla azaltabilir."/>
-        <text name="ads_summary_tip_log_services" text="Günlüğe kaydedilen tamamlanmış bakım görevlerinin sayısı.&#10;Tek tek işler sayılır: bir sipariş birden fazla değişim ve yağlama içererek sayacı birden çok artırabilir. Kendi yaptığınız bakım da geçmişe kaydedilmişse sayılır."/>
-        <text name="ads_summary_tip_log_breakdowns" text="Tamamlanan onarımlarda giderilmiş olarak işaretlenen arızaların sayısı. Bir onarım birden fazla arızayı gidererek sayacı birden çok artırabilir.&#10;Bu, onarım geçmişini gösterir. Güncel arıza sayısını göstermez veya arıza olmadığını garanti etmez."/>
         <text name="ads_ws_label_value" text="Değer"/>
         <text name="ads_ws_label_age" text="Yaş"/>
         <text name="ads_ws_label_operating_hours" text="Çalışma saatleri"/>
@@ -398,14 +419,6 @@
         <text name="ads_ws_header_status_until" text="%s kadar"/>
         <text name="ads_ws_header_status_opens_at" text="%s&apos;da açılır"/>
         <text name="ads_ws_workshop_type_overline" text="Servis Türü"/>
-        <text name="ads_ws_tip_workshop_type_current" text="Şu anda: %s"/>
-        <text name="ads_ws_tip_workshop_type_intro" text="Atölye türü yapılabilecek işleri, ekipmanı, maliyetleri ve hizmet koşullarını belirler."/>
-        <text name="ads_ws_tip_workshop_type_dealer" text="kapsamlı inceleme, karmaşık onarımlar ve ek hizmetler dahil tüm işleri sunar. Garanti hizmeti burada verilir. İşler ücretlidir ve sıra olabilir."/>
-        <text name="ads_ws_tip_workshop_type_mobile" text="aracı taşımadan yerinde yardım sağlar. Çağrı ücreti ayrıdır ve ustanın gelmesi beklenir. İşçilik daha pahalıdır, gece ek ücret olabilir. Ekipman sınırlıdır: tüm işlemler yapılamaz ancak hızlı onarım sunulur."/>
-        <text name="ads_ws_tip_workshop_type_own" text="hizmeti kendi uzmanlarınız verir. Olanaklar personele ve satın alınan ekipmana bağlıdır. Sipariş işçiliği ayrıca ücretlendirilmez; parça, malzeme ve atölye işletme giderleri sürer."/>
-        <text name="ads_ws_tip_workshop_type_own_mobile" text="kendi uzmanlarınız mobil atölyenin ekipmanını kullanır. Personel kendi sabit atölyenizle ortaktır. Ayrı işçilik veya çağrı ücreti yoktur ancak mobil ekipman sınırlamaları geçerlidir."/>
-        <text name="ads_ws_tip_workshop_type_player" text="alet çantası ve darbeli somun sıkma aletiyle kendiniz onarırsınız. Atölye dışında temel aletler, mobil atölyenin hizmet alanında onun ekipmanı, kendi atölyenizde kurulu tüm ekipman kullanılabilir. Sıvılar ve bazı sarf malzemeleri uygun eşyalarla elle servis edilir."/>
-        <text name="ads_ws_tip_workshop_type_change" text="Yerde devam eden sipariş yokken adın yanındaki kalem düğmesiyle atölye türünü değiştirebilirsiniz. Seçenekler hizmet noktasına bağlıdır: kendi mobil atölyeniz yalnızca mobil bir nokta için seçilebilir."/>
         <text name="ads_ws_equipment_overline" text="Mevcut aletler ve ekipman:"/>
         <text name="ads_ws_start_work" text="İşi başlat"/>
         <text name="ads_ws_cancel_work" text="İşi iptal et"/>
@@ -504,549 +517,14 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Tamamla / Değiştir"/>
         <text name="ads_ws_detail_top_up" text="Tamamla"/>
         <text name="ads_ws_detail_lubricate" text="Yağla"/>
-        <text name="ads_ws_detail_top_up_description" text="Sıvıyı çalışma seviyesine getirin"/>
-        <text name="ads_ws_detail_fluid_top_up_not_required" text="Yeterli sıvı var. Tamamlama gerekmiyor."/>
-        <text name="ads_ws_detail_self_service_manual_replacement" text="Kendi başınıza bakım: değişimi elle yapın."/>
-        <text name="ads_ws_tip_fluid_quality" text="Sıvının çalışma özelliklerini ne kadar koruduğunu gösterir. Kullanım sırasında eskir ve kirlenir; yük ve aşırı ısınma bozulmayı hızlandırır.&#10;Görsel ve standart incelemeler çubuk üzerinde yaklaşık bir değerlendirme sunar. Tam teşhis kesin yüzdeyi gösterir."/>
-        <text name="ads_ws_tip_fluid_level" text="Sıvı miktarını sistemin tam kapasitesine göre gösterir. Görsel dahil her inceleme, kontrol anındaki kesin seviyeyi doğrular. Seviye yetersizse sıvı eklenmelidir."/>
-        <text name="ads_ws_tip_oil_quality_effect" text="Kalitenin düşmesi parçaların yük altındaki korumasını azaltır."/>
-        <text name="ads_ws_tip_coolant_quality_effect" text="Kalitenin düşmesi ısı uzaklaştırmayı bozar ve aşırı ısınma riskini artırır."/>
-        <text name="ads_ws_tip_oil_level_effect" text="Yetersiz yağ, yağlamayı bozar ve ilgili birimlerin aşınmasını artırır."/>
-        <text name="ads_ws_tip_coolant_level_effect" text="Yetersiz sıvı soğutma verimini düşürür ve aşırı ısınma riskini artırır."/>
-        <text name="ads_ws_tip_fluid_reading_note" text="Son doğrulanmış veriler gösterilir. Araç kullanıldıktan sonra gerçek durum değişmiş olabilir."/>
-        <text name="ads_ws_tip_title_top_up" text="Sıvı ekleme"/>
-        <text name="ads_ws_tip_title_replace_fluid" text="Sıvı değişimi"/>
-        <text name="ads_ws_tip_fluid_top_up" text="Seçilen sınıfta taze sıvıyı çalışma seviyesine kadar ekler. Eski sıvı sistemde kalır: karıştırma kaliteyi artırabilir, ancak sıvı ekleme düzenli tam değişimin yerini tutmaz.&#10;Karışımın sınıfını, karışan sıvıların en düşük sınıfı belirler. Değişimden beri geçen çalışma saati sayacı sıfırlanmaz.&#10;Sıvı ekleme doğrulanmış seviyeyi günceller. Gösterilen kalite değerlendirmesi bir sonraki incelemeye kadar korunur."/>
-        <text name="ads_ws_tip_fluid_replace" text="Eski sıvı boşaltılır ve sistem seçilen sınıfta taze sıvıyla doldurulur. Çalışma seviyesi ve kalite yenilenir, sıvı sınıfı güncellenir ve değişimden beri geçen çalışma saati sayacı sıfırlanır.&#10;Bakım sonucu yeni seviye ve kalite değerlerini doğrular."/>
-        <text name="ads_ws_tip_fluid_action_note" text="Düğme işi iş emrine ekler. Bakım, işler başlatıldıktan sonra yapılır; uygulama için malzeme gerekir."/>
-        <text name="ads_ws_tip_component_repair" text="Takılı parçayı koruyarak bileşenin arızalarını giderir ve birikmiş gerilimi azaltır. Nitelikli onarım, kalan kullanım ömrünü kısmen geri kazandırabilir ancak parçayı yeni yapmaz. Sonuç, atölyeye ve çalışanın becerisine bağlıdır. Çok aşınmış ve onarılamayan parçaların değiştirilmesi gerekir."/>
-        <text name="ads_ws_tip_component_replace" text="Takılı parçayı çıkarıp seçilen sınıftan bir parçayla değiştirerek bileşenin arızalarını giderir. Kalan kullanım ömrü ve birikmiş gerilim, takılan parçanın durumuna bağlıdır: yeni parça aşınma olmadan başlar, kullanılmış parça ise aşınmasını ve gerilimini korur."/>
-        <text name="ads_ws_tip_component_action_note" text="Düğme, işi iş emrine ekler. Onarım veya değiştirme, çalışmalar başlatıldıktan sonra gerçekleştirilir."/>
-        <text name="ads_ws_tip_title_component_tiers" text="Parça sınıfı"/>
-        <text name="ads_ws_tip_component_tiers_intro" text="Fiyatı, aşınma hızını, yük dayanımını ve gizli kusur olasılığını belirler. Temel farklar ağır işte ortaya çıkar: yük altında farklı sınıflardaki parçalar farklı hızlarda gerilim biriktirir. Parçayı aracın kullanım yoğunluğuna göre seçin."/>
-        <text name="ads_ws_tip_component_tier_used" text="Eski ekipmanı yenilemek, seyrek kullanım veya geçici onarım için ekonomik bir seçenektir. Parça zaten aşınmıştır ve birikmiş gerilimi koruyabilir. Kalan kullanım ömrü değişir ve gizli kusur riski daha yüksektir."/>
-        <text name="ads_ws_tip_component_tier_aftermarket" text="Hafif yüklerle sakin çalışma için uygun fiyatlı yeni bir parçadır. Orijinal parçadan biraz daha hızlı aşınır ve ağır koşullara belirgin biçimde daha duyarlıdır. Gizli kusurlar orijinal parçalara göre daha sık görülür."/>
-        <text name="ads_ws_tip_component_tier_oem" text="Hafif ve ağır işlerin dönüşümlü yapıldığı düzenli günlük kullanım için bir seçenektir. Makul bir fiyata standart aşınma hızı ve yük dayanımı sunar."/>
-        <text name="ads_ws_tip_component_tier_premium" text="Yoğun kullanım ve uzun süreli yüksek yükler için bir seçenektir. Daha yavaş aşınır, daha az gerilim biriktirir ve gizli kusurlar daha seyrektir. Daha pahalıdır; seyrek kullanım ve hafif işlerde ek masraf gereksiz olabilir."/>
-        <text name="ads_ws_tip_title_component_states" text="Bileşen durumu"/>
-        <text name="ads_ws_tip_component_states_intro" text="Bileşen hakkındaki son doğrulanmış verileri gösterir. Ayrıntı düzeyi inceleme derinliğine bağlıdır. Gerçek durum kullanım sırasında değişmiş olabilir; eski sonuçlar yeni bir kontrolün yerini tutmaz."/>
-        <text name="ads_ws_tip_component_state_noVisibleDefects" text="Görsel incelemede şüpheli belirti bulunmadı. Bu, gizli arızaları dışlamaz ve aşınma ile birikmiş gerilimin tam değerlendirmesini sağlamaz."/>
-        <text name="ads_ws_tip_component_state_normal" text="Kontrol edilen değerlere göre bakım gerekmiyor. Kullanıma devam edin ve bileşenin durumunu düzenli olarak kontrol edin."/>
-        <text name="ads_ws_tip_component_state_attention" text="Belirgin aşınma veya yüksek birikmiş gerilim tespit edildi. Aşınma varsa kalan kullanım ömrünü izleyip değiştirmeyi planlayın; yüksek gerilimde önleyici onarım önerilir."/>
-        <text name="ads_ws_tip_component_state_preventiveRepair" text="Birikmiş gerilim, parçayı arızaya yaklaştırmış. Arıza ortaya çıkmadan onarım önerilir; onarım mümkün değilse değiştirme gerekir."/>
-        <text name="ads_ws_tip_component_state_replacement" text="Kalan kullanım ömrü kritik derecede düşük. Henüz belirgin bir arıza olmasa bile parçanın değiştirilmesi önerilir."/>
-        <text name="ads_ws_tip_component_state_fault" text="İncelemede bileşen arızası bulundu. Onarım veya değiştirme gerekir; kullanılabilir seçenek hasara ve parçanın durumuna bağlıdır."/>
-        <text name="ads_ws_tip_component_state_defect" text="Aşınmayı ve gerilim birikimini hızlandıran gizli bir kusur bulundu. Nedeni gidermek için değiştirme gerekir: normal onarım bu kusuru ortadan kaldırmaz."/>
-        <text name="ads_ws_tip_component_state_notInspected" text="Bileşeni değerlendirmek için yeterli doğrulanmış veri yok. İnceleme yapın; birikmiş gerilimi ve gizli kusurları kontrol etmek için tam teşhis gerekir."/>
-        <text name="ads_ws_tip_title_component_stress" text="Birikmiş gerilim"/>
-        <text name="ads_ws_tip_component_resource" text="Parçanın kalan kullanım ömrüdür. Kullanım sırasında azalır; ağır koşullar ve yetersiz bakım aşınmayı hızlandırır. Ömrün azalması hemen arıza anlamına gelmez ancak değiştirme ihtiyacını yaklaştırır. Nitelikli onarım ömrü kısmen geri kazandırabilir ama parçayı yeni yapmaz. Değiştirmede takılan parçanın gerçek durumu dikkate alınır."/>
-        <text name="ads_ws_tip_component_efficiency" text="Aşınmanın bileşenin çalışma özelliklerine etkisini gösterir. Kalan kullanım ömrü veya tüm aracın gücünün yüzdesi değildir. Verimlilik, aşınmaya rağmen yüksek kalabilir ve etkileri ortaya çıkınca azalabilir. Arızalar ayrı ele alınır ve yüksek verimlilikte bile çalışmayı bozabilir."/>
-        <text name="ads_ws_tip_component_stress" text="Birikmiş yüklerin parçayı arızaya ne kadar yaklaştırdığını gösterir. Kalan kullanım ömrüne göre değerlendirilir: aynı gerilim aşınmış bir parça için daha tehlikelidir. Yüksek değer önleyici onarım ihtiyacını belirtir. Onarım gerilimi azaltır; değiştirmeden sonra takılan parçanın durumuna bağlıdır."/>
-        <text name="ads_ws_tip_component_stress_no_recovery" text="Mevcut ayarlarda aracı bekletmek tek başına gerilimi azaltmaz."/>
-        <text name="ads_ws_tip_component_measurement_depth" text="Görsel inceleme bu değerleri ölçmez. Standart inceleme kalan ömrü ve verimliliği yaklaşık olarak değerlendirir. Tam teşhis her üç göstergenin kesin değerlerini ortaya çıkarır."/>
-        <text name="ads_ws_tip_component_measurement_confirmation" text="Gerçek zamanlı durum yerine son doğrulanmış değerler gösterilir. Daha yüzeysel inceleme ölçemediği değerleri güncellemez. Onarım gerilimi doğrular; ömür ve verimlilik değerlerini güncellemek için yeniden inceleme gerekir. Değiştirme her üç değeri de doğrular."/>
-        <text name="ads_ws_tip_component_quick_fix" text="Atölyeye ulaşmaya yardımcı olmak için arıza etkilerini geçici olarak hafifletir. Arızayı ortadan kaldırmadan, ömrü geri kazandırmadan veya birikmiş gerilimi azaltmadan arıza ilerlemesini geriletir. Arıza kullanım sırasında tekrar kötüleşebilir.&#10;Her ayrı arızaya yalnızca bir kez hızlı onarım uygulanabilir. Ardından tam onarım veya bileşen değişimi planlayın."/>
-        <text name="ads_ws_tip_block_quick_fix_no_fault" text="Hızlı onarım için doğrulanmış aktif arıza yok. İnceleme yapın. Yalnızca aşınma veya birikmiş gerilim bu işlemle giderilmez."/>
-        <text name="ads_ws_tip_block_quick_fix_not_allowed" text="Bu bileşen geçici saha onarımını desteklemiyor. Uygun bir atölyede tam onarım veya değiştirme seçin."/>
-        <text name="ads_ws_tip_block_quick_fix_terminal" text="Arıza, hızlı onarımın artık mümkün olmadığı aşamaya ulaşmış. Bileşenin değiştirilmesi gerekir."/>
-        <text name="ads_ws_tip_block_quick_fix_used" text="Bu bileşenin mevcut arızalarına zaten hızlı onarım uygulanmış. Tekrarlanamaz; tam onarım veya değiştirme planlayın."/>
-        <text name="ads_ws_tip_title_component_warranty" text="Bileşen garantisi"/>
-        <text name="ads_ws_tip_component_warranty" text="Bileşenin bayi tarafından karşılanan garanti kapsamı vardır. Kapsanan arızanın onarımı ücretsizdir. Fabrika veya takılan parça garantisi değiştirmeyi de kapsayabilir; ücretsiz değişim için garantinin öngördüğü parça sınıfını seçmeniz gerekir."/>
-        <text name="ads_ws_tip_component_warranty_scope" text="Önceki onarımın garantisi tekrar onarımı kapsar ancak parça değiştirmeyi kapsamaz. Önleyici bakım ve arızasız aşınma tek başına garanti durumu değildir. Tam teşhiste ortaya çıkarılan kusurlu parça, kapsam etkinken garanti değişimine uygundur."/>
-        <text name="ads_ws_tip_component_warranty_term" text="Garanti, süre ve çalışma saatiyle sınırlıdır: iki sınırdan herhangi birine ulaşıldığında sona erer."/>
-        <text name="ads_ws_tip_component_warranty_denied" text="Bu arızadan önce bileşen, yetersiz bakım nedeniyle önemli yük biriktirmiş. Onarımı veya değiştirmeyi araç sahibi öder. Ret yalnızca bu arızaya uygulanır; diğer bileşenlerin garantisi korunur. Garanti değerlendirmesinde fabrika kusurları önceliklidir."/>
-        <text name="ads_ws_tip_component_radiator_purpose" text="Motor soğutma sıvısındaki ısıyı çevredeki havaya aktarır."/>
-        <text name="ads_ws_tip_component_radiator_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına, bakıma ve yüklere bağlıdır."/>
-        <text name="ads_ws_tip_component_radiator_activity" text="motor çalışırken sürüşte veya motor yük altında çalışırken aktif aşınma olur. Motor açık ve düşük yükte dururken aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_radiator_passive" text="Mevcut ayarlarda açık alanda park sırasında hafif pasif aşınma oluşur; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_radiator_no_passive" text="Mevcut ayarlarda radyatör park sırasında pasif aşınmaya uğramaz."/>
-        <text name="ads_ws_tip_component_radiator_factors" text="düşük seviye ve kötü soğutma sıvısı kalitesi, güçlü titreşim ve kötü hava aşınmayı ve gerilim birikimini hızlandırır. Sıvı seviyesini kontrol edin ve zamanında değiştirin."/>
-        <text name="ads_ws_tip_component_radiator_wear" text="ağır aşınma soğutma sıvısı kaçaklarına yol açar. Seviye yavaşça düşer, soğutma zayıflar ve aşırı ısınma riski artar."/>
-        <text name="ads_ws_tip_component_radiator_failure" text="kaçak artar ve kullanıma devam edilirse kötüleşebilir. İncelemede peteklerde sıvı izleri görülebilir. Seviyeyi kontrol edip radyatör onarımı veya değişimi planlayın."/>
-        <text name="ads_ws_tip_component_radiator_service" text="kirli petekler soğutmayı ayrıca azaltır; tozu ve bitki artıklarını hava ile temizleyin. Üfleme radyatörü temizler; kaçağı gidermek için onarım veya değiştirme gerekir."/>
-        <text name="ads_ws_tip_component_coolantPump_purpose" text="Soğutma sıvısını motor ve radyatör boyunca dolaştırır."/>
-        <text name="ads_ws_tip_component_coolantPump_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s motor çalışma saatidir[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına, bakıma ve yüklere bağlıdır."/>
-        <text name="ads_ws_tip_component_coolantPump_activity" text="rölanti dahil motor çalıştığı sürece aktif olarak aşınır. Rölantide aşınmayı azaltan ayrı bir mod yoktur."/>
-        <text name="ads_ws_tip_component_coolantPump_passive" text="Mevcut ayarlarda açık alanda park sırasında hafif pasif aşınma oluşur; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_coolantPump_no_passive" text="Mevcut ayarlarda pompa park sırasında pasif aşınmaya uğramaz."/>
-        <text name="ads_ws_tip_component_coolantPump_factors" text="düşük seviye ve kötü sıvı kalitesi, motor ısınmadan yüksek devir ve güçlü titreşim aşınmayı ve gerilimi hızlandırır. Soğutma sıvısına dikkat edin ve ısınmadan yüksek devirden kaçının."/>
-        <text name="ads_ws_tip_component_coolantPump_wear" text="pompa yatağından uğultu gelebilir. Aşınma ilerledikçe soğutma sıvısı kaçağı oluşur. Düşen seviye soğutmayı zayıflatır ve aşırı ısınma riskini artırır."/>
-        <text name="ads_ws_tip_component_coolantPump_failure" text="kaçak ve ses artar. İncelemede pompanın kontrol deliğinde sıvı izleri görülebilir. Seviyeyi kontrol edip onarım veya değiştirme planlayın."/>
-        <text name="ads_ws_tip_component_coolantPump_service" text="tamamlama kaybedilen sıvıyı yerine koyar ancak nedeni gidermek için pompa onarımı veya değişimi gerekir. Kullanılmış pompa takılamaz; yeni parça gerekir."/>
-        <text name="ads_ws_tip_component_thermostat_purpose" text="Motorun ısınmasına ve çalışma sıcaklığını korumasına yardımcı olmak için radyatörden geçen soğutma sıvısını düzenler."/>
-        <text name="ads_ws_tip_component_thermostat_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına, bakıma ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_thermostat_activity" text="ısınmış motor çalışırken ve termostat açıkken aktif olarak aşınır. Isınma sırasında veya termostat kapalıyken aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_thermostat_passive" text="Mevcut ayarlarda açık alanda park sırasında hafif pasif aşınma oluşur; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_thermostat_no_passive" text="Motor kapalıyken açık alanda park dahil pasif aşınma olmaz."/>
-        <text name="ads_ws_tip_component_thermostat_factors" text="düşük kaliteli soğutma sıvısı aşınmayı ve gerilim birikimini hızlandırır. Koruyucu özelliklerini korumak için sıvıyı zamanında değiştirin."/>
-        <text name="ads_ws_tip_component_thermostat_wear" text="termostat sıcaklık değişimlerine daha yavaş tepki verir ve kısa süreli takılabilir. Ağır aşınma açılmayı ve kapanmayı sınırlar: motor daha geç ısınabilir veya yük altında aşırı ısınabilir."/>
-        <text name="ads_ws_tip_component_thermostat_failure" text="gecikmeler ve takılmalar artar, açılma aralığı daralır. Tam arızada termostat kapalı konumda sıkışır, radyatörle soğutmayı engeller ve aşırı ısınma riski doğurur."/>
-        <text name="ads_ws_tip_component_thermostat_service" text="olağan dışı uzun ısınmaya ve dengesiz motor sıcaklığına dikkat edin. Şüphede inceleme yapın. Termostat onarılamaz, arızalı parça yenisiyle değiştirilmelidir. Kullanılmış termostat takılamaz."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_purpose" text="Radyatörden hava geçiren fanı döndürür."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s motor çalışma saatidir[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_activity" text="rölanti dahil motor çalıştığı sürece aktif olarak aşınır. Rölantide aşınmayı azaltan ayrı bir mod yoktur."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_passive" text="Mevcut ayarlarda açık alanda park sırasında hafif pasif aşınma oluşur; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_no_passive" text="Mevcut ayarlarda fan tahriki park sırasında pasif aşınmaya uğramaz."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_factors" text="güçlü titreşim ve yüksek fan hızı aşınmayı ve gerilim birikimini hızlandırır. Radyatörü temiz tutun ve güçlü titreşimle çalışmaktan kaçının."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_wear" text="tahrik dönüşü daha kötü aktarır, radyatör hava akışı azalır ve anormal ses oluşabilir. Motor yük altında normal sıcaklığı korumakta zorlanır."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_failure" text="hava akışı daha da zayıflar, tam arızada cebri hava akışı durur. Özellikle düşük hızda veya dururken ağır işte aşırı ısınma riski artar. Sürüşte karşıdan gelen hava kısmen yardımcı olur. İncelemede kayış hasarı veya tahrik çevresinde yağ izleri görülebilir."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_service" text="arızalı tahrik onarım veya değişim gerektirir. Uygun araçlara atölyenin ek işlerdeki yükseltmeler bölümünden tersinir CleanFix fan takılabilir. Motor çalışırken kabinden radyatör ve hava girişlerindeki kirin bir kısmını üfleyebilir."/>
-        <text name="ads_ws_tip_component_alternator_purpose" text="Motor çalışırken elektrikli donanımı besler ve aküyü şarj eder."/>
-        <text name="ads_ws_tip_component_alternator_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s motor çalışma saatidir[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_alternator_activity" text="rölanti dahil motor çalıştığı sürece aktif olarak aşınır. Rölantide aşınmayı azaltan ayrı bir mod yoktur."/>
-        <text name="ads_ws_tip_component_alternator_passive" text="Mevcut ayarlarda açık alanda park sırasında hafif pasif aşınma oluşur; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_alternator_no_passive" text="Mevcut ayarlarda alternatör park sırasında pasif aşınmaya uğramaz."/>
-        <text name="ads_ws_tip_component_alternator_factors" text="yüksek elektrik yükü, motorun aşırı ısınması, güçlü titreşim ve kötü hava aşınmayı ve gerilimi hızlandırır. Derin deşarj olmuş aküyü şarj etmek ve çok tüketici kullanmak alternatörü özellikle düşük devirde zorlar."/>
-        <text name="ads_ws_tip_component_alternator_wear" text="alternatör çıkışı azalır ve yatak uğultusu oluşabilir. Akü daha yavaş şarj olur; yüksek tüketimde motor çalışırken bile boşalabilir."/>
-        <text name="ads_ws_tip_component_alternator_failure" text="çıkış daha da düşer ve geçici şarj kesintileri olur. Tam arızada alternatör akım üretmez, elektrikli donanım akü rezervini kullanır. Akü boşaldıkça güç beslemesi ve motoru yeniden çalıştırma sorunları oluşur. Düşük gerilim akü göstergesini yakabilir."/>
-        <text name="ads_ws_tip_component_alternator_service" text="gereksiz tüketicileri kapatın. Derin deşarj olmuş aküyü önceden harici şarj cihazıyla doldurmak önerilir. Şarj kesiliyorsa inceleme yapın: arızalı alternatör onarım veya değişim ister; aküyü şarj etmek yalnızca enerji rezervini geçici olarak yeniler."/>
-        <text name="ads_ws_tip_component_starterMotor_purpose" text="Çalıştırma sırasında motoru döndürür."/>
-        <text name="ads_ws_tip_component_starterMotor_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s kısa çalıştırma denemesi[/b]. Ömrü esas olarak çalıştırma denemeleriyle tükenir; motor çalışırken geçen saatlerle değil."/>
-        <text name="ads_ws_tip_component_starterMotor_activity" text="Motor çalışmasa bile her gerçek devreye girme denemesinde aşınır. Motor çalıştıktan sonra marş motoru onun çalışmasına katılmaz."/>
-        <text name="ads_ws_tip_component_starterMotor_passive" text="Mevcut ayarlarla, çalıştırma dışında açık havada hafif pasif aşınma olabilir; çatı altında bulunmak buna karşı korur."/>
-        <text name="ads_ws_tip_component_starterMotor_no_passive" text="Mevcut ayarlarla marş motorunda çalıştırma denemeleri dışında pasif aşınma yoktur."/>
-        <text name="ads_ws_tip_component_starterMotor_factors" text="Uzun süre marşa basmak ve yeterli ara vermeden tekrarlanan denemeler aşınmayı ve stres birikimini hızlandırır. Düşük akü şarjı ve motor arızaları çalıştırmayı uzatarak marş motoruna ek yük bindirebilir."/>
-        <text name="ads_ws_tip_component_starterMotor_wear" text="Çalıştırma daha uzun marş gerektirir ve marş motoru daha fazla akım çeker. Akü daha hızlı boşalır ve sonraki denemeler zorlaşır."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Marş motoru kavraşmayabilir: tıklama, sürtünme sesi veya motoru çevirmeden boşa dönme görülebilir. Tam arıza çalıştırmayı engeller. Marş motoru arızası zaten çalışan motoru durdurmaz."/>
-        <text name="ads_ws_tip_component_starterMotor_service" text="Yeniden denemeden önce akü şarjını ve zor çalışmanın nedenini kontrol edin. Sürekli marşa basmak yerine ara verin. Arızalı marş motoru onarılmalı veya değiştirilmelidir; aküyü şarj etmek onun hasarını gidermez."/>
-        <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Motorun çalışmasını mevcut koşullara ve yüke göre kontrol eder."/>
-        <text name="ads_ws_tip_component_engineControlUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s motor çalışma saatidir[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_engineControlUnit_activity" text="rölanti dahil motor çalışırken."/>
-        <text name="ads_ws_tip_component_engineControlUnit_passive" text="Motor kapalıyken bile açık havada hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_engineControlUnit_no_passive" text="Mevcut ayarlarla motor kapalıyken ünite aşınmaz."/>
-        <text name="ads_ws_tip_component_engineControlUnit_factors" text="motor bölmesindeki yüksek sıcaklık ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_engineControlUnit_wear" text="ileri aşınma, yüksek yük altında kısa süreli motor düzensizliklerine ve çekiş kesintilerine yol açabilir."/>
-        <text name="ads_ws_tip_component_engineControlUnit_failure" text="düzensizlikler sıklaşır, kullanılabilir güç azalır ve çalıştırma zorlaşır. Motor arıza göstergesi yanabilir. Arıza ilerledikçe motor durabilir; tam arıza motorun çalıştırılmasını engeller."/>
-        <text name="ads_ws_tip_component_engineControlUnit_service" text="aracı düzenli inceleyin, soğutma sistemini iyi durumda tutun ve güçlü titreşim varken çalışmaktan kaçının."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_purpose" text="Motorun elektrik donanımını bağlar, birimleri arasında güç ve sinyal taşır."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s motor çalışma saatidir[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_activity" text="rölanti dahil motor çalışırken."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_passive" text="Motor kapalıyken bile açık havada hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_no_passive" text="Mevcut ayarlarla motor kapalıyken kablo demeti aşınmaz."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_factors" text="kaput altındaki yüksek sıcaklık, güçlü titreşim ve nem, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_wear" text="yalıtım ve bağlantılar zamanla güvenilirliğini kaybeder, elektrik arızası riski artar."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_failure" text="güç kesintileri oluşur — aydınlatma titreyebilir veya sönebilir, çalıştırma zorlaşır. Motor çekiş kaybedebilir ve durabilir. Ağır arızalar motorun çalışmasını ve çalıştırılmasını engeller."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_service" text="düzenli inceleme yapın; inceleme yalıtım hasarını veya konnektör korozyonunu ortaya çıkarabilir. Arızalı demet onarılabilir veya değiştirilebilir. Değişim için yeni parça gerekir; kullanılmış kablo demeti takılamaz."/>
-        <text name="ads_ws_tip_component_dryClutchPack_purpose" text="Çekiş gücünü motordan şanzımana iletir ve kalkışta ve vites değiştirirken ayrılmalarını sağlar."/>
-        <text name="ads_ws_tip_component_dryClutchPack_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_dryClutchPack_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_dryClutchPack_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_dryClutchPack_no_passive" text="Mevcut ayarlarla motor kapalı halde park edildiğinde debriyaj aşınmaz."/>
-        <text name="ads_ws_tip_component_dryClutchPack_factors" text="uzun süreli aşırı yük, fazla ağır römorklar, tekerlek patinajı ve düşük devirde yüksek yükle sürüş, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_dryClutchPack_wear" text="sürtünme yüzeyleri aşınır ve yük altında debriyaj kaçırma riski artar."/>
-        <text name="ads_ws_tip_component_dryClutchPack_failure" text="debriyaj kaçırır — motor devri yükselirken hızlanma ve çekiş azalır. Kalkış uzar ve yakıt tüketimi artar. Tam arızada motor çalışmaya devam etse de güç aktarımı neredeyse durur."/>
-        <text name="ads_ws_tip_component_dryClutchPack_service" text="aracın kapasitesine uygun vites ve yük seçin; düşük devirde zorlamaktan ve uzun süreli tekerlek patinajından kaçının. Debriyaj kaçırma belirtilerinde inceleme yapın. Debriyaj onarılabilir veya değiştirilebilir; değişim için yeni parça gerekir."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_purpose" text="Powershift şanzıman içinde çekiş gücünü iletir ve yük altında vites değiştirmeyi sağlar."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_factors" text="düşük seviyeli veya kötü durumdaki şanzıman yağı, şanzıman ısınmadan yüksek devir, aşırı ısınma, uzun süreli aşırı yük, fazla ağır römorklar ve düşük devirde zorlama, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_wear" text="ileri aşınmada debriyajlar yük altında kaçırabilir; motor devri artarken araç hızı daha yavaş yükselir ve hızlanma ağırlaşır."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_failure" text="kaçırma artar ve daha düşük yüklerde ortaya çıkar. Araç daha zor kalkar ve çekiş kaybeder. Tam arızada motor çalışmaya devam etse de güç aktarımı neredeyse durur."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_service" text="yağ seviyesini ve durumunu izleyin, ağır işten önce şanzımanı ısıtın ve aşırı ısınmayı önleyin. Kaçırma belirtilerinde inceleme yapın. Debriyaj paketi onarılabilir veya değiştirilebilir; değişim için yeni parça gerekir."/>
-        <text name="ads_ws_tip_component_torqueConverter_purpose" text="Otomatik şanzımanlı aracın yumuşak kalkışını sağlar; dahili kilitleme kavraması sürüşteki kayıpları azaltır."/>
-        <text name="ads_ws_tip_component_torqueConverter_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_torqueConverter_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_torqueConverter_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_torqueConverter_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_torqueConverter_factors" text="düşük seviyeli veya kötü durumdaki şanzıman yağı, şanzıman ısınmadan yüksek devir, aşırı ısınma, uzun süreli aşırı yük ve fazla ağır römorklar, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_torqueConverter_wear" text="ileri aşınmada kilitleme kavraması kaçırabilir. Yük altında sürüşte çekiş azalır ve şanzıman yağı daha fazla ısınır."/>
-        <text name="ads_ws_tip_component_torqueConverter_failure" text="kilitleme kavramasının kaçırması artar, çekiş kaybı ve yağın ısınması belirginleşir. Kilitleme arızasında araç hareket edebilir, ancak ağır iş önemli çekiş kaybı ve şanzımanın aşırı ısınma riskini getirir."/>
-        <text name="ads_ws_tip_component_torqueConverter_service" text="yağ seviyesini ve durumunu izleyin, ağır işten önce şanzımanı ısıtın ve aşırı yükten kaçının. Olağandışı ısınma ve çekiş kaybında inceleme yapın. Tork konvertörü onarılabilir veya değiştirilebilir."/>
-        <text name="ads_ws_tip_component_cvtVariator_purpose" text="Aktarma oranını kademesiz değiştirerek araç hızını motor devrine ve yüke uyarlar."/>
-        <text name="ads_ws_tip_component_cvtVariator_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_cvtVariator_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_cvtVariator_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_cvtVariator_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_cvtVariator_factors" text="düşük seviyeli veya kötü durumdaki şanzıman yağı, şanzıman ısınmadan yüksek devir, aşırı ısınma, uzun süreli aşırı yük, fazla ağır römorklar ve düşük devirde zorlama, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_cvtVariator_wear" text="ileri aşınmada güç aktarım kayıpları oluşur; araç daha zor hızlanır, yük altında daha az çeker ve şanzıman yağı daha fazla ısınır."/>
-        <text name="ads_ws_tip_component_cvtVariator_failure" text="çekiş kayıpları artar; yük altında hız kazanmak ve hızı korumak zorlaşır. Yağın daha fazla ısınması şanzımanın aşırı ısınma riskini artırır. Tam arızada güç aktarımı neredeyse durur."/>
-        <text name="ads_ws_tip_component_cvtVariator_service" text="yağ seviyesini ve durumunu izleyin, ağır işten önce şanzımanı ısıtın ve aşırı yükten kaçının. Çekiş kaybı veya olağandışı ısınmada inceleme yapın. Varyatör atölyede onarılabilir veya yeni parçayla değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_manualGearSet_purpose" text="Seçilen viteste çekiş gücünü iletir; senkromeçler vites değiştirirken düzgün kavramaya yardımcı olur."/>
-        <text name="ads_ws_tip_component_manualGearSet_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_manualGearSet_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_manualGearSet_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_manualGearSet_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_manualGearSet_factors" text="düşük seviyeli veya kötü durumdaki şanzıman yağı, şanzıman ısınmadan yüksek devir, aşırı ısınma, uzun süreli aşırı yük, fazla ağır römorklar ve düşük devirde zorlama, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_manualGearSet_wear" text="ileri aşınmada vites ilk denemede geçmeyebilir veya gecikmeli geçebilir. Aşınma ilerledikçe yük altında vitesten atma görülebilir."/>
-        <text name="ads_ws_tip_component_manualGearSet_failure" text="başarısız vites geçişleri ve vitesten atma sıklaşarak güç aktarımını kesintiye uğratır. Tam arıza vites değiştirmeyi imkânsız kılar."/>
-        <text name="ads_ws_tip_component_manualGearSet_service" text="yağ seviyesini ve durumunu izleyin, ağır işten önce şanzımanı ısıtın ve yüke uygun vites seçin. Vites geçişi zorlaşırsa veya vites kendiliğinden çıkarsa inceleme yapın. Ünite atölyede onarılabilir veya değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_purpose" text="Seçilen vitesten çekiş gücünü aktararak hız ile çekiş kuvveti arasındaki gerekli dengeyi sağlar."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_factors" text="düşük seviyeli veya kötü durumdaki şanzıman yağı, şanzıman ısınmadan yüksek devir, aşırı ısınma, uzun süreli aşırı yük, fazla ağır römorklar ve düşük devirde zorlama, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_wear" text="ileri aşınmada hızla artan uğultu duyulabilir. Şanzıman kayıpları artar; çekiş azalır ve şanzıman yağı daha fazla ısınır."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_failure" text="uğultu, ısınma ve çekiş kaybı artar. Bazı vitesler geçmeyebilir; arıza ilerledikçe kullanılabilir vites sayısı azalır. Ağır arıza aracı tamamen hareketsiz bırakabilir."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_service" text="yağ seviyesini ve durumunu izleyin, ağır işten önce şanzımanı ısıtın ve aşırı yükten kaçının. Olağandışı uğultu veya vites geçiş sorunlarında inceleme yapın. Ünite atölyede onarılabilir veya değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_automaticGearSet_purpose" text="Seçilen vitesten çekiş gücünü aktararak hız ile çekiş kuvveti arasındaki gerekli dengeyi sağlar."/>
-        <text name="ads_ws_tip_component_automaticGearSet_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_automaticGearSet_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_automaticGearSet_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_automaticGearSet_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_automaticGearSet_factors" text="düşük seviyeli veya kötü durumdaki şanzıman yağı, şanzıman ısınmadan yüksek devir, aşırı ısınma, uzun süreli aşırı yük ve fazla ağır römorklar, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_automaticGearSet_wear" text="ileri aşınmada hızla artan uğultu duyulabilir. Şanzıman kayıpları artar; çekiş azalır ve şanzıman yağı daha fazla ısınır."/>
-        <text name="ads_ws_tip_component_automaticGearSet_failure" text="uğultu, ısınma ve çekiş kaybı artar. Bazı vitesler geçmeyebilir; arıza ilerledikçe kullanılabilir vites sayısı azalır. Ağır arıza aracı tamamen hareketsiz bırakabilir."/>
-        <text name="ads_ws_tip_component_automaticGearSet_service" text="yağ seviyesini ve durumunu izleyin, ağır işten önce şanzımanı ısıtın ve aşırı yükten kaçının. Olağandışı uğultu veya vites geçiş sorunlarında inceleme yapın. Ünite atölyede onarılabilir veya değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_purpose" text="Viteslerin kavraması ve şanzıman ünitelerinin çalışması için gereken yağ basıncını ve akışını kontrol eder."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_factors" text="düşük seviyeli veya kötü durumdaki şanzıman yağı, ısınmadan yüksek devir, aşırı ısınma ve uzun süreli aşırı yük, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear" text="ileri aşınmada vitesler gecikmeli ve sarsıntılı kavrayabilir. Yağ kaçakları başlar."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure" text="kavrama daha yavaş ve sert olur, kesintiler sıklaşır. Yağ kaçakları artarak diğer aktarma ünitelerinin hasar riskini yükseltir."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_service" text="yağ seviyesini ve durumunu izleyin, ağır işten önce şanzımanı ısıtın ve aşırı ısınmadan kaçının. Kavrama gecikmesi, sarsıntı veya çekiş kaybında inceleme yapın. Valf bloğu onarılabilir veya değiştirilebilir; yağ eklemek miktarı tamamlar ama arızayı gidermez."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear_cvt" text="ileri aşınmada kısa süreli çekiş kayıpları ve kullanılabilir hızda azalma görülebilir. Yağ kaçakları başlar."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure_cvt" text="çekiş kayıpları uzar ve sıklaşır, hızı korumak zorlaşır ve azami hız sınırlanır. Yağ kaçakları ve aşırı ısınma riski artar."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_purpose" text="Çekiş gücünü tahrik tekerleklerine iletir ve virajlarda farklı hızlarda dönmelerini sağlar."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_factors" text="düşük yağ seviyesi veya kötü yağ durumu, uzun süreli aşırı yük, fazla ağır römorklar, tekerlek patinajı, düşük devirde zorlama ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_wear" text="ileri aşınmada sürüşte uğultu, artan dönüş direnci ve yağ kaçakları oluşabilir. Hızlanma ve çekiş azalır, yağ daha fazla ısınır."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_failure" text="uğultu ve kaçaklar artar, sürüşte sarsıntılar ve kısa çekiş kayıpları olur. Tam arızada tahrik tekerleklerine güç aktarımı kesilir."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_service" text="yağ seviyesini ve durumunu izleyin, aşırı yükten ve uzun süreli tekerlek patinajından kaçının. Uğultu, sarsıntı veya yağ izlerinde inceleme yapın. Ünite atölyede onarılabilir veya değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_finalReductionSet_purpose" text="Dönüş hızını daha da azaltır ve tahrik tekerleklerindeki çekiş kuvvetini artırır."/>
-        <text name="ads_ws_tip_component_finalReductionSet_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_finalReductionSet_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma daha yavaş devam eder."/>
-        <text name="ads_ws_tip_component_finalReductionSet_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_finalReductionSet_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_finalReductionSet_factors" text="düşük yağ seviyesi veya kötü yağ durumu, aşırı yük, fazla ağır römorklar, tekerlek patinajı ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_finalReductionSet_wear" text="ileri aşınmada sürüşte uğultu, artan dönüş direnci ve yağ kaçakları oluşabilir. Hızlanma ve çekiş azalır, yağ daha fazla ısınır."/>
-        <text name="ads_ws_tip_component_finalReductionSet_failure" text="uğultu ve kaçaklar artar, güç aktarımında sarsıntılar olur. Ağır hasar tekerleğin kilitlenmesine ve hareketin zorlaşmasına yol açabilir."/>
-        <text name="ads_ws_tip_component_finalReductionSet_service" text="yağ seviyesini ve durumunu izleyin, aşırı yükten ve uzun süreli tekerlek patinajından kaçının. Uğultu, sarsıntı veya yağ izlerinde inceleme yapın. Ünite atölyede onarılabilir veya değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_ptoClutch_purpose" text="Motoru PTO tahrikine bağlar ve ekipmana güç aktarımının açılıp kapatılmasını sağlar."/>
-        <text name="ads_ws_tip_component_ptoClutch_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_ptoClutch_activity" text="esas aşınma PTO çalışırken olur. PTO kapalı fakat motor çalışıyorsa aşınma daha yavaş sürer."/>
-        <text name="ads_ws_tip_component_ptoClutch_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_ptoClutch_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_ptoClutch_factors" text="yüksek PTO yükü, yüksek devirde devreye alma, büyük şaft açısı, güçlü titreşim ve kötü durumdaki veya yetersiz şanzıman yağı, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_ptoClutch_wear" text="ileri aşınmada PTO çalışma sırasında kendiliğinden kapanıp ekipmanın işini kesintiye uğratabilir."/>
-        <text name="ads_ws_tip_component_ptoClutch_failure" text="PTO daha sık kapanır ve ekipmanın çalışması güvenilmez olur. Tam arıza PTO tahrikini durdurur ve bağlı ekipmanın PTO üzerinden kullanımını engeller."/>
-        <text name="ads_ws_tip_component_ptoClutch_service" text="PTO’yu düşük devirde açın, ekipmanı aracın gücüne uygun seçin ve şaft dönerken keskin dönüşlerden kaçının. Yağı izleyin. Kendiliğinden kapanmada inceleme yapın. PTO debriyajı onarılabilir veya değiştirilebilir; değişim için yeni parça gerekir."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_purpose" text="PTO’dan bağlı ekipmana dönüş ve tork aktarır."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="esas aşınma PTO çalışırken olur. PTO kapalı fakat motor çalışıyorsa aşınma daha yavaş sürer."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="yüksek PTO yükü, yüksek devirde devreye alma, büyük şaft açısı, güçlü titreşim, askı ve şaft mafsallarında yetersiz yağlama ve kötü durumdaki veya yetersiz şanzıman yağıdır."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="ileri aşınma ekipmana tork aktarımını zayıflatır."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="PTO daha sık kapanır ve ekipmanın çalışması güvenilmez olur. Tam arıza PTO tahrikini durdurur ve bağlı ekipmanın PTO üzerinden kullanımını engeller."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="askı ve şaft mafsallarını zamanında yağlayın, PTO çalışırken büyük açılardan ve yüksek devirde devreye almaktan kaçının. İnceleme hasarlı kanalları veya koruyucuyu ortaya çıkarabilir. Arızalı şaft onarılabilir veya değiştirilebilir."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Hareket enerjisini ısıya dönüştürerek aracı yavaşlatır ve durdurur."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_activity" text="esas aşınma frenleme sırasında olur. Fren yapmadan sürerken veya motor çalışır halde dururken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_factors" text="sık ve sert frenleme, özellikle ağır römorkla yüksek hızdan frenleme, ve güçlü titreşim ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_wear" text="ileri aşınma fren etkinliğini azaltır ve durma mesafesini uzatır."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_failure" text="frenleme daha da zayıflar. Tam arızada servis frenleri aracı yavaşlatamaz."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_service" text="düzenli inceleme yapın ve frenlemedeki değişiklikleri izleyin. Yavaşlamayı önceden planlayın ve aşırı yükten kaçının. Fren mekanizmaları onarılabilir veya değiştirilebilir; değişim için yeni parça gerekir."/>
-        <text name="ads_ws_tip_component_steeringMechanism_purpose" text="Aracın yönünü değiştirmesini sağlar ve seçilen sürüş yönünü korumaya yardımcı olur."/>
-        <text name="ads_ws_tip_component_steeringMechanism_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_steeringMechanism_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_steeringMechanism_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_steeringMechanism_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_steeringMechanism_factors" text="dururken veya düşük hızda, özellikle tutuşu yüksek zeminde direksiyon çevirmek, güçlü titreşim ve direksiyon mafsallarının yetersiz yağlanması, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_steeringMechanism_wear" text="ileri aşınmada direksiyon daha az tepki verir ve manevralarda daha fazla düzeltme gerekir."/>
-        <text name="ads_ws_tip_component_steeringMechanism_failure" text="araç bir yana çeker ve direksiyon tepkisi daha da zayıflar. Ağır arıza sürüş yönünü kontrol etmeyi çok zorlaştırır."/>
-        <text name="ads_ws_tip_component_steeringMechanism_service" text="şasi yağlama noktalarını zamanında bakımdan geçirin ve mümkünse tekerlekleri dururken değil hareket halindeyken çevirin. Kontrol kötüleşirse inceleme yapın; mafsallarda aşırı boşluk görülebilir. Direksiyon mekanizması onarılabilir veya değiştirilebilir."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_purpose" text="Ön tekerleklere çekiş gücünü iletir ve sürüş ile dönüşlerdeki yükleri taşır."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_factors" text="aşırı yük, ağır römorklar, uzun süreli patinaj, güçlü titreşim, dururken tekerlekleri çevirmek ve mafsalların yetersiz yağlanması, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_wear" text="ileri aşınmada hızla artan uğultu oluşabilir. Hareket direnci artar, hızlanma ve çekiş azalır."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_failure" text="uğultu ve hareket direnci artar, sarsıntılar ve kısa çekiş kayıpları olur. Ağır hasar tekerleği kilitleyerek hareketi zorlaştırabilir."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_service" text="şasi yağlamasını izleyin, aşırı yükten ve uzun süreli patinajdan kaçının, bozuk zeminde yavaşlayın. Uğultu, sarsıntı veya ağır hareket halinde inceleme yapın. Aks atölyede onarılabilir veya değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_trackTensioner_purpose" text="Paletlerin gerginliğini koruyarak hareket sırasında doğru çalışmasını sağlar."/>
-        <text name="ads_ws_tip_component_trackTensioner_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_trackTensioner_activity" text="esas aşınma sürüş sırasında olur. Motor çalışırken durulduğunda aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_trackTensioner_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_trackTensioner_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_trackTensioner_factors" text="bozuk zemindeki güçlü titreşim ve uzun süreli palet patinajı, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_trackTensioner_wear" text="ileri aşınmada hareket direnci artar; araç daha zor hızlanır ve daha ağır hareket eder."/>
-        <text name="ads_ws_tip_component_trackTensioner_failure" text="hareket direnci artar ve sürtünme sesi oluşur. Tam arıza palet yürüyüş takımını kilitleyerek hareketi ciddi biçimde zorlaştırabilir."/>
-        <text name="ads_ws_tip_component_trackTensioner_service" text="bozuk zeminde yavaşlayın ve uzun süreli patinajdan kaçının. Düzenli inceleme belirgin palet sarkmasını ortaya çıkarabilir. Gergiler atölyede onarılabilir veya yenileriyle değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_harvestDrive_purpose" text="Hasat makinesinin çalışma mekanizmalarını tahrik eder."/>
-        <text name="ads_ws_tip_component_harvestDrive_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_harvestDrive_activity" text="esas aşınma çalışma mekanizmaları açıkken olur; ürün gelmese de sürer. Mekanizmalar kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_harvestDrive_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_harvestDrive_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_harvestDrive_factors" text="ıslak ürünle çalışma, çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_harvestDrive_wear" text="ileri aşınma hasat çalışma hızını düşürür; araç daha yavaş gitmek zorunda kalır."/>
-        <text name="ads_ws_tip_component_harvestDrive_failure" text="çalışma hızı daha da düşer. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam etmeyi engeller."/>
-        <text name="ads_ws_tip_component_harvestDrive_service" text="çalışma ünitesinin yağlama noktalarını zamanında bakımdan geçirin. Çalışma hızı belirgin düşerse inceleme yapın. Tahrik onarılabilir veya yeni parçayla değiştirilebilir; hızlı onarım da uygulanabilir."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_purpose" text="Tahılı bitki kütlesinden ayırır ve depoya yönlendirir."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_activity" text="esas aşınma çalışma mekanizmaları açıkken olur; ürün gelmese de sürer. Mekanizmalar kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_factors" text="ıslak ürünle çalışma, çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_wear" text="ileri aşınma ürün kaybını artırır; depoya daha az tahıl ulaşır."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_failure" text="ürün kayıpları daha da artar. Tam arıza harmanlama ve ayırmayı durdurur, hasada devam edilemez."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_service" text="ünitenin durumunu düzenli kontrol edin ve çalışma ünitesinin yağlama noktalarını zamanında bakımdan geçirin. Ünite atölyede onarılabilir veya yeni parçayla değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_unloadingAuger_purpose" text="Hasat edilen ürünü depodan römorka veya başka bir alıcı kaba taşır."/>
-        <text name="ads_ws_tip_component_unloadingAuger_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_unloadingAuger_activity" text="esas aşınma boşaltma açıkken olur; malzeme o anda alıcı kaba ulaşmasa da sürer. Boşaltma kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_unloadingAuger_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_unloadingAuger_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_unloadingAuger_factors" text="çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_unloadingAuger_wear" text="ileri aşınma boşaltmayı yavaşlatır ve deponun boşalması daha uzun sürer."/>
-        <text name="ads_ws_tip_component_unloadingAuger_failure" text="boşaltma hızı daha da düşer. Tam arıza helezondan boşaltmayı imkânsız kılar."/>
-        <text name="ads_ws_tip_component_unloadingAuger_service" text="çalışma ünitesinin yağlama noktalarını zamanında bakımdan geçirin. Boşaltma yavaşlarsa inceleme yapın; helezonun muhafazaya sürtme izleri görülebilir. Helezon onarılabilir veya yeni parçayla değiştirilebilir; hızlı onarım da uygulanabilir."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_purpose" text="Bitki kütlesini boşaltma sistemine göndermeden önce parçalar."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_activity" text="esas aşınma çalışma mekanizmaları açıkken olur; ürün gelmese de sürer. Mekanizmalar kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_factors" text="çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_wear" text="ileri aşınma hasat çalışma hızını düşürür; araç daha yavaş gitmek zorunda kalır."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_failure" text="çalışma hızı daha da düşer. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam etmeyi engeller."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_service" text="çalışma ünitesinin yağlama noktalarını zamanında bakımdan geçirin. Çalışma hızı düşerse inceleme yapın; bıçakların kesici kenarlarında hasar görülebilir. Ünite atölyede onarılabilir veya yeni parçayla değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_purpose" text="Hava akımı oluşturur ve parçalanmış ürünü boşaltma borusundan römorka yönlendirir."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_activity" text="esas aşınma çalışma tahriki açıkken olur; ürün römorka aktarılmasa da sürer. Tahrik kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_factors" text="çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_wear" text="ileri aşınma hasat çalışma hızını düşürür; araç daha yavaş gitmek zorunda kalır."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_failure" text="hasat çalışma hızı daha da düşer. Tam arıza ürünün boşaltılmasını ve hasada devam etmeyi engeller."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_service" text="çalışma ünitesinin yağlama noktalarını zamanında bakımdan geçirin. Çalışma hızı düşerse inceleme yapın; çarkın muhafazaya sürtme izleri görülebilir. Ünite atölyede onarılabilir veya yeni parçayla değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_purpose" text="Kök bitkileri hazneye gönderilmeden veya boşaltılmadan önce topraktan ve bitki kalıntılarından ayırır."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_activity" text="esas aşınma çalışma mekanizmaları açıkken olur; ürün gelmese de sürer. Mekanizmalar kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_factors" text="çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear" text="ileri aşınma hasat çalışma hızını düşürür; araç daha yavaş gitmek zorunda kalır."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure" text="çalışma hızı daha da düşer. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam etmeyi engeller."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_service" text="çalışma ünitesinin yağlama noktalarına zamanında bakım yapın. Çalışma hızı düşerse inceleme yaptırın; temizleme ünitesindeki eğilmiş çubuklar veya parmaklar ortaya çıkabilir. Ünite atölyede onarılabilir veya yeni bir parçayla değiştirilebilir; hızlı onarım yapılamaz."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear_hopper" text="ileri aşınma hasat çalışma hızını düşürür ve ürün kayıplarını artırır; hazneye daha az kök bitki ulaşır."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure_hopper" text="çalışma hızı daha da düşer ve ürün kayıpları artar. Tam arıza temizleme ünitesini durdurur ve hasada devam edilmesini engeller."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_purpose" text="Sebzeleri hasat eder ve hazneye göndermeden veya boşaltmadan önce ürünü temizler."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_activity" text="esas aşınma çalışma mekanizmaları açıkken olur; ürün gelmese de sürer. Mekanizmalar kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_factors" text="çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear" text="ileri aşınma hasat çalışma hızını düşürür; araç daha yavaş gitmek zorunda kalır."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure" text="çalışma hızı daha da düşer. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam etmeyi engeller."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_service" text="çalışma ünitesinin yağlama noktalarına zamanında bakım yapın. Çalışma hızı düşerse inceleme yaptırın. Ünite atölyede onarılabilir veya yeni bir parçayla değiştirilebilir; hızlı onarım yapılamaz."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear_hopper" text="ileri aşınma hasat çalışma hızını düşürür ve ürün kayıplarını artırır; hazneye daha az ürün ulaşır."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure_hopper" text="çalışma hızı daha da düşer ve ürün kayıpları artar. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam edilmesini engeller."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_purpose" text="Şeker kamışı saplarını kesip parçalayarak boşaltma sistemine gönderir."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_activity" text="esas aşınma çalışma mekanizmaları açıkken olur; ürün gelmese de sürer. Mekanizmalar kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_factors" text="çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear" text="ileri aşınma hasat çalışma hızını düşürür; araç daha yavaş gitmek zorunda kalır."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure" text="çalışma hızı daha da düşer. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam etmeyi engeller."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_service" text="çalışma ünitesinin yağlama noktalarını zamanında bakımdan geçirin. Çalışma hızı düşerse inceleme yapın; bıçakların kesici kenarlarında hasar görülebilir. Ünite atölyede onarılabilir veya yeni parçayla değiştirilebilir; hızlı onarım uygulanamaz."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear_hopper" text="ileri aşınma hasat çalışma hızını düşürür ve ürün kayıplarını artırır; hazneye daha az ürün ulaşır."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure_hopper" text="çalışma hızı daha da düşer ve ürün kayıpları artar. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam edilmesini engeller."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_purpose" text="Meyveleri bitkilerden sarsarak ayırır ve toplama sistemine iletir."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_activity" text="esas aşınma çalışma mekanizmaları açıkken olur; ürün gelmese de sürer. Mekanizmalar kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_factors" text="çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır. Yağlama mafsalları ve bağlantıları korur; esnek sarsıcı çubukların kendilerinin greslenmesi gerekmez."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_wear" text="ileri aşınma hasat çalışma hızını düşürür; araç daha yavaş gitmek zorunda kalır."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_failure" text="çalışma hızı daha da düşer. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam etmeyi engeller."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_service" text="çalışma ünitesinin yağlama noktalarına zamanında bakım yapın. Çalışma hızı düşerse inceleme yaptırın. Ünite atölyede onarılabilir veya yeni bir parçayla değiştirilebilir; hızlı onarım yapılamaz."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_wear_hopper" text="ileri aşınma hasat çalışma hızını düşürür ve ürün kayıplarını artırır; hazneye daha az ürün ulaşır."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_failure_hopper" text="çalışma hızı daha da düşer ve ürün kayıpları artar. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam edilmesini engeller."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_purpose" text="Açılmış kozalardan pamuğu alır ve toplama sistemine iletir."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_activity" text="esas aşınma çalışma mekanizmaları açıkken olur; ürün gelmese de sürer. Mekanizmalar kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_factors" text="çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_wear" text="ileri aşınma hasat çalışma hızını düşürür; araç daha yavaş gitmek zorunda kalır."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_failure" text="çalışma hızı daha da düşer. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam etmeyi engeller."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_service" text="çalışma ünitesinin yağlama noktalarına zamanında bakım yapın. Çalışma hızı düşerse inceleme yaptırın. Ünite atölyede onarılabilir veya yeni bir parçayla değiştirilebilir; hızlı onarım yapılamaz. İnceleme, hasarlı toplama iğlerini veya sıyırıcıları ortaya çıkarabilir; ancak dış belirti olmaması iç arızayı dışlamaz."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_wear_hopper" text="ileri aşınma hasat çalışma hızını düşürür ve ürün kayıplarını artırır; hazneye daha az ürün ulaşır."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_failure_hopper" text="çalışma hızı daha da düşer ve ürün kayıpları artar. Tam arıza çalışma mekanizmalarını durdurur ve hasada devam edilmesini engeller."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_purpose" text="Hasat edilen ürünü alıcı hazneye boşaltmak için depoyu kaldırır ve indirir."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_activity" text="ana aşınma depo kaldırılıp indirilirken oluşur; depo boşken de geçerlidir. Depo hareketsiz ve motor çalışır durumdayken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_factors" text="çalışma mekanizmalarının yetersiz yağlanması, hidrolik yağının az veya kötü durumda olması ve güçlü titreşimler ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_wear" text="ileri aşınma deponun kaldırılıp indirilmesini yavaşlatır; boşaltma daha uzun sürer."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_failure" text="deponun hareketi daha da yavaşlar. Tam arıza deponun kaldırılmasını veya indirilmesini engeller."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_service" text="çalışma ünitesinin yağlama noktalarına zamanında bakım yapın. Çalışma yavaşlarsa inceleme yaptırın. Ünite onarılabilir veya yeni bir parçayla değiştirilebilir; hızlı onarım da yapılabilir. Hidrolik yağının seviyesini ve durumunu izleyin."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_purpose" text="Hasat edilen ürünü konveyörle bir römorka veya başka bir alıcı hazneye taşır."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_activity" text="esas aşınma boşaltma açıkken olur; malzeme o anda alıcı kaba ulaşmasa da sürer. Boşaltma kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_factors" text="çalışma mekanizmalarının yetersiz yağlanması ve güçlü titreşim, ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_wear" text="ileri aşınma boşaltmayı yavaşlatır ve deponun boşalması daha uzun sürer."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_failure" text="boşaltma hızı daha da düşer. Tam arıza konveyörü durdurur ve boşaltmayı engeller."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_service" text="çalışma ünitesinin yağlama noktalarına zamanında bakım yapın. Çalışma yavaşlarsa inceleme yaptırın. Ünite onarılabilir veya yeni bir parçayla değiştirilebilir; hızlı onarım da yapılabilir."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_activity_direct" text="esas aşınma çalışma mekanizmaları açıkken olur; ürün gelmese de sürer. Mekanizmalar kapalı ve motor çalışırken aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_wear_direct" text="ileri aşınma hasat çalışma hızını düşürür; araç daha yavaş gitmek zorunda kalır."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_failure_direct" text="hasat çalışma hızı daha da düşer. Tam arıza konveyörü durdurur ve hasada devam edilmesini engeller."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_purpose" text="Hasat edilen pamuğu bir modüle sıkıştırır ve makineden boşaltır."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_activity" text="ana aşınma çalışma mekanizmaları açıkken, modül oluşturulurken veya boşaltılırken oluşur; pamuk girişi olmasa da geçerlidir. Ünite çalışmıyor ancak motor çalışıyorsa aşınma [b]çok daha yavaş[/b] devam eder."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_factors" text="çalışma mekanizmalarının yetersiz yağlanması, hidrolik yağının az veya kötü durumda olması ve güçlü titreşimler ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_wear" text="ileri aşınma hasat çalışma hızını düşürür ve tamamlanan modülün boşaltılmasını yavaşlatır."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_failure" text="oluşturma ünitesindeki arıza çalışma hızını daha da düşürür; tam arıza modül oluşturmayı ve hasadı durdurur. Boşaltma mekanizmasındaki arıza tamamlanan modülün boşaltılmasını yavaşlatır; tam arıza ise boşaltmayı engeller."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_service" text="çalışma ünitesinin yağlama noktalarına zamanında bakım yapın. Çalışma hızı düşerse inceleme yaptırın. Ünite atölyede onarılabilir veya yeni bir parçayla değiştirilebilir; hızlı onarım yapılamaz. Hidrolik yağının seviyesini ve durumunu izleyin."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_purpose" text="Silindirlerdeki gaz basıncını krank milinin dönüşüne çevirerek motor gücünü üretir."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_activity" text="motor çalışırken aşınır. Rölantide aşınma sürer ancak yük altındakinden daha yavaştır."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="yetersiz yağlama, özellikle ısınmadan önce yüksek yük, düşük devirde zorlayıcı çalışma, kirli hava filtresi, birikintiler ve aşırı ısınma ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="ileri aşınma motor yağı tüketimini ve egzoz dumanını artırır, motor gücünü düşürür."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="duman ve vuruntu artar, yakıt tüketimi yükselir, çalıştırma zorlaşır ve güç kesintileri görülür. Ciddi bir arıza motoru tamamen durdurabilir."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="yağın seviyesini ve durumunu izleyin, yağı ve filtreyi zamanında değiştirin, yük vermeden önce motoru ısıtın ve aşırı ısınmadan kaçının. Duman, vuruntu veya güç kaybında sökümle teşhis yaptırın. Ünite onarılabilir veya değiştirilebilir; hızlı onarım yapılamaz."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Yanma odalarını sızdırmaz tutar, hava girişini ve egzoz gazı çıkışını yönetir."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_activity" text="motor çalışırken aşınır. Rölantide aşınma sürer ancak yük altındakinden daha yavaştır."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="yetersiz yağlama, soğuk motorda yüksek yük, uzun süreli ağır çalışma, birikintiler ve aşırı ısınma ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="ileri aşınma supap mekanizmasında ses yapar, yağ tüketimini ve dumanı artırır, motor gücünü düşürür."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="ses, duman ve yakıt tüketimi artar; motor düzensiz çalışır, güç kesintileri yaşar ve stop edebilir. Ciddi bir arıza çalışmaya devam edilmesini engeller."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="yağın seviyesini ve durumunu izleyin, yağı ve filtreyi zamanında değiştirin, yük vermeden önce motoru ısıtın ve aşırı ısınmadan kaçının. Duman, vuruntu veya güç kaybında sökümle teşhis yaptırın. Ünite onarılabilir veya değiştirilebilir; hızlı onarım yapılamaz."/>
-        <text name="ads_ws_tip_component_turbocharger_purpose" text="Silindirlere basınçlı hava sağlayarak motorun yük altında güç üretmesine yardımcı olur."/>
-        <text name="ads_ws_tip_component_turbocharger_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_turbocharger_activity" text="motor çalışırken aşınır. Rölantide aşınma sürer ancak yük altındakinden daha yavaştır."/>
-        <text name="ads_ws_tip_component_turbocharger_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_turbocharger_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_turbocharger_factors" text="yetersiz yağlama, özellikle ısınmadan önce yüksek yük, kirli hava filtresi, birikintiler ve aşırı ısınma ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_turbocharger_wear" text="aşınmayla turbo ıslığı artar; ileri aşınma gücü düşürür, yağ tüketimini ve dumanı artırır."/>
-        <text name="ads_ws_tip_component_turbocharger_failure" text="ıslık ve duman artar, yakıt ve yağ tüketimi yükselir, güç daha da düşer. Motor stop edebilir; ciddi bir arıza çalışmasını engeller."/>
-        <text name="ads_ws_tip_component_turbocharger_service" text="motor yağına, yağ ve hava filtrelerine bakım yapın, ağır çalışmadan önce motoru ısıtın ve aşırı ısınmadan kaçının. Islık, duman veya yağ tüketimi artarsa inceleme yaptırın. Turbo onarılabilir veya değiştirilebilir; hızlı onarım yapılabilir."/>
-        <text name="ads_ws_tip_component_engineOilPump_purpose" text="Hareketli motor parçalarına motor yağı sağlayarak yağlamayı sürdürür."/>
-        <text name="ads_ws_tip_component_engineOilPump_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_engineOilPump_activity" text="motor çalışırken aşınır. Rölantide aşınma sürer ancak yük altındakinden daha yavaştır."/>
-        <text name="ads_ws_tip_component_engineOilPump_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_engineOilPump_factors" text="motor yağının az veya kötü durumda olması, yüksek yük, soğuk motorla çalışma ve aşırı ısınma ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="ileri aşınma motor yağlamasını bozar ve vuruntuya neden olabilir. Yetersiz yağlama diğer bileşenlerin aşınmasını hızlandırır."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="yağlama daha da bozulur, vuruntu artar ve motor daha çok ısınır. Bu, diğer bileşenlerin aşınmasını hızlandırır; ciddi bir arıza motorun çalışmasını engeller."/>
-        <text name="ads_ws_tip_component_engineOilPump_service" text="motor yağının seviyesini ve durumunu izleyin, filtreyi zamanında değiştirin. Vuruntu veya yetersiz yağlama belirtisinde sökümle teşhis yaptırın: yağ eklemek arızalı pompayı düzeltmez. Onarım ve hızlı onarım yapılabilir; değişim için yeni parça gerekir."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Enjektörleri beslemek için yüksek yakıt basıncı oluşturur."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_activity" text="motor çalışırken aşınır. Rölantide aşınma sürer ancak yük altındakinden daha yavaştır."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_factors" text="neredeyse boş depoyla çalışma, soğuk yakıt, uzun süreli yüksek yakıt talebi ve kirli yakıt filtresi ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_wear" text="ileri aşınma çalıştırmayı zorlaştırır, rölanti devrini dalgalandırır, gücü düşürür ve yük altında güç kesintilerine yol açabilir."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_failure" text="devir dalgalanmaları ve güç kesintileri artar, pompadan metalik tıkırtı gelir. Çalıştırma daha da zorlaşır ve motor stop edebilir. Ciddi bir arıza motorun çalışmasını engeller."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_service" text="önceden yakıt alın, yakıt filtresini zamanında değiştirin ve ağır çalışmadan önce motoru ısıtın. Zor çalıştırma, dalgalı rölanti veya tıkırtıda sökümle teşhis yaptırın. Pompa onarılabilir veya değiştirilebilir; hızlı onarım yapılabilir. Yakıt almak ve filtreyi değiştirmek mevcut pompa arızasını düzeltmez."/>
-        <text name="ads_ws_tip_component_injectorSet_purpose" text="Yakıtı silindirlere püskürtüp atomize ederek düzenli yanmayı sağlar."/>
-        <text name="ads_ws_tip_component_injectorSet_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
-        <text name="ads_ws_tip_component_injectorSet_activity" text="motor çalışırken aşınır. Rölantide aşınma sürer ancak yük altındakinden daha yavaştır."/>
-        <text name="ads_ws_tip_component_injectorSet_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
-        <text name="ads_ws_tip_component_injectorSet_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_injectorSet_factors" text="neredeyse boş depoyla çalışma, soğuk yakıt, motor birikintileri ve uzun süreli yüksek yakıt talebi ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_injectorSet_wear" text="ileri aşınma rölanti devrini dalgalandırır, yakıt tüketimini ve dumanı artırır, gücü düşürür; zor çalıştırma ve yük altında güç kesintileri görülebilir."/>
-        <text name="ads_ws_tip_component_injectorSet_failure" text="düzensiz çalışma, güç kesintileri ve duman artar, yakıt tüketimi yükselir, çalıştırma zorlaşır. Motor stop edebilir; ciddi bir arıza çalışmasını engeller."/>
-        <text name="ads_ws_tip_component_injectorSet_service" text="neredeyse boş depoyla çalışmayın, yük vermeden önce motoru ısıtın ve birikintileri artıran uzun rölantiden kaçının. Duman, düzensiz çalışma veya zor çalıştırmada sökümle teşhis yaptırın. Onarım ve hızlı onarım yapılabilir; değişim için yeni bir enjektör seti gerekir."/>
-        <text name="ads_ws_tip_component_life_warning" text="Bu, doğal aşınma için bir referanstır; arızaya kadar garanti edilen süre değildir. Olumsuz koşullar çok daha erken arızaya yol açabilir."/>
-        <text name="ads_ws_tip_component_section_purpose" text="İşlev"/>
-        <text name="ads_ws_tip_component_section_life" text="Ömür"/>
-        <text name="ads_ws_tip_component_section_activity" text="Ne zaman aşınır"/>
-        <text name="ads_ws_tip_component_section_passive" text="Pasif aşınma"/>
-        <text name="ads_ws_tip_component_section_factors" text="Aşınmayı hızlandırıp arızayı yaklaştıranlar"/>
-        <text name="ads_ws_tip_component_section_wear" text="Aşınma sonuçları"/>
-        <text name="ads_ws_tip_component_section_failure" text="Arıza durumunda"/>
-        <text name="ads_ws_tip_component_section_service" text="Bakım"/>
+        <text name="ads_ws_detail_top_up_description" text="Sıvı kalitesini değiştirmeden seviyeyi geri getir"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Sıvıyı değiştir ve seviye ile kaliteyi geri getir"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Yeni sarf malzemesi tak - %100 durum"/>
         <text name="ads_ws_detail_lubricate_description" text="Yağlama seviyesini geri getir ve bileşen aşınmasını azalt"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Sıvı durumu dikkat gerektiriyor. Tamamlama seviyeyi; değişim seviye ve kaliteyi geri getirir."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Sıvı seviyesi ve kalitesi normal çalışma aralığında."/>
-        <text name="ads_ws_tip_fluid_states_intro" text="Son doğrulanmış verilere göre sıvı seviyesi ve kalitesinin genel değerlendirmesi. Sıvı kullanım sırasında azalır ve özelliklerini kaybeder. Son kontrolün üzerinden uzun zaman geçtiyse gerçek durum değişmiş olabilir."/>
-        <text name="ads_ws_tip_fluid_state_normal" text="Mevcut verilere göre seviye ve kalite bakım gerektirmiyor."/>
-        <text name="ads_ws_tip_fluid_state_attention" text="Kalite azalmış veya seviye tamamlama eşiğine yaklaşıyor. Durumu takip edin ve bakım planlayın."/>
-        <text name="ads_ws_tip_fluid_state_topUp" text="Seviye yetersiz. Çalışmaya devam etmeden önce sıvı ekleyin. Sıvı ekleme, düzenli tam sıvı değişiminin yerini tutmaz."/>
-        <text name="ads_ws_tip_fluid_state_replace" text="Kalite zorunlu değişim eşiğine ulaştı. Sıvıyı değiştirin; yalnızca eklemek yeterli değildir."/>
-        <text name="ads_ws_tip_fluid_state_unknown" text="Yeterli doğrulanmış veri yok. Durumu değerlendirmek için inceleme yapın."/>
-        <text name="ads_ws_tip_fluid_states_note" text="Seviye ve kalite aynı anda kötüleşirse yalnızca bir öneri gösterilir. Değişim önceliklidir — genişletilmiş satırda her iki değeri de kontrol edin."/>
-        <text name="ads_ws_tip_motorOil_topUp" text="Yetersiz yağ motorun yağlanmasını bozar ve aşınmayı artırır."/>
-        <text name="ads_ws_tip_motorOil_replace" text="Yağ, yük altında motor parçalarını daha az korur."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="Yetersiz yağ hidrolik sistemin çalışmasını ve yağlanmasını bozar."/>
-        <text name="ads_ws_tip_hydraulicOil_replace" text="Yağ, yük altında hidrolik sistem parçalarını daha az korur."/>
-        <text name="ads_ws_tip_transmissionOil_topUp" text="Yetersiz yağ şanzımanın yağlanmasını bozar ve aşınmayı artırır."/>
-        <text name="ads_ws_tip_transmissionOil_replace" text="Yağ, yük altında şanzıman parçalarını daha az korur."/>
-        <text name="ads_ws_tip_coolant_topUp" text="Yetersiz sıvı soğutma verimini düşürür ve aşırı ısınma riskini artırır."/>
-        <text name="ads_ws_tip_coolant_replace" text="Sıvı ısıyı daha az etkili uzaklaştırır ve aşırı ısınma riskini artırır."/>
         <text name="ads_ws_detail_filter_attention_description" text="Filtre kirlilikle kısıtlanmış. Değişim tam akışı ve filtrasyon verimini geri getirir."/>
         <text name="ads_ws_detail_filter_normal_description" text="Filtre kullanılabilir durumda ve normal akış sağlıyor."/>
-        <text name="ads_ws_tip_title_filter_states" text="Filtre durumu"/>
-        <text name="ads_ws_tip_title_battery_states" text="Akü durumu"/>
-        <text name="ads_ws_tip_title_battery_charge" text="Akü şarjı"/>
-        <text name="ads_ws_tip_title_replace_battery" text="Akü değişimi"/>
-        <text name="ads_ws_tip_battery_states_intro" text="Son doğrulanmış verilere göre değişim ihtiyacının genel değerlendirmesi. Akü eskidikçe kullanılabilir kapasite ve marş gücü kaybeder. Şarj ayrı değerlendirilir: kullanılabilir bir akü de boşalmış olabilir."/>
-        <text name="ads_ws_tip_battery_state_normal" text="Mevcut verilere göre akünün değiştirilmesi henüz gerekmiyor."/>
-        <text name="ads_ws_tip_battery_state_attention" text="Akü eskiyor, kullanılabilir kapasitesi ve marş gücü azalıyor. Durumu takip edin ve değişim planlayın."/>
-        <text name="ads_ws_tip_battery_state_replace" text="Akü çok yıpranmış. Değiştirin: şarj etmek şarjı geri kazandırır, ancak yıpranmayı gidermez."/>
-        <text name="ads_ws_tip_battery_state_dismantled" text="Akü sökülmüş. Kullanıma devam etmeden önce uygun akü takın."/>
-        <text name="ads_ws_tip_battery_state_unknown" text="Yeterli doğrulanmış veri yok. Durumu değerlendirmek için inceleme yapın."/>
-        <text name="ads_ws_tip_battery_condition" text="Akünün çalışma özelliklerini ne kadar koruduğunu gösterir. Yüksek değer daha az yıpranma demektir.&#10;Yaşlanma kullanılabilir kapasiteyi ve marş gücünü azaltır. Derin deşarj, yüksek sıcaklık ve titreşim bunu hızlandırır. Şarj etmek yıpranmış aküyü yenilemez."/>
-        <text name="ads_ws_tip_battery_charge" text="Mevcut kullanılabilir akü kapasitesine göre şarj oranını gösterir.&#10;Marş sırasında ve elektrikli tüketiciler çalışırken şarj azalır. Motor çalışırken sağlam alternatör veya akü şarj cihazı şarjı yenileyebilir.&#10;Yıpranmış akünün kapasitesi tam şarjda bile sınırlıdır."/>
-        <text name="ads_ws_tip_battery_measurement" text="Görsel ve standart incelemeler çubukta yaklaşık değerlendirme verir. Tam teşhis kesin yüzdeyi gösterir. Son doğrulanmış veriler gösterilir; gerçek durum ve şarj kullanım sırasında değişmiş olabilir."/>
-        <text name="ads_ws_tip_battery_replace" text="Takılı aküyü seçilen sınıfta uygun bir aküyle değiştirir. Yeni akü çalışma özelliklerini geri kazandırır ve değişimden sonraki çalışma saatini sıfırlar.&#10;Stoktan akü kullanılırken gerçek durumu ve şarjı dikkate alınır.&#10;İş tamamlanınca takılı akünün doğrulanmış durum ve şarj verileri güncellenir."/>
-        <text name="ads_ws_tip_title_grease_level" text="Gres rezervi"/>
-        <text name="ads_ws_tip_title_grease_action" text="Yağlama"/>
-        <text name="ads_ws_tip_grease_states_intro" text="Son doğrulanmış verilere göre yağlama noktasının bakım gerektirip gerektirmediğini gösterir. Gres çalışmada tüketilir, kurur ve yağmurla yıkanabilir. Uygun tür yeterli rezervi daha uzun korur."/>
-        <text name="ads_ws_tip_grease_state_normal" text="Mevcut verilere göre yeterli gres var."/>
-        <text name="ads_ws_tip_grease_state_attention" text="Gres rezervi azalıyor ve bakım eşiğine yaklaşıyor. Seviyeyi takip edin ve yağlama planlayın."/>
-        <text name="ads_ws_tip_grease_state_lubricate" text="Rezerv gerekli bakım eşiğine ulaştı. Çalışmaya devam etmeden önce yağlayın: yetersiz yağlama ilgili parçaların aşınmasını artırır."/>
-        <text name="ads_ws_tip_grease_state_unknown" text="Yeterli doğrulanmış veri yok. Gres rezervini değerlendirmek için inceleme yapın."/>
-        <text name="ads_ws_tip_grease_level" text="Kalan gres rezervini gösterir. Daha dolu çubuk, birimde daha fazla gres kaldığı anlamına gelir.&#10;Rezerv kullanım, kuruma ve yıkanma ile azalır. Tüketim türe, yüke ve çalışma koşullarına bağlıdır.&#10;Yüzde son doğrulanmış kontrol veya bakımdaki seviyeyi gösterir. Verileri güncellemek için inceleme yapın."/>
-        <text name="ads_ws_tip_grease_action" text="Yağlama noktasını bakım yaparak tam doldurur ve seçilen gres türünü ayarlar. Bu birim için önerilen türü kullanın.&#10;Uygun gres kendi çalışma koşullarında daha uzun dayanır. Uygunsuz gres daha hızlı tüketilir ve daha sık bakım gerektirir.&#10;Yağlama daha fazla aşınmayı önler, ancak aşınmış parçaları onarmaz. İş tamamlanınca doğrulanmış seviye güncellenir."/>
-        <text name="ads_ws_tip_grease_selection" text="Varsayılan olarak birim için önerilen gres türü kullanılır. İşe başlamadan önce emirdeki türü kontrol edin; özellikle kendi stoklarınızı kullanırken."/>
-        <text name="ads_ws_tip_title_replace_filter" text="Filtre değişimi"/>
-        <text name="ads_ws_tip_filter_condition" text="Filtrenin kirden ne kadar arınmış olduğunu gösterir. Daha dolu çubuk daha temiz filtre demektir. Kir biriktikçe değer düşer.&#10;Görsel ve standart incelemeler yaklaşık değerlendirme verir. Tam teşhis kesin yüzdeyi gösterir."/>
-        <text name="ads_ws_tip_filter_replace" text="Takılı filtreyi seçilen sınıfta uygun bir filtreyle değiştirir. Yeni filtre normal filtrelemeyi geri kazandırır ve değişimden sonraki çalışma saatini sıfırlar.&#10;İş tamamlanınca doğrulanmış filtre durumu güncellenir."/>
-        <text name="ads_ws_tip_filter_replace_used_air" text="Kullanılmış hava filtresi takıldığında gerçek kirlenmesi korunur. Değişimden sonraki çalışma saati sayacı sıfırlanmaz."/>
-        <text name="ads_ws_tip_block_fluid" text="Seviyeyi düzenli kontrol edin. Sıvının kalitesi düştüyse tam değişim seçin."/>
-        <text name="ads_ws_tip_block_grease" text="Bu noktada zaten yeterli gres var. Şu anda ek yağlama gerekmiyor; seviye düştükten sonra bakımı tekrarlayın."/>
-        <text name="ads_ws_tip_block_self" text="Kendi başınıza bakım seçildi. Bu işlem iş emrine eklenmeden elle yapılır. Uygun sıvı veya sarf malzemesini hazırlayıp işi kendiniz yapın."/>
-        <text name="ads_ws_tip_block_materials" text="Seçilen sınıfta gerekli miktarda malzeme sağlayın. İş önceden emre eklenebilir, ancak uygulamak için malzeme gerekir."/>
-        <text name="ads_ws_tip_block_parts" text="Uygun sarf malzemesini erişilebilir bakım alanında hazırlayın. Tür, boyut ve seçilen sınıfı kontrol edin."/>
-        <text name="ads_ws_tip_block_tools" text="Gerekli donanımı hazırlayın veya donanımın bulunduğu bir atölye seçin."/>
-        <text name="ads_ws_tip_block_workshop" text="Bu sarf malzemesi veya parça için işlemi yapan bir atölye seçin."/>
-        <text name="ads_ws_tip_block_inspection" text="Doğrulanmış sarf malzemesi verisi yetersiz. Görsel veya standart inceleme yapıp işlemi yeniden seçin."/>
-        <text name="ads_ws_tip_block_closed" text="Açılmasını bekleyin veya açık başka bir atölye seçin."/>
-        <text name="ads_ws_tip_block_busy" text="Sonraki emri başlatmadan önce mevcut işlerin bitmesini bekleyin."/>
-        <text name="ads_ws_tip_block_exclusive" text="Uyumsuz “%s” işlemi zaten iş emrinde. Başka işlem seçmek için çıkarın."/>
-        <text name="ads_ws_tip_block_staff" text="Uygun çalışanı işe alın veya eğitin ya da başka bir atölyeye gidin."/>
-        <text name="ads_ws_tip_block_contract" text="Önce iş kapsamını ve ücreti müşteriyle kararlaştırın; o zamana kadar yalnızca inceleme yapılabilir."/>
-        <text name="ads_ws_tip_block_sale" text="Önce aracı satın alın; o zamana kadar yalnızca inceleme yapılabilir."/>
-        <text name="ads_ws_tip_block_unavailable" text="İşlem seçilen araç veya sarf malzemesi için kullanılamıyor. Servis koşullarını ve malzeme uyumluluğunu kontrol edin."/>
-        <text name="ads_ws_tip_block_component_not_repairable" text="Bu bileşen onarılamaz. Arızayı gidermek için değiştirme işlemini ve uygun bir parçayı seçin."/>
-        <text name="ads_ws_tip_block_component_worn" text="Parça çok aşınmış: kalan kullanım ömrü onarım için yetersiz. Bileşeni değiştirmeyi seçin."/>
-        <text name="ads_ws_tip_block_component_terminal" text="Arıza artık onarılamayacak bir aşamaya ulaşmış. Çalışmayı geri kazandırmak için bileşenin değiştirilmesi gerekir."/>
-        <text name="ads_ws_tip_block_component_no_repair" text="Arıza veya doğrulanmış bir önleyici onarım ihtiyacı yok. Araç düzgün çalışmıyorsa bileşenin durumunu daha doğru değerlendirmek için tam teşhis uygulayın."/>
-        <text name="ads_ws_tip_block_component_no_used" text="Bu bileşene kullanılmış parça takılamaz. Başka bir sınıftan yeni bir parça seçin."/>
-        <text name="ads_ws_tip_filter_states_intro" text="Son doğrulanmış verilere göre bakım ihtiyacının genel değerlendirmesi. Filtre kullanım sırasında kir biriktirir. Son kontrolün üzerinden uzun zaman geçtiyse gerçek durum değişmiş olabilir."/>
-        <text name="ads_ws_tip_filter_state_normal" text="Mevcut verilere göre filtrenin değiştirilmesi henüz gerekmiyor."/>
-        <text name="ads_ws_tip_filter_state_attention" text="Kirlenme değişim eşiğine yaklaşıyor. Durumu takip edin ve bakım planlayın."/>
-        <text name="ads_ws_tip_filter_state_replace" text="Filtre çok kirli. Normal filtrelemeyi geri kazandırmak için değiştirin."/>
-        <text name="ads_ws_tip_filter_state_unknown" text="Yeterli doğrulanmış veri yok. Durumu değerlendirmek için inceleme yapın."/>
-        <text name="ads_ws_tip_filter_state_dismantled" text="Filtre sökülmüş. Kullanıma devam etmeden önce uygun bir filtre takın."/>
-        <text name="ads_ws_tip_filter_effect_airFilter" text="Yoğun kirlenme hava akışını kısıtlar, gücü azaltabilir ve motor aşınmasını artırabilir."/>
-        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Yoğun kirlenme yakıt akışını kısıtlar ve motor gücünü azaltabilir."/>
-        <text name="ads_ws_tip_filter_effect_oilFilter" text="Yoğun kirlenme motor yağının filtrelenmesini bozar ve kalite kaybını hızlandırır."/>
-        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Yoğun kirlenme ilgili birimlerdeki yağın filtrelenmesini bozar ve kalite kaybını hızlandırır."/>
-        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Filtre sökülüp hava ile temizlenebilir. Hava tutmak kirin bir kısmını giderir, ancak biriken kalıcı kirlenmeyi veya düzenli değişim ihtiyacını ortadan kaldırmaz."/>
         <text name="ads_ws_detail_battery_attention_description" text="Akü sağlığı azalmış. Değişim marş ve elektrik güvenilirliğini geri getirir."/>
         <text name="ads_ws_detail_battery_normal_description" text="Akü sağlığı ve elektrik güvenilirliği normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Yağlama yetersiz. Bakım yağlama seviyesini geri getirir ve bileşen aşınmasını azaltır."/>
@@ -1082,7 +560,6 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Giderme onaylanmadı."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Son denetimde herhangi bir sorun bulunamadı."/>
-        <text name="ads_ws_overview_no_data" text="Bu araç için henüz muayene verisi yok."/>
         <text name="ads_ws_detail_data_as_of" text="Veriler %s tarihinde güncel · kontrolde %s · o zamandan beri %s"/>
         <text name="ads_ws_detail_source_initial" text="Başlangıç verileri"/>
         <text name="ads_ws_overview_performance" text="Performans"/>
@@ -1094,8 +571,6 @@
         <text name="ads_ws_status_overline" text="Veri durumu"/>
         <text name="ads_ws_status_outdated_title" text="Veriler güncel değil"/>
         <text name="ads_ws_status_outdated_description" text="Araç denetimini tekrarlayın"/>
-        <text name="ads_ws_status_unknown_title" text="Veri yok"/>
-        <text name="ads_ws_status_unknown_description" text="Durumunu öğrenmek için aracı muayene edin"/>
         <text name="ads_ws_status_success_title" text="Makine çalışır durumda"/>
         <text name="ads_ws_status_success_description" text="Bakım önerisi yok"/>
         <text name="ads_ws_status_warning_title" text="Dikkat gerekli"/>
@@ -1321,79 +796,6 @@
         <text name="ads_inspection_tip_service_fluid_only" text="Mevcut ayarlarda her [b]%s çalışma saati[/b]nde sıvı değişimi önerilir. Ağır işte veya aşırı ısınmada durumu da kontrol edin: bakım daha erken gerekebilir."/>
         <text name="ads_inspection_tip_service_unconfigured" text="Mevcut ayarlarda bu sıvı için planlı değişim aralığı tanımlı değil. Durumunu esas alın."/>
         <text name="ads_inspection_tip_service_note" text="Bunlar planlı bakım için yol göstericidir, garantili ömür değildir: gerçek süre sıvı sınıfına, yüke, sıcaklığa ve aracın durumuna bağlıdır. Düzenli vardiya öncesi kontroller, sarf malzemesinin güncel durumunu bilmenizi sağlar."/>
-        <text name="ads_inspection_tip_title_consumable_states" text="Sarf malzemesi durumu"/>
-        <text name="ads_inspection_tip_consumable_not_applicable" text="Bu araç bu sarf malzemesini kullanmaz."/>
-        <text name="ads_inspection_tip_intro_airFilter_states" text="Filtrenin kirlenme derecesini gösterir. Hava tutmak durumu iyileştirebilir, ancak havayla temizlenemeyen kir zamanla birikir."/>
-        <text name="ads_inspection_tip_intro_internalFilter_states" text="İç filtrenin kirlenmesi normal bir dış muayenede değerlendirilemez."/>
-        <text name="ads_inspection_tip_intro_battery_states" text="Akünün yaşlanma belirtilerini gösterir. Durum ve şarj farklıdır: sağlam bir akü boş, yıpranmış bir akü ise tam dolu olabilir."/>
-        <text name="ads_inspection_tip_airFilter_info" text="Motora giren havayı temizler. Çalışırken, özellikle tarlada ve hasatta kirlenir. Yoğun kir hava akışını sınırlar; gücü azaltabilir ve motor aşınmasını artırabilir.&#10;Filtre sökülüp hava ile temizlenebilir. Bu, kirin bir kısmını giderir; kalıcı birikimi ortadan kaldırmaz ve düzenli değişimin yerini tutmaz."/>
-        <text name="ads_inspection_tip_oilFilter_info" text="Motor yağındaki kirleri tutar. Yoğun çalışma kirlenmeyi artırır. Filtre tıkandıkça baypas valfinden daha fazla kir geçer ve yağ kalitesi daha hızlı düşer."/>
-        <text name="ads_inspection_tip_fuelFilter_info" text="Yakıtla gelen kirleri tutar. Filtreden ne kadar çok yakıt geçerse o kadar hızlı kirlenir. Ciddi tıkanma yakıt akışını sınırlar ve motor gücünü azaltabilir."/>
-        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="İlgili sistemlerin yağındaki kir ve aşınma parçacıklarını tutar. Yoğun çalışma kirlenmeyi hızlandırır. Tıkandıkça daha az kir tutar ve yağ kalitesi daha hızlı düşer."/>
-        <text name="ads_inspection_tip_battery_info" text="Motoru çalıştırır ve elektrikli tüketicileri besler. Kullanım ve depolamada yaşlanır. Derin deşarj, yüksek sıcaklık ve titreşim yaşlanmayı hızlandırır.&#10;Aşınma kullanılabilir kapasiteyi ve marş performansını azaltır. Şarj etmek doluluğu geri getirir, yaşlanmayı geri almaz."/>
-        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — yol işleri ve az tozlu ortamlar için ekonomik seçim.&#10;Original — günlük tarla işleri dahil karma çalışma için.&#10;Premium — yoğun tozlu çalışma ve uzun hasat işleri için."/>
-        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — düşük yükte çalışan araçlar için ekonomik seçim.&#10;Original — değişken yoğunlukta günlük işler için.&#10;Premium — uzun süreli ağır çalışma ve yoğun kullanım için."/>
-        <text name="ads_inspection_tip_battery_tiers" text="Lizard — ılıman iklimde sakin yol kullanımı için ekonomik seçim.&#10;Original — farklı koşullarda günlük kullanım için.&#10;Premium — sık soğuk çalıştırma, titreşimli ve sıcak ağır işler için."/>
-        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Farklı çalışma koşullarında filtrenin kirlenme hızını belirler."/>
-        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Farklı yükler altında filtre ömrünü belirler."/>
-        <text name="ads_inspection_tip_intro_battery_tiers" text="Kapasiteyi, marş performansını ve çalışma koşullarına dayanıklılığı belirler."/>
-        <text name="ads_inspection_tip_airFilter_clean" text="Filtre kullanıma uygundur."/>
-        <text name="ads_inspection_tip_airFilter_loading" text="Kirlenme henüz hava akışını sınırlamıyor. Söküp hava tutmanız önerilir."/>
-        <text name="ads_inspection_tip_airFilter_restricted" text="Yoğun kirlenme hava akışını bozar. Filtreye hava tutun; durumu düzelmezse değiştirin."/>
-        <text name="ads_inspection_tip_airFilter_dismantled" text="Filtre sökülmüş. Filtresiz çalışma yağ kirlenmesini ve motorda birikinti oluşumunu hızlandırır."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Durumu değerlendirmek için filtre sökülmelidir. Bu yazı tek başına arıza anlamına gelmez. Atölyeden hizmet alın veya darbeli somun sıkma aletiyle kendiniz sökün."/>
-        <text name="ads_inspection_tip_battery_serviceable" text="Akü kullanıma uygundur."/>
-        <text name="ads_inspection_tip_battery_oxidation" text="Yaşlanma belirtileri; kapasite ve marş performansı azalıyor."/>
-        <text name="ads_inspection_tip_battery_corrosion" text="Belirgin yaşlanma belirtileri. Değişime hazırlanın."/>
-        <text name="ads_inspection_tip_battery_dismantled" text="Akü sökülmüş. Çalıştırmadan önce takın."/>
-        <text name="ads_inspection_tip_service_airFilter" text="Mevcut ayarlarda [b]%s çalışma saatinde[/b] bir değişim önerilir. Tozlu koşullar daha erken hava temizliği ve değişim gerektirebilir."/>
-        <text name="ads_inspection_tip_service_oilFilter" text="Mevcut ayarlarda motor yağıyla birlikte [b]%s çalışma saatinde[/b] bir değişim önerilir."/>
-        <text name="ads_inspection_tip_service_internalFilter" text="Mevcut ayarlarda [b]%s çalışma saatinde[/b] bir değişim önerilir. Yoğun çalışma daha erken bakım gerektirebilir."/>
-        <text name="ads_inspection_tip_service_battery" text="Durumuna göre değiştirilir: bakım planında sabit değişim aralığı yoktur."/>
-        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Mevcut ayarlarda bu sarf malzemesi için değişim aralığı tanımlı değil. Durumuna göre karar verin."/>
-        <text name="ads_inspection_tip_consumable_note" text="Bunlar planlı bakım için yol göstericidir, garantili ömür değildir: gerçek süre sarf malzemesi sınıfına, yüke, sıcaklığa ve aracın durumuna bağlıdır. Düzenli vardiya öncesi kontroller, sarf malzemesinin güncel durumunu bilmenizi sağlar."/>
-        <text name="ads_inspection_tip_internalFilter_note" text="Bunlar planlı bakım için yol göstericidir, garantili ömür değildir: gerçek süre sarf malzemesi sınıfına, yüke, sıcaklığa ve aracın durumuna bağlıdır. Değişimden sonraki çalışma saatini düzenli kontrol edin; iç filtrenin durumunu değerlendirmek için sökmek gerekir."/>
-        <text name="ads_inspection_tip_consumable_hours" text="Son kaydedilen sıvı veya sarf malzemesi değişiminden beri geçen çalışma saatini gösterir. Kayıt değişim sırasında genellikle otomatik güncellenir. Kalem düğmesiyle son değişimdeki saat sayacı değeri elle girilebilir.&#10;Sayaç sarf malzemesinin durumunu ölçmez: ağır çalışma daha erken değişim gerektirebilir. Durumunu da kontrol edin."/>
-        <text name="ads_inspection_tip_transmissionOilFilter_info" text="İlgili sistemlerin yağındaki kir ve aşınma parçacıklarını tutar. Yoğun çalışma kirlenmeyi hızlandırır. Tıkandıkça daha az kir tutar ve yağ kalitesi daha hızlı düşer."/>
-        <text name="ads_inspection_tip_title_clogging" text="Kirlenme"/>
-        <text name="ads_inspection_tip_external_not_applicable" text="Radyatör ve hava girişlerini üfleyerek temizleme bu araç için geçerli değildir."/>
-        <text name="ads_inspection_tip_radiator_info" text="Motorun ve ilgili soğutma sistemlerinin ısısını uzaklaştırır. Çalışırken, özellikle kuru havada ve hasatta toz ve bitki artıkları birikir. Kir soğutmayı azaltır ve yük altında aşırı ısınma riskini artırır.&#10;Radyatör sökülmeden hava üfleyiciyle temizlenebilir."/>
-        <text name="ads_inspection_tip_intro_radiator_states" text="Radyatör dış yüzeyinin kirlenmesini gösterir. Daha fazla kir, daha kötü ısı dağılımı demektir. Hava tutmak kiri azaltır ve soğutma verimini geri getirir."/>
-        <text name="ads_inspection_tip_radiator_clean" text="Belirgin kirlenme yok. Henüz hava temizliği gerekmiyor."/>
-        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Soğutma biraz daha zayıf. Uzun ağır çalışma öncesi hava tutmanız önerilir."/>
-        <text name="ads_inspection_tip_radiator_dirty" text="Kir soğutmayı belirgin azaltıyor. Radyatöre hava tutun ve sıcaklıkları izleyin."/>
-        <text name="ads_inspection_tip_radiator_critically_clogged" text="Yoğun kir yük altında aşırı ısınma riskini artırır. Ağır işe devam etmeden radyatöre hava tutun."/>
-        <text name="ads_inspection_tip_airIntake_info" text="Motora hava sağlar. Çalışırken toz ve bitki artıkları birikir. Ciddi tıkanma havayı sınırlar: motor güç kaybeder, daha çok yakıt tüketir ve daha fazla aşınır.&#10;Hava girişi sökülmeden üfleyiciyle temizlenebilir. Bu işlem hava filtresi bakımının yerini tutmaz."/>
-        <text name="ads_inspection_tip_intro_airIntake_states" text="Dış hava girişinin kirlenmesini gösterir. Ciddi tıkanma motor havasını sınırlar. Hava tutmak kiri azaltır; hava filtresini ayrıca kontrol edin."/>
-        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Girişteki kir henüz hava akışını sınırlamıyor. Önleyici hava temizliği önerilir."/>
-        <text name="ads_inspection_tip_airIntake_dirty" text="Kir hava akışını sınırlar, gücü azaltır, yakıt tüketimini ve motor aşınmasını artırır. Hava temizliği gerekiyor."/>
-        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Ciddi hava kısıtlaması. İşe devam etmeden hava girişini temizleyin."/>
-        <text name="ads_inspection_tip_cleanfix_install" text="Kabinden temizlik için ters dönebilen CleanFix fanı takılabilir. Atölyede bulunur: “%s” → “%s” → “%s”."/>
-        <text name="ads_inspection_tip_cleanfix_use" text="Motor çalışırken hava temizleme tuşunu basılı tutun — varsayılan R. Fan radyatör ve hava girişlerindeki kirin bir kısmını giderir, hava filtresini temizlemez. Tam temizlik için hava üfleyici kullanın."/>
-        <text name="ads_inspection_tip_airIntake_clean" text="Belirgin kirlenme yok. Henüz hava temizliği gerekmiyor."/>
-        <text name="ads_inspection_tip_title_grease_states" text="Gres yeterliliği"/>
-        <text name="ads_inspection_tip_title_grease_types" text="Gres türü"/>
-        <text name="ads_inspection_tip_intro_grease_states" text="Ünitede yeterli gres olup olmadığını gösterir. Çalışırken tüketilir, depolamada kurur ve yağmurla yıkanabilir. Uygun tür yeterli miktarı daha uzun korur."/>
-        <text name="ads_inspection_tip_grease_lubricated" text="Yeterli gres var."/>
-        <text name="ads_inspection_tip_grease_lubricant_low" text="Miktar azalıyor. Gres eksikliğinden ek aşınma henüz yok, ancak tamamlama önerilir."/>
-        <text name="ads_inspection_tip_grease_lubrication_required" text="Gres eksikliği ilgili parçaların aşınmasını artırır. Çalışmaya devam etmeden tamamlayın."/>
-        <text name="ads_inspection_tip_intro_grease_types" text="Yük, yüksek dönüş hızı ve ıslak koşullardaki tüketimi belirler. Üniteye uygun türü seçin."/>
-        <text name="ads_inspection_tip_grease_name_lizard" text="Üniversal"/>
-        <text name="ads_inspection_tip_grease_name_original" text="Ağır hizmet"/>
-        <text name="ads_inspection_tip_grease_name_premium" text="Rulman"/>
-        <text name="ads_inspection_tip_grease_type_lizard" text="Farklı yağlama noktaları için dengeli seçim."/>
-        <text name="ads_inspection_tip_grease_type_original" text="Yüklü pim, burç ve aks pimleri için; yıkanmaya dayanır. Hızlı dönen mekanizmalarda daha çabuk tüketilir."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Rulman, zincir ve kardan mafsalları için. Ağır yüklü mafsallarda daha çabuk tüketilir."/>
-        <text name="ads_inspection_tip_grease_mixing" text="Yeni gres kalanla karışır: özellikler karışıma bağlıdır, etiket baskın türü gösterir. Dolu noktaya pompalamaya devam etmek eski gresi dışarı iter."/>
-        <text name="ads_inspection_tip_grease_wear" text="Gres türü tüketim hızını etkiler; ek aşınma gres yetersizliğinde oluşur."/>
-        <text name="ads_inspection_tip_grease_not_applicable" text="Bu araç bu yağlama noktasını kullanmaz."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="İş ünitesinin rulmanlarını, zincirlerini ve hareketli parçalarını korur. Çalışırken tüketilir; yük ve nem tüketimi hızlandırır.&#10;Hızlı mekanizmalar için [g=PREMIUM]rulman gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık bakım ister; [g=ORIGINAL]ağır hizmet[/g] burada daha da çabuk tüketilir."/>
-        <text name="ads_inspection_tip_chassisLubrication_info" text="Ön aks ve direksiyonun pimlerini ve hareketli bağlantılarını korur. Tarla işi tüketimi, nem yıkanmayı artırır.&#10;[g=ORIGINAL]MoS₂ içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] tarlada daha çabuk tüketilir; [g=PREMIUM]rulman[/g] bu yüklere daha az uygundur ve daha da sık tamamlama ister."/>
-        <text name="ads_inspection_tip_loaderLubrication_info" text="Bom ve ekipmanın pim ve burçlarını korur. Hareket, ağır yük ve yağmur tüketimi hızlandırır.&#10;[g=ORIGINAL]MoS₂ içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık tamamlama ister; [g=PREMIUM]rulman[/g] yük altında daha çabuk tüketilir ve bu mafsallara daha az uygundur."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Askı ve kardanın hareketli bağlantılarını korur. Kaldırma, yük ve dönüş tüketimi; yağmur yıkanmayı artırır.&#10;Dengeli seçim olarak [g=LIZARD]üniversal gres[/g] önerilir. [g=ORIGINAL]Ağır hizmet[/g] yüklü askıda daha uzun dayanır, kardan dönerken daha çabuk tüketilir. [g=PREMIUM]Rulman[/g] kardana uygundur, ancak yüklü askı mafsallarında daha çabuk tüketilir."/>
-        <text name="ads_inspection_tip_title_findings" text="Bileşenlerin dış muayenesi"/>
-        <text name="ads_inspection_tip_findings_none" text="Bazı bileşen arızalarının basit görsel muayenede fark edilebilen dış belirtileri vardır.&#10;Şüpheli belirti bulunmadı. Bu, arıza olmadığını garanti etmez: bazı arızalar dışarıdan belirti göstermez.&#10;Bu sonuç yalnızca araç bileşenleri içindir. Sarf malzemelerinin durumu ayrıca değerlendirilir."/>
-        <text name="ads_inspection_tip_findings_suspicious" text="Bazı bileşen arızalarının basit görsel muayenede fark edilebilen dış belirtileri vardır.&#10;Şüpheli bir belirti bulundu. Nedeni ve bileşenin durumunu belirlemek için sökerek ek inceleme gerekir: atölyeden hizmet alın veya bileşeni darbeli somun sıkma aletiyle kendiniz sökün.&#10;Dış muayene görünür belirti vermeyen başka arızaları da kaçırabilir. Sarf malzemelerinin durumu ayrıca değerlendirilir."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Sıvı kullanıma uygundur."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Seviye hâlâ kabul edilebilir; tamamlanması önerilir."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Yağlama kötüleşiyor. Çalışmadan önce tamamlayın."/>
@@ -1610,13 +1012,13 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radyatör ve Hava Girişinde Kirlenme"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Aracınızın radyatörü ve hava girişleri oldukça tıkanmış görünüyor.&#10;&#10;Kirli bir radyatör ısıyı verimli bir şekilde dağıtamaz ve tıkanmış hava girişleri motora giden hava akışını kısıtlayabilir. Bu durum, gücü düşürür ve yakıt tüketimini artırır.&#10;&#10;Bunları bir yıkama istasyonunda veya mağazadan alacağınız Hava Üfleyici ile temizleyebilirsiniz.&#10;&#10;Ayrıca bir atölyede ters yönde çalışabilen bir fan taktırarak radyatör ve hava girişlerindeki tozu doğrudan kabinden üfleyerek temizleyebilirsiniz. Temizliği başlatmak için motor çalışırken R tuşunu basılı tutun.&#10;&#10;R tuşunu basılı tutarken araca bakarak radyatör ve hava girişlerinin durumunu kontrol edebilirsiniz."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Aracınızın radyatörü ve hava girişleri oldukça tıkanmış görünüyor.&#10;&#10;Kirli bir radyatör ısıyı verimli bir şekilde dağıtamaz ve tıkanmış hava girişleri motora giden hava akışını kısıtlayabilir. Bu durum, gücü düşürür ve yakıt tüketimini artırır.&#10;&#10;Bunları bir yıkama istasyonunda veya mağazadan alacağınız Hava Üfleyici ile temizleyebilirsiniz.&#10;&#10;R tuşunu basılı tutarken araca bakarak radyatör ve hava girişlerinin durumunu kontrol edebilirsiniz."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Yakında Yağlama Gerekli"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s yakında yağlama gerektirecek.&#10;&#10;GHS'de çeşitli parçaların yağlama seviyesi zamanla azalır; özellikle ilgili parça yoğun kullanıldığında ve yağmurlu havalarda daha hızlı düşer.&#10;&#10;Mağazadan bir Gres Tabancası alın ve makinenizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini inceleme yoluyla kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Acil Yağlama Gerekli"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s aracınızın acilen yağlamaya ihtiyacı var.&#10;&#10;ADS&apos;de çeşitli bileşenlerin yağlama seviyesi zamanla istikrarlı biçimde düşer; özellikle ilgili bileşen çok kullanıldığında ve hava nemliyken.&#10;&#10;Mağazadan bir gres tabancası alın ve makinelerinizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini denetimle kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Kiralık Araç"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Kiralık araçlara özen gösterin ve bakımlarını zamanında yapın: sıvı seviyelerini ve durumunu kontrol edin, filtreleri değiştirin ve bileşenleri yağlayın.&#10;&#10;Dikkatsiz kullanım ve gecikmiş bakım, aracı iade ederken ek masraflara ve cezalara yol açabilir."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
         <text name="ads_tutorial_needs_repair_title" text="Araç Arızası"/>
         <text name="ads_tutorial_needs_repair_message" text="Görünüşe göre %s’nizde bir sorun var. Parçalarından biri arızalanmış olabilir.&#10;&#10;Mutlaka bir servise gidip denetim yaptırın. Onarımı ertelemeyin: arıza ilerleyecek, onarım maliyetleri artacaktır. Çok beklerseniz parça kullanılamaz hale gelir ve pahalı bir değişim gerekir."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Bekleme Süresi ve Depolama"/>
@@ -1624,7 +1026,7 @@
         <text name="ads_tutorial_service_interval_title" text="Bakım aralığı"/>
         <text name="ads_tutorial_service_interval_message" text="Biliyor muydunuz? Vardiya öncesi denetimde veya servis menüsünde özel bir bakım aralığı belirleyebilirsiniz. Bu bir çalışma saati sayacıdır; süresi dolduğunda gösterge paneli aracın bakım zamanının geldiğini hatırlatır.&#10;&#10;Aralık genellikle motor yağı değişimine göre ayarlanır. Mevcut ayarlarınızla önerilen aralık yaklaşık %s çalışma saati.&#10;&#10;Önemli: sayaç yağın veya diğer sarf malzemelerinin durumunu kontrol etmez. Bunları ayrı ayrı denetleyin ve gerektiğinde daha erken bakım yapın."/>
         <text name="ads_tutorial_self_service_title" text="Self Servis Bakım"/>
-        <text name="ads_tutorial_self_service_message" text="Bu arada, ADS’de aracınızın bakımını kendiniz yapabilirsiniz: sarf malzemelerini değiştirebilir, sıvıları tamamlayabilir ve bileşenleri yağlayabilirsiniz. Bir alet çantası ve darbeli somun sıkma makinesiyle parçaları tamir edip değiştirebilirsiniz bile.&#10;&#10;Bakım ve onarımları kendiniz yapmak, atölyeye gitmekten daha ucuza gelir ancak zamanınızı alır. İhtiyacınız olan her şeyi — malzemeleri, yedek parçaları ve aletleri — mağazadan satın alabilirsiniz."/>
+        <text name="ads_tutorial_self_service_message" text="Bu arada ADS&apos;de aracınızın bazı bölümlerine kendiniz bakabilirsiniz: uygun sarf malzemelerini değiştirebilir, sıvıları tamamlayabilir ve bileşenleri yağlayabilirsiniz. Servise gitmekten daha ucuzdur ama zamanınızı alır. İhtiyacınız olan malzeme, parça ve aletleri mağazadan alabilirsiniz."/>
         <text name="ads_tutorial_grease_selection_title" text="Hangi Gresi Seçmelisiniz?"/>
         <text name="ads_tutorial_grease_selection_message" text="Biliyor muydunuz? ADS&apos;deki her gresin kendine özgü bir amacı vardır.&#10;&#10;Evrensel — her yerde uygundur, çeşitli işler için pratiktir.&#10;Ağır hizmet (MoS2) — yükler ve ıslak koşullar için: mafsal pimleri, ön aks, yükleyici kolları ve askılar. Yüksek hızlı çalışmaya daha az uygundur.&#10;Rulman — hızlı dönen parçalar için: biçerdöver iş üniteleri ve PTO mafsalları. Darbe yüklerine daha az uygundur.&#10;&#10;Uygun olmayan gres evrensel grese göre daha hızlı tüketilir. Değiştirmek için dolu noktaya basmaya devam edin: yeni gres eskisini dışarı iter."/>
         <text name="ads_tutorial_part_tiers_title" text="Yedek parçalar nasıl farklılık gösterir?"/>
@@ -1638,7 +1040,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Güvenilirlik ve Bakım Kolaylığı"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Bu arada ADS&apos;de aracın markası ve yaşı önemlidir. Birçok premium model daha güvenilirdir: bileşenleri daha yavaş aşınır ve daha az arızalanır. Ancak bakımları ve onarımları genellikle daha pahalıdır ve daha uzun sürer.&#10;&#10;Daha basit makineler, özellikle eski modeller, genellikle daha ucuz ve daha hızlı bakılır. Bakım kolaylığı özellikle yüksek olan araçlar mobil servisle sahada bile onarılabilir."/>
         <text name="ads_tutorial_hot_weather_title" text="Sıcak Hava"/>
-        <text name="ads_tutorial_hot_weather_message" text="Bugün hava gerçekten sıcak. Böyle havalarda radyatörün temizliğine özellikle dikkat edin ve motoru aşırı yüklemeyin — aksi halde kısa sürede hararet yapabilir.&#10;&#10;Radyatörün durumunu görsel incelemeyle kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun. Radyatörü Hava Üfleyici veya atölyenin modifikasyon bölümünde takılabilen ters yönde çalışabilir bir fanla üfleyerek temizleyebilirsiniz."/>
+        <text name="ads_tutorial_hot_weather_message" text="Bugün hava gerçekten çok sıcak. Böyle havalarda, radyatörün temizliğine özellikle dikkat etmeli ve motoru aşırı yüklemekten kaçınmalısınız — aksi takdirde motorun aşırı ısınması an meselesi olur.&#10;&#10;Unutmayın: Makineye bakarken R tuşunu basılı tutarak radyatörün durumunu her zaman gözle kontrol edebilirsiniz; ayrıca Hava Üfleyici ile de temizleyebilirsiniz."/>
         <text name="ads_tutorial_wet_weather_title" text="Ne hava ama!"/>
         <text name="ads_tutorial_wet_weather_message" text="Bugün hava berbat. Nem; kablolara, alternatöre ve radyatöre zarar verir, bu yüzden motor çalışırken bu parçalar daha hızlı aşınır.&#10;&#10;Bu havada açıkta kalan parçalarda — hareketli aksam, askı düzenekleri ve yükleyiciler — yağlama da daha hızlı tükenir. Bu arada, makineyi motor kapalıyken kapalı bir alanda saklamak yağ kaybını yarıya indirir ve yağışın etkilerini önler."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motor Yağı Seviyesi Düşük"/>
@@ -1672,7 +1074,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Uzun Süreli Rölantide Çalışma"/>
         <text name="ads_tutorial_idle_deposit_message" text="Görünüşe göre makine çok uzun süredir rölantide çalışıyor. Motordaki yük azken birikintiler oluşur. Bunlar yağ filtresini daha hızlı tıkar, motor yağını bozar ve bazı parçaların aşınmasını artırır.&#10;&#10;Makineye şu anda ihtiyaç duyulmuyorsa, motoru kapatmak daha iyidir."/>
         <text name="ads_tutorial_engine_overheat_title" text="Motorun Aşırı Isınması"/>
-        <text name="ads_tutorial_engine_overheat_message" text="Motor aşırı ısınıyor. Bunun bir veya birkaç nedeni olabilir: motorun aşırı yüklenmesi, radyatörün tıkanması, havanın sıcak olması, motor yağı seviyesinin veya kalitesinin çok düşük olması ya da soğutma sisteminde bir arıza olması.&#10;&#10;Dikkatli olun: Aşırı ısınma, herhangi bir makine için en yıkıcı faktörlerden biridir. Bu durum sadece motora zarar vermekle kalmaz: soğutma sistemi sınırlarına kadar zorlanır ve motor bölmesindeki ısı, kabloların ve elektrikli bileşenlerin aşınmasını hızlandırır."/>
+        <text name="ads_tutorial_engine_overheat_message" text="Motor aşırı ısınmaya başlıyor. Bunun bir veya birkaç nedeni olabilir: motorun aşırı yüklenmesi, radyatörün tıkanması, havanın sıcak olması veya aracın soğutma sisteminde bir arıza olması.&#10;&#10;Dikkatli olun: Aşırı ısınma, herhangi bir makine için en yıkıcı faktörlerden biridir. Bu durum sadece motora zarar vermekle kalmaz: soğutma sistemi sınırlarına kadar zorlanır ve motor bölmesindeki ısı, kabloların ve elektrikli bileşenlerin aşınmasını hızlandırır."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Otomatik Şanzıman(CVT) Aşırı Isınması"/>
         <text name="ads_tutorial_cvt_overheat_message" text="Otomatik Şanzıman(CVT) aşırı ısınmaya başlıyor. Bunun bir veya birkaç nedeni olabilir: şanzıman aşırı yük altında, radyatör tıkanmış ya da hava çok sıcak. Örneğin, çok ağır bir kar küreyici çekiyor ya da aşırı yüklü bir römork çekiyor olabilirsiniz.&#10;&#10;Dikkatli olun: Aşırı ısınma, bir Otomatik Şanzımana(CVT) olabilecek en yıkıcı sorunlardan biridir."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Ağır Römork"/>
@@ -1681,8 +1083,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Hey, biraz yavaşla! Engebeli arazide hızlı sürmek, %s’nizin süspansiyonunu çabucak yıpratır. ADS ortalama süspansiyon strokunu ve hızı izler: pervasız, arcade tarzı sürüş aşınmayı artırır.&#10;&#10;Üstelik bu titreşimler diğer sistemlere de zarar verir — özellikle hidrolik ve elektrik sistemlerine. Yumuşak sürün ve acele etmeyin."/>
         <text name="ads_tutorial_steering_title" text="Dururken Direksiyon Kullanımı"/>
         <text name="ads_tutorial_steering_message" text="Araç dururken direksiyonu çevirmemek en iyisidir. Bu durum, direksiyon mekanizmasına, hidrolik direksiyon sistemine ve ön aks bileşenlerine aşırı yük bindirir ve bu da şasi sistemindeki aşınmayı artırır.&#10;&#10;En azından biraz hareket etmeye başladığınızda, tekerlekler çok daha kolay dönecektir."/>
-        <text name="ads_tutorial_cranking_title" text="Uzun süreli marş kullanımı"/>
-        <text name="ads_tutorial_cranking_message" text="Uzun süre marşa basmak ve ara vermeden tekrarlanan denemeler marş motorunun aşınmasını hızlandırır. Akü şarjını ve zor çalışmanın nedenini kontrol edin, denemeler arasında ara verin."/>
+        <text name="ads_tutorial_cranking_title" text="Sık Marş Verme"/>
+        <text name="ads_tutorial_cranking_message" text="Görünüşe göre motoru çok sık çalıştırıyorsunuz. Her motor çalıştırma işlemi marş motorundan çok yüksek bir akım geçmesine neden olur ve bu da onun daha hızlı aşınmasına yol açar.&#10;&#10;Marş motorunu çok sık çalıştırmamaya özen gösterin ve sanki araçta bir start-stop sistemi varmış gibi motoru kapatmayın."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternatör Ağır Yük Altında"/>
         <text name="ads_tutorial_alternator_load_message" text="Derin deşarj olmuş bir akü, alternatörü sınırında çalıştırmaya yol açıyor gibi; özellikle düşük devirlerde. Bu onun aşınmasını hızlandırır.&#10;&#10;Yükü azaltmak için motor devrini biraz artırın. Daha da iyisi: aküyü bir marş yardımıyla yeniden şarj edin."/>
         <text name="ads_tutorial_hard_start_title" text="Zor Başlangıç"/>
@@ -1694,7 +1096,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
         <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Basit bir kurala uyun: Ekipmanın ağırlığı, aracın kendi ağırlığının %%60'ını aşmamalıdır."/>
         <text name="ads_tutorial_cold_engine_title" text="Makinenizi Isıtın"/>
-        <text name="ads_tutorial_cold_engine_message" text="Makineyi çalıştırmaya başlamadan önce ısıtın. Soğuk motor ve şanzıman yüksek devirde daha hızlı aşınır; soğuk hidrolik yağıyla ekipman çalıştırmak da hidrolik sistemin aşınmasını hızlandırır.&#10;&#10;Motor ve şanzıman ayrı ayrı ısınır; bu yüzden yüksek devirden ve ağır yüklerden kaçınarak işe yavaş başlayın."/>
+        <text name="ads_tutorial_cold_engine_message" text="Makineyi çalıştırmaya başlamadan önce ısıtın. Soğuk motor ve şanzıman yüksek devirde daha hızlı aşınır; soğuk hidrolik yağıyla ekipman çalıştırmak da hidrolik sistemin aşınmasını hızlandırır.&#10;&#10;Motor için 50 °C, şanzıman için 45 °C hedefleyin. İkisi ayrı ayrı ısınır; bu yüzden yüksek devirden ve ağır yüklerden kaçınarak işe yavaş başlayın."/>
         <text name="ads_tutorial_pto_load_title" text="Yüksek PTO yükü"/>
         <text name="ads_tutorial_pto_load_message" text="Bağlı ekipman motor gücünün neredeyse tamamını kullanıyor gibi görünüyor. Bu yük, PTO kavramasının ve tahrik milinin aşınmasını hızlandırır. Daha güçlü bir araç veya daha az güç isteyen bir ekipman kullanın."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="PTO'yu yüksek devirde devreye alma"/>
@@ -1766,7 +1168,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Varil için yer yok"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Aracın yakınında (5 m) atık sıvı varili için boş yer yok. Yine de boşaltılsın mı? Sıvı kaybolacak!"/>
         <text name="ads_used_fluids_pickup_action" text="Teslim almaya bayiyi çağır"/>
-        <text name="ads_used_fluids_deliver_action" text="Eşyaları sat ve kullanılmış sıvıları teslim et"/>
+        <text name="ads_used_fluids_deliver_action" text="Parçaları sat ve kullanılmış sıvıları teslim et"/>
         <text name="ads_used_fluids_pickup_title" text="Bayi teslim alımı"/>
         <text name="ads_used_fluids_pickup_question" text="Teslim alma fiyatları %.0f%% daha dezavantajlıdır."/>
         <text name="ads_used_fluids_pickup_confirm" text="Bayiyi çağır"/>
@@ -1775,14 +1177,14 @@
         <text name="ads_disposal_cart" text="Teslim sepeti"/>
         <text name="ads_disposal_quick_add" text="Hızlı ekleme"/>
         <text name="ads_disposal_add_fluids" text="Tüm sıvılar"/>
-        <text name="ads_disposal_add_parts" text="Tüm eşyalar"/>
+        <text name="ads_disposal_add_parts" text="Tüm parçalar"/>
         <text name="ads_disposal_add_all" text="Hepsini ekle"/>
         <text name="ads_disposal_confirm" text="Teslimi onayla"/>
         <text name="ads_disposal_clear" text="Sepeti boşalt"/>
         <text name="ads_disposal_empty" text="Sepet boş — yukarıdaki listeden eşya ekleyin"/>
         <text name="ads_disposal_quote_changed" text="Eşyalar veya fiyatlar değişti. Sepeti kontrol edin; eşya kullanılamıyorsa bu pencereyi yeniden açın."/>
         <text name="ads_used_fluids_selected_items" text="SEÇİLEN EŞYALAR"/>
-        <text name="ads_used_fluids_deliver_question" text="Bayiye teslim edilecek eşyaları ve sıvıları seçin."/>
+        <text name="ads_used_fluids_deliver_question" text="Bayiye teslim edilecek parçaları ve sıvıları seçin."/>
         <text name="ads_parts_dispose_action" text="Parçayı ücretsiz imha et"/>
         <text name="ads_parts_dispose_title" text="Parça imhası"/>
         <text name="ads_parts_dispose_question" text="%s ücretsiz imha edilsin mi? Parça kalıcı olarak silinir ve ödeme yapılmaz."/>
@@ -1793,12 +1195,6 @@
         <text name="ads_used_fluids_total" text="Toplam"/>
         <text name="ads_used_fluids_income" text="Alacak"/>
         <text name="ads_used_fluids_expense" text="Borç"/>
-        <text name="ads_shop_category_maintenance" text="Araç Bakımı"/>
-        <text name="ads_canister_motor_oil_30" text="Motor Yağı Bidonu (30 l)"/>
-        <text name="ads_canister_utto_oil_30" text="UTTO Yağ Bidonu (30 l)"/>
-        <text name="ads_canister_coolant_30" text="Soğutma Sıvısı Bidonu (30 l)"/>
-        <text name="ads_canister_pallet_function" text="Birden fazla bidon palete sabitlenmiş olarak teslim edilir. Tek tek alın."/>
-        <text name="ads_canister_function_30" text="30 l bidonda servis sıvısı"/>
         <text name="ads_canister_function" text="10 l bidonda servis sıvısı"/>
         <text name="ads_canister_motor_oil" text="Motor Yağı Bidonu"/>
         <text name="ads_canister_motor_oil_lizard" text="Motor Yağı Bidonu (Lizard)"/>
@@ -1876,14 +1272,6 @@
         <text name="ads_canister_take_in_hand" text="Bidonu ele al"/>
         <text name="ads_canister_put_down" text="Bidonu bırak"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
-        <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
-        <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
-        <text name="ads_activity_source_canister" text="Canister %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Bu bidon şu anda alınamıyor"/>
         <text name="ads_canister_hands_full" text="Bidonu almak için fazla çok şey taşıyorsunuz"/>
         <text name="ads_canister_pour_empty" text="Bidon boş"/>
@@ -2084,8 +1472,7 @@
         <text name="ads_spec_part_types_premium" text="Premium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
-        <text name="ads_ws_error_vehicleForSale" text="Araç sahibi, satın almadan önce aracın sökülmesini veya bakım yapılmasını yasaklıyor. Yalnızca inceleme yapılabilir."/>
-        <text name="ads_ws_error_contractNotAuthorized" text="Müşteri işleri henüz onaylamadı. Yalnızca muayene yapılabilir."/>
+        <text name="ads_ws_error_vehicleForSale" text="Araç sahibi, satın almadan önce aracın sökülmesini veya bakım yapılmasını yasaklıyor. Yalnızca vardiya öncesi kontrol yapılabilir."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Bu araç zaten bakımda. Yeni bir iş emri başlatmadan önce mevcut işlemlerin tamamlanmasını bekleyin."/>
         <text name="ads_ws_error_workshopClosed" text="Servis şu anda kapalı."/>
         <text name="ads_ws_error_insufficientFunds" text="Bu iş emrini başlatmak için yeterli para yok."/>
@@ -2140,12 +1527,6 @@
         <text name="ads_ws_error_dealerQueueEmpty" text="Şu anda sıra yok"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Bu talep reddedildi: arızadan önce parça yetersiz yağ veya gres ya da tıkalı filtreler nedeniyle önemli stres biriktirdi. Onarımı araç sahibi öder. Diğer parçaların garantisi geçerliliğini korur."/>
         <text name="ads_ws_vehicle_under_warranty" text="Garanti kapsamında"/>
-        <text name="ads_ws_vehicle_leased" text="Kiralık"/>
-        <text name="ads_summary_tip_warranty" text="Bu araç fabrika garantisi kapsamındadır. Kapsanan arızalar bayide ücretsiz giderilir. Garanti süre ve çalışma saatiyle sınırlıdır; bu sınırlardan biri dolunca sona erer."/>
-        <text name="ads_summary_tip_warranty_remaining" text="Kalan: %s oyun ayı / %s çalışma saati."/>
-        <text name="ads_summary_tip_warranty_note" text="Sarf malzemesi bakımı ve tek başına doğal aşınma garanti kapsamında değildir. Yetersiz bakımdan doğan önemli stres belirli bir arızaya katkıda bulunduysa o arızanın garanti talebi reddedilebilir. Diğer bileşenlerin kapsamı sürer."/>
-        <text name="ads_summary_tip_leasing" text="Bu araç kiralıktır. İadede arızalar ve sarf malzemelerinin gerçek durumu değerlendirilir. Tek başına doğal bileşen aşınması cezalandırılmaz. Onarım maliyetinde geçerli garanti dikkate alınır."/>
-        <text name="ads_summary_tip_leasing_note" text="İadeden önce sarf malzemelerine bakım yapın ve arızaları giderin; bakımsız iade daha pahalı olabilir. Kötü bakımdan doğan önemli stres, aktif arıza olmasa da önleyici onarım gerektirebilir. Tamamlama ve gresleme bu stresin birikmiş geçmişini silmez."/>
         <text name="ads_ws_warranty_claim_denied" text="Garanti reddedildi"/>
         <text name="ads_ws_badge_warranty_claims_denied" text="bakım nedeniyle reddedilen talepler: %d"/>
         <text name="ads_ws_warranty_line" text="Garanti"/>
@@ -2184,10 +1565,6 @@
         <text name="ads_ws_executor" text="Yapan"/>
         <text name="ads_ws_executor_me" text="Ben"/>
         <text name="ads_ws_executor_staff" text="Personel"/>
-        <text name="ads_ws_tip_executor_intro" text="Kendi sabit veya mobil atölyenizde iş emrini kimin yapacağını seçer."/>
-        <text name="ads_ws_tip_executor_me" text="alet çantası ve darbeli somun sıkma aletiyle, hazırlanmış parçaları ve mevcut ekipmanı kullanarak kendiniz onarırsınız."/>
-        <text name="ads_ws_tip_executor_staff" text="işleri atölyenin uzmanlarına verirsiniz. Hizmet olanakları ve hızı, uzmanların niteliklerine, uygunluklarına ve ekipmana bağlıdır."/>
-        <text name="ads_ws_tip_executor_change" text="Siparişi hazırlamadan önce işi yapacak kişiyi seçin: değişiklik mevcut iş listesini temizler; çünkü kullanılabilir işlemler, parça kaynakları ve maliyetler farklı olabilir. Sipariş başladıktan sonra işi yapacak kişi değiştirilemez."/>
         <text name="ads_ws_badge_own_staff" text="personel: %d · %s/ay"/>
         <text name="ads_ws_badge_player_worker" text="işi sen yapıyorsun"/>
         <text name="ads_ws_badge_player_location_field" text="konum: tarla"/>
@@ -2221,15 +1598,6 @@
         <text name="ads_spec_workshop_player" text="Kendin yap"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Bu yazılım veya ayar zaten kurulu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Bu iş bu araç için uygun değil."/>
-        <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Elektronik motor kontrol ünitesi yok: mekanik kontrollü bir motorda yeniden programlanacak yazılım bulunmaz."/>
-        <text name="ads_ws_error_additionalWorksNotOffered" text="Bu işleri yalnızca bayi veya kendi atölyenizin personeli yapar."/>
-        <text name="ads_ws_error_additionalWorkNoEngine" text="Bu aracın motoru yok."/>
-        <text name="ads_ws_error_additionalWorkElectricDrive" text="Elektrikli araçlar için kullanılamaz."/>
-        <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Bu aracın radyatörü tarla tozuyla tıkanmaz, bu yüzden tersinir fana gerek yok."/>
-        <text name="ads_ws_error_additionalWorkComponentMissing" text="Bu araçta şu parça yok: %s."/>
-        <text name="ads_ws_error_additionalWorkNoPaint" text="Bu aracın işlenecek veya yeniden boyanacak boyası yok."/>
-        <text name="ads_ws_error_additionalWorkNotDrivable" text="Yalnızca sürücü yeri olan araçlara takılır."/>
-        <text name="ads_ws_error_additionalWorkRequiresMod" text="'%s' modu gerekir."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Bu bölümden siparişe yalnızca bir iş eklenebilir."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2248,6 +1616,9 @@
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor soğuk! Yüksek devir aşınmaya neden olur!"/>
         <text name="ads_spec_overheat_engine_message" text="Uyarı! Motor aşırı ısınmış."/>
+        <text name="ads_spec_hydraulic_flow_low_motor" text="Hidrolik debisi düşük: ekipman tahriki çalışma hızını sınırlıyor. Motor devrini yükseltin."/>
+        <text name="ads_spec_hydraulic_oil_cold" text="Hidrolik yağı soğuk ve koyu: hidrolik yavaş çalışıyor. Yağı orta devirde ısıtın."/>
+        <text name="ads_spec_hydraulic_flow_critical" text="Hidrolik debisi kritik: ekipman tahriki minimum çalışma hızında. Motor devrini yükseltin."/>
         <text name="ads_spec_overheat_transmission_message" text="Uyarı! Şanzıman aşırı ısınıyor."/>
         <text name="ads_spec_this_month" text="Bu ay"/>
         <text name="ads_spec_never" text="Yapılmadı"/>

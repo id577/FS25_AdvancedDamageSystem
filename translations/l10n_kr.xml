@@ -84,17 +84,16 @@
         <text name="ads_debug_dt_external_note" text="막대: 0-150%, 눈금: 100%. 외부 = PTO + 구동계 손실."/>
         <text name="ads_debug_dt_power_note" text="실제 출력은 물리 RPM을 사용하며, PTO 요구 출력은 가상 배율 없이 각 소비 장치의 정격 RPM을 사용합니다."/>
         <text name="ads_debug_hy_pump" text="펌프"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="기어식, 오픈 센터"/>
         <text name="ads_debug_hy_type_loadSensing" text="로드 센싱"/>
-        <text name="ads_debug_hy_data" text="데이터"/>
-        <text name="ads_debug_hy_data_format" text="유량 %s | 릴리프 %s"/>
         <text name="ads_debug_hy_oil" text="오일"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | 점도 x%.2f"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | 점도 x%.2f | 펌프 충진 %.0f%%"/>
+        <text name="ads_debug_hy_oil_state" text="오일: 레벨 / 품질 / 필터"/>
+        <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% 막힘"/>
+        <text name="ads_debug_hy_fill" text="펌프 충진"/>
+        <text name="ads_debug_hy_fill_format" text="저온 x%.2f | 공기 x%.2f | 필터 x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="효율 / 마모"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="가용 유량"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | RPM %.0f%%"/>
         <text name="ads_debug_hy_power" text="동력 / 발열"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="릴리프 밸브"/>
@@ -102,9 +101,18 @@
         <text name="ads_debug_hy_relief_closed" text="닫힘"/>
         <text name="ads_debug_hy_legacy" text="기존 요인"/>
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_load_rear" text="후면 하중"/>
+        <text name="ads_debug_hy_load_front" text="전면 하중"/>
+        <text name="ads_debug_hy_steer" text="조향"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min 최대 | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_speed" text="조향 속도"/>
+        <text name="ads_debug_hy_steer_free" text="최대"/>
+        <text name="ads_debug_hy_steer_limited" text="%.0f%% (유량 부족)"/>
+        <text name="ads_debug_hy_steer_stalled" text="%.0f%% (조향 릴리프)"/>
+        <text name="ads_debug_hy_steer_manual" text="%.0f%% (수동, 엔진 정지)"/>
+        <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="압력"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="요구 / 공급"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="작동 중인 소비 장치가 없습니다."/>
         <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
@@ -113,6 +121,8 @@
         <text name="ads_debug_hy_fn_plowRotation" text="반전"/>
         <text name="ads_debug_hy_fn_cylinders" text="실린더"/>
         <text name="ads_debug_hy_fn_motor" text="유압 모터"/>
+        <text name="ads_debug_hy_fn_tipping" text="덤프"/>
+        <text name="ads_debug_hy_fn_auxiliary" text="보조"/>
         <text name="ads_debug_hy_fn_steering" text="조향"/>
         <text name="ads_debug_hy_dir_up" text="상승"/>
         <text name="ads_debug_hy_dir_down" text="하강"/>
@@ -120,7 +130,30 @@
         <text name="ads_debug_hy_stalled" text="정지"/>
         <text name="ads_debug_hy_engine_off" text="엔진 꺼짐: 펌프 유량 없음."/>
         <text name="ads_debug_hy_unavailable" text="유압 펌프가 없거나 시뮬레이션이 꺼져 있습니다."/>
-        <text name="ads_debug_hy_note" text="시뮬레이션 전용: 아직 마모와 발열에 영향을 주지 않습니다. 압력: 0-릴리프; 요구: 0-150%, 눈금 100%."/>
+        <text name="ads_debug_hy_note" text="시뮬레이션 전용: 아직 마모와 발열에 영향을 주지 않습니다."/>
+        <text name="ads_debug_hy_sec_base" text="기본 데이터"/>
+        <text name="ads_debug_hy_sec_live" text="작동"/>
+        <text name="ads_debug_hy_sec_consumers" text="소비 장치"/>
+        <text name="ads_debug_hy_flow" text="유량"/>
+        <text name="ads_debug_hy_relief_setting" text="릴리프 밸브"/>
+        <text name="ads_debug_hy_rated_rpm" text="정격 RPM"/>
+        <text name="ads_debug_hy_steering" text="조향"/>
+        <text name="ads_debug_hy_steering_separate" text="전용 펌프"/>
+        <text name="ads_debug_hy_steering_main" text="메인 펌프"/>
+        <text name="ads_debug_hy_circuit" text="회로"/>
+        <text name="ads_debug_hy_circuit_shared" text="변속기 공용"/>
+        <text name="ads_debug_hy_circuit_separate" text="분리"/>
+        <text name="ads_debug_hy_lift_rear" text="후방 리프트"/>
+        <text name="ads_debug_hy_lift_front" text="전방 리프트"/>
+        <text name="ads_debug_hy_lift_boom" text="붐 리프트"/>
+        <text name="ads_debug_hy_boom_flow" text="붐 유량"/>
+        <text name="ads_debug_hy_supply_bar" text="펌프 출력"/>
+        <text name="ads_debug_hy_demand_bar" text="요구"/>
+        <text name="ads_debug_hy_fmt_flow" text="%.0f l/min"/>
+        <text name="ads_debug_hy_fmt_bar" text="%.0f bar"/>
+        <text name="ads_debug_hy_fmt_kg" text="%.0f kg"/>
+        <text name="ads_debug_hy_fmt_rpm" text="%.0f rpm"/>
+        <text name="ads_debug_hy_supply_bar_format" text="%.0f / %.0f l/min"/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="예비 부품 상자"/>
@@ -368,18 +401,6 @@
         <text name="ads_ws_option_no" text="아니요"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
-        <text name="ads_summary_tip_value" text="왼쪽은 현재 예상 판매 가치이며, 오른쪽은 같은 구성의 새 차량 가격입니다.&#10;현재 평가는 부품과 소모품 상태, 고장, 도장 상태를 반영합니다. 정비와 수리로 가치가 오를 수 있지만, 그것만으로 차량이 새 상태로 돌아가지는 않습니다."/>
-        <text name="ads_summary_tip_age" text="게임 내 개월 단위의 차량 나이입니다. 사용하지 않아도 게임 달력에 따라 증가합니다.&#10;수리, 정비, 부품 교체는 차량 나이를 초기화하지 않습니다."/>
-        <text name="ads_summary_tip_hours" text="차량의 전체 사용 기간 동안 누적된 작동 시간입니다. 엔진이 작동할 때 증가합니다.&#10;수리와 정비는 이 수치를 초기화하지 않습니다. 개별 소모품 교체 후 작동 시간은 별도로 기록됩니다."/>
-        <text name="ads_summary_tip_service" text="왼쪽은 정비 계수기를 마지막으로 초기화한 후의 작동 시간이며, 오른쪽은 설정된 정비 간격입니다.&#10;정기 정비 알림입니다. 부품과 소모품의 실제 상태를 평가하지 않으므로 정비가 더 일찍 필요할 수 있습니다.&#10;‘%s’에서 간격 설정과 계수기 초기화를 할 수 있습니다. 이는 알림만 바꾸며 차량을 복원하거나 마모 속도 및 고장 위험에 영향을 주지 않습니다."/>
-        <text name="ads_summary_tip_condition" text="이 값은 점검 당시 부품 상태이며, 실시간으로 평가한 현재 상태가 아닙니다.&#10;점검 후 오래 지났다면 실제 상태와 크게 다를 수 있습니다. 마모는 계속되며 새 고장이 발견되지 않았을 수 있습니다. 최신 정보를 얻으려면 다시 진단하세요.&#10;종합 평가는 확인된 점검과 완료된 작업에 따른 부품 잔여 수명을 나타냅니다. 진단 깊이에 따라 설명이나 백분율로 표시됩니다. 전체 평가가 높아도 개별 부품 고장은 있을 수 있습니다.&#10;‘%s’은 확인된 정보가 부족함을 뜻합니다. ‘%s’은 새 점검이 필요함을 뜻합니다. 소모품 상태는 별도로 평가합니다."/>
-        <text name="ads_summary_tip_reliability" text="차량의 설계상 신뢰성을 나타냅니다. 같은 조건에서 수준이 높을수록 부품 마모와 가혹한 작업 조건으로 인한 스트레스 축적이 느려집니다.&#10;제조사와 모델의 고유 특성으로, 마모되어도 낮아지거나 수리 후 높아지지 않습니다. 신뢰성이 높아도 정비는 필요합니다."/>
-        <text name="ads_summary_tip_maintainability" text="정비의 편의성과 복잡성을 나타냅니다. 정비성이 높으면 작업 시간과 수리·부품 비용이 줄어듭니다.&#10;필요 장비와 여러 조건에서 일부 작업의 가능 여부에도 영향을 줍니다. 정비가 쉽다는 것이 고장이 적다는 뜻은 아닙니다."/>
-        <text name="ads_summary_tip_inspection" text="정비 기록에 등록된 마지막 완료 점검 날짜입니다. 작업 전 점검 창을 여는 것만으로는 갱신되지 않습니다.&#10;점검 시점만 보여주며 깊이는 나타내지 않습니다. 최근 점검이라도 숨은 고장이 없음을 보장하지 않습니다. 얻은 정보는 수행한 진단에 따라 달라집니다."/>
-        <text name="ads_summary_tip_log_cost" text="차량 정비 기록에 등록된 지출 합계입니다. 점검, 정비, 수리 및 기타 기록된 작업이 포함됩니다.&#10;기록된 지출만 계산합니다. 차량 구입, 연료 및 여기에 기록되지 않은 비용은 포함되지 않습니다."/>
-        <text name="ads_summary_tip_log_cost_per_hour" text="기록된 지출을 모드가 차량 기록을 시작한 이후의 실제 작동 시간으로 나눈 값입니다. 기록 시작 이전에 누적된 시간은 제외됩니다.&#10;비싼 수리 후 크게 높아질 수 있으며, 새 지출 없이 계속 작업하면 점차 낮아질 수 있습니다."/>
-        <text name="ads_summary_tip_log_services" text="기록된 완료 정비 작업 수입니다.&#10;개별 작업을 셉니다. 한 주문에 여러 교체와 윤활 작업이 포함되면 계수기가 한 번에 여러 단위 증가할 수 있습니다. 직접 정비도 기록되면 포함됩니다."/>
-        <text name="ads_summary_tip_log_breakdowns" text="완료된 수리에서 해결된 것으로 표시된 고장 수입니다. 한 수리로 여러 고장을 해결하면 계수기가 한 번에 여러 단위 증가할 수 있습니다.&#10;수리 이력을 나타냅니다. 현재 고장 수를 보여주거나 고장이 없음을 보장하지 않습니다."/>
         <text name="ads_ws_label_value" text="가치"/>
         <text name="ads_ws_label_age" text="차령"/>
         <text name="ads_ws_label_operating_hours" text="가동 시간"/>
@@ -398,14 +419,6 @@
         <text name="ads_ws_header_status_until" text="%s까지"/>
         <text name="ads_ws_header_status_opens_at" text="%s에 열림"/>
         <text name="ads_ws_workshop_type_overline" text="작업장 유형"/>
-        <text name="ads_ws_tip_workshop_type_current" text="현재: %s"/>
-        <text name="ads_ws_tip_workshop_type_intro" text="정비소 유형에 따라 가능한 작업, 장비, 비용과 서비스 조건이 달라집니다."/>
-        <text name="ads_ws_tip_workshop_type_dealer" text="정밀 검사를 포함한 전체 검사, 복잡한 수리와 추가 서비스를 제공합니다. 여기서 보증 서비스를 받을 수 있습니다. 작업 비용이 청구되며 대기열이 있을 수 있습니다."/>
-        <text name="ads_ws_tip_workshop_type_mobile" text="차량을 옮기지 않고 현장에서 지원을 받습니다. 출장비가 별도로 들고 정비사를 기다려야 합니다. 공임이 더 비싸며 야간 할증이 붙을 수 있습니다. 장비가 제한되어 일부 절차는 불가능하지만 간이 수리는 가능합니다."/>
-        <text name="ads_ws_tip_workshop_type_own" text="자신의 전문 인력이 정비합니다. 가능한 작업은 인력과 구입한 장비에 따라 달라집니다. 주문 공임은 별도로 청구되지 않지만 부품, 자재와 정비소 유지 비용은 듭니다."/>
-        <text name="ads_ws_tip_workshop_type_own_mobile" text="자신의 전문 인력이 이동 정비소 장비를 사용합니다. 개인 고정 정비소와 인력을 공유합니다. 별도 공임이나 출장비는 없지만 이동 장비의 제한은 적용됩니다."/>
-        <text name="ads_ws_tip_workshop_type_player" text="공구함과 임팩트 렌치로 직접 수리합니다. 정비소 밖에서는 기본 공구를, 이동 정비소 작업 구역에서는 그 장비를, 개인 정비소에서는 설치한 모든 장비를 사용할 수 있습니다. 액체와 일부 소모품은 알맞은 도구를 사용해 직접 관리합니다."/>
-        <text name="ads_ws_tip_workshop_type_change" text="해당 장소에 진행 중인 주문이 없을 때 이름 옆 연필 버튼으로 정비소 유형을 바꿀 수 있습니다. 선택지는 서비스 지점에 따라 달라지며 개인 이동 정비소는 이동 지점에서만 선택할 수 있습니다."/>
         <text name="ads_ws_equipment_overline" text="사용 가능한 공구 및 장비:"/>
         <text name="ads_ws_start_work" text="작업 시작"/>
         <text name="ads_ws_cancel_work" text="작업 취소"/>
@@ -504,549 +517,14 @@
         <text name="ads_ws_detail_top_up_and_replace" text="보충 / 교체"/>
         <text name="ads_ws_detail_top_up" text="보충"/>
         <text name="ads_ws_detail_lubricate" text="윤활"/>
-        <text name="ads_ws_detail_top_up_description" text="유체를 작동 수준까지 복원"/>
-        <text name="ads_ws_detail_fluid_top_up_not_required" text="유체의 양이 충분합니다. 보충할 필요가 없습니다."/>
-        <text name="ads_ws_detail_self_service_manual_replacement" text="직접 정비: 수동으로 교체하세요."/>
-        <text name="ads_ws_tip_fluid_quality" text="유체가 작동 성능을 얼마나 유지하고 있는지 보여 줍니다. 사용하면서 노화되고 오염되며, 부하와 과열은 성능 저하를 가속합니다.&#10;육안 점검과 일반 점검은 막대에 대략적인 평가를 표시합니다. 전체 정밀 진단은 정확한 백분율을 보여 줍니다."/>
-        <text name="ads_ws_tip_fluid_level" text="시스템 전체 용량 대비 유체의 양을 보여 줍니다. 육안 점검을 포함한 모든 점검은 점검 당시의 정확한 양을 확인합니다. 양이 부족하면 보충해야 합니다."/>
-        <text name="ads_ws_tip_oil_quality_effect" text="품질 저하는 부하가 걸릴 때 부품 보호 성능을 떨어뜨립니다."/>
-        <text name="ads_ws_tip_coolant_quality_effect" text="품질 저하는 열 배출 성능을 떨어뜨리고 과열 위험을 높입니다."/>
-        <text name="ads_ws_tip_oil_level_effect" text="오일 부족은 윤활을 저해하고 해당 장치의 마모를 증가시킵니다."/>
-        <text name="ads_ws_tip_coolant_level_effect" text="냉각수 부족은 냉각 효율을 낮추고 과열 위험을 높입니다."/>
-        <text name="ads_ws_tip_fluid_reading_note" text="최근 확인된 데이터를 표시합니다. 차량 사용 후 실제 상태가 달라졌을 수 있습니다."/>
-        <text name="ads_ws_tip_title_top_up" text="보충"/>
-        <text name="ads_ws_tip_title_replace_fluid" text="유체 교체"/>
-        <text name="ads_ws_tip_fluid_top_up" text="선택한 등급의 새 유체를 작동 수준까지 보충합니다. 기존 유체는 시스템에 남습니다. 혼합으로 품질이 개선될 수 있지만 보충이 정기적인 전체 교체를 대신하지는 않습니다.&#10;혼합 시 가장 낮은 등급이 전체 혼합물의 등급을 결정합니다. 교체 후 작동 시간 카운터는 초기화되지 않습니다.&#10;보충 후 확인된 유체의 양이 갱신됩니다. 표시된 품질 평가는 다음 점검까지 유지됩니다."/>
-        <text name="ads_ws_tip_fluid_replace" text="기존 유체를 배출하고 선택한 등급의 새 유체로 시스템을 채웁니다. 작동 수준과 품질이 회복되고 등급이 갱신되며 교체 후 작동 시간 카운터가 초기화됩니다.&#10;정비 결과로 새로운 유체의 양과 품질 수치가 확인됩니다."/>
-        <text name="ads_ws_tip_fluid_action_note" text="버튼은 작업을 작업 지시서에 추가합니다. 정비는 작업을 시작한 후 수행되며 필요한 자재가 있어야 합니다."/>
-        <text name="ads_ws_tip_component_repair" text="장착된 부품을 유지하면서 구성품의 고장을 수리하고 누적 스트레스를 줄입니다. 숙련된 수리는 남은 수명을 일부 회복시킬 수 있지만 부품을 새것으로 만들지는 않습니다. 결과는 정비소와 작업자의 숙련도에 따라 달라집니다. 심하게 마모되었거나 수리할 수 없는 부품은 교체해야 합니다."/>
-        <text name="ads_ws_tip_component_replace" text="장착된 부품을 제거하고 선택한 등급의 부품으로 교체하여 구성품의 고장을 해결합니다. 남은 수명과 누적 스트레스는 장착하는 부품의 상태에 따라 결정됩니다. 새 부품은 마모 없이 시작하며, 중고 부품은 기존 마모와 스트레스를 유지합니다."/>
-        <text name="ads_ws_tip_component_action_note" text="버튼을 누르면 작업이 정비 주문에 추가됩니다. 수리 또는 교체는 작업을 시작한 후 수행됩니다."/>
-        <text name="ads_ws_tip_title_component_tiers" text="부품 등급"/>
-        <text name="ads_ws_tip_component_tiers_intro" text="가격, 마모 속도, 부하 내구성 및 숨겨진 결함 확률을 결정합니다. 주요 차이는 힘든 작업에서 나타납니다. 부하가 걸리면 등급에 따라 스트레스가 쌓이는 속도가 달라집니다. 차량의 사용 강도에 맞춰 부품을 선택하세요."/>
-        <text name="ads_ws_tip_component_tier_used" text="오래된 장비 복구, 가끔 하는 작업 또는 임시 수리에 적합한 저렴한 선택입니다. 부품에 이미 마모가 있으며 누적 스트레스가 남아 있을 수 있습니다. 남은 수명은 제각각이고 숨겨진 결함 위험이 높습니다."/>
-        <text name="ads_ws_tip_component_tier_aftermarket" text="가벼운 부하로 무리 없이 작업할 때 사용할 수 있는 합리적인 가격의 새 부품입니다. 순정보다 조금 빠르게 마모되며 거친 환경에 눈에 띄게 민감합니다. 숨겨진 결함은 순정 부품보다 자주 발생합니다."/>
-        <text name="ads_ws_tip_component_tier_oem" text="가벼운 작업과 무거운 작업을 번갈아 하는 일상적인 운용을 위한 선택입니다. 적당한 가격에 표준 마모 속도와 부하 내구성을 제공합니다."/>
-        <text name="ads_ws_tip_component_tier_premium" text="집중적인 사용과 장시간의 높은 부하를 위한 선택입니다. 더 천천히 마모되고 스트레스가 적게 쌓이며 숨겨진 결함이 드뭅니다. 가격이 높으므로 사용 빈도가 낮거나 가벼운 작업에서는 추가 비용이 불필요할 수 있습니다."/>
-        <text name="ads_ws_tip_title_component_states" text="구성품 상태"/>
-        <text name="ads_ws_tip_component_states_intro" text="구성품에 대한 최근 확인된 정보를 표시합니다. 평가의 상세 수준은 점검 깊이에 따라 달라집니다. 사용 중 실제 상태가 달라졌을 수 있으므로 이전 결과가 재점검을 대신하지는 않습니다."/>
-        <text name="ads_ws_tip_component_state_noVisibleDefects" text="육안 점검에서 의심스러운 징후가 발견되지 않았습니다. 숨겨진 고장이 없다는 뜻은 아니며 마모와 누적 스트레스를 완전히 평가한 것도 아닙니다."/>
-        <text name="ads_ws_tip_component_state_normal" text="확인한 항목에서는 정비가 필요하지 않습니다. 운용을 계속하면서 구성품 상태를 정기적으로 점검하세요."/>
-        <text name="ads_ws_tip_component_state_attention" text="눈에 띄는 마모 또는 높은 누적 스트레스가 발견되었습니다. 마모가 있다면 남은 수명을 확인하고 교체를 계획하세요. 스트레스가 높으면 예방 수리를 권장합니다."/>
-        <text name="ads_ws_tip_component_state_preventiveRepair" text="누적 스트레스로 인해 부품이 고장에 가까워졌습니다. 고장이 발생하기 전에 수리하는 것이 좋으며, 수리할 수 없다면 교체해야 합니다."/>
-        <text name="ads_ws_tip_component_state_replacement" text="남은 수명이 매우 적습니다. 아직 뚜렷한 고장이 나타나지 않았더라도 부품 교체를 권장합니다."/>
-        <text name="ads_ws_tip_component_state_fault" text="점검에서 구성품 고장이 발견되었습니다. 수리 또는 교체가 필요하며 가능한 방법은 손상 유형과 부품 상태에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_state_defect" text="마모와 스트레스 축적을 가속하는 숨겨진 결함이 발견되었습니다. 원인을 제거하려면 교체해야 합니다. 일반 수리로는 이 결함이 제거되지 않습니다."/>
-        <text name="ads_ws_tip_component_state_notInspected" text="구성품을 평가할 확인된 정보가 부족합니다. 점검을 수행하세요. 누적 스트레스와 숨겨진 결함을 확인하려면 전체 정밀 진단이 필요합니다."/>
-        <text name="ads_ws_tip_title_component_stress" text="누적 스트레스"/>
-        <text name="ads_ws_tip_component_resource" text="부품의 남은 사용 수명입니다. 운용 중 감소하며, 거친 환경과 부족한 정비는 마모를 가속합니다. 수명 감소가 즉각적인 고장을 뜻하지는 않지만 교체 시기를 앞당깁니다. 숙련된 수리는 수명을 일부 회복할 수 있으나 부품을 새것으로 만들지는 않습니다. 교체 시에는 장착하는 부품의 실제 상태가 반영됩니다."/>
-        <text name="ads_ws_tip_component_efficiency" text="마모가 구성품의 작동 특성에 미치는 영향을 나타냅니다. 남은 수명이나 차량 전체 출력의 비율이 아닙니다. 마모가 있어도 효율이 높게 유지될 수 있으며 그 영향이 나타나면 감소합니다. 고장은 별도로 반영되므로 효율이 높아도 작동에 문제가 생길 수 있습니다."/>
-        <text name="ads_ws_tip_component_stress" text="누적 부하로 인해 부품이 고장에 얼마나 가까워졌는지 보여줍니다. 남은 수명을 기준으로 평가하므로 동일한 스트레스도 마모된 부품에 더 위험합니다. 높은 수치는 예방 수리가 필요함을 뜻합니다. 수리는 스트레스를 줄이며, 교체 후에는 장착한 부품의 상태에 따라 결정됩니다."/>
-        <text name="ads_ws_tip_component_stress_no_recovery" text="현재 설정에서는 차량을 세워 두기만 해서는 스트레스가 줄지 않습니다."/>
-        <text name="ads_ws_tip_component_measurement_depth" text="육안 점검은 이 수치를 측정하지 않습니다. 표준 점검은 수명과 효율을 대략적으로 평가합니다. 전체 정밀 진단은 세 지표 모두의 정확한 값을 표시합니다."/>
-        <text name="ads_ws_tip_component_measurement_confirmation" text="실시간 상태가 아닌 마지막으로 확인된 수치를 표시합니다. 더 얕은 점검은 측정할 수 없는 항목을 갱신하지 않습니다. 수리는 스트레스를 확인하며 수명과 효율 수치를 갱신하려면 재점검이 필요합니다. 교체는 세 지표 모두를 확인합니다."/>
-        <text name="ads_ws_tip_component_quick_fix" text="정비소에 도착하는 데 도움이 되도록 고장 증상을 일시적으로 완화합니다. 고장의 진행도를 낮추지만 고장 자체를 없애거나 수명을 회복하거나 누적 스트레스를 제거하지는 않습니다. 운용 중 다시 악화될 수 있습니다.&#10;각 개별 고장에는 빠른 수리를 한 번만 적용할 수 있습니다. 이후 정식 수리 또는 구성품 교체를 계획하세요."/>
-        <text name="ads_ws_tip_block_quick_fix_no_fault" text="빠른 수리를 적용할 확인된 활성 고장이 없습니다. 점검을 수행하세요. 마모나 누적 스트레스만으로는 이 절차로 해결할 수 없습니다."/>
-        <text name="ads_ws_tip_block_quick_fix_not_allowed" text="이 구성품은 임시 현장 수리를 지원하지 않습니다. 적합한 정비소에서 정식 수리 또는 교체를 선택하세요."/>
-        <text name="ads_ws_tip_block_quick_fix_terminal" text="고장이 빠른 수리로 해결할 수 없는 단계에 도달했습니다. 구성품 교체가 필요합니다."/>
-        <text name="ads_ws_tip_block_quick_fix_used" text="이 구성품의 현재 고장에는 이미 빠른 수리가 적용되었습니다. 반복할 수 없으므로 정식 수리 또는 교체를 계획하세요."/>
-        <text name="ads_ws_tip_title_component_warranty" text="구성품 보증"/>
-        <text name="ads_ws_tip_component_warranty" text="이 구성품에는 대리점에서 처리하는 보증이 적용됩니다. 보증 대상 고장의 수리는 무료입니다. 공장 보증 또는 장착 부품 보증은 교체도 포함할 수 있으며, 무료 교체를 받으려면 보증에서 정한 부품 등급을 선택해야 합니다."/>
-        <text name="ads_ws_tip_component_warranty_scope" text="이전 수리에 대한 보증은 재수리를 포함하지만 부품 교체는 포함하지 않습니다. 예방 정비와 고장 없는 마모 자체는 보증 사유가 아닙니다. 전체 정밀 진단에서 부품 결함이 확인되면 유효한 보증에 따라 교체할 수 있습니다."/>
-        <text name="ads_ws_tip_component_warranty_term" text="보증은 기간과 가동 시간으로 제한되며 둘 중 하나에 도달하면 종료됩니다."/>
-        <text name="ads_ws_tip_component_warranty_denied" text="이 고장이 발생하기 전에 부족한 정비로 구성품에 상당한 부하가 누적되었습니다. 수리 또는 교체 비용은 소유자가 부담합니다. 거절은 이 고장에만 적용되며 다른 구성품의 보증은 유지됩니다. 보증 심사에서는 공장 결함이 우선합니다."/>
-        <text name="ads_ws_tip_component_radiator_purpose" text="엔진 냉각수의 열을 주변 공기로 방출합니다."/>
-        <text name="ads_ws_tip_component_radiator_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급, 정비 및 부하에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_radiator_activity" text="엔진을 켠 채 주행하거나 엔진이 부하를 받아 일할 때 적극적으로 마모됩니다. 정차 상태에서 엔진이 낮은 부하로 작동하면 더 느리게 마모됩니다."/>
-        <text name="ads_ws_tip_component_radiator_passive" text="현재 설정에서는 야외 주차 중 약한 수동 마모가 발생하며 지붕 아래 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_radiator_no_passive" text="현재 설정에서는 주차 중 라디에이터의 수동 마모가 발생하지 않습니다."/>
-        <text name="ads_ws_tip_component_radiator_factors" text="부족하거나 품질이 낮은 냉각수, 강한 진동 및 악천후가 마모와 스트레스 축적을 가속합니다. 냉각수 수준을 확인하고 제때 교환하세요."/>
-        <text name="ads_ws_tip_component_radiator_wear" text="심하게 마모되면 냉각수가 새기 시작합니다. 수준이 점차 낮아져 냉각이 나빠지고 과열 위험이 커집니다."/>
-        <text name="ads_ws_tip_component_radiator_failure" text="누수가 심해지고 계속 사용하면 더 악화될 수 있습니다. 점검에서 냉각 핀의 냉각수 흔적을 발견할 수 있습니다. 수준을 확인하고 라디에이터 수리 또는 교체를 계획하세요."/>
-        <text name="ads_ws_tip_component_radiator_service" text="핀의 오염은 별도로 냉각 성능을 떨어뜨립니다. 바람으로 먼지와 식물 잔해를 제거하세요. 바람은 라디에이터를 청소하며 누수 해결에는 수리 또는 교체가 필요합니다."/>
-        <text name="ads_ws_tip_component_coolantPump_purpose" text="냉각수를 엔진과 라디에이터로 순환시킵니다."/>
-        <text name="ads_ws_tip_component_coolantPump_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 엔진 가동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급, 정비 및 부하에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_coolantPump_activity" text="공회전을 포함하여 엔진이 작동하는 내내 적극적으로 마모됩니다. 공회전 중 마모가 줄어드는 별도 모드는 없습니다."/>
-        <text name="ads_ws_tip_component_coolantPump_passive" text="현재 설정에서는 야외 주차 중 약한 수동 마모가 발생하며 지붕 아래 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_coolantPump_no_passive" text="현재 설정에서는 주차 중 펌프의 수동 마모가 발생하지 않습니다."/>
-        <text name="ads_ws_tip_component_coolantPump_factors" text="부족하거나 품질이 낮은 냉각수, 예열 전 높은 엔진 회전수 및 강한 진동이 마모와 스트레스 축적을 가속합니다. 냉각수를 관리하고 예열 전 높은 회전수를 피하세요."/>
-        <text name="ads_ws_tip_component_coolantPump_wear" text="펌프 베어링에서 웅웅거리는 소리가 날 수 있습니다. 마모가 진행되면 냉각수 누수가 발생합니다. 수준이 낮아지면 냉각이 나빠지고 과열 위험이 커집니다."/>
-        <text name="ads_ws_tip_component_coolantPump_failure" text="누수와 소음이 심해집니다. 점검에서 펌프 확인 구멍의 냉각수 흔적을 발견할 수 있습니다. 수준을 확인하고 수리 또는 교체를 계획하세요."/>
-        <text name="ads_ws_tip_component_coolantPump_service" text="보충은 누수로 잃은 냉각수를 채우지만 원인을 해결하려면 펌프 수리 또는 교체가 필요합니다. 중고 펌프는 장착할 수 없으므로 새 부품이 필요합니다."/>
-        <text name="ads_ws_tip_component_thermostat_purpose" text="라디에이터를 통과하는 냉각수 흐름을 조절하여 엔진의 예열과 작동 온도 유지를 돕습니다."/>
-        <text name="ads_ws_tip_component_thermostat_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급, 정비 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_thermostat_activity" text="예열된 엔진이 작동하고 서모스탯이 열려 있을 때 적극적으로 마모됩니다. 예열 중이거나 서모스탯이 닫혀 있으면 더 느리게 마모됩니다."/>
-        <text name="ads_ws_tip_component_thermostat_passive" text="현재 설정에서는 야외 주차 중 약한 수동 마모가 발생하며 지붕 아래 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_thermostat_no_passive" text="엔진이 꺼져 있으면 야외 주차를 포함하여 수동 마모가 없습니다."/>
-        <text name="ads_ws_tip_component_thermostat_factors" text="냉각수 품질 저하가 마모와 스트레스 축적을 가속합니다. 보호 성능을 유지하도록 제때 교환하세요."/>
-        <text name="ads_ws_tip_component_thermostat_wear" text="온도 변화에 대한 반응이 느려지고 잠시 고착될 수 있습니다. 심한 마모로 열림과 닫힘이 제한되면 엔진 예열이 길어지거나 부하 시 과열될 수 있습니다."/>
-        <text name="ads_ws_tip_component_thermostat_failure" text="지연과 고착이 심해지고 열림 범위가 줄어듭니다. 완전히 고장 나면 닫힌 상태로 고착되어 라디에이터를 통한 냉각을 방해하고 과열 위험을 만듭니다."/>
-        <text name="ads_ws_tip_component_thermostat_service" text="비정상적으로 긴 예열과 불안정한 엔진 온도를 확인하세요. 의심되면 점검하세요. 서모스탯은 수리할 수 없으므로 새 부품으로 교체해야 합니다. 중고 서모스탯은 장착할 수 없습니다."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_purpose" text="라디에이터에 공기를 통과시키는 냉각팬을 구동합니다."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 엔진 가동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_activity" text="공회전을 포함하여 엔진이 작동하는 내내 적극적으로 마모됩니다. 공회전 중 마모가 줄어드는 별도 모드는 없습니다."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_passive" text="현재 설정에서는 야외 주차 중 약한 수동 마모가 발생하며 지붕 아래 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_no_passive" text="현재 설정에서는 주차 중 냉각팬 구동부의 수동 마모가 없습니다."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_factors" text="강한 진동과 높은 팬 회전수가 마모와 스트레스 축적을 가속합니다. 라디에이터를 깨끗하게 유지하고 심한 진동 상태에서 작업하지 마세요."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_wear" text="회전 전달이 나빠져 라디에이터 공기 흐름이 약해지고 이상 소음이 날 수 있습니다. 부하가 걸리면 엔진이 정상 온도를 유지하기 어려워집니다."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_failure" text="공기 흐름이 더 약해지고 완전히 고장 나면 강제 송풍이 중단됩니다. 저속 또는 정차 상태의 고부하 작업에서 과열 위험이 특히 커집니다. 주행풍은 냉각에 일부 도움이 됩니다. 점검에서 벨트 손상이나 구동부 주변의 오일 흔적을 발견할 수 있습니다."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_service" text="고장 난 구동부는 수리 또는 교체해야 합니다. 적합한 차량은 정비소 추가 작업의 업그레이드 항목에서 역회전 CleanFix 팬을 장착할 수 있습니다. 엔진 작동 중 운전석에서 라디에이터와 흡기구의 오염 일부를 불어낼 수 있습니다."/>
-        <text name="ads_ws_tip_component_alternator_purpose" text="엔진이 작동하는 동안 전기 장비에 전력을 공급하고 배터리를 충전합니다."/>
-        <text name="ads_ws_tip_component_alternator_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 엔진 가동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_alternator_activity" text="공회전을 포함하여 엔진이 작동하는 내내 적극적으로 마모됩니다. 공회전 중 마모가 줄어드는 별도 모드는 없습니다."/>
-        <text name="ads_ws_tip_component_alternator_passive" text="현재 설정에서는 야외 주차 중 약한 수동 마모가 발생하며 지붕 아래 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_alternator_no_passive" text="현재 설정에서는 주차 중 발전기의 수동 마모가 없습니다."/>
-        <text name="ads_ws_tip_component_alternator_factors" text="높은 전기 부하, 엔진 과열, 강한 진동 및 악천후가 마모와 스트레스 축적을 가속합니다. 심하게 방전된 배터리 충전과 많은 전기 장비 사용은 특히 낮은 회전수에서 발전기에 큰 부하를 줍니다."/>
-        <text name="ads_ws_tip_component_alternator_wear" text="발전기 출력이 줄어들고 베어링 소음이 날 수 있습니다. 배터리 충전이 느려지며 소비가 크면 엔진 작동 중에도 방전될 수 있습니다."/>
-        <text name="ads_ws_tip_component_alternator_failure" text="출력이 더 줄고 일시적인 충전 중단이 발생합니다. 완전히 고장 나면 전류를 생산하지 않아 전기 장비가 배터리 잔량을 소모합니다. 배터리가 방전되면서 전력 공급과 엔진 재시동에 문제가 생깁니다. 전압이 부족하면 배터리 경고등이 켜질 수 있습니다."/>
-        <text name="ads_ws_tip_component_alternator_service" text="불필요한 전기 장비를 끄세요. 심하게 방전된 배터리는 외부 충전기로 미리 충전하는 것이 좋습니다. 충전이 끊기면 점검하세요. 고장 난 발전기는 수리 또는 교체가 필요하며 배터리 충전은 에너지를 일시적으로 보충할 뿐입니다."/>
-        <text name="ads_ws_tip_component_starterMotor_purpose" text="시동을 걸 때 엔진을 회전시킵니다."/>
-        <text name="ads_ws_tip_component_starterMotor_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s회의 짧은 시동 시도[/b]가 기준입니다. 주로 시동 시도에 따라 수명이 줄어들며, 시동 후 엔진 가동 시간에 따라 소모되는 것은 아닙니다."/>
-        <text name="ads_ws_tip_component_starterMotor_activity" text="엔진 시동에 실패하더라도 실제로 작동을 시도할 때마다 마모됩니다. 엔진이 시동된 후에는 스타터가 엔진 작동에 관여하지 않습니다."/>
-        <text name="ads_ws_tip_component_starterMotor_passive" text="현재 설정에서는 시동 중이 아니어도 야외에서 약한 수동적 마모가 발생할 수 있습니다. 지붕 아래에 있으면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_starterMotor_no_passive" text="현재 설정에서는 시동 시도 외에 스타터의 수동적 마모가 발생하지 않습니다."/>
-        <text name="ads_ws_tip_component_starterMotor_factors" text="오래 크랭킹하거나 충분히 쉬지 않고 반복 시도하면 수명 감소와 스트레스 누적이 빨라집니다. 낮은 배터리 충전량과 엔진 고장은 시동 시간을 늘리고 스타터에 추가 부담을 줄 수 있습니다."/>
-        <text name="ads_ws_tip_component_starterMotor_wear" text="시동에 더 긴 크랭킹이 필요하고 스타터가 더 많은 전류를 소비합니다. 배터리가 빨리 방전되어 다음 시도가 더 어려워집니다."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="스타터가 맞물리지 않아 딸깍거림, 갈리는 소리 또는 엔진을 돌리지 못하는 헛돌음이 발생할 수 있습니다. 완전히 고장 나면 시동이 불가능합니다. 스타터 고장은 이미 가동 중인 엔진을 멈추지는 않습니다."/>
-        <text name="ads_ws_tip_component_starterMotor_service" text="재시도하기 전에 배터리 충전량과 시동이 어려운 원인을 확인하세요. 계속 크랭킹하지 말고 중간에 쉬세요. 고장 난 스타터는 수리하거나 교체해야 하며, 배터리 충전으로 스타터 손상이 복구되지는 않습니다."/>
-        <text name="ads_ws_tip_component_engineControlUnit_purpose" text="현재 조건과 부하에 맞춰 엔진 작동을 제어합니다."/>
-        <text name="ads_ws_tip_component_engineControlUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 엔진 가동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_engineControlUnit_activity" text="엔진이 가동 중일 때이며, 공회전도 포함됩니다."/>
-        <text name="ads_ws_tip_component_engineControlUnit_passive" text="엔진을 꺼도 야외에서는 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_engineControlUnit_no_passive" text="현재 설정에서는 엔진이 꺼져 있을 때 제어 장치가 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_engineControlUnit_factors" text="엔진룸의 높은 온도와 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_engineControlUnit_wear" text="심하게 마모되면 높은 부하에서 엔진 작동이 잠깐 불안정해지고 견인력이 순간적으로 떨어질 수 있습니다."/>
-        <text name="ads_ws_tip_component_engineControlUnit_failure" text="작동 불안정이 잦아지고 가용 출력이 줄며 시동이 어려워집니다. 엔진 경고등이 켜질 수 있습니다. 고장이 진행되면 엔진이 꺼질 수 있고, 완전히 고장 나면 시동이 불가능합니다."/>
-        <text name="ads_ws_tip_component_engineControlUnit_service" text="장비를 정기적으로 점검하고 냉각 계통을 정상 상태로 유지하며 강한 진동이 있는 상태로 작업하지 마세요."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_purpose" text="엔진 전기 장비를 연결하여 각 장치 사이에 전원과 신호를 전달합니다."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 엔진 가동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_activity" text="엔진이 가동 중일 때이며, 공회전도 포함됩니다."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_passive" text="엔진을 꺼도 야외에서는 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_no_passive" text="현재 설정에서는 엔진이 꺼져 있을 때 배선 하니스가 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_factors" text="보닛 아래의 높은 온도, 강한 진동과 습기는 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_wear" text="시간이 지나면 절연체와 연결부의 신뢰성이 떨어져 전기 고장 위험이 높아집니다."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_failure" text="전원 공급이 불안정해져 조명이 깜빡이거나 꺼지고 시동이 어려워질 수 있습니다. 엔진 견인력이 떨어지고 엔진이 꺼질 수도 있습니다. 심한 고장은 엔진 작동과 시동을 불가능하게 합니다."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_service" text="정기적으로 점검하세요. 점검으로 절연 손상이나 커넥터 부식을 발견할 수 있습니다. 고장 난 하니스는 수리하거나 교체할 수 있습니다. 교체에는 새 부품이 필요하며 중고 하니스는 장착할 수 없습니다."/>
-        <text name="ads_ws_tip_component_dryClutchPack_purpose" text="엔진의 구동력을 변속기로 전달하고 출발 및 변속 시 둘을 분리할 수 있게 합니다."/>
-        <text name="ads_ws_tip_component_dryClutchPack_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_dryClutchPack_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_dryClutchPack_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_dryClutchPack_no_passive" text="현재 설정에서는 엔진을 끄고 주차해 있을 때 클러치가 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_dryClutchPack_factors" text="장시간 과부하, 지나치게 무거운 트레일러, 바퀴 헛돌음과 낮은 회전수에서의 고부하 운전은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_dryClutchPack_wear" text="마찰면이 닳아 부하가 걸릴 때 클러치가 미끄러질 위험이 높아집니다."/>
-        <text name="ads_ws_tip_component_dryClutchPack_failure" text="클러치가 미끄러져 엔진 회전수는 올라가지만 가속과 견인력은 떨어집니다. 출발에 더 오래 걸리고 연료 소비가 늘어납니다. 완전히 고장 나면 엔진은 계속 가동되어도 구동력 전달이 사실상 중단됩니다."/>
-        <text name="ads_ws_tip_component_dryClutchPack_service" text="장비 성능에 맞는 기어와 부하를 선택하고 낮은 회전수에서 무리하게 운전하거나 바퀴를 오래 헛돌리지 마세요. 클러치 미끄러짐 징후가 있으면 점검하세요. 클러치는 수리하거나 교체할 수 있으며 교체에는 새 부품이 필요합니다."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_purpose" text="Powershift 변속기 내부에서 구동력을 전달하고 부하가 걸린 상태에서도 변속할 수 있게 합니다."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_factors" text="부족하거나 상태가 나쁜 변속기 오일, 변속기가 예열되기 전의 높은 회전수, 과열, 장시간 과부하, 지나치게 무거운 트레일러와 낮은 회전수에서의 고부하 운전은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_wear" text="심하게 마모되면 부하가 걸릴 때 클러치가 미끄러질 수 있습니다. 엔진 회전수는 올라가지만 주행 속도는 더디게 증가하고 가속이 둔해집니다."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_failure" text="미끄러짐이 심해지고 더 낮은 부하에서도 발생합니다. 장비의 출발 성능과 견인력이 떨어집니다. 완전히 고장 나면 엔진은 계속 가동되어도 구동력 전달이 사실상 중단됩니다."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_service" text="오일의 양과 상태를 확인하고 무거운 작업 전에 변속기를 예열하며 과열을 막으세요. 미끄러짐 징후가 있으면 점검하세요. 클러치 팩은 수리하거나 교체할 수 있으며 교체에는 새 부품이 필요합니다."/>
-        <text name="ads_ws_tip_component_torqueConverter_purpose" text="자동 변속기 장비의 부드러운 출발을 돕고, 내장된 록업 클러치가 주행 중 손실을 줄입니다."/>
-        <text name="ads_ws_tip_component_torqueConverter_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_torqueConverter_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_torqueConverter_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_torqueConverter_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_torqueConverter_factors" text="부족하거나 상태가 나쁜 변속기 오일, 변속기가 예열되기 전의 높은 회전수, 과열, 장시간 과부하와 지나치게 무거운 트레일러는 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_torqueConverter_wear" text="심하게 마모되면 록업 클러치가 미끄러질 수 있습니다. 부하를 받으며 주행할 때 견인력이 떨어지고 변속기 오일이 더 뜨거워집니다."/>
-        <text name="ads_ws_tip_component_torqueConverter_failure" text="록업 클러치의 미끄러짐이 심해져 견인력 손실과 오일 가열이 더 뚜렷해집니다. 록업 기능이 고장 나도 주행할 수 있지만, 무거운 작업을 하면 견인력이 크게 떨어지고 변속기가 과열될 위험이 있습니다."/>
-        <text name="ads_ws_tip_component_torqueConverter_service" text="오일의 양과 상태를 확인하고 무거운 작업 전에 변속기를 예열하며 과부하를 피하세요. 비정상적인 가열이나 견인력 저하가 있으면 점검하세요. 토크 컨버터는 수리하거나 교체할 수 있습니다."/>
-        <text name="ads_ws_tip_component_cvtVariator_purpose" text="변속비를 부드럽게 조절하여 주행 속도를 엔진 회전수와 부하에 맞춥니다."/>
-        <text name="ads_ws_tip_component_cvtVariator_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_cvtVariator_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_cvtVariator_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_cvtVariator_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_cvtVariator_factors" text="부족하거나 상태가 나쁜 변속기 오일, 변속기가 예열되기 전의 높은 회전수, 과열, 장시간 과부하, 지나치게 무거운 트레일러와 낮은 회전수에서의 고부하 운전은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_cvtVariator_wear" text="심하게 마모되면 구동력 전달 손실이 생겨 가속과 부하 상태의 견인력이 떨어지고 변속기 오일이 더 뜨거워집니다."/>
-        <text name="ads_ws_tip_component_cvtVariator_failure" text="견인력 손실이 커져 부하가 걸린 상태에서 속도를 높이고 유지하기가 어려워집니다. 오일이 더 뜨거워져 변속기 과열 위험이 높아집니다. 완전히 고장 나면 구동력 전달이 사실상 중단됩니다."/>
-        <text name="ads_ws_tip_component_cvtVariator_service" text="오일의 양과 상태를 확인하고 무거운 작업 전에 변속기를 예열하며 과부하를 피하세요. 견인력이 떨어지거나 비정상적으로 뜨거워지면 점검하세요. 가변 장치는 정비소에서 수리하거나 새 부품으로 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_manualGearSet_purpose" text="선택한 기어로 구동력을 전달하며, 싱크로나이저가 변속 시 기어가 부드럽게 맞물리도록 돕습니다."/>
-        <text name="ads_ws_tip_component_manualGearSet_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_manualGearSet_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_manualGearSet_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_manualGearSet_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_manualGearSet_factors" text="부족하거나 상태가 나쁜 변속기 오일, 변속기가 예열되기 전의 높은 회전수, 과열, 장시간 과부하, 지나치게 무거운 트레일러와 낮은 회전수에서의 고부하 운전은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_manualGearSet_wear" text="심하게 마모되면 기어가 한 번에 들어가지 않거나 늦게 들어갈 수 있습니다. 마모가 진행되면 부하가 걸릴 때 기어가 빠질 수 있습니다."/>
-        <text name="ads_ws_tip_component_manualGearSet_failure" text="변속 실패와 기어 빠짐이 잦아져 구동력 전달이 끊깁니다. 완전히 고장 나면 기어를 바꿀 수 없습니다."/>
-        <text name="ads_ws_tip_component_manualGearSet_service" text="오일의 양과 상태를 확인하고 무거운 작업 전에 변속기를 예열하며 부하에 맞는 기어를 선택하세요. 변속이 어렵거나 기어가 저절로 빠지면 점검하세요. 해당 장치는 정비소에서 수리하거나 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_purpose" text="선택한 기어를 통해 구동력을 전달하고 주행 속도와 견인력 사이에 필요한 비율을 제공합니다."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_factors" text="부족하거나 상태가 나쁜 변속기 오일, 변속기가 예열되기 전의 높은 회전수, 과열, 장시간 과부하, 지나치게 무거운 트레일러와 낮은 회전수에서의 고부하 운전은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_wear" text="심하게 마모되면 속도가 높아질수록 커지는 윙윙거림이 생길 수 있습니다. 변속기 내부 손실이 늘어 견인력이 떨어지고 오일이 더 뜨거워집니다."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_failure" text="소음, 가열과 견인력 손실이 심해집니다. 일부 기어가 들어가지 않을 수 있으며 고장이 진행될수록 사용할 수 있는 기어가 줄어듭니다. 심한 고장은 장비를 움직일 수 없게 합니다."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_service" text="오일의 양과 상태를 확인하고 무거운 작업 전에 변속기를 예열하며 과부하를 피하세요. 비정상적인 소음이나 기어 체결 문제가 있으면 점검하세요. 장치는 정비소에서 수리하거나 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_automaticGearSet_purpose" text="선택한 기어를 통해 구동력을 전달하고 주행 속도와 견인력 사이에 필요한 비율을 제공합니다."/>
-        <text name="ads_ws_tip_component_automaticGearSet_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_automaticGearSet_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_automaticGearSet_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_automaticGearSet_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_automaticGearSet_factors" text="부족하거나 상태가 나쁜 변속기 오일, 변속기가 예열되기 전의 높은 회전수, 과열, 장시간 과부하와 지나치게 무거운 트레일러는 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_automaticGearSet_wear" text="심하게 마모되면 속도가 높아질수록 커지는 윙윙거림이 생길 수 있습니다. 변속기 내부 손실이 늘어 견인력이 떨어지고 오일이 더 뜨거워집니다."/>
-        <text name="ads_ws_tip_component_automaticGearSet_failure" text="소음, 가열과 견인력 손실이 심해집니다. 일부 기어가 들어가지 않을 수 있으며 고장이 진행될수록 사용할 수 있는 기어가 줄어듭니다. 심한 고장은 장비를 움직일 수 없게 합니다."/>
-        <text name="ads_ws_tip_component_automaticGearSet_service" text="오일의 양과 상태를 확인하고 무거운 작업 전에 변속기를 예열하며 과부하를 피하세요. 비정상적인 소음이나 기어 체결 문제가 있으면 점검하세요. 장치는 정비소에서 수리하거나 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_purpose" text="기어 체결과 변속기 장치 작동에 필요한 오일 압력과 유량을 제어합니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_factors" text="부족하거나 상태가 나쁜 변속기 오일, 예열 전 높은 회전수, 과열과 장시간 과도한 부하는 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear" text="심하게 마모되면 기어가 늦게 들어가거나 충격이 생길 수 있습니다. 오일 누유가 나타납니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure" text="기어 체결이 더 느리고 거칠어지며 작동 불안정이 잦아집니다. 누유가 심해져 다른 구동계 장치의 손상 위험이 높아집니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_service" text="오일의 양과 상태를 확인하고 무거운 작업 전에 변속기를 예열하며 과열을 피하세요. 기어 체결 지연, 충격이나 견인력 저하가 있으면 점검하세요. 밸브 블록은 수리하거나 교체할 수 있습니다. 보충은 오일 양만 회복하며 고장을 해결하지는 않습니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear_cvt" text="심하게 마모되면 짧은 견인력 저하와 가용 속도 감소가 발생할 수 있습니다. 오일 누유가 나타납니다."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure_cvt" text="견인력 저하가 더 오래, 자주 발생하고 속도 유지가 어려워지며 최고 속도가 제한됩니다. 누유와 과열 위험이 커집니다."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_purpose" text="구동력을 구동륜에 전달하고 회전할 때 양쪽 바퀴가 서로 다른 속도로 돌 수 있게 합니다."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_factors" text="부족하거나 상태가 나쁜 오일, 장시간 과부하, 지나치게 무거운 트레일러, 바퀴 헛돌음, 낮은 회전수에서의 고부하 운전과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_wear" text="심하게 마모되면 주행 중 윙윙거림, 회전 저항 증가와 오일 누유가 나타날 수 있습니다. 가속과 견인력이 떨어지고 오일이 더 뜨거워집니다."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_failure" text="소음과 누유가 심해지고 주행 중 충격과 짧은 구동력 손실이 발생합니다. 완전히 고장 나면 구동륜으로 힘이 전달되지 않습니다."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_service" text="오일의 양과 상태를 확인하고 과부하와 장시간 바퀴 헛돌음을 피하세요. 소음, 충격이나 오일 흔적이 있으면 점검하세요. 장치는 정비소에서 수리하거나 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_finalReductionSet_purpose" text="회전 속도를 추가로 낮추고 구동륜의 견인력을 높입니다."/>
-        <text name="ads_ws_tip_component_finalReductionSet_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_finalReductionSet_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_finalReductionSet_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_finalReductionSet_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_finalReductionSet_factors" text="부족하거나 상태가 나쁜 오일, 과부하, 지나치게 무거운 트레일러, 바퀴 헛돌음과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_finalReductionSet_wear" text="심하게 마모되면 주행 중 윙윙거림, 회전 저항 증가와 오일 누유가 나타날 수 있습니다. 가속과 견인력이 떨어지고 오일이 더 뜨거워집니다."/>
-        <text name="ads_ws_tip_component_finalReductionSet_failure" text="소음과 누유가 심해지고 구동력 전달 시 충격이 발생합니다. 심한 손상은 바퀴를 고착시켜 주행을 방해할 수 있습니다."/>
-        <text name="ads_ws_tip_component_finalReductionSet_service" text="오일의 양과 상태를 확인하고 과부하와 장시간 바퀴 헛돌음을 피하세요. 소음, 충격이나 오일 흔적이 있으면 점검하세요. 장치는 정비소에서 수리하거나 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_ptoClutch_purpose" text="엔진과 PTO 구동부를 연결하고 작업기로 전달되는 동력을 켜거나 끌 수 있게 합니다."/>
-        <text name="ads_ws_tip_component_ptoClutch_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_ptoClutch_activity" text="주로 PTO가 작동할 때입니다. PTO를 꺼도 엔진이 가동 중이면 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_ptoClutch_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_ptoClutch_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_ptoClutch_factors" text="높은 PTO 부하, 높은 엔진 회전수에서의 체결, 큰 구동축 각도, 강한 진동과 부족하거나 상태가 나쁜 변속기 오일은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_ptoClutch_wear" text="심하게 마모되면 작업 중 PTO가 저절로 꺼져 작업기 작동을 중단시킬 수 있습니다."/>
-        <text name="ads_ws_tip_component_ptoClutch_failure" text="PTO가 더 자주 꺼지고 작업기 작동이 불안정해집니다. 완전히 고장 나면 PTO 구동이 멈춰 연결된 작업기를 PTO로 사용할 수 없습니다."/>
-        <text name="ads_ws_tip_component_ptoClutch_service" text="낮은 엔진 회전수에서 PTO를 켜고 장비 출력에 맞는 작업기를 선택하며 구동축이 회전할 때 급회전을 피하세요. 오일 상태를 확인하세요. 저절로 꺼지면 점검하세요. PTO 클러치는 수리하거나 교체할 수 있으며 교체에는 새 부품이 필요합니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_purpose" text="PTO의 회전과 토크를 연결된 작업기로 전달합니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="주로 PTO가 작동할 때입니다. PTO를 꺼도 엔진이 가동 중이면 더 느린 속도로 마모가 계속됩니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="높은 PTO 부하, 높은 회전수에서의 체결, 큰 구동축 각도, 강한 진동, 히치와 구동축 연결부의 윤활 부족, 부족하거나 상태가 나쁜 변속기 오일입니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="심한 마모는 작업기로 전달되는 토크를 저하시킵니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="PTO가 더 자주 꺼지고 작업기 작동이 불안정해집니다. 완전히 고장 나면 PTO 구동이 멈춰 연결된 작업기를 PTO로 사용할 수 없습니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="히치와 구동축 연결부를 제때 윤활하고 PTO 작동 중 큰 축 각도와 높은 회전수에서의 체결을 피하세요. 점검으로 스플라인이나 보호 덮개 손상을 발견할 수 있습니다. 고장 난 축은 수리하거나 교체할 수 있습니다."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="운동 에너지를 열로 바꾸어 장비를 감속하고 정지시킵니다."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_activity" text="주로 제동할 때입니다. 제동하지 않고 주행하거나 엔진을 켜고 정차해 있을 때도 마모는 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_factors" text="잦은 강한 제동, 특히 무거운 트레일러를 달고 고속에서 제동하는 경우와 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_wear" text="심한 마모는 제동 성능을 떨어뜨리고 정지 거리를 늘립니다."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_failure" text="제동이 더 약해집니다. 완전히 고장 나면 상용 브레이크로 장비를 감속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_service" text="정기적으로 점검하고 제동 성능 변화를 살피세요. 미리 감속을 계획하고 과부하를 피하세요. 브레이크 장치는 수리하거나 교체할 수 있으며 교체에는 새 부품이 필요합니다."/>
-        <text name="ads_ws_tip_component_steeringMechanism_purpose" text="장비의 방향을 바꾸고 선택한 주행 방향을 유지하도록 돕습니다."/>
-        <text name="ads_ws_tip_component_steeringMechanism_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_steeringMechanism_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_steeringMechanism_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_steeringMechanism_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_steeringMechanism_factors" text="정지 또는 저속 상태의 조향, 특히 접지력이 좋은 노면에서의 조향, 강한 진동과 조향 관절의 윤활 부족은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_steeringMechanism_wear" text="심하게 마모되면 조향 반응이 둔해져 조작할 때 더 많은 보정이 필요합니다."/>
-        <text name="ads_ws_tip_component_steeringMechanism_failure" text="장비가 한쪽으로 쏠리고 조향 반응이 더욱 약해집니다. 심한 고장은 주행 방향 제어를 매우 어렵게 합니다."/>
-        <text name="ads_ws_tip_component_steeringMechanism_service" text="차체 윤활 지점을 제때 정비하고 가능하면 정지 상태보다 주행 중에 바퀴 방향을 바꾸세요. 조종성이 나빠지면 점검하세요. 관절의 과도한 유격이 발견될 수 있습니다. 조향 장치는 수리하거나 교체할 수 있습니다."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_purpose" text="앞바퀴에 구동력을 전달하고 주행과 회전 중 발생하는 하중을 지탱합니다."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_factors" text="과부하, 무거운 트레일러, 장시간 바퀴 헛돌음, 강한 진동, 정지 상태의 조향과 관절 윤활 부족은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_wear" text="심하게 마모되면 속도가 높아질수록 커지는 윙윙거림이 생길 수 있습니다. 주행 저항이 늘어 가속과 견인력이 떨어집니다."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_failure" text="소음과 주행 저항이 커지고 충격과 짧은 구동력 손실이 발생합니다. 심한 손상은 바퀴를 고착시켜 주행을 방해할 수 있습니다."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_service" text="차체 윤활을 관리하고 과부하와 장시간 바퀴 헛돌음을 피하며 고르지 않은 지면에서는 감속하세요. 소음, 충격이나 무거운 주행감이 있으면 점검하세요. 차축은 정비소에서 수리하거나 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_trackTensioner_purpose" text="궤도 장력을 유지해 주행 중 궤도가 올바르게 작동하도록 합니다."/>
-        <text name="ads_ws_tip_component_trackTensioner_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_trackTensioner_activity" text="주로 주행 중입니다. 엔진을 켜고 정차해 있을 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_trackTensioner_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_trackTensioner_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_trackTensioner_factors" text="고르지 않은 지면의 강한 진동과 장시간 궤도 헛돌음은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_trackTensioner_wear" text="심하게 마모되면 주행 저항이 늘어 가속이 떨어지고 장비 이동이 무거워집니다."/>
-        <text name="ads_ws_tip_component_trackTensioner_failure" text="주행 저항이 커지고 갈리는 소리가 납니다. 완전히 고장 나면 궤도 주행부가 잠겨 이동이 크게 어려워질 수 있습니다."/>
-        <text name="ads_ws_tip_component_trackTensioner_service" text="고르지 않은 지면에서는 감속하고 장시간 궤도 헛돌음을 피하세요. 정기적으로 점검하면 눈에 띄게 처진 궤도를 발견할 수 있습니다. 장력 조절기는 정비소에서 수리하거나 새것으로 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_harvestDrive_purpose" text="수확 장비의 작업 장치를 구동합니다."/>
-        <text name="ads_ws_tip_component_harvestDrive_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_harvestDrive_activity" text="주로 작업 장치가 켜져 있을 때이며 작물이 들어오지 않아도 마모됩니다. 장치를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_harvestDrive_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_harvestDrive_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_harvestDrive_factors" text="젖은 작물 작업, 작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_harvestDrive_wear" text="심한 마모는 수확 작업 속도를 낮춰 장비가 더 천천히 주행해야 합니다."/>
-        <text name="ads_ws_tip_component_harvestDrive_failure" text="작업 속도가 더욱 떨어집니다. 완전히 고장 나면 작업 장치가 멈춰 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_harvestDrive_service" text="작업 장치의 윤활 지점을 제때 정비하세요. 작업 속도가 눈에 띄게 떨어지면 점검하세요. 구동부는 수리하거나 새 부품으로 교체할 수 있으며 빠른 수리도 지원됩니다."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_purpose" text="식물체에서 곡물을 분리하여 곡물 탱크로 보냅니다."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_activity" text="주로 작업 장치가 켜져 있을 때이며 작물이 들어오지 않아도 마모됩니다. 장치를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_factors" text="젖은 작물 작업, 작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_wear" text="심한 마모는 수확 손실을 늘려 탱크에 들어가는 곡물 양을 줄입니다."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_failure" text="수확 손실이 더욱 커집니다. 완전히 고장 나면 탈곡과 분리가 멈춰 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_service" text="장치 상태를 정기적으로 확인하고 작업 장치의 윤활 지점을 제때 정비하세요. 장치는 정비소에서 수리하거나 새 부품으로 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_unloadingAuger_purpose" text="수확한 작물을 탱크에서 트레일러나 다른 수용 용기로 옮깁니다."/>
-        <text name="ads_ws_tip_component_unloadingAuger_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_unloadingAuger_activity" text="주로 배출 기능이 켜져 있을 때이며, 작물이 현재 수용 용기로 들어가지 않아도 마모됩니다. 배출을 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_unloadingAuger_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_unloadingAuger_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_unloadingAuger_factors" text="작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_unloadingAuger_wear" text="심한 마모는 배출을 느리게 하여 탱크를 비우는 데 더 오래 걸리게 합니다."/>
-        <text name="ads_ws_tip_component_unloadingAuger_failure" text="배출 속도가 더욱 떨어집니다. 완전히 고장 나면 오거로 배출할 수 없습니다."/>
-        <text name="ads_ws_tip_component_unloadingAuger_service" text="작업 장치의 윤활 지점을 제때 정비하세요. 배출이 느려지면 점검하세요. 오거가 하우징에 닿은 흔적이 발견될 수 있습니다. 오거는 수리하거나 새 부품으로 교체할 수 있으며 빠른 수리도 지원됩니다."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_purpose" text="식물체를 잘라 배출 계통으로 보냅니다."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_activity" text="주로 작업 장치가 켜져 있을 때이며 작물이 들어오지 않아도 마모됩니다. 장치를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_factors" text="작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_wear" text="심한 마모는 수확 작업 속도를 낮춰 장비가 더 천천히 주행해야 합니다."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_failure" text="작업 속도가 더욱 떨어집니다. 완전히 고장 나면 작업 장치가 멈춰 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_service" text="작업 장치의 윤활 지점을 제때 정비하세요. 작업 속도가 떨어지면 점검하세요. 칼날의 절삭면 손상이 발견될 수 있습니다. 장치는 정비소에서 수리하거나 새 부품으로 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_purpose" text="공기 흐름을 만들어 잘게 자른 작물을 배출관을 통해 트레일러로 보냅니다."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_activity" text="작업 구동부가 켜져 있으면 작물이 트레일러로 들어가지 않아도 주로 마모됩니다. 구동부를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_factors" text="작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_wear" text="심한 마모는 수확 작업 속도를 낮춰 장비가 더 천천히 주행해야 합니다."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_failure" text="수확 작업 속도가 더욱 떨어집니다. 완전히 고장 나면 작물 배출과 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_service" text="작업 장치의 윤활 지점을 제때 정비하세요. 작업 속도가 떨어지면 점검하세요. 임펠러가 하우징에 닿은 흔적이 발견될 수 있습니다. 장치는 정비소에서 수리하거나 새 부품으로 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_purpose" text="뿌리작물에서 흙과 식물 잔여물을 분리한 뒤 호퍼로 보내거나 배출합니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_activity" text="주로 작업 장치가 켜져 있을 때이며 작물이 들어오지 않아도 마모됩니다. 장치를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_factors" text="작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear" text="심한 마모는 수확 작업 속도를 낮춰 장비가 더 천천히 주행해야 합니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure" text="작업 속도가 더욱 떨어집니다. 완전히 고장 나면 작업 장치가 멈춰 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_service" text="작업 장치의 윤활 지점을 제때 관리하세요. 작업 속도가 떨어지면 점검을 받으세요. 청소 장치의 막대나 핑거가 휘어진 것을 발견할 수 있습니다. 정비소에서 수리하거나 새 부품으로 교체할 수 있으며, 간이 수리는 지원하지 않습니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear_hopper" text="마모가 심해지면 수확 작업 속도가 낮아지고 작물 손실이 늘어나 호퍼에 들어가는 뿌리작물의 양이 줄어듭니다."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure_hopper" text="작업 속도가 더 떨어지고 작물 손실이 커집니다. 완전히 고장 나면 청소 장치가 멈추어 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_purpose" text="채소를 수확하고 호퍼로 보내거나 배출하기 전에 수확물을 청소합니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_activity" text="주로 작업 장치가 켜져 있을 때이며 작물이 들어오지 않아도 마모됩니다. 장치를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_factors" text="작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear" text="심한 마모는 수확 작업 속도를 낮춰 장비가 더 천천히 주행해야 합니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure" text="작업 속도가 더욱 떨어집니다. 완전히 고장 나면 작업 장치가 멈춰 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_service" text="작업 장치의 윤활 지점을 제때 관리하세요. 작업 속도가 떨어지면 점검을 받으세요. 정비소에서 수리하거나 새 부품으로 교체할 수 있으며, 간이 수리는 지원하지 않습니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear_hopper" text="마모가 심해지면 수확 작업 속도가 낮아지고 작물 손실이 늘어나 호퍼에 들어가는 수확량이 줄어듭니다."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure_hopper" text="작업 속도가 더 떨어지고 작물 손실이 커집니다. 완전히 고장 나면 작업 장치가 멈추어 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_purpose" text="사탕수수 줄기를 베고 잘게 자른 뒤 배출 시스템으로 보냅니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_activity" text="주로 작업 장치가 켜져 있을 때이며 작물이 들어오지 않아도 마모됩니다. 장치를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_factors" text="작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear" text="심한 마모는 수확 작업 속도를 낮춰 장비가 더 천천히 주행해야 합니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure" text="작업 속도가 더욱 떨어집니다. 완전히 고장 나면 작업 장치가 멈춰 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_service" text="작업 장치의 윤활 지점을 제때 정비하세요. 작업 속도가 떨어지면 점검하세요. 칼날의 절삭면 손상이 발견될 수 있습니다. 장치는 정비소에서 수리하거나 새 부품으로 교체할 수 있으며 빠른 수리는 지원되지 않습니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear_hopper" text="마모가 심해지면 수확 작업 속도가 낮아지고 작물 손실이 늘어나 호퍼에 들어가는 수확량이 줄어듭니다."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure_hopper" text="작업 속도가 더 떨어지고 작물 손실이 커집니다. 완전히 고장 나면 작업 장치가 멈추어 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_purpose" text="식물을 흔들어 열매를 떨어뜨린 뒤 수집 시스템으로 보냅니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_activity" text="주로 작업 장치가 켜져 있을 때이며 작물이 들어오지 않아도 마모됩니다. 장치를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_factors" text="작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다. 윤활은 관절부와 고정부를 보호합니다. 유연한 진동 막대 자체에는 그리스를 바를 필요가 없습니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_wear" text="심한 마모는 수확 작업 속도를 낮춰 장비가 더 천천히 주행해야 합니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_failure" text="작업 속도가 더욱 떨어집니다. 완전히 고장 나면 작업 장치가 멈춰 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_service" text="작업 장치의 윤활 지점을 제때 관리하세요. 작업 속도가 떨어지면 점검을 받으세요. 정비소에서 수리하거나 새 부품으로 교체할 수 있으며, 간이 수리는 지원하지 않습니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_wear_hopper" text="마모가 심해지면 수확 작업 속도가 낮아지고 작물 손실이 늘어나 호퍼에 들어가는 수확량이 줄어듭니다."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_failure_hopper" text="작업 속도가 더 떨어지고 작물 손실이 커집니다. 완전히 고장 나면 작업 장치가 멈추어 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_purpose" text="열린 목화 다래에서 면화를 따내어 수집 시스템으로 보냅니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_activity" text="주로 작업 장치가 켜져 있을 때이며 작물이 들어오지 않아도 마모됩니다. 장치를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_factors" text="작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_wear" text="심한 마모는 수확 작업 속도를 낮춰 장비가 더 천천히 주행해야 합니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_failure" text="작업 속도가 더욱 떨어집니다. 완전히 고장 나면 작업 장치가 멈춰 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_service" text="작업 장치의 윤활 지점을 제때 관리하세요. 작업 속도가 떨어지면 점검을 받으세요. 정비소에서 수리하거나 새 부품으로 교체할 수 있으며, 간이 수리는 지원하지 않습니다. 점검 중에 수확 스핀들이나 도퍼의 손상을 발견할 수 있지만, 겉으로 이상이 없어도 내부 고장을 배제할 수 없습니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_wear_hopper" text="마모가 심해지면 수확 작업 속도가 낮아지고 작물 손실이 늘어나 호퍼에 들어가는 수확량이 줄어듭니다."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_failure_hopper" text="작업 속도가 더 떨어지고 작물 손실이 커집니다. 완전히 고장 나면 작업 장치가 멈추어 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_purpose" text="호퍼를 올리고 내려 수확물을 받는 용기로 배출합니다."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_activity" text="주된 마모는 호퍼를 올리고 내릴 때 발생하며, 비어 있을 때도 마찬가지입니다. 호퍼가 멈춰 있고 엔진이 작동 중이면 마모가 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_factors" text="작업 장치의 윤활 부족, 유압 오일의 부족이나 상태 악화, 심한 진동은 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_wear" text="마모가 심해지면 호퍼를 올리고 내리는 속도가 느려져 배출 시간이 길어집니다."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_failure" text="호퍼의 움직임이 더 느려집니다. 완전히 고장 나면 호퍼를 올리거나 내릴 수 없습니다."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_service" text="작업 장치의 윤활 지점을 제때 관리하세요. 작동이 느려지면 점검을 받으세요. 수리하거나 새 부품으로 교체할 수 있으며, 간이 수리도 가능합니다. 유압 오일의 양과 상태를 확인하세요."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_purpose" text="수확물을 컨베이어로 운반하여 트레일러나 다른 용기로 보냅니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_activity" text="주로 배출 기능이 켜져 있을 때이며, 작물이 현재 수용 용기로 들어가지 않아도 마모됩니다. 배출을 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_factors" text="작업 장치의 윤활 부족과 강한 진동은 수명 감소와 스트레스 누적을 빠르게 합니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_wear" text="심한 마모는 배출을 느리게 하여 탱크를 비우는 데 더 오래 걸리게 합니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_failure" text="배출 속도가 더 떨어집니다. 완전히 고장 나면 컨베이어가 멈추어 배출할 수 없습니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_service" text="작업 장치의 윤활 지점을 제때 관리하세요. 작동이 느려지면 점검을 받으세요. 수리하거나 새 부품으로 교체할 수 있으며, 간이 수리도 가능합니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_activity_direct" text="주로 작업 장치가 켜져 있을 때이며 작물이 들어오지 않아도 마모됩니다. 장치를 끄고 엔진만 가동할 때도 마모가 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_wear_direct" text="심한 마모는 수확 작업 속도를 낮춰 장비가 더 천천히 주행해야 합니다."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_failure_direct" text="수확 작업 속도가 더 떨어집니다. 완전히 고장 나면 컨베이어가 멈추어 수확을 계속할 수 없습니다."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_purpose" text="수확한 면화를 모듈로 압축하고 기계 밖으로 배출합니다."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_activity" text="주된 마모는 작업 장치가 켜져 있거나 모듈을 성형 또는 배출할 때 발생하며, 면화가 공급되지 않아도 마찬가지입니다. 장치가 작업하지 않고 엔진만 작동 중이면 마모가 [b]훨씬 느리게[/b] 진행됩니다."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_factors" text="작업 장치의 윤활 부족, 유압 오일의 부족이나 상태 악화, 심한 진동은 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_wear" text="마모가 심해지면 수확 작업 속도가 낮아지고 완성된 모듈의 배출도 느려집니다."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_failure" text="성형 장치에 고장이 생기면 작업 속도가 더 낮아지며, 완전히 고장 나면 모듈 성형과 수확이 중단됩니다. 배출 장치에 고장이 생기면 완성된 모듈의 배출이 느려지고, 완전히 고장 나면 배출할 수 없습니다."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_service" text="작업 장치의 윤활 지점을 제때 관리하세요. 작업 속도가 떨어지면 점검을 받으세요. 정비소에서 수리하거나 새 부품으로 교체할 수 있으며, 간이 수리는 지원하지 않습니다. 유압 오일의 양과 상태를 확인하세요."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_purpose" text="실린더 안의 가스 압력을 크랭크축의 회전으로 바꾸어 엔진 동력을 만듭니다."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_activity" text="엔진이 작동하는 동안 마모됩니다. 공회전 중에도 마모가 계속되지만 부하가 걸릴 때보다 느립니다."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="윤활 부족, 특히 예열 전의 높은 부하, 낮은 회전수에서의 무리한 작업, 더러운 에어 필터, 퇴적물과 과열은 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="마모가 심해지면 엔진 오일 소비와 배기 연기가 늘어나고 엔진 출력이 낮아집니다."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="연기와 노킹이 심해지고 연료 소비가 늘어나며 시동이 어려워지고 출력이 끊깁니다. 심각한 고장은 엔진을 완전히 멈출 수 있습니다."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="오일의 양과 상태를 확인하고 오일과 필터를 제때 교환하세요. 부하를 주기 전에 예열하고 과열을 피하세요. 연기, 노킹 또는 출력 저하가 있으면 분해 진단을 받으세요. 수리하거나 교체할 수 있지만 간이 수리는 지원하지 않습니다."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="연소실을 밀봉하고 공기 흡입과 배기가스 배출을 제어합니다."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_activity" text="엔진이 작동하는 동안 마모됩니다. 공회전 중에도 마모가 계속되지만 부하가 걸릴 때보다 느립니다."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="윤활 부족, 차가운 엔진의 높은 부하, 장시간의 고부하 작업, 퇴적물과 과열은 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="마모가 심해지면 밸브 장치의 소음이 발생하고 오일 소비와 연기가 늘어나며 엔진 출력이 낮아집니다."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="소음과 연기, 연료 소비가 늘어나고 엔진이 불규칙하게 작동하며 출력이 끊기거나 시동이 꺼질 수 있습니다. 심각한 고장은 엔진의 계속 사용을 막습니다."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="오일의 양과 상태를 확인하고 오일과 필터를 제때 교환하세요. 부하를 주기 전에 예열하고 과열을 피하세요. 연기, 노킹 또는 출력 저하가 있으면 분해 진단을 받으세요. 수리하거나 교체할 수 있지만 간이 수리는 지원하지 않습니다."/>
-        <text name="ads_ws_tip_component_turbocharger_purpose" text="실린더에 압축 공기를 공급하여 부하가 걸릴 때 엔진 출력을 돕습니다."/>
-        <text name="ads_ws_tip_component_turbocharger_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_turbocharger_activity" text="엔진이 작동하는 동안 마모됩니다. 공회전 중에도 마모가 계속되지만 부하가 걸릴 때보다 느립니다."/>
-        <text name="ads_ws_tip_component_turbocharger_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_turbocharger_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_turbocharger_factors" text="윤활 부족, 특히 예열 전의 높은 부하, 더러운 에어 필터, 퇴적물과 과열은 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_turbocharger_wear" text="마모가 진행되면서 터보의 휘파람 소리가 커집니다. 마모가 심해지면 출력이 낮아지고 오일 소비와 연기가 늘어납니다."/>
-        <text name="ads_ws_tip_component_turbocharger_failure" text="휘파람 소리와 연기가 심해지고 연료와 오일 소비가 늘어나며 출력이 더 떨어집니다. 엔진이 꺼질 수 있고, 심각한 고장은 작동을 막습니다."/>
-        <text name="ads_ws_tip_component_turbocharger_service" text="엔진 오일과 오일 필터, 에어 필터를 관리하고 고부하 작업 전에 예열하며 과열을 피하세요. 휘파람 소리, 연기 또는 오일 소비가 늘면 점검을 받으세요. 터보는 수리하거나 교체할 수 있고 간이 수리도 가능합니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_purpose" text="엔진의 움직이는 부품에 엔진 오일을 공급하여 윤활을 유지합니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_activity" text="엔진이 작동하는 동안 마모됩니다. 공회전 중에도 마모가 계속되지만 부하가 걸릴 때보다 느립니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_factors" text="엔진 오일 부족이나 상태 악화, 높은 부하, 예열 전 작업과 과열은 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="마모가 심해지면 엔진 윤활이 나빠지고 노킹이 발생할 수 있습니다. 윤활 불량은 다른 부품의 마모도 가속합니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="윤활이 더 나빠지고 노킹이 심해지며 엔진 온도가 더 높아집니다. 다른 부품의 마모가 빨라지고, 심각한 고장은 엔진 작동을 막습니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_service" text="엔진 오일의 양과 상태를 확인하고 필터를 제때 교환하세요. 노킹이나 윤활 불량의 징후가 있으면 분해 진단을 받으세요. 오일 보충으로 고장 난 펌프가 고쳐지지는 않습니다. 수리와 간이 수리가 가능하며 교체에는 새 부품이 필요합니다."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="인젝터에 연료를 공급하기 위한 높은 연료 압력을 만듭니다."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_activity" text="엔진이 작동하는 동안 마모됩니다. 공회전 중에도 마모가 계속되지만 부하가 걸릴 때보다 느립니다."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_factors" text="연료 탱크가 거의 빈 상태의 작업, 차가운 연료, 장시간의 높은 연료 수요와 더러운 연료 필터는 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_wear" text="마모가 심해지면 시동이 어려워지고 공회전 회전수가 흔들리며 출력이 낮아집니다. 부하가 걸릴 때 출력이 끊길 수도 있습니다."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_failure" text="회전수 변동과 출력 끊김이 심해지고 펌프에서 금속성 틱틱 소리가 납니다. 시동이 더 어려워지고 엔진이 꺼질 수 있습니다. 심각한 고장은 엔진 작동을 막습니다."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_service" text="미리 주유하고 연료 필터를 제때 교환하며 고부하 작업 전에 예열하세요. 시동이 어렵거나 공회전이 불안정하거나 틱틱 소리가 나면 분해 진단을 받으세요. 펌프는 수리하거나 교체할 수 있고 간이 수리도 가능합니다. 주유와 필터 교환으로 이미 고장 난 펌프가 고쳐지지는 않습니다."/>
-        <text name="ads_ws_tip_component_injectorSet_purpose" text="실린더에 연료를 분사하고 미립화하여 고른 연소를 돕습니다."/>
-        <text name="ads_ws_tip_component_injectorSet_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_injectorSet_activity" text="엔진이 작동하는 동안 마모됩니다. 공회전 중에도 마모가 계속되지만 부하가 걸릴 때보다 느립니다."/>
-        <text name="ads_ws_tip_component_injectorSet_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
-        <text name="ads_ws_tip_component_injectorSet_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_injectorSet_factors" text="연료 탱크가 거의 빈 상태의 작업, 차가운 연료, 엔진 퇴적물과 장시간의 높은 연료 수요는 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_injectorSet_wear" text="마모가 심해지면 공회전 회전수가 흔들리고 연료 소비와 연기가 늘어나며 출력이 낮아집니다. 시동이 어렵거나 부하 상태에서 출력이 끊길 수 있습니다."/>
-        <text name="ads_ws_tip_component_injectorSet_failure" text="불규칙한 작동, 출력 끊김과 연기가 심해지고 연료 소비가 늘어나며 시동이 더 어려워집니다. 엔진이 꺼질 수 있고 심각한 고장은 작동을 막습니다."/>
-        <text name="ads_ws_tip_component_injectorSet_service" text="연료 탱크가 거의 빈 상태로 작업하지 말고 부하를 주기 전에 예열하세요. 퇴적물을 늘리는 장시간 공회전은 피하세요. 연기, 불규칙한 작동이나 시동 문제가 있으면 분해 진단을 받으세요. 수리와 간이 수리가 가능하며 교체에는 새 인젝터 세트가 필요합니다."/>
-        <text name="ads_ws_tip_component_life_warning" text="이는 자연 마모의 기준이며 고장까지의 보장된 시간이 아닙니다. 불리한 조건에서는 훨씬 일찍 고장 날 수 있습니다."/>
-        <text name="ads_ws_tip_component_section_purpose" text="역할"/>
-        <text name="ads_ws_tip_component_section_life" text="수명"/>
-        <text name="ads_ws_tip_component_section_activity" text="마모 조건"/>
-        <text name="ads_ws_tip_component_section_passive" text="수동적 마모"/>
-        <text name="ads_ws_tip_component_section_factors" text="마모와 고장을 앞당기는 요인"/>
-        <text name="ads_ws_tip_component_section_wear" text="마모 영향"/>
-        <text name="ads_ws_tip_component_section_failure" text="고장 시"/>
-        <text name="ads_ws_tip_component_section_service" text="정비"/>
+        <text name="ads_ws_detail_top_up_description" text="품질을 바꾸지 않고 유체 수준 복원"/>
         <text name="ads_ws_detail_replace_fluid_description" text="유체를 교체하고 수준과 품질 복원"/>
         <text name="ads_ws_detail_replace_consumable_description" text="새 소모품 장착 - 상태 100%"/>
         <text name="ads_ws_detail_lubricate_description" text="윤활 수준 복원 및 구성품 마모 감소"/>
         <text name="ads_ws_detail_fluid_attention_description" text="유체 상태에 주의가 필요합니다. 보충은 수준을, 교체는 수준과 품질을 회복시킵니다."/>
         <text name="ads_ws_detail_fluid_normal_description" text="유체의 수준과 품질이 정상 작동 범위 내에 있습니다."/>
-        <text name="ads_ws_tip_fluid_states_intro" text="최근 확인된 데이터를 바탕으로 유체의 양과 품질을 종합적으로 평가합니다. 유체는 사용하면서 소모되고 성능이 저하됩니다. 마지막 점검 후 시간이 많이 지났다면 실제 상태는 달라졌을 수 있습니다."/>
-        <text name="ads_ws_tip_fluid_state_normal" text="확인된 데이터상으로는 유체의 양과 품질에 정비가 필요하지 않습니다."/>
-        <text name="ads_ws_tip_fluid_state_attention" text="품질이 저하되었거나 양이 보충 기준에 가까워졌습니다. 상태를 확인하며 정비를 계획하세요."/>
-        <text name="ads_ws_tip_fluid_state_topUp" text="유체의 양이 부족합니다. 작업을 계속하기 전에 보충하세요. 보충은 정기적인 전체 유체 교체를 대신하지 않습니다."/>
-        <text name="ads_ws_tip_fluid_state_replace" text="품질이 필수 교체 기준에 도달했습니다. 유체를 교체하세요. 보충만으로는 충분하지 않습니다."/>
-        <text name="ads_ws_tip_fluid_state_unknown" text="확인된 데이터가 부족합니다. 점검을 실시하여 상태를 평가하세요."/>
-        <text name="ads_ws_tip_fluid_states_note" text="유체의 양과 품질이 동시에 악화되면 하나의 권장 사항만 표시됩니다. 교체가 우선하므로 펼친 행에서 두 수치를 모두 확인하세요."/>
-        <text name="ads_ws_tip_motorOil_topUp" text="오일 부족은 엔진 윤활을 저해하고 마모를 증가시킵니다."/>
-        <text name="ads_ws_tip_motorOil_replace" text="부하가 걸릴 때 오일의 엔진 부품 보호 성능이 떨어집니다."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="오일 부족은 유압 시스템의 작동과 윤활을 저해합니다."/>
-        <text name="ads_ws_tip_hydraulicOil_replace" text="부하가 걸릴 때 오일의 유압 시스템 부품 보호 성능이 떨어집니다."/>
-        <text name="ads_ws_tip_transmissionOil_topUp" text="오일 부족은 변속기 윤활을 저해하고 마모를 증가시킵니다."/>
-        <text name="ads_ws_tip_transmissionOil_replace" text="부하가 걸릴 때 오일의 변속기 부품 보호 성능이 떨어집니다."/>
-        <text name="ads_ws_tip_coolant_topUp" text="냉각수 부족은 냉각 효율을 낮추고 과열 위험을 높입니다."/>
-        <text name="ads_ws_tip_coolant_replace" text="냉각수의 열 배출 성능이 떨어져 과열 위험이 높아집니다."/>
         <text name="ads_ws_detail_filter_attention_description" text="필터가 오염으로 막혀 있습니다. 교체하면 완전한 흐름과 여과 효율이 회복됩니다."/>
         <text name="ads_ws_detail_filter_normal_description" text="필터는 여전히 사용 가능하며 정상 흐름을 유지합니다."/>
-        <text name="ads_ws_tip_title_filter_states" text="필터 상태"/>
-        <text name="ads_ws_tip_title_battery_states" text="배터리 상태"/>
-        <text name="ads_ws_tip_title_battery_charge" text="배터리 충전량"/>
-        <text name="ads_ws_tip_title_replace_battery" text="배터리 교체"/>
-        <text name="ads_ws_tip_battery_states_intro" text="최근 확인된 데이터를 바탕으로 교체 필요성을 평가합니다. 배터리는 노화되면서 가용 용량과 시동 성능을 잃습니다. 충전량은 별도로 평가하므로 사용 가능한 배터리도 방전될 수 있습니다."/>
-        <text name="ads_ws_tip_battery_state_normal" text="확인된 데이터상으로는 아직 배터리를 교체할 필요가 없습니다."/>
-        <text name="ads_ws_tip_battery_state_attention" text="배터리가 노화되어 가용 용량과 시동 성능이 저하되고 있습니다. 상태를 확인하고 교체를 계획하세요."/>
-        <text name="ads_ws_tip_battery_state_replace" text="배터리가 심하게 노후화되었습니다. 교체하세요. 충전은 충전량을 회복하지만 노후화를 없애지는 않습니다."/>
-        <text name="ads_ws_tip_battery_state_dismantled" text="배터리가 분리되었습니다. 계속 사용하기 전에 적합한 배터리를 장착하세요."/>
-        <text name="ads_ws_tip_battery_state_unknown" text="확인된 데이터가 부족합니다. 점검을 실시하여 상태를 평가하세요."/>
-        <text name="ads_ws_tip_battery_condition" text="배터리가 작동 성능을 얼마나 유지하는지 보여 줍니다. 수치가 높을수록 노후화가 적습니다.&#10;노화는 가용 용량과 시동 성능을 저하시킵니다. 과방전, 높은 온도, 진동은 이 과정을 가속합니다. 충전은 노후화된 배터리를 복원하지 않습니다."/>
-        <text name="ads_ws_tip_battery_charge" text="배터리의 현재 유효 용량 대비 사용 가능한 충전량의 비율입니다.&#10;시동과 전기 장치 사용으로 충전량이 소모됩니다. 엔진 작동 중 정상 발전기나 배터리 충전기로 보충할 수 있습니다.&#10;노후화된 배터리는 완전히 충전해도 가용 용량이 제한됩니다."/>
-        <text name="ads_ws_tip_battery_measurement" text="육안 점검과 일반 점검은 막대에 대략적인 평가를 제공합니다. 전체 정밀 진단은 정확한 백분율을 보여 줍니다. 최근 확인된 데이터를 표시하며 실제 상태와 충전량은 사용 중 달라졌을 수 있습니다."/>
-        <text name="ads_ws_tip_battery_replace" text="장착된 배터리를 선택한 등급의 적합한 배터리로 교체합니다. 새 배터리는 작동 성능을 회복하고 교체 후 작동 시간을 초기화합니다.&#10;재고 배터리를 사용하면 실제 상태와 충전량이 반영됩니다.&#10;작업 완료 후 장착된 배터리의 확인된 상태와 충전량 데이터가 갱신됩니다."/>
-        <text name="ads_ws_tip_title_grease_level" text="그리스 잔량"/>
-        <text name="ads_ws_tip_title_grease_action" text="윤활"/>
-        <text name="ads_ws_tip_grease_states_intro" text="최근 확인된 데이터를 바탕으로 윤활 지점의 정비 필요성을 보여 줍니다. 그리스는 작업 중 소모되고 서서히 마르며 비에 씻겨 나갈 수 있습니다. 적합한 종류는 충분한 잔량을 더 오래 유지합니다."/>
-        <text name="ads_ws_tip_grease_state_normal" text="확인된 데이터상으로는 그리스가 충분합니다."/>
-        <text name="ads_ws_tip_grease_state_attention" text="그리스 잔량이 줄어 정비 기준에 가까워지고 있습니다. 양을 확인하고 윤활 작업을 계획하세요."/>
-        <text name="ads_ws_tip_grease_state_lubricate" text="잔량이 필수 정비 기준에 도달했습니다. 작업을 계속하기 전에 윤활하세요. 윤활이 부족하면 관련 부품의 마모가 증가합니다."/>
-        <text name="ads_ws_tip_grease_state_unknown" text="확인된 데이터가 부족합니다. 점검을 실시해 그리스 잔량을 확인하세요."/>
-        <text name="ads_ws_tip_grease_level" text="남아 있는 그리스의 양을 보여 줍니다. 막대가 많이 차 있을수록 장치에 더 많은 그리스가 남아 있습니다.&#10;잔량은 작업, 건조, 씻겨 나감으로 줄어듭니다. 소모 속도는 종류, 부하, 작업 조건에 따라 달라집니다.&#10;백분율은 마지막으로 확인된 점검이나 정비 당시의 양입니다. 점검을 통해 데이터를 갱신하세요."/>
-        <text name="ads_ws_tip_grease_action" text="윤활 지점을 정비해 잔량을 완전히 채우고 선택한 그리스 종류로 설정합니다. 해당 장치에 권장되는 종류를 사용하세요.&#10;적합한 그리스는 해당 작업 조건에서 더 오래 유지됩니다. 부적합한 그리스는 더 빨리 소모되어 더 자주 정비해야 합니다.&#10;윤활은 추가 마모를 예방하지만 이미 마모된 부품을 복원하지는 않습니다. 작업 완료 후 확인된 양이 갱신됩니다."/>
-        <text name="ads_ws_tip_grease_selection" text="기본적으로 해당 장치에 권장되는 종류를 사용합니다. 작업을 시작하기 전에 지시서에서 선택한 종류를 확인하세요. 특히 자체 재고를 사용할 때 주의하세요."/>
-        <text name="ads_ws_tip_title_replace_filter" text="필터 교체"/>
-        <text name="ads_ws_tip_filter_condition" text="필터가 얼마나 깨끗한지 보여 줍니다. 막대가 많이 차 있을수록 필터가 깨끗합니다. 오염이 쌓이면 수치가 낮아집니다.&#10;육안 점검과 일반 점검은 대략적인 평가를 제공합니다. 전체 정밀 진단은 정확한 백분율을 보여 줍니다."/>
-        <text name="ads_ws_tip_filter_replace" text="장착된 필터를 선택한 등급의 적합한 필터로 교체합니다. 새 필터는 정상적인 여과 성능을 회복하고 교체 후 작동 시간을 초기화합니다.&#10;작업 완료 후 확인된 필터 상태 데이터가 갱신됩니다."/>
-        <text name="ads_ws_tip_filter_replace_used_air" text="사용한 공기 필터를 장착하면 실제 오염 상태가 유지됩니다. 교체 후 작동 시간 카운터는 초기화되지 않습니다."/>
-        <text name="ads_ws_tip_block_fluid" text="정기적으로 양을 확인하세요. 유체의 품질이 저하되었다면 전체 교체를 선택하세요."/>
-        <text name="ads_ws_tip_block_grease" text="이 지점에는 이미 그리스가 충분합니다. 지금은 추가 윤활이 필요하지 않으며 양이 줄어든 후 다시 정비하세요."/>
-        <text name="ads_ws_tip_block_self" text="직접 정비가 선택되었습니다. 이 작업은 작업 지시서에 추가하지 않고 수동으로 수행합니다. 적합한 유체나 소모품을 준비하고 직접 작업하세요."/>
-        <text name="ads_ws_tip_block_materials" text="선택한 등급의 자재를 필요한 수량만큼 보충하세요. 작업을 미리 추가할 수 있지만 실행하려면 자재가 필요합니다."/>
-        <text name="ads_ws_tip_block_parts" text="적합한 소모품을 접근 가능한 정비 구역에 준비하세요. 종류, 크기, 선택한 등급을 확인하세요."/>
-        <text name="ads_ws_tip_block_tools" text="필요한 장비를 준비하거나 장비가 있는 정비소를 선택하세요."/>
-        <text name="ads_ws_tip_block_workshop" text="해당 소모품이나 부품에 이 작업을 수행하는 정비소를 선택하세요."/>
-        <text name="ads_ws_tip_block_inspection" text="확인된 소모품 데이터가 부족합니다. 육안 또는 일반 점검을 실시한 뒤 작업을 다시 선택하세요."/>
-        <text name="ads_ws_tip_block_closed" text="영업 시작을 기다리거나 다른 영업 중인 정비소를 선택하세요."/>
-        <text name="ads_ws_tip_block_busy" text="현재 작업이 끝난 후 다음 작업 지시서를 시작하세요."/>
-        <text name="ads_ws_tip_block_exclusive" text="호환되지 않는 작업 “%s”이 이미 지시서에 추가되었습니다. 다른 작업을 선택하려면 삭제하세요."/>
-        <text name="ads_ws_tip_block_staff" text="적합한 직원을 고용하거나 교육하거나 다른 정비소를 이용하세요."/>
-        <text name="ads_ws_tip_block_contract" text="먼저 고객과 작업 범위와 비용을 합의하세요. 그전에는 점검만 가능합니다."/>
-        <text name="ads_ws_tip_block_sale" text="먼저 차량을 구매하세요. 그전에는 점검만 가능합니다."/>
-        <text name="ads_ws_tip_block_unavailable" text="선택한 차량이나 소모품에는 이 작업을 수행할 수 없습니다. 정비 조건과 자재 호환성을 확인하세요."/>
-        <text name="ads_ws_tip_block_component_not_repairable" text="이 구성품은 수리할 수 없습니다. 고장을 해결하려면 교체와 적합한 부품을 선택하세요."/>
-        <text name="ads_ws_tip_block_component_worn" text="부품이 심하게 마모되어 남은 수명이 수리하기에 부족합니다. 구성품 교체를 선택하세요."/>
-        <text name="ads_ws_tip_block_component_terminal" text="고장이 더 이상 수리할 수 없는 단계에 도달했습니다. 정상 작동을 복구하려면 구성품을 교체해야 합니다."/>
-        <text name="ads_ws_tip_block_component_no_repair" text="고장이나 확인된 예방 수리 필요성이 없습니다. 차량이 제대로 작동하지 않으면 전체 정밀 진단을 수행하여 구성품 상태를 더 정확하게 평가하세요."/>
-        <text name="ads_ws_tip_block_component_no_used" text="이 구성품에는 중고 부품을 장착할 수 없습니다. 다른 등급의 새 부품을 선택하세요."/>
-        <text name="ads_ws_tip_filter_states_intro" text="최근 확인된 데이터를 바탕으로 정비 필요성을 종합적으로 평가합니다. 필터는 사용 중 오염 물질을 축적합니다. 마지막 점검 후 시간이 많이 지났다면 실제 상태는 달라졌을 수 있습니다."/>
-        <text name="ads_ws_tip_filter_state_normal" text="확인된 데이터상으로는 아직 필터를 교체할 필요가 없습니다."/>
-        <text name="ads_ws_tip_filter_state_attention" text="오염이 교체 기준에 가까워지고 있습니다. 상태를 확인하며 정비를 계획하세요."/>
-        <text name="ads_ws_tip_filter_state_replace" text="필터가 심하게 오염되었습니다. 정상적인 여과 성능을 회복하려면 교체하세요."/>
-        <text name="ads_ws_tip_filter_state_unknown" text="확인된 데이터가 부족합니다. 점검을 실시하여 상태를 평가하세요."/>
-        <text name="ads_ws_tip_filter_state_dismantled" text="필터가 분리되었습니다. 계속 사용하기 전에 적합한 필터를 장착하세요."/>
-        <text name="ads_ws_tip_filter_effect_airFilter" text="심한 오염은 공기 공급을 제한하고 출력을 떨어뜨리거나 엔진 마모를 증가시킬 수 있습니다."/>
-        <text name="ads_ws_tip_filter_effect_fuelFilter" text="심한 오염은 연료 공급을 제한하고 엔진 출력을 떨어뜨릴 수 있습니다."/>
-        <text name="ads_ws_tip_filter_effect_oilFilter" text="심한 오염은 엔진 오일 여과 성능을 떨어뜨려 품질 저하를 가속합니다."/>
-        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="심한 오염은 해당 장치의 오일 여과 성능을 떨어뜨려 품질 저하를 가속합니다."/>
-        <text name="ads_ws_tip_filter_airFilter_cleaning" text="필터를 분리해 공기로 불어 청소할 수 있습니다. 이 작업은 일부 먼지를 제거하지만 누적된 영구 오염을 없애거나 정기적인 교체를 대신하지는 않습니다."/>
         <text name="ads_ws_detail_battery_attention_description" text="배터리 상태가 저하되었습니다. 교체하면 시동 및 전기 신뢰성이 회복됩니다."/>
         <text name="ads_ws_detail_battery_normal_description" text="배터리 상태와 전기 신뢰성이 정상입니다."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="윤활이 부족합니다. 정비로 윤활 수준이 회복되고 구성품 마모가 줄어듭니다."/>
@@ -1082,7 +560,6 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="제거가 확인되지 않았습니다."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="마지막 점검에서 문제가 발견되지 않았습니다."/>
-        <text name="ads_ws_overview_no_data" text="이 차량의 점검 데이터가 아직 없습니다."/>
         <text name="ads_ws_detail_data_as_of" text="%s 기준 데이터 · 점검 시 %s · 이후 %s"/>
         <text name="ads_ws_detail_source_initial" text="초기 데이터"/>
         <text name="ads_ws_overview_performance" text="성능"/>
@@ -1094,8 +571,6 @@
         <text name="ads_ws_status_overline" text="데이터 상태"/>
         <text name="ads_ws_status_outdated_title" text="데이터가 오래됨"/>
         <text name="ads_ws_status_outdated_description" text="차량 점검을 다시 실행하세요"/>
-        <text name="ads_ws_status_unknown_title" text="데이터 없음"/>
-        <text name="ads_ws_status_unknown_description" text="차량을 점검하여 상태를 확인하세요"/>
         <text name="ads_ws_status_success_title" text="기계가 정상 작동 중"/>
         <text name="ads_ws_status_success_description" text="정비 권장 사항 없음"/>
         <text name="ads_ws_status_warning_title" text="주의 필요"/>
@@ -1321,79 +796,6 @@
         <text name="ads_inspection_tip_service_fluid_only" text="현재 설정에서는 [b]%s 작동 시간[/b]마다 유체 교환을 권장합니다. 고부하 작업이나 과열 시 상태도 확인하십시오. 더 일찍 정비해야 할 수 있습니다."/>
         <text name="ads_inspection_tip_service_unconfigured" text="현재 설정에서는 이 유체의 계획 교환 주기가 지정되지 않았습니다. 상태를 기준으로 판단하십시오."/>
         <text name="ads_inspection_tip_service_note" text="이는 정기 정비의 기준이며 수명을 보장하지 않습니다. 실제 주기는 유체 등급, 부하, 온도 및 차량 상태에 따라 달라집니다. 정기적인 작업 전 점검으로 소모품의 현재 상태를 파악할 수 있습니다."/>
-        <text name="ads_inspection_tip_title_consumable_states" text="소모품 상태"/>
-        <text name="ads_inspection_tip_consumable_not_applicable" text="이 차량은 이 소모품을 사용하지 않습니다."/>
-        <text name="ads_inspection_tip_intro_airFilter_states" text="필터의 오염 정도를 나타냅니다. 에어 청소로 상태가 나아질 수 있지만, 공기로 제거할 수 없는 오염은 점차 쌓입니다."/>
-        <text name="ads_inspection_tip_intro_internalFilter_states" text="내부 필터의 오염은 일반적인 외관 점검으로 평가할 수 없습니다."/>
-        <text name="ads_inspection_tip_intro_battery_states" text="배터리 노화의 징후를 보여줍니다. 상태와 충전량은 별개입니다. 정상 배터리도 방전될 수 있고, 노후 배터리도 완충될 수 있습니다."/>
-        <text name="ads_inspection_tip_airFilter_info" text="엔진으로 들어가는 공기를 정화합니다. 작업 중, 특히 밭일과 수확 중에 오염됩니다. 심한 오염은 공기 공급을 제한해 출력을 낮추고 엔진 마모를 늘릴 수 있습니다.&#10;필터를 탈거해 에어로 청소할 수 있습니다. 일부 오염은 제거되지만 누적된 영구 오염은 없어지지 않으므로 정기 교체가 필요합니다."/>
-        <text name="ads_inspection_tip_oilFilter_info" text="엔진 오일의 이물질을 걸러냅니다. 강도 높은 작업은 오염을 늘립니다. 필터가 막히면 바이패스 밸브로 더 많은 이물질이 통과하며 오일 품질이 더 빨리 저하됩니다."/>
-        <text name="ads_inspection_tip_fuelFilter_info" text="연료에 섞인 이물질을 걸러냅니다. 통과하는 연료가 많을수록 더 빨리 오염됩니다. 심하게 막히면 연료 공급이 제한되어 엔진 출력이 낮아질 수 있습니다."/>
-        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="해당 계통 오일의 이물질과 마모 입자를 걸러냅니다. 강도 높은 작업은 오염을 가속합니다. 필터가 막히면 걸러내는 이물질이 줄어 오일 품질이 더 빨리 저하됩니다."/>
-        <text name="ads_inspection_tip_battery_info" text="엔진 시동과 전기 장치에 전력을 공급합니다. 사용 중이나 보관 중에도 노화됩니다. 과방전, 고온, 진동은 노화를 가속합니다.&#10;마모는 사용 가능한 용량과 시동 성능을 낮춥니다. 충전은 충전량을 회복하지만 노화를 되돌리지는 않습니다."/>
-        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — 도로 작업과 먼지가 적은 환경에 경제적인 선택입니다.&#10;Original — 일반적인 밭일을 포함한 복합 작업에 적합합니다.&#10;Premium — 먼지가 많은 고강도 작업과 장시간 수확에 적합합니다."/>
-        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — 부하가 적은 장비에 경제적인 선택입니다.&#10;Original — 강도가 달라지는 일상 작업에 적합합니다.&#10;Premium — 장시간 중작업과 집중적인 장비 사용에 적합합니다."/>
-        <text name="ads_inspection_tip_battery_tiers" text="Lizard — 온화한 기후의 가벼운 도로 작업에 경제적인 선택입니다.&#10;Original — 다양한 조건의 일상 운용에 적합합니다.&#10;Premium — 잦은 냉간 시동과 진동·고온이 있는 중작업에 적합합니다."/>
-        <text name="ads_inspection_tip_intro_airFilter_tiers" text="작업 조건에 따른 필터 오염 속도를 결정합니다."/>
-        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="부하에 따른 필터 사용 수명을 결정합니다."/>
-        <text name="ads_inspection_tip_intro_battery_tiers" text="용량, 시동 성능, 운용 조건에 대한 내구성을 결정합니다."/>
-        <text name="ads_inspection_tip_airFilter_clean" text="필터를 사용할 수 있습니다."/>
-        <text name="ads_inspection_tip_airFilter_loading" text="오염이 아직 공기 공급을 제한하지 않습니다. 탈거 후 에어 청소를 권장합니다."/>
-        <text name="ads_inspection_tip_airFilter_restricted" text="심한 오염이 공기 공급을 방해합니다. 에어로 청소하고 상태가 회복되지 않으면 교체하세요."/>
-        <text name="ads_inspection_tip_airFilter_dismantled" text="필터가 탈거되었습니다. 필터 없이 작업하면 오일 오염과 엔진 퇴적물 형성이 빨라집니다."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="상태를 평가하려면 필터를 탈거해야 합니다. 이 표시만으로 고장을 뜻하지는 않습니다. 정비소를 이용하거나 임팩트 렌치로 직접 탈거하세요."/>
-        <text name="ads_inspection_tip_battery_serviceable" text="배터리를 사용할 수 있습니다."/>
-        <text name="ads_inspection_tip_battery_oxidation" text="노화 징후가 있으며 용량과 시동 성능이 감소하고 있습니다."/>
-        <text name="ads_inspection_tip_battery_corrosion" text="뚜렷한 노화 징후가 있습니다. 교체를 준비하세요."/>
-        <text name="ads_inspection_tip_battery_dismantled" text="배터리가 탈거되었습니다. 운용 전에 장착하세요."/>
-        <text name="ads_inspection_tip_service_airFilter" text="현재 설정에서 권장 교체 주기는 [b]%s 작동 시간[/b]입니다. 먼지가 많으면 에어 청소와 교체가 더 일찍 필요할 수 있습니다."/>
-        <text name="ads_inspection_tip_service_oilFilter" text="현재 설정에서 엔진 오일과 함께 [b]%s 작동 시간[/b]마다 교체를 권장합니다."/>
-        <text name="ads_inspection_tip_service_internalFilter" text="현재 설정에서 [b]%s 작동 시간[/b]마다 교체를 권장합니다. 고강도 작업에서는 더 이른 정비가 필요할 수 있습니다."/>
-        <text name="ads_inspection_tip_service_battery" text="상태에 따라 교체합니다. 정비 계획에 고정 교체 주기는 없습니다."/>
-        <text name="ads_inspection_tip_service_consumable_unconfigured" text="현재 설정에는 이 소모품의 정기 교체 주기가 없습니다. 상태를 기준으로 판단하세요."/>
-        <text name="ads_inspection_tip_consumable_note" text="이는 정기 정비의 기준이며 수명을 보장하지 않습니다. 실제 주기는 소모품 등급, 부하, 온도 및 차량 상태에 따라 달라집니다. 정기적인 작업 전 점검으로 소모품의 현재 상태를 파악할 수 있습니다."/>
-        <text name="ads_inspection_tip_internalFilter_note" text="이는 정기 정비의 기준이며 수명을 보장하지 않습니다. 실제 주기는 소모품 등급, 부하, 온도 및 차량 상태에 따라 달라집니다. 교체 후 작동 시간을 정기적으로 확인하세요. 내부 필터 상태 평가에는 탈거가 필요합니다."/>
-        <text name="ads_inspection_tip_consumable_hours" text="마지막으로 기록된 유체 또는 소모품 교환 이후의 작동 시간을 표시합니다. 교환 시 보통 자동으로 갱신되지만 연필 버튼으로 마지막 교환 당시의 시간계 수치를 직접 입력할 수도 있습니다.&#10;이 계수기는 소모품 상태를 측정하지 않습니다. 가혹한 작업에서는 더 일찍 교체해야 할 수 있으므로 상태도 확인하세요."/>
-        <text name="ads_inspection_tip_transmissionOilFilter_info" text="해당 계통 오일의 이물질과 마모 입자를 걸러냅니다. 강도 높은 작업은 오염을 가속합니다. 필터가 막히면 걸러내는 이물질이 줄어 오일 품질이 더 빨리 저하됩니다."/>
-        <text name="ads_inspection_tip_title_clogging" text="오염"/>
-        <text name="ads_inspection_tip_external_not_applicable" text="이 차량에는 라디에이터와 공기 흡입구 에어 청소가 적용되지 않습니다."/>
-        <text name="ads_inspection_tip_radiator_info" text="엔진과 관련 냉각 계통의 열을 방출합니다. 작업 중, 특히 건조한 날씨와 수확 중에 먼지와 작물 잔해가 쌓입니다. 오염은 냉각을 약화하고 부하 상태의 과열 위험을 높입니다.&#10;라디에이터는 분해 없이 에어 블로어로 청소할 수 있습니다."/>
-        <text name="ads_inspection_tip_intro_radiator_states" text="라디에이터 외부 표면의 오염을 나타냅니다. 오염이 많을수록 열 방출이 약해집니다. 에어 청소는 오염을 줄이고 냉각 효율을 회복합니다."/>
-        <text name="ads_inspection_tip_radiator_clean" text="뚜렷한 오염이 없습니다. 아직 에어 청소가 필요하지 않습니다."/>
-        <text name="ads_inspection_tip_radiator_slightly_dirty" text="냉각 효율이 약간 낮아졌습니다. 장시간 중작업 전에 에어 청소를 권장합니다."/>
-        <text name="ads_inspection_tip_radiator_dirty" text="오염이 냉각을 뚜렷하게 약화합니다. 라디에이터를 청소하고 온도를 확인하세요."/>
-        <text name="ads_inspection_tip_radiator_critically_clogged" text="심한 오염으로 부하 상태의 과열 위험이 커집니다. 중작업을 계속하기 전에 라디에이터를 청소하세요."/>
-        <text name="ads_inspection_tip_airIntake_info" text="엔진에 공기를 공급합니다. 작업 중 먼지와 작물 잔해가 쌓입니다. 심하게 막히면 공기가 제한되어 엔진 출력은 낮아지고 연료 소비와 마모는 늘어납니다.&#10;흡입구는 분해 없이 에어 블로어로 청소할 수 있습니다. 이 청소가 에어 필터 정비를 대체하지는 않습니다."/>
-        <text name="ads_inspection_tip_intro_airIntake_states" text="외부 공기 흡입구의 오염을 나타냅니다. 심한 막힘은 엔진 공기 공급을 제한합니다. 에어 청소는 오염을 줄이며, 에어 필터는 별도로 점검해야 합니다."/>
-        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="흡입구 오염이 아직 공기 공급을 제한하지 않습니다. 예방적 에어 청소를 권장합니다."/>
-        <text name="ads_inspection_tip_airIntake_dirty" text="오염으로 공기가 제한되어 출력이 줄고 연료 소비와 엔진 마모가 늘어납니다. 에어 청소가 필요합니다."/>
-        <text name="ads_inspection_tip_airIntake_critically_clogged" text="공기 공급이 심하게 제한됩니다. 작업을 계속하기 전에 흡입구를 청소하세요."/>
-        <text name="ads_inspection_tip_cleanfix_install" text="운전석에서 청소하려면 CleanFix 역회전 냉각팬을 설치할 수 있습니다. 정비소에서 선택하세요: “%s” → “%s” → “%s”."/>
-        <text name="ads_inspection_tip_cleanfix_use" text="엔진 작동 중 청소 키를 길게 누르세요. 기본값은 R입니다. 팬은 라디에이터와 흡입구의 오염 일부를 제거하지만 에어 필터는 청소하지 않습니다. 완전히 청소하려면 에어 블로어를 사용하세요."/>
-        <text name="ads_inspection_tip_airIntake_clean" text="뚜렷한 오염이 없습니다. 아직 에어 청소가 필요하지 않습니다."/>
-        <text name="ads_inspection_tip_title_grease_states" text="그리스 공급 상태"/>
-        <text name="ads_inspection_tip_title_grease_types" text="그리스 종류"/>
-        <text name="ads_inspection_tip_intro_grease_states" text="해당 부위에 그리스가 충분한지 나타냅니다. 작업 중 소모되고 보관 중 마르며 비에 씻겨 나갈 수 있습니다. 적합한 종류는 충분한 양을 더 오래 유지합니다."/>
-        <text name="ads_inspection_tip_grease_lubricated" text="그리스가 충분합니다."/>
-        <text name="ads_inspection_tip_grease_lubricant_low" text="그리스가 줄고 있습니다. 부족으로 인한 추가 마모는 아직 없지만 보충을 권장합니다."/>
-        <text name="ads_inspection_tip_grease_lubrication_required" text="그리스 부족이 관련 부품의 마모를 늘립니다. 작업을 계속하기 전에 보충하세요."/>
-        <text name="ads_inspection_tip_intro_grease_types" text="부하, 빠른 회전, 습한 환경에서의 소모 속도를 결정합니다. 부위에 맞게 선택하세요."/>
-        <text name="ads_inspection_tip_grease_name_lizard" text="범용"/>
-        <text name="ads_inspection_tip_grease_name_original" text="고하중용"/>
-        <text name="ads_inspection_tip_grease_name_premium" text="베어링용"/>
-        <text name="ads_inspection_tip_grease_type_lizard" text="다양한 윤활 지점에 균형 잡힌 선택입니다."/>
-        <text name="ads_inspection_tip_grease_type_original" text="하중을 받는 핀, 부싱, 킹핀에 적합하며 물에 잘 씻겨 나가지 않습니다. 빠르게 회전하는 장치에서는 더 빨리 소모됩니다."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="베어링, 체인, PTO 조인트에 적합합니다. 큰 하중을 받는 관절에서는 더 빨리 소모됩니다."/>
-        <text name="ads_inspection_tip_grease_mixing" text="새 그리스는 남은 것과 섞입니다. 특성은 혼합물에 따라 달라지며 표시는 주된 종류를 나타냅니다. 가득 찬 지점에 계속 주입하면 기존 그리스가 밀려 나옵니다."/>
-        <text name="ads_inspection_tip_grease_wear" text="종류는 소모 속도에 영향을 줍니다. 추가 마모는 그리스가 부족할 때 발생합니다."/>
-        <text name="ads_inspection_tip_grease_not_applicable" text="이 차량은 이 윤활 지점을 사용하지 않습니다."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="작업 장치의 베어링, 체인, 움직이는 부품을 보호합니다. 작동 중 소모되며 부하와 습기가 소모를 가속합니다.&#10;빠른 장치에는 [g=PREMIUM]베어링 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 더 자주 정비해야 하며 [g=ORIGINAL]고하중용[/g]은 여기서 더욱 빨리 소모됩니다."/>
-        <text name="ads_inspection_tip_chassisLubrication_info" text="앞차축과 조향 장치의 킹핀과 관절을 보호합니다. 밭일에서 빨리 소모되고 물에 씻겨 나갑니다.&#10;[g=ORIGINAL]MoS₂ 함유 고하중 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 밭에서 더 빨리 소모됩니다. [g=PREMIUM]베어링용[/g]은 이 부하에 덜 적합해 더욱 자주 보충해야 합니다."/>
-        <text name="ads_inspection_tip_loaderLubrication_info" text="붐과 작업 장비의 핀과 부싱을 보호합니다. 움직임, 무거운 하중, 비가 소모를 가속합니다.&#10;[g=ORIGINAL]MoS₂ 함유 고하중 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 더 자주 보충해야 합니다. [g=PREMIUM]베어링용[/g]은 부하에서 빨리 소모되어 이 관절에 덜 적합합니다."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="히치와 PTO 샤프트의 움직이는 조인트를 보호합니다. 인양, 부하, 회전은 소모를 늘리며 비는 씻김을 가속합니다.&#10;균형 잡힌 선택으로 [g=LIZARD]범용 그리스[/g]를 권장합니다. [g=ORIGINAL]고하중용[/g]은 하중을 받는 히치에서 오래가지만 샤프트 회전 시 빨리 소모됩니다. [g=PREMIUM]베어링용[/g]은 샤프트에 적합하지만 하중을 받는 히치 조인트에서 빨리 소모됩니다."/>
-        <text name="ads_inspection_tip_title_findings" text="부품 외관 점검"/>
-        <text name="ads_inspection_tip_findings_none" text="일부 부품 고장은 간단한 육안 점검으로 발견할 수 있는 외부 징후를 보입니다.&#10;의심스러운 징후가 발견되지 않았습니다. 고장이 없음을 보장하지는 않습니다. 일부 고장은 외부 징후를 보이지 않습니다.&#10;이 결과는 차량 부품에만 해당합니다. 소모품 상태는 별도로 평가됩니다."/>
-        <text name="ads_inspection_tip_findings_suspicious" text="일부 부품 고장은 간단한 육안 점검으로 발견할 수 있는 외부 징후를 보입니다.&#10;의심스러운 징후가 발견되었습니다. 원인과 부품 상태를 확인하려면 탈거를 통한 추가 점검이 필요합니다. 정비소를 이용하거나 임팩트 렌치로 부품을 직접 탈거하세요.&#10;외관 점검은 눈에 보이는 징후가 없는 다른 고장을 놓칠 수도 있습니다. 소모품 상태는 별도로 평가됩니다."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="사용에 적합한 유체입니다."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="수준은 아직 허용 범위 안에 있으며 보충을 권장합니다."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="윤활 성능이 저하됩니다. 작업 전에 보충하십시오."/>
@@ -1610,13 +1012,13 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="라디에이터 및 흡기구 오염"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 Air Blower로 청소할 수 있습니다.&#10;&#10;정비소에서 역회전 팬을 설치하면 운전석에서 바로 라디에이터와 흡기구의 먼지를 불어낼 수도 있습니다. 엔진이 작동 중일 때 R 키를 길게 누르면 청소가 시작됩니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 Air Blower로 청소할 수 있습니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_lubrication_title" text="곧 윤활 필요"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s 차량은 곧 윤활이 필요합니다.&#10;&#10;ADS에서는 여러 부품의 윤활 수준이 시간이 지나면서 꾸준히 낮아지며, 특히 해당 부품을 혹독하게 사용하거나 비 오는 날씨에 더 빠르게 떨어집니다.&#10;&#10;상점에서 그리스 건을 구입해 기계를 정기적으로 윤활하세요.&#10;&#10;윤활 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="긴급 윤활 필요"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s에 긴급히 윤활이 필요합니다.&#10;&#10;ADS에서는 다양한 구성품의 윤활 수준이 시간이 지남에 따라 꾸준히 줄어듭니다. 특히 해당 구성품을 많이 사용하거나 날씨가 습할 때 더욱 그렇습니다.&#10;&#10;상점에서 그리스건을 구입해 장비를 정기적으로 윤활하세요.&#10;&#10;윤활 수준은 점검으로 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_leased_vehicle_title" text="리스 차량"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="임대 차량을 소중히 다루고 제때 정비하세요. 각종 액체의 양과 상태를 확인하고, 필터를 교체하고, 부품을 윤활하세요.&#10;&#10;부주의한 운전과 정비 지연은 차량 반납 시 추가 비용과 위약금으로 이어질 수 있습니다."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: 오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
         <text name="ads_tutorial_needs_repair_title" text="차량 이상"/>
         <text name="ads_tutorial_needs_repair_message" text="%s 차량에 뭔가 문제가 있는 것 같습니다. 부품 하나가 고장 났을 수 있습니다.&#10;&#10;반드시 정비소를 방문해 점검을 받으세요. 수리를 미루지 마세요. 문제가 계속 진행되고 수리 비용도 올라갑니다. 너무 오래 기다리면 부품을 사용할 수 없게 되어 비싼 교체가 필요합니다."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="공회전과 보관"/>
@@ -1624,7 +1026,7 @@
         <text name="ads_tutorial_service_interval_title" text="정비 주기"/>
         <text name="ads_tutorial_service_interval_message" text="알고 계셨나요? 작업 전 점검이나 작업장 메뉴에서 나만의 정비 주기를 설정할 수 있습니다. 운행 시간 카운터이며, 만료되면 계기판이 차량 정비 알림을 표시합니다.&#10;&#10;주기는 보통 엔진오일 교체 주기에 맞춰 설정합니다. 현재 설정에서는 권장 주기가 약 %s 운행 시간입니다.&#10;&#10;중요: 이 카운터는 오일이나 다른 소모품의 상태를 확인하지 않습니다. 별도로 점검하고, 필요하다면 더 일찍 정비하세요."/>
         <text name="ads_tutorial_self_service_title" text="자가 정비"/>
-        <text name="ads_tutorial_self_service_message" text="참고로 ADS에서는 소모품 교체, 오일 등 각종 액체 보충, 부품 윤활 같은 차량 정비를 직접 할 수 있습니다. 공구 상자와 임팩트 렌치가 있으면 부품을 수리하거나 교체할 수도 있습니다.&#10;&#10;직접 정비하고 수리하면 정비소를 이용하는 것보다 비용이 적게 들지만, 시간이 필요합니다. 필요한 자재, 예비 부품, 공구는 모두 상점에서 구매할 수 있습니다."/>
+        <text name="ads_tutorial_self_service_message" text="참고로 ADS에서는 차량의 일부를 직접 정비할 수 있습니다. 해당되는 소모품을 교체하고, 유체를 보충하고, 구성품에 윤활을 합니다. 작업장을 방문하는 것보다 저렴하지만 시간이 듭니다. 필요한 자재, 부품, 공구는 상점에서 구입할 수 있습니다."/>
         <text name="ads_tutorial_grease_selection_title" text="어떤 그리스를 선택해야 할까요?"/>
         <text name="ads_tutorial_grease_selection_message" text="알고 계셨나요? ADS의 각 그리스에는 고유한 용도가 있습니다.&#10;&#10;범용 — 어디에나 적합하며 다양한 작업에 편리합니다.&#10;고하중 (MoS2) — 하중과 습기 환경용: 킹핀, 전방 액슬, 로더 암, 연결 장치. 고속 운행에는 적합하지 않습니다.&#10;베어링 — 고속 회전 부품용: 콤바인 작업부와 PTO 조인트. 충격 하중에는 적합하지 않습니다.&#10;&#10;부적합한 그리스는 범용 그리스보다 더 빨리 소모됩니다. 교체하려면 포화 지점까지 계속 주입하세요: 새 그리스가 오래된 그리스를 밀어냅니다."/>
         <text name="ads_tutorial_part_tiers_title" text="예비 부품은 어떻게 다를까요?"/>
@@ -1638,7 +1040,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="신뢰성과 정비 용이성"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="참고로 ADS에서는 차량의 브랜드와 연식이 중요합니다. 많은 프리미엄 모델이 더 신뢰할 수 있습니다. 구성품의 마모가 느리고 고장이 적습니다. 다만 정비와 수리는 종종 더 비싸고 오래 걸립니다.&#10;&#10;단순한 기계, 특히 구형 모델은 대개 더 저렴하고 빠르게 정비할 수 있습니다. 정비 용이성이 특히 높은 차량은 이동식 작업장으로 현장 수리도 가능합니다."/>
         <text name="ads_tutorial_hot_weather_title" text="더운 날씨"/>
-        <text name="ads_tutorial_hot_weather_message" text="오늘은 정말 덥네요. 이런 날씨에는 라디에이터를 깨끗하게 유지하고 엔진에 과부하가 걸리지 않도록 특히 주의하세요. 그렇지 않으면 금세 과열될 수 있습니다.&#10;&#10;차량을 바라보며 R 키를 길게 누르면 육안 점검으로 라디에이터 상태를 확인할 수 있습니다. Air Blower나 역회전 팬으로 라디에이터의 먼지를 불어낼 수 있으며, 역회전 팬은 정비소의 튜닝 메뉴에서 설치할 수 있습니다."/>
+        <text name="ads_tutorial_hot_weather_message" text="오늘은 정말 덥네요. 이런 날씨에는 라디에이터 청결 상태를 더욱 세심하게 확인하고 엔진 과부하를 피해야 합니다. 그렇지 않으면 과열은 시간문제입니다.&#10;&#10;기억하세요. 차량을 바라보며 R 키를 길게 눌러 시각 점검으로 라디에이터 상태를 확인할 수 있고, Air Blower로 청소도 할 수 있습니다."/>
         <text name="ads_tutorial_wet_weather_title" text="정말 궂은 날씨"/>
         <text name="ads_tutorial_wet_weather_message" text="오늘 날씨가 정말 안 좋네요. 습기는 배선, 발전기, 라디에이터에 좋지 않아 엔진이 돌아가는 동안 이 부품들이 더 빨리 마모됩니다.&#10;&#10;이런 날씨에는 노출된 부품 — 움직이는 부분, 견인 장치, 로더 — 의 윤활도 더 빨리 소모됩니다. 참고로 엔진을 끄고 실내에 보관하면 윤활 손실이 절반으로 줄고 강수의 영향도 막을 수 있습니다."/>
         <text name="ads_tutorial_motor_oil_level_title" text="엔진오일 수준이 낮음"/>
@@ -1672,7 +1074,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="장시간 공회전"/>
         <text name="ads_tutorial_idle_deposit_message" text="차량이 너무 오래 공회전한 것 같습니다. 엔진 부하가 낮으면 침전물이 쌓입니다. 침전물은 오일 필터를 더 빨리 막히게 하고, 엔진 오일을 열화시키며, 일부 부품의 마모를 증가시킵니다.&#10;&#10;지금 차량이 필요하지 않다면 엔진을 끄는 것이 좋습니다."/>
         <text name="ads_tutorial_engine_overheat_title" text="엔진 과열"/>
-        <text name="ads_tutorial_engine_overheat_message" text="엔진이 과열되고 있습니다. 원인은 하나 이상일 수 있습니다. 엔진이 큰 부하를 받고 있거나, 라디에이터가 막혔거나, 날씨가 덥거나, 엔진 오일의 양이나 품질이 너무 낮거나, 냉각 시스템에 이상이 있을 수 있습니다.&#10;&#10;주의하세요. 과열은 모든 기계에 가장 치명적인 요인 중 하나입니다. 엔진만 손상되는 것이 아닙니다. 냉각 시스템은 한계까지 밀리며, 엔진룸의 열은 배선과 전기 부품의 열화를 가속합니다."/>
+        <text name="ads_tutorial_engine_overheat_message" text="엔진이 과열되기 시작했습니다. 원인은 하나 이상일 수 있습니다. 엔진이 큰 부하를 받고 있거나, 라디에이터가 막혔거나, 날씨가 덥거나, 차량 냉각 시스템에 이상이 있을 수 있습니다.&#10;&#10;주의하세요. 과열은 모든 기계에 가장 치명적인 요인 중 하나입니다. 엔진만 손상되는 것이 아닙니다. 냉각 시스템은 한계까지 밀리며, 엔진룸의 열은 배선과 전기 부품의 열화를 가속합니다."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT 과열"/>
         <text name="ads_tutorial_cvt_overheat_message" text="CVT 변속기가 과열되기 시작했습니다. 원인은 하나 이상일 수 있습니다. 변속기에 과도한 부하가 걸렸거나, 라디에이터가 막혔거나, 날씨가 매우 덥기 때문일 수 있습니다. 예를 들어 너무 무거운 쟁기를 끌고 있거나 과적된 트레일러를 견인하고 있을 수도 있습니다.&#10;&#10;주의하세요. 과열은 CVT 변속기에 일어날 수 있는 가장 치명적인 문제 중 하나입니다."/>
         <text name="ads_tutorial_heavy_trailer_title" text="무거운 트레일러"/>
@@ -1681,8 +1083,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="잠깐, 속도를 줄이세요. 거친 지형을 빠르게 달리면 %s 차량의 서스펜션이 금방 닳아버립니다. ADS는 평균 서스펜션 스트로크와 속도를 모니터링합니다. 무모한 아케이드식 주행은 마모를 증가시킵니다.&#10;&#10;게다가 이런 진동은 유압계와 전기계통 같은 다른 시스템에도 해를 줍니다. 부드럽고 차분하게 운전하세요."/>
         <text name="ads_tutorial_steering_title" text="정지 상태 조향"/>
         <text name="ads_tutorial_steering_message" text="정지 상태에서는 가급적 조향하지 않는 것이 좋습니다. 이때 조향기어, 파워스티어링 시스템, 앞차축 부품에 큰 부담이 걸리며, 그 결과 하부 주행계의 마모가 증가합니다.&#10;&#10;조금만 움직이기 시작해도 바퀴는 훨씬 쉽게 돌아갑니다."/>
-        <text name="ads_tutorial_cranking_title" text="스타터 장시간 작동"/>
-        <text name="ads_tutorial_cranking_message" text="오래 크랭킹하거나 쉬지 않고 반복 시도하면 스타터 마모가 빨라집니다. 배터리 충전량과 시동이 어려운 원인을 확인하고 시도 사이에 쉬세요."/>
+        <text name="ads_tutorial_cranking_title" text="잦은 시동"/>
+        <text name="ads_tutorial_cranking_message" text="엔진을 너무 자주 시동 거는 것 같습니다. 엔진을 시동할 때마다 스타터에는 매우 높은 전류가 흐르며, 이로 인해 스타터 마모가 빨라집니다.&#10;&#10;스타터를 너무 자주 돌리지 말고, 차량에 스타트-스톱 시스템이 달린 것처럼 엔진을 계속 껐다 켰다 하지 마세요."/>
         <text name="ads_tutorial_alternator_load_title" text="발전기 과부하 상태"/>
         <text name="ads_tutorial_alternator_load_message" text="깊이 방전된 배터리로 인해 발전기가 한계 근처에서 작동하는 것으로 보이며, 특히 저속에서 그렇습니다. 이는 발전기 마모를 가속합니다.&#10;&#10;엔진 속도를 조금 올려 부하를 줄이세요. 더 좋은 방법은 휴대용 시동 보조기로 배터리를 충전하는 것입니다."/>
         <text name="ads_tutorial_hard_start_title" text="시동 어려움"/>
@@ -1694,7 +1096,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
         <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s 차량에 너무 무거운 것 같습니다. 유압 시스템이 한계까지 일하고 있으며, 이는 수명에 부정적인 영향을 줍니다.&#10;&#10;간단한 기준을 따르세요. 작업기 무게는 차량 자체 중량의 60%%를 넘지 않아야 합니다."/>
         <text name="ads_tutorial_cold_engine_title" text="차량 예열하기"/>
-        <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 차량을 예열하세요. 차가운 엔진과 변속기는 높은 회전수에서 더 빨리 마모되며, 차가운 유압 오일로 작업기를 작동하면 유압 시스템의 마모가 빨라집니다.&#10;&#10;엔진과 변속기는 따로 데워지므로, 높은 회전수와 무거운 부하를 피하고 천천히 작업을 시작하세요."/>
+        <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 차량을 예열하세요. 차가운 엔진과 변속기는 높은 회전수에서 더 빨리 마모되며, 차가운 유압 오일로 작업기를 작동하면 유압 시스템의 마모가 빨라집니다.&#10;&#10;엔진은 50 °C, 변속기는 45 °C를 목표로 하세요. 두 부품은 따로 데워지므로, 높은 회전수와 무거운 부하를 피하고 천천히 작업을 시작하세요."/>
         <text name="ads_tutorial_pto_load_title" text="높은 PTO 부하"/>
         <text name="ads_tutorial_pto_load_message" text="연결된 작업기가 엔진 출력의 거의 전부를 사용하는 것으로 보입니다. 이러한 부하는 PTO 클러치와 구동축의 마모를 가속합니다. 더 강력한 차량이나 출력 요구량이 적은 작업기를 사용하세요."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="높은 회전수에서 PTO 작동"/>
@@ -1766,7 +1168,7 @@
         <text name="ads_used_fluids_no_spot_title" text="드럼을 놓을 자리 없음"/>
         <text name="ads_used_fluids_no_spot_confirm" text="차량 근처(5 m)에 폐유체 드럼을 놓을 빈 자리가 없습니다. 그래도 배출하시겠습니까? 유체가 손실됩니다!"/>
         <text name="ads_used_fluids_pickup_action" text="딜러에게 수거 요청"/>
-        <text name="ads_used_fluids_deliver_action" text="물품 판매 및 폐유체 인계"/>
+        <text name="ads_used_fluids_deliver_action" text="부품 판매 및 폐액 인계"/>
         <text name="ads_used_fluids_pickup_title" text="딜러 수거"/>
         <text name="ads_used_fluids_pickup_question" text="수거 가격은 %.0f%% 더 불리합니다."/>
         <text name="ads_used_fluids_pickup_confirm" text="딜러 호출"/>
@@ -1775,14 +1177,14 @@
         <text name="ads_disposal_cart" text="인계 장바구니"/>
         <text name="ads_disposal_quick_add" text="빠른 추가"/>
         <text name="ads_disposal_add_fluids" text="모든 유체"/>
-        <text name="ads_disposal_add_parts" text="모든 물품"/>
+        <text name="ads_disposal_add_parts" text="모든 부품"/>
         <text name="ads_disposal_add_all" text="모두 추가"/>
         <text name="ads_disposal_confirm" text="인계 확인"/>
         <text name="ads_disposal_clear" text="장바구니 비우기"/>
         <text name="ads_disposal_empty" text="장바구니가 비었습니다 — 위 목록에서 물품을 추가하세요"/>
         <text name="ads_disposal_quote_changed" text="물품 또는 가격이 변경되었습니다. 장바구니를 확인하세요. 물품을 이용할 수 없으면 창을 다시 여세요."/>
         <text name="ads_used_fluids_selected_items" text="선택한 물품"/>
-        <text name="ads_used_fluids_deliver_question" text="딜러에게 인계할 물품과 유체를 선택하세요."/>
+        <text name="ads_used_fluids_deliver_question" text="딜러에게 인계할 부품과 유체를 선택하세요."/>
         <text name="ads_parts_dispose_action" text="부품 무료 폐기"/>
         <text name="ads_parts_dispose_title" text="부품 폐기"/>
         <text name="ads_parts_dispose_question" text="%s을(를) 무료로 폐기하시겠습니까? 부품이 영구 삭제되며 대금은 지급되지 않습니다."/>
@@ -1793,12 +1195,6 @@
         <text name="ads_used_fluids_total" text="합계"/>
         <text name="ads_used_fluids_income" text="입금"/>
         <text name="ads_used_fluids_expense" text="출금"/>
-        <text name="ads_shop_category_maintenance" text="차량 정비"/>
-        <text name="ads_canister_motor_oil_30" text="엔진오일 캐니스터 (30 l)"/>
-        <text name="ads_canister_utto_oil_30" text="UTTO 오일 캐니스터 (30 l)"/>
-        <text name="ads_canister_coolant_30" text="냉각수 캐니스터 (30 l)"/>
-        <text name="ads_canister_pallet_function" text="여러 개의 용기는 팔레트에 고정되어 배송됩니다. 하나씩 꺼내세요."/>
-        <text name="ads_canister_function_30" text="30 l 캐니스터의 정비 유체"/>
         <text name="ads_canister_function" text="10 l 캐니스터의 정비 유체"/>
         <text name="ads_canister_motor_oil" text="엔진오일 캐니스터"/>
         <text name="ads_canister_motor_oil_lizard" text="엔진오일 캐니스터 (Lizard)"/>
@@ -1876,14 +1272,6 @@
         <text name="ads_canister_take_in_hand" text="캐니스터 들기"/>
         <text name="ads_canister_put_down" text="캐니스터 내려놓기"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
-        <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
-        <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
-        <text name="ads_activity_source_canister" text="Canister %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="이 캐니스터는 지금 집을 수 없습니다"/>
         <text name="ads_canister_hands_full" text="너무 많이 들고 있어 캐니스터를 집을 수 없습니다"/>
         <text name="ads_canister_pour_empty" text="캐니스터가 비어 있습니다"/>
@@ -2084,8 +1472,7 @@
         <text name="ads_spec_part_types_premium" text="프리미엄"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
-        <text name="ads_ws_error_vehicleForSale" text="차주는 구매 전에 이 차량을 분해하거나 정비하는 것을 금지합니다. 점검만 허용됩니다."/>
-        <text name="ads_ws_error_contractNotAuthorized" text="고객이 아직 작업을 승인하지 않았습니다. 점검만 가능합니다."/>
+        <text name="ads_ws_error_vehicleForSale" text="차주는 구매 전에 이 차량을 분해하거나 정비하는 것을 금지합니다. 작업 전 점검만 허용됩니다."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="이 차량은 이미 정비 중입니다. 현재 정비가 완료된 후 새 작업 지시를 시작하세요."/>
         <text name="ads_ws_error_workshopClosed" text="작업장이 현재 닫혀 있습니다."/>
         <text name="ads_ws_error_insufficientFunds" text="이 작업 지시를 시작할 자금이 부족합니다."/>
@@ -2140,12 +1527,6 @@
         <text name="ads_ws_error_dealerQueueEmpty" text="현재 대기열이 없습니다"/>
         <text name="ads_ws_warranty_claim_denied_description" text="이 청구는 거절되었습니다. 고장 전에 부품이 오일이나 그리스 부족 또는 막힌 필터로 상당한 스트레스를 받았습니다. 수리비는 소유자가 부담하며 다른 부품의 보증은 유지됩니다."/>
         <text name="ads_ws_vehicle_under_warranty" text="보증 적용 중"/>
-        <text name="ads_ws_vehicle_leased" text="임대 중"/>
-        <text name="ads_summary_tip_warranty" text="이 차량에는 공장 보증이 적용됩니다. 보증 대상 고장은 대리점에서 무료로 수리합니다. 보증은 기간과 가동 시간으로 제한되며 둘 중 하나라도 한도에 도달하면 끝납니다."/>
-        <text name="ads_summary_tip_warranty_remaining" text="남은 보증: 게임 내 %s개월 / 가동 %s시간."/>
-        <text name="ads_summary_tip_warranty_note" text="소모품 정비와 자연 마모 자체는 보증 대상이 아닙니다. 불충분한 정비로 인한 상당한 스트레스가 특정 고장에 기여했다면 해당 고장의 보증 청구가 거절될 수 있습니다. 다른 부품의 보증은 유지됩니다."/>
-        <text name="ads_summary_tip_leasing" text="이 차량은 임대 중입니다. 반납할 때 고장과 소모품의 실제 상태를 평가합니다. 부품의 자연 마모 자체에는 벌금이 없습니다. 수리비는 유효한 보증을 고려해 계산합니다."/>
-        <text name="ads_summary_tip_leasing_note" text="반납 전에 소모품을 정비하고 고장을 수리하세요. 정비하지 않고 반납하면 비용이 더 들 수 있습니다. 정비 불량으로 인한 상당한 스트레스는 현재 고장이 없어도 예방 수리를 요구할 수 있습니다. 보충과 그리스 주입으로 누적된 스트레스 이력이 지워지지는 않습니다."/>
         <text name="ads_ws_warranty_claim_denied" text="보증 거절"/>
         <text name="ads_ws_badge_warranty_claims_denied" text="관리 소홀로 거절된 보증 청구: %d"/>
         <text name="ads_ws_warranty_line" text="보증"/>
@@ -2184,10 +1565,6 @@
         <text name="ads_ws_executor" text="작업자"/>
         <text name="ads_ws_executor_me" text="나"/>
         <text name="ads_ws_executor_staff" text="직원"/>
-        <text name="ads_ws_tip_executor_intro" text="개인 고정 정비소나 이동 정비소에서 작업 주문을 수행할 사람을 선택합니다."/>
-        <text name="ads_ws_tip_executor_me" text="공구함과 임팩트 렌치로 직접 수리하며, 준비한 부품과 사용 가능한 장비를 이용합니다."/>
-        <text name="ads_ws_tip_executor_staff" text="정비소의 전문 인력에게 작업을 맡깁니다. 서비스 범위와 속도는 자격, 가용 여부와 장비에 따라 달라집니다."/>
-        <text name="ads_ws_tip_executor_change" text="주문을 구성하기 전에 작업자를 선택하세요. 작업자를 바꾸면 가능한 절차, 부품 공급원과 비용이 달라질 수 있어 현재 작업 목록이 지워집니다. 주문이 시작된 뒤에는 작업자를 바꿀 수 없습니다."/>
         <text name="ads_ws_badge_own_staff" text="직원: %d명 · %s/월"/>
         <text name="ads_ws_badge_player_worker" text="직접 작업"/>
         <text name="ads_ws_badge_player_location_field" text="위치: 현장"/>
@@ -2221,15 +1598,6 @@
         <text name="ads_spec_workshop_player" text="직접 수리"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="이 소프트웨어 또는 설정은 이미 설치되어 있습니다."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="이 작업은 이 차량에 사용할 수 없습니다."/>
-        <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="전자식 엔진 제어 장치가 없습니다: 기계식으로 제어되는 엔진에는 다시 기록할 펌웨어가 없습니다."/>
-        <text name="ads_ws_error_additionalWorksNotOffered" text="이 작업은 딜러 또는 자체 정비소 직원만 수행합니다."/>
-        <text name="ads_ws_error_additionalWorkNoEngine" text="이 차량에는 엔진이 없습니다."/>
-        <text name="ads_ws_error_additionalWorkElectricDrive" text="전기 차량에는 사용할 수 없습니다."/>
-        <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="이 차량의 라디에이터는 밭 먼지로 막히지 않으므로 역회전 팬이 필요 없습니다."/>
-        <text name="ads_ws_error_additionalWorkComponentMissing" text="이 차량에는 다음 부품이 없습니다: %s."/>
-        <text name="ads_ws_error_additionalWorkNoPaint" text="이 차량에는 처리하거나 재도장할 도장면이 없습니다."/>
-        <text name="ads_ws_error_additionalWorkNotDrivable" text="운전석이 있는 차량에만 장착됩니다."/>
-        <text name="ads_ws_error_additionalWorkRequiresMod" text="'%s' 모드가 필요합니다."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="이 섹션에서는 하나의 작업만 주문에 추가할 수 있습니다."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2248,6 +1616,9 @@
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="엔진이 차갑습니다! 고 RPM은 마모의 원인이 됩니다!"/>
         <text name="ads_spec_overheat_engine_message" text="경고! 엔진 과열 중."/>
+        <text name="ads_spec_hydraulic_flow_low_motor" text="유압 유량 부족: 작업기 구동이 작업 속도를 제한합니다. 엔진 회전수를 높이세요."/>
+        <text name="ads_spec_hydraulic_oil_cold" text="유압 오일이 차갑고 점도가 높습니다: 유압이 느립니다. 중간 회전수에서 오일을 예열하세요."/>
+        <text name="ads_spec_hydraulic_flow_critical" text="유압 유량 심각: 작업기 구동이 최소 작업 속도로 작동합니다. 엔진 회전수를 높이세요."/>
         <text name="ads_spec_overheat_transmission_message" text="경고! 변속기 과열 중."/>
         <text name="ads_spec_this_month" text="이번 달"/>
         <text name="ads_spec_never" text="기록 없음"/>

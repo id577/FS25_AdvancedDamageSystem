@@ -983,13 +983,35 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
     print(string.format("lift: rear %.0f kg (%s) | front %.0f kg (%s) | boom %.0f kg (%s), %.0f l/min (%s)",
         pump.rearLift, sources.rearLift, pump.frontLift, sources.frontLift,
         pump.boomLift, sources.boomLift, pump.boomFlow, sources.boomFlow))
-    print(string.format("operating: engine %s | rpm %.0f%% | oil %.1f C, viscosity x%.2f | efficiency %.1f%% | pump wear %.1f%%",
+    print(string.format("operating: engine %s | rpm %.0f%% | oil %.1f C, viscosity x%.2f, pump fill %.0f%%%s | efficiency %.1f%% | pump wear %.1f%%",
         tostring(state.isRunning), state.rpmRatio * 100, state.oilTemperature, state.viscosityRatio,
+        (state.suctionFill or 1) * 100, state.isColdLimited and " (cold oil limits a function)" or "",
         state.volumetricEfficiency * 100, state.pumpWear * 100))
+    print(string.format("oil: level %.0f%% | quality %.0f%% (leakage x%.2f) | filter clogging %.0f%% | fill: cold x%.2f, air x%.2f, filter x%.2f",
+        (state.oilLevel or 1) * 100, (state.oilQuality or 1) * 100, state.leakageFactor or 1,
+        (state.filterClogging or 0) * 100, state.coldFill or 1, state.airFill or 1, state.filterFill or 1))
     print(string.format("circuit: %.1f bar | pump %.1f l/min | available %.1f | demand %.1f | delivered %.1f | relief %s %.1f s, %.1f l/min | power %.2f kW, heat %.2f kW",
         state.pressure, state.pumpFlow, state.availableFlow, state.demandFlow, state.deliveredFlow,
         state.isReliefOpen and "OPEN" or "closed", state.reliefSeconds, state.reliefFlow,
         state.inputPowerKw, state.heatPowerKw))
+    local heatConfig = ADS_Config.THERMAL.HYDRAULIC
+    local heatUnits, pumpLossUnits, valveUnits, heatScale = 0, 0, 0, 1
+    if ADS_Thermal ~= nil and ADS_Thermal.getHydraulicSimulationHeat ~= nil then
+        heatUnits, pumpLossUnits, valveUnits, heatScale = ADS_Thermal.getHydraulicSimulationHeat(state)
+    end
+    print(string.format("heat to transmission: %.3f units (cap %.2f, machine size x%.2f) = pump losses %.2f kW -> %.3f (x%.2f) + valves %.2f kW -> %.3f (x%.2f) | leakage %.2f kW, pump friction %.2f kW, relief %.2f kW, lowering %.2f kW",
+        heatUnits, heatConfig.MAX_HEAT, heatScale or 1, state.pumpLossHeatKw or 0, pumpLossUnits, heatConfig.HEAT_PER_KW,
+        state.valveHeatKw or 0, valveUnits, heatConfig.VALVE_HEAT_PER_KW, state.leakageHeatKw or 0,
+        state.mechanicalHeatKw or 0, state.reliefHeatKw or 0, state.throttleHeatKw or 0))
+    local steering = state.steering or {}
+    print(string.format("steering: %.0f l/min at fast steering | asked %.2f axis/s | %.0f / %.0f bar | speed %s%s",
+        steering.fullFlow or 0, steering.rate or 0, steering.pressure or 0, steering.relief or 0,
+        tostring(steering.mode or "free"), steering.maxRate ~= nil and string.format(" (max %.2f axis/s)", steering.maxRate) or ""))
+    local ratios = state.flowRatios or {}
+    print(string.format("speed from flow: lift %.0f%% | folding %.0f%% | turnover %.0f%% | cylinders %.0f%% | tipping %.0f%% | auxiliary %.0f%% | motor %.0f%% (max working speed x%.2f)",
+        (ratios.lift or 1) * 100, (ratios.fold or 1) * 100, (ratios.plowRotation or 1) * 100,
+        (ratios.cylinders or 1) * 100, (ratios.tipping or 1) * 100, (ratios.auxiliary or 1) * 100,
+        (ratios.motor or 1) * 100, ADS_Hydraulic.getMotorSpeedFactor(ratios.motor or 1)))
     for _, consumer in ipairs(state.consumers) do
         print(string.format("  consumer %s | %s %s | %.1f / %.1f l/min (%s) | required %.0f bar | load %.0f / %.0f kg (%s)%s",
             tostring(consumer.name), consumer.functionId, consumer.direction, consumer.delivered, consumer.demand,

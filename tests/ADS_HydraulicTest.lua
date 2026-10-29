@@ -105,12 +105,12 @@ end
 local fendt = makeTractor("data/vehicles/fendt/vario700/vario700.xml", 237, 7.98)
 local pump = H.resolvePump(fendt)
 equal(pump.type, "loadSensing", "Fendt pump type from catalog")
-equal(pump.maxFlow, 165, "Fendt flow from catalog")
+equal(pump.maxFlow, 152, "Fendt flow from catalog")
 equal(pump.sources.maxFlow, "catalog:vehicle", "catalog source")
 equal(pump.relief, C.RELIEF_PRESSURE_BAR.loadSensing, "undeclared relief uses the type default")
 equal(pump.sources.relief, "estimate", "relief source")
-equal(pump.rearLift, 11268, "rear lift capacity from catalog")
-equal(pump.frontLift, 5404, "front lift capacity from catalog")
+equal(pump.rearLift, 10560, "rear lift capacity from catalog")
+equal(pump.frontLift, 4500, "front lift capacity from catalog")
 
 local rex = makeTractor("data/vehicles/landini/seriesREX4/seriesREX4.xml", 102, 2.8)
 pump = H.resolvePump(rex)
@@ -168,10 +168,14 @@ equal(state.isReliefOpen, true, "load above relief opens the valve")
 equal(state.pressure, 190, "pressure held at relief")
 equal(state.consumers[1].delivered, 0, "overloaded lift stalls")
 near(state.reliefFlow, state.availableFlow, 0.001, "gear pump spills the whole flow over relief")
-near(state.heatPowerKw, 190 * state.availableFlow / 600, 0.01, "all gear-pump power becomes heat")
+near(state.valveHeatKw, 190 * state.reliefFlow / 600, 0.01, "relief spill is valve heat")
+check(state.heatPowerKw > 190 * state.availableFlow / 600, "all gear-pump power plus its losses becomes heat")
+check(state.mechanicalHeatKw > 0 and state.leakageHeatKw > 0, "pump friction and leakage heat the oil")
 state = H.solve(lsPump, {consumer(250, 40)}, operating)
 equal(state.pumpFlow, 0, "LS pump cuts off at relief")
-check(state.heatPowerKw < 0.001, "LS stall wastes almost nothing")
+local gearStallHeat = H.solve(gearPump, {consumer(250, 40)}, operating).heatPowerKw
+equal(state.valveHeatKw, 0, "LS cut-off spills nothing over relief")
+check(state.heatPowerKw > 0 and state.heatPowerKw < gearStallHeat * 0.3, "LS stall only feeds its leakage")
 
 state = H.solve(lsPump, {consumer(120, 40)}, operating)
 equal(state.isReliefOpen, false, "load below relief")
@@ -181,6 +185,10 @@ check(state.pressure > 120 and state.pressure < 150, "LS pressure = load + margi
 state = H.solve(lsPump, {consumer(C.LOWERING_PRESSURE_BAR, 40, "down", 150)}, operating)
 check(state.pressure < 60, "lowering runs at low pump pressure")
 near(state.throttleHeatKw, 150 * 40 / 600, 0.001, "lowered load is throttled into heat")
+near(state.valveHeatKw, state.throttleHeatKw, 0.001, "throttled lowering is valve heat")
+local lifting = H.solve(gearPump, {consumer(100, 40)}, operating)
+check(lifting.heatPowerKw > lifting.mechanicalHeatKw + lifting.leakageHeatKw
+    and lifting.pressure >= 100 + C.VALVE_PRESSURE_DROP_BAR, "open-centre lift pays the spool drop")
 
 operating.rpm = 900
 state = H.solve(gearPump, {consumer(100, 40), consumer(80, 30)}, operating)
@@ -199,6 +207,23 @@ local cold = H.solve(lsPump, {consumer(100, 100)}, {rpm = 2200, oilTemperature =
 local warm = H.solve(lsPump, {consumer(100, 100)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
 check(cold.pressure > warm.pressure, "cold oil raises line losses")
 
+-- Cold oil: thick oil fills the pump incompletely, more at high rpm.
+local COLD = C.OIL.COLD
+equal(H.getSuctionFill(1, 1), 1, "warm oil fills the pump")
+equal(H.getSuctionFill(COLD.FULL_FILL_VISCOSITY_RATIO, 1), 1, "no loss up to the full fill viscosity")
+near(H.getSuctionFill(COLD.MIN_FILL_VISCOSITY_RATIO, 1), COLD.MIN_FILL, 0.0001, "minimum fill at rated rpm")
+check(H.getSuctionFill(8, 0.4) > H.getSuctionFill(8, 1), "low rpm fills thick oil better")
+local frozen = H.solve(gearPump, {consumer(100, 55)}, {rpm = 2200, oilTemperature = -5, pumpWear = 0})
+local warmGear = H.solve(gearPump, {consumer(100, 55)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
+check(frozen.availableFlow < warmGear.availableFlow * 0.6, "frozen oil starves the pump")
+check(frozen.consumers[1].delivered < 55, "frozen oil slows the stroke")
+equal(frozen.isColdLimited, true, "starved function with thick oil flags cold oil")
+equal(warmGear.isColdLimited, false, "warm oil never flags cold oil")
+local frozenIdle = H.solve(gearPump, {}, {rpm = 2200, oilTemperature = -5, pumpWear = 0})
+equal(frozenIdle.isColdLimited, false, "idle hydraulics never flag cold oil")
+local slowWarm = H.solve(gearPump, {consumer(100, 55)}, {rpm = 800, oilTemperature = 50, pumpWear = 0})
+equal(slowWarm.isColdLimited, false, "low rpm shortage with warm oil is not a cold warning")
+
 -- ----------------------------------------------------------
 --                       UPDATE
 -- ----------------------------------------------------------
@@ -207,7 +232,7 @@ check(cold.pressure > warm.pressure, "cold oil raises line losses")
 rex.spec_AdvancedDamageSystem.chassisSteerState = {isMoving = true, rateFactor = 1}
 local plough = makeImplement("data/vehicles/test/plough.xml", 2.2)
 local joint = {moveAlpha = 0.5, lowerAlpha = 1, upperAlpha = 0, moveDown = false, moveTime = 3000,
-    jointTransform = {z = -2}}
+    jointTransform = {z = -2}, isMoving = true}
 attach(rex, plough, {workSource = "hitch"}, joint)
 H.update(rex, 200)
 state = H.getState(rex)
@@ -222,6 +247,11 @@ joint.moveAlpha = 0.6
 joint.moveDown = false
 H.update(rex, 200)
 equal(H.getState(rex).consumers[1].direction, "down", "alpha toward lowerAlpha means lowering")
+local lowering = H.getState(rex).consumers[1]
+near(lowering.demand, lowering.returnFlow * C.LOWERING_FLOW_SHARE.LIFT, 0.001, "a lowering hitch asks the pump for a small share only")
+local heating = H.solve(gearPump, {{name = "t", functionId = "lift", direction = "down", required = 15, demand = 4,
+    returnFlow = 40, delivered = 0, loadPressure = 100}}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
+near(heating.throttleHeatKw, 100 * 40 / 600, 0.001, "valve heat follows the returning oil, not the pump flow")
 
 plough.mass = 3.0
 rex.spec_AdvancedDamageSystem.implements[2].mass = 3.0
@@ -288,6 +318,13 @@ rex.spec_AdvancedDamageSystem.implements[2].mass = 1.0
 H.update(rex, 200)
 local view = buildView(rex)
 check(view.lineCount >= 8, "view has pump, bars, consumer and note rows")
+local loadRow
+for _, row in ipairs(view.rows) do
+    for _, entry in ipairs(row.entries or {}) do
+        if type(entry.value) == "string" and entry.value:find("1000 / 2700", 1, true) then loadRow = entry.value end
+    end
+end
+check(loadRow ~= nil, "rear hitch load against its capacity is shown")
 local texts, rectangles = 0, 0
 drawView({x = 0, topY = 1, width = 0.6, textSize = 0.012, lineHeight = 0.012,
     queueText = function(_, _, _, value) texts = texts + 1; check(type(value) == "string", "text row") end,
@@ -329,5 +366,308 @@ equal(preceaFlow, 40, "set on an implement row")
 equal(rexFlow, 64, "set on the machine refreshes the state")
 equal(H.getState(rex).pump.maxFlow, 50, "reset restores catalog data")
 equal(H.getDataValue(precea, "motorFlowLpm"), 28, "reset clears implement values")
+
+-- ----------------------------------------------------------
+--                    SPEED FROM FLOW
+-- ----------------------------------------------------------
+
+local function mover(id, demand, active, required)
+    return {name = id, functionId = id, direction = "neutral", required = required or 60, demand = demand,
+        delivered = 0, loadPressure = 0, isActive = active}
+end
+local FS = ADS_Config.HYDRAULICS.SIMULATION.FLOW_SPEED
+local full = {rpm = 2200, oilTemperature = 50, pumpWear = 0}
+state = H.solve(gearPump, {mover("lift", 20, true), mover("fold", 20, false)}, full)
+equal(state.flowRatios.lift, 1, "enough flow runs at full speed")
+state = H.solve(gearPump, {mover("lift", 100, true)}, full)
+near(state.flowRatios.lift, state.availableFlow / 100, 0.001, "short flow slows the stroke by delivered / demand")
+state = H.solve(gearPump, {mover("lift", 100, true)}, {rpm = 100, oilTemperature = 50, pumpWear = 0})
+equal(state.flowRatios.lift, FS.MIN_RATIO, "starved stroke never drops below the minimum speed")
+state = H.solve(gearPump, {mover("lift", 40, true), mover("cylinders", 40, true)}, full)
+near(state.flowRatios.cylinders, state.availableFlow / 80, 0.001, "moving functions share the flow")
+state = H.solve(gearPump, {mover("lift", 40, true), mover("fold", 40, false)}, full)
+near(state.flowRatios.fold, state.availableFlow / 80, 0.001, "an idle function is judged as if it moved with the active ones")
+state = H.solve(gearPump, {mover("lift", 40, true, 250)}, full)
+equal(state.flowRatios.lift, 0, "overloaded stroke does not move")
+state = H.solve(gearPump, {mover("motor", 40, true, 250)}, full)
+equal(state.flowRatios.motor, 0, "stalled motor stops")
+state = H.solve(gearPump, {mover("lift", 20, false, 250)}, full)
+equal(state.flowRatios.lift, 1, "an idle overloaded stroke does not slow the next command")
+
+state = H.solve(gearPump, {mover("lift", 40, false, 150)}, full)
+equal(state.demandFlow, 0, "a function that does not move asks for no flow")
+check(state.pressure < 20, "an idle hitch leaves the open-centre pump circulating")
+equal(state.consumers[1].potentialDemand, 40, "the idle function keeps what it would ask for")
+equal(state.isReliefOpen, false, "an idle overloaded hitch does not open the relief valve")
+check(state.heatPowerKw < 2, "holding a load makes no flow heat")
+
+equal(H.getMotorSpeedFactor(1), 1, "no slowdown with full flow")
+equal(H.getMotorSpeedFactor(FS.MOTOR_FULL_RATIO), 1, "no slowdown at the full ratio")
+equal(H.getMotorSpeedFactor(FS.MOTOR_STOP_RATIO), FS.MOTOR_MIN_SPEED_FACTOR, "minimum speed at the stop ratio")
+equal(H.getMotorSpeedFactor(0), FS.MOTOR_MIN_SPEED_FACTOR, "minimum speed below the stop ratio")
+near(H.getMotorSpeedFactor(0.65), (1 + FS.MOTOR_MIN_SPEED_FACTOR) / 2, 0.0001, "linear between the ratios")
+
+-- Synchronized steps: round trip through a fake stream, plain defaults.
+local function makeStream()
+    local stream = {values = {}, position = 1}
+    streamWriteUIntN = function(s, value, bits) table.insert(s.values, value) end
+    streamReadUIntN = function(s, bits) s.position = s.position + 1; return s.values[s.position - 1] end
+    streamWriteBool = function(s, value) table.insert(s.values, value) end
+    streamReadBool = function(s) s.position = s.position + 1; return s.values[s.position - 1] end
+    return stream
+end
+local steps = H.getFlowRatio(rex, "lift")
+equal(steps, 1, "unrestricted vehicle runs at full speed")
+rex.spec_AdvancedDamageSystem.hydraulicFlowSteps = {10, 20, 4, 2, 0}
+rex.spec_AdvancedDamageSystem.hydraulicColdLimited = true
+local stream = makeStream()
+H.writeFlowSteps(rex, stream)
+rex.spec_AdvancedDamageSystem.hydraulicFlowSteps = nil
+rex.spec_AdvancedDamageSystem.hydraulicColdLimited = nil
+H.readFlowSteps(rex, stream)
+equal(H.getIsColdLimited(rex), true, "cold oil flag survives the stream")
+equal(stream.position, #stream.values + 1, "stream read consumes exactly what was written")
+rex.spec_AdvancedDamageSystem.hydraulicColdLimited = false
+equal(H.getFlowRatio(rex, "lift"), 0.5, "lift ratio survives the stream")
+equal(H.getFlowRatio(rex, "plowRotation"), 0.2, "turnover ratio survives the stream")
+equal(H.getFlowRatio(rex, "motor"), 0, "motor ratio survives the stream")
+rex.spec_AdvancedDamageSystem.hydraulicFlowSteps = nil
+
+-- Warnings from the synchronized ratios.
+local ratiosSpec = rex.spec_AdvancedDamageSystem
+ratiosSpec.hydraulicFlowSteps = {20, 20, 20, 20, 8}
+equal(H.getFlowWarning(rex), "ads_spec_hydraulic_flow_critical", "motor at its stop ratio warns critically")
+ratiosSpec.hydraulicFlowSteps = {20, 20, 20, 20, 14}
+equal(H.getFlowWarning(rex), "ads_spec_hydraulic_flow_low_motor", "reduced motor flow warns")
+ratiosSpec.hydraulicColdLimited = true
+equal(H.getFlowWarning(rex), "ads_spec_hydraulic_oil_cold", "cold oil explains the shortage")
+ratiosSpec.hydraulicColdLimited = false
+ratiosSpec.hydraulicFlowSteps = {4, 20, 20, 20, 20}
+local savedJoints = rex.spec_attacherJoints
+rex.spec_attacherJoints = {attacherJoints = {{isMoving = true}}}
+equal(H.getFlowWarning(rex), nil, "slow strokes never raise a warning")
+rex.spec_attacherJoints = savedJoints
+ratiosSpec.hydraulicFlowSteps = nil
+equal(H.getFlowWarning(rex), nil, "healthy flow does not warn")
+
+-- Motor speed limit: only the starved implement's working limit is lowered.
+precea.getIsTurnedOn = function() return true end
+H.update(rex, 200)
+precea.getSpeedLimit = function() return 15 end
+local limited = H.limitWorkingSpeed(rex, 15)
+check(limited <= 15, "speed limit never rises")
+H.getState(rex).flowRatios.motor = 0.5
+equal(H.limitWorkingSpeed(rex, 20), 15 * FS.MOTOR_MIN_SPEED_FACTOR, "starved motor lowers the working speed limit")
+H.getState(rex).flowRatios.motor = 1
+equal(H.limitWorkingSpeed(rex, 20), 20, "healthy flow leaves the limit alone")
+precea.getIsTurnedOn = function() return false end
+
+-- ----------------------------------------------------------
+--                       STEERING
+-- ----------------------------------------------------------
+
+local SC = C.STEERING
+-- Pressure: designed front load while moving, more at standstill, with front load, articulated.
+local steerTractor = makeTractor("data/vehicles/test/steer.xml", 100, 6)
+near(H.getSteeringPressure(steerTractor, {}, SC.FULL_SPEED_KPH), SC.BASE_PRESSURE_BAR, 0.001, "moving tractor steers at base pressure")
+near(H.getSteeringPressure(steerTractor, {}, 0), SC.BASE_PRESSURE_BAR * SC.STANDSTILL_FACTOR, 0.001, "standstill scrubs the tyres")
+local frontWeight = {isFrontLoad = true, loadKg = 6000 * SC.FRONT_AXLE_SHARE}
+near(H.getSteeringPressure(steerTractor, {frontWeight}, SC.FULL_SPEED_KPH), SC.BASE_PRESSURE_BAR * 2, 0.001, "front load doubles the pressure")
+equal(H.getSteeringPressure(steerTractor, {{isFrontLoad = false, loadKg = 5000}}, SC.FULL_SPEED_KPH), SC.BASE_PRESSURE_BAR, "rear load does not load the steered axle")
+steerTractor.spec_articulatedAxis = {}
+near(H.getSteeringPressure(steerTractor, {}, SC.FULL_SPEED_KPH), SC.BASE_PRESSURE_BAR * SC.ARTICULATED_FACTOR, 0.001, "articulated frame steers harder")
+steerTractor.spec_articulatedAxis = nil
+
+-- Input filter: free without a limit, rate-limited with one, AI untouched.
+local steerSpec = steerTractor.spec_AdvancedDamageSystem
+equal(H.filterSteeringInput(steerTractor, 0, 16), 0, "first frame starts at the input")
+equal(H.filterSteeringInput(steerTractor, 0.8, 100), 0.8, "free steering follows the input")
+near(steerSpec.hydraulicSteering.wanted, 0.8, 0.0001, "free steering counts the travel made")
+steerSpec.hydraulicSteering.maxRate = 0.5
+near(H.filterSteeringInput(steerTractor, -0.8, 100), 0.75, 0.0001, "limited steering moves at the allowed rate")
+steerTractor.getIsAIActive = function() return true end
+equal(H.filterSteeringInput(steerTractor, -0.8, 100), -0.8, "AI keeps native steering")
+steerTractor.getIsAIActive = nil
+
+-- Circuit: steering is served first; short flow slows it, never below the hand-pumped minimum.
+steerSpec.hydraulicSteering = {wanted = 0, time = 0}
+steerTractor.getLastSpeed = function() return 20 end
+steerTractor.motor.rpm = 2200
+H.filterSteeringInput(steerTractor, 0, 16)
+for _ = 1, 12 do H.filterSteeringInput(steerTractor, 1, 16) end
+H.update(steerTractor, 200)
+local steerState = H.getState(steerTractor).steering
+check(steerState.consumer ~= nil and steerState.consumer.isPriority, "fast steering asks the main pump first")
+near(steerState.consumer.demand, H.getState(steerTractor).pump.steeringFlow, 0.01, "fast steering asks the full steering flow")
+equal(steerState.mode, "free", "rated rpm feeds the steering in full")
+steerTractor.motor.rpm = 60
+for _ = 1, 12 do H.filterSteeringInput(steerTractor, -1, 16) end
+H.update(steerTractor, 200)
+steerState = H.getState(steerTractor).steering
+equal(steerState.mode, "limited", "near-stall rpm starves the steering")
+near(steerState.maxRate, SC.FULL_RATE * SC.MANUAL_RATE_RATIO, 0.0001, "starved steering keeps the hand-pumped minimum")
+steerTractor.motor.rpm = 2200
+
+-- Heavy front load at standstill spills over the steering relief: slow wheels, valve heat.
+steerTractor.getLastSpeed = function() return 0 end
+local loader = makeImplement("data/vehicles/test/loader.xml", 4)
+attach(steerTractor, loader, {workSource = "hitch"}, {moveAlpha = 0, lowerAlpha = 1, upperAlpha = 0,
+    moveDown = false, moveTime = 3000, jointTransform = {z = 2}, isMoving = false})
+for _ = 1, 12 do H.filterSteeringInput(steerTractor, 1, 16) end
+H.update(steerTractor, 200)
+local heavy = H.getState(steerTractor)
+equal(heavy.steering.mode, "stalled", "front load at standstill stalls the steering")
+near(heavy.steering.maxRate, SC.FULL_RATE * SC.STALL_RATE_RATIO, 0.0001, "stalled steering barely moves")
+check(heavy.valveHeatKw > 0, "steering relief spill is valve heat")
+
+-- Engine off: manual steering.
+steerTractor.motorStarted = false
+H.update(steerTractor, 200)
+equal(H.getState(steerTractor).steering.mode, "manual", "engine off steers by hand")
+equal(steerSpec.hydraulicSteering.maxRate, SC.FULL_RATE * SC.MANUAL_RATE_RATIO, "manual limit reaches the input filter")
+
+-- Overloaded front loader arm: no movement while the lifting command is held,
+-- the opposite command (lowering) releases it.
+local loaderTractor = makeTractor("data/vehicles/test/loaderTractor.xml", 100, 5)
+local armTool = {node = {y = 1}, rotSpeed = 1, move = 1}
+local arm = makeImplement("data/vehicles/test/arm.xml", 9, {spec_cylindered = {movingTools = {armTool}}})
+attach(loaderTractor, arm, {workSource = "cylinders"}, nil)
+H.setOverride(arm, "liftCapacityKg", 2000)
+H.update(loaderTractor, 200)
+armTool.node.y = 1.2
+H.update(loaderTractor, 200)
+local armConsumer = H.getState(loaderTractor).consumers[1]
+equal(armConsumer.direction, "up", "rising arm lifts")
+equal(armConsumer.isStalled, true, "arm load above capacity stalls")
+equal(H.getState(loaderTractor).flowRatios.cylinders, 0, "stalled arm does not move")
+H.update(loaderTractor, 200)
+equal(H.getState(loaderTractor).consumers[1].isStalled, true, "held command keeps the frozen arm stalled")
+equal(H.getState(loaderTractor).flowRatios.cylinders, 0, "frozen arm stays frozen")
+armTool.move = -1
+H.update(loaderTractor, 200)
+check(H.getState(loaderTractor).flowRatios.cylinders > 0, "opposite command releases the arm")
+armTool.move = 0
+
+-- Animated functions: tipping body, hook lift, small hydraulic animations.
+local AN = C.ANIMATED
+local function animated(extra)
+    local playing, speeds = {}, {}
+    local object = makeImplement("data/vehicles/test/tipper.xml", 6, extra)
+    object.getIsAnimationPlaying = function(_, name) return playing[name] == true end
+    object.getAnimationSpeed = function(_, name) return speeds[name] or 1 end
+    object.getAnimationDuration = function() return 10000 end
+    object.play = function(name, speed) playing[name], speeds[name] = speed ~= nil, speed end
+    return object
+end
+local fillLevel = 0
+local tipper = animated({
+    spec_trailer = {tipSides = {{animation = {name = "tipBack"}, doorAnimation = {name = "doorBack"}},
+        {animation = {name = "tipLeft"}}}},
+    spec_cover = {covers = {{openAnimation = "coverOpen", closeAnimation = "coverClose"}}},
+    spec_fillUnit = {fillUnits = {{}}},
+    getFillUnitCapacity = function() return 20000 end,
+    getFillUnitFillLevel = function() return fillLevel end})
+local kinds = H.getHydraulicAnimations(tipper)
+equal(kinds.tipBack, "tipping", "tip side animation is tipping")
+equal(kinds.doorBack, "door", "tailgate is an auxiliary door")
+equal(kinds.coverOpen, "cover", "cover animation is auxiliary")
+equal(H.getAnimationFunction(tipper, "tipLeft"), "tipping", "every tip side tips")
+equal(H.getAnimationFunction(tipper, "coverClose"), "auxiliary", "covers share the auxiliary flow")
+equal(H.getAnimationFunction(tipper, "wheelChocks"), nil, "other animations are not hydraulic")
+
+local tipTractor = makeTractor("data/vehicles/test/tipTractor.xml", 100, 6)
+attach(tipTractor, tipper, {name = "Tipper", supportWheelCount = 4}, nil)
+local function consumersOf(vehicle, functionId)
+    local list = {}
+    for _, consumer in ipairs(H.getState(vehicle).consumers) do
+        if consumer.functionId == functionId then list[#list + 1] = consumer end
+    end
+    return list
+end
+H.update(tipTractor, 200)
+local tipping = consumersOf(tipTractor, "tipping")
+equal(#tipping, 1, "one idle tipping body per trailer sets the next start speed")
+equal(tipping[1].isActive, false, "a closed body draws no oil")
+equal(#consumersOf(tipTractor, "auxiliary"), 0, "idle auxiliary animations are left out")
+
+fillLevel = 20000
+tipper.play("tipBack", 1)
+H.update(tipTractor, 200)
+tipping = consumersOf(tipTractor, "tipping")
+equal(tipping[1].isActive, true, "raising body draws oil")
+equal(tipping[1].direction, "up", "positive speed raises the body")
+near(tipping[1].required, 190 * AN.TIPPING.FULL_PRESSURE_RATIO, 0.01, "full body needs the full tipping pressure")
+check(tipping[1].demand > 0, "raising body asks for flow")
+fillLevel = 0
+H.update(tipTractor, 200)
+near(consumersOf(tipTractor, "tipping")[1].required, 190 * AN.TIPPING.EMPTY_PRESSURE_RATIO, 0.01, "empty body needs little pressure")
+tipper.play("tipBack", -1)
+H.update(tipTractor, 200)
+tipping = consumersOf(tipTractor, "tipping")
+equal(tipping[1].direction, "down", "negative speed lowers the body")
+check(H.getState(tipTractor).throttleHeatKw > 0, "lowering body throttles its weight into heat")
+tipper.play("tipBack", nil)
+tipper.play("coverOpen", 1)
+H.update(tipTractor, 200)
+local cover = consumersOf(tipTractor, "auxiliary")
+equal(#cover, 1, "opening cover draws oil")
+near(cover[1].required, 190 * AN.AUXILIARY.cover.PRESSURE_RATIO, 0.01, "cover pressure share")
+tipTractor.motor.rpm = 150
+fillLevel = 20000
+tipper.play("coverOpen", nil)
+tipper.play("tipBack", 1)
+H.update(tipTractor, 200)
+check(H.getState(tipTractor).flowRatios.tipping < 1, "low rpm slows the tipping body")
+tipTractor.motor.rpm = 2200
+
+-- Hook lift: the carried container is the load.
+local hook = animated({spec_hookLiftTrailer = {unloadingAnimation = "unloading"}})
+equal(H.getAnimationFunction(hook, "unloading"), "tipping", "hook-lift unloading tips a container")
+
+-- Speed ratios of the new functions travel with the others.
+local spare = makeTractor("data/vehicles/test/spare.xml", 100, 4)
+spare.spec_AdvancedDamageSystem.hydraulicFlowSteps = {20, 20, 20, 20, 20, 6, 12}
+local spareStream = makeStream()
+H.writeFlowSteps(spare, spareStream)
+spare.spec_AdvancedDamageSystem.hydraulicFlowSteps = nil
+H.readFlowSteps(spare, spareStream)
+near(H.getFlowRatio(spare, "tipping"), 0.3, 0.0001, "tipping ratio survives the stream")
+near(H.getFlowRatio(spare, "auxiliary"), 0.6, 0.0001, "auxiliary ratio survives the stream")
+
+-- Shared oil condition: level (air), suction filter, oil age.
+local OIL = C.OIL
+local airFill, filterFill = H.getOilSupplyFill(1, 0, 1, 1)
+equal(airFill * filterFill, 1, "full clean oil fills the pump")
+airFill = H.getOilSupplyFill(OIL.AERATION.START_LEVEL, 0, 1, 1)
+equal(airFill, 1, "no air down to the start level")
+airFill = H.getOilSupplyFill(OIL.AERATION.EMPTY_LEVEL, 0, 1, 1)
+near(airFill, OIL.AERATION.MIN_FILL, 0.0001, "almost empty tank draws air")
+local _, cloggedFast = H.getOilSupplyFill(1, 1, 1, 1)
+local _, cloggedSlow = H.getOilSupplyFill(1, 1, 1, 0.4)
+near(cloggedFast, 1 - OIL.FILTER.MAX_FILL_LOSS, 0.0001, "clogged filter starves the pump at rated rpm")
+check(cloggedSlow > cloggedFast, "clogged filter matters less at low flow")
+equal(select(2, H.getOilSupplyFill(1, OIL.FILTER.START_CLOGGING, 1, 1)), 1, "half-clogged filter still passes")
+equal(H.getOilLeakageFactor(1), 1, "fresh oil does not leak more")
+near(H.getOilLeakageFactor(0), OIL.QUALITY.MAX_LEAKAGE_FACTOR, 0.0001, "worn-out oil leaks most")
+local fresh = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
+local low = H.solve(gearPump, {consumer(100, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilLevel = 0.4})
+check(low.availableFlow < fresh.availableFlow * 0.7, "low oil level costs flow")
+check(low.pumpLossHeatKw / low.hydraulicPowerKw > fresh.pumpLossHeatKw / fresh.hydraulicPowerKw,
+    "foaming oil turns more of the pump power into heat")
+equal(low.isColdLimited, false, "low level is not a cold oil warning")
+local aged = H.solve(gearPump, {consumer(150, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilQuality = 0})
+local agedFresh = H.solve(gearPump, {consumer(150, 50)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
+check(aged.volumetricEfficiency < agedFresh.volumetricEfficiency, "aged oil lowers the pump efficiency")
+local everything = H.solve(gearPump, {}, {rpm = 2200, oilTemperature = -20, pumpWear = 0, oilLevel = 0, filterClogging = 1})
+near(everything.suctionFill, OIL.MIN_TOTAL_FILL, 0.0001, "suction losses never fill below the floor")
+-- The update reads the consumables.
+local oilTractor = makeTractor("data/vehicles/test/oil.xml", 100, 5)
+oilTractor.spec_AdvancedDamageSystem.consumables = {transmissionHydraulicOil = {level = 0.5, quality = 0.3},
+    transmissionHydraulicOilFilter = {clogging = 0.9}}
+H.update(oilTractor, 200)
+local oilState = H.getState(oilTractor)
+equal(oilState.oilLevel, 0.5, "update reads the oil level")
+equal(oilState.filterClogging, 0.9, "update reads the filter clogging")
+check(oilState.airFill < 1 and oilState.filterFill < 1 and oilState.leakageFactor > 1, "all three losses apply")
 
 print(string.format("ADS_HydraulicTest: PASS (%d checks)", checks))

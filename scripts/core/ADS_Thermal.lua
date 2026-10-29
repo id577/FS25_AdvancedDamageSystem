@@ -963,7 +963,8 @@ function M.getDebugDisplayEntries(vehicle)
         local hydraulicPotentialHeat = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0, 0)
             + math.max(
                 math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0, 0),
-                math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0, 0)
+                math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0, 0),
+                math.max(tonumber(hydraulicConfig.MAX_HEAT) or 0, 0)
             )
         local lubricationPotentialHeat = transmissionPotentialHeat
                 * math.max(getTransmissionBadLubricationExtraHeat(transmissionType), 0)
@@ -993,6 +994,36 @@ function M.getDebugDisplayEntries(vehicle)
         local transmissionMaximumSpeedCooling = (
             transmissionMaximumRadiatorCooling + transmissionMaximumConvectionCooling
         ) * math.max(tonumber(ADS_Config.THERMAL.SPEED_COOLING_MAX_EFFECT) or 0.3, 0)
+        -- Heating factors are grouped: what the gearbox makes and what the hydraulic pump makes.
+        local hydraulicSimulation = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(vehicle) or nil
+        local badOilConfig = math.max(tonumber(hydraulicConfig.BAD_LUBRICATION_EXTRA_HEAT) or 0, 0)
+        local heatSources = {
+            {label = "TRANSMISSION", isHeader = true, color = {1.0, 0.80, 0.52, 1}},
+            {label = "gearbox", value = transmissionBaseHeat, minimum = 0, maximum = transmissionPotentialHeat},
+            {label = "lockup slip heat", value = converterSlipHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
+            {label = "CVT slip heat", value = cvtSlipHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
+            {label = "internal drag heat", value = internalDragHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
+            {label = "final-drive drag heat", value = finalDriveDragHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
+            {label = "CVT pressure drop heat", value = cvtPressureDropHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
+            {label = "bad oil", value = transmissionLubricationHeat, minimum = 0, maximum = math.max(transmissionPotentialHeat * math.max(getTransmissionBadLubricationExtraHeat(transmissionType), 0), 0.001)},
+            {label = "load factor", value = math.max(tonumber(transmissionDebug.loadFactor) or 0, 0), valuePrefix = "x", minimum = math.max(transmissionMinimumHeat, 0), maximum = math.max(tonumber(transmissionConfig.LOAD_FACTOR_MAX) or 1.1, 0.001)},
+            {label = "slip factor", value = math.max(tonumber(transmissionDebug.slipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.CVT_SLIP_FACTOR) or 2, 1)},
+            {label = "acceleration", value = math.max(tonumber(transmissionDebug.accFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR_MAX) or 2, 1)},
+            {label = "wheel slip", value = math.max(tonumber(transmissionDebug.wheelSlipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR_MAX) or 1.4, 1)},
+            {label = "clutch slip", value = math.max(tonumber(transmissionDebug.failureClutchSlipHeatMultiplier) or 1, 1), valuePrefix = "x", minimum = 1, maximum = math.max(tonumber(transmissionConfig.FAILURE_CLUTCH_SLIP_HEAT_MULTIPLIER) or 2, 1)},
+            {label = "HYDRAULICS", isHeader = true, color = {0.35, 0.85, 0.80, 1}}
+        }
+        if hydraulicSimulation ~= nil then
+            -- Simulated: steady pump losses and the valve burst (relief spill, throttled lowering).
+            local hydraulicHeatMaximum = math.max(tonumber(hydraulicConfig.MAX_HEAT) or 2.5, 0.001)
+            table.insert(heatSources, {label = "pump losses", value = math.max(tonumber(transmissionDebug.hydraulicPumpLossHeat) or 0, 0), minimum = 0, maximum = hydraulicHeatMaximum})
+            table.insert(heatSources, {label = "valve (relief/lowering)", value = math.max(tonumber(transmissionDebug.hydraulicValveHeat) or 0, 0), minimum = 0, maximum = hydraulicHeatMaximum})
+        else
+            table.insert(heatSources, {label = "steering (est.)", value = hydraulicSteeringHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0.1, 0.001)})
+            table.insert(heatSources, {label = "hold (est.)", value = hydraulicHoldHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0.25, 0.001)})
+            table.insert(heatSources, {label = "work (est.)", value = hydraulicMovementHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0.75, 0.001)})
+        end
+        table.insert(heatSources, {label = "bad oil", value = hydraulicLubricationHeat, minimum = 0, maximum = math.max(hydraulicPotentialHeat * badOilConfig, 0.001)})
         table.insert(entries, createTemperatureDisplayEntry(
             "transmission",
             "TRANSMISSION / HYDRAULICS",
@@ -1006,23 +1037,7 @@ function M.getDebugDisplayEntries(vehicle)
                 value = math.clamp(tonumber(spec.oilCoolerFlow) or 0, 0, 1)
             },
             transmissionDebug,
-            {
-                {label = "transmission", value = transmissionBaseHeat, minimum = 0, maximum = transmissionPotentialHeat},
-                {label = "steering", value = hydraulicSteeringHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0.1, 0.001)},
-                {label = "hold", value = hydraulicHoldHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0.25, 0.001)},
-                {label = "movement", value = hydraulicMovementHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0.75, 0.001)},
-                {label = "bad lubrication", value = transmissionLubHeat, minimum = 0, maximum = math.max(lubricationPotentialHeat, 0.001)},
-                {label = "lockup slip heat", value = converterSlipHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
-                {label = "CVT slip heat", value = cvtSlipHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
-                {label = "internal drag heat", value = internalDragHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
-                {label = "final-drive drag heat", value = finalDriveDragHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
-                {label = "CVT pressure drop heat", value = cvtPressureDropHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
-                {label = "load factor", value = math.max(tonumber(transmissionDebug.loadFactor) or 0, 0), valuePrefix = "x", minimum = math.max(transmissionMinimumHeat, 0), maximum = math.max(tonumber(transmissionConfig.LOAD_FACTOR_MAX) or 1.1, 0.001)},
-                {label = "slip factor", value = math.max(tonumber(transmissionDebug.slipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.CVT_SLIP_FACTOR) or 2, 1)},
-                {label = "acceleration", value = math.max(tonumber(transmissionDebug.accFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR_MAX) or 2, 1)},
-                {label = "wheel slip", value = math.max(tonumber(transmissionDebug.wheelSlipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR_MAX) or 1.4, 1)},
-                {label = "clutch slip", value = math.max(tonumber(transmissionDebug.failureClutchSlipHeatMultiplier) or 1, 1), valuePrefix = "x", minimum = 1, maximum = math.max(tonumber(transmissionConfig.FAILURE_CLUTCH_SLIP_HEAT_MULTIPLIER) or 2, 1)}
-            },
+            heatSources,
             {
                 {label = "radiator", value = radiatorCooling * transmissionCoolingScale, minimum = 0, maximum = transmissionMaximumRadiatorCooling},
                 {label = "convection", value = convectionCooling * transmissionCoolingScale, minimum = 0, maximum = transmissionMaximumConvectionCooling},
@@ -1030,7 +1045,7 @@ function M.getDebugDisplayEntries(vehicle)
             },
             {
                 string.format(
-                    "heat %.3f = transmission %.3f + lockup slip %.3f + CVT slip %.3f + internal drag %.3f + final-drive drag %.3f + CVT pressure drop %.3f + hydraulics %.3f + lubrication %.3f | cooling %.3f = radiator %.3f + convection %.3f + speed %.3f",
+                    "heat %.3f = gearbox %.3f + lockup slip %.3f + CVT slip %.3f + internal drag %.3f + final-drive drag %.3f + CVT pressure drop %.3f + hydraulic pump %.3f + bad oil %.3f (transmission %.3f, hydraulics %.3f) | cooling %.3f = radiator %.3f + convection %.3f + speed %.3f",
                     totalTransmissionHeat,
                     transmissionBaseHeat,
                     converterSlipHeat,
@@ -1040,6 +1055,8 @@ function M.getDebugDisplayEntries(vehicle)
                     cvtPressureDropHeat,
                     hydraulicSteeringHeat + hydraulicHoldHeat + hydraulicMovementHeat,
                     transmissionLubHeat,
+                    transmissionLubricationHeat,
+                    hydraulicLubricationHeat,
                     totalTransmissionCooling,
                     radiatorCooling * transmissionCoolingScale,
                     convectionCooling * transmissionCoolingScale,
@@ -1056,7 +1073,16 @@ function M.getDebugDisplayEntries(vehicle)
                     internalDragHeat,
                     finalDriveDragHeat,
                     cvtPressureDropHeat
-                )
+                ),
+                hydraulicSimulation ~= nil and hydraulicSimulation.pump ~= nil and string.format(
+                    "hydraulic heat %.2f kW -> %.3f units: excess flow/drops %.2f + leakage %.2f + pump friction %.2f + relief %.2f + lowering %.2f kW | %.0f / %.0f bar | flow %.0f / %.0f l/min",
+                    hydraulicSimulation.heatPowerKw or 0, hydraulicMovementHeat,
+                    math.max((hydraulicSimulation.pumpLossHeatKw or 0) - (hydraulicSimulation.leakageHeatKw or 0) - (hydraulicSimulation.mechanicalHeatKw or 0), 0),
+                    hydraulicSimulation.leakageHeatKw or 0, hydraulicSimulation.mechanicalHeatKw or 0,
+                    hydraulicSimulation.reliefHeatKw or 0, hydraulicSimulation.throttleHeatKw or 0,
+                    hydraulicSimulation.pressure or 0,
+                    hydraulicSimulation.pump.relief or 0, hydraulicSimulation.pumpFlow or 0, hydraulicSimulation.availableFlow or 0
+                ) or "hydraulic pump: simulation unavailable, estimated heat in use"
             }
         ))
     end
@@ -1748,6 +1774,30 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         badLubricationExtraHeat
 end
 
+-- Transmission heat units from a hydraulic simulation state: pump losses heat
+-- steadily, valve heat (relief, lowering) in a stronger burst, both scaled to the
+-- machine size by its engine power; the total is capped.
+-- Returns total, pump loss share, valve share, size scale.
+function M.getHydraulicSimulationHeat(simulation)
+    local C = ADS_Config.THERMAL.HYDRAULIC
+    if simulation == nil then
+        return 0, 0, 0, 1
+    end
+    local powerKw = simulation.pump ~= nil and tonumber(simulation.pump.enginePowerKw) or nil
+    local scale = 1
+    if powerKw ~= nil and powerKw > 0 then
+        scale = math.min(math.max(C.HEAT_REFERENCE_POWER_KW / powerKw, C.HEAT_SCALE_MIN), C.HEAT_SCALE_MAX)
+    end
+    local pumpLossHeat = math.max(tonumber(simulation.pumpLossHeatKw) or 0, 0) * C.HEAT_PER_KW * scale
+    local valveHeat = math.max(tonumber(simulation.valveHeatKw) or 0, 0) * C.VALVE_HEAT_PER_KW * scale
+    local uncapped = pumpLossHeat + valveHeat
+    if uncapped <= 0 then
+        return 0, 0, 0, scale
+    end
+    local total = math.min(uncapped, C.MAX_HEAT)
+    return total, pumpLossHeat * total / uncapped, valveHeat * total / uncapped, scale
+end
+
 local function getHydraulicHeat(vehicle, spec, isMotorStarted)
     local C = ADS_Config.THERMAL.HYDRAULIC
     local steeringHeat = 0
@@ -1771,8 +1821,13 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted)
             lubricationExtraHeat
     end
 
+    -- The hydraulic simulation (server) supplies the real pump heat; without its
+    -- state (simulation off) the mass-based estimate below stays in charge.
+    local simulation = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(vehicle) or nil
+    local isSimulated = simulation ~= nil and simulation.isRunning == true
+
     local steerState = spec.chassisSteerState or {}
-    if steerState.isMoving == true then
+    if not isSimulated and steerState.isMoving == true then
         steeringHeat = C.STEERING_HEAT
     end
 
@@ -1794,7 +1849,14 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted)
         return minHeat + (maxHeat - minHeat) * math.clamp(massFactor, 0, 1)
     end
 
-    if spec.isImplementOperating == true then
+    if isSimulated then
+        local pumpLossHeat, valveHeat
+        movementHeat, pumpLossHeat, valveHeat = M.getHydraulicSimulationHeat(simulation)
+        local dbg = spec.debugData ~= nil and spec.debugData.transmissionTemp or nil
+        if dbg ~= nil then
+            dbg.hydraulicPumpLossHeat, dbg.hydraulicValveHeat = pumpLossHeat, valveHeat
+        end
+    elseif spec.isImplementOperating == true then
         movementMassRatio = vehicleMass > 0
             and math.max(sanitizeNumber(spec.operatingMass, 0, 0) / vehicleMass, 0)
             or 0

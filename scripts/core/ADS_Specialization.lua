@@ -1562,6 +1562,10 @@ local function syncBlinkingWarning(vehicle, dt)
         end
     end
 
+    if candidateMessage == nil and isMotorStarted and isActiveForInput and ADS_Hydraulic ~= nil then
+        candidateMessage = ADS_Hydraulic.getFlowWarning(vehicle)
+    end
+
     for effectId, _ in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
         local effectData = ADS_VehiclePerformance.resolveEffect(vehicle, effectId)
         if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message ~= nil then

@@ -55,7 +55,8 @@ local M = ADS_VehicleCatalog
 --           ratedRpm, separateSteeringPump = bool,
 --           sharedTransmissionCircuit = bool (work hydraulics share oil with the
 --           transmission; data only, not used by the simulation yet), rearLiftCapacityKg,
---           frontLiftCapacityKg, boomLiftCapacityKg (own boom/loader arm)
+--           frontLiftCapacityKg, boomLiftCapacityKg (own boom/loader arm),
+--           steeringFlowLpm (steering flow at fast steering, about half lock per second)
 --       implement: strokeFlowLpm (its own folding/turnover/cylinders; on a
 --           machine it is the flow of its own boom),
 --           liftCapacityKg (front loader/crane arm), motorFlowLpm and

@@ -280,6 +280,22 @@ lift.lowerRange, hitch.lowerAlpha = nil, 1
 hitch.moveTime = 1000
 sampledAttacherUpdate(lift, 100)
 near(hitch.moveAlpha, 0.46, "global and hitch compound raise speed")
+-- Pump flow alone slows the raise, and it compounds with the faults.
+ADS_Hydraulic = {getFlowRatio = function(vehicle, id) return vehicle.flowRatios and vehicle.flowRatios[id] or 1 end}
+effect(lift, "HITCH_SPEED_MODIFIER", 0)
+effect(lift, "HYDRAULIC_SPEED_MODIFIER", 0)
+lift.flowRatios = {lift = 0.5}
+hitch.moveAlpha, hitch.moveTime = 0.5, 1000
+sampledAttacherUpdate(lift, 100)
+near(hitch.moveAlpha, 0.45, "short pump flow halves the raise speed")
+effect(lift, "HYDRAULIC_SPEED_MODIFIER", -0.2)
+hitch.moveAlpha, hitch.moveTime = 0.5, 1000
+sampledAttacherUpdate(lift, 100)
+near(hitch.moveAlpha, 0.46, "flow ratio multiplies the fault performance")
+lift.flowRatios = nil
+ADS_Hydraulic = nil
+effect(lift, "HITCH_SPEED_MODIFIER", -0.5)
+hitch.moveAlpha, hitch.moveTime = 0.46, 1000
 effect(lift, "HYDRAULIC_HOLD_DRIFT_EFFECT", 0.2)
 lift.getTotalMass = function() return 8 end
 lift.spec_attacherJoints.attachedImplements[1].object.getTotalMass = function() return 3 end

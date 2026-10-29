@@ -84,17 +84,16 @@
         <text name="ads_debug_dt_external_note" text="Barre: 0-150%, tacca: 100%. Esterna = PDF + perdite della trasmissione."/>
         <text name="ads_debug_dt_power_note" text="La potenza effettiva usa il regime fisico; la richiesta della PDF usa il regime nominale di ogni utenza, senza ridimensionamento virtuale."/>
         <text name="ads_debug_hy_pump" text="Pompa"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="a ingranaggi, centro aperto"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Dati"/>
-        <text name="ads_debug_hy_data_format" text="portata %s | valvola %s"/>
         <text name="ads_debug_hy_oil" text="Olio"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosità x%.2f"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosità x%.2f | riempimento pompa %.0f%%"/>
+        <text name="ads_debug_hy_oil_state" text="Olio: livello / qualità / filtro"/>
+        <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | intasato %.0f%%"/>
+        <text name="ads_debug_hy_fill" text="Riempimento pompa"/>
+        <text name="ads_debug_hy_fill_format" text="freddo x%.2f | aria x%.2f | filtro x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendimento / usura"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Portata disponibile"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | giri %.0f%%"/>
         <text name="ads_debug_hy_power" text="Potenza / calore"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Valvola di massima"/>
@@ -102,9 +101,18 @@
         <text name="ads_debug_hy_relief_closed" text="chiusa"/>
         <text name="ads_debug_hy_legacy" text="Vecchi fattori"/>
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
+        <text name="ads_debug_hy_load_rear" text="Carico posteriore"/>
+        <text name="ads_debug_hy_load_front" text="Carico anteriore"/>
+        <text name="ads_debug_hy_steer" text="Sterzo"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_speed" text="Velocità sterzo"/>
+        <text name="ads_debug_hy_steer_free" text="piena"/>
+        <text name="ads_debug_hy_steer_limited" text="%.0f%% (portata bassa)"/>
+        <text name="ads_debug_hy_steer_stalled" text="%.0f%% (valvola sterzo)"/>
+        <text name="ads_debug_hy_steer_manual" text="%.0f%% (manuale, motore spento)"/>
+        <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Pressione"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Richiesta / portata"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Nessun utilizzatore attivo."/>
         <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
@@ -113,6 +121,8 @@
         <text name="ads_debug_hy_fn_plowRotation" text="ribaltamento"/>
         <text name="ads_debug_hy_fn_cylinders" text="cilindri"/>
         <text name="ads_debug_hy_fn_motor" text="motore"/>
+        <text name="ads_debug_hy_fn_tipping" text="ribaltamento"/>
+        <text name="ads_debug_hy_fn_auxiliary" text="ausiliari"/>
         <text name="ads_debug_hy_fn_steering" text="sterzo"/>
         <text name="ads_debug_hy_dir_up" text="su"/>
         <text name="ads_debug_hy_dir_down" text="giù"/>
@@ -120,7 +130,30 @@
         <text name="ads_debug_hy_stalled" text="BLOCCO"/>
         <text name="ads_debug_hy_engine_off" text="Motore spento: nessuna portata."/>
         <text name="ads_debug_hy_unavailable" text="Nessuna pompa idraulica o simulazione disattivata."/>
-        <text name="ads_debug_hy_note" text="Solo simulazione: per ora nessun effetto su usura e calore. Pressione: 0-valvola; richiesta: 0-150%, tacca 100%."/>
+        <text name="ads_debug_hy_note" text="Solo simulazione: per ora nessun effetto su usura e calore."/>
+        <text name="ads_debug_hy_sec_base" text="DATI BASE"/>
+        <text name="ads_debug_hy_sec_live" text="FUNZIONAMENTO"/>
+        <text name="ads_debug_hy_sec_consumers" text="UTILIZZATORI"/>
+        <text name="ads_debug_hy_flow" text="Portata"/>
+        <text name="ads_debug_hy_relief_setting" text="Valvola"/>
+        <text name="ads_debug_hy_rated_rpm" text="Regime nominale"/>
+        <text name="ads_debug_hy_steering" text="Sterzo"/>
+        <text name="ads_debug_hy_steering_separate" text="pompa propria"/>
+        <text name="ads_debug_hy_steering_main" text="pompa principale"/>
+        <text name="ads_debug_hy_circuit" text="Circuito"/>
+        <text name="ads_debug_hy_circuit_shared" text="con trasmissione"/>
+        <text name="ads_debug_hy_circuit_separate" text="separato"/>
+        <text name="ads_debug_hy_lift_rear" text="Sollevatore post."/>
+        <text name="ads_debug_hy_lift_front" text="Sollevatore ant."/>
+        <text name="ads_debug_hy_lift_boom" text="Sollevam. braccio"/>
+        <text name="ads_debug_hy_boom_flow" text="Portata braccio"/>
+        <text name="ads_debug_hy_supply_bar" text="Uscita pompa"/>
+        <text name="ads_debug_hy_demand_bar" text="Richiesta"/>
+        <text name="ads_debug_hy_fmt_flow" text="%.0f l/min"/>
+        <text name="ads_debug_hy_fmt_bar" text="%.0f bar"/>
+        <text name="ads_debug_hy_fmt_kg" text="%.0f kg"/>
+        <text name="ads_debug_hy_fmt_rpm" text="%.0f rpm"/>
+        <text name="ads_debug_hy_supply_bar_format" text="%.0f / %.0f l/min"/>
 
         <!-- ===== SPARE PARTS BOX ===== -->
         <text name="ads_spare_parts_box_name" text="Cassa di ricambi"/>
@@ -368,18 +401,6 @@
         <text name="ads_ws_option_no" text="No"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
-        <text name="ads_summary_tip_value" text="A sinistra: il valore di vendita attuale stimato. A destra: il prezzo del veicolo nuovo nella stessa configurazione.&#10;La stima considera lo stato di componenti e consumabili, guasti e vernice. Manutenzione e riparazioni possono aumentare il valore, ma da sole non riportano il veicolo a condizioni pari al nuovo."/>
-        <text name="ads_summary_tip_age" text="Età del veicolo in mesi di gioco. Aumenta con il calendario anche quando il veicolo non viene usato.&#10;Riparazioni, manutenzione e sostituzione dei componenti non azzerano l’età."/>
-        <text name="ads_summary_tip_hours" text="Ore totali di funzionamento durante la vita del veicolo. Aumentano con il motore acceso.&#10;Riparazioni e manutenzione non azzerano questa lettura. Le ore dalla sostituzione dei singoli consumabili sono registrate separatamente."/>
-        <text name="ads_summary_tip_service" text="A sinistra: ore dall’ultimo azzeramento del contatore di servizio. A destra: intervallo di manutenzione scelto.&#10;È un promemoria di manutenzione programmata. Non valuta lo stato reale di componenti e consumabili: la manutenzione può servire prima.&#10;Da «%s» puoi impostare l’intervallo e azzerare il contatore. Cambia solo il promemoria: non ripristina il veicolo né modifica il ritmo di usura o il rischio di guasti."/>
-        <text name="ads_summary_tip_condition" text="Questo è lo stato dei componenti al momento dell’ispezione, non una valutazione attuale in tempo reale.&#10;Se l’ispezione è vecchia, il valore può differire molto dalla realtà: l’usura continua e nuovi guasti possono restare nascosti. Esegui un’altra diagnosi per informazioni aggiornate.&#10;La valutazione globale riflette la vita residua dei componenti secondo ispezioni confermate e lavori conclusi. La profondità della diagnosi determina la precisione: parole o percentuale. Una buona valutazione non esclude un singolo componente guasto.&#10;«%s» indica dati confermati insufficienti. «%s» richiede una nuova ispezione. I consumabili vengono valutati separatamente."/>
-        <text name="ads_summary_tip_reliability" text="Descrive l’affidabilità costruttiva del veicolo. A parità di condizioni, un livello maggiore rallenta l’usura dei componenti e l’accumulo di stress da condizioni difficili.&#10;È una caratteristica di marca e modello: non cala con l’usura e non cresce dopo una riparazione. Anche l’affidabilità elevata richiede manutenzione."/>
-        <text name="ads_summary_tip_maintainability" text="Descrive facilità e complessità della manutenzione. Una maggiore riparabilità riduce il tempo di lavoro e il costo di riparazioni e ricambi.&#10;Influisce anche sull’attrezzatura richiesta e sulla disponibilità di alcuni lavori in varie condizioni. Manutenzione più facile non significa meno guasti."/>
-        <text name="ads_summary_tip_inspection" text="Data dell’ultima ispezione conclusa registrata nella cronologia. Aprire soltanto la finestra di ispezione prima del turno non aggiorna la data.&#10;Indica quando è avvenuto il controllo, non la sua profondità. Anche un controllo recente non garantisce l’assenza di guasti nascosti: le informazioni dipendono dalla diagnosi eseguita."/>
-        <text name="ads_summary_tip_log_cost" text="Somma delle spese registrate nella cronologia del veicolo: ispezioni, manutenzione, riparazioni e altri lavori annotati.&#10;Include solo le spese del registro. Acquisto del veicolo, carburante e altri costi non registrati qui sono esclusi."/>
-        <text name="ads_summary_tip_log_cost_per_hour" text="Spese del registro divise per le ore reali lavorate da quando la mod ha iniziato a registrare il veicolo. Le ore precedenti sono escluse.&#10;Una riparazione costosa può aumentare molto il valore; continuare a lavorare senza nuove spese può ridurlo gradualmente."/>
-        <text name="ads_summary_tip_log_services" text="Numero di interventi di manutenzione conclusi e registrati.&#10;Si contano i singoli lavori: un ordine può includere più sostituzioni e ingrassaggi, aumentando il contatore di più unità. Anche la manutenzione autonoma conta se registrata."/>
-        <text name="ads_summary_tip_log_breakdowns" text="Numero di guasti segnati come risolti nelle riparazioni concluse. Una riparazione può risolverne diversi e aumentare il contatore di più unità.&#10;Descrive la cronologia delle riparazioni. Non indica quanti guasti siano presenti ora né ne garantisce l’assenza."/>
         <text name="ads_ws_label_value" text="Valore"/>
         <text name="ads_ws_label_age" text="Eta"/>
         <text name="ads_ws_label_operating_hours" text="Ore di lavoro"/>
@@ -398,14 +419,6 @@
         <text name="ads_ws_header_status_until" text="fino alle %s"/>
         <text name="ads_ws_header_status_opens_at" text="apre alle %s"/>
         <text name="ads_ws_workshop_type_overline" text="Tipo di officina"/>
-        <text name="ads_ws_tip_workshop_type_current" text="Attuale: %s"/>
-        <text name="ads_ws_tip_workshop_type_intro" text="Il tipo di officina determina lavori disponibili, attrezzatura, costi e condizioni di servizio."/>
-        <text name="ads_ws_tip_workshop_type_dealer" text="la gamma completa di lavori, comprese ispezioni complete, riparazioni complesse e servizi aggiuntivi. Qui è disponibile l’assistenza in garanzia. I lavori sono a pagamento e può esserci una coda."/>
-        <text name="ads_ws_tip_workshop_type_mobile" text="assistenza sul posto senza trasportare il veicolo. L’uscita si paga a parte e occorre attendere il meccanico. La manodopera costa di più, con possibile supplemento notturno. L’attrezzatura è limitata: alcune procedure non sono disponibili, ma è prevista la riparazione rapida."/>
-        <text name="ads_ws_tip_workshop_type_own" text="assistenza svolta dai tuoi specialisti. Le possibilità dipendono dal personale e dall’attrezzatura acquistata. La manodopera degli ordini non viene addebitata separatamente; restano i costi di ricambi, materiali e gestione dell’officina."/>
-        <text name="ads_ws_tip_workshop_type_own_mobile" text="i tuoi specialisti usano l’attrezzatura dell’officina mobile. Il personale è condiviso con l’officina fissa di proprietà. Nessun addebito separato per manodopera o uscita, ma valgono i limiti dell’attrezzatura mobile."/>
-        <text name="ads_ws_tip_workshop_type_player" text="ripari personalmente con una cassetta degli attrezzi e un avvitatore a impulsi. Fuori dall’officina hai gli utensili di base; nell’area di servizio di un’officina mobile, la sua attrezzatura; nella tua officina, tutta quella installata. Fluidi e alcuni consumabili si curano manualmente con gli oggetti adatti."/>
-        <text name="ads_ws_tip_workshop_type_change" text="Cambia il tipo di officina con la matita accanto al nome quando sul posto non ci sono ordini in corso. Le scelte dipendono dal punto di servizio: l’officina mobile di proprietà può essere scelta solo per un punto mobile."/>
         <text name="ads_ws_equipment_overline" text="Strumenti e attrezzature disponibili:"/>
         <text name="ads_ws_start_work" text="Avvia lavoro"/>
         <text name="ads_ws_cancel_work" text="Annulla lavoro"/>
@@ -504,549 +517,14 @@
         <text name="ads_ws_detail_top_up_and_replace" text="Rabbocca / Sostituisci"/>
         <text name="ads_ws_detail_top_up" text="Rabbocca"/>
         <text name="ads_ws_detail_lubricate" text="Lubrifica"/>
-        <text name="ads_ws_detail_top_up_description" text="Ripristinare il livello di esercizio del liquido"/>
-        <text name="ads_ws_detail_fluid_top_up_not_required" text="Il livello del liquido è sufficiente. Non è necessario rabboccare."/>
-        <text name="ads_ws_detail_self_service_manual_replacement" text="Manutenzione autonoma: esegui la sostituzione manualmente."/>
-        <text name="ads_ws_tip_fluid_quality" text="Indica quanto il liquido conserva le proprie caratteristiche di funzionamento. Con l’uso invecchia e si contamina; carico e surriscaldamento accelerano il deterioramento.&#10;Le ispezioni visiva e standard forniscono una stima sulla barra. La diagnosi completa mostra la percentuale esatta."/>
-        <text name="ads_ws_tip_fluid_level" text="Indica la quantità di liquido rispetto alla capacità totale del sistema. Qualsiasi ispezione, anche visiva, conferma il livello esatto al momento del controllo. Se il livello è insufficiente, occorre rabboccare."/>
-        <text name="ads_ws_tip_oil_quality_effect" text="Il calo di qualità riduce la protezione delle parti sotto carico."/>
-        <text name="ads_ws_tip_coolant_quality_effect" text="Il calo di qualità peggiora la dissipazione del calore e aumenta il rischio di surriscaldamento."/>
-        <text name="ads_ws_tip_oil_level_effect" text="La carenza di olio compromette la lubrificazione e aumenta l’usura dei gruppi interessati."/>
-        <text name="ads_ws_tip_coolant_level_effect" text="La carenza di liquido riduce l’efficienza del raffreddamento e aumenta il rischio di surriscaldamento."/>
-        <text name="ads_ws_tip_fluid_reading_note" text="Sono mostrati gli ultimi dati confermati. Lo stato effettivo potrebbe essere cambiato dopo l’utilizzo del veicolo."/>
-        <text name="ads_ws_tip_title_top_up" text="Rabbocco"/>
-        <text name="ads_ws_tip_title_replace_fluid" text="Sostituzione del liquido"/>
-        <text name="ads_ws_tip_fluid_top_up" text="Aggiunge liquido nuovo della classe scelta fino al livello di esercizio. Il liquido vecchio rimane nel sistema: la miscela può migliorare la qualità, ma il rabbocco non sostituisce i cambi completi periodici.&#10;Nella miscela prevale la classe più bassa tra quelle presenti. Il contatore delle ore dall’ultima sostituzione non viene azzerato.&#10;Il rabbocco aggiorna il livello confermato. La valutazione della qualità visualizzata rimane invariata fino alla prossima ispezione."/>
-        <text name="ads_ws_tip_fluid_replace" text="Il liquido vecchio viene scaricato e il sistema viene riempito con liquido nuovo della classe scelta. Livello di esercizio e qualità vengono ripristinati, la classe viene aggiornata e il contatore delle ore dall’ultima sostituzione viene azzerato.&#10;Il risultato della manutenzione conferma i nuovi valori di livello e qualità."/>
-        <text name="ads_ws_tip_fluid_action_note" text="Il pulsante aggiunge l’intervento all’ordine di lavoro. La manutenzione avviene dopo l’avvio dei lavori; per eseguirla servono i materiali."/>
-        <text name="ads_ws_tip_component_repair" text="Risolve i guasti del componente e riduce lo stress accumulato mantenendo il pezzo installato. Una riparazione qualificata può ripristinare parte della vita utile residua, ma non rende il pezzo nuovo. Il risultato dipende dall’officina e dalle competenze dell’operatore. I pezzi molto usurati o non riparabili devono essere sostituiti."/>
-        <text name="ads_ws_tip_component_replace" text="Rimuove il pezzo installato e lo sostituisce con un ricambio della classe scelta, risolvendo i guasti del componente. La vita utile residua e lo stress accumulato dipendono dalle condizioni del ricambio: un pezzo nuovo parte senza usura, mentre uno usato conserva la propria usura e il proprio stress."/>
-        <text name="ads_ws_tip_component_action_note" text="Il pulsante aggiunge il lavoro all’ordine. La riparazione o sostituzione avviene dopo l’avvio dei lavori."/>
-        <text name="ads_ws_tip_title_component_tiers" text="Classe del ricambio"/>
-        <text name="ads_ws_tip_component_tiers_intro" text="Determina prezzo, velocità di usura, resistenza ai carichi e probabilità di difetti nascosti. Le differenze principali emergono nei lavori pesanti: sotto carico, i pezzi delle diverse classi accumulano stress a ritmi differenti. Scegli il ricambio in base all’intensità di utilizzo del veicolo."/>
-        <text name="ads_ws_tip_component_tier_used" text="Un’opzione economica per ripristinare vecchi mezzi, un uso occasionale o riparazioni temporanee. Il pezzo presenta già usura e può conservare stress accumulato. La vita utile residua varia e il rischio di difetti nascosti è maggiore."/>
-        <text name="ads_ws_tip_component_tier_aftermarket" text="Un pezzo nuovo a prezzo accessibile per lavori tranquilli con carichi leggeri. Si usura un po’ più rapidamente di uno originale ed è sensibilmente più soggetto alle condizioni difficili. I difetti nascosti sono più frequenti rispetto ai ricambi originali."/>
-        <text name="ads_ws_tip_component_tier_oem" text="Un’opzione per l’utilizzo quotidiano regolare, alternando lavori leggeri e pesanti. Usura e resistenza ai carichi standard a un costo moderato."/>
-        <text name="ads_ws_tip_component_tier_premium" text="Un’opzione per uso intensivo e carichi elevati prolungati. Si usura più lentamente, accumula meno stress e presenta difetti nascosti meno spesso. Costa di più; con uso occasionale e lavori leggeri, la spesa aggiuntiva potrebbe non essere giustificata."/>
-        <text name="ads_ws_tip_title_component_states" text="Stato del componente"/>
-        <text name="ads_ws_tip_component_states_intro" text="Riporta gli ultimi dati confermati sul componente. Il dettaglio dipende dalla profondità dell’ispezione. Le condizioni reali possono essere cambiate durante l’uso; i vecchi risultati non sostituiscono un nuovo controllo."/>
-        <text name="ads_ws_tip_component_state_noVisibleDefects" text="L’ispezione visiva non ha rilevato segni sospetti. Ciò non esclude guasti nascosti e non consente una valutazione completa di usura e stress accumulato."/>
-        <text name="ads_ws_tip_component_state_normal" text="I parametri controllati non indicano necessità di manutenzione. Continua a utilizzare il veicolo e controlla regolarmente il componente."/>
-        <text name="ads_ws_tip_component_state_attention" text="Sono stati rilevati usura evidente o stress accumulato elevato. In caso di usura, controlla la vita utile residua e pianifica la sostituzione; con stress elevato è consigliata una riparazione preventiva."/>
-        <text name="ads_ws_tip_component_state_preventiveRepair" text="Lo stress accumulato ha portato il pezzo vicino al guasto. È consigliata una riparazione prima che si manifesti un guasto; se non è possibile, sarà necessaria la sostituzione."/>
-        <text name="ads_ws_tip_component_state_replacement" text="La vita utile residua è criticamente bassa. È consigliato sostituire il pezzo anche se non si è ancora manifestato un guasto evidente."/>
-        <text name="ads_ws_tip_component_state_fault" text="L’ispezione ha rilevato un guasto del componente. È necessaria una riparazione o sostituzione; l’opzione disponibile dipende dai danni e dallo stato del pezzo."/>
-        <text name="ads_ws_tip_component_state_defect" text="È stato rilevato un difetto nascosto che accelera l’usura e l’accumulo di stress. Per eliminarne la causa serve la sostituzione: una riparazione ordinaria non elimina il difetto."/>
-        <text name="ads_ws_tip_component_state_notInspected" text="Non ci sono dati confermati sufficienti per valutare il componente. Esegui un’ispezione; per verificare lo stress accumulato e i difetti nascosti serve una diagnosi completa."/>
-        <text name="ads_ws_tip_title_component_stress" text="Stress accumulato"/>
-        <text name="ads_ws_tip_component_resource" text="La vita utile residua del pezzo. Diminuisce con l’uso; condizioni difficili e manutenzione insufficiente accelerano l’usura. La sua riduzione non implica un guasto immediato, ma avvicina la necessità di sostituzione. Una riparazione qualificata può ripristinarla in parte senza rendere il pezzo nuovo. La sostituzione considera lo stato reale del ricambio montato."/>
-        <text name="ads_ws_tip_component_efficiency" text="Riflette l’effetto dell’usura sulle proprietà operative del componente. Non è la vita utile residua né una percentuale della potenza totale del veicolo. L’efficienza può restare alta nonostante l’usura e diminuire quando iniziano a manifestarsi le sue conseguenze. I guasti sono considerati separatamente e possono compromettere il funzionamento anche con efficienza elevata."/>
-        <text name="ads_ws_tip_component_stress" text="Indica quanto i carichi accumulati abbiano avvicinato il pezzo al guasto. È valutato rispetto alla vita utile residua: lo stesso stress è più pericoloso per un pezzo usurato. Un valore elevato indica la necessità di riparazione preventiva. La riparazione riduce lo stress; dopo la sostituzione dipende dallo stato del ricambio montato."/>
-        <text name="ads_ws_tip_component_stress_no_recovery" text="Con le impostazioni attuali, lasciare il veicolo fermo non riduce lo stress da solo."/>
-        <text name="ads_ws_tip_component_measurement_depth" text="L’ispezione visiva non misura questi valori. Quella standard fornisce una stima approssimativa di vita utile residua ed efficienza. La diagnosi completa rivela i valori esatti di tutti e tre gli indicatori."/>
-        <text name="ads_ws_tip_component_measurement_confirmation" text="Sono mostrate le ultime letture confermate, non lo stato attuale in tempo reale. Un’ispezione meno approfondita non aggiorna i valori che non può misurare. La riparazione conferma lo stress; serve una nuova ispezione per aggiornare vita utile residua ed efficienza. La sostituzione conferma tutti e tre i valori."/>
-        <text name="ads_ws_tip_component_quick_fix" text="Attenua temporaneamente gli effetti di un guasto per aiutare a raggiungere l’officina. Ne riduce la progressione senza eliminarlo, ripristinare vita utile o rimuovere lo stress accumulato. Il guasto può peggiorare nuovamente durante l’uso.&#10;Ogni singolo guasto può ricevere una riparazione rapida una sola volta. Pianifica poi una riparazione completa o la sostituzione del componente."/>
-        <text name="ads_ws_tip_block_quick_fix_no_fault" text="Non c’è un guasto attivo confermato per la riparazione rapida. Esegui un’ispezione. La sola usura o lo stress accumulato non vengono eliminati da questa procedura."/>
-        <text name="ads_ws_tip_block_quick_fix_not_allowed" text="Questo componente non prevede riparazioni temporanee sul campo. Scegli una riparazione completa o la sostituzione in un’officina adatta."/>
-        <text name="ads_ws_tip_block_quick_fix_terminal" text="Il guasto ha raggiunto una fase in cui la riparazione rapida non è più possibile. È necessario sostituire il componente."/>
-        <text name="ads_ws_tip_block_quick_fix_used" text="I guasti attuali di questo componente hanno già ricevuto una riparazione rapida. Non è ripetibile; pianifica una riparazione completa o la sostituzione."/>
-        <text name="ads_ws_tip_title_component_warranty" text="Garanzia del componente"/>
-        <text name="ads_ws_tip_component_warranty" text="Il componente ha una copertura di garanzia gestita dal concessionario. La riparazione è gratuita per un guasto coperto. La garanzia di fabbrica o della parte installata può coprire anche la sostituzione; per averla gratuita occorre scegliere la classe di ricambio prevista dalla garanzia."/>
-        <text name="ads_ws_tip_component_warranty_scope" text="La garanzia su una riparazione precedente copre una nuova riparazione, ma non la sostituzione del pezzo. La manutenzione preventiva e l’usura senza guasto non sono di per sé casi di garanzia. Un difetto rilevato con diagnosi completa consente la sostituzione in garanzia finché la copertura è attiva."/>
-        <text name="ads_ws_tip_component_warranty_term" text="La garanzia ha limiti di tempo e ore di funzionamento: termina quando si raggiunge uno dei due."/>
-        <text name="ads_ws_tip_component_warranty_denied" text="Prima di questo guasto, il componente ha accumulato un carico significativo per manutenzione insufficiente. Riparazione o sostituzione sono a carico del proprietario. Il rifiuto riguarda solo questo guasto; gli altri componenti mantengono la garanzia. I difetti di fabbrica hanno priorità nella valutazione."/>
-        <text name="ads_ws_tip_component_radiator_purpose" text="Trasferisce il calore dal liquido di raffreddamento del motore all’aria circostante."/>
-        <text name="ads_ws_tip_component_radiator_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo, manutenzione e carichi."/>
-        <text name="ads_ws_tip_component_radiator_activity" text="l’usura è attiva durante la marcia con motore acceso o il lavoro del motore sotto carico. Da fermo con motore acceso e carico ridotto, l’usura continua più lentamente."/>
-        <text name="ads_ws_tip_component_radiator_passive" text="Con le impostazioni attuali, il parcheggio all’aperto provoca una lieve usura passiva; il ricovero sotto un tetto protegge da essa."/>
-        <text name="ads_ws_tip_component_radiator_no_passive" text="Con le impostazioni attuali, il radiatore non subisce usura passiva durante la sosta."/>
-        <text name="ads_ws_tip_component_radiator_factors" text="livello basso e scarsa qualità del refrigerante, forti vibrazioni e intemperie accelerano usura e accumulo di stress. Controlla il livello e sostituisci il liquido tempestivamente."/>
-        <text name="ads_ws_tip_component_radiator_wear" text="l’usura elevata causa perdite di refrigerante. Il livello diminuisce gradualmente, peggiorando il raffreddamento e aumentando il rischio di surriscaldamento."/>
-        <text name="ads_ws_tip_component_radiator_failure" text="la perdita aumenta e può peggiorare con l’uso. Un’ispezione può rilevare tracce di refrigerante sulle alette. Controlla il livello e pianifica riparazione o sostituzione del radiatore."/>
-        <text name="ads_ws_tip_component_radiator_service" text="lo sporco sulle alette riduce separatamente il raffreddamento; rimuovi polvere e residui vegetali con aria. Il soffiaggio pulisce il radiatore; una perdita richiede riparazione o sostituzione."/>
-        <text name="ads_ws_tip_component_coolantPump_purpose" text="Fa circolare il liquido di raffreddamento attraverso il motore e il radiatore."/>
-        <text name="ads_ws_tip_component_coolantPump_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento del motore[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo, manutenzione e carichi."/>
-        <text name="ads_ws_tip_component_coolantPump_activity" text="l’usura attiva continua ogni volta che il motore è acceso, anche al minimo. Non esiste un regime separato di usura ridotta al minimo."/>
-        <text name="ads_ws_tip_component_coolantPump_passive" text="Con le impostazioni attuali, il parcheggio all’aperto provoca una lieve usura passiva; il ricovero sotto un tetto protegge da essa."/>
-        <text name="ads_ws_tip_component_coolantPump_no_passive" text="Con le impostazioni attuali, la pompa non subisce usura passiva durante la sosta."/>
-        <text name="ads_ws_tip_component_coolantPump_factors" text="livello basso e scarsa qualità del refrigerante, alti regimi prima del riscaldamento e forti vibrazioni accelerano usura e stress. Cura il refrigerante ed evita alti regimi prima del riscaldamento."/>
-        <text name="ads_ws_tip_component_coolantPump_wear" text="può comparire un ronzio del cuscinetto della pompa. Con ulteriore usura si sviluppano perdite di refrigerante. Il calo del livello peggiora il raffreddamento e aumenta il rischio di surriscaldamento."/>
-        <text name="ads_ws_tip_component_coolantPump_failure" text="la perdita e il rumore aumentano. Un’ispezione può rilevare tracce di refrigerante nel foro di controllo della pompa. Controlla il livello e pianifica una riparazione o sostituzione."/>
-        <text name="ads_ws_tip_component_coolantPump_service" text="il rabbocco reintegra il liquido perso, ma per eliminare la causa occorre riparare o sostituire la pompa. Le pompe usate non possono essere installate; serve un ricambio nuovo."/>
-        <text name="ads_ws_tip_component_thermostat_purpose" text="Regola il flusso del refrigerante nel radiatore, aiutando il motore a scaldarsi e mantenere la temperatura di esercizio."/>
-        <text name="ads_ws_tip_component_thermostat_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo, manutenzione e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_thermostat_activity" text="attivamente con motore acceso e caldo e termostato aperto. Durante il riscaldamento o con termostato chiuso, l’usura continua più lentamente."/>
-        <text name="ads_ws_tip_component_thermostat_passive" text="Con le impostazioni attuali, il parcheggio all’aperto provoca una lieve usura passiva; il ricovero sotto un tetto protegge da essa."/>
-        <text name="ads_ws_tip_component_thermostat_no_passive" text="A motore spento non c’è usura passiva, nemmeno durante la sosta all’aperto."/>
-        <text name="ads_ws_tip_component_thermostat_factors" text="la scarsa qualità del refrigerante accelera usura e accumulo di stress. Sostituiscilo tempestivamente per mantenerne le proprietà protettive."/>
-        <text name="ads_ws_tip_component_thermostat_wear" text="il termostato risponde più lentamente alle variazioni di temperatura e può bloccarsi brevemente. L’usura elevata limita apertura e chiusura: il motore può scaldarsi più lentamente o surriscaldarsi sotto carico."/>
-        <text name="ads_ws_tip_component_thermostat_failure" text="ritardi e blocchi aumentano e l’escursione di apertura si riduce. Al guasto completo il termostato resta chiuso, ostacola il raffreddamento tramite il radiatore e crea rischio di surriscaldamento."/>
-        <text name="ads_ws_tip_component_thermostat_service" text="osserva riscaldamenti insolitamente lunghi e temperatura motore instabile. In caso di sospetto esegui un’ispezione. Il termostato non è riparabile e deve essere sostituito con uno nuovo. Non si possono montare termostati usati."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_purpose" text="Aziona la ventola che crea il flusso d’aria attraverso il radiatore."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento del motore[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_activity" text="l’usura attiva continua ogni volta che il motore è acceso, anche al minimo. Non esiste un regime separato di usura ridotta al minimo."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_passive" text="Con le impostazioni attuali, il parcheggio all’aperto provoca una lieve usura passiva; il ricovero sotto un tetto protegge da essa."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_no_passive" text="Con le impostazioni attuali, il comando della ventola non subisce usura passiva durante la sosta."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_factors" text="forti vibrazioni e alta velocità della ventola accelerano usura e stress. Mantieni pulito il radiatore ed evita di lavorare con forti vibrazioni."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_wear" text="il comando trasmette peggio la rotazione, il flusso d’aria del radiatore diminuisce e può comparire un rumore anomalo. Il motore mantiene più difficilmente la temperatura normale sotto carico."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_failure" text="il flusso si indebolisce ulteriormente e un guasto completo interrompe la ventilazione forzata. Il rischio di surriscaldamento aumenta soprattutto nei lavori pesanti a bassa velocità o da fermo. L’aria di marcia aiuta in parte. L’ispezione può rilevare danni alla cinghia o tracce d’olio vicino al comando."/>
-        <text name="ads_ws_tip_component_coolingFanDrive_service" text="un comando guasto richiede riparazione o sostituzione. Per i veicoli compatibili si può installare una ventola reversibile CleanFix nella sezione miglioramenti dei lavori aggiuntivi dell’officina. A motore acceso permette di soffiare parte dello sporco da radiatore e prese d’aria dalla cabina."/>
-        <text name="ads_ws_tip_component_alternator_purpose" text="Alimenta le utenze elettriche e carica la batteria a motore acceso."/>
-        <text name="ads_ws_tip_component_alternator_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento del motore[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_alternator_activity" text="l’usura attiva continua ogni volta che il motore è acceso, anche al minimo. Non esiste un regime separato di usura ridotta al minimo."/>
-        <text name="ads_ws_tip_component_alternator_passive" text="Con le impostazioni attuali, il parcheggio all’aperto provoca una lieve usura passiva; il ricovero sotto un tetto protegge da essa."/>
-        <text name="ads_ws_tip_component_alternator_no_passive" text="Con le impostazioni attuali, l’alternatore non subisce usura passiva durante la sosta."/>
-        <text name="ads_ws_tip_component_alternator_factors" text="elevato carico elettrico, surriscaldamento del motore, forti vibrazioni e intemperie accelerano usura e stress. Caricare una batteria molto scarica e utilizzare molte utenze sollecita particolarmente l’alternatore ai bassi regimi."/>
-        <text name="ads_ws_tip_component_alternator_wear" text="la resa dell’alternatore diminuisce e può comparire rumore del cuscinetto. La batteria si carica più lentamente; con consumo elevato può scaricarsi anche a motore acceso."/>
-        <text name="ads_ws_tip_component_alternator_failure" text="la resa cala ulteriormente e compaiono interruzioni temporanee della ricarica. Al guasto completo l’alternatore non produce più corrente e le utenze consumano la riserva della batteria. Scaricandosi, causa problemi di alimentazione e riavvio. La bassa tensione può accendere la spia della batteria."/>
-        <text name="ads_ws_tip_component_alternator_service" text="spegni le utenze inutili. È consigliato caricare preventivamente una batteria molto scarica con un caricatore esterno. Se la ricarica è intermittente, esegui un’ispezione: l’alternatore richiede riparazione o sostituzione; caricare la batteria ripristina solo temporaneamente l’energia."/>
-        <text name="ads_ws_tip_component_starterMotor_purpose" text="Fa girare il motore durante l’avviamento."/>
-        <text name="ads_ws_tip_component_starterMotor_life" text="Con le impostazioni attuali, circa [b]%s brevi tentativi di avviamento[/b] per un ricambio originale nuovo in condizioni di riferimento. La vita utile si consuma soprattutto con i tentativi di avviamento, non con le ore di funzionamento del motore."/>
-        <text name="ads_ws_tip_component_starterMotor_activity" text="Si usura a ogni tentativo effettivo di attivazione, anche se il motore non si avvia. Dopo l’avviamento non partecipa al funzionamento del motore."/>
-        <text name="ads_ws_tip_component_starterMotor_passive" text="Con le impostazioni attuali, fuori dagli avviamenti è possibile una lieve usura passiva all’aperto; una copertura protegge da questa usura."/>
-        <text name="ads_ws_tip_component_starterMotor_no_passive" text="Con le impostazioni attuali, il motorino non subisce usura passiva al di fuori dei tentativi di avviamento."/>
-        <text name="ads_ws_tip_component_starterMotor_factors" text="L’azionamento prolungato e i tentativi ripetuti senza pause sufficienti accelerano l’usura e l’accumulo di stress. Una batteria poco carica e guasti al motore possono prolungare l’avviamento e sollecitare ulteriormente il motorino."/>
-        <text name="ads_ws_tip_component_starterMotor_wear" text="L’avviamento richiede una rotazione più lunga e il motorino assorbe più corrente. La batteria si scarica più rapidamente, rendendo più difficili i tentativi successivi."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Il motorino può non innestarsi: sono possibili scatti, rumori stridenti o rotazione a vuoto senza trascinare il motore. Un guasto completo impedisce l’avviamento. Un guasto al motorino non arresta un motore già in funzione."/>
-        <text name="ads_ws_tip_component_starterMotor_service" text="Prima di riprovare, controlla la carica della batteria e la causa dell’avviamento difficile. Fai delle pause anziché azionare continuamente il motorino. Un motorino guasto richiede riparazione o sostituzione; ricaricare la batteria non elimina i suoi danni."/>
-        <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Controlla il funzionamento del motore, adattandolo alle condizioni e al carico attuali."/>
-        <text name="ads_ws_tip_component_engineControlUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento del motore[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_engineControlUnit_activity" text="mentre il motore è in funzione, anche al minimo."/>
-        <text name="ads_ws_tip_component_engineControlUnit_passive" text="Anche a motore spento continua una lieve usura all’aperto; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_engineControlUnit_no_passive" text="Con le impostazioni attuali, la centralina non si usura a motore spento."/>
-        <text name="ads_ws_tip_component_engineControlUnit_factors" text="le alte temperature nel vano motore e le forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_engineControlUnit_wear" text="un’usura elevata può causare brevi irregolarità del motore e vuoti di spinta sotto carichi elevati."/>
-        <text name="ads_ws_tip_component_engineControlUnit_failure" text="le irregolarità diventano più frequenti, la potenza disponibile diminuisce e l’avviamento diventa più difficile. Può accendersi la spia motore. Con l’aggravarsi del guasto, il motore può spegnersi; un guasto completo impedisce l’avviamento."/>
-        <text name="ads_ws_tip_component_engineControlUnit_service" text="ispeziona regolarmente il veicolo, mantieni efficiente il sistema di raffreddamento ed evita di lavorare con forti vibrazioni."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_purpose" text="Collega le apparecchiature elettriche del motore, trasmettendo alimentazione e segnali tra i suoi gruppi."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento del motore[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_activity" text="mentre il motore è in funzione, anche al minimo."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_passive" text="Anche a motore spento continua una lieve usura all’aperto; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_no_passive" text="Con le impostazioni attuali, il cablaggio non si usura a motore spento."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_factors" text="le alte temperature sotto il cofano, le forti vibrazioni e l’umidità accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_wear" text="con il tempo l’isolamento e i collegamenti diventano meno affidabili, aumentando il rischio di guasti elettrici."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_failure" text="si verificano interruzioni di alimentazione — le luci possono lampeggiare o spegnersi e l’avviamento diventa più difficile. Il motore può perdere spinta e spegnersi. Un guasto grave impedisce il funzionamento e l’avviamento del motore."/>
-        <text name="ads_ws_tip_component_engineWiringHarness_service" text="esegui ispezioni regolari — possono rivelare isolamento danneggiato o connettori corrosi. Un cablaggio difettoso può essere riparato o sostituito. Per la sostituzione serve un ricambio nuovo; non è previsto il montaggio di un cablaggio usato."/>
-        <text name="ads_ws_tip_component_dryClutchPack_purpose" text="Trasmette la forza motrice dal motore al cambio e permette di separarli alla partenza e durante i cambi di marcia."/>
-        <text name="ads_ws_tip_component_dryClutchPack_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_dryClutchPack_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_dryClutchPack_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_dryClutchPack_no_passive" text="Con le impostazioni attuali, la frizione non si usura in sosta a motore spento."/>
-        <text name="ads_ws_tip_component_dryClutchPack_factors" text="sovraccarichi prolungati, rimorchi troppo pesanti, slittamento delle ruote e lavoro sottocoppia accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_dryClutchPack_wear" text="le superfici di attrito si consumano, aumentando il rischio di slittamento della frizione sotto carico."/>
-        <text name="ads_ws_tip_component_dryClutchPack_failure" text="la frizione slitta — i giri del motore aumentano mentre accelerazione e forza di trazione diminuiscono. La partenza richiede più tempo e i consumi aumentano. In caso di guasto completo, la trasmissione della forza motrice cessa quasi del tutto, anche se il motore continua a girare."/>
-        <text name="ads_ws_tip_component_dryClutchPack_service" text="scegli marce e carichi adatti al veicolo; evita il lavoro sottocoppia e lo slittamento prolungato delle ruote. Esegui un’ispezione se la frizione mostra segni di slittamento. La frizione può essere riparata o sostituita; per la sostituzione serve un ricambio nuovo."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_purpose" text="Trasmette la forza motrice all’interno del cambio Powershift e permette i cambi di marcia sotto carico."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_factors" text="livello insufficiente o cattive condizioni dell’olio della trasmissione, alti regimi prima del riscaldamento del cambio, surriscaldamento, sovraccarichi prolungati, rimorchi troppo pesanti e lavoro sottocoppia accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_wear" text="un’usura elevata può far slittare le frizioni sotto carico — i giri del motore aumentano, ma la velocità sale più lentamente e l’accelerazione diventa fiacca."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_failure" text="lo slittamento aumenta e si manifesta con carichi inferiori. Il veicolo parte con più difficoltà e perde forza di trazione. In caso di guasto completo, la trasmissione della forza motrice cessa quasi del tutto, anche se il motore continua a girare."/>
-        <text name="ads_ws_tip_component_powershiftClutchPack_service" text="controlla livello e condizioni dell’olio, riscalda il cambio prima dei lavori pesanti ed evita il surriscaldamento. Esegui un’ispezione in caso di slittamento. Il pacco frizioni può essere riparato o sostituito; per la sostituzione serve un ricambio nuovo."/>
-        <text name="ads_ws_tip_component_torqueConverter_purpose" text="Consente partenze dolci sui veicoli con cambio automatico; il blocco integrato riduce le perdite durante la marcia."/>
-        <text name="ads_ws_tip_component_torqueConverter_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_torqueConverter_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_torqueConverter_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_torqueConverter_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_torqueConverter_factors" text="livello insufficiente o cattive condizioni dell’olio della trasmissione, alti regimi prima del riscaldamento del cambio, surriscaldamento, sovraccarichi prolungati e rimorchi troppo pesanti accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_torqueConverter_wear" text="un’usura elevata può far slittare la frizione di blocco. Durante la marcia sotto carico la forza di trazione diminuisce e l’olio della trasmissione si scalda maggiormente."/>
-        <text name="ads_ws_tip_component_torqueConverter_failure" text="lo slittamento del blocco aumenta e le perdite di trazione e il riscaldamento dell’olio diventano più evidenti. Il veicolo può ancora muoversi senza blocco, ma i lavori pesanti causano forti perdite di trazione e rischio di surriscaldamento del cambio."/>
-        <text name="ads_ws_tip_component_torqueConverter_service" text="controlla livello e condizioni dell’olio, riscalda il cambio prima dei lavori pesanti ed evita i sovraccarichi. Esegui un’ispezione in caso di riscaldamento insolito e perdita di trazione. Il convertitore di coppia può essere riparato o sostituito."/>
-        <text name="ads_ws_tip_component_cvtVariator_purpose" text="Varia dolcemente il rapporto di trasmissione, adattando la velocità di marcia al regime del motore e al carico."/>
-        <text name="ads_ws_tip_component_cvtVariator_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_cvtVariator_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_cvtVariator_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_cvtVariator_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_cvtVariator_factors" text="livello insufficiente o cattive condizioni dell’olio della trasmissione, alti regimi prima del riscaldamento del cambio, surriscaldamento, sovraccarichi prolungati, rimorchi troppo pesanti e lavoro sottocoppia accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_cvtVariator_wear" text="un’usura elevata provoca perdite nella trasmissione della forza motrice — accelerazione e trazione sotto carico diminuiscono, mentre l’olio della trasmissione si scalda maggiormente."/>
-        <text name="ads_ws_tip_component_cvtVariator_failure" text="le perdite di trazione aumentano e diventa più difficile raggiungere e mantenere la velocità sotto carico. Il maggiore riscaldamento dell’olio aumenta il rischio di surriscaldamento del cambio. Un guasto completo interrompe quasi del tutto la trasmissione della forza motrice."/>
-        <text name="ads_ws_tip_component_cvtVariator_service" text="controlla livello e condizioni dell’olio, riscalda il cambio prima dei lavori pesanti ed evita i sovraccarichi. Esegui un’ispezione in caso di perdita di trazione o riscaldamento insolito. Il variatore può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_manualGearSet_purpose" text="Trasmettono la forza motrice con la marcia selezionata; i sincronizzatori ne facilitano l’innesto dolce durante i cambi di marcia."/>
-        <text name="ads_ws_tip_component_manualGearSet_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_manualGearSet_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_manualGearSet_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_manualGearSet_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_manualGearSet_factors" text="livello insufficiente o cattive condizioni dell’olio della trasmissione, alti regimi prima del riscaldamento del cambio, surriscaldamento, sovraccarichi prolungati, rimorchi troppo pesanti e lavoro sottocoppia accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_manualGearSet_wear" text="con un’usura elevata, le marce possono non entrare al primo tentativo o innestarsi in ritardo. Un’usura ulteriore può far uscire la marcia sotto carico."/>
-        <text name="ads_ws_tip_component_manualGearSet_failure" text="gli innesti mancati e le marce che escono diventano più frequenti, interrompendo la trasmissione della forza motrice. Un guasto completo impedisce i cambi di marcia."/>
-        <text name="ads_ws_tip_component_manualGearSet_service" text="controlla livello e condizioni dell’olio, riscalda il cambio prima dei lavori pesanti e scegli una marcia adatta al carico. Esegui un’ispezione se il cambio è difficoltoso o la marcia si disinnesta da sola. Il gruppo può essere riparato in officina o sostituito; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_purpose" text="Trasmettono la forza motrice con la marcia selezionata, garantendo il giusto equilibrio tra velocità e forza di trazione."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_factors" text="livello insufficiente o cattive condizioni dell’olio della trasmissione, alti regimi prima del riscaldamento del cambio, surriscaldamento, sovraccarichi prolungati, rimorchi troppo pesanti e lavoro sottocoppia accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_wear" text="un’usura elevata può causare un sibilo crescente con la velocità. Aumentano le perdite nel cambio — la trazione diminuisce e l’olio della trasmissione si scalda maggiormente."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_failure" text="rumore, riscaldamento e perdite di trazione aumentano. Alcune marce possono non innestarsi più; con il progredire del guasto ne restano disponibili meno. Un guasto grave può immobilizzare il veicolo."/>
-        <text name="ads_ws_tip_component_powershiftGearSet_service" text="controlla livello e condizioni dell’olio, riscalda il cambio prima dei lavori pesanti ed evita i sovraccarichi. Esegui un’ispezione in caso di sibili insoliti o problemi di innesto. Il gruppo può essere riparato in officina o sostituito; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_automaticGearSet_purpose" text="Trasmettono la forza motrice con la marcia selezionata, garantendo il giusto equilibrio tra velocità e forza di trazione."/>
-        <text name="ads_ws_tip_component_automaticGearSet_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_automaticGearSet_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_automaticGearSet_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_automaticGearSet_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_automaticGearSet_factors" text="livello insufficiente o cattive condizioni dell’olio della trasmissione, alti regimi prima del riscaldamento del cambio, surriscaldamento, sovraccarichi prolungati e rimorchi troppo pesanti accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_automaticGearSet_wear" text="un’usura elevata può causare un sibilo crescente con la velocità. Aumentano le perdite nel cambio — la trazione diminuisce e l’olio della trasmissione si scalda maggiormente."/>
-        <text name="ads_ws_tip_component_automaticGearSet_failure" text="rumore, riscaldamento e perdite di trazione aumentano. Alcune marce possono non innestarsi più; con il progredire del guasto ne restano disponibili meno. Un guasto grave può immobilizzare il veicolo."/>
-        <text name="ads_ws_tip_component_automaticGearSet_service" text="controlla livello e condizioni dell’olio, riscalda il cambio prima dei lavori pesanti ed evita i sovraccarichi. Esegui un’ispezione in caso di sibili insoliti o problemi di innesto. Il gruppo può essere riparato in officina o sostituito; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_purpose" text="Controlla pressione e portata dell’olio necessarie per innestare le marce e azionare i gruppi del cambio."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_factors" text="livello insufficiente o cattive condizioni dell’olio della trasmissione, alti regimi prima del riscaldamento del cambio, surriscaldamento e carichi eccessivi prolungati accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear" text="un’usura elevata può causare innesti ritardati e bruschi. Compaiono perdite d’olio."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure" text="gli innesti diventano più lenti e bruschi e le irregolarità più frequenti. Le perdite d’olio aumentano, accrescendo il rischio di danni agli altri gruppi della trasmissione."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_service" text="controlla livello e condizioni dell’olio, riscalda il cambio prima dei lavori pesanti ed evita il surriscaldamento. Esegui un’ispezione in caso di innesti ritardati, strappi o perdite di trazione. Il blocco idraulico può essere riparato o sostituito; il rabbocco ripristina l’olio ma non elimina il guasto."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear_cvt" text="un’usura elevata può causare brevi perdite di trazione e ridurre la velocità disponibile. Compaiono perdite d’olio."/>
-        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure_cvt" text="le perdite di trazione diventano più lunghe e frequenti, mantenere la velocità è più difficile e la velocità massima viene limitata. Aumentano le perdite d’olio e il rischio di surriscaldamento."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_purpose" text="Trasmette la forza motrice alle ruote motrici e consente loro di girare a velocità diverse in curva."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_factors" text="livello insufficiente o cattive condizioni dell’olio, sovraccarichi prolungati, rimorchi troppo pesanti, slittamento delle ruote, lavoro sottocoppia e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_wear" text="un’usura elevata può causare sibili durante la marcia, maggiore resistenza alla rotazione e perdite d’olio. Accelerazione e trazione diminuiscono e l’olio si scalda maggiormente."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_failure" text="rumore e perdite d’olio aumentano, con strappi e brevi perdite di trazione durante la marcia. Un guasto completo interrompe la trasmissione alle ruote motrici."/>
-        <text name="ads_ws_tip_component_differentialFinalDrive_service" text="controlla livello e condizioni dell’olio, evita sovraccarichi e slittamento prolungato delle ruote. Esegui un’ispezione in caso di sibili, strappi o tracce d’olio. Il gruppo può essere riparato in officina o sostituito; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_finalReductionSet_purpose" text="Riducono ulteriormente la velocità di rotazione e aumentano la forza di trazione alle ruote motrici."/>
-        <text name="ads_ws_tip_component_finalReductionSet_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_finalReductionSet_activity" text="principalmente durante la marcia. L’usura continua più lentamente da fermi con il motore acceso."/>
-        <text name="ads_ws_tip_component_finalReductionSet_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_finalReductionSet_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_finalReductionSet_factors" text="livello insufficiente o cattive condizioni dell’olio, sovraccarichi, rimorchi troppo pesanti, slittamento delle ruote e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_finalReductionSet_wear" text="un’usura elevata può causare sibili durante la marcia, maggiore resistenza alla rotazione e perdite d’olio. Accelerazione e trazione diminuiscono e l’olio si scalda maggiormente."/>
-        <text name="ads_ws_tip_component_finalReductionSet_failure" text="rumore e perdite aumentano e la trasmissione avviene a strappi. Danni gravi possono bloccare una ruota e ostacolare il movimento."/>
-        <text name="ads_ws_tip_component_finalReductionSet_service" text="controlla livello e condizioni dell’olio, evita sovraccarichi e slittamento prolungato delle ruote. Esegui un’ispezione in caso di sibili, strappi o tracce d’olio. Il gruppo può essere riparato in officina o sostituito; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_ptoClutch_purpose" text="Collega il motore alla presa di forza e permette di attivare o interrompere la trasmissione di potenza all’attrezzo."/>
-        <text name="ads_ws_tip_component_ptoClutch_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_ptoClutch_activity" text="principalmente con la presa di forza in funzione. L’usura continua più lentamente con la presa disattivata e il motore acceso."/>
-        <text name="ads_ws_tip_component_ptoClutch_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_ptoClutch_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_ptoClutch_factors" text="carico elevato sulla presa di forza, inserimento ad alti regimi, grande angolo del cardano, forti vibrazioni e olio della trasmissione insufficiente o degradato accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_ptoClutch_wear" text="un’usura elevata può disinserire spontaneamente la presa di forza durante il lavoro, interrompendo l’attrezzo."/>
-        <text name="ads_ws_tip_component_ptoClutch_failure" text="i disinserimenti diventano più frequenti e l’attrezzo lavora in modo poco affidabile. Un guasto completo arresta la presa di forza e impedisce di azionare l’attrezzo tramite essa."/>
-        <text name="ads_ws_tip_component_ptoClutch_service" text="inserisci la presa a basso regime, abbina l’attrezzo alla potenza del veicolo ed evita curve strette con il cardano in rotazione. Controlla l’olio. Ispeziona in caso di disinserimenti involontari. La frizione della presa può essere riparata o sostituita; per la sostituzione serve un ricambio nuovo."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_purpose" text="Trasmette rotazione e coppia dalla presa di forza all’attrezzo collegato."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="principalmente con la presa di forza in funzione. L’usura continua più lentamente con la presa disattivata e il motore acceso."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="carico elevato sulla presa di forza, inserimento ad alti regimi, grande angolo del cardano, forti vibrazioni, lubrificazione insufficiente degli snodi del sollevatore e del cardano e olio della trasmissione insufficiente o degradato."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="un’usura elevata peggiora la trasmissione della coppia all’attrezzo."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="i disinserimenti diventano più frequenti e l’attrezzo lavora in modo poco affidabile. Un guasto completo arresta la presa di forza e impedisce di azionare l’attrezzo tramite essa."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="ingrassa per tempo gli snodi del sollevatore e del cardano, evita angoli elevati durante il funzionamento e l’inserimento ad alti regimi. Un’ispezione può rivelare scanalature o protezioni danneggiate. L’albero difettoso può essere riparato o sostituito."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Rallentano e fermano il veicolo trasformando l’energia del movimento in calore."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_activity" text="principalmente durante la frenata. In marcia senza frenare o da fermi con il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_factors" text="frenate intense e frequenti, soprattutto con un rimorchio pesante ad alta velocità, e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_wear" text="un’usura elevata riduce l’efficacia della frenata e aumenta la distanza di arresto."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_failure" text="la frenata si indebolisce ulteriormente. Un guasto completo impedisce ai freni di servizio di rallentare il veicolo."/>
-        <text name="ads_ws_tip_component_brakeMechanisms_service" text="esegui ispezioni regolari e controlla eventuali cambiamenti nella frenata. Pianifica in anticipo i rallentamenti ed evita i sovraccarichi. I meccanismi possono essere riparati o sostituiti; per la sostituzione serve un ricambio nuovo."/>
-        <text name="ads_ws_tip_component_steeringMechanism_purpose" text="Consente di sterzare il veicolo e aiuta a mantenere la direzione di marcia scelta."/>
-        <text name="ads_ws_tip_component_steeringMechanism_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_steeringMechanism_activity" text="principalmente durante la marcia. Da fermi con il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_steeringMechanism_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_steeringMechanism_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_steeringMechanism_factors" text="sterzare da fermi o a bassa velocità, soprattutto su superfici con buona aderenza, forti vibrazioni e lubrificazione insufficiente degli snodi accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_steeringMechanism_wear" text="un’usura elevata rende lo sterzo meno reattivo, richiedendo più correzioni durante le manovre."/>
-        <text name="ads_ws_tip_component_steeringMechanism_failure" text="il veicolo tira da un lato e la risposta dello sterzo si indebolisce ulteriormente. Un guasto grave rende estremamente difficile controllare la direzione di marcia."/>
-        <text name="ads_ws_tip_component_steeringMechanism_service" text="cura per tempo i punti di ingrassaggio del telaio e, se possibile, sterza con il veicolo in movimento. Se la manovrabilità peggiora, esegui un’ispezione — può rivelare gioco eccessivo negli snodi. Il meccanismo può essere riparato o sostituito."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_purpose" text="Trasmette la forza motrice alle ruote anteriori e sostiene i carichi durante la marcia e le svolte."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_activity" text="principalmente durante la marcia. Da fermi con il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_factors" text="sovraccarichi, rimorchi pesanti, slittamento prolungato, forti vibrazioni, sterzate da fermi e lubrificazione insufficiente degli snodi accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_wear" text="un’usura elevata può causare un sibilo crescente con la velocità. Aumenta la resistenza al movimento e diminuiscono accelerazione e trazione."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_failure" text="rumore e resistenza al movimento aumentano, con strappi e brevi perdite di trazione. Danni gravi possono bloccare una ruota e ostacolare il movimento."/>
-        <text name="ads_ws_tip_component_frontDriveAxle_service" text="cura la lubrificazione del telaio, evita sovraccarichi e slittamenti prolungati e rallenta sui terreni sconnessi. Ispeziona in caso di sibili, strappi o movimento faticoso. L’assale può essere riparato in officina o sostituito; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_trackTensioner_purpose" text="Mantengono la tensione dei cingoli, assicurandone il corretto funzionamento durante il movimento."/>
-        <text name="ads_ws_tip_component_trackTensioner_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_trackTensioner_activity" text="principalmente durante la marcia. Da fermi con il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_trackTensioner_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_trackTensioner_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_trackTensioner_factors" text="forti vibrazioni sui terreni sconnessi e slittamento prolungato dei cingoli accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_trackTensioner_wear" text="un’usura elevata aumenta la resistenza al movimento; il veicolo accelera peggio e avanza con più fatica."/>
-        <text name="ads_ws_tip_component_trackTensioner_failure" text="la resistenza al movimento aumenta e compaiono rumori stridenti. Un guasto completo può bloccare il sottocarro cingolato e ostacolare gravemente il movimento."/>
-        <text name="ads_ws_tip_component_trackTensioner_service" text="rallenta sui terreni sconnessi ed evita slittamenti prolungati. Ispeziona regolarmente — può essere rilevato un cingolo visibilmente allentato. I tenditori possono essere riparati in officina o sostituiti con pezzi nuovi; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_harvestDrive_purpose" text="Aziona i meccanismi di lavoro della macchina da raccolta."/>
-        <text name="ads_ws_tip_component_harvestDrive_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_harvestDrive_activity" text="principalmente con i meccanismi di lavoro attivati, anche senza prodotto in ingresso. Con i meccanismi spenti e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_harvestDrive_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_harvestDrive_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_harvestDrive_factors" text="lavorare con prodotto umido, lubrificazione insufficiente dei meccanismi e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_harvestDrive_wear" text="un’usura elevata riduce la velocità di lavoro durante la raccolta — il veicolo deve procedere più lentamente."/>
-        <text name="ads_ws_tip_component_harvestDrive_failure" text="la velocità di lavoro diminuisce ulteriormente. Un guasto completo arresta i meccanismi e impedisce di continuare la raccolta."/>
-        <text name="ads_ws_tip_component_harvestDrive_service" text="cura per tempo i punti di ingrassaggio dell’unità di lavoro. Esegui un’ispezione se la velocità di lavoro cala sensibilmente. Il comando può essere riparato o sostituito con un ricambio nuovo; è prevista anche la riparazione rapida."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_purpose" text="Separa il grano dalla massa vegetale e lo convoglia nel serbatoio."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_activity" text="principalmente con i meccanismi di lavoro attivati, anche senza prodotto in ingresso. Con i meccanismi spenti e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_factors" text="lavorare con prodotto umido, lubrificazione insufficiente dei meccanismi e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_wear" text="un’usura elevata aumenta le perdite di raccolto — meno grano raggiunge il serbatoio."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_failure" text="le perdite di raccolto aumentano ulteriormente. Un guasto completo arresta trebbiatura e separazione, impedendo di continuare la raccolta."/>
-        <text name="ads_ws_tip_component_threshingSeparationUnit_service" text="controlla regolarmente le condizioni del gruppo e cura per tempo i punti di ingrassaggio dell’unità di lavoro. Il gruppo può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_unloadingAuger_purpose" text="Sposta il raccolto dal serbatoio a un rimorchio o a un altro contenitore di ricezione."/>
-        <text name="ads_ws_tip_component_unloadingAuger_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_unloadingAuger_activity" text="principalmente con lo scarico attivato, anche se in quel momento il prodotto non raggiunge il contenitore. Con lo scarico spento e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_unloadingAuger_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_unloadingAuger_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_unloadingAuger_factors" text="lubrificazione insufficiente dei meccanismi di lavoro e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_unloadingAuger_wear" text="un’usura elevata rallenta lo scarico e svuotare il serbatoio richiede più tempo."/>
-        <text name="ads_ws_tip_component_unloadingAuger_failure" text="la velocità di scarico diminuisce ulteriormente. Un guasto completo rende impossibile scaricare tramite la coclea."/>
-        <text name="ads_ws_tip_component_unloadingAuger_service" text="cura per tempo i punti di ingrassaggio dell’unità di lavoro. Esegui un’ispezione se lo scarico rallenta — può rivelare segni di sfregamento della coclea contro il carter. La coclea può essere riparata o sostituita con un ricambio nuovo; è prevista anche la riparazione rapida."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_purpose" text="Trita la massa vegetale prima di inviarla al sistema di espulsione."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_activity" text="principalmente con i meccanismi di lavoro attivati, anche senza prodotto in ingresso. Con i meccanismi spenti e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_factors" text="lubrificazione insufficiente dei meccanismi di lavoro e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_wear" text="un’usura elevata riduce la velocità di lavoro durante la raccolta — il veicolo deve procedere più lentamente."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_failure" text="la velocità di lavoro diminuisce ulteriormente. Un guasto completo arresta i meccanismi e impedisce di continuare la raccolta."/>
-        <text name="ads_ws_tip_component_forageChoppingUnit_service" text="cura per tempo i punti di ingrassaggio dell’unità di lavoro. Esegui un’ispezione se la velocità di lavoro cala — può rivelare danni ai taglienti dei coltelli. Il gruppo può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_purpose" text="Crea un flusso d’aria e invia la massa tritata al rimorchio attraverso il tubo di scarico."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_activity" text="principalmente con il comando di lavoro attivato, anche senza inviare materiale a un rimorchio. Con il comando spento e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_factors" text="lubrificazione insufficiente dei meccanismi di lavoro e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_wear" text="un’usura elevata riduce la velocità di lavoro durante la raccolta — il veicolo deve procedere più lentamente."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_failure" text="la velocità di lavoro durante la raccolta diminuisce ulteriormente. Un guasto completo impedisce l’espulsione del materiale e la prosecuzione della raccolta."/>
-        <text name="ads_ws_tip_component_forageDischargeUnit_service" text="cura per tempo i punti di ingrassaggio dell’unità di lavoro. Esegui un’ispezione se la velocità di lavoro cala — può rivelare segni di sfregamento della girante contro il carter. Il gruppo può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_purpose" text="Separa le radici dalla terra e dai residui vegetali prima di convogliarle nel serbatoio o scaricarle."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_activity" text="principalmente con i meccanismi di lavoro attivati, anche senza prodotto in ingresso. Con i meccanismi spenti e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_factors" text="lubrificazione insufficiente dei meccanismi di lavoro e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear" text="un’usura elevata riduce la velocità di lavoro durante la raccolta — il veicolo deve procedere più lentamente."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure" text="la velocità di lavoro diminuisce ulteriormente. Un guasto completo arresta i meccanismi e impedisce di continuare la raccolta."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_service" text="esegui puntualmente la manutenzione dei punti di ingrassaggio del gruppo di lavoro. Se la velocità di lavoro diminuisce, effettua un’ispezione: può rilevare barre o denti deformati nel gruppo di pulizia. Il gruppo può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è disponibile."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear_hopper" text="un’usura elevata riduce la velocità di lavoro durante la raccolta e aumenta le perdite: meno radici raggiungono il serbatoio."/>
-        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure_hopper" text="la velocità di lavoro diminuisce ulteriormente e le perdite aumentano. Un guasto completo arresta il gruppo di pulizia e impedisce di proseguire la raccolta."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_purpose" text="Raccoglie gli ortaggi e pulisce il prodotto prima di convogliarlo nel serbatoio o scaricarlo."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_activity" text="principalmente con i meccanismi di lavoro attivati, anche senza prodotto in ingresso. Con i meccanismi spenti e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_factors" text="lubrificazione insufficiente dei meccanismi di lavoro e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear" text="un’usura elevata riduce la velocità di lavoro durante la raccolta — il veicolo deve procedere più lentamente."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure" text="la velocità di lavoro diminuisce ulteriormente. Un guasto completo arresta i meccanismi e impedisce di continuare la raccolta."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_service" text="esegui puntualmente la manutenzione dei punti di ingrassaggio del gruppo di lavoro. Se la velocità di lavoro diminuisce, effettua un’ispezione. Il gruppo può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è disponibile."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear_hopper" text="un’usura elevata riduce la velocità di lavoro durante la raccolta e aumenta le perdite: meno prodotto raggiunge il serbatoio."/>
-        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure_hopper" text="la velocità di lavoro diminuisce ulteriormente e le perdite aumentano. Un guasto completo arresta i meccanismi di lavoro e impedisce di proseguire la raccolta."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_purpose" text="Taglia e trincia gli steli di canna da zucchero prima di inviarli al sistema di scarico."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_activity" text="principalmente con i meccanismi di lavoro attivati, anche senza prodotto in ingresso. Con i meccanismi spenti e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_factors" text="lubrificazione insufficiente dei meccanismi di lavoro e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear" text="un’usura elevata riduce la velocità di lavoro durante la raccolta — il veicolo deve procedere più lentamente."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure" text="la velocità di lavoro diminuisce ulteriormente. Un guasto completo arresta i meccanismi e impedisce di continuare la raccolta."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_service" text="cura per tempo i punti di ingrassaggio dell’unità di lavoro. Esegui un’ispezione se la velocità di lavoro cala — può rivelare danni ai taglienti dei coltelli. Il gruppo può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è prevista."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear_hopper" text="un’usura elevata riduce la velocità di lavoro durante la raccolta e aumenta le perdite: meno prodotto raggiunge il serbatoio."/>
-        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure_hopper" text="la velocità di lavoro diminuisce ulteriormente e le perdite aumentano. Un guasto completo arresta i meccanismi di lavoro e impedisce di proseguire la raccolta."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_purpose" text="Stacca gli acini dalle piante mediante scuotimento e li convoglia nel sistema di raccolta."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_activity" text="principalmente con i meccanismi di lavoro attivati, anche senza prodotto in ingresso. Con i meccanismi spenti e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_factors" text="lubrificazione insufficiente dei meccanismi di lavoro e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress. La lubrificazione protegge snodi e fissaggi; le aste flessibili di scuotimento non richiedono ingrassaggio."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_wear" text="un’usura elevata riduce la velocità di lavoro durante la raccolta — il veicolo deve procedere più lentamente."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_failure" text="la velocità di lavoro diminuisce ulteriormente. Un guasto completo arresta i meccanismi e impedisce di continuare la raccolta."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_service" text="esegui puntualmente la manutenzione dei punti di ingrassaggio del gruppo di lavoro. Se la velocità di lavoro diminuisce, effettua un’ispezione. Il gruppo può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è disponibile."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_wear_hopper" text="un’usura elevata riduce la velocità di lavoro durante la raccolta e aumenta le perdite: meno prodotto raggiunge il serbatoio."/>
-        <text name="ads_ws_tip_component_vineShakingUnit_failure_hopper" text="la velocità di lavoro diminuisce ulteriormente e le perdite aumentano. Un guasto completo arresta i meccanismi di lavoro e impedisce di proseguire la raccolta."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_purpose" text="Preleva il cotone dalle capsule aperte e lo convoglia nel sistema di raccolta."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_activity" text="principalmente con i meccanismi di lavoro attivati, anche senza prodotto in ingresso. Con i meccanismi spenti e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_factors" text="lubrificazione insufficiente dei meccanismi di lavoro e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_wear" text="un’usura elevata riduce la velocità di lavoro durante la raccolta — il veicolo deve procedere più lentamente."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_failure" text="la velocità di lavoro diminuisce ulteriormente. Un guasto completo arresta i meccanismi e impedisce di continuare la raccolta."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_service" text="esegui puntualmente la manutenzione dei punti di ingrassaggio del gruppo di lavoro. Se la velocità di lavoro diminuisce, effettua un’ispezione. Il gruppo può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è disponibile. Un’ispezione può rilevare fusi di raccolta o dischi estrattori danneggiati, ma l’assenza di segni esterni non esclude un guasto interno."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_wear_hopper" text="un’usura elevata riduce la velocità di lavoro durante la raccolta e aumenta le perdite: meno prodotto raggiunge il serbatoio."/>
-        <text name="ads_ws_tip_component_cottonPickingUnit_failure_hopper" text="la velocità di lavoro diminuisce ulteriormente e le perdite aumentano. Un guasto completo arresta i meccanismi di lavoro e impedisce di proseguire la raccolta."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_purpose" text="Solleva e abbassa il serbatoio per scaricare il raccolto in un contenitore ricevente."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_activity" text="l’usura principale avviene durante il sollevamento e l’abbassamento del serbatoio, anche vuoto. Con il serbatoio fermo e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_factors" text="una lubrificazione insufficiente dei meccanismi, un livello basso o cattive condizioni dell’olio idraulico e forti vibrazioni accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_wear" text="un’usura elevata rallenta il sollevamento e l’abbassamento del serbatoio, allungando lo scarico."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_failure" text="il serbatoio si muove ancora più lentamente. Un guasto completo impedisce al meccanismo di sollevarlo o abbassarlo."/>
-        <text name="ads_ws_tip_component_hopperUnloadingMechanism_service" text="esegui puntualmente la manutenzione dei punti di ingrassaggio del gruppo di lavoro. Se il funzionamento rallenta, effettua un’ispezione. Il gruppo può essere riparato o sostituito con un ricambio nuovo; è disponibile anche la riparazione rapida. Controlla il livello e le condizioni dell’olio idraulico."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_purpose" text="Trasporta il raccolto lungo un nastro verso un rimorchio o un altro contenitore ricevente."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_activity" text="principalmente con lo scarico attivato, anche se in quel momento il prodotto non raggiunge il contenitore. Con lo scarico spento e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_factors" text="lubrificazione insufficiente dei meccanismi di lavoro e forti vibrazioni accelerano la perdita di vita utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_wear" text="un’usura elevata rallenta lo scarico e svuotare il serbatoio richiede più tempo."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_failure" text="la velocità di scarico diminuisce ulteriormente. Un guasto completo arresta il nastro e impedisce lo scarico."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_service" text="esegui puntualmente la manutenzione dei punti di ingrassaggio del gruppo di lavoro. Se il funzionamento rallenta, effettua un’ispezione. Il gruppo può essere riparato o sostituito con un ricambio nuovo; è disponibile anche la riparazione rapida."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_activity_direct" text="principalmente con i meccanismi di lavoro attivati, anche senza prodotto in ingresso. Con i meccanismi spenti e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_wear_direct" text="un’usura elevata riduce la velocità di lavoro durante la raccolta — il veicolo deve procedere più lentamente."/>
-        <text name="ads_ws_tip_component_unloadingConveyor_failure_direct" text="la velocità di lavoro durante la raccolta diminuisce ulteriormente. Un guasto completo arresta il nastro e impedisce di proseguire la raccolta."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_purpose" text="Compatta il cotone raccolto in un modulo e lo scarica dalla macchina."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_activity" text="l’usura principale avviene con i meccanismi di lavoro attivati, durante la formazione o lo scarico del modulo, anche senza afflusso di cotone. Con il gruppo inattivo e il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_factors" text="una lubrificazione insufficiente dei meccanismi, un livello basso o cattive condizioni dell’olio idraulico e forti vibrazioni accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_wear" text="un’usura elevata riduce la velocità di lavoro durante la raccolta e rallenta lo scarico del modulo completato."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_failure" text="un guasto al gruppo di formazione riduce ulteriormente la velocità di lavoro; un guasto completo interrompe la formazione del modulo e la raccolta. Un guasto al meccanismo di scarico rallenta l’uscita del modulo completato, mentre un guasto completo ne impedisce lo scarico."/>
-        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_service" text="esegui puntualmente la manutenzione dei punti di ingrassaggio del gruppo di lavoro. Se la velocità di lavoro diminuisce, effettua un’ispezione. Il gruppo può essere riparato in officina o sostituito con un ricambio nuovo; la riparazione rapida non è disponibile. Controlla il livello e le condizioni dell’olio idraulico."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_purpose" text="Trasforma la pressione dei gas nei cilindri in rotazione dell’albero motore, generando potenza."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_activity" text="con il motore acceso. L’usura continua al minimo, ma più lentamente che sotto carico."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="una lubrificazione insufficiente, carichi elevati soprattutto a freddo, lavoro sotto sforzo a bassi giri, filtro dell’aria sporco, depositi e surriscaldamento accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="un’usura elevata aumenta il consumo d’olio e il fumo allo scarico e riduce la potenza."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="fumo e battiti aumentano, sale il consumo di carburante, l’avviamento diventa difficile e compaiono vuoti di potenza. Un guasto grave può fermare completamente il motore."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="controlla livello e condizioni dell’olio, cambia olio e filtro in tempo, scalda il motore prima di caricarlo ed evita il surriscaldamento. In caso di fumo, battiti o perdita di potenza, esegui una diagnosi con smontaggio. Il gruppo può essere riparato o sostituito; la riparazione rapida non è disponibile."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Assicura la tenuta delle camere di combustione e controlla l’aspirazione dell’aria e lo scarico dei gas."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_activity" text="con il motore acceso. L’usura continua al minimo, ma più lentamente che sotto carico."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="una lubrificazione insufficiente, carichi elevati a freddo, lavoro pesante prolungato, depositi e surriscaldamento accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="un’usura elevata causa rumori della distribuzione, aumenta il consumo d’olio e il fumo e riduce la potenza."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="rumore, fumo e consumo di carburante aumentano; il motore gira irregolarmente, ha vuoti di potenza e può spegnersi. Un guasto grave impedisce di continuare a usarlo."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="controlla livello e condizioni dell’olio, cambia olio e filtro in tempo, scalda il motore prima di caricarlo ed evita il surriscaldamento. In caso di fumo, battiti o perdita di potenza, esegui una diagnosi con smontaggio. Il gruppo può essere riparato o sostituito; la riparazione rapida non è disponibile."/>
-        <text name="ads_ws_tip_component_turbocharger_purpose" text="Invia aria in pressione ai cilindri, aiutando il motore a sviluppare potenza sotto carico."/>
-        <text name="ads_ws_tip_component_turbocharger_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_turbocharger_activity" text="con il motore acceso. L’usura continua al minimo, ma più lentamente che sotto carico."/>
-        <text name="ads_ws_tip_component_turbocharger_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_turbocharger_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_turbocharger_factors" text="una lubrificazione insufficiente, carichi elevati soprattutto a freddo, filtro dell’aria sporco, depositi e surriscaldamento accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_turbocharger_wear" text="il fischio del turbo aumenta con l’usura; un’usura elevata riduce la potenza e aumenta il consumo d’olio e il fumo."/>
-        <text name="ads_ws_tip_component_turbocharger_failure" text="fischio e fumo aumentano, salgono i consumi di carburante e olio e la potenza cala ulteriormente. Il motore può spegnersi; un guasto grave ne impedisce il funzionamento."/>
-        <text name="ads_ws_tip_component_turbocharger_service" text="cura l’olio motore e i filtri dell’olio e dell’aria, scalda il motore prima dei lavori pesanti ed evita il surriscaldamento. Se aumentano fischio, fumo o consumo d’olio, effettua un’ispezione. Il turbo può essere riparato o sostituito; la riparazione rapida è disponibile."/>
-        <text name="ads_ws_tip_component_engineOilPump_purpose" text="Fornisce olio alle parti mobili del motore, mantenendole lubrificate."/>
-        <text name="ads_ws_tip_component_engineOilPump_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_engineOilPump_activity" text="con il motore acceso. L’usura continua al minimo, ma più lentamente che sotto carico."/>
-        <text name="ads_ws_tip_component_engineOilPump_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_engineOilPump_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_engineOilPump_factors" text="un livello basso o cattive condizioni dell’olio, carichi elevati, lavoro a freddo e surriscaldamento accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="un’usura elevata peggiora la lubrificazione del motore e può causare battiti. La scarsa lubrificazione accelera l’usura degli altri componenti."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="la lubrificazione peggiora ancora, i battiti aumentano e il motore scalda di più. Questo accelera l’usura degli altri componenti; un guasto grave impedisce il funzionamento del motore."/>
-        <text name="ads_ws_tip_component_engineOilPump_service" text="controlla livello e condizioni dell’olio motore e cambia il filtro in tempo. In caso di battiti o scarsa lubrificazione, esegui una diagnosi con smontaggio: rabboccare l’olio non ripara una pompa guasta. Sono disponibili riparazione e riparazione rapida; la sostituzione richiede un ricambio nuovo."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Genera l’alta pressione del carburante necessaria ad alimentare gli iniettori."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_activity" text="con il motore acceso. L’usura continua al minimo, ma più lentamente che sotto carico."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_factors" text="lavorare con il serbatoio quasi vuoto, carburante freddo, una richiesta elevata e prolungata di carburante e un filtro carburante sporco accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_wear" text="un’usura elevata rende difficile l’avviamento, fa oscillare il minimo, riduce la potenza e può causare vuoti sotto carico."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_failure" text="le oscillazioni di regime e i vuoti di potenza peggiorano e compare un ticchettio metallico della pompa. L’avviamento diventa ancora più difficile e il motore può spegnersi. Un guasto grave ne impedisce il funzionamento."/>
-        <text name="ads_ws_tip_component_highPressureFuelPump_service" text="fai rifornimento in anticipo, cambia il filtro carburante in tempo e scalda il motore prima dei lavori pesanti. In caso di avviamento difficile, minimo instabile o ticchettio, esegui una diagnosi con smontaggio. La pompa può essere riparata o sostituita; la riparazione rapida è disponibile. Rifornimento e cambio del filtro non riparano una pompa già guasta."/>
-        <text name="ads_ws_tip_component_injectorSet_purpose" text="Inietta e nebulizza il carburante nei cilindri, favorendo una combustione uniforme."/>
-        <text name="ads_ws_tip_component_injectorSet_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
-        <text name="ads_ws_tip_component_injectorSet_activity" text="con il motore acceso. L’usura continua al minimo, ma più lentamente che sotto carico."/>
-        <text name="ads_ws_tip_component_injectorSet_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
-        <text name="ads_ws_tip_component_injectorSet_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_injectorSet_factors" text="lavorare con il serbatoio quasi vuoto, carburante freddo, depositi nel motore e una richiesta elevata e prolungata di carburante accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_injectorSet_wear" text="un’usura elevata fa oscillare il minimo, aumenta consumo e fumo e riduce la potenza; possono comparire difficoltà di avviamento e vuoti sotto carico."/>
-        <text name="ads_ws_tip_component_injectorSet_failure" text="peggiorano il funzionamento irregolare, i vuoti di potenza e il fumo, il consumo aumenta e l’avviamento diventa più difficile. Il motore può spegnersi; un guasto grave ne impedisce il funzionamento."/>
-        <text name="ads_ws_tip_component_injectorSet_service" text="evita di lavorare con il serbatoio quasi vuoto, scalda il motore prima di caricarlo ed evita il minimo prolungato, che favorisce i depositi. In caso di fumo, irregolarità o avviamento difficile, esegui una diagnosi con smontaggio. Sono disponibili riparazione e riparazione rapida; la sostituzione richiede un nuovo set di iniettori."/>
-        <text name="ads_ws_tip_component_life_warning" text="È un riferimento per l’usura naturale, non un tempo garantito prima del guasto. Condizioni sfavorevoli possono causare un guasto molto prima."/>
-        <text name="ads_ws_tip_component_section_purpose" text="Funzione"/>
-        <text name="ads_ws_tip_component_section_life" text="Vita utile"/>
-        <text name="ads_ws_tip_component_section_activity" text="Quando si usura"/>
-        <text name="ads_ws_tip_component_section_passive" text="Usura passiva"/>
-        <text name="ads_ws_tip_component_section_factors" text="Cosa accelera l’usura e avvicina il guasto"/>
-        <text name="ads_ws_tip_component_section_wear" text="Effetti dell’usura"/>
-        <text name="ads_ws_tip_component_section_failure" text="In caso di guasto"/>
-        <text name="ads_ws_tip_component_section_service" text="Manutenzione"/>
+        <text name="ads_ws_detail_top_up_description" text="Ripristina il livello del fluido senza modificarne la qualità"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Sostituisce il fluido e ripristina livello e qualità"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Installa un nuovo materiale di consumo - condizione 100%"/>
         <text name="ads_ws_detail_lubricate_description" text="Ripristina il livello di lubrificazione e riduce l'usura dei componenti"/>
         <text name="ads_ws_detail_fluid_attention_description" text="La condizione del fluido richiede attenzione. Il rabbocco ripristina il livello; la sostituzione ripristina livello e qualità."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Il livello e la qualità del fluido rientrano nel normale intervallo operativo."/>
-        <text name="ads_ws_tip_fluid_states_intro" text="Valutazione complessiva del livello e della qualità del liquido in base agli ultimi dati confermati. Durante l’uso il liquido si consuma e perde le proprie caratteristiche. Se l’ultimo controllo risale a tempo fa, lo stato effettivo potrebbe essere cambiato."/>
-        <text name="ads_ws_tip_fluid_state_normal" text="In base ai dati disponibili, né il livello né la qualità richiedono manutenzione."/>
-        <text name="ads_ws_tip_fluid_state_attention" text="La qualità è diminuita oppure il livello si avvicina alla soglia di rabbocco. Controlla lo stato e pianifica la manutenzione."/>
-        <text name="ads_ws_tip_fluid_state_topUp" text="Il livello è insufficiente. Rabbocca prima di continuare il lavoro. Il rabbocco non sostituisce i cambi completi periodici del liquido."/>
-        <text name="ads_ws_tip_fluid_state_replace" text="La qualità ha raggiunto la soglia di sostituzione obbligatoria. Sostituisci il liquido; il solo rabbocco non basta."/>
-        <text name="ads_ws_tip_fluid_state_unknown" text="I dati confermati non sono sufficienti. Esegui un’ispezione per valutare lo stato."/>
-        <text name="ads_ws_tip_fluid_states_note" text="Se livello e qualità peggiorano insieme, viene mostrato un solo consiglio. La sostituzione ha la precedenza: controlla entrambi i valori nella riga espansa."/>
-        <text name="ads_ws_tip_motorOil_topUp" text="La carenza di olio compromette la lubrificazione del motore e aumenta l’usura."/>
-        <text name="ads_ws_tip_motorOil_replace" text="L’olio protegge meno efficacemente le parti del motore sotto carico."/>
-        <text name="ads_ws_tip_hydraulicOil_topUp" text="La carenza di olio compromette il funzionamento e la lubrificazione del sistema idraulico."/>
-        <text name="ads_ws_tip_hydraulicOil_replace" text="L’olio protegge meno efficacemente le parti idrauliche sotto carico."/>
-        <text name="ads_ws_tip_transmissionOil_topUp" text="La carenza di olio compromette la lubrificazione della trasmissione e aumenta l’usura."/>
-        <text name="ads_ws_tip_transmissionOil_replace" text="L’olio protegge meno efficacemente le parti della trasmissione sotto carico."/>
-        <text name="ads_ws_tip_coolant_topUp" text="La carenza di liquido riduce l’efficienza del raffreddamento e aumenta il rischio di surriscaldamento."/>
-        <text name="ads_ws_tip_coolant_replace" text="Il liquido disperde meno efficacemente il calore, aumentando il rischio di surriscaldamento."/>
         <text name="ads_ws_detail_filter_attention_description" text="Il filtro è ostruito dalla contaminazione. La sostituzione ripristina il flusso completo e l'efficienza di filtrazione."/>
         <text name="ads_ws_detail_filter_normal_description" text="Il filtro è ancora efficiente e garantisce un flusso normale."/>
-        <text name="ads_ws_tip_title_filter_states" text="Stato del filtro"/>
-        <text name="ads_ws_tip_title_battery_states" text="Stato della batteria"/>
-        <text name="ads_ws_tip_title_battery_charge" text="Carica della batteria"/>
-        <text name="ads_ws_tip_title_replace_battery" text="Sostituzione della batteria"/>
-        <text name="ads_ws_tip_battery_states_intro" text="Valutazione complessiva della necessità di sostituzione secondo gli ultimi dati confermati. La batteria invecchia perdendo capacità disponibile e capacità di avviamento. La carica è valutata separatamente: anche una batteria utilizzabile può essere scarica."/>
-        <text name="ads_ws_tip_battery_state_normal" text="In base ai dati disponibili, la sostituzione della batteria non è ancora necessaria."/>
-        <text name="ads_ws_tip_battery_state_attention" text="La batteria invecchia e diminuiscono capacità disponibile e capacità di avviamento. Controlla lo stato e pianifica la sostituzione."/>
-        <text name="ads_ws_tip_battery_state_replace" text="La batteria è molto usurata. Sostituiscila: la ricarica ripristina la carica, ma non elimina l’usura."/>
-        <text name="ads_ws_tip_battery_state_dismantled" text="La batteria è stata rimossa. Installa una batteria adatta prima di usare nuovamente il veicolo."/>
-        <text name="ads_ws_tip_battery_state_unknown" text="I dati confermati non sono sufficienti. Esegui un’ispezione per valutare lo stato."/>
-        <text name="ads_ws_tip_battery_condition" text="Indica quanto la batteria conserva le sue proprietà di funzionamento. Un valore più alto significa minore usura.&#10;L’invecchiamento riduce capacità disponibile e avviamento. Scariche profonde, calore e vibrazioni lo accelerano. La ricarica non ripristina una batteria usurata."/>
-        <text name="ads_ws_tip_battery_charge" text="Indica la quota di carica disponibile rispetto alla capacità utile attuale della batteria.&#10;La carica si consuma all’avviamento e con gli utilizzatori elettrici. Può essere reintegrata da un alternatore efficiente a motore acceso o da un caricabatterie.&#10;Una batteria usurata conserva una capacità limitata anche a piena carica."/>
-        <text name="ads_ws_tip_battery_measurement" text="Le ispezioni visiva e standard forniscono una stima sulla barra. La diagnosi completa mostra la percentuale esatta. Sono mostrati gli ultimi dati confermati; stato e carica effettivi potrebbero essere cambiati durante l’uso."/>
-        <text name="ads_ws_tip_battery_replace" text="Sostituisce la batteria installata con una adatta della classe scelta. Una batteria nuova ripristina le proprietà di funzionamento e azzera le ore dall’ultima sostituzione.&#10;Per una batteria dalle scorte si considerano stato e carica effettivi.&#10;Il lavoro aggiorna i dati confermati di stato e carica della batteria installata."/>
-        <text name="ads_ws_tip_title_grease_level" text="Riserva di grasso"/>
-        <text name="ads_ws_tip_title_grease_action" text="Lubrificazione"/>
-        <text name="ads_ws_tip_grease_states_intro" text="Indica se il punto di lubrificazione richiede manutenzione secondo gli ultimi dati confermati. Il grasso si consuma durante il lavoro, si secca e può essere dilavato dalla pioggia. Il tipo adatto mantiene una riserva sufficiente più a lungo."/>
-        <text name="ads_ws_tip_grease_state_normal" text="In base ai dati disponibili, il grasso è sufficiente."/>
-        <text name="ads_ws_tip_grease_state_attention" text="La riserva diminuisce e si avvicina alla soglia di manutenzione. Controlla il livello e pianifica la lubrificazione."/>
-        <text name="ads_ws_tip_grease_state_lubricate" text="La riserva ha raggiunto la soglia di manutenzione necessaria. Lubrifica prima di continuare: la lubrificazione insufficiente aumenta l’usura delle parti interessate."/>
-        <text name="ads_ws_tip_grease_state_unknown" text="I dati confermati non sono sufficienti. Esegui un’ispezione per valutare la riserva di grasso."/>
-        <text name="ads_ws_tip_grease_level" text="Indica la riserva di grasso rimanente. Più la barra è piena, più grasso resta nel gruppo.&#10;La riserva diminuisce per l’uso, l’essiccazione e il dilavamento. Il consumo dipende dal tipo, dal carico e dalle condizioni di lavoro.&#10;La percentuale si riferisce all’ultimo controllo o intervento confermato. Un’ispezione aggiorna i dati."/>
-        <text name="ads_ws_tip_grease_action" text="Esegue la manutenzione del punto: ripristina la riserva completa e imposta il tipo di grasso scelto. Usa il tipo consigliato per questo gruppo.&#10;Il grasso adatto dura più a lungo nelle condizioni previste. Quello inadatto si consuma prima e richiede interventi più frequenti.&#10;La lubrificazione previene ulteriore usura, ma non ripristina le parti usurate. Il lavoro aggiorna il livello confermato."/>
-        <text name="ads_ws_tip_grease_selection" text="Per impostazione predefinita si usa il tipo consigliato per il gruppo. Prima di avviare i lavori, verifica il tipo scelto nell’ordine, soprattutto con scorte proprie."/>
-        <text name="ads_ws_tip_title_replace_filter" text="Sostituzione del filtro"/>
-        <text name="ads_ws_tip_filter_condition" text="Indica quanto il filtro è libero da impurità. Più la barra è piena, più il filtro è pulito. Il valore diminuisce con l’accumulo di sporco.&#10;Le ispezioni visiva e standard danno una stima. La diagnosi completa mostra la percentuale esatta."/>
-        <text name="ads_ws_tip_filter_replace" text="Sostituisce il filtro installato con uno adatto della classe scelta. Un filtro nuovo ripristina la filtrazione normale e azzera le ore dall’ultima sostituzione.&#10;Il lavoro aggiorna i dati confermati sullo stato del filtro."/>
-        <text name="ads_ws_tip_filter_replace_used_air" text="L’installazione di un filtro aria usato conserva la sua contaminazione effettiva. Il contatore delle ore dall’ultima sostituzione non viene azzerato."/>
-        <text name="ads_ws_tip_block_fluid" text="Controlla regolarmente il livello. Se il liquido ha perso qualità, scegli una sostituzione completa."/>
-        <text name="ads_ws_tip_block_grease" text="Questo punto ha già abbastanza grasso. Non serve altra lubrificazione; ripeti la manutenzione quando il livello diminuisce."/>
-        <text name="ads_ws_tip_block_self" text="È selezionata la manutenzione autonoma. L’operazione si esegue manualmente, senza ordine di lavoro. Prepara il liquido o consumabile adatto ed eseguila personalmente."/>
-        <text name="ads_ws_tip_block_materials" text="Rifornisci la quantità necessaria del materiale della classe scelta. Puoi aggiungere il lavoro in anticipo, ma i materiali servono per eseguirlo."/>
-        <text name="ads_ws_tip_block_parts" text="Prepara un consumabile adatto nell’area di manutenzione accessibile. Verifica tipo, misura e classe scelta."/>
-        <text name="ads_ws_tip_block_tools" text="Prepara l’attrezzatura richiesta o scegli un’officina che ne disponga."/>
-        <text name="ads_ws_tip_block_workshop" text="Scegli un’officina che esegua questa operazione sul consumabile o componente."/>
-        <text name="ads_ws_tip_block_inspection" text="Mancano dati confermati sul consumabile. Esegui un’ispezione visiva o standard, poi seleziona nuovamente l’operazione."/>
-        <text name="ads_ws_tip_block_closed" text="Attendi l’apertura o scegli un’altra officina aperta."/>
-        <text name="ads_ws_tip_block_busy" text="Attendi il termine dei lavori in corso prima di avviare l’ordine successivo."/>
-        <text name="ads_ws_tip_block_exclusive" text="L’operazione incompatibile «%s» è già nell’ordine. Rimuovila per sceglierne un’altra."/>
-        <text name="ads_ws_tip_block_staff" text="Assumi o forma il dipendente adatto oppure rivolgiti a un’altra officina."/>
-        <text name="ads_ws_tip_block_contract" text="Concorda prima lavori e costo con il cliente; fino ad allora è disponibile solo l’ispezione."/>
-        <text name="ads_ws_tip_block_sale" text="Acquista prima il veicolo; fino ad allora è disponibile solo l’ispezione."/>
-        <text name="ads_ws_tip_block_unavailable" text="L’operazione non è disponibile per il veicolo o consumabile scelto. Verifica le condizioni di servizio e la compatibilità dei materiali."/>
-        <text name="ads_ws_tip_block_component_not_repairable" text="Questo componente non può essere riparato. Per risolvere il guasto, scegli la sostituzione e un ricambio adatto."/>
-        <text name="ads_ws_tip_block_component_worn" text="Il pezzo è molto usurato: la vita utile residua non è sufficiente per una riparazione. Scegli la sostituzione del componente."/>
-        <text name="ads_ws_tip_block_component_terminal" text="Il guasto ha raggiunto una fase in cui la riparazione non è più possibile. Per ripristinare il funzionamento è necessario sostituire il componente."/>
-        <text name="ads_ws_tip_block_component_no_repair" text="Non ci sono guasti né una necessità confermata di riparazione preventiva. Se il veicolo non funziona correttamente, esegui una diagnosi completa per valutare più precisamente lo stato del componente."/>
-        <text name="ads_ws_tip_block_component_no_used" text="Per questo componente non è previsto il montaggio di ricambi usati. Scegli un ricambio nuovo di un’altra classe."/>
-        <text name="ads_ws_tip_filter_states_intro" text="Valutazione complessiva della necessità di manutenzione in base agli ultimi dati confermati. Il filtro accumula impurità durante l’uso. Se l’ultimo controllo risale a tempo fa, lo stato effettivo potrebbe essere cambiato."/>
-        <text name="ads_ws_tip_filter_state_normal" text="In base ai dati disponibili, la sostituzione del filtro non è ancora necessaria."/>
-        <text name="ads_ws_tip_filter_state_attention" text="La contaminazione si avvicina alla soglia di sostituzione. Controlla lo stato e pianifica la manutenzione."/>
-        <text name="ads_ws_tip_filter_state_replace" text="Il filtro è molto sporco. Sostituiscilo per ripristinare una filtrazione normale."/>
-        <text name="ads_ws_tip_filter_state_unknown" text="I dati confermati non sono sufficienti. Esegui un’ispezione per valutare lo stato."/>
-        <text name="ads_ws_tip_filter_state_dismantled" text="Il filtro è stato rimosso. Installa un filtro adatto prima di utilizzare nuovamente il veicolo."/>
-        <text name="ads_ws_tip_filter_effect_airFilter" text="La forte contaminazione limita l’afflusso d’aria, può ridurre la potenza e aumentare l’usura del motore."/>
-        <text name="ads_ws_tip_filter_effect_fuelFilter" text="La forte contaminazione limita l’alimentazione di carburante e può ridurre la potenza del motore."/>
-        <text name="ads_ws_tip_filter_effect_oilFilter" text="La forte contaminazione peggiora la filtrazione dell’olio motore, accelerandone la perdita di qualità."/>
-        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="La forte contaminazione peggiora la filtrazione dell’olio dei gruppi interessati, accelerandone la perdita di qualità."/>
-        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Il filtro può essere rimosso e soffiato. Il soffiaggio elimina parte dello sporco, ma non la contaminazione permanente accumulata e non sostituisce la sostituzione periodica."/>
         <text name="ads_ws_detail_battery_attention_description" text="Lo stato della batteria è deteriorato. La sostituzione ripristina l'affidabilità dell'avviamento e dell'impianto elettrico."/>
         <text name="ads_ws_detail_battery_normal_description" text="Lo stato della batteria e l'affidabilità elettrica sono normali."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="La lubrificazione è insufficiente. La manutenzione ripristina il livello di lubrificazione e riduce l'usura dei componenti."/>
@@ -1082,7 +560,6 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="L'eliminazione del problema non è stata confermata."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Nessun problema rilevato durante l'ultima ispezione."/>
-        <text name="ads_ws_overview_no_data" text="Non ci sono ancora dati di ispezione per questo veicolo."/>
         <text name="ads_ws_detail_data_as_of" text="Dati aggiornati al %s · %s al controllo · %s trascorso"/>
         <text name="ads_ws_detail_source_initial" text="Dati iniziali"/>
         <text name="ads_ws_overview_performance" text="Prestazioni"/>
@@ -1094,8 +571,6 @@
         <text name="ads_ws_status_overline" text="Stato dati"/>
         <text name="ads_ws_status_outdated_title" text="Dati non aggiornati"/>
         <text name="ads_ws_status_outdated_description" text="Ripeti l'ispezione del veicolo"/>
-        <text name="ads_ws_status_unknown_title" text="Nessun dato"/>
-        <text name="ads_ws_status_unknown_description" text="Ispeziona il veicolo per conoscerne lo stato"/>
         <text name="ads_ws_status_success_title" text="Macchina operativa"/>
         <text name="ads_ws_status_success_description" text="Nessuna raccomandazione di manutenzione"/>
         <text name="ads_ws_status_warning_title" text="Attenzione richiesta"/>
@@ -1321,79 +796,6 @@
         <text name="ads_inspection_tip_service_fluid_only" text="Con le impostazioni attuali, si consiglia il cambio del liquido ogni [b]%s ore di funzionamento[/b]. Con lavori pesanti o surriscaldamento, controllare anche lo stato: la manutenzione può servire prima."/>
         <text name="ads_inspection_tip_service_unconfigured" text="Con le impostazioni attuali, non è previsto un intervallo di cambio per questo liquido. Basarsi sul suo stato."/>
         <text name="ads_inspection_tip_service_note" text="Sono indicazioni di manutenzione programmata, non una durata garantita: l’intervallo effettivo dipende da classe del liquido, carico, temperatura e stato del mezzo. Le ispezioni regolari prima del turno assicurano di conoscere lo stato attuale del consumabile."/>
-        <text name="ads_inspection_tip_title_consumable_states" text="Stato del consumabile"/>
-        <text name="ads_inspection_tip_consumable_not_applicable" text="Questo veicolo non utilizza questo consumabile."/>
-        <text name="ads_inspection_tip_intro_airFilter_states" text="Indica quanto è sporco il filtro. La soffiatura può migliorarne lo stato, ma lo sporco non rimovibile con aria si accumula nel tempo."/>
-        <text name="ads_inspection_tip_intro_internalFilter_states" text="Lo sporco di un filtro interno non può essere valutato con una normale ispezione esterna."/>
-        <text name="ads_inspection_tip_intro_battery_states" text="Mostra i segni di invecchiamento della batteria. Stato e carica sono parametri distinti: una batteria efficiente può essere scarica e una usurata completamente carica."/>
-        <text name="ads_inspection_tip_airFilter_info" text="Pulisce l’aria aspirata dal motore. Si sporca lavorando, soprattutto nei campi e durante la raccolta. Lo sporco intenso limita l’aria e può ridurre la potenza e aumentare l’usura del motore.&#10;Il filtro può essere smontato e soffiato. La soffiatura rimuove parte dello sporco, ma non quello permanente accumulato e non sostituisce il cambio periodico."/>
-        <text name="ads_inspection_tip_oilFilter_info" text="Trattiene le impurità nell’olio motore. Il lavoro intenso aumenta la contaminazione. Intasandosi, il filtro lascia passare più impurità dalla valvola di bypass e l’olio perde qualità più rapidamente."/>
-        <text name="ads_inspection_tip_fuelFilter_info" text="Trattiene le impurità del carburante. Più carburante passa nel filtro, più rapidamente si sporca. Un forte intasamento limita l’alimentazione e può ridurre la potenza del motore."/>
-        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Trattiene impurità e particelle d’usura nell’olio degli organi interessati. Il lavoro intenso accelera lo sporco. Intasandosi, trattiene meno impurità e l’olio perde qualità più rapidamente."/>
-        <text name="ads_inspection_tip_battery_info" text="Avvia il motore e alimenta le utenze elettriche. Invecchia durante l’uso e lo stoccaggio. Scariche profonde, temperature elevate e vibrazioni accelerano l’invecchiamento.&#10;L’usura riduce la capacità disponibile e le prestazioni di avviamento. La ricarica ripristina la carica, ma non annulla l’invecchiamento."/>
-        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — scelta economica per lavoro stradale e ambienti poco polverosi.&#10;Original — per impiego misto, inclusi i normali lavori nei campi.&#10;Premium — per lavoro intenso nella polvere e raccolte prolungate."/>
-        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — scelta economica per mezzi poco sollecitati.&#10;Original — per il lavoro quotidiano con intensità variabile.&#10;Premium — per lavori pesanti prolungati e uso intensivo."/>
-        <text name="ads_inspection_tip_battery_tiers" text="Lizard — scelta economica per uso stradale tranquillo in clima mite.&#10;Original — per l’uso quotidiano in condizioni diverse.&#10;Premium — per frequenti avviamenti a freddo e lavoro pesante con calore e vibrazioni."/>
-        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Determina quanto rapidamente il filtro si sporca nelle diverse condizioni di lavoro."/>
-        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Determina la durata del filtro con carichi diversi."/>
-        <text name="ads_inspection_tip_intro_battery_tiers" text="Determina capacità, prestazioni di avviamento e resistenza alle condizioni d’impiego."/>
-        <text name="ads_inspection_tip_airFilter_clean" text="Il filtro è utilizzabile."/>
-        <text name="ads_inspection_tip_airFilter_loading" text="Lo sporco non limita ancora l’aria. Si consiglia di smontarlo e soffiarlo."/>
-        <text name="ads_inspection_tip_airFilter_restricted" text="Lo sporco intenso ostacola l’aria. Soffia il filtro; sostituiscilo se lo stato non migliora."/>
-        <text name="ads_inspection_tip_airFilter_dismantled" text="Il filtro è smontato. Lavorare senza accelera la contaminazione dell’olio e i depositi nel motore."/>
-        <text name="ads_inspection_tip_filter_disassembly" text="Per valutarne lo stato occorre smontare il filtro. Questo messaggio da solo non indica un guasto. Rivolgiti a un’officina oppure smontalo con una chiave a impulsi."/>
-        <text name="ads_inspection_tip_battery_serviceable" text="La batteria è utilizzabile."/>
-        <text name="ads_inspection_tip_battery_oxidation" text="Segni di invecchiamento; capacità disponibile e prestazioni di avviamento diminuiscono."/>
-        <text name="ads_inspection_tip_battery_corrosion" text="Evidenti segni di invecchiamento. Prepara la sostituzione."/>
-        <text name="ads_inspection_tip_battery_dismantled" text="La batteria è smontata. Installala prima dell’uso."/>
-        <text name="ads_inspection_tip_service_airFilter" text="Con le impostazioni attuali, si consiglia il cambio ogni [b]%s ore di funzionamento[/b]. La polvere può richiedere soffiatura e cambio anticipati."/>
-        <text name="ads_inspection_tip_service_oilFilter" text="Con le impostazioni attuali, si consiglia il cambio ogni [b]%s ore di funzionamento[/b], insieme all’olio motore."/>
-        <text name="ads_inspection_tip_service_internalFilter" text="Con le impostazioni attuali, si consiglia il cambio ogni [b]%s ore di funzionamento[/b]. Il lavoro intenso può richiedere manutenzione anticipata."/>
-        <text name="ads_inspection_tip_service_battery" text="Sostituzione in base allo stato: il piano di manutenzione non prevede un intervallo fisso."/>
-        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Con le impostazioni attuali, non è definito un intervallo di cambio per questo consumabile. Basati sul suo stato."/>
-        <text name="ads_inspection_tip_consumable_note" text="Sono indicazioni di manutenzione programmata, non una durata garantita: l’intervallo effettivo dipende da classe del consumabile, carico, temperatura e stato del mezzo. Le ispezioni regolari prima del turno assicurano di conoscere lo stato attuale del consumabile."/>
-        <text name="ads_inspection_tip_internalFilter_note" text="Sono indicazioni di manutenzione programmata, non una durata garantita: l’intervallo effettivo dipende da classe del consumabile, carico, temperatura e stato del mezzo. Controlla regolarmente le ore dall’ultimo cambio; per valutare un filtro interno occorre smontarlo."/>
-        <text name="ads_inspection_tip_consumable_hours" text="Mostra le ore di funzionamento dall’ultima sostituzione registrata del liquido o consumabile. Il dato normalmente si aggiorna automaticamente alla sostituzione. Con il pulsante matita è possibile inserire manualmente la lettura oraria dell’ultima sostituzione.&#10;Il contatore non misura lo stato del consumabile: il lavoro pesante può richiedere una sostituzione anticipata. Controllane anche lo stato."/>
-        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Trattiene impurità e particelle d’usura nell’olio degli organi interessati. Il lavoro intenso accelera lo sporco. Intasandosi, trattiene meno impurità e l’olio perde qualità più rapidamente."/>
-        <text name="ads_inspection_tip_title_clogging" text="Sporco"/>
-        <text name="ads_inspection_tip_external_not_applicable" text="La pulizia ad aria di radiatore e prese d’aria non è prevista per questo veicolo."/>
-        <text name="ads_inspection_tip_radiator_info" text="Smaltisce il calore del motore e dei sistemi di raffreddamento collegati. Durante il lavoro accumula polvere e residui vegetali, soprattutto con clima secco e durante la raccolta. Lo sporco riduce il raffreddamento e aumenta il rischio di surriscaldamento sotto carico.&#10;Il radiatore può essere pulito con un soffiatore senza smontarlo."/>
-        <text name="ads_inspection_tip_intro_radiator_states" text="Indica lo sporco esterno del radiatore. Più è sporco, meno calore viene smaltito. La soffiatura riduce lo sporco e ripristina il raffreddamento."/>
-        <text name="ads_inspection_tip_radiator_clean" text="Nessuno sporco significativo. Non serve ancora soffiare."/>
-        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Il raffreddamento è leggermente ridotto. Si consiglia di soffiare prima di lavori pesanti prolungati."/>
-        <text name="ads_inspection_tip_radiator_dirty" text="Lo sporco riduce sensibilmente il raffreddamento. Soffia il radiatore e controlla le temperature."/>
-        <text name="ads_inspection_tip_radiator_critically_clogged" text="Lo sporco intenso aumenta il rischio di surriscaldamento sotto carico. Soffia il radiatore prima di altri lavori pesanti."/>
-        <text name="ads_inspection_tip_airIntake_info" text="Fornisce aria al motore. Accumula polvere e residui vegetali durante il lavoro. Un forte intasamento limita l’aria: il motore perde potenza, consuma più carburante e si usura di più.&#10;La presa si può pulire con un soffiatore senza smontarla. Ciò non sostituisce la manutenzione del filtro dell’aria."/>
-        <text name="ads_inspection_tip_intro_airIntake_states" text="Indica lo sporco della presa d’aria esterna. Un forte intasamento limita l’aria al motore. La soffiatura riduce lo sporco; controlla separatamente il filtro dell’aria."/>
-        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Lo sporco della presa non limita ancora l’aria. Si consiglia una soffiatura preventiva."/>
-        <text name="ads_inspection_tip_airIntake_dirty" text="Lo sporco limita l’aria, riduce la potenza e aumenta consumo e usura del motore. Occorre soffiare."/>
-        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Forte limitazione dell’aria. Soffia la presa prima di continuare il lavoro."/>
-        <text name="ads_inspection_tip_cleanfix_install" text="Per soffiare dalla cabina puoi installare CleanFix, una ventola reversibile. Disponibile in officina: «%s» → «%s» → «%s»."/>
-        <text name="ads_inspection_tip_cleanfix_use" text="Con il motore acceso, tieni premuto il tasto di soffiatura — R predefinito. La ventola rimuove parte dello sporco da radiatore e prese d’aria, ma non pulisce il filtro dell’aria. Per una pulizia completa usa un soffiatore."/>
-        <text name="ads_inspection_tip_airIntake_clean" text="Nessuno sporco significativo. Non serve ancora soffiare."/>
-        <text name="ads_inspection_tip_title_grease_states" text="Disponibilità di grasso"/>
-        <text name="ads_inspection_tip_title_grease_types" text="Tipo di grasso"/>
-        <text name="ads_inspection_tip_intro_grease_states" text="Indica se il gruppo ha grasso sufficiente. Si consuma lavorando, si secca durante lo stoccaggio e può essere dilavato dalla pioggia. Il tipo adatto mantiene la scorta più a lungo."/>
-        <text name="ads_inspection_tip_grease_lubricated" text="Il grasso è sufficiente."/>
-        <text name="ads_inspection_tip_grease_lubricant_low" text="La scorta diminuisce. Nessuna usura aggiuntiva per carenza di grasso, ma si consiglia di rabboccare."/>
-        <text name="ads_inspection_tip_grease_lubrication_required" text="La carenza aumenta l’usura delle parti interessate. Ingrassa prima di proseguire."/>
-        <text name="ads_inspection_tip_intro_grease_types" text="Determina il consumo sotto carico, ad alta velocità di rotazione e con umidità. Scegli in base al gruppo."/>
-        <text name="ads_inspection_tip_grease_name_lizard" text="Universale"/>
-        <text name="ads_inspection_tip_grease_name_original" text="Carichi pesanti"/>
-        <text name="ads_inspection_tip_grease_name_premium" text="Cuscinetti"/>
-        <text name="ads_inspection_tip_grease_type_lizard" text="Scelta equilibrata per diversi punti di ingrassaggio."/>
-        <text name="ads_inspection_tip_grease_type_original" text="Per perni, boccole e snodi caricati; resiste al dilavamento. Si consuma più rapidamente nei meccanismi veloci."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Per cuscinetti, catene e giunti cardanici. Si consuma più rapidamente negli snodi molto caricati."/>
-        <text name="ads_inspection_tip_grease_mixing" text="Il grasso nuovo si mescola al residuo: le proprietà dipendono dalla miscela, mentre il badge mostra il tipo prevalente. Continuando a pompare in un punto pieno si espelle il grasso vecchio."/>
-        <text name="ads_inspection_tip_grease_wear" text="Il tipo influenza il consumo; l’usura aggiuntiva compare quando il grasso è insufficiente."/>
-        <text name="ads_inspection_tip_grease_not_applicable" text="Questo veicolo non usa questo punto di ingrassaggio."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protegge cuscinetti, catene e parti mobili del gruppo di lavoro. Si consuma durante l’uso; carico e umidità accelerano il consumo.&#10;Si consiglia [g=PREMIUM]grasso per cuscinetti[/g] per meccanismi veloci. L’[g=LIZARD]universale[/g] richiede più manutenzione; quello per [g=ORIGINAL]carichi pesanti[/g] si consuma ancora più rapidamente qui."/>
-        <text name="ads_inspection_tip_chassisLubrication_info" text="Protegge perni e giunti dell’assale anteriore e dello sterzo. Il lavoro nei campi accelera il consumo e l’acqua lo dilava.&#10;Si consiglia [g=ORIGINAL]grasso per carichi pesanti al MoS₂[/g]. L’[g=LIZARD]universale[/g] si consuma prima nei campi; quello per [g=PREMIUM]cuscinetti[/g] è meno adatto a questi carichi e richiede rabbocchi ancora più frequenti."/>
-        <text name="ads_inspection_tip_loaderLubrication_info" text="Protegge perni e boccole di braccio e attrezzature. Movimenti, carichi pesanti e pioggia accelerano il consumo.&#10;Si consiglia [g=ORIGINAL]grasso per carichi pesanti al MoS₂[/g]. L’[g=LIZARD]universale[/g] richiede più rabbocchi; quello per [g=PREMIUM]cuscinetti[/g] si consuma prima sotto carico ed è meno adatto a questi giunti."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Protegge giunti di attacco e albero cardanico. Sollevamento, carico e rotazione aumentano il consumo; la pioggia il dilavamento.&#10;Si consiglia [g=LIZARD]grasso universale[/g] come scelta equilibrata. Quello per [g=ORIGINAL]carichi pesanti[/g] dura di più nell’attacco caricato, ma meno con il cardano in rotazione. Quello per [g=PREMIUM]cuscinetti[/g] va bene per il cardano, ma si consuma prima nei giunti caricati dell’attacco."/>
-        <text name="ads_inspection_tip_title_findings" text="Ispezione esterna dei componenti"/>
-        <text name="ads_inspection_tip_findings_none" text="Alcuni guasti dei componenti presentano segni esterni visibili con una semplice ispezione visiva.&#10;Non sono stati rilevati segni sospetti. Ciò non garantisce l’assenza di guasti: alcuni non mostrano segni esterni.&#10;Il risultato riguarda solo i componenti del veicolo. Lo stato dei consumabili viene valutato separatamente."/>
-        <text name="ads_inspection_tip_findings_suspicious" text="Alcuni guasti dei componenti presentano segni esterni visibili con una semplice ispezione visiva.&#10;È stato rilevato un segno sospetto. Per chiarire la causa e lo stato del componente serve un’ulteriore ispezione con smontaggio: rivolgiti a un’officina o smonta il componente con una chiave a impulsi.&#10;L’ispezione esterna può non rilevare altri guasti privi di segni visibili. Lo stato dei consumabili viene valutato separatamente."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Il liquido è utilizzabile."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Il livello è ancora accettabile; si consiglia un rabbocco."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="La lubrificazione peggiora. Rabboccare prima del lavoro."/>
@@ -1610,13 +1012,13 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiatore e prese d'aria ostruiti"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Il radiatore e le prese d'aria del tuo veicolo sembrano essere fortemente ostruiti.&#10;&#10;Un radiatore sporco non riesce a dissipare il calore in modo efficiente, e prese d'aria ostruite possono limitare il flusso d'aria verso il motore. Questo riduce la potenza e aumenta il consumo di carburante.&#10;&#10;Puoi pulirli in una stazione di lavaggio o con l'Air Blower del negozio.&#10;&#10;Puoi anche far installare una ventola reversibile in officina per soffiare via la polvere dal radiatore e dalle prese d’aria direttamente dalla cabina. Per avviare la pulizia, tieni premuto R con il motore acceso.&#10;&#10;Puoi controllare lo stato del radiatore e delle prese d'aria tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Il radiatore e le prese d'aria del tuo veicolo sembrano essere fortemente ostruiti.&#10;&#10;Un radiatore sporco non riesce a dissipare il calore in modo efficiente, e prese d'aria ostruite possono limitare il flusso d'aria verso il motore. Questo riduce la potenza e aumenta il consumo di carburante.&#10;&#10;Puoi pulirli in una stazione di lavaggio o con l'Air Blower del negozio.&#10;&#10;Puoi controllare lo stato del radiatore e delle prese d'aria tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificazione necessaria a breve"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Il tuo %s avrà presto bisogno di lubrificazione.&#10;&#10;In ADS, il livello di lubrificazione di vari componenti cala nel tempo, soprattutto quando il componente in questione è molto sollecitato e con tempo piovoso.&#10;&#10;Acquista una Pistola ingrassatrice nel negozio e lubrifica la macchina regolarmente.&#10;&#10;Puoi controllare il livello di lubrificazione tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificazione urgente necessaria"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Il tuo %s ha urgente bisogno di lubrificazione.&#10;&#10;In ADS, il livello di lubrificazione di vari componenti diminuisce col tempo, soprattutto quando il componente è molto sollecitato e con tempo umido.&#10;&#10;Compra una grassatrice nel negozio e lubrifica regolarmente le tue macchine.&#10;&#10;Puoi controllare il livello di lubrificazione con l&apos;ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Veicolo in leasing"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="Tratta con cura i veicoli a noleggio ed esegui la manutenzione in tempo: controlla il livello e lo stato dei liquidi, cambia i filtri e lubrifica i componenti.&#10;&#10;Un uso negligente e una manutenzione tardiva possono comportare costi aggiuntivi e penali alla restituzione del veicolo."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato."/>
         <text name="ads_tutorial_needs_repair_title" text="Guasto del veicolo"/>
         <text name="ads_tutorial_needs_repair_message" text="Sembra che qualcosa non vada nel tuo %s. Una delle sue parti potrebbe essersi guastata.&#10;&#10;Assicurati di andare in officina e fare un&apos;ispezione. Non rimandare le riparazioni: il guasto progredirà e il costo della riparazione aumenterà. Se aspetti troppo a lungo, la parte diventerà inutilizzabile e servirà una sostituzione costosa."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Minimo e fermo macchina"/>
@@ -1624,7 +1026,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervallo di manutenzione"/>
         <text name="ads_tutorial_service_interval_message" text="Lo sapevi? Puoi impostare un intervallo di manutenzione personalizzato nell&apos;ispezione pre-turno o nel menu dell&apos;officina. È un contatore di ore di lavoro: quando scade, il cruscotto ti ricorda che il veicolo deve passare in manutenzione.&#10;&#10;L&apos;intervallo si calcola di solito sul cambio dell&apos;olio motore. Con le tue impostazioni attuali, l&apos;intervallo consigliato è di circa %s ore di lavoro.&#10;&#10;Importante: il contatore non controlla lo stato dell&apos;olio o di altri materiali di consumo. Ispezionali separatamente e anticipa il servizio quando necessario."/>
         <text name="ads_tutorial_self_service_title" text="Auto-manutenzione"/>
-        <text name="ads_tutorial_self_service_message" text="A proposito, in ADS puoi occuparti personalmente della manutenzione del tuo veicolo: sostituire i materiali di consumo, rabboccare i liquidi e lubrificare i componenti. Con una cassetta degli attrezzi e un avvitatore a impulsi puoi persino riparare e sostituire i pezzi.&#10;&#10;Eseguire da solo manutenzione e riparazioni costa meno che andare in officina, ma richiede tempo. Tutto il necessario — materiali, ricambi e attrezzi — è disponibile nel negozio."/>
+        <text name="ads_tutorial_self_service_message" text="A proposito: in ADS puoi mantenere alcune parti del veicolo da te: sostituire i materiali di consumo idonei, rabboccare i fluidi e lubrificare i componenti. Costa meno che andare in officina, ma richiede il tuo tempo. Puoi comprare materiali, ricambi e attrezzi nel negozio."/>
         <text name="ads_tutorial_grease_selection_title" text="Quale grasso scegliere?"/>
         <text name="ads_tutorial_grease_selection_message" text="Lo sapevate? Ogni grasso in ADS ha la sua funzione.&#10;&#10;Universale — adatto ovunque, comodo per lavori vari.&#10;Alta pressione (MoS2) — per carichi e umidità: perni di sterzo, assale anteriore, bracci del caricatore e agganci. Meno adatto per l&apos;uso ad alta velocità.&#10;Cuscinetti — per parti a rotazione rapida: unità lavorative delle trebbie e giunti della PTO. Meno adatto per urti.&#10;&#10;Un grasso inadeguato si consuma più in fretta di quello universale. Per sostituirlo, continuate a pompare nel punto saturo: il grasso nuovo spingerà via quello vecchio."/>
         <text name="ads_tutorial_part_tiers_title" text="Quali sono le differenze tra i ricambi?"/>
@@ -1638,7 +1040,7 @@
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Affidabilità e facilità di manutenzione"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A proposito: in ADS contano marca e età del veicolo. Molti modelli premium sono più affidabili: i loro componenti si consumano più lentamente e si guastano meno. Tuttavia, la loro manutenzione e riparazione spesso costa di più e richiede più tempo.&#10;&#10;Le macchine più semplici, specialmente i modelli più vecchi, sono di solito più economiche e rapide da mantenere. I veicoli particolarmente facili da mantenere possono essere riparati persino sul campo con un&apos;officina mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Clima caldo"/>
-        <text name="ads_tutorial_hot_weather_message" text="Che caldo oggi! Con questo tempo, presta particolare attenzione alla pulizia del radiatore ed evita di sovraccaricare il motore, altrimenti può surriscaldarsi rapidamente.&#10;&#10;Puoi controllare il radiatore con un’ispezione visiva: tieni premuto R mentre guardi il veicolo. Puoi soffiare via lo sporco con un Air Blower o una ventola reversibile, installabile nella sezione tuning dell’officina."/>
+        <text name="ads_tutorial_hot_weather_message" text="Oggi fa davvero molto caldo. Con un clima simile devi controllare con ancora più attenzione la pulizia del radiatore ed evitare di sovraccaricare il motore, altrimenti il surriscaldamento sarà solo questione di tempo.&#10;&#10;Ricorda: puoi sempre controllare lo stato del radiatore con un'ispezione visiva tenendo premuto il tasto R mentre guardi la macchina, e puoi anche pulirlo con l'Air Blower."/>
         <text name="ads_tutorial_wet_weather_title" text="Che tempo!"/>
         <text name="ads_tutorial_wet_weather_message" text="Che tempo terribile oggi. L'umidità fa male al cablaggio, all'alternatore e al radiatore, quindi questi componenti si usurano più in fretta a motore acceso.&#10;&#10;Con questo tempo anche la lubrificazione si esaurisce più rapidamente nei componenti esposti — parti in movimento, attacchi e caricatori. A proposito, ricoverare la macchina al coperto con il motore spento dimezza la perdita di lubrificante ed evita gli effetti delle precipitazioni."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Livello dell&apos;olio motore basso"/>
@@ -1672,7 +1074,7 @@
         <text name="ads_tutorial_idle_deposit_title" text="Minimo prolungato"/>
         <text name="ads_tutorial_idle_deposit_message" text="Sembra che la macchina sia rimasta troppo a lungo al minimo. Con poco carico sul motore si formano depositi. Questi intasano più in fretta il filtro dell'olio, degradano l'olio motore e aumentano l'usura di alcuni componenti.&#10;&#10;Se la macchina non serve in questo momento, è meglio spegnere il motore."/>
         <text name="ads_tutorial_engine_overheat_title" text="Surriscaldamento motore"/>
-        <text name="ads_tutorial_engine_overheat_message" text="Il motore si sta surriscaldando. Questo può accadere per una o più ragioni: il motore è sotto forte carico, il radiatore è ostruito, fa caldo, il livello o la qualità dell’olio motore è troppo basso oppure c’è un guasto nel sistema di raffreddamento.&#10;&#10;Resta all'erta: il surriscaldamento è uno dei fattori più distruttivi per qualsiasi macchina. Non danneggia solo il motore: il sistema di raffreddamento lavora al limite e il calore nel vano motore accelera il degrado del cablaggio e dei componenti elettrici."/>
+        <text name="ads_tutorial_engine_overheat_message" text="Il motore sta iniziando a surriscaldarsi. Questo può accadere per una o più ragioni: il motore è sotto forte carico, il radiatore è ostruito, fa caldo oppure c'è un guasto nel sistema di raffreddamento del veicolo.&#10;&#10;Resta all'erta: il surriscaldamento è uno dei fattori più distruttivi per qualsiasi macchina. Non danneggia solo il motore: il sistema di raffreddamento lavora al limite e il calore nel vano motore accelera il degrado del cablaggio e dei componenti elettrici."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Surriscaldamento CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="La trasmissione CVT sta iniziando a surriscaldarsi. Questo può accadere per una o più ragioni: la trasmissione è sotto carico eccessivo, il radiatore è ostruito oppure il clima è molto caldo. Ad esempio, potresti stare trainando un aratro troppo pesante o un rimorchio sovraccarico.&#10;&#10;Fai attenzione: il surriscaldamento è una delle cose più distruttive che possano capitare a una trasmissione CVT."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Rimorchio pesante"/>
@@ -1681,8 +1083,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Ehi, vai piano. Guidare velocemente su terreni sconnessi consumerà molto in fretta le sospensioni del tuo %s. ADS controlla l&apos;escursione media delle sospensioni e la velocità: una guida spericolata, stile arcade, si traduce in maggiore usura.&#10;&#10;Inoltre, queste vibrazioni danneggiano anche altri sistemi, soprattutto l&apos;idraulica e l&apos;impianto elettrico. Guida in modo fluido e con calma."/>
         <text name="ads_tutorial_steering_title" text="Sterzare da fermo"/>
         <text name="ads_tutorial_steering_message" text="È meglio non sterzare da fermo. Questo sottopone a un forte carico la scatola dello sterzo, il servosterzo e i componenti dell'assale anteriore, aumentando l'usura del treno di rotolamento.&#10;&#10;Basta iniziare a muoversi un poco e le ruote gireranno molto più facilmente."/>
-        <text name="ads_tutorial_cranking_title" text="Uso prolungato del motorino di avviamento"/>
-        <text name="ads_tutorial_cranking_message" text="L’azionamento prolungato e i tentativi ripetuti senza pause accelerano l’usura del motorino. Controlla la carica della batteria e la causa dell’avviamento difficile, e fai delle pause tra i tentativi."/>
+        <text name="ads_tutorial_cranking_title" text="Avviamenti frequenti"/>
+        <text name="ads_tutorial_cranking_message" text="Sembra che tu stia avviando il motore troppo spesso. Ogni avviamento fa passare una corrente molto alta attraverso il motorino d'avviamento, accelerandone l'usura.&#10;&#10;Cerca di non azionare troppo spesso il motorino d'avviamento e di non spegnere continuamente il motore come se la macchina avesse un sistema start-stop."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternatore sotto carico pesante"/>
         <text name="ads_tutorial_alternator_load_message" text="Una batteria profondamente scaricata sembra far lavorare l&apos;alternatore vicino al limite, soprattutto a basso regime. Questo ne accelera l&apos;usura.&#10;&#10;Aumenta un po&apos; il regime del motore per ridurre il carico. Meglio ancora: ricarica la batteria con un avviatore d&apos;emergenza."/>
         <text name="ads_tutorial_hard_start_title" text="Avviamento difficile"/>
@@ -1694,7 +1096,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Attrezzo troppo pesante"/>
         <text name="ads_tutorial_heavy_lift_message" text="Sembra che questo attrezzo sia troppo pesante per il tuo %s. L'idraulica sta lavorando al limite e questo avrà un effetto negativo sulla sua durata.&#10;&#10;Segui una regola semplice: il peso dell'attrezzo non dovrebbe superare il 60%% del peso proprio del veicolo."/>
         <text name="ads_tutorial_cold_engine_title" text="Scalda la tua macchina"/>
-        <text name="ads_tutorial_cold_engine_message" text="Scalda la macchina prima di metterla al lavoro. Un motore e una trasmissione freddi si usurano più in fretta ad alti regimi, e usare attrezzi con olio idraulico freddo accelera l'usura dell'impianto idraulico.&#10;&#10;Il motore e la trasmissione si scaldano separatamente, quindi inizia con calma, evitando alti regimi e carichi pesanti."/>
+        <text name="ads_tutorial_cold_engine_message" text="Scalda la macchina prima di metterla al lavoro. Un motore e una trasmissione freddi si usurano più in fretta ad alti regimi, e usare attrezzi con olio idraulico freddo accelera l'usura dell'impianto idraulico.&#10;&#10;Punta a 50 °C per il motore e 45 °C per la trasmissione. Si scaldano separatamente, quindi inizia con calma, evitando alti regimi e carichi pesanti."/>
         <text name="ads_tutorial_pto_load_title" text="Carico elevato sulla PDF"/>
         <text name="ads_tutorial_pto_load_message" text="L'attrezzo collegato sembra assorbire quasi tutta la potenza del motore. Questo carico accelera l'usura della frizione e dell'albero di trasmissione della PDF. Usa un veicolo più potente o un attrezzo meno esigente."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Innesto della PDF ad alto regime"/>
@@ -1766,7 +1168,7 @@
         <text name="ads_used_fluids_no_spot_title" text="Nessuno spazio per un fusto"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Nessuno spazio libero per un fusto di fluidi esausti vicino al veicolo (5 m). Scaricare comunque? Il fluido andrà perso!"/>
         <text name="ads_used_fluids_pickup_action" text="Chiama il concessionario per il ritiro"/>
-        <text name="ads_used_fluids_deliver_action" text="Vendi oggetti e consegna fluidi usati"/>
+        <text name="ads_used_fluids_deliver_action" text="Vendere ricambi e consegnare fluidi usati"/>
         <text name="ads_used_fluids_pickup_title" text="Ritiro del concessionario"/>
         <text name="ads_used_fluids_pickup_question" text="I prezzi di ritiro sono meno vantaggiosi del %.0f%%."/>
         <text name="ads_used_fluids_pickup_confirm" text="Chiama il concessionario"/>
@@ -1775,14 +1177,14 @@
         <text name="ads_disposal_cart" text="Carrello di consegna"/>
         <text name="ads_disposal_quick_add" text="Aggiunta rapida"/>
         <text name="ads_disposal_add_fluids" text="Tutti i fluidi"/>
-        <text name="ads_disposal_add_parts" text="Tutti gli oggetti"/>
+        <text name="ads_disposal_add_parts" text="Tutti i ricambi"/>
         <text name="ads_disposal_add_all" text="Aggiungi tutto"/>
         <text name="ads_disposal_confirm" text="Conferma consegna"/>
         <text name="ads_disposal_clear" text="Svuota carrello"/>
         <text name="ads_disposal_empty" text="Carrello vuoto — aggiungi oggetti dall'elenco sopra"/>
         <text name="ads_disposal_quote_changed" text="Oggetti o prezzi cambiati. Controlla il carrello; se un oggetto non è disponibile, riapri questa finestra."/>
         <text name="ads_used_fluids_selected_items" text="OGGETTI SELEZIONATI"/>
-        <text name="ads_used_fluids_deliver_question" text="Seleziona gli oggetti e i fluidi da consegnare al concessionario."/>
+        <text name="ads_used_fluids_deliver_question" text="Seleziona ricambi e fluidi da consegnare al concessionario."/>
         <text name="ads_parts_dispose_action" text="Smaltire il ricambio gratis"/>
         <text name="ads_parts_dispose_title" text="Smaltire il ricambio"/>
         <text name="ads_parts_dispose_question" text="Distruggere %s gratis? Il ricambio verrà eliminato definitivamente senza pagamento."/>
@@ -1793,12 +1195,6 @@
         <text name="ads_used_fluids_total" text="Totale"/>
         <text name="ads_used_fluids_income" text="Accreditato"/>
         <text name="ads_used_fluids_expense" text="Addebitato"/>
-        <text name="ads_shop_category_maintenance" text="Manutenzione dei veicoli"/>
-        <text name="ads_canister_motor_oil_30" text="Bidone di olio motore (30 l)"/>
-        <text name="ads_canister_utto_oil_30" text="Bidone di olio UTTO (30 l)"/>
-        <text name="ads_canister_coolant_30" text="Bidone di refrigerante (30 l)"/>
-        <text name="ads_canister_pallet_function" text="Più taniche vengono consegnate fissate su un pallet. Rimuovile una alla volta."/>
-        <text name="ads_canister_function_30" text="Fluido di servizio in bidone da 30 l"/>
         <text name="ads_canister_function" text="Fluido di servizio in bidone da 10 l"/>
         <text name="ads_canister_motor_oil" text="Bidone di olio motore"/>
         <text name="ads_canister_motor_oil_lizard" text="Bidone di olio motore (Lizard)"/>
@@ -1876,14 +1272,6 @@
         <text name="ads_canister_take_in_hand" text="Prendi il bidone in mano"/>
         <text name="ads_canister_put_down" text="Posa il bidone"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
-        <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
-        <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
-        <text name="ads_activity_source_canister" text="Canister %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Questo bidone non può essere preso al momento"/>
         <text name="ads_canister_hands_full" text="Stai trasportando troppo per prendere il bidone"/>
         <text name="ads_canister_pour_empty" text="Il bidone è vuoto"/>
@@ -2084,8 +1472,7 @@
         <text name="ads_spec_part_types_premium" text="Premium"/>
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
-        <text name="ads_ws_error_vehicleForSale" text="Il proprietario vieta di smontare o manutenere questo veicolo prima dell’acquisto. È consentita solo l’ispezione."/>
-        <text name="ads_ws_error_contractNotAuthorized" text="Il cliente non ha ancora approvato i lavori. È consentita solo l'ispezione."/>
+        <text name="ads_ws_error_vehicleForSale" text="Il proprietario vieta di smontare o manutenere questo veicolo prima dell’acquisto. È consentita solo un’ispezione prima del lavoro."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Questo veicolo è già in manutenzione. Attendi il completamento del servizio in corso prima di avviare un altro ordine di lavoro."/>
         <text name="ads_ws_error_workshopClosed" text="L'officina è attualmente chiusa."/>
         <text name="ads_ws_error_insufficientFunds" text="Non ci sono fondi sufficienti per avviare questo ordine di lavoro."/>
@@ -2140,12 +1527,6 @@
         <text name="ads_ws_error_dealerQueueEmpty" text="Al momento non c&apos;è coda"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Richiesta rifiutata: prima del guasto, il pezzo ha accumulato stress significativo per olio o grasso insufficiente o filtri intasati. Il proprietario paga la riparazione. Gli altri componenti restano in garanzia."/>
         <text name="ads_ws_vehicle_under_warranty" text="In garanzia"/>
-        <text name="ads_ws_vehicle_leased" text="A noleggio"/>
-        <text name="ads_summary_tip_warranty" text="Il veicolo è coperto dalla garanzia di fabbrica. I guasti coperti vengono riparati gratuitamente dal concessionario. La garanzia è limitata da tempo e ore di funzionamento e termina al raggiungimento di uno dei due limiti."/>
-        <text name="ads_summary_tip_warranty_remaining" text="Rimangono: %s mesi di gioco / %s ore di funzionamento."/>
-        <text name="ads_summary_tip_warranty_note" text="La manutenzione dei consumabili e la sola usura naturale non sono coperte. Una richiesta per un guasto specifico può essere respinta se vi ha contribuito uno stress significativo dovuto a manutenzione insufficiente. La copertura degli altri componenti resta attiva."/>
-        <text name="ads_summary_tip_leasing" text="Il veicolo è a noleggio. Alla restituzione si valutano i guasti e le condizioni reali dei consumabili. La sola usura naturale dei componenti non è penalizzata. Il costo delle riparazioni considera la garanzia attiva."/>
-        <text name="ads_summary_tip_leasing_note" text="Esegui la manutenzione dei consumabili e ripara i guasti prima della restituzione: restituire senza manutenzione può costare di più. Uno stress significativo dovuto a scarsa manutenzione può richiedere riparazioni preventive anche senza guasti attivi. Rabbocchi e ingrassaggio non cancellano la storia accumulata di tale stress."/>
         <text name="ads_ws_warranty_claim_denied" text="Garanzia rifiutata"/>
         <text name="ads_ws_badge_warranty_claims_denied" text="richieste rifiutate per manutenzione: %d"/>
         <text name="ads_ws_warranty_line" text="Garanzia"/>
@@ -2184,10 +1565,6 @@
         <text name="ads_ws_executor" text="Esecutore"/>
         <text name="ads_ws_executor_me" text="Io"/>
         <text name="ads_ws_executor_staff" text="Personale"/>
-        <text name="ads_ws_tip_executor_intro" text="Seleziona chi eseguirà l’ordine di lavoro nella tua officina fissa o mobile."/>
-        <text name="ads_ws_tip_executor_me" text="ripari personalmente con una cassetta degli attrezzi e un avvitatore a impulsi, usando i ricambi preparati e l’attrezzatura disponibile."/>
-        <text name="ads_ws_tip_executor_staff" text="affidi i lavori agli specialisti dell’officina. Possibilità e velocità del servizio dipendono dalle loro qualifiche, dalla disponibilità e dall’attrezzatura."/>
-        <text name="ads_ws_tip_executor_change" text="Scegli l’esecutore prima di preparare l’ordine: cambiarlo svuota l’elenco dei lavori, perché procedure disponibili, provenienza dei ricambi e costi possono differire. L’esecutore non può essere cambiato dopo l’avvio dell’ordine."/>
         <text name="ads_ws_badge_own_staff" text="personale: %d · %s/mese"/>
         <text name="ads_ws_badge_player_worker" text="lavori tu"/>
         <text name="ads_ws_badge_player_location_field" text="luogo: campo"/>
@@ -2221,15 +1598,6 @@
         <text name="ads_spec_workshop_player" text="Fai da te"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Questo firmware o questa impostazione è già installata."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Questo intervento non è disponibile per questo veicolo."/>
-        <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Nessuna centralina elettronica del motore: un motore a controllo meccanico non ha software da riprogrammare."/>
-        <text name="ads_ws_error_additionalWorksNotOffered" text="Questi lavori li eseguono solo il concessionario o il personale della tua officina."/>
-        <text name="ads_ws_error_additionalWorkNoEngine" text="Questo veicolo non ha un motore."/>
-        <text name="ads_ws_error_additionalWorkElectricDrive" text="Non disponibile per i veicoli elettrici."/>
-        <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Il radiatore di questo veicolo non si intasa di polvere dei campi: la ventola reversibile non serve."/>
-        <text name="ads_ws_error_additionalWorkComponentMissing" text="Questo veicolo non ha il componente: %s."/>
-        <text name="ads_ws_error_additionalWorkNoPaint" text="Questo veicolo non ha una verniciatura da trattare o riverniciare."/>
-        <text name="ads_ws_error_additionalWorkNotDrivable" text="Si installa solo sui veicoli con posto di guida."/>
-        <text name="ads_ws_error_additionalWorkRequiresMod" text="Richiede la mod «%s»."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="È possibile aggiungere all'ordine un solo intervento di questa sezione."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->
@@ -2248,6 +1616,9 @@
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motore freddo! I giri elevati causano usura!"/>
         <text name="ads_spec_overheat_engine_message" text="Attenzione! Surriscaldamento del motore."/>
+        <text name="ads_spec_hydraulic_flow_low_motor" text="Portata idraulica bassa: l'azionamento dell'attrezzo limita la velocità di lavoro. Aumentare i giri del motore."/>
+        <text name="ads_spec_hydraulic_oil_cold" text="L'olio idraulico è freddo e denso: l'idraulica è lenta. Lasciare scaldare l'olio a regime moderato."/>
+        <text name="ads_spec_hydraulic_flow_critical" text="Portata idraulica critica: l'azionamento dell'attrezzo lavora alla velocità minima. Aumentare i giri del motore."/>
         <text name="ads_spec_overheat_transmission_message" text="Attenzione! Surriscaldamento della trasmissione."/>
         <text name="ads_spec_this_month" text="Questo mese"/>
         <text name="ads_spec_never" text="Mai"/>

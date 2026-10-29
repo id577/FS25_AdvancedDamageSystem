@@ -3248,13 +3248,63 @@ ADS_Config = {
             OPEN_CENTER_CIRCULATION_BAR = 8,
             -- Hose/valve loss at full pump flow and reference viscosity.
             LINE_LOSS_BAR_AT_MAX_FLOW = 6,
+            -- Pressure drop over the open spool of an open-centre valve (a load-sensing
+            -- valve has it inside LOAD_SENSING_MARGIN_BAR).
+            VALVE_PRESSURE_DROP_BAR = 12,
             MECHANICAL_EFFICIENCY = 0.9,
-            -- Priority steering takes this share of the pump flow at full steering rate.
-            STEERING = { DEMAND_SHARE = 0.12, PRESSURE_RATIO = 0.4 },
+            -- Hydrostatic steering (orbitrol): the metering unit sends a fixed volume per
+            -- steering wheel turn, so the flow follows how fast the driver steers and the
+            -- pressure follows how hard the wheels turn.
+            STEERING = {
+                -- Steering axis travel per second (-1..1 is lock to lock) of fast steering.
+                FULL_RATE = 1.0,
+                RATE_DEADZONE = 0.02,
+                -- Flow at FULL_RATE from the machine mass (or hydraulics.steeringFlowLpm).
+                FLOW_BASE_LPM = 6,
+                FLOW_PER_TONNE_LPM = 2.4,
+                FLOW_MIN_LPM = 10,
+                FLOW_MAX_LPM = 45,
+                -- Pressure while moving with the designed front axle load (own mass x
+                -- FRONT_AXLE_SHARE); extra front load (front hitch, loader, boom) raises it.
+                FRONT_AXLE_SHARE = 0.45,
+                BASE_PRESSURE_BAR = 45,
+                -- Turning at standstill scrubs the tyres: x STANDSTILL_FACTOR, fading to 1 at FULL_SPEED_KPH.
+                STANDSTILL_FACTOR = 2.5,
+                FULL_SPEED_KPH = 12,
+                ARTICULATED_FACTOR = 1.3,
+                -- Steering relief valve; a harder steering load spills over it.
+                RELIEF_BAR = 175,
+                -- Lowest steering speed (share of FULL_RATE): the driver pumps the metering
+                -- unit by hand when flow is short or the engine is off; against the relief
+                -- the wheels barely move.
+                MANUAL_RATE_RATIO = 0.20,
+                STALL_RATE_RATIO = 0.10
+            },
             -- Pressure of loads that are not weighed, as a share of the relief pressure.
             FUNCTION_PRESSURE_RATIO = { fold = 0.5, plowRotation = 0.7, neutral = 0.45, motor = 0.55 },
             -- Pump-side pressure while a load lowers under its own weight.
             LOWERING_PRESSURE_BAR = 15,
+            -- Share of the stroke flow the pump supplies while lowering: a single-acting
+            -- hitch drops under its weight (oil returns to the tank), a double-acting
+            -- boom still needs oil on the rod side. The returning oil still heats at the valve.
+            LOWERING_FLOW_SHARE = { LIFT = 0.10, CYLINDERS = 0.50 },
+            -- Animated hydraulic functions of implements (ADS_Hydraulic.getHydraulicAnimations).
+            ANIMATED = {
+                -- Tipping body / hook-lift unloading: pressure share of the relief from
+                -- empty to fully loaded, cylinder volume per tonne of total mass.
+                TIPPING = { EMPTY_PRESSURE_RATIO = 0.30, FULL_PRESSURE_RATIO = 0.85, LITERS_PER_TONNE = 0.6 },
+                -- Small animations: pressure share of the relief, cylinder volume per tonne
+                -- of the implement's own mass.
+                AUXILIARY = {
+                    cover = { PRESSURE_RATIO = 0.35, LITERS_PER_TONNE = 0.05 },
+                    door = { PRESSURE_RATIO = 0.40, LITERS_PER_TONNE = 0.05 },
+                    marker = { PRESSURE_RATIO = 0.30, LITERS_PER_TONNE = 0.03 },
+                    pickup = { PRESSURE_RATIO = 0.35, LITERS_PER_TONNE = 0.05 },
+                    pipe = { PRESSURE_RATIO = 0.45, LITERS_PER_TONNE = 0.15 },
+                    baleLoader = { PRESSURE_RATIO = 0.50, LITERS_PER_TONNE = 0.20 },
+                    liftAxle = { PRESSURE_RATIO = 0.50, LITERS_PER_TONNE = 0.05 }
+                }
+            },
             -- An own boom (loader, telehandler, crane) is run at most of the pump flow.
             BOOM_DEMAND_SHARE = 0.8,
             -- Stroke flow estimates: cylinder volume / stroke time.
@@ -3270,12 +3320,48 @@ ADS_Config = {
                 REFERENCE_TEMPERATURE = 50,
                 VISCOSITY_SLOPE = 0.045,
                 MIN_VISCOSITY_RATIO = 0.25,
-                MAX_VISCOSITY_RATIO = 12
+                MAX_VISCOSITY_RATIO = 12,
+                -- Thick oil fills the pump chambers incompletely: full fill up to
+                -- FULL_FILL_VISCOSITY_RATIO (about 25 C), MIN_FILL at MIN_FILL_VISCOSITY_RATIO
+                -- (about -5 C), both at rated rpm; the loss scales with the rpm ratio.
+                -- Below WARNING_FILL a starved function in use raises the cold oil warning.
+                COLD = {
+                    FULL_FILL_VISCOSITY_RATIO = 3.0,
+                    MIN_FILL_VISCOSITY_RATIO = 12.0,
+                    MIN_FILL = 0.45,
+                    WARNING_FILL = 0.85
+                },
+                -- Shared transmission/hydraulic oil (consumables). Below START_LEVEL the
+                -- pump draws air: fill falls to MIN_FILL at EMPTY_LEVEL and the foaming oil
+                -- turns HEAT_FACTOR of the hydraulic power into extra heat at full aeration.
+                AERATION = { START_LEVEL = 0.80, EMPTY_LEVEL = 0.30, MIN_FILL = 0.35, HEAT_FACTOR = 0.5 },
+                -- Suction filter clogged above START_CLOGGING starves the pump, by up to
+                -- MAX_FILL_LOSS at full clogging, rated rpm and reference viscosity.
+                FILTER = { START_CLOGGING = 0.5, MAX_FILL_LOSS = 0.4 },
+                -- Aged oil below START_QUALITY leaks more inside the pump, up to MAX_LEAKAGE_FACTOR.
+                QUALITY = { START_QUALITY = 0.6, MAX_LEAKAGE_FACTOR = 2.5 },
+                -- All suction losses together never fill less than this.
+                MIN_TOTAL_FILL = 0.25
             },
             -- Internal leakage at relief pressure and reference viscosity; pump wear adds to it.
-            VOLUMETRIC = { BASE_LEAKAGE = 0.05, WEAR_LEAKAGE = 0.25, MIN_EFFICIENCY = 0.5 },
+            -- Leakage heat is taken on the displaced flow; a load-sensing pump at low
+            -- delivery or cut-off still displaces MIN_DISPLACEMENT_SHARE of its flow.
+            VOLUMETRIC = { BASE_LEAKAGE = 0.05, WEAR_LEAKAGE = 0.25, MIN_EFFICIENCY = 0.5, MIN_DISPLACEMENT_SHARE = 0.25 },
             -- Boom tool height change per update that counts as lifting or lowering.
-            BOOM_HEIGHT_EPSILON_M = 0.002
+            BOOM_HEIGHT_EPSILON_M = 0.002,
+            -- Pump flow limits the speed of the actuators: ratio = delivered / demanded flow.
+            FLOW_SPEED = {
+                -- A starved stroke still creeps instead of freezing; a load above the
+                -- relief pressure does not move (ratio 0).
+                MIN_RATIO = 0.10,
+                -- Motor implements (seeder fans): no slowdown above FULL_RATIO, the
+                -- maximum working speed falls linearly to MIN_SPEED_FACTOR at STOP_RATIO.
+                MOTOR_FULL_RATIO = 0.80,
+                MOTOR_STOP_RATIO = 0.50,
+                MOTOR_MIN_SPEED_FACTOR = 0.20,
+                -- Ratios are synchronized to clients in steps of 1 / STEPS.
+                STEPS = 20
+            }
         }
     },
 
@@ -3433,6 +3519,21 @@ ADS_Config = {
             MOVEMENT_HEAT_MIN = 0.50,
             MOVEMENT_HEAT_MAX = 0.75,
             HEAVY_MASS_RATIO_FULL_EFFECT = 1.0,
+            -- Heat from the hydraulic simulation (kW) becomes transmission heat units.
+            -- Pump losses heat the whole oil volume steadily; valve heat (relief spill,
+            -- throttled lowering) is a short, intense burst and counts VALVE_HEAT_PER_KW
+            -- so a 1-2 s lowering already lifts the oil temperature visibly.
+            -- The cap keeps a pump held against relief in range.
+            -- The estimates above (steering, hold, movement) apply only without the simulation.
+            -- Both rates are for a machine of HEAT_REFERENCE_POWER_KW engine power; a bigger
+            -- machine has more oil and a larger cooler, so a kW heats it less (scale =
+            -- reference / engine power, limited to HEAT_SCALE_MIN..HEAT_SCALE_MAX).
+            HEAT_PER_KW = 0.10,
+            VALVE_HEAT_PER_KW = 0.25,
+            HEAT_REFERENCE_POWER_KW = 100,
+            HEAT_SCALE_MIN = 0.5,
+            HEAT_SCALE_MAX = 2.0,
+            MAX_HEAT = 2.5,
             BAD_LUBRICATION_EXTRA_HEAT = 0.35
         }
     },

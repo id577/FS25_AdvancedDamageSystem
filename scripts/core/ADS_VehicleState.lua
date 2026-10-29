@@ -2765,11 +2765,14 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncOperatingTime(vehicle), 0, 0))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.realOperatingTime, getSyncOperatingTime(vehicle), 0))
     writePowertrainMetrics(vehicle, streamId)
+    -- Always loaded in the game; tests of the stream load this file alone.
+    if ADS_Hydraulic ~= nil then ADS_Hydraulic.writeFlowSteps(vehicle, streamId) end
 end
 
 function M.readStream(vehicle, streamId)
     readOperatingTimes(vehicle, streamId)
     readPowertrainMetrics(vehicle.spec_AdvancedDamageSystem, streamId)
+    if ADS_Hydraulic ~= nil then ADS_Hydraulic.readFlowSteps(vehicle, streamId) end
     if not vehicle.isServer then
         applyReplicatedFuelUsage(vehicle)
     end
@@ -2781,6 +2784,7 @@ function M.writeUpdateStream(vehicle, streamId, dirtyMask)
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncOperatingTime(vehicle), 0, 0))
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.realOperatingTime, 0, 0))
         writePowertrainMetrics(vehicle, streamId)
+        if ADS_Hydraulic ~= nil then ADS_Hydraulic.writeFlowSteps(vehicle, streamId) end
     end
 end
 
@@ -2788,6 +2792,7 @@ function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
         readOperatingTimes(vehicle, streamId)
         readPowertrainMetrics(vehicle.spec_AdvancedDamageSystem, streamId)
+        if ADS_Hydraulic ~= nil then ADS_Hydraulic.readFlowSteps(vehicle, streamId) end
     end
 end
 

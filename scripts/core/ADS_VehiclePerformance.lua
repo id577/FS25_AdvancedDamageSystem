@@ -7212,6 +7212,11 @@ function M.updateHarvestTipperAnimationTime(vehicle, superFunc, animation, dt, s
             dt = dt * math.clamp(1 + (speed ~= nil and tonumber(speed.value) or 0), 0, 1)
         end
     end
+    -- Hydraulic animations (tipping body, covers, markers...) run at the speed the
+    -- pump flow allows. Per frame, but only a cached name lookup for other animations.
+    if ADS_Hydraulic ~= nil and M.getHydraulicAnimationSpeed ~= nil then
+        dt = dt * M.getHydraulicAnimationSpeed(vehicle, animation.name)
+    end
     return superFunc(vehicle, animation, dt, stopTime)
 end
 
@@ -7385,7 +7390,11 @@ end
 
 function M.getSpeedLimitOverwrite(vehicle, superFunc, ...)
     local speedLimit, doCheckSpeedLimit = superFunc(vehicle, ...)
-    return M.getHarvestWorkSpeedLimit(vehicle, speedLimit), doCheckSpeedLimit
+    speedLimit = M.getHarvestWorkSpeedLimit(vehicle, speedLimit)
+    if ADS_Hydraulic ~= nil and vehicle.isServer == true then
+        speedLimit = ADS_Hydraulic.limitWorkingSpeed(vehicle, speedLimit)
+    end
+    return speedLimit, doCheckSpeedLimit
 end
 
 -- ----------------------------------------------------------
@@ -7747,6 +7756,11 @@ function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisFor
             axisSide = (1 - leftBias) * x + leftBias
         end
         axisSide = math.clamp(axisSide, -1.0, 1.0)
+    end
+
+    -- Hydrostatic steering: the wheels follow only as fast as the steering oil allows.
+    if vehicle.isServer and ADS_Hydraulic ~= nil then
+        axisSide = ADS_Hydraulic.filterSteeringInput(vehicle, axisSide, dt)
     end
 
     local maxAllowedAcceleration = deferThrottleLimit and engineLimpLimit
@@ -10377,13 +10391,34 @@ local function restoreHydraulicHoldDriftSpeedLimitBypass(implement)
     implement.ads_holdDriftBypassSpeedLimit = nil
 end
 
-local function getHydraulicPerformance(hydraulicModifier)
+-- flowRatio is the pump-flow speed ratio of the function (ADS_Hydraulic.getFlowRatio).
+local function getHydraulicPerformance(hydraulicModifier, flowRatio)
+    -- A load above the relief pressure does not move at all.
+    if (tonumber(flowRatio) or 1) <= 0 then return 0 end
     local minimumPerformance = math.clamp(
         tonumber(ADS_Config.HYDRAULICS.MIN_SPEED_PERFORMANCE) or 0.01,
         0.0001,
         1.0
     )
-    return math.max(minimumPerformance, 1.0 + (tonumber(hydraulicModifier) or 0))
+    return math.max(minimumPerformance, (1.0 + (tonumber(hydraulicModifier) or 0)) * (tonumber(flowRatio) or 1))
+end
+
+local function getFlowRatio(vehicle, functionId)
+    return ADS_Hydraulic ~= nil and ADS_Hydraulic.getFlowRatio(vehicle, functionId) or 1
+end
+
+-- Speed factor of an implement animation driven by the machine's hydraulics:
+-- 1 for animations that are not hydraulic, 0 for a stalled function.
+function M.getHydraulicAnimationSpeed(vehicle, animationName)
+    local functionId = ADS_Hydraulic.getAnimationFunction(vehicle, animationName)
+    if functionId == nil then return 1 end
+    local rootVehicle = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle
+    local modifier = 0
+    local effect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
+    if effect ~= nil then modifier = tonumber(effect.value) or 0 end
+    local flowRatio = getFlowRatio(rootVehicle, functionId)
+    if modifier == 0 and flowRatio >= 1 then return 1 end
+    return getHydraulicPerformance(modifier, flowRatio)
 end
 
 -- ----------------------------------------------------------
@@ -10560,11 +10595,12 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
             if ads.hydraulicHoldDriftCache ~= nil then ads.hydraulicHoldDriftCache.hitches = {} end
         end
     end
-    if hydraulicModifier == 0 and holdModifier == 0 and hitchModifier == 0 then
+    local flowRatio = getFlowRatio(rootVehicle, "lift")
+    if hydraulicModifier == 0 and holdModifier == 0 and hitchModifier == 0 and flowRatio >= 1 then
         return superFunc(self, dt, ...)
     end
 
-    local globalPerformance = getHydraulicPerformance(hydraulicModifier)
+    local globalPerformance = getHydraulicPerformance(hydraulicModifier, flowRatio)
     local hitchPerformance = math.clamp(1 + hitchModifier, 0, 1)
     local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
     local originals, drifts, seen = {}, {}, {}
@@ -11470,12 +11506,13 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         spec.adsHoldDriftRemainders = nil
         spec.adsHoldDriftPreviousRotations = nil
     end
+    local flowRatio = getFlowRatio(rootVehicle, "cylinders")
     if hydraulicModifier == 0 and workModifier == 0 and driftStrength == 0
-        and backlashDelayMs == 0 and stickingStrength == 0 then
+        and backlashDelayMs == 0 and stickingStrength == 0 and flowRatio >= 1 then
         return superFunc(self, dt, ...)
     end
 
-    local globalPerformance = getHydraulicPerformance(hydraulicModifier)
+    local globalPerformance = getHydraulicPerformance(hydraulicModifier, flowRatio)
     local workPerformance = math.clamp(1 + workModifier, 0, 1)
     local scopes = (workModifier ~= 0 or driftStrength > 0 or backlashDelayMs > 0 or stickingStrength > 0)
         and ADS_VehicleProfile.getHydraulicToolScopes(self) or {}
@@ -11494,7 +11531,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
                 if tool[speedKey] ~= nil then
                     original[speedKey] = tool[speedKey]
                     tool[speedKey] = tool[speedKey] * performance
-                    if isLocal then
+                    if isLocal or performance <= 0 then
                         if tool[accelerationKey] ~= nil then
                             original[accelerationKey] = tool[accelerationKey]
                             tool[accelerationKey] = tool[accelerationKey] * performance
@@ -11582,11 +11619,12 @@ function ADS_VehiclePerformance.applyHydraulicDamageToFoldable(self, superFunc, 
 
     local hydraulicEffect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
     local hydraulicModifier = (hydraulicEffect and hydraulicEffect.value) or 0
-    if hydraulicModifier == 0 then
+    local flowRatio = getFlowRatio(rootVehicle, "fold")
+    if hydraulicModifier == 0 and flowRatio >= 1 then
         return superFunc(self, direction, moveToMiddle, noEventSend)
     end
 
-    local performance = getHydraulicPerformance(hydraulicModifier)
+    local performance = getHydraulicPerformance(hydraulicModifier, flowRatio)
 
     for _, foldingPart in ipairs(spec.foldingParts) do
         if foldingPart.ads_originalSpeedScale == nil then
@@ -11620,8 +11658,9 @@ function ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(self, superFu
 
     local result = superFunc(self, rotationMax, noEventSend, turnAnimationTime)
 
-    if hydraulicModifier ~= 0 and turnAnimationTime == nil then
-        local performance = getHydraulicPerformance(hydraulicModifier)
+    local flowRatio = getFlowRatio(rootVehicle, "plowRotation")
+    if (hydraulicModifier ~= 0 or flowRatio < 1) and turnAnimationTime == nil then
+        local performance = getHydraulicPerformance(hydraulicModifier, flowRatio)
         local spec = self.spec_plow
         local turnAnimation = spec.rotationPart.turnAnimation
 
@@ -11642,8 +11681,9 @@ function ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(self, s
 
     local result = superFunc(self, noEventSend)
 
-    if hydraulicModifier ~= 0 then
-        local performance = getHydraulicPerformance(hydraulicModifier)
+    local flowRatio = getFlowRatio(rootVehicle, "plowRotation")
+    if hydraulicModifier ~= 0 or flowRatio < 1 then
+        local performance = getHydraulicPerformance(hydraulicModifier, flowRatio)
         local spec = self.spec_plow
         local turnAnimation = spec.rotationPart.turnAnimation
 
