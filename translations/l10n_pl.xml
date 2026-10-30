@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Obciążenie tył"/>
         <text name="ads_debug_hy_load_front" text="Obciążenie przód"/>
+        <text name="ads_debug_hy_load_boom" text="Obciążenie wysięgnika"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Układ kierowniczy"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Szybkość skrętu"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="BLOKADA"/>
         <text name="ads_debug_hy_engine_off" text="Silnik wyłączony: brak przepływu."/>
         <text name="ads_debug_hy_unavailable" text="Brak pompy hydraulicznej lub symulacja wyłączona."/>
-        <text name="ads_debug_hy_note" text="Tylko symulacja: na razie bez wpływu na zużycie i ciepło."/>
+        <text name="ads_debug_hy_note" text="Symulacja steruje prędkością funkcji i nagrzewaniem oleju; na zużycie jeszcze nie wpływa."/>
         <text name="ads_debug_hy_sec_base" text="DANE PODSTAWOWE"/>
         <text name="ads_debug_hy_sec_live" text="PRACA"/>
         <text name="ads_debug_hy_sec_consumers" text="ODBIORNIKI"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Uwaga! Przegrzanie silnika."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Niski przepływ hydrauliki: napęd maszyny ogranicza prędkość roboczą. Zwiększ obroty silnika."/>
         <text name="ads_spec_hydraulic_oil_cold" text="Olej hydrauliczny jest zimny i gęsty: hydraulika działa wolno. Rozgrzej olej na średnich obrotach."/>
+        <text name="ads_spec_hydraulic_overload" text="Przeciążenie hydrauliki: ładunek jest za ciężki do podniesienia. Zawór przelewowy jest otwarty."/>
+        <text name="ads_spec_hydraulic_protection" text="Ochrona hydrauliki: polecenie anulowano po pracy na zaworze przelewowym. Zmniejsz ładunek lub wydaj nowe polecenie."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Krytycznie niski przepływ hydrauliki: napęd maszyny pracuje z minimalną prędkością roboczą. Zwiększ obroty silnika."/>
         <text name="ads_spec_overheat_transmission_message" text="Uwaga! Przegrzanie skrzyni biegów."/>
         <text name="ads_spec_this_month" text="W tym miesiącu."/>

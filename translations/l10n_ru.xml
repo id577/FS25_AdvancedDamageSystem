@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Вес сзади"/>
         <text name="ads_debug_hy_load_front" text="Вес спереди"/>
+        <text name="ads_debug_hy_load_boom" text="Вес на стреле"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f кг (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Руль"/>
         <text name="ads_debug_hy_steer_format" text="%.0f л/мин макс | %.0f / %.0f бар"/>
         <text name="ads_debug_hy_steer_speed" text="Скорость руля"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="СТОП"/>
         <text name="ads_debug_hy_engine_off" text="Двигатель заглушен: насос не подаёт."/>
         <text name="ads_debug_hy_unavailable" text="Нет гидронасоса или симуляция выключена."/>
-        <text name="ads_debug_hy_note" text="Только симуляция: на износ и нагрев пока не влияет."/>
+        <text name="ads_debug_hy_note" text="Симуляция управляет скоростью функций и нагревом масла; на износ пока не влияет."/>
         <text name="ads_debug_hy_sec_base" text="БАЗОВЫЕ ДАННЫЕ"/>
         <text name="ads_debug_hy_sec_live" text="РАБОТА"/>
         <text name="ads_debug_hy_sec_consumers" text="ПОТРЕБИТЕЛИ"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Внимание! Перегрев двигателя."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Низкий поток гидравлики: привод орудия ограничивает рабочую скорость. Поднимите обороты двигателя."/>
         <text name="ads_spec_hydraulic_oil_cold" text="Масло гидравлики холодное и густое: гидравлика работает медленно. Прогрейте масло на средних оборотах."/>
+        <text name="ads_spec_hydraulic_overload" text="Перегруз гидравлики: груз слишком тяжёлый, подъём невозможен. Предохранительный клапан открыт."/>
+        <text name="ads_spec_hydraulic_protection" text="Защита гидравлики: команда отменена из-за долгой работы в упоре клапана. Уменьшите груз или дайте новую команду."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Критически низкий поток гидравлики: привод орудия на минимальной рабочей скорости. Поднимите обороты двигателя."/>
         <text name="ads_spec_overheat_transmission_message" text="Внимание! Перегрев трансмиссии."/>
         <text name="ads_spec_this_month" text="В этом месяце"/>

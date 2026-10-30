@@ -600,4 +600,21 @@
         <randomization minVolume="0.0" maxVolume="0.0" minPitch="0.0" maxPitch="0.0"
                        minLowpassGain="-0.15" maxLowpassGain="0.0" />
     </repair25>
+    <!-- Hydraulic overload loops (ADS_Hydraulic.updateSound): relief valve squeal of an
+         open-centre pump, strained hiss of a load-sensing pump at cut-off. The cab keeps
+         most of the high whine so the driver notices it. -->
+    <hydraulicReliefValve file="sounds/hydraulicReliefValve.ogg" linkNode="0" innerRadius="5.0" outerRadius="35.0" loops="0" fadeIn="0.1" fadeOut="0.25" >
+        <volume indoor="0.9" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </hydraulicReliefValve>
+    <hydraulicPumpStrain file="sounds/hydraulicPumpStrain.ogg" linkNode="0" innerRadius="4.0" outerRadius="25.0" loops="0" fadeIn="0.1" fadeOut="0.25" >
+        <volume indoor="0.7" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </hydraulicPumpStrain>
 </sounds>

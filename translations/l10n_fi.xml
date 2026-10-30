@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Taka-kuorma"/>
         <text name="ads_debug_hy_load_front" text="Etukuorma"/>
+        <text name="ads_debug_hy_load_boom" text="Puomin kuorma"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Ohjaus"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Ohjausnopeus"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="JUMISSA"/>
         <text name="ads_debug_hy_engine_off" text="Moottori sammutettu: ei tuottoa."/>
         <text name="ads_debug_hy_unavailable" text="Ei hydraulipumppua tai simulaatio pois päältä."/>
-        <text name="ads_debug_hy_note" text="Vain simulaatio: ei vielä vaikuta kulumaan eikä lämpöön."/>
+        <text name="ads_debug_hy_note" text="Simulaatio ohjaa toimintojen nopeutta ja öljyn lämpenemistä; kulumiseen se ei vielä vaikuta."/>
         <text name="ads_debug_hy_sec_base" text="PERUSTIEDOT"/>
         <text name="ads_debug_hy_sec_live" text="TOIMINTA"/>
         <text name="ads_debug_hy_sec_consumers" text="KULUTTAJAT"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Varoitus! Moottori ylikuumenee."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Alhainen hydrauliikkavirtaus: työkalun käyttö rajoittaa työnopeutta. Nosta moottorin kierroksia."/>
         <text name="ads_spec_hydraulic_oil_cold" text="Hydrauliöljy on kylmää ja paksua: hydrauliikka on hidas. Anna öljyn lämmetä maltillisilla kierroksilla."/>
+        <text name="ads_spec_hydraulic_overload" text="Hydrauliikan ylikuormitus: kuorma on liian raskas nostettavaksi. Varoventtiili on auki."/>
+        <text name="ads_spec_hydraulic_protection" text="Hydrauliikan suojaus: komento peruttiin varoventtiiliä vasten pitämisen jälkeen. Kevennä kuormaa tai anna uusi komento."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Kriittinen hydrauliikkavirtaus: työkalun käyttö toimii vähimmäistyönopeudella. Nosta moottorin kierroksia."/>
         <text name="ads_spec_overheat_transmission_message" text="Varoitus! Vaihteisto ylikuumenee."/>
         <text name="ads_spec_this_month" text="Tässä kuussa"/>

@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Last hinten"/>
         <text name="ads_debug_hy_load_front" text="Last vorn"/>
+        <text name="ads_debug_hy_load_boom" text="Last am Ausleger"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Lenkung"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Lenkgeschwindigkeit"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="BLOCKIERT"/>
         <text name="ads_debug_hy_engine_off" text="Motor aus: keine Förderung."/>
         <text name="ads_debug_hy_unavailable" text="Keine Hydraulikpumpe oder Simulation aus."/>
-        <text name="ads_debug_hy_note" text="Nur Simulation: noch ohne Einfluss auf Verschleiß und Wärme."/>
+        <text name="ads_debug_hy_note" text="Die Simulation steuert Funktionsgeschwindigkeit und Ölerwärmung; den Verschleiß beeinflusst sie noch nicht."/>
         <text name="ads_debug_hy_sec_base" text="BASISDATEN"/>
         <text name="ads_debug_hy_sec_live" text="BETRIEB"/>
         <text name="ads_debug_hy_sec_consumers" text="VERBRAUCHER"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Warnung! Motor überhitzt."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Wenig Hydraulikfluss: der Geräteantrieb begrenzt die Arbeitsgeschwindigkeit. Motordrehzahl erhöhen."/>
         <text name="ads_spec_hydraulic_oil_cold" text="Hydrauliköl ist kalt und zäh: die Hydraulik arbeitet langsam. Öl bei mittlerer Drehzahl warmlaufen lassen."/>
+        <text name="ads_spec_hydraulic_overload" text="Hydraulik überlastet: die Last ist zu schwer zum Heben. Das Druckbegrenzungsventil ist offen."/>
+        <text name="ads_spec_hydraulic_protection" text="Hydraulikschutz: der Befehl wurde nach Halten gegen das Druckbegrenzungsventil abgebrochen. Last verringern oder neu befehlen."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Hydraulikfluss kritisch: der Geräteantrieb läuft mit minimaler Arbeitsgeschwindigkeit. Motordrehzahl erhöhen."/>
         <text name="ads_spec_overheat_transmission_message" text="Warnung! Getriebe überhitzt."/>
         <text name="ads_spec_this_month" text="Diesen Monat"/>

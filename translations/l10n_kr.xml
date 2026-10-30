@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="후면 하중"/>
         <text name="ads_debug_hy_load_front" text="전면 하중"/>
+        <text name="ads_debug_hy_load_boom" text="붐 하중"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="조향"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min 최대 | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="조향 속도"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="정지"/>
         <text name="ads_debug_hy_engine_off" text="엔진 꺼짐: 펌프 유량 없음."/>
         <text name="ads_debug_hy_unavailable" text="유압 펌프가 없거나 시뮬레이션이 꺼져 있습니다."/>
-        <text name="ads_debug_hy_note" text="시뮬레이션 전용: 아직 마모와 발열에 영향을 주지 않습니다."/>
+        <text name="ads_debug_hy_note" text="시뮬레이션이 기능 속도와 오일 가열을 결정합니다. 마모에는 아직 영향을 주지 않습니다."/>
         <text name="ads_debug_hy_sec_base" text="기본 데이터"/>
         <text name="ads_debug_hy_sec_live" text="작동"/>
         <text name="ads_debug_hy_sec_consumers" text="소비 장치"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="경고! 엔진 과열 중."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="유압 유량 부족: 작업기 구동이 작업 속도를 제한합니다. 엔진 회전수를 높이세요."/>
         <text name="ads_spec_hydraulic_oil_cold" text="유압 오일이 차갑고 점도가 높습니다: 유압이 느립니다. 중간 회전수에서 오일을 예열하세요."/>
+        <text name="ads_spec_hydraulic_overload" text="유압 과부하: 하중이 너무 무거워 들어 올릴 수 없습니다. 릴리프 밸브가 열려 있습니다."/>
+        <text name="ads_spec_hydraulic_protection" text="유압 보호: 릴리프 밸브에 걸린 상태가 지속되어 명령이 취소되었습니다. 하중을 줄이거나 새 명령을 내리세요."/>
         <text name="ads_spec_hydraulic_flow_critical" text="유압 유량 심각: 작업기 구동이 최소 작업 속도로 작동합니다. 엔진 회전수를 높이세요."/>
         <text name="ads_spec_overheat_transmission_message" text="경고! 변속기 과열 중."/>
         <text name="ads_spec_this_month" text="이번 달"/>

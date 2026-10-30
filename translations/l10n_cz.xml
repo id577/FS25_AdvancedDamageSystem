@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Zatížení vzadu"/>
         <text name="ads_debug_hy_load_front" text="Zatížení vpředu"/>
+        <text name="ads_debug_hy_load_boom" text="Zatížení výložníku"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Řízení"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Rychlost řízení"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="ZABLOKOVÁNO"/>
         <text name="ads_debug_hy_engine_off" text="Motor vypnut: bez průtoku."/>
         <text name="ads_debug_hy_unavailable" text="Bez hydraulického čerpadla nebo simulace vypnuta."/>
-        <text name="ads_debug_hy_note" text="Pouze simulace: zatím bez vlivu na opotřebení a teplo."/>
+        <text name="ads_debug_hy_note" text="Simulace řídí rychlost funkcí a ohřev oleje; opotřebení zatím neovlivňuje."/>
         <text name="ads_debug_hy_sec_base" text="ZÁKLADNÍ DATA"/>
         <text name="ads_debug_hy_sec_live" text="PROVOZ"/>
         <text name="ads_debug_hy_sec_consumers" text="SPOTŘEBIČE"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Varování! Přehřívání motoru."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Nízký průtok hydrauliky: pohon nářadí omezuje pracovní rychlost. Zvyšte otáčky motoru."/>
         <text name="ads_spec_hydraulic_oil_cold" text="Hydraulický olej je studený a hustý: hydraulika je pomalá. Nechte olej zahřát při středních otáčkách."/>
+        <text name="ads_spec_hydraulic_overload" text="Přetížení hydrauliky: břemeno je příliš těžké ke zvednutí. Pojistný ventil je otevřený."/>
+        <text name="ads_spec_hydraulic_protection" text="Ochrana hydrauliky: příkaz byl zrušen po práci na pojistném ventilu. Snižte zátěž nebo dejte nový příkaz."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Kriticky nízký průtok hydrauliky: pohon nářadí běží na minimální pracovní rychlost. Zvyšte otáčky motoru."/>
         <text name="ads_spec_overheat_transmission_message" text="Varování! Přehřívání převodovky."/>
         <text name="ads_spec_this_month" text="Tento měsíc"/>

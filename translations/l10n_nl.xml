@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Last achter"/>
         <text name="ads_debug_hy_load_front" text="Last voor"/>
+        <text name="ads_debug_hy_load_boom" text="Last op de giek"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Besturing"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Stuursnelheid"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="VAST"/>
         <text name="ads_debug_hy_engine_off" text="Motor uit: geen debiet."/>
         <text name="ads_debug_hy_unavailable" text="Geen hydraulische pomp of simulatie uit."/>
-        <text name="ads_debug_hy_note" text="Alleen simulatie: nog geen invloed op slijtage of warmte."/>
+        <text name="ads_debug_hy_note" text="De simulatie stuurt de snelheid van functies en de olieverwarming; slijtage nog niet."/>
         <text name="ads_debug_hy_sec_base" text="BASISGEGEVENS"/>
         <text name="ads_debug_hy_sec_live" text="WERKING"/>
         <text name="ads_debug_hy_sec_consumers" text="VERBRUIKERS"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Waarschuwing! Motor raakt oververhit."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Lage hydraulische doorstroming: de werktuigaandrijving beperkt de werksnelheid. Verhoog het motortoerental."/>
         <text name="ads_spec_hydraulic_oil_cold" text="Hydraulische olie is koud en dik: de hydrauliek werkt traag. Laat de olie opwarmen bij gematigd toerental."/>
+        <text name="ads_spec_hydraulic_overload" text="Hydrauliek overbelast: de last is te zwaar om te heffen. Het overdrukventiel staat open."/>
+        <text name="ads_spec_hydraulic_protection" text="Hydrauliekbeveiliging: de opdracht is geannuleerd na drukken tegen het overdrukventiel. Verlicht de last of geef een nieuwe opdracht."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Kritieke hydraulische doorstroming: de werktuigaandrijving draait op minimale werksnelheid. Verhoog het motortoerental."/>
         <text name="ads_spec_overheat_transmission_message" text="Waarschuwing! Transmissie raakt oververhit."/>
         <text name="ads_spec_this_month" text="Deze maand"/>

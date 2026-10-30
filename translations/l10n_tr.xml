@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Arka yük"/>
         <text name="ads_debug_hy_load_front" text="Ön yük"/>
+        <text name="ads_debug_hy_load_boom" text="Bom yükü"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Direksiyon"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/dk maks | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Direksiyon hızı"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="KİLİTLİ"/>
         <text name="ads_debug_hy_engine_off" text="Motor kapalı: debi yok."/>
         <text name="ads_debug_hy_unavailable" text="Hidrolik pompa yok veya simülasyon kapalı."/>
-        <text name="ads_debug_hy_note" text="Yalnızca simülasyon: henüz aşınma ve ısıya etkisi yok."/>
+        <text name="ads_debug_hy_note" text="Simülasyon fonksiyon hızlarını ve yağ ısınmasını yönetir; aşınmayı henüz etkilemez."/>
         <text name="ads_debug_hy_sec_base" text="TEMEL VERİ"/>
         <text name="ads_debug_hy_sec_live" text="ÇALIŞMA"/>
         <text name="ads_debug_hy_sec_consumers" text="TÜKETİCİLER"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Uyarı! Motor aşırı ısınmış."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Hidrolik debisi düşük: ekipman tahriki çalışma hızını sınırlıyor. Motor devrini yükseltin."/>
         <text name="ads_spec_hydraulic_oil_cold" text="Hidrolik yağı soğuk ve koyu: hidrolik yavaş çalışıyor. Yağı orta devirde ısıtın."/>
+        <text name="ads_spec_hydraulic_overload" text="Hidrolik aşırı yük: yük kaldırmak için çok ağır. Emniyet valfi açık."/>
+        <text name="ads_spec_hydraulic_protection" text="Hidrolik koruma: emniyet valfine dayanma nedeniyle komut iptal edildi. Yükü azaltın veya yeni komut verin."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Hidrolik debisi kritik: ekipman tahriki minimum çalışma hızında. Motor devrini yükseltin."/>
         <text name="ads_spec_overheat_transmission_message" text="Uyarı! Şanzıman aşırı ısınıyor."/>
         <text name="ads_spec_this_month" text="Bu ay"/>

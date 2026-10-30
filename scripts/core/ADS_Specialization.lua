@@ -1628,6 +1628,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     ADS_VehiclePerformance.syncRuntimeStates(self, updateDt)
 
     syncBlinkingWarning(self, updateDt)
+    if ADS_Hydraulic ~= nil then ADS_Hydraulic.updateSound(self, updateDt) end
 
     ADS_VehiclePerformance.syncSideNotifications(self)
 

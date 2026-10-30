@@ -2935,6 +2935,19 @@ local function buildHydraulicsDebugView(vehicle)
             entry.capacityKg > 0 and entry.loadKg / entry.capacityKg * 100 or 0)
     end
     metrics(text("load_rear"), loadText(hitchLoad.rear), text("load_front"), loadText(hitchLoad.front))
+    -- Boom or loader arm: what it holds (tools, bucket and its contents) against its
+    -- capacity. The moving arm is shown first; an idle arm appears while it is known.
+    local boom
+    for _, consumer in ipairs(state.consumers) do
+        if consumer.functionId == "cylinders" and consumer.loadKg ~= nil then
+            local better = boom == nil or (consumer.isActive and not boom.isActive)
+                or (consumer.isActive == boom.isActive and consumer.loadKg > boom.loadKg)
+            if better then boom = consumer end
+        end
+    end
+    metrics(text("load_boom"), boom ~= nil and string.format(text("load_boom_format"), tostring(boom.name),
+        boom.loadKg, boom.capacityKg or 0, (boom.capacityKg or 0) > 0 and boom.loadKg / boom.capacityKg * 100 or 0)
+        or "--")
     -- Steering: flow at fast steering, the pressure the wheels need now, and how fast they may follow.
     local steering = state.steering or {}
     local fullRate = math.max(ADS_Config.HYDRAULICS.SIMULATION.STEERING.FULL_RATE, 0.001)

@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Charge arrière"/>
         <text name="ads_debug_hy_load_front" text="Charge avant"/>
+        <text name="ads_debug_hy_load_boom" text="Charge sur le bras"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Direction"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Vitesse de direction"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="BLOQUÉ"/>
         <text name="ads_debug_hy_engine_off" text="Moteur arrêté : pas de débit."/>
         <text name="ads_debug_hy_unavailable" text="Pas de pompe hydraulique ou simulation désactivée."/>
-        <text name="ads_debug_hy_note" text="Simulation seule : aucun effet sur l'usure ni la chaleur pour l'instant."/>
+        <text name="ads_debug_hy_note" text="La simulation pilote la vitesse des fonctions et l'échauffement de l'huile ; pas encore l'usure."/>
         <text name="ads_debug_hy_sec_base" text="DONNÉES DE BASE"/>
         <text name="ads_debug_hy_sec_live" text="FONCTIONNEMENT"/>
         <text name="ads_debug_hy_sec_consumers" text="CONSOMMATEURS"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Attention ! Surchauffe du moteur."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Débit hydraulique faible : l'entraînement de l'outil limite la vitesse de travail. Augmentez le régime moteur."/>
         <text name="ads_spec_hydraulic_oil_cold" text="L'huile hydraulique est froide et épaisse : l'hydraulique est lente. Laissez l'huile chauffer à régime modéré."/>
+        <text name="ads_spec_hydraulic_overload" text="Surcharge hydraulique : la charge est trop lourde pour être levée. Le limiteur de pression est ouvert."/>
+        <text name="ads_spec_hydraulic_protection" text="Protection hydraulique : la commande a été annulée après un maintien contre le limiteur de pression. Allégez la charge ou donnez une nouvelle commande."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Débit hydraulique critique : l'entraînement de l'outil tourne à la vitesse de travail minimale. Augmentez le régime moteur."/>
         <text name="ads_spec_overheat_transmission_message" text="Attention ! Surchauffe de la transmission."/>
         <text name="ads_spec_this_month" text="Ce mois-ci"/>

@@ -46,7 +46,7 @@ ADS_VehicleState = {
 local factorValues = {hydraulicMotionLoad = 0.25, heavyLift = 0.5}
 ADS_Factors = {get = function(_, id) return factorValues[id] end}
 -- Joints in front of the root node have positive z.
-localToLocal = function(node) return 0, 0, node.z or -1 end
+localToLocal = function(node) return 0, node.y or 0, node.z or -1 end
 getWorldTranslation = function(node) return 0, node.y or 0, 0 end
 
 dofile("scripts/ADS_Config.lua")
@@ -669,5 +669,180 @@ local oilState = H.getState(oilTractor)
 equal(oilState.oilLevel, 0.5, "update reads the oil level")
 equal(oilState.filterClogging, 0.9, "update reads the filter clogging")
 check(oilState.airFill < 1 and oilState.filterFill < 1 and oilState.leakageFactor > 1, "all three losses apply")
+
+-- Turnover and folding know their speed before the command: they take it once, at the start.
+local turnTractor = makeTractor("data/vehicles/test/turnTractor.xml", 100, 4)
+local turning = false
+local reversible = makeImplement("data/vehicles/test/reversible.xml", 1.5, {
+    spec_plow = {rotationPart = {turnAnimation = "turn"}},
+    spec_foldable = {foldingParts = {{animationName = "fold"}}},
+    getIsAnimationPlaying = function(_, name) return name == "turn" and turning end,
+    getAnimationDuration = function() return 3000 end})
+attach(turnTractor, reversible, {workSource = nil}, {moveAlpha = 0, lowerAlpha = 1, upperAlpha = 0,
+    moveDown = false, moveTime = 3000, jointTransform = {z = -2}, isMoving = false})
+H.setOverride(turnTractor, "pumpFlowLpm", 10)
+H.update(turnTractor, 200)
+check(H.getFlowRatio(turnTractor, "plowRotation") < 1, "idle plough already knows its slow turnover speed")
+check(H.getFlowRatio(turnTractor, "fold") < 1, "idle folding already knows its slow speed")
+turnTractor.spec_AdvancedDamageSystem.implements[2].workSource = "hitch"
+H.update(turnTractor, 200)
+check(H.getFlowRatio(turnTractor, "plowRotation") < 1, "a hitch stroke does not reset the turnover speed")
+turning = true
+H.update(turnTractor, 200)
+local turnConsumer
+for _, consumer in ipairs(H.getState(turnTractor).consumers) do
+    if consumer.functionId == "plowRotation" then turnConsumer = consumer end
+end
+equal(turnConsumer.isActive, true, "a playing turn animation draws oil")
+turning = false
+H.clearOverrides(turnTractor)
+
+-- The machine's own boom (telehandler): no stroke snapshot marks it, the simulation finds it.
+local tele = makeTractor("data/vehicles/test/telehandler.xml", 130, 7)
+local boomTool = {node = {y = 2}, rotSpeed = 1, move = 0, curRot = {0, 0, 0}}
+local tiltTool = {node = {y = 2}, rotSpeed = 1, move = 0, curRot = {0, 0, 0}}
+boomTool.axisActionIcon, tiltTool.axisActionIcon = "CRANE_ARM1_ROTATE_X", "CRANE_ARM2_ROTATE_TOOL"
+tele.spec_cylindered = {movingTools = {boomTool, tiltTool}}
+tele.spec_AdvancedDamageSystem.adsVehicleCapabilities = {hasWorkEquipment = true}
+tele.spec_AdvancedDamageSystem.implements = {{name = "Telehandler", mass = 7, isHead = true, supportWheelCount = 4}}
+tele.spec_AdvancedDamageSystem.implementObjects = {tele}
+H.update(tele, 200)
+local function boomConsumer()
+    for _, consumer in ipairs(H.getState(tele).consumers) do
+        if consumer.functionId == "cylinders" then return consumer end
+    end
+end
+check(boomConsumer() ~= nil and boomConsumer().isActive == false, "parked boom is known but idle")
+boomTool.move, boomTool.node.y, boomTool.curRot[1] = 1, 2.3, 0.1
+H.update(tele, 200)
+equal(boomConsumer().isActive, true, "raising the own boom draws oil")
+equal(boomConsumer().direction, "up", "own boom rising is lifting")
+check(H.getState(tele).deliveredFlow > 0, "the pump feeds the own boom")
+boomTool.move, boomTool.node.y, boomTool.curRot[1] = -1, 2.0, 0
+H.update(tele, 200)
+equal(boomConsumer().direction, "down", "own boom lowering")
+boomTool.move = 0
+H.update(tele, 200)
+equal(boomConsumer().isActive, false, "released boom stops drawing oil")
+tiltTool.move, tiltTool.curRot[1] = 1, 0.2
+H.update(tele, 200)
+equal(boomConsumer().isActive, true, "tilting the forks draws oil without any height change")
+local tiltDemand = boomConsumer().demand
+near(tiltDemand, H.getState(tele).pump.boomFlow * C.TOOL_FLOW_SHARE, 0.01, "one tool takes its share of the boom flow")
+boomTool.move, boomTool.curRot[1], tiltTool.curRot[1] = 1, 0.1, 0.4
+H.update(tele, 200)
+near(boomConsumer().demand, H.getState(tele).pump.boomFlow, 0.01, "two tools together take the whole boom flow")
+local nominalBoom = H.getState(tele).pump.boomFlow
+H.setOverride(tele, "pumpFlowLpm", 10)
+boomTool.curRot[1], tiltTool.curRot[1] = 0.2, 0.6
+H.update(tele, 200)
+equal(H.getState(tele).pump.boomFlow, nominalBoom, "a weak pump override keeps the boom demand")
+check(H.getFlowRatio(tele, "cylinders") < 0.5, "a weak pump slows the boom")
+H.clearOverrides(tele)
+boomTool.move, tiltTool.move = 0, 0
+
+-- A tractor's own moving parts are no boom; a loader arm's coupling is no hitch.
+local loaderTractor = makeTractor("data/vehicles/test/loaderTractor.xml", 107, 6)
+loaderTractor.spec_cylindered = {movingTools = {{node = {y = 1}, rotSpeed = 1, move = 0, curRot = {0, 0, 0}}}}
+AttacherJoints = {JOINTTYPE_IMPLEMENT = 1, JOINTTYPE_ATTACHABLEFRONTLOADER = 7}
+local loaderJoint = {moveAlpha = 0, lowerAlpha = 1, upperAlpha = 0, moveDown = false, moveTime = 3000,
+    jointTransform = {z = 2}, isMoving = false, jointType = 7}
+attach(loaderTractor, makeImplement("data/vehicles/test/frontLoader.xml", 0.75), {}, loaderJoint)
+H.update(loaderTractor, 200)
+local loaderFunctions = {}
+for _, consumer in ipairs(H.getState(loaderTractor).consumers) do loaderFunctions[consumer.functionId] = true end
+equal(loaderFunctions.cylinders, nil, "a tractor without work equipment has no own boom")
+equal(loaderFunctions.lift, nil, "a loader coupling is no lift consumer")
+loaderJoint.jointType = 1
+H.update(loaderTractor, 200)
+loaderFunctions = {}
+for _, consumer in ipairs(H.getState(loaderTractor).consumers) do loaderFunctions[consumer.functionId] = true end
+equal(loaderFunctions.lift, true, "the same joint as a front hitch is a lift consumer")
+AttacherJoints = nil
+
+-- Overloaded hitch: stays stalled while frozen (no oscillation), warns, lowering releases it.
+local heavyTractor = makeTractor("data/vehicles/test/heavyTractor.xml", 100, 4)
+local heavyJoint = {moveAlpha = 0.8, lowerAlpha = 1, upperAlpha = 0, moveDown = false, moveTime = 3000,
+    jointTransform = {z = -2}, isMoving = true}
+attach(heavyTractor, makeImplement("data/vehicles/test/heavyPlough.xml", 2), {workSource = "hitch"}, heavyJoint)
+H.setOverride(heavyTractor, "rearLiftCapacityKg", 300)
+H.update(heavyTractor, 200)
+heavyJoint.moveAlpha = 0.79
+H.update(heavyTractor, 200)
+equal(H.getFlowRatio(heavyTractor, "lift"), 0, "overloaded hitch does not move")
+equal(H.getFlowWarning(heavyTractor), "ads_spec_hydraulic_overload", "overload warns")
+-- Frozen: the snapshot no longer sees a stroke, the native raise command remains.
+heavyTractor.spec_AdvancedDamageSystem.implements[2].workSource = nil
+for _ = 1, 5 do
+    H.update(heavyTractor, 200)
+    equal(H.getFlowRatio(heavyTractor, "lift"), 0, "frozen overloaded hitch stays stalled")
+end
+heavyJoint.moveDown = true
+heavyJoint.moveAlpha = 0.85
+H.update(heavyTractor, 200)
+check(H.getFlowRatio(heavyTractor, "lift") > 0, "lowering releases the stall")
+equal(H.getIsOverloaded(heavyTractor), false, "lowering clears the overload")
+heavyJoint.isMoving = false
+H.update(heavyTractor, 200)
+equal(H.getState(heavyTractor).isReliefOpen, false, "a hitch at rest draws nothing")
+H.clearOverrides(heavyTractor)
+local overloadStream = makeStream()
+heavyTractor.spec_AdvancedDamageSystem.hydraulicOverloaded = true
+H.writeFlowSteps(heavyTractor, overloadStream)
+heavyTractor.spec_AdvancedDamageSystem.hydraulicOverloaded = nil
+H.readFlowSteps(heavyTractor, overloadStream)
+equal(H.getIsOverloaded(heavyTractor), true, "overload flag survives the stream")
+equal(overloadStream.position, #overloadStream.values + 1, "stream read consumes exactly what was written")
+
+-- Protection: 5 s against the relief cancels the command until it changes.
+local guardTractor = makeTractor("data/vehicles/test/guardTractor.xml", 100, 4)
+local guardJoint = {moveAlpha = 0.8, lowerAlpha = 1, upperAlpha = 0, moveDown = false, moveTime = 3000,
+    jointTransform = {z = -2}, isMoving = true}
+attach(guardTractor, makeImplement("data/vehicles/test/guardPlough.xml", 2), {workSource = "hitch"}, guardJoint)
+local loweredJoints = {}
+guardTractor.spec_attacherJoints = {attacherJoints = {{}, guardJoint}}
+guardTractor.setJointMoveDown = function(_, jointIndex, moveDown) loweredJoints[jointIndex] = moveDown end
+H.setOverride(guardTractor, "rearLiftCapacityKg", 300)
+for _ = 1, 20 do H.update(guardTractor, 200) end
+equal(H.getIsOverloaded(guardTractor), true, "4 s against the relief: still pushing")
+for _ = 1, 6 do H.update(guardTractor, 200) end
+equal(H.getIsOverloaded(guardTractor), false, "after 5 s the command is cancelled")
+equal(H.getIsProtected(guardTractor), true, "the protection is reported")
+equal(H.getState(guardTractor).isReliefOpen, false, "the relief closes")
+equal(H.getFlowRatio(guardTractor, "lift"), 0, "the hitch stays still")
+equal(H.getFlowWarning(guardTractor), "ads_spec_hydraulic_protection", "protection warns")
+equal(loweredJoints[2], true, "the cancelled raise lowers the hitch")
+guardJoint.moveDown, guardJoint.moveAlpha = true, 0.85
+H.update(guardTractor, 200)
+equal(H.getFlowWarning(guardTractor), "ads_spec_hydraulic_protection", "the warning outlives the latch")
+for _ = 1, 26 do H.update(guardTractor, 200) end
+equal(H.getIsProtected(guardTractor), false, "the warning ends after WARNING_SECONDS")
+check(H.getFlowRatio(guardTractor, "lift") > 0, "lowering works after the protection")
+-- A raised hitch holds its load on the check valve: no relief, no overload.
+guardJoint.moveDown, guardJoint.moveAlpha = false, 0
+for _ = 1, 3 do H.update(guardTractor, 200) end
+equal(H.getIsOverloaded(guardTractor), false, "a hitch at the top never pushes against the relief")
+H.clearOverrides(guardTractor)
+
+-- Overload sound: the loop of the pump type follows the synchronized overload flag.
+local loops = {}
+ADS_Audio = {updateLoop = function(_, id, options) loops[#loops + 1] = {id = id, options = options} end}
+local soundTractor = makeTractor("data/vehicles/landini/seriesREX4/seriesREX4.xml", 102, 2.8)
+soundTractor.isClient = true
+soundTractor.spec_AdvancedDamageSystem.hydraulicOverloaded = true
+H.updateSound(soundTractor, 100)
+equal(loops[#loops].id, "vehicle.hydraulicReliefValve", "open-centre pump squeals over the relief valve")
+local firstVolume = loops[#loops].options.volumeScale
+for _ = 1, 60 do H.updateSound(soundTractor, 100) end
+check(loops[#loops].options.volumeScale > firstVolume, "the squeal grows while the load is held")
+soundTractor.spec_AdvancedDamageSystem.hydraulicOverloaded = false
+H.updateSound(soundTractor, 100)
+equal(loops[#loops].options.active, false, "the loop stops with the overload")
+local lsTractor = makeTractor("data/vehicles/fendt/vario700/vario700.xml", 237, 7.98)
+lsTractor.isClient = true
+lsTractor.spec_AdvancedDamageSystem.hydraulicOverloaded = true
+H.updateSound(lsTractor, 100)
+equal(loops[#loops].id, "vehicle.hydraulicPumpStrain", "load-sensing pump strains instead of squealing")
+ADS_Audio = nil
 
 print(string.format("ADS_HydraulicTest: PASS (%d checks)", checks))

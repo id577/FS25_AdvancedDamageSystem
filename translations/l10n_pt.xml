@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Carga traseira"/>
         <text name="ads_debug_hy_load_front" text="Carga dianteira"/>
+        <text name="ads_debug_hy_load_boom" text="Carga na lança"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Direção"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min máx | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Velocidade da direção"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="BLOQUEIO"/>
         <text name="ads_debug_hy_engine_off" text="Motor desligado: sem caudal."/>
         <text name="ads_debug_hy_unavailable" text="Sem bomba hidráulica ou simulação desativada."/>
-        <text name="ads_debug_hy_note" text="Apenas simulação: ainda sem efeito no desgaste ou no calor."/>
+        <text name="ads_debug_hy_note" text="A simulação controla a velocidade das funções e o aquecimento do óleo; ainda não afeta o desgaste."/>
         <text name="ads_debug_hy_sec_base" text="DADOS BASE"/>
         <text name="ads_debug_hy_sec_live" text="FUNCIONAMENTO"/>
         <text name="ads_debug_hy_sec_consumers" text="CONSUMIDORES"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Aviso! Motor superaquecendo."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Fluxo hidráulico baixo: o acionamento do implemento limita a velocidade de trabalho. Aumente a rotação do motor."/>
         <text name="ads_spec_hydraulic_oil_cold" text="O óleo hidráulico está frio e espesso: a hidráulica está lenta. Deixe o óleo aquecer a rotação moderada."/>
+        <text name="ads_spec_hydraulic_overload" text="Sobrecarga hidráulica: a carga é demasiado pesada para elevar. A válvula de alívio está aberta."/>
+        <text name="ads_spec_hydraulic_protection" text="Proteção hidráulica: o comando foi cancelado após manter contra a válvula de alívio. Reduza a carga ou dê um novo comando."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Fluxo hidráulico crítico: o acionamento do implemento trabalha na velocidade mínima. Aumente a rotação do motor."/>
         <text name="ads_spec_overheat_transmission_message" text="Aviso! Transmissão superaquecendo."/>
         <text name="ads_spec_this_month" text="Este mês"/>

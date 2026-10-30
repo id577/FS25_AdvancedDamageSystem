@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Hátsó terhelés"/>
         <text name="ads_debug_hy_load_front" text="Első terhelés"/>
+        <text name="ads_debug_hy_load_boom" text="Gém terhelés"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Kormányzás"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/perc max | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Kormányzási sebesség"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="ELAKADT"/>
         <text name="ads_debug_hy_engine_off" text="Motor leállítva: nincs szállítás."/>
         <text name="ads_debug_hy_unavailable" text="Nincs hidraulikaszivattyú vagy a szimuláció ki van kapcsolva."/>
-        <text name="ads_debug_hy_note" text="Csak szimuláció: egyelőre nincs hatása a kopásra és a hőre."/>
+        <text name="ads_debug_hy_note" text="A szimuláció a funkciók sebességét és az olaj melegedését vezérli; a kopást még nem befolyásolja."/>
         <text name="ads_debug_hy_sec_base" text="ALAPADATOK"/>
         <text name="ads_debug_hy_sec_live" text="MŰKÖDÉS"/>
         <text name="ads_debug_hy_sec_consumers" text="FOGYASZTÓK"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Figyelem! A motor túlmelegszik."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Alacsony hidraulikaáram: a munkagép hajtása korlátozza a munkasebességet. Növelje a motor fordulatszámát."/>
         <text name="ads_spec_hydraulic_oil_cold" text="A hidraulikaolaj hideg és sűrű: a hidraulika lassú. Melegítse fel az olajat közepes fordulaton."/>
+        <text name="ads_spec_hydraulic_overload" text="Hidraulika túlterhelés: a teher túl nehéz az emeléshez. A nyomáshatároló szelep nyitva van."/>
+        <text name="ads_spec_hydraulic_protection" text="Hidraulika védelem: a parancs megszakadt a nyomáshatároló szelepen való tartás után. Csökkentse a terhet vagy adjon új parancsot."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Kritikus hidraulikaáram: a munkagép hajtása minimális munkasebességen jár. Növelje a motor fordulatszámát."/>
         <text name="ads_spec_overheat_transmission_message" text="Figyelem! A váltó túlmelegszik."/>
         <text name="ads_spec_this_month" text="Ebben a hónapban"/>

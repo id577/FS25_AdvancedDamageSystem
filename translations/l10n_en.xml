@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Rear load"/>
         <text name="ads_debug_hy_load_front" text="Front load"/>
+        <text name="ads_debug_hy_load_boom" text="Boom load"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Steering"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Steering speed"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="STALL"/>
         <text name="ads_debug_hy_engine_off" text="Engine off: no pump flow."/>
         <text name="ads_debug_hy_unavailable" text="No hydraulic pump or simulation disabled."/>
-        <text name="ads_debug_hy_note" text="Simulation only: no effect on wear or heat yet."/>
+        <text name="ads_debug_hy_note" text="Simulation drives function speeds and oil heat; wear is not affected yet."/>
         <text name="ads_debug_hy_sec_base" text="BASE DATA"/>
         <text name="ads_debug_hy_sec_live" text="OPERATION"/>
         <text name="ads_debug_hy_sec_consumers" text="CONSUMERS"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Warning! Engine overheating."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Low hydraulic flow: the implement drive limits the working speed. Raise engine speed."/>
         <text name="ads_spec_hydraulic_oil_cold" text="Hydraulic oil is cold and thick: hydraulics are slow. Let the oil warm up at moderate engine speed."/>
+        <text name="ads_spec_hydraulic_overload" text="Hydraulic overload: the load is too heavy to lift. The relief valve is open."/>
+        <text name="ads_spec_hydraulic_protection" text="Hydraulic protection: the command was cancelled after holding against the relief valve. Lighten the load or give a new command."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Hydraulic flow critical: the implement drive runs at minimum working speed. Raise engine speed."/>
         <text name="ads_spec_overheat_transmission_message" text="Warning! Transmission overheating."/>
         <text name="ads_spec_this_month" text="This month"/>

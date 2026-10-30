@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Вага ззаду"/>
         <text name="ads_debug_hy_load_front" text="Вага спереду"/>
+        <text name="ads_debug_hy_load_boom" text="Вага на стрілі"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f кг (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Кермо"/>
         <text name="ads_debug_hy_steer_format" text="%.0f л/хв макс | %.0f / %.0f бар"/>
         <text name="ads_debug_hy_steer_speed" text="Швидкість керма"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="СТОП"/>
         <text name="ads_debug_hy_engine_off" text="Двигун заглушено: насос не подає."/>
         <text name="ads_debug_hy_unavailable" text="Немає гідронасоса або симуляцію вимкнено."/>
-        <text name="ads_debug_hy_note" text="Лише симуляція: на знос і нагрів поки не впливає."/>
+        <text name="ads_debug_hy_note" text="Симуляція керує швидкістю функцій і нагрівом оливи; на знос поки не впливає."/>
         <text name="ads_debug_hy_sec_base" text="БАЗОВІ ДАНІ"/>
         <text name="ads_debug_hy_sec_live" text="РОБОТА"/>
         <text name="ads_debug_hy_sec_consumers" text="СПОЖИВАЧІ"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Увага! Перегрів двигуна."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Низький потік гідравліки: привід знаряддя обмежує робочу швидкість. Підніміть оберти двигуна."/>
         <text name="ads_spec_hydraulic_oil_cold" text="Олива гідравліки холодна й густа: гідравліка працює повільно. Прогрійте оливу на середніх обертах."/>
+        <text name="ads_spec_hydraulic_overload" text="Перевантаження гідравліки: вантаж занадто важкий, підйом неможливий. Запобіжний клапан відкритий."/>
+        <text name="ads_spec_hydraulic_protection" text="Захист гідравліки: команду скасовано через тривалу роботу в упорі клапана. Зменште вантаж або дайте нову команду."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Критично низький потік гідравліки: привід знаряддя на мінімальній робочій швидкості. Підніміть оберти двигуна."/>
         <text name="ads_spec_overheat_transmission_message" text="Увага! Перегрів трансмісії."/>
         <text name="ads_spec_this_month" text="Цього місяця"/>

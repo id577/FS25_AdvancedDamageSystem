@@ -32,7 +32,10 @@
 -- hitch and boom cylinders, folding and plough turnover run at that ratio, never
 -- below FLOW_SPEED.MIN_RATIO. A load above the relief pressure does not move at
 -- all (ratio 0) while the same command is held; the opposite command (lowering)
--- releases it. A hydraulic motor implement (seeder fan) loses
+-- releases it. After PROTECTION.SECONDS against the relief the control cancels
+-- the command: the function stays still, the relief closes, until a new command;
+-- a hitch whose raise was cancelled is lowered (PROTECTION.LOWER_HITCH). A
+-- hydraulic motor implement (seeder fan) loses
 -- nothing above MOTOR_FULL_RATIO and works at a reduced maximum speed below it.
 -- The ratios are server-calculated and synchronized in steps (getFlowRatio).
 --
@@ -148,10 +151,10 @@ local function getXmlValues(object)
 end
 
 -- Returns value, source ("console", "catalog:*", "xml") or nil.
-function M.getDataValue(object, field)
+function M.getDataValue(object, field, ignoreOverride)
     if object == nil or ADS_VehicleProfile.HYDRAULIC_FIELDS[field] == nil then return nil end
     local overrides = object.adsHydraulicOverrides
-    if overrides ~= nil and overrides[field] ~= nil then return overrides[field], "console" end
+    if not ignoreOverride and overrides ~= nil and overrides[field] ~= nil then return overrides[field], "console" end
     local value, source = ADS_VehicleProfile.getObjectCatalogValue(object, "hydraulics." .. field)
     if value ~= nil then return value, source end
     value = getXmlValues(object)[field]
@@ -204,7 +207,11 @@ function M.resolvePump(vehicle)
     pump.rearLift, sources.rearLift = resolve(vehicle, "rearLiftCapacityKg", massKg * capacity.REAR)
     pump.frontLift, sources.frontLift = resolve(vehicle, "frontLiftCapacityKg", massKg * capacity.FRONT)
     pump.boomLift, sources.boomLift = resolve(vehicle, "boomLiftCapacityKg", massKg * capacity.BOOM)
-    pump.boomFlow, sources.boomFlow = resolve(vehicle, "strokeFlowLpm", pump.maxFlow * C.BOOM_DEMAND_SHARE)
+    -- The boom is sized for the machine's nominal pump: a console pump override
+    -- must starve it, not shrink its demand along with the pump.
+    local nominalFlow = M.getDataValue(vehicle, "pumpFlowLpm", true)
+        or number(C.FLOW_BASE_LPM + C.FLOW_PER_HP_LPM * horsepower, 0, C.FLOW_MIN_LPM, C.FLOW_MAX_LPM)
+    pump.boomFlow, sources.boomFlow = resolve(vehicle, "strokeFlowLpm", nominalFlow * C.BOOM_DEMAND_SHARE)
     pump.steeringFlow, sources.steeringFlow = resolve(vehicle, "steeringFlowLpm",
         number(C.STEERING.FLOW_BASE_LPM + C.STEERING.FLOW_PER_TONNE_LPM * massKg / 1000, 0,
             C.STEERING.FLOW_MIN_LPM, C.STEERING.FLOW_MAX_LPM))
@@ -300,6 +307,33 @@ local function isFrontJoint(vehicle, jointDesc)
     return number(z, 0) > 0
 end
 
+-- A loader arm hangs on its own coupling, not on a hitch: its cylinders do the
+-- lifting, so the joint is no lift consumer. Known loader joint types, or any
+-- non-implement joint whose object is an arm carrying a tool coupling.
+local function isArmJoint(jointDesc, object)
+    local joints = AttacherJoints
+    if joints == nil or jointDesc.jointType == nil then return false end
+    for _, name in ipairs(config().ARM_JOINT_TYPES or {}) do
+        if jointDesc.jointType == joints["JOINTTYPE_" .. string.upper(name)] then return true end
+    end
+    if jointDesc.jointType == joints.JOINTTYPE_IMPLEMENT then return false end
+    local cylindered = object ~= nil and object.spec_cylindered or nil
+    for _, tool in ipairs(cylindered ~= nil and cylindered.movingTools or {}) do
+        if #(tool.attacherJoints or {}) > 0 then return true end
+    end
+    return false
+end
+
+-- The machine's own boom: moving tools the profile marks as work equipment
+-- (telehandler, wheel loader, crane). A tractor's own moving parts are none.
+local function hasOwnBoom(vehicle)
+    if vehicle.spec_cylindered == nil or #(vehicle.spec_cylindered.movingTools or {}) == 0 then return false end
+    for _, scope in pairs(ADS_VehicleProfile.getHydraulicToolScopes(vehicle)) do
+        if scope == "workEquipment" then return true end
+    end
+    return false
+end
+
 local function newConsumer(name, functionId, direction)
     return {name = name, functionId = functionId, direction = direction or M.DIRECTIONS.NEUTRAL,
         demand = 0, delivered = 0, required = 0, loadPressure = 0, loadKg = 0, capacityKg = 0,
@@ -339,19 +373,27 @@ local function getJointDirection(cache, jointDesc)
     local lower, upper = tonumber(jointDesc.lowerAlpha), tonumber(jointDesc.upperAlpha)
     if alpha ~= nil and previous ~= nil and lower ~= nil and upper ~= nil and lower ~= upper
         and math.abs(alpha - previous) > JOINT_ALPHA_EPSILON then
-        return (alpha - previous) * (lower - upper) > 0 and M.DIRECTIONS.DOWN or M.DIRECTIONS.UP
+        return (alpha - previous) * (lower - upper) > 0 and M.DIRECTIONS.DOWN or M.DIRECTIONS.UP, true
     end
-    return jointDesc.moveDown == true and M.DIRECTIONS.DOWN or M.DIRECTIONS.UP
+    return jointDesc.moveDown == true and M.DIRECTIONS.DOWN or M.DIRECTIONS.UP, false
 end
 
 -- Largest height change of the object's actuator nodes since the last update.
-local function getToolDirection(cache, object)
+-- Heights are taken relative to the carrying machine, so driving over bumps
+-- does not read as lifting or lowering.
+local function getToolDirection(cache, object, reference)
     local cylindered = object.spec_cylindered
-    if cylindered == nil or getWorldTranslation == nil then return M.DIRECTIONS.NEUTRAL end
+    local relative = reference ~= nil and localToLocal ~= nil
+    if cylindered == nil or (not relative and getWorldTranslation == nil) then return M.DIRECTIONS.NEUTRAL end
     local largest = 0
     for _, tool in ipairs(cylindered.movingTools or {}) do
         if tool.node ~= nil and (tool.rotSpeed ~= nil or tool.transSpeed ~= nil or tool.animName ~= nil) then
-            local _, y = getWorldTranslation(tool.node)
+            local y
+            if relative then
+                _, y = localToLocal(tool.node, reference, 0, 0, 0)
+            else
+                _, y = getWorldTranslation(tool.node)
+            end
             local previous = cache.toolHeight[tool]
             cache.nextToolHeight[tool] = y
             if previous ~= nil and y ~= nil and math.abs(y - previous) > math.abs(largest) then
@@ -361,6 +403,35 @@ local function getToolDirection(cache, object)
     end
     if math.abs(largest) <= config().BOOM_HEIGHT_EPSILON_M then return M.DIRECTIONS.NEUTRAL end
     return largest > 0 and M.DIRECTIONS.UP or M.DIRECTIONS.DOWN
+end
+
+-- Commanded tools that really moved since the last update (rotation, translation
+-- or animation): each draws oil in proportion to its lever. Tools that move
+-- without a command (drift, dependent parts) draw nothing. Returns the summed
+-- lever share of the moving tools and whether any commanded tool is held.
+local function getToolMotion(cache, object)
+    local share, held = 0, false
+    cache.toolPose = cache.toolPose or {}
+    cache.nextToolPose = cache.nextToolPose or {}
+    for _, tool in ipairs(object.spec_cylindered ~= nil and object.spec_cylindered.movingTools or {}) do
+        local rot, trans = tool.curRot or {}, tool.curTrans or {}
+        local pose = {number(rot[1], 0), number(rot[2], 0), number(rot[3], 0),
+            number(trans[1], 0), number(trans[2], 0), number(trans[3], 0), number(tool.curAnimTime, 0)}
+        local previous = cache.toolPose[tool]
+        cache.nextToolPose[tool] = pose
+        local lever = math.min(math.abs(number(tool.move, 0)), 1)
+        if lever > 0.05 then
+            held = true
+            local moved = false
+            for index = 1, #pose do
+                if previous ~= nil and math.abs(pose[index] - previous[index]) > config().TOOL_MOTION_EPSILON then
+                    moved = true
+                end
+            end
+            if moved then share = share + lever end
+        end
+    end
+    return share, held
 end
 
 -- Signs of the commanded tool movements of an arm, or nil when nothing is commanded.
@@ -391,10 +462,14 @@ local function getMassKg(massTonnes)
     return number(massTonnes, 0, 0) * 1000
 end
 
-local function addLiftConsumer(context, row, parent, jointDesc)
+-- Every lowerable joint is a lift consumer, read from the native joint state
+-- and not from the 500 ms stroke snapshot: an overloaded hitch stands still but
+-- its raise command (isMoving) stays, so it stays stalled instead of creeping.
+local function addLiftConsumer(context, row, parent, jointDesc, isControlled)
     local C, pump, vehicle = config(), context.pump, context.vehicle
     if jointDesc == nil then return end
-    local consumer = newConsumer(row.name, M.FUNCTIONS.LIFT, getJointDirection(context.cache, jointDesc))
+    local direction, moved = getJointDirection(context.cache, jointDesc)
+    local consumer = newConsumer(row.name, M.FUNCTIONS.LIFT, direction)
     local capacityKg, capacitySource
     if parent == vehicle then
         local front = isFrontJoint(vehicle, jointDesc)
@@ -414,7 +489,15 @@ local function addLiftConsumer(context, row, parent, jointDesc)
     consumer.demand = strokeFlow(capacityKg / 1000 * C.HITCH_CYLINDER_LITERS_PER_TONNE, moveSeconds)
     applyLoweringFlow(consumer, C.LOWERING_FLOW_SHARE.LIFT)
     consumer.flowSource = "estimate"
-    consumer.isActive = jointDesc.isMoving == true
+    -- A joint flagged as moving that neither moves nor stalls (end of travel,
+    -- a mod that never clears the flag) draws nothing.
+    -- Only a hitch with travel left can push against the relief; a raised one
+    -- holds its load on the check valve.
+    local hasTravel = math.abs(number(jointDesc.moveAlpha, 0) - number(jointDesc.upperAlpha, 0)) > 0.01
+    local stalled = direction == M.DIRECTIONS.UP and consumer.required >= pump.relief and hasTravel
+    consumer.isActive = (jointDesc.isMoving == true or isControlled == true) and (moved or stalled)
+    consumer.protectKey, consumer.commandKey = jointDesc, jointDesc.moveDown == true and "down" or "up"
+    consumer.jointParent = parent
     table.insert(context.consumers, consumer)
 end
 
@@ -433,13 +516,15 @@ end
 local function addCylinderConsumer(context, row, object, parent)
     local C, pump, vehicle = config(), context.pump, context.vehicle
     local cache = context.cache
-    local direction = getToolDirection(cache, object)
+    local root = vehicle.rootNode or ((vehicle.components or {})[1] or {}).node
+    local direction = getToolDirection(cache, object, root)
     -- An overloaded arm stands still, so its height no longer tells the direction:
     -- the same held command keeps it lifting against the relief.
     local command = getToolCommand(object)
     if direction == M.DIRECTIONS.NEUTRAL and isSameCommand((cache.stalledCommands or {})[object], command) then
         direction = M.DIRECTIONS.UP
     end
+    local leverShare = getToolMotion(cache, object)
     local consumer = newConsumer(row.name, M.FUNCTIONS.CYLINDERS, direction)
     consumer.object, consumer.command = object, command
     -- The own boom and an arm mounted on the machine (front loader) load the steered axle.
@@ -458,9 +543,19 @@ local function addCylinderConsumer(context, row, object, parent)
         consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
             strokeFlow(loadKg / 1000 * C.IMPLEMENT_CYLINDER_LITERS_PER_TONNE, nil))
     end
+    -- One tool at full lever takes TOOL_FLOW_SHARE of the arm's flow; several
+    -- together up to all of it. A stalled arm asks with its held command.
+    local stalled = direction == M.DIRECTIONS.UP and leverShare <= 0 and command ~= nil
+    if leverShare > 0 or stalled then
+        consumer.demand = consumer.demand * math.min(math.max(leverShare, 1) * C.TOOL_FLOW_SHARE, 1)
+    end
     applyLoadPressure(consumer, pump, loadKg, capacityKg)
     applyLoweringFlow(consumer, C.LOWERING_FLOW_SHARE.CYLINDERS)
-    consumer.isActive = consumer.direction ~= M.DIRECTIONS.NEUTRAL
+    consumer.isActive = leverShare > 0 or stalled
+    local commandKey = {}
+    for index, sign in pairs(command or {}) do commandKey[#commandKey + 1] = index .. ":" .. sign end
+    table.sort(commandKey)
+    consumer.protectKey, consumer.commandKey = object, table.concat(commandKey, ",")
     table.insert(context.consumers, consumer)
 end
 
@@ -469,23 +564,31 @@ local function addStrokeConsumers(context, index, row)
     local object = (spec.implementObjects or {})[index]
     if object == nil then return end
     local source = row.workSource
-    if source == "hitch" or source == "jointControl" then
-        addLiftConsumer(context, row, (spec.implementParents or {})[index],
-            (spec.implementJointDescs or {})[index])
-    elseif source == "fold" then
-        local fold = object.spec_foldable
-        local part = fold ~= nil and (fold.foldingParts or {})[1] or nil
-        addImplementStrokeConsumer(context, row, object, M.FUNCTIONS.FOLD,
-            getAnimationSeconds(object, part ~= nil and part.animationName or nil),
-            fold ~= nil and number(fold.foldMoveDirection, 0) ~= 0)
-    elseif source == "plowRotation" then
-        local part = object.spec_plow ~= nil and object.spec_plow.rotationPart or nil
-        local turning = part ~= nil and part.turnAnimation ~= nil and object.getIsAnimationPlaying ~= nil
-            and object:getIsAnimationPlaying(part.turnAnimation) == true
-        addImplementStrokeConsumer(context, row, object, M.FUNCTIONS.TURNOVER,
-            getAnimationSeconds(object, part ~= nil and part.turnAnimation or nil), turning)
-    elseif source == "cylinders" then
+    if source == "cylinders" then
         addCylinderConsumer(context, row, object, (spec.implementParents or {})[index])
+    end
+end
+
+-- Folding and plough turnover take their speed once, when commanded, so they
+-- are always present: idle ones set the speed the next command starts at. The
+-- live animation tells whether they move, independent of the stroke snapshot.
+local function addFoldAndTurnoverConsumers(context, row, object)
+    local fold = object.spec_foldable
+    local parts = fold ~= nil and fold.foldingParts or {}
+    if #parts > 0 then
+        local moving = false
+        for _, part in ipairs(parts) do
+            moving = moving or (part.animationName ~= nil and object.getIsAnimationPlaying ~= nil
+                and object:getIsAnimationPlaying(part.animationName) == true)
+        end
+        addImplementStrokeConsumer(context, row, object, M.FUNCTIONS.FOLD,
+            getAnimationSeconds(object, parts[1].animationName), moving)
+    end
+    local part = object.spec_plow ~= nil and object.spec_plow.rotationPart or nil
+    if part ~= nil and part.turnAnimation ~= nil then
+        local turning = object.getIsAnimationPlaying ~= nil and object:getIsAnimationPlaying(part.turnAnimation) == true
+        addImplementStrokeConsumer(context, row, object, M.FUNCTIONS.TURNOVER,
+            getAnimationSeconds(object, part.turnAnimation), turning)
     end
 end
 
@@ -605,6 +708,7 @@ local function addAnimationConsumer(context, row, object, name, kind)
             "estimate"
     end
     consumer.animation, consumer.isActive = name, isPlaying
+    consumer.protectKey, consumer.commandKey = object, name .. (speed < 0 and ":down" or ":up")
     table.insert(context.consumers, consumer)
 end
 
@@ -668,6 +772,22 @@ local function addSteeringConsumer(context)
 end
 
 -- Steering speed limit (axis units / s) after the circuit solution, nil = free.
+-- Protection on a hitch: the cancelled raise drops the implement, the way a
+-- tractor's lift control lowers an overloaded hitch. Server only: the native
+-- call sends the lower event to the clients.
+local function lowerProtectedHitch(consumer)
+    local parent, jointDesc = consumer.jointParent, consumer.protectKey
+    if parent == nil or parent.setJointMoveDown == nil or jointDesc.allowsLowering == false then return false end
+    local joints = parent.spec_attacherJoints ~= nil and parent.spec_attacherJoints.attacherJoints or {}
+    for jointIndex, candidate in ipairs(joints) do
+        if candidate == jointDesc then
+            parent:setJointMoveDown(jointIndex, true)
+            return true
+        end
+    end
+    return false
+end
+
 local function getSteeringLimit(steering, isRunning)
     local C = config().STEERING
     if not isRunning then return C.FULL_RATE * C.MANUAL_RATE_RATIO, "manual" end
@@ -686,19 +806,32 @@ function M.collectConsumers(context)
         if object ~= nil and object.isDeleted ~= true then
             if row.workSource ~= nil and row.isStrokeSuppressed ~= true then
                 addStrokeConsumers(context, index, row)
-            elseif row.workSource ~= nil then
-                -- The stroke guard drops a stroke that never ends; a hitch held
-                -- against the relief stays a stalled lift instead of lifting freely.
-                local count = #context.consumers
-                addStrokeConsumers(context, index, row)
-                local consumer = context.consumers[count + 1]
-                if consumer ~= nil and not (consumer.direction == M.DIRECTIONS.UP
-                    and consumer.required >= context.pump.relief) then
-                    context.consumers[count + 1] = nil
-                end
             end
+            local jointDesc = (context.spec.implementJointDescs or {})[index]
+            local isControlled = row.workSource == "jointControl"
+            if jointDesc ~= nil and (jointDesc.allowsLowering ~= false or isControlled)
+                and not isArmJoint(jointDesc, object) then
+                addLiftConsumer(context, row, (context.spec.implementParents or {})[index], jointDesc, isControlled)
+            end
+            -- The machine's own boom (telehandler, loader, excavator): the stroke
+            -- snapshot only marks implement arms, so the head is checked here.
+            if object == context.vehicle and row.workSource ~= "cylinders" and hasOwnBoom(object) then
+                addCylinderConsumer(context, row, object, nil)
+            end
+            addFoldAndTurnoverConsumers(context, row, object)
             addMotorConsumer(context, row, object)
             addAnimationConsumers(context, row, object)
+        end
+    end
+    -- Protection: a function whose command the control cancelled stays blocked
+    -- until the command changes.
+    local protected = context.cache.protected or {}
+    context.cache.nextProtected = {}
+    for _, consumer in ipairs(context.consumers) do
+        if consumer.protectKey ~= nil and protected[consumer.protectKey] ~= nil
+            and protected[consumer.protectKey] == consumer.commandKey then
+            consumer.isBlocked, consumer.isActive = true, false
+            context.cache.nextProtected[consumer.protectKey] = consumer.commandKey
         end
     end
     addSteeringConsumer(context)
@@ -724,7 +857,7 @@ local function computeFlowRatios(consumers, remaining)
                 activeByFunction[id] = (activeByFunction[id] or 0) + consumer.demand
                 activeTotal = activeTotal + consumer.demand
             end
-            if consumer.isStalled and consumer.isActive ~= false then stalled[id] = true end
+            if (consumer.isStalled and consumer.isActive ~= false) or consumer.isBlocked then stalled[id] = true end
         end
     end
     local ratios = {}
@@ -816,6 +949,14 @@ function M.solve(pump, consumers, operating)
         end
     end
     state.flowRatios = computeFlowRatios(consumers, remaining)
+    -- Overload warning: a function in use holds against the relief valve.
+    state.isOverloaded, state.isProtected = false, false
+    for _, consumer in ipairs(working) do
+        if consumer.isStalled then state.isOverloaded = true end
+    end
+    for _, consumer in ipairs(consumers) do
+        if consumer.isBlocked then state.isProtected = true end
+    end
     -- Cold warning: thick oil starves a function that is in use right now.
     state.isColdLimited = false
     if state.coldFill < C.OIL.COLD.WARNING_FILL then
@@ -903,10 +1044,15 @@ end
 
 -- Server: stores the quantized ratios and, when they changed, sends them with
 -- the vehicle state group. nil means unrestricted.
-local function setFlowSteps(vehicle, spec, ratios, isColdLimited)
+local function setFlowSteps(vehicle, spec, ratios, isColdLimited, isOverloaded, isProtected)
     local count = getStepCount()
-    local steps, changed = {}, (spec.hydraulicColdLimited == true) ~= (isColdLimited == true)
+    local steps = {}
+    local changed = (spec.hydraulicColdLimited == true) ~= (isColdLimited == true)
+        or (spec.hydraulicOverloaded == true) ~= (isOverloaded == true)
+        or (spec.hydraulicProtected == true) ~= (isProtected == true)
     spec.hydraulicColdLimited = isColdLimited == true
+    spec.hydraulicOverloaded = isOverloaded == true
+    spec.hydraulicProtected = isProtected == true
     local previous = spec.hydraulicFlowSteps
     for index, id in ipairs(FLOW_FUNCTIONS) do
         local ratio = ratios ~= nil and ratios[id] or 1
@@ -935,7 +1081,7 @@ function M.getFlowRatio(vehicle, functionId)
 end
 
 -- Same layout in the full and the update stream: one value per function, then
--- the cold oil flag.
+-- the cold oil, overload and protection flags.
 function M.writeFlowSteps(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     local steps, count = spec.hydraulicFlowSteps, getStepCount()
@@ -943,6 +1089,8 @@ function M.writeFlowSteps(vehicle, streamId)
         streamWriteUIntN(streamId, steps ~= nil and number(steps[index], count, 0, count) or count, FLOW_STEP_BITS)
     end
     streamWriteBool(streamId, spec.hydraulicColdLimited == true)
+    streamWriteBool(streamId, spec.hydraulicOverloaded == true)
+    streamWriteBool(streamId, spec.hydraulicProtected == true)
 end
 
 function M.readFlowSteps(vehicle, streamId)
@@ -951,6 +1099,21 @@ function M.readFlowSteps(vehicle, streamId)
     for index = 1, #FLOW_FUNCTIONS do steps[index] = streamReadUIntN(streamId, FLOW_STEP_BITS) end
     spec.hydraulicFlowSteps = steps
     spec.hydraulicColdLimited = streamReadBool(streamId)
+    spec.hydraulicOverloaded = streamReadBool(streamId)
+    spec.hydraulicProtected = streamReadBool(streamId)
+end
+
+-- True while the control keeps a cancelled overloaded command blocked.
+function M.getIsProtected(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    return spec ~= nil and spec.hydraulicProtected == true
+end
+
+-- True while a function in use holds against the relief valve (too heavy);
+-- clients read the synchronized flag.
+function M.getIsOverloaded(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    return spec ~= nil and spec.hydraulicOverloaded == true
 end
 
 -- True while thick oil starves a function in use (suction fill below
@@ -1025,13 +1188,51 @@ function M.filterSteeringInput(vehicle, axisSide, dt)
     return steer.axis
 end
 
--- Localization key of the flow warning to show the driver, or nil. Motor
--- implements (seeders) warn because their working speed is limited; thick cold
+-- ----------------------------------------------------------
+--                          SOUND
+-- ----------------------------------------------------------
+
+-- Overload loop on every client from the synchronized flag: the relief valve
+-- squeal of an open-centre pump or the strained hiss of a load-sensing pump at
+-- cut-off. It grows a little louder and higher the longer the load is held.
+-- Runs in the specialization timer (100 ms).
+function M.updateSound(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isClient or ADS_Audio == nil or ADS_Audio.updateLoop == nil then return end
+    local C = config().SOUND
+    local active = M.getIsOverloaded(vehicle) and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
+    if spec.hydraulicSoundPump == nil then
+        -- Read once: catalog and XML data are the same on every machine.
+        spec.hydraulicSoundPump = M.resolvePump(vehicle).type
+    end
+    local id = spec.hydraulicSoundPump == M.PUMP_TYPES.LOAD_SENSING and "vehicle.hydraulicPumpStrain"
+        or "vehicle.hydraulicReliefValve"
+    if not active then
+        if spec.hydraulicSoundTime ~= nil then
+            ADS_Audio.updateLoop(vehicle, spec.hydraulicSoundId or id, {active = false})
+            spec.hydraulicSoundTime, spec.hydraulicSoundId = nil, nil
+        end
+        return
+    end
+    spec.hydraulicSoundTime = (spec.hydraulicSoundTime or 0) + number(dt, 0, 0) / 1000
+    spec.hydraulicSoundId = id
+    local rise = number(spec.hydraulicSoundTime / math.max(C.RISE_SECONDS, 0.1), 0, 0, 1)
+    ADS_Audio.updateLoop(vehicle, id, {loops = 0,
+        volumeScale = C.START_VOLUME + (1 - C.START_VOLUME) * rise,
+        pitch = C.PITCH_RISE * rise})
+end
+
+-- Localization key of the flow warning to show the driver, or nil. An overload
+-- (a load held against the relief valve) warns first: nothing moves until the
+-- command is released. Motor implements (seeders) warn because their working
+-- speed is limited; thick cold
 -- oil warns because raising the engine speed does not help. Slow strokes alone
 -- are visible and need no message. Uses the synchronized values, so it works
 -- on every client.
 function M.getFlowWarning(vehicle)
     local C = config().FLOW_SPEED
+    if M.getIsOverloaded(vehicle) then return "ads_spec_hydraulic_overload" end
+    if M.getIsProtected(vehicle) then return "ads_spec_hydraulic_protection" end
     local motorRatio = M.getFlowRatio(vehicle, M.FUNCTIONS.MOTOR)
     if motorRatio <= C.MOTOR_STOP_RATIO then return "ads_spec_hydraulic_flow_critical" end
     if M.getIsColdLimited(vehicle) then return "ads_spec_hydraulic_oil_cold" end
@@ -1052,6 +1253,7 @@ function M.update(vehicle, dt)
     end
     local cache = getCache(spec)
     cache.nextJointAlpha, cache.nextToolHeight, cache.nextStalledCommands = {}, {}, {}
+    cache.nextToolPose, cache.nextProtected = {}, {}
     local pump = M.resolvePump(vehicle)
     local isRunning = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
     local context = {vehicle = vehicle, spec = spec, pump = pump, cache = cache, consumers = {},
@@ -1067,9 +1269,6 @@ function M.update(vehicle, dt)
         pumpWear = getPumpWear(vehicle), oilLevel = oilLevel, oilQuality = oilQuality,
         filterClogging = filterClogging})
     state.pump, state.isRunning = pump, isRunning
-    -- A stopped engine leaves the speed alone: no consumer exists to compare.
-    setFlowSteps(vehicle, spec, isRunning and state.flowRatios or nil,
-        isRunning and state.isColdLimited == true)
 
     state.steering = context.steering or {fullFlow = pump.steeringFlow, rate = 0}
     state.steering.maxRate, state.steering.mode = getSteeringLimit(context.steering, isRunning)
@@ -1078,6 +1277,34 @@ function M.update(vehicle, dt)
 
     cache.reliefSeconds = state.isReliefOpen and cache.reliefSeconds + number(dt, 0, 0) / 1000 or 0
     state.reliefSeconds = cache.reliefSeconds
+    -- Protection timer: seconds each function holds against the relief; past
+    -- PROTECTION.SECONDS the command is cancelled (latched until it changes).
+    local protection = config().PROTECTION
+    cache.stallSeconds = cache.stallSeconds or {}
+    local stallSeconds = {}
+    for _, consumer in ipairs(state.consumers) do
+        if consumer.isStalled and consumer.isActive ~= false and consumer.protectKey ~= nil then
+            local seconds = (cache.stallSeconds[consumer.protectKey] or 0) + number(dt, 0, 0) / 1000
+            stallSeconds[consumer.protectKey] = seconds
+            if protection.ENABLED and seconds >= protection.SECONDS then
+                cache.nextProtected[consumer.protectKey] = consumer.commandKey
+                cache.protectionWarning = protection.WARNING_SECONDS
+                if consumer.functionId == M.FUNCTIONS.LIFT and protection.LOWER_HITCH
+                    and consumer.direction == M.DIRECTIONS.UP then
+                    lowerProtectedHitch(consumer)
+                end
+            end
+        end
+    end
+    cache.stallSeconds = stallSeconds
+    cache.protected = cache.nextProtected or {}
+    -- The warning outlives the latch: a lowered hitch releases it at once.
+    cache.protectionWarning = math.max(number(cache.protectionWarning, 0) - number(dt, 0, 0) / 1000, 0)
+    if state.isProtected then cache.protectionWarning = protection.WARNING_SECONDS end
+    -- A stopped engine leaves the speed alone: no consumer exists to compare.
+    setFlowSteps(vehicle, spec, isRunning and state.flowRatios or nil,
+        isRunning and state.isColdLimited == true, isRunning and state.isOverloaded == true,
+        isRunning and cache.protectionWarning > 0)
     for _, consumer in ipairs(state.consumers) do
         if consumer.functionId == M.FUNCTIONS.CYLINDERS and consumer.isStalled and consumer.command ~= nil then
             cache.nextStalledCommands[consumer.object] = consumer.command
@@ -1085,6 +1312,7 @@ function M.update(vehicle, dt)
     end
     cache.jointAlpha, cache.toolHeight = cache.nextJointAlpha, cache.nextToolHeight
     cache.stalledCommands = cache.nextStalledCommands
+    cache.toolPose = cache.nextToolPose
     spec.hydraulicState = state
 end
 

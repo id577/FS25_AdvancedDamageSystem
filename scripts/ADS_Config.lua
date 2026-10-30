@@ -3305,8 +3305,13 @@ ADS_Config = {
                     liftAxle = { PRESSURE_RATIO = 0.50, LITERS_PER_TONNE = 0.05 }
                 }
             },
-            -- An own boom (loader, telehandler, crane) is run at most of the pump flow.
+            -- An own boom (loader, telehandler, crane) is run at most of the nominal pump flow.
             BOOM_DEMAND_SHARE = 0.8,
+            -- One arm tool at full lever (boom, telescope, tilt) takes this share of the
+            -- arm's flow; tools moving together add up to all of it.
+            TOOL_FLOW_SHARE = 0.7,
+            -- Tool rotation (rad), translation (m) or animation time per update that counts as moving.
+            TOOL_MOTION_EPSILON = 0.0005,
             -- Stroke flow estimates: cylinder volume / stroke time.
             HITCH_CYLINDER_LITERS_PER_TONNE = 0.35,
             IMPLEMENT_CYLINDER_LITERS_PER_TONNE = 0.6,
@@ -3349,6 +3354,16 @@ ADS_Config = {
             VOLUMETRIC = { BASE_LEAKAGE = 0.05, WEAR_LEAKAGE = 0.25, MIN_EFFICIENCY = 0.5, MIN_DISPLACEMENT_SHARE = 0.25 },
             -- Boom tool height change per update that counts as lifting or lowering.
             BOOM_HEIGHT_EPSILON_M = 0.002,
+            -- Overload protection: after SECONDS against the relief valve the control
+            -- cancels the command; the function stays blocked until the command changes.
+            -- LOWER_HITCH drops a hitch whose raise was cancelled; the warning stays
+            -- WARNING_SECONDS after the latch is gone.
+            PROTECTION = { ENABLED = true, SECONDS = 5, LOWER_HITCH = true, WARNING_SECONDS = 5 },
+            -- Joint types that carry a loader arm (no hitch lift: the arm's cylinders lift).
+            ARM_JOINT_TYPES = { "attachableFrontloader", "frontloader", "telehandler", "wheelLoader", "skidSteer" },
+            -- Overload loop (relief valve / pump at cut-off): starts at START_VOLUME and
+            -- reaches full volume and PITCH_RISE higher pitch after RISE_SECONDS in the stall.
+            SOUND = { START_VOLUME = 0.7, PITCH_RISE = 0.06, RISE_SECONDS = 5 },
             -- Pump flow limits the speed of the actuators: ratio = delivered / demanded flow.
             FLOW_SPEED = {
                 -- A starved stroke still creeps instead of freezing; a load above the

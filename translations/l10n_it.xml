@@ -103,6 +103,8 @@
         <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Carico posteriore"/>
         <text name="ads_debug_hy_load_front" text="Carico anteriore"/>
+        <text name="ads_debug_hy_load_boom" text="Carico sul braccio"/>
+        <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Sterzo"/>
         <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
         <text name="ads_debug_hy_steer_speed" text="Velocità sterzo"/>
@@ -130,7 +132,7 @@
         <text name="ads_debug_hy_stalled" text="BLOCCO"/>
         <text name="ads_debug_hy_engine_off" text="Motore spento: nessuna portata."/>
         <text name="ads_debug_hy_unavailable" text="Nessuna pompa idraulica o simulazione disattivata."/>
-        <text name="ads_debug_hy_note" text="Solo simulazione: per ora nessun effetto su usura e calore."/>
+        <text name="ads_debug_hy_note" text="La simulazione regola la velocità delle funzioni e il riscaldamento dell'olio; non influisce ancora sull'usura."/>
         <text name="ads_debug_hy_sec_base" text="DATI BASE"/>
         <text name="ads_debug_hy_sec_live" text="FUNZIONAMENTO"/>
         <text name="ads_debug_hy_sec_consumers" text="UTILIZZATORI"/>
@@ -1618,6 +1620,8 @@
         <text name="ads_spec_overheat_engine_message" text="Attenzione! Surriscaldamento del motore."/>
         <text name="ads_spec_hydraulic_flow_low_motor" text="Portata idraulica bassa: l'azionamento dell'attrezzo limita la velocità di lavoro. Aumentare i giri del motore."/>
         <text name="ads_spec_hydraulic_oil_cold" text="L'olio idraulico è freddo e denso: l'idraulica è lenta. Lasciare scaldare l'olio a regime moderato."/>
+        <text name="ads_spec_hydraulic_overload" text="Sovraccarico idraulico: il carico è troppo pesante da sollevare. La valvola di massima è aperta."/>
+        <text name="ads_spec_hydraulic_protection" text="Protezione idraulica: il comando è stato annullato dopo il blocco contro la valvola di massima. Riduci il carico o dai un nuovo comando."/>
         <text name="ads_spec_hydraulic_flow_critical" text="Portata idraulica critica: l'azionamento dell'attrezzo lavora alla velocità minima. Aumentare i giri del motore."/>
         <text name="ads_spec_overheat_transmission_message" text="Attenzione! Surriscaldamento della trasmissione."/>
         <text name="ads_spec_this_month" text="Questo mese"/>
