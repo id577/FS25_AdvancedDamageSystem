@@ -41,7 +41,7 @@ ADS_Components = {
 }
 ADS_VehicleState = {
     getWorkEquipmentLoadMass = function() return 0 end,
-    getHitchLoadMass = function(object) return object.mass end
+    getHitchLoadMass = function(object) return object.mass + (object.payload or 0) end
 }
 local factorValues = {hydraulicMotionLoad = 0.25, heavyLift = 0.5}
 ADS_Factors = {get = function(_, id) return factorValues[id] end}
@@ -485,6 +485,12 @@ equal(H.filterSteeringInput(steerTractor, 0.8, 100), 0.8, "free steering follows
 near(steerSpec.hydraulicSteering.wanted, 0.8, 0.0001, "free steering counts the travel made")
 steerSpec.hydraulicSteering.maxRate = 0.5
 near(H.filterSteeringInput(steerTractor, -0.8, 100), 0.75, 0.0001, "limited steering moves at the allowed rate")
+steerSpec.hydraulicSteering.maxRate = nil
+near(H.filterSteeringInput(steerTractor, -0.8, 100), 0.65, 0.0001, "released wheels catch up at the full rate")
+for _ = 1, 20 do H.filterSteeringInput(steerTractor, -0.8, 100) end
+equal(H.filterSteeringInput(steerTractor, 0.2, 100), 0.2, "caught-up wheels follow the input again")
+steerSpec.hydraulicSteering.maxRate = 0.5
+H.filterSteeringInput(steerTractor, -0.8, 100)
 steerTractor.getIsAIActive = function() return true end
 equal(H.filterSteeringInput(steerTractor, -0.8, 100), -0.8, "AI keeps native steering")
 steerTractor.getIsAIActive = nil
@@ -530,7 +536,7 @@ equal(steerSpec.hydraulicSteering.maxRate, SC.FULL_RATE * SC.MANUAL_RATE_RATIO, 
 -- the opposite command (lowering) releases it.
 local loaderTractor = makeTractor("data/vehicles/test/loaderTractor.xml", 100, 5)
 local armTool = {node = {y = 1}, rotSpeed = 1, move = 1}
-local arm = makeImplement("data/vehicles/test/arm.xml", 9, {spec_cylindered = {movingTools = {armTool}}})
+local arm = makeImplement("data/vehicles/test/arm.xml", 0.8, {payload = 2.5, spec_cylindered = {movingTools = {armTool}}})
 attach(loaderTractor, arm, {workSource = "cylinders"}, nil)
 H.setOverride(arm, "liftCapacityKg", 2000)
 H.update(loaderTractor, 200)
@@ -539,6 +545,7 @@ H.update(loaderTractor, 200)
 local armConsumer = H.getState(loaderTractor).consumers[1]
 equal(armConsumer.direction, "up", "rising arm lifts")
 equal(armConsumer.isStalled, true, "arm load above capacity stalls")
+near(armConsumer.loadKg, 2500, 0.01, "the arm's own mass is not counted against its rated capacity")
 equal(H.getState(loaderTractor).flowRatios.cylinders, 0, "stalled arm does not move")
 H.update(loaderTractor, 200)
 equal(H.getState(loaderTractor).consumers[1].isStalled, true, "held command keeps the frozen arm stalled")

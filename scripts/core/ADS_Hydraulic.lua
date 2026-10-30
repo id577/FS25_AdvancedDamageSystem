@@ -536,12 +536,14 @@ local function addCylinderConsumer(context, row, object, parent)
         capacityKg, consumer.capacitySource = pump.boomLift, pump.sources.boomLift
         consumer.demand, consumer.flowSource = pump.boomFlow, pump.sources.boomFlow
     else
-        -- Implement arm (front loader, crane): its own mass and everything it holds.
-        loadKg = getMassKg(ADS_VehicleState.getHitchLoadMass(object))
+        -- Implement arm (front loader, crane): everything it holds. A rated lift
+        -- capacity is payload, so the arm's own mass is not counted against it.
+        local totalKg, ownKg = getMassKg(ADS_VehicleState.getHitchLoadMass(object)), getOwnMassKg(object)
+        loadKg = math.max(totalKg - ownKg, 0)
         capacityKg, consumer.capacitySource = resolve(object, "liftCapacityKg",
-            getOwnMassKg(object) * C.LIFT_CAPACITY_PER_MASS.IMPLEMENT)
+            ownKg * C.LIFT_CAPACITY_PER_MASS.IMPLEMENT)
         consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
-            strokeFlow(loadKg / 1000 * C.IMPLEMENT_CYLINDER_LITERS_PER_TONNE, nil))
+            strokeFlow(totalKg / 1000 * C.IMPLEMENT_CYLINDER_LITERS_PER_TONNE, nil))
     end
     -- One tool at full lever takes TOOL_FLOW_SHARE of the arm's flow; several
     -- together up to all of it. A stalled arm asks with its held command.
@@ -1174,17 +1176,22 @@ function M.filterSteeringInput(vehicle, axisSide, dt)
     local gap = axisSide - previous
     local isAiActive = vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true
     local isFree = steer.maxRate == nil or isAiActive
+    -- Wheels held back catch up at the full rate once the flow returns, instead
+    -- of jumping to the input; then they follow it directly again.
+    local isCatchingUp = steer.isCatchingUp == true and not isAiActive
     -- Free wheels count the travel made; held-back wheels still ask to close the
     -- gap at up to the full rate every frame.
-    local asked = isFree and math.abs(gap) or math.min(math.abs(gap), C.FULL_RATE * seconds)
+    local asked = (isFree and not isCatchingUp) and math.abs(gap) or math.min(math.abs(gap), C.FULL_RATE * seconds)
     steer.wanted = number(steer.wanted, 0, 0) + asked
     steer.time = number(steer.time, 0, 0) + seconds
-    if isFree then
+    local rate = (not isFree and steer.maxRate) or (isCatchingUp and C.FULL_RATE) or nil
+    if rate == nil then
         steer.axis = axisSide
     else
-        local step = steer.maxRate * seconds
+        local step = rate * seconds
         steer.axis = previous + math.min(math.max(gap, -step), step)
     end
+    steer.isCatchingUp = not isAiActive and math.abs(axisSide - steer.axis) > 0.001
     return steer.axis
 end
 
