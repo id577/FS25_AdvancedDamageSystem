@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Clapet de décharge"/>
         <text name="ads_debug_hy_relief_open" text="OUVERT %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="fermé"/>
-        <text name="ads_debug_hy_legacy" text="Anciens facteurs"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Charge arrière"/>
         <text name="ads_debug_hy_load_front" text="Charge avant"/>
         <text name="ads_debug_hy_load_boom" text="Charge sur le bras"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Direction"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar | essieu %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Vitesse de direction"/>
         <text name="ads_debug_hy_steer_free" text="pleine"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (débit faible)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Le démarrage du moteur sur le %s est difficile. Les causes possibles incluent une batterie faible, des températures négatives ou l'usure ou la défaillance d'un composant du véhicule. Pour démarrer le moteur, maintenez le bouton de démarrage enfoncé. Rappel : un long démarrage accélère l'usure du démarreur."/>
         <text name="ads_tutorial_critical_failure_title" text="Panne critique"/>
         <text name="ads_tutorial_critical_failure_message" text="Eh bien, pas de chance. Votre %s est complètement immobilisé et ne peut plus se déplacer par ses propres moyens. Si le véhicule est suffisamment maintenable, un atelier mobile peut réparer temporairement la panne afin que vous puissiez rejoindre un atelier pour une réparation complète. Sinon, vous pouvez payer le dépannage immédiat du véhicule jusqu'à l'atelier."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydraulique en surcharge"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Cet outil semble trop grand pour l&apos;hydraulique de votre véhicule. La charge supplémentaire accélère l&apos;usure de la pompe hydraulique, du bloc de distributeurs et des vérins d&apos;attelage. Utilisez un véhicule plus adapté ou un outil plus léger."/>
         <text name="ads_tutorial_heavy_lift_title" text="Outil trop lourd"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Cet outil semble trop lourd pour votre %s. L'hydraulique travaille à sa limite, ce qui aura un effet négatif sur sa durée de vie.&#10;&#10;Suivez une règle simple : le poids de l'outil ne devrait pas dépasser 60%% du poids propre du véhicule."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Cet outil semble trop lourd pour votre %s. L'hydraulique travaille à sa limite, ce qui aura un effet négatif sur sa durée de vie.&#10;&#10;Restez dans la limite de la capacité de levage : plus la pression de travail approche celle du limiteur de pression, plus la pompe, les distributeurs et les vérins s'usent vite."/>
         <text name="ads_tutorial_cold_engine_title" text="Faites chauffer votre machine"/>
         <text name="ads_tutorial_cold_engine_message" text="Faites chauffer votre machine avant de la mettre au travail. Un moteur et une transmission froids s'usent plus vite à haut régime, et l'utilisation d'outils avec de l'huile hydraulique froide accélère l'usure du système hydraulique.&#10;&#10;Visez 50 °C pour le moteur et 45 °C pour la transmission. Ils chauffent séparément, alors commencez en douceur, en évitant les hauts régimes et les charges lourdes."/>
         <text name="ads_tutorial_pto_load_title" text="Charge élevée de la PDF"/>

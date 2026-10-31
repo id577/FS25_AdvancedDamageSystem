@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Válvula de alívio"/>
         <text name="ads_debug_hy_relief_open" text="ABERTA %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="fechada"/>
-        <text name="ads_debug_hy_legacy" text="Fatores antigos"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Carga traseira"/>
         <text name="ads_debug_hy_load_front" text="Carga dianteira"/>
         <text name="ads_debug_hy_load_boom" text="Carga na lança"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Direção"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min máx | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min máx | %.0f / %.0f bar | eixo %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Velocidade da direção"/>
         <text name="ads_debug_hy_steer_free" text="plena"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (pouco fluxo)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Está difícil ligar o motor do %s. As causas possíveis incluem bateria fraca, temperaturas congelantes ou desgaste ou falha de um dos componentes do veículo. Para ligar o motor, mantenha pressionado o botão de partida. Lembre-se: dar partida por muito tempo acelera o desgaste do motor de arranque."/>
         <text name="ads_tutorial_critical_failure_title" text="Falha crítica"/>
         <text name="ads_tutorial_critical_failure_message" text="Bem, que azar. O seu %s está completamente imobilizado e já não consegue se mover com seus próprios meios. Se o veículo tiver manutenibilidade suficiente, uma oficina móvel pode reparar a falha temporariamente para você chegar a uma oficina e fazer o reparo completo. Caso contrário, pode pagar pelo resgate imediato do veículo até a oficina."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hidráulica sob carga excessiva"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Este implemento parece grande demais para a hidráulica do seu veículo. A carga adicional acelera o desgaste da bomba hidráulica, do bloco de válvulas e dos cilindros do engate. Use um veículo mais adequado ou um implemento mais leve."/>
         <text name="ads_tutorial_heavy_lift_title" text="Implemento pesado demais"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento está pesado demais para o seu %s. A hidráulica está trabalhando no limite, e isso vai afetar negativamente sua vida útil.&#10;&#10;Siga uma regra simples: o peso do implemento não deve exceder 60%% do peso próprio do veículo."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento está pesado demais para o seu %s. A hidráulica está trabalhando no limite, e isso vai afetar negativamente sua vida útil.&#10;&#10;Mantenha a carga dentro da capacidade de levante: quanto mais a pressão de trabalho se aproxima da válvula de alívio, mais rápido se desgastam a bomba, as válvulas e os cilindros."/>
         <text name="ads_tutorial_cold_engine_title" text="Aqueça sua máquina"/>
         <text name="ads_tutorial_cold_engine_message" text="Aqueça a máquina antes de colocá-la para trabalhar. Motor e transmissão frios se desgastam mais rápido em rotações altas, e operar implementos com óleo hidráulico frio acelera o desgaste do sistema hidráulico.&#10;&#10;Busque 50 °C para o motor e 45 °C para a transmissão. Eles aquecem separadamente, então comece devagar, evitando rotações altas e cargas pesadas."/>
         <text name="ads_tutorial_pto_load_title" text="Carga elevada na TDP"/>

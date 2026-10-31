@@ -91,10 +91,10 @@ equal(ADS_Factors.get(vehicle, "engineLoad"), 0, "passive load stays zero after 
 
 -- Rest must recover the real overload/start timers at the original rates,
 -- even if the activating action has already changed the live input/load state.
-local timerFields = {"crankingTimer", "hydraulicMotionLoadTimer", "pullOverloadTimer"}
+local timerFields = {"crankingTimer", "pullOverloadTimer"}
 local baselineTimers, parkedTimers = makeVehicle(false), makeVehicle(true)
-baselineTimers.spec_AdvancedDamageSystem.factorRuntime = {crankingTimer = 14, hydraulicMotionLoadTimer = 20, pullOverloadTimer = 60}
-parkedTimers.spec_AdvancedDamageSystem.factorRuntime = {crankingTimer = 14, hydraulicMotionLoadTimer = 20, pullOverloadTimer = 60,
+baselineTimers.spec_AdvancedDamageSystem.factorRuntime = {crankingTimer = 14, pullOverloadTimer = 60}
+parkedTimers.spec_AdvancedDamageSystem.factorRuntime = {crankingTimer = 14, pullOverloadTimer = 60,
     pendingEvents = {starterAttempt = 1}, pendingEventImpacts = {ptoEngagementShock = {count = 1, intensity = 0.8}}}
 parkedTimers.spec_AdvancedDamageSystem.isCranking = true
 parkedTimers.spec_AdvancedDamageSystem.isImplementOperating = true

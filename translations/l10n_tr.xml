@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Emniyet valfi"/>
         <text name="ads_debug_hy_relief_open" text="AÇIK %.1f sn | %.0f l/dk"/>
         <text name="ads_debug_hy_relief_closed" text="kapalı"/>
-        <text name="ads_debug_hy_legacy" text="Eski faktörler"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Arka yük"/>
         <text name="ads_debug_hy_load_front" text="Ön yük"/>
         <text name="ads_debug_hy_load_boom" text="Bom yükü"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Direksiyon"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/dk maks | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/dk maks | %.0f / %.0f bar | aks %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Direksiyon hızı"/>
         <text name="ads_debug_hy_steer_free" text="tam"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (düşük debi)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="%s modelinde motoru çalıştırmak zordur. Olası nedenler arasında düşük akü şarjı, donma sıcaklıkları veya aracın bir parçasının aşınması ya da arızalanması yer alır. Motoru çalıştırmak için kontak düğmesini basılı tutun. Unutmayın: uzun süre marş basmak marş motorunun aşınmasını hızlandırır."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritik Arıza"/>
         <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s’niz artık kendi gücüyle hareket edemiyor. Araç yeterince onarılabilir durumdaysa, bir mobil servis arızayı geçici olarak giderebilir; böylece tam onarım için servise gidebilirsiniz. Aksi halde aracın servise anında kurtarılması için ödeme yapabilirsiniz."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hidrolik Aşırı Yük Altında"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Bu alet aracınızın hidroliği için fazla büyük görünüyor. Ek yük hidrolik pompa, valf bloğu ve askı silindirlerinin aşınmasını hızlandırır. Daha uygun bir araç veya daha hafif bir alet kullanın."/>
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Basit bir kurala uyun: Ekipmanın ağırlığı, aracın kendi ağırlığının %%60'ını aşmamalıdır."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Yükü kaldırma kapasitesi içinde tutun: çalışma basıncı emniyet valfine ne kadar yaklaşırsa pompa, valfler ve silindirler o kadar hızlı aşınır."/>
         <text name="ads_tutorial_cold_engine_title" text="Makinenizi Isıtın"/>
         <text name="ads_tutorial_cold_engine_message" text="Makineyi çalıştırmaya başlamadan önce ısıtın. Soğuk motor ve şanzıman yüksek devirde daha hızlı aşınır; soğuk hidrolik yağıyla ekipman çalıştırmak da hidrolik sistemin aşınmasını hızlandırır.&#10;&#10;Motor için 50 °C, şanzıman için 45 °C hedefleyin. İkisi ayrı ayrı ısınır; bu yüzden yüksek devirden ve ağır yüklerden kaçınarak işe yavaş başlayın."/>
         <text name="ads_tutorial_pto_load_title" text="Yüksek PTO yükü"/>

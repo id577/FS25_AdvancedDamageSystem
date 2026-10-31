@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Relief valve"/>
         <text name="ads_debug_hy_relief_open" text="OPEN %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="closed"/>
-        <text name="ads_debug_hy_legacy" text="Old factors"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Rear load"/>
         <text name="ads_debug_hy_load_front" text="Front load"/>
         <text name="ads_debug_hy_load_boom" text="Boom load"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Steering"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar | axle %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Steering speed"/>
         <text name="ads_debug_hy_steer_free" text="full"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (low flow)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Starting the engine on the %s is difficult. Possible causes include a low battery, freezing temperatures, or wear or failure of one of the vehicle's components. To start the engine, hold down the ignition button. Remember: prolonged cranking accelerates starter wear."/>
         <text name="ads_tutorial_critical_failure_title" text="Critical Failure"/>
         <text name="ads_tutorial_critical_failure_message" text="Well, that is bad luck. Your %s can no longer move under its own power. If the vehicle is maintainable enough, a mobile workshop can temporarily fix the fault so you can drive to a workshop for a full repair. Otherwise, you can pay for instant vehicle recovery to the workshop."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydraulics Under Excessive Load"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="This implement appears too large for your vehicle's hydraulics. The added load accelerates wear on the hydraulic pump, valve block, and hitch cylinders. Use a more suitable vehicle or a lighter implement."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attachment Too Heavy"/>
-        <text name="ads_tutorial_heavy_lift_message" text="It looks like this implement is too heavy for your %s. The hydraulics are working at their limit, which will negatively affect their service life.&#10;&#10;Follow a simple rule: the attachment weight should not exceed 60%% of the vehicle's own weight."/>
+        <text name="ads_tutorial_heavy_lift_message" text="It looks like this implement is too heavy for your %s. The hydraulics are working at their limit, which will negatively affect their service life.&#10;&#10;Keep the load within the lifting capacity: the closer the working pressure gets to the relief valve, the faster the pump, valves and cylinders wear."/>
         <text name="ads_tutorial_cold_engine_title" text="Warm Up Your Machine"/>
         <text name="ads_tutorial_cold_engine_message" text="Warm up your machine before putting it to work. A cold engine and transmission wear faster at high RPM, while operating implements with cold hydraulic oil accelerates wear on the hydraulic system.&#10;&#10;Aim for 50 °C for the engine and 45 °C for the transmission. They warm up separately, so ease into work, avoiding high RPM and heavy loads."/>
         <text name="ads_tutorial_pto_load_title" text="High PTO Load"/>

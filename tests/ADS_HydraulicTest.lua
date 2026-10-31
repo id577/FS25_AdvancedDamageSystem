@@ -43,7 +43,7 @@ ADS_VehicleState = {
     getWorkEquipmentLoadMass = function() return 0 end,
     getHitchLoadMass = function(object) return object.mass + (object.payload or 0) end
 }
-local factorValues = {hydraulicMotionLoad = 0.25, heavyLift = 0.5}
+local factorValues = {heavyLift = 0.5}
 ADS_Factors = {get = function(_, id) return factorValues[id] end}
 -- Joints in front of the root node have positive z.
 localToLocal = function(node) return 0, node.y or 0, node.z or -1 end
@@ -467,15 +467,23 @@ precea.getIsTurnedOn = function() return false end
 -- ----------------------------------------------------------
 
 local SC = C.STEERING
--- Pressure: designed front load while moving, more at standstill, with front load, articulated.
+-- Pressure: front axle load against its rating, more at standstill, front loads add, raised rear loads relieve.
 local steerTractor = makeTractor("data/vehicles/test/steer.xml", 100, 6)
-near(H.getSteeringPressure(steerTractor, {}, SC.FULL_SPEED_KPH), SC.BASE_PRESSURE_BAR, 0.001, "moving tractor steers at base pressure")
-near(H.getSteeringPressure(steerTractor, {}, 0), SC.BASE_PRESSURE_BAR * SC.STANDSTILL_FACTOR, 0.001, "standstill scrubs the tyres")
-local frontWeight = {isFrontLoad = true, loadKg = 6000 * SC.FRONT_AXLE_SHARE}
-near(H.getSteeringPressure(steerTractor, {frontWeight}, SC.FULL_SPEED_KPH), SC.BASE_PRESSURE_BAR * 2, 0.001, "front load doubles the pressure")
-equal(H.getSteeringPressure(steerTractor, {{isFrontLoad = false, loadKg = 5000}}, SC.FULL_SPEED_KPH), SC.BASE_PRESSURE_BAR, "rear load does not load the steered axle")
+local ownShare = SC.RATED_PRESSURE_BAR * SC.FRONT_AXLE_SHARE / SC.FRONT_AXLE_RATED_SHARE
+near(H.getSteeringPressure(steerTractor, {}, 0), ownShare, 0.001, "standstill turns the own axle share")
+near(H.getSteeringPressure(steerTractor, {}, SC.FULL_SPEED_KPH), ownShare / SC.STANDSTILL_FACTOR, 0.001, "moving eases the tyres")
+check(ownShare < SC.RELIEF_BAR * 0.6, "an unladen tractor steers well below the relief at standstill")
+local frontWeight = {isFrontLoad = true, loadKg = 650}
+local weighted = H.getSteeringPressure(steerTractor, {frontWeight}, 0)
+check(weighted > ownShare and weighted < SC.RELIEF_BAR * 0.85, "a front weight raises the pressure, far from the relief")
+local rearPlanter = {functionId = "lift", isHolding = true, loadKg = 2700}
+check(H.getSteeringPressure(steerTractor, {frontWeight, rearPlanter}, 0) < weighted, "a raised rear implement relieves the front axle")
+local fullBucket = {isFrontLoad = true, loadKg = 1500, axleLoadKg = 2300}
+check(H.getSteeringPressure(steerTractor, {fullBucket}, 0) > SC.RELIEF_BAR * 0.85, "a full loader bucket at standstill steers near the relief")
+local overloadedBucket = {isFrontLoad = true, loadKg = 2500, axleLoadKg = 3300}
+check(H.getSteeringPressure(steerTractor, {overloadedBucket}, 0) >= SC.RELIEF_BAR, "an overloaded front axle at standstill spills over the relief")
 steerTractor.spec_articulatedAxis = {}
-near(H.getSteeringPressure(steerTractor, {}, SC.FULL_SPEED_KPH), SC.BASE_PRESSURE_BAR * SC.ARTICULATED_FACTOR, 0.001, "articulated frame steers harder")
+near(H.getSteeringPressure(steerTractor, {}, 0), ownShare * SC.ARTICULATED_FACTOR, 0.001, "articulated frame steers harder")
 steerTractor.spec_articulatedAxis = nil
 
 -- Input filter: free without a limit, rate-limited with one, AI untouched.
@@ -546,6 +554,7 @@ local armConsumer = H.getState(loaderTractor).consumers[1]
 equal(armConsumer.direction, "up", "rising arm lifts")
 equal(armConsumer.isStalled, true, "arm load above capacity stalls")
 near(armConsumer.loadKg, 2500, 0.01, "the arm's own mass is not counted against its rated capacity")
+near(H.getHeldLoadRatio(loaderTractor), 1, 0.0001, "an overloaded boom holds its full capacity")
 equal(H.getState(loaderTractor).flowRatios.cylinders, 0, "stalled arm does not move")
 H.update(loaderTractor, 200)
 equal(H.getState(loaderTractor).consumers[1].isStalled, true, "held command keeps the frozen arm stalled")
@@ -676,6 +685,9 @@ local oilState = H.getState(oilTractor)
 equal(oilState.oilLevel, 0.5, "update reads the oil level")
 equal(oilState.filterClogging, 0.9, "update reads the filter clogging")
 check(oilState.airFill < 1 and oilState.filterFill < 1 and oilState.leakageFactor > 1, "all three losses apply")
+local cavitationLoss, displacedShare = H.getCavitation(oilTractor)
+near(cavitationLoss, 1 - oilState.airFill * oilState.filterFill, 0.0001, "cavitation takes the air and filter losses")
+check(displacedShare > 0 and displacedShare <= 1, "cavitation weighs the displacement in use")
 
 -- Turnover and folding know their speed before the command: they take it once, at the start.
 local turnTractor = makeTractor("data/vehicles/test/turnTractor.xml", 100, 4)
@@ -812,12 +824,17 @@ guardTractor.setJointMoveDown = function(_, jointIndex, moveDown) loweredJoints[
 H.setOverride(guardTractor, "rearLiftCapacityKg", 300)
 for _ = 1, 20 do H.update(guardTractor, 200) end
 equal(H.getIsOverloaded(guardTractor), true, "4 s against the relief: still pushing")
+equal(H.getWorkPressureRatio(guardTractor), 1, "pushing against the relief is full working pressure")
+near(H.getHeldLoadRatio(guardTractor), 1, 0.0001, "a raised hitch holds its whole load")
+local cleanLoss = H.getCavitation(guardTractor)
+equal(cleanLoss, 0, "full oil and a clean filter leave no suction loss")
 for _ = 1, 6 do H.update(guardTractor, 200) end
 equal(H.getIsOverloaded(guardTractor), false, "after 5 s the command is cancelled")
 equal(H.getIsProtected(guardTractor), true, "the protection is reported")
 equal(H.getState(guardTractor).isReliefOpen, false, "the relief closes")
 equal(H.getFlowRatio(guardTractor, "lift"), 0, "the hitch stays still")
 equal(H.getFlowWarning(guardTractor), "ads_spec_hydraulic_protection", "protection warns")
+equal(H.getWorkPressureRatio(guardTractor), 0, "a cancelled command carries no working pressure")
 equal(loweredJoints[2], true, "the cancelled raise lowers the hitch")
 guardJoint.moveDown, guardJoint.moveAlpha = true, 0.85
 H.update(guardTractor, 200)
@@ -825,6 +842,7 @@ equal(H.getFlowWarning(guardTractor), "ads_spec_hydraulic_protection", "the warn
 for _ = 1, 26 do H.update(guardTractor, 200) end
 equal(H.getIsProtected(guardTractor), false, "the warning ends after WARNING_SECONDS")
 check(H.getFlowRatio(guardTractor, "lift") > 0, "lowering works after the protection")
+equal(H.getHeldLoadRatio(guardTractor), 0, "a lowered hitch rests on the ground")
 -- A raised hitch holds its load on the check valve: no relief, no overload.
 guardJoint.moveDown, guardJoint.moveAlpha = false, 0
 for _ = 1, 3 do H.update(guardTractor, 200) end

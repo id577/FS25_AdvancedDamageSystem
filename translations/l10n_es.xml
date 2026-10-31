@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Válvula de alivio"/>
         <text name="ads_debug_hy_relief_open" text="ABIERTA %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="cerrada"/>
-        <text name="ads_debug_hy_legacy" text="Factores antiguos"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Carga trasera"/>
         <text name="ads_debug_hy_load_front" text="Carga delantera"/>
         <text name="ads_debug_hy_load_boom" text="Carga en la pluma"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Dirección"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min máx | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min máx | %.0f / %.0f bar | eje %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Velocidad de dirección"/>
         <text name="ads_debug_hy_steer_free" text="plena"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (poco caudal)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Arrancar el motor del %s está siendo difícil. Las causas posibles incluyen una batería baja, temperaturas bajo cero o el desgaste o fallo de alguno de los componentes del vehículo. Para arrancar el motor, mantén pulsado el botón de encendido. Recuerda: arrancar durante mucho tiempo acelera el desgaste del motor de arranque."/>
         <text name="ads_tutorial_critical_failure_title" text="Fallo crítico"/>
         <text name="ads_tutorial_critical_failure_message" text="Vaya, qué mala suerte. Tu %s está completamente inutilizado y ya no puede moverse por sus propios medios. Si el vehículo tiene suficiente mantenibilidad, un taller móvil puede reparar la avería temporalmente para que puedas llegar a un taller y hacer la reparación completa. Si no, puedes pagar la recuperación inmediata del vehículo al taller."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hidráulica bajo carga excesiva"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Este apero parece demasiado grande para la hidráulica de tu vehículo. La carga adicional acelera el desgaste de la bomba hidráulica, el bloque de válvulas y los cilindros del enganche. Usa un vehículo más adecuado o un apero más ligero."/>
         <text name="ads_tutorial_heavy_lift_title" text="Implemento demasiado pesado"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento es demasiado pesado para tu %s. La hidráulica está trabajando al límite, y eso afectará negativamente a su vida útil.&#10;&#10;Sigue una regla sencilla: el peso del implemento no debería superar el 60%% del propio peso del vehículo."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento es demasiado pesado para tu %s. La hidráulica está trabajando al límite, y eso afectará negativamente a su vida útil.&#10;&#10;Mantén la carga dentro de la capacidad de elevación: cuanto más se acerca la presión de trabajo a la de la válvula de alivio, más rápido se desgastan la bomba, las válvulas y los cilindros."/>
         <text name="ads_tutorial_cold_engine_title" text="Calienta tu máquina"/>
         <text name="ads_tutorial_cold_engine_message" text="Calienta la máquina antes de ponerla a trabajar. Un motor y una transmisión fríos se desgastan más rápido a altas revoluciones, y usar aperos con aceite hidráulico frío acelera el desgaste del sistema hidráulico.&#10;&#10;Busca 50 °C para el motor y 45 °C para la transmisión. Se calientan por separado, así que empieza con suavidad, evitando altas revoluciones y cargas pesadas."/>
         <text name="ads_tutorial_pto_load_title" text="Carga elevada de la TDF"/>

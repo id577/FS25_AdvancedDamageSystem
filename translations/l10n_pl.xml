@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Zawór przelewowy"/>
         <text name="ads_debug_hy_relief_open" text="OTWARTY %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="zamknięty"/>
-        <text name="ads_debug_hy_legacy" text="Stare czynniki"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Obciążenie tył"/>
         <text name="ads_debug_hy_load_front" text="Obciążenie przód"/>
         <text name="ads_debug_hy_load_boom" text="Obciążenie wysięgnika"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Układ kierowniczy"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar | oś %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Szybkość skrętu"/>
         <text name="ads_debug_hy_steer_free" text="pełna"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (mały przepływ)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Uruchomienie silnika w %s jest utrudnione. Możliwe przyczyny to słaby akumulator, ujemne temperatury albo zużycie lub awaria któregoś podzespołu pojazdu. Aby uruchomić silnik, przytrzymaj przycisk zapłonu. Pamiętaj: długie kręcenie rozrusznikiem przyspiesza jego zużycie."/>
         <text name="ads_tutorial_critical_failure_title" text="Krytyczna awaria"/>
         <text name="ads_tutorial_critical_failure_message" text="No cóż, to pech. Twój %s nie może już poruszać się o własnych siłach. Jeśli pojazd ma wystarczającą łatwość serwisowania, warsztat mobilny może tymczasowo usunąć usterkę, żebyś dojechał do warsztatu na pełną naprawę. W przeciwnym razie możesz zapłacić za natychmiastowe odholowanie pojazdu do warsztatu."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydraulika pod nadmiernym obciążeniem"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Ten osprzęt wydaje się za duży dla hydrauliki twojego pojazdu. Dodatkowe obciążenie przyspiesza zużycie pompy hydraulicznej, bloku zaworowego i siłowników zaczepu. Użyj odpowiedniejszego pojazdu lub lżejszego osprzętu."/>
         <text name="ads_tutorial_heavy_lift_title" text="Zbyt ciężki osprzęt"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Wygląda na to, że ten osprzęt jest za ciężki dla Twojego %s. Hydraulika pracuje na granicy możliwości, co negatywnie wpłynie na jej żywotność.&#10;&#10;Trzymaj się prostej zasady: masa osprzętu nie powinna przekraczać 60%% masy własnej pojazdu."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Wygląda na to, że ten osprzęt jest za ciężki dla Twojego %s. Hydraulika pracuje na granicy możliwości, co negatywnie wpłynie na jej żywotność.&#10;&#10;Utrzymuj ładunek w granicach udźwigu: im bliżej ciśnienie robocze jest ciśnienia zaworu przelewowego, tym szybciej zużywają się pompa, rozdzielacz i siłowniki."/>
         <text name="ads_tutorial_cold_engine_title" text="Rozgrzej maszynę"/>
         <text name="ads_tutorial_cold_engine_message" text="Rozgrzej maszynę przed rozpoczęciem pracy. Zimny silnik i skrzynia biegów zużywają się szybciej przy wysokich obrotach, a praca osprzętem na zimnym oleju hydraulicznym przyspiesza zużycie hydrauliki.&#10;&#10;Dąż do 50 °C dla silnika i 45 °C dla skrzyni biegów. Rozgrzewają się osobno, więc zaczynaj spokojnie, unikając wysokich obrotów i dużych obciążeń."/>
         <text name="ads_tutorial_pto_load_title" text="Wysokie obciążenie WOM"/>

@@ -257,7 +257,9 @@ ADS_Config = {
                 STRESS_MULTIPLIER = 9.60,
                 WEAR_FACTORS = {
                     hydraulicLubricationDeficit = 3.0,
-                    coldHydraulicOil = 21.0
+                    coldHydraulicOil = 21.0,
+                    heavyLift = 1.0,
+                    hydraulicShock = 10.0
                 },
                 DIAGNOSTIC_DIFFICULTY = 0.45,
                 REPAIR_HOURS = 2.0,
@@ -722,18 +724,30 @@ ADS_Config = {
             MINIMUM_OPERATING_INFLUENCE = 0.25
         },
 
-        HYDRAULIC_MOTION_LOAD = {
-            MASS_RATIO_THRESHOLD = 0.3,
-            FULL_EFFECT_MASS_RATIO = 1.0,
-            INITIAL_DURATION_INFLUENCE = 0.5,
-            FULL_DURATION_INFLUENCE = 1.0,
-            DURATION_FULL_EFFECT_SECONDS = 10.0,
-            TIMER_MAXIMUM_SECONDS = 30.0,
-            TIMER_ACCUMULATION_RATE = 1.0,
-            TIMER_RECOVERY_RATE = 1.0 / 3.0
+        -- Pump cavitation: suction loss from air (low level) and the clogged suction
+        -- filter, from LOSS_THRESHOLD up to full at FULL_EFFECT_LOSS, x the share of
+        -- the pump displacement in use. Cold oil is not part of it.
+        HYDRAULIC_CAVITATION = {
+            LOSS_THRESHOLD = 0.05,
+            FULL_EFFECT_LOSS = 0.4
         },
 
+        -- Hydraulic shock: smoothed chassis vibration (same signal as VIBRATION,
+        -- speed included) x the share of lifting capacity a raised hitch or boom
+        -- holds, from LOAD_THRESHOLD up to full at FULL_EFFECT_LOAD.
+        HYDRAULIC_SHOCK = {
+            SIGNAL_THRESHOLD = 0.08,
+            FULL_EFFECT_SIGNAL = 0.36,
+            LOAD_THRESHOLD = 0.3,
+            FULL_EFFECT_LOAD = 1.0
+        },
+
+        -- Hydraulic pressure (factor id kept as heavyLift): work pressure / relief
+        -- from the simulation, full at the relief. The mass ratio is the estimate
+        -- for machines without the simulation.
         HEAVY_LIFT = {
+            PRESSURE_THRESHOLD = 0.85,
+            FULL_EFFECT_PRESSURE = 1.0,
             MASS_RATIO_THRESHOLD = 0.6,
             FULL_EFFECT_MASS_RATIO = 1.2
         },
@@ -1618,7 +1632,6 @@ ADS_Config = {
                     lugging = 1.5,
                     transmissionOverheat = 1.5,
                     heavyLift = 1.5,
-                    hydraulicMotionLoad = 1.5,
                     coldTransmission = 1.3,
                     coldHydraulicOil = 1.3
                 }
@@ -1635,7 +1648,6 @@ ADS_Config = {
                     lugging = 1.0,
                     transmissionOverheat = 1.0,
                     heavyLift = 1.0,
-                    hydraulicMotionLoad = 1.0,
                     coldTransmission = 1.0,
                     coldHydraulicOil = 1.0
                 }
@@ -1652,7 +1664,6 @@ ADS_Config = {
                     lugging = 0.7,
                     transmissionOverheat = 0.7,
                     heavyLift = 0.7,
-                    hydraulicMotionLoad = 0.7,
                     coldTransmission = 0.7,
                     coldHydraulicOil = 0.7
                 }
@@ -2518,9 +2529,9 @@ ADS_Config = {
                 motorOil = {"engineLubricationDeficit"},
                 oilFilter = {"engineLubricationDeficit"},
                 transmissionHydraulicOil = {"transmissionLubricationStress",
-                    "finalDriveLubricationStress", "hydraulicLubricationDeficit"},
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
                 transmissionHydraulicOilFilter = {"transmissionLubricationStress",
-                    "finalDriveLubricationStress", "hydraulicLubricationDeficit"},
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
                 airFilter = {"airRestriction"},
                 fuelFilter = {"fuelFilterRestriction"},
                 workUnitLubrication = {"workUnitLubricationDeficit"},
@@ -2540,9 +2551,9 @@ ADS_Config = {
                 motorOil = {"engineLubricationDeficit"},
                 oilFilter = {"engineLubricationDeficit"},
                 transmissionHydraulicOil = {"transmissionLubricationStress",
-                    "finalDriveLubricationStress", "hydraulicLubricationDeficit"},
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
                 transmissionHydraulicOilFilter = {"transmissionLubricationStress",
-                    "finalDriveLubricationStress", "hydraulicLubricationDeficit"},
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
                 airFilter = {"airRestriction"},
                 fuelFilter = {"fuelFilterRestriction"},
                 coolant = {"coolantLevelDeficit", "coolantQualityDeficit", "engineOverheat"},
@@ -3267,11 +3278,19 @@ ADS_Config = {
                 FLOW_PER_TONNE_LPM = 2.4,
                 FLOW_MIN_LPM = 10,
                 FLOW_MAX_LPM = 45,
-                -- Pressure while moving with the designed front axle load (own mass x
-                -- FRONT_AXLE_SHARE); extra front load (front hitch, loader, boom) raises it.
+                -- Front axle load: own mass x FRONT_AXLE_SHARE, + front loads (hitch,
+                -- loader, boom) x FRONT_LOAD_LEVER, - raised rear loads x REAR_LOAD_LEVER,
+                -- never below MIN_FRONT_AXLE_SHARE of the own share. Rated axle load is
+                -- own mass x FRONT_AXLE_RATED_SHARE; turning it at standstill takes
+                -- RATED_PRESSURE_BAR, just under the relief.
                 FRONT_AXLE_SHARE = 0.45,
-                BASE_PRESSURE_BAR = 45,
-                -- Turning at standstill scrubs the tyres: x STANDSTILL_FACTOR, fading to 1 at FULL_SPEED_KPH.
+                FRONT_AXLE_RATED_SHARE = 0.85,
+                FRONT_LOAD_LEVER = 1.2,
+                REAR_LOAD_LEVER = 0.35,
+                MIN_FRONT_AXLE_SHARE = 0.5,
+                RATED_PRESSURE_BAR = 160,
+                -- Turning at standstill scrubs the tyres: moving pressure is the standstill
+                -- one / STANDSTILL_FACTOR from FULL_SPEED_KPH on.
                 STANDSTILL_FACTOR = 2.5,
                 FULL_SPEED_KPH = 12,
                 ARTICULATED_FACTOR = 1.3,
@@ -3551,7 +3570,7 @@ ADS_Config = {
             HEAT_REFERENCE_POWER_KW = 100,
             HEAT_SCALE_MIN = 0.5,
             HEAT_SCALE_MAX = 2.0,
-            MAX_HEAT = 2.5,
+            MAX_HEAT = 1.8,
             BAD_LUBRICATION_EXTRA_HEAT = 0.35
         }
     },
@@ -4026,7 +4045,6 @@ ADS_Config = {
             HARD_START = false,
             CRITICAL_FAILURE = false,
             HEAVY_LIFT = false,
-            HYDRAULIC_MOTION_LOAD = false,
             COLD_ENGINE = false,
             PTO_SHARP_ANGLE = false,
             PTO_LOAD = false,

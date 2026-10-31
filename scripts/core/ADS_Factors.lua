@@ -41,9 +41,10 @@ M.DEFINITIONS = {
     { id = "coldTransmission",                      abbreviation = "tCold",   group = "drivetrain",  debugName = "Cold transmission" },
     { id = "transmissionOverheat",                  abbreviation = "tHot",    group = "drivetrain",  debugName = "Transmission heat" },
     { id = "hydraulicLubricationDeficit",            abbreviation = "hLub",    group = "hydraulics",  debugName = "Hydraulic oil" },
-    { id = "hydraulicMotionLoad",                   abbreviation = "hMove",   group = "hydraulics",  debugName = "Hydraulic motion" },
     { id = "coldHydraulicOil",                      abbreviation = "hCold",   group = "hydraulics",  debugName = "Cold hydraulic oil" },
-    { id = "heavyLift",                             abbreviation = "lift",    group = "hydraulics",  debugName = "Heavy lift" },
+    { id = "heavyLift",                             abbreviation = "lift",    group = "hydraulics",  debugName = "Hydraulic pressure" },
+    { id = "hydraulicShock",                        abbreviation = "hShk",    group = "hydraulics",  debugName = "Hydraulic shock" },
+    { id = "hydraulicCavitation",                   abbreviation = "hCav",    group = "hydraulics",  debugName = "Pump cavitation" },
     { id = "vibration",                             abbreviation = "vib",     group = "chassis",     debugName = "Vibration" },
     { id = "ptoSharpAngle",                         abbreviation = "ptoAng",  group = "drivetrain",  debugName = "PTO angle" },
     { id = "ptoLoad",                               abbreviation = "ptoLoad", group = "drivetrain",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_load") or "PTO load" },
@@ -84,9 +85,10 @@ M.DIAGNOSTIC_FORMULAS = {
     coldTransmission = "I = quadraticBelow(transmission temperature) x quadraticAbove(RPM ratio)",
     transmissionOverheat = "I = heat severity x combined dynamic-load/RPM/slip influence",
     hydraulicLubricationDeficit = "I = linearBelow(transmission-hydraulic oil level)",
-    hydraulicMotionLoad = "I = operating-mass severity x accumulated motion-duration influence",
     coldHydraulicOil = "I = cold-oil severity x operating-mass influence",
-    heavyLift = "I = quadraticAbove(lifted mass / vehicle mass)",
+    heavyLift = "I = quadraticAbove(work pressure / relief pressure); without the simulation quadraticAbove(lifted mass / vehicle mass)",
+    hydraulicCavitation = "I = linearAbove(pump suction loss from air and filter) x pump displacement share",
+    hydraulicShock = "I = quadraticAbove(smoothed vibration) x linearAbove(held load / lifting capacity), zero under automation",
     vibration = "I = quadraticAbove(smoothed vibration) x field multiplier",
     ptoSharpAngle = "I = PTO-angle severity x combined load/RPM influence",
     ptoLoad = "I = min(quadraticAbove(PTO demand / fixed engine power), 1), without virtual scaling",
@@ -317,7 +319,6 @@ end
 local function createRuntimeState()
     return {
         pullOverloadTimer = 0,
-        hydraulicMotionLoadTimer = 0,
         crankingTimer = 0,
         pendingEvents = {},
         pendingEventImpacts = {},
@@ -331,12 +332,6 @@ local function ensureRuntimeState(spec)
     end
 
     spec.factorRuntime.pullOverloadTimer = sanitizeNumber(spec.factorRuntime.pullOverloadTimer, 0, 0, 3600)
-    spec.factorRuntime.hydraulicMotionLoadTimer = sanitizeNumber(
-        spec.factorRuntime.hydraulicMotionLoadTimer,
-        0,
-        0,
-        3600
-    )
     spec.factorRuntime.crankingTimer = sanitizeNumber(spec.factorRuntime.crankingTimer, 0, 0, 60)
     spec.factorRuntime.pendingEvents = type(spec.factorRuntime.pendingEvents) == "table"
         and spec.factorRuntime.pendingEvents
@@ -358,6 +353,8 @@ local function buildContext(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
     local dynamicMotorLoad = sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 2)
+    local cavitationLoss, cavitationShare = nil, 0
+    if ADS_Hydraulic ~= nil then cavitationLoss, cavitationShare = ADS_Hydraulic.getCavitation(vehicle) end
     local lastRpm = motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
         and sanitizeNumber(motor:getLastModulatedMotorRpm(), 0, 0)
         or 0
@@ -409,6 +406,10 @@ local function buildContext(vehicle, dt)
         isImplementOperating = spec.isImplementOperating == true,
         isImplementLifted = spec.isImplementLifted == true,
         liftedMass = sanitizeNumber(spec.liftedMass, 0, 0),
+        hydraulicPressureRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getWorkPressureRatio(vehicle) or nil,
+        hydraulicHeldLoadRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getHeldLoadRatio(vehicle) or 0,
+        hydraulicSuctionLoss = cavitationLoss or 0,
+        hydraulicDisplacedShare = cavitationShare or 0,
         operatingMass = sanitizeNumber(spec.operatingMass, 0, 0),
         isPtoActive = spec.isPtoActive == true,
         ptoLoad = sanitizeNumber(ptoLoadData.load, 0, 0),
@@ -485,10 +486,13 @@ local function buildDiagnostics(context, runtime)
             context.wheelSlipIntensity
         ),
         hydraulicLubricationDeficit = string.format("oil%.2f", context.transmissionHydraulicLubricationLevel),
-        hydraulicMotionLoad = string.format("M%.2f x t%.1fs", operatingMassRatio, runtime.hydraulicMotionLoadTimer),
         coldHydraulicOil = string.format("T%.0f x M%.2f", context.transmissionTemperature, operatingMassRatio),
-        heavyLift = string.format("M%.2f", liftedMassRatio),
+        heavyLift = context.hydraulicPressureRatio ~= nil
+            and string.format("P%.2f", context.hydraulicPressureRatio)
+            or string.format("M%.2f", liftedMassRatio),
         vibration = string.format("sig%.3f x fld%.2f", context.vibration, context.vibrationFieldMultiplier),
+        hydraulicShock = string.format("sig%.3f x H%.2f", context.vibration, context.hydraulicHeldLoadRatio),
+        hydraulicCavitation = string.format("loss%.2f x D%.2f", context.hydraulicSuctionLoss, context.hydraulicDisplacedShare),
         ptoSharpAngle = string.format("A%.0f L%.2f R%.2f", context.ptoAngleDeg, context.dynamicMotorLoad, context.rpmRatio),
         ptoLoad = string.format("%.1f/%.1fkW L%.2f", context.ptoDemandPower, context.ptoRatedPower, context.ptoLoad),
         hitchGreaseDeficit = string.format("grease%.2f", context.hitchLubricationLevel),
@@ -631,27 +635,6 @@ local function updatePullOverloadRuntime(runtime, context, C)
         targetTimer,
         context.dtSeconds * approachRate
     )
-end
-
-local function updateHydraulicMotionLoadRuntime(runtime, context, C)
-    local durationFullEffect = sanitizeNumber(C.DURATION_FULL_EFFECT_SECONDS, 10, 0.001)
-    local timerMaximum = math.max(
-        sanitizeNumber(C.TIMER_MAXIMUM_SECONDS, 30, 0),
-        durationFullEffect
-    )
-    if context.isMotorStarted and context.isImplementOperating then
-        local accumulationRate = sanitizeNumber(C.TIMER_ACCUMULATION_RATE, 1.0, 0)
-        runtime.hydraulicMotionLoadTimer = math.min(
-            runtime.hydraulicMotionLoadTimer + context.dtSeconds * accumulationRate,
-            timerMaximum
-        )
-    elseif not context.isImplementOperating then
-        local recoveryRate = sanitizeNumber(C.TIMER_RECOVERY_RATE, 1.0 / 3.0, 0)
-        runtime.hydraulicMotionLoadTimer = math.max(
-            runtime.hydraulicMotionLoadTimer - context.dtSeconds * recoveryRate,
-            0
-        )
-    end
 end
 
 local function updateCrankingRuntime(runtime, context, C)
@@ -1036,38 +1019,8 @@ local function evaluateHydraulicFactors(frame, context, runtime)
     local operatingMassRatio = context.totalMass > 0 and context.operatingMass / context.totalMass or 0
     local liftedMassRatio = context.totalMass > 0 and context.liftedMass / context.totalMass or 0
 
-    if context.isImplementOperating then
-        local hydraulicMotionLoadC = F.HYDRAULIC_MOTION_LOAD
-        local operatingSeverity = quadraticAbove(
-            operatingMassRatio,
-            sanitizeNumber(hydraulicMotionLoadC.MASS_RATIO_THRESHOLD, 0.3),
-            sanitizeNumber(hydraulicMotionLoadC.FULL_EFFECT_MASS_RATIO, 1.0)
-        )
-        local initialDurationInfluence = sanitizeNumber(
-            hydraulicMotionLoadC.INITIAL_DURATION_INFLUENCE,
-            0.5,
-            0,
-            1
-        )
-        local fullDurationInfluence = sanitizeNumber(
-            hydraulicMotionLoadC.FULL_DURATION_INFLUENCE,
-            1.0,
-            initialDurationInfluence,
-            1
-        )
-        local durationFullEffect = sanitizeNumber(
-            hydraulicMotionLoadC.DURATION_FULL_EFFECT_SECONDS,
-            10,
-            0.001
-        )
-        local durationRatio = math.clamp(runtime.hydraulicMotionLoadTimer / durationFullEffect, 0, 1)
-        local durationInfluence = initialDurationInfluence
-            + (fullDurationInfluence - initialDurationInfluence) * durationRatio
-        setFactor(frame, "hydraulicMotionLoad", operatingSeverity * durationInfluence)
-    end
-
-    -- The machine's own boom was excluded from isImplementOperating. Reuse
-    -- cold-oil severity for its loader work window without changing motion load.
+    -- The machine's own boom was excluded from isImplementOperating; its loader
+    -- work window counts for the cold oil as well.
     if not context.isAutomationActive and (context.isImplementOperating or context.isLoaderEquipmentActive) then
         local coldHydraulicOilC = F.COLD_HYDRAULIC_OIL
         local coldSeverity = quadraticBelow(
@@ -1101,12 +1054,45 @@ local function evaluateHydraulicFactors(frame, context, runtime)
         ))
     end
 
+    -- Pump cavitation: the oil supply (low level, clogged suction filter) leaves
+    -- the pump short while it displaces; the harder it pumps, the more damage.
+    -- A matter of maintenance, so automation does not exempt it.
+    local cavitationC = F.HYDRAULIC_CAVITATION
+    local lossThreshold = sanitizeNumber(cavitationC.LOSS_THRESHOLD, 0.05, 0, 1)
+    local lossSeverity = math.clamp((context.hydraulicSuctionLoss - lossThreshold)
+        / math.max(sanitizeNumber(cavitationC.FULL_EFFECT_LOSS, 0.4) - lossThreshold, 0.001), 0, 1)
+    setFactor(frame, "hydraulicCavitation", lossSeverity * context.hydraulicDisplacedShare)
+
+    -- Hydraulic shock: bumps while a raised hitch or a boom holds a heavy load
+    -- drive pressure peaks above the relief into the cylinders. The vibration
+    -- signal already carries the speed; light loads are ignored.
+    if not context.isAutomationActive then
+        local shockC = F.HYDRAULIC_SHOCK
+        local signalThreshold = sanitizeNumber(shockC.SIGNAL_THRESHOLD, 0.08)
+        local loadThreshold = sanitizeNumber(shockC.LOAD_THRESHOLD, 0.3, 0, 1)
+        local loadInfluence = math.clamp((context.hydraulicHeldLoadRatio - loadThreshold)
+            / math.max(sanitizeNumber(shockC.FULL_EFFECT_LOAD, 1.0) - loadThreshold, 0.001), 0, 1)
+        setFactor(frame, "hydraulicShock", quadraticAbove(context.vibration, signalThreshold,
+            math.max(sanitizeNumber(shockC.FULL_EFFECT_SIGNAL, 0.36), signalThreshold + 0.001)) * loadInfluence)
+    end
+
+    -- Hydraulic pressure: the most loaded function against its relief, full at
+    -- the relief (overload, holding against a stop, steering a heavy front at
+    -- standstill). Without the simulation the lifted-mass estimate remains.
     local heavyLiftC = F.HEAVY_LIFT
-    setFactor(frame, "heavyLift", quadraticAbove(
-        liftedMassRatio,
-        sanitizeNumber(heavyLiftC.MASS_RATIO_THRESHOLD, 0.6),
-        sanitizeNumber(heavyLiftC.FULL_EFFECT_MASS_RATIO, 1.2)
-    ))
+    if context.hydraulicPressureRatio ~= nil then
+        setFactor(frame, "heavyLift", quadraticAbove(
+            context.hydraulicPressureRatio,
+            sanitizeNumber(heavyLiftC.PRESSURE_THRESHOLD, 0.85),
+            sanitizeNumber(heavyLiftC.FULL_EFFECT_PRESSURE, 1.0)
+        ))
+    else
+        setFactor(frame, "heavyLift", quadraticAbove(
+            liftedMassRatio,
+            sanitizeNumber(heavyLiftC.MASS_RATIO_THRESHOLD, 0.6),
+            sanitizeNumber(heavyLiftC.FULL_EFFECT_MASS_RATIO, 1.2)
+        ))
+    end
 
     local ptoLoadC = F.PTO_LOAD
     setFactor(frame, "ptoLoad", math.min(quadraticAbove(
@@ -1476,7 +1462,6 @@ function M.update(vehicle, dt, inactive)
         local context = {dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
             isMotorStarted = false, isImplementOperating = false, isCranking = false, isElectric = false}
         updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
-        updateHydraulicMotionLoadRuntime(runtime, context, ADS_Config.FACTORS.HYDRAULIC_MOTION_LOAD)
         updateCrankingRuntime(runtime, context, ADS_Config.FACTORS.CRANKING)
         spec.factorFrame = {version = M.FRAME_VERSION,
             generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
@@ -1498,7 +1483,6 @@ function M.update(vehicle, dt, inactive)
     runtime.ptoEngagementTrackingReady = true
 
     updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
-    updateHydraulicMotionLoadRuntime(runtime, context, ADS_Config.FACTORS.HYDRAULIC_MOTION_LOAD)
     updateCrankingRuntime(runtime, context, ADS_Config.FACTORS.CRANKING)
 
     evaluateEngineFactors(frame, context, spec)

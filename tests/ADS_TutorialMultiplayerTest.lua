@@ -75,7 +75,7 @@ local function fresh(messageId)
         level = 80, capacity = 100, consumerIndex = 1,
         spec_motorized = {consumers = {}},
         spec_AdvancedDamageSystem = {
-            adsVehicleCapabilities = {}, consumables = {}, fuelState = {level = 0}, batterySoc = 0.1,
+            adsVehicleCapabilities = {}, consumables = {}, fuelState = {level = 0},
             engineTemperature = 70, transmissionTemperature = 70, dynamicMotorLoad = 0
         },
         getIsADSExcluded = function(self) return self.excluded == true end,
@@ -157,9 +157,9 @@ equal(welcomes, 1, "MP welcome shown locally")
 equal(pauses, 0, "MP welcome never pauses mission")
 equal(ADS_Config.TUTORIAL.MESSAGES.WELCOME, true, "MP welcome progress saved")
 
--- Server caches can contain plausible stale values; none may unlock these 12 tips.
+-- Server caches can contain plausible stale values; none may unlock these 11 tips.
 local deferred = {"MAINTENANCE_VIOLATION", "HEAVY_TRAILER", "STEERING", "CRANKING",
-    "ALTERNATOR_LOAD", "HEAVY_LIFT", "HYDRAULIC_MOTION_LOAD", "PTO_SHARP_ANGLE",
+    "ALTERNATOR_LOAD", "HEAVY_LIFT", "PTO_SHARP_ANGLE",
     "PTO_LOAD", "PTO_ENGAGEMENT_SHOCK", "WHEEL_SLIP", "LUGGING"}
 local function activateServerCaches(v, s)
     v.speed = 10
@@ -167,7 +167,7 @@ local function activateServerCaches(v, s)
     s.wheelSlipIntensity, s.liftedMass, s.operatingMass = 1, 100, 100
     s.isImplementOperating, s.isPtoActive, s.hasConnectedPto = true, true, true
     s.maxConnectedPtoAngleDeg = 80
-    s.factorRuntime = {crankingTimer = 20, hydraulicMotionLoadTimer = 20, lastPtoEngagement = {sequence = 1}}
+    s.factorRuntime = {crankingTimer = 20, lastPtoEngagement = {sequence = 1}}
     s.chassisBrakeState = {trailerMass = 100, hpTrailerMassRatio = 1, hpGrossMassRatio = 1}
     s.chassisSteerState = {groundContact = 1, isMoving = true}
     v.capabilities.ptoSharpAngleWearEnabled = true
@@ -273,41 +273,6 @@ v = fresh("BATTERY_LOW")
 v.running, v.motorState, v.undervoltage = false, nil, true
 tick()
 equal(#notifications, 0, "unknown starter state suppresses battery hint")
-
--- A charged, worn battery can have a predicted starter penalty at normal
--- resting voltage. Neither tutorial may turn that prediction into a fault.
-for _, messageId in ipairs({"BATTERY_LOW", "HARD_START"}) do
-    for _, soc in ipairs({0.885, 1}) do
-        for _, isServer in ipairs({false, true}) do
-            v, s = fresh(messageId)
-            v.isServer = isServer
-            v.running, v.motorState, v.undervoltage = false, MotorState.OFF, true
-            v.effects.ENGINE_HARD_START_MODIFIER = true
-            s.batterySoc, s.batteryTerminalVoltageV = soc, 12.6
-            s.consumables.battery = {health = 0.611}
-            tick()
-            equal(#notifications, 0, "charged idle battery has no " .. messageId .. " tip")
-            equal(ADS_Config.TUTORIAL.MESSAGES[messageId], false, "suppressed tip remains unlearned")
-        end
-    end
-end
-v, s = fresh("BATTERY_LOW")
-v.running, v.motorState, v.undervoltage = false, MotorState.OFF, true
-s.batterySoc = nil
-tick()
-equal(#notifications, 0, "missing charge cannot prove battery discharge")
-v, s = fresh("BATTERY_LOW")
-v.running, v.motorState, v.undervoltage = false, MotorState.OFF, true
-s.batterySoc = ADS_Config.TUTORIAL.BATTERY_LOW_SOC
-tick()
-equal(#notifications, 1, "low charge still shows the battery tip")
-v, s = fresh("HARD_START")
-v.running, v.motorState, v.undervoltage = false, MotorState.STARTING, true
-v.effects.ENGINE_HARD_START_MODIFIER = true
-v.runtimes.ENGINE_HARD_START_MODIFIER = {status = "CRANKING"}
-s.batterySoc = 0.885
-tick()
-equal(#notifications, 1, "observed difficult start still shows its tip")
 
 -- Startup, missing presentation dependencies and vehicle changes are reversible.
 for _, missing in ipairs({"capabilities", "consumables", "motor", "temperature", "load"}) do

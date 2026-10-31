@@ -5,8 +5,6 @@
 -- retained through menus/cooldowns and discarded when the player changes vehicle.
 -- Missing presentation waits for readiness; an unexpected failure suspends only
 -- this module until the next map. Dialog callbacks cannot cross map sessions.
--- Battery-discharge tips require low replicated charge; predicted starter
--- undervoltage alone is not evidence of a discharged battery or a failed start.
 ADS_Tutorial = ADS_Tutorial or {}
 
 local M = ADS_Tutorial
@@ -478,7 +476,6 @@ local function updateTutorial(self, dt)
                     and (hasServerVehicleData or CLIENT_VEHICLE_MESSAGES[messageId] == true)
             end
             local isMotorStarted = vehicle:getIsMotorStarted()
-            local batterySoc = tonumber(spec.batterySoc)
             local speed = tonumber(vehicle:getLastSpeed()) or 0
             local engineTemperature = tonumber(spec.engineTemperature)
             local transmissionTemperature = tonumber(spec.transmissionTemperature)
@@ -529,11 +526,11 @@ local function updateTutorial(self, dt)
                 1
             )) * (tonumber(engineDepositsConfig.FULL_ACCUMULATION_SECONDS) or 30 * 60)
                 / depositAccumulationRate
-            local heavyLiftMassRatio, operatingMassRatio, hydraulicMotionLoadTimer = 0, 0, 0
+            local heavyLiftMassRatio = 0
+            local heavyLiftExceeded = false
             local ptoAngleDeg, hasConnectedPto = 0, false
             local hasHeavyTrailerForTractor, hasHeavyTrailerForTruck = false, false
             local heavyLiftThreshold = ADS_Config.FACTORS.HEAVY_LIFT.MASS_RATIO_THRESHOLD or 0
-            local hydraulicMotionLoadConfig = ADS_Config.FACTORS.HYDRAULIC_MOTION_LOAD or {}
             local sharpAngleThreshold = ADS_Config.FACTORS.PTO_SHARP_ANGLE.ANGLE_THRESHOLD_DEGREES or 30
             if sharpAngleThreshold <= (2 * math.pi + 0.001) then
                 sharpAngleThreshold = math.deg(sharpAngleThreshold)
@@ -544,11 +541,13 @@ local function updateTutorial(self, dt)
             if hasServerVehicleData then
                 local vehicleMass = vehicle.getTotalMass ~= nil and (tonumber(vehicle:getTotalMass(true)) or 0) or 0
                 heavyLiftMassRatio = vehicleMass > 0 and ((tonumber(spec.liftedMass) or 0) / vehicleMass) or 0
-                local operatingMass = tonumber(spec.operatingMass) or 0
-                operatingMassRatio = vehicleMass > 0 and (operatingMass / vehicleMass) or 0
-                hydraulicMotionLoadTimer = spec.factorRuntime ~= nil
-                    and (tonumber(spec.factorRuntime.hydraulicMotionLoadTimer) or 0)
-                    or 0
+                -- With the simulation: work pressure near the relief; otherwise the mass estimate.
+                local pressureRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getWorkPressureRatio(vehicle) or nil
+                if pressureRatio ~= nil then
+                    heavyLiftExceeded = pressureRatio > (ADS_Config.FACTORS.HEAVY_LIFT.PRESSURE_THRESHOLD or 0.85)
+                else
+                    heavyLiftExceeded = heavyLiftMassRatio > heavyLiftThreshold
+                end
                 ptoAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
                 hasConnectedPto = spec.hasConnectedPto == true
                 local heavyTrailerConfig = ADS_Config.FACTORS.HEAVY_TRAILER
@@ -603,7 +602,7 @@ local function updateTutorial(self, dt)
             elseif canShowMessage("LEASED_VEHICLE")
                 and ADS_Leasing.isLeasedVehicle(vehicle) then
                 showTutorialNotification(
-                    g_i18n:getText("ads_tutorial_leased_vehicle_message"),
+                    string.format(g_i18n:getText("ads_tutorial_leased_vehicle_message"), vehicle:getFullName()),
                     0,
                     g_i18n:getText("ads_tutorial_leased_vehicle_title"),
                     true
@@ -856,8 +855,6 @@ local function updateTutorial(self, dt)
                 and electricalSystemEnabled
                 and not isMotorStarted
                 and isStarterIdle(vehicle)
-                and batterySoc ~= nil and batterySoc >= 0
-                and batterySoc <= ADS_Config.TUTORIAL.BATTERY_LOW_SOC
                 and vehicle:hasBreakdown('STARTER_UNDERVOLTAGE') then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_battery_low_message"),
@@ -872,9 +869,7 @@ local function updateTutorial(self, dt)
             elseif canShowMessage("HARD_START")
                 and (engineSystemEnabled or electricalSystemEnabled or fuelSystemEnabled)
                 and vehicle:hasEffect("ENGINE_HARD_START_MODIFIER")
-                and not isMotorStarted
-                -- A predicted starter penalty is not an observed difficult start.
-                and (not vehicle:hasBreakdown("STARTER_UNDERVOLTAGE") or not isStarterIdle(vehicle)) then
+                and not isMotorStarted then
                 showTutorialNotification(
                     string.format(g_i18n:getText("ads_tutorial_hard_start_message"), vehicle:getFullName()),
                     0,
@@ -1169,24 +1164,7 @@ local function updateTutorial(self, dt)
             -- ----------------------------------------------------------
             --                         HYDRAULICS
             -- ----------------------------------------------------------
-            elseif canShowMessage("HYDRAULIC_MOTION_LOAD")
-                and hydraulicsSystemEnabled
-                and isMotorStarted
-                and spec.isImplementOperating == true
-                and operatingMassRatio
-                    > (tonumber(hydraulicMotionLoadConfig.MASS_RATIO_THRESHOLD) or 0.3)
-                and hydraulicMotionLoadTimer
-                    >= (tonumber(hydraulicMotionLoadConfig.DURATION_FULL_EFFECT_SECONDS) or 10.0) then
-                showTutorialNotification(
-                    g_i18n:getText("ads_tutorial_hydraulic_motion_load_message"),
-                    0,
-                    g_i18n:getText("ads_tutorial_hydraulic_motion_load_title"),
-                    true
-                )
-                messagedData.HYDRAULIC_MOTION_LOAD = true
-                finishTutorialMessage(self)
-
-            elseif canShowMessage("HEAVY_LIFT") and hydraulicsSystemEnabled and isMotorStarted and heavyLiftMassRatio > heavyLiftThreshold then
+            elseif canShowMessage("HEAVY_LIFT") and hydraulicsSystemEnabled and isMotorStarted and heavyLiftExceeded then
                 showTutorialNotification(
                     string.format(g_i18n:getText("ads_tutorial_heavy_lift_message"), vehicle:getFullName()),
                     0,

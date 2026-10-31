@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Valvola di massima"/>
         <text name="ads_debug_hy_relief_open" text="APERTA %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="chiusa"/>
-        <text name="ads_debug_hy_legacy" text="Vecchi fattori"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Carico posteriore"/>
         <text name="ads_debug_hy_load_front" text="Carico anteriore"/>
         <text name="ads_debug_hy_load_boom" text="Carico sul braccio"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Sterzo"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar | assale %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Velocità sterzo"/>
         <text name="ads_debug_hy_steer_free" text="piena"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (portata bassa)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Avviare il motore del %s è difficile. Le cause possibili includono una batteria scarica, temperature sotto zero o l'usura o il guasto di un componente del veicolo. Per avviare il motore, tieni premuto il pulsante di accensione. Ricorda: un avviamento prolungato accelera l'usura del motorino d'avviamento."/>
         <text name="ads_tutorial_critical_failure_title" text="Guasto critico"/>
         <text name="ads_tutorial_critical_failure_message" text="Beh, che sfortuna. Il tuo %s non può più muoversi con i propri mezzi. Se il veicolo è sufficientemente manutenibile, un&apos;officina mobile può riparare temporaneamente il guasto così potrai raggiungere un&apos;officina per una riparazione completa. Altrimenti, puoi pagare per il recupero immediato del veicolo in officina."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Idraulica sotto carico eccessivo"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Quest&apos;attrezzo sembra troppo grande per l&apos;idraulica del tuo veicolo. Il carico aggiuntivo accelera l&apos;usura della pompa idraulica, del blocco valvole e dei cilindri dell&apos;attacco. Usa un veicolo più adatto o un attrezzo più leggero."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attrezzo troppo pesante"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Sembra che questo attrezzo sia troppo pesante per il tuo %s. L'idraulica sta lavorando al limite e questo avrà un effetto negativo sulla sua durata.&#10;&#10;Segui una regola semplice: il peso dell'attrezzo non dovrebbe superare il 60%% del peso proprio del veicolo."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Sembra che questo attrezzo sia troppo pesante per il tuo %s. L'idraulica sta lavorando al limite e questo avrà un effetto negativo sulla sua durata.&#10;&#10;Mantieni il carico entro la capacità di sollevamento: più la pressione di lavoro si avvicina a quella della valvola di massima, più velocemente si usurano pompa, distributori e cilindri."/>
         <text name="ads_tutorial_cold_engine_title" text="Scalda la tua macchina"/>
         <text name="ads_tutorial_cold_engine_message" text="Scalda la macchina prima di metterla al lavoro. Un motore e una trasmissione freddi si usurano più in fretta ad alti regimi, e usare attrezzi con olio idraulico freddo accelera l'usura dell'impianto idraulico.&#10;&#10;Punta a 50 °C per il motore e 45 °C per la trasmissione. Si scaldano separatamente, quindi inizia con calma, evitando alti regimi e carichi pesanti."/>
         <text name="ads_tutorial_pto_load_title" text="Carico elevato sulla PDF"/>

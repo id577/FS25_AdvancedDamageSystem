@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="릴리프 밸브"/>
         <text name="ads_debug_hy_relief_open" text="열림 %.1f초 | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="닫힘"/>
-        <text name="ads_debug_hy_legacy" text="기존 요인"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="후면 하중"/>
         <text name="ads_debug_hy_load_front" text="전면 하중"/>
         <text name="ads_debug_hy_load_boom" text="붐 하중"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="조향"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min 최대 | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min 최대 | %.0f / %.0f bar | 앞차축 %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="조향 속도"/>
         <text name="ads_debug_hy_steer_free" text="최대"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (유량 부족)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="%s 차량의 엔진 시동이 어렵습니다. 배터리 부족, 영하의 기온, 또는 차량 부품의 마모나 고장이 원인일 수 있습니다. 엔진을 시동하려면 시동 버튼을 길게 누르세요. 기억하세요. 시동을 오래 걸면 스타터 마모가 빨라집니다."/>
         <text name="ads_tutorial_critical_failure_title" text="치명적 고장"/>
         <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 그렇지 않으면 차량을 작업장으로 즉시 회수하는 비용을 지불할 수 있습니다."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="유압 과부하 상태"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="이 작업기가 차량의 유압 시스템에 비해 너무 큰 것 같습니다. 추가 부하가 유압 펌프, 밸브 블록, 링크 실린더의 마모를 가속합니다. 더 적합한 차량이나 더 가벼운 작업기를 사용하세요."/>
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
-        <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s 차량에 너무 무거운 것 같습니다. 유압 시스템이 한계까지 일하고 있으며, 이는 수명에 부정적인 영향을 줍니다.&#10;&#10;간단한 기준을 따르세요. 작업기 무게는 차량 자체 중량의 60%%를 넘지 않아야 합니다."/>
+        <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s 차량에 너무 무거운 것 같습니다. 유압 시스템이 한계까지 일하고 있으며, 이는 수명에 부정적인 영향을 줍니다.&#10;&#10;작업 하중을 인양 능력 이내로 유지하세요. 작동 압력이 릴리프 밸브 압력에 가까울수록 펌프, 밸브, 실린더가 빨리 마모됩니다."/>
         <text name="ads_tutorial_cold_engine_title" text="차량 예열하기"/>
         <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 차량을 예열하세요. 차가운 엔진과 변속기는 높은 회전수에서 더 빨리 마모되며, 차가운 유압 오일로 작업기를 작동하면 유압 시스템의 마모가 빨라집니다.&#10;&#10;엔진은 50 °C, 변속기는 45 °C를 목표로 하세요. 두 부품은 따로 데워지므로, 높은 회전수와 무거운 부하를 피하고 천천히 작업을 시작하세요."/>
         <text name="ads_tutorial_pto_load_title" text="높은 PTO 부하"/>

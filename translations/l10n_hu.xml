@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Nyomáshatároló"/>
         <text name="ads_debug_hy_relief_open" text="NYITVA %.1f mp | %.0f l/perc"/>
         <text name="ads_debug_hy_relief_closed" text="zárva"/>
-        <text name="ads_debug_hy_legacy" text="Régi tényezők"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Hátsó terhelés"/>
         <text name="ads_debug_hy_load_front" text="Első terhelés"/>
         <text name="ads_debug_hy_load_boom" text="Gém terhelés"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Kormányzás"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/perc max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/perc max | %.0f / %.0f bar | tengely %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Kormányzási sebesség"/>
         <text name="ads_debug_hy_steer_free" text="teljes"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (kevés áram)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Nehéz beindítani ezt: %s. Lehetséges okok: gyenge akkumulátor, fagyos hőmérséklet, vagy a jármű valamely alkatrészének kopása vagy meghibásodása. A motor indításához tartsd nyomva az indítógombot. Ne feledd: a hosszú indítózás gyorsítja az önindító kopását."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritikus meghibásodás"/>
         <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Ha a jármű elég jól javítható, egy mobil műhely ideiglenesen elhárítja a hibát, hogy eljuthass a műhelybe a teljes javításra. Ellenkező esetben fizethetsz a jármű azonnali műhelybe szállításáért."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hidraulika túlterhelés alatt"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Ez a munkagép túl nagynak tűnik a jármű hidraulikájához. A plusz terhelés gyorsítja a hidraulikus szivattyú, a szeleptömb és a függesztés hengereinek kopását. Használj megfelelőbb járművet vagy könnyebb munkagépet."/>
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Úgy tűnik, ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik, ami negatívan befolyásolja az élettartamát.&#10;&#10;Kövess egy egyszerű szabályt: a csatlakoztatott eszköz tömege ne haladja meg a jármű saját tömegének 60%%-át."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Úgy tűnik, ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik, ami negatívan befolyásolja az élettartamát.&#10;&#10;Tartsa a terhet az emelőképességen belül: minél közelebb van a munkanyomás a nyomáshatároló szelephez, annál gyorsabban kopik a szivattyú, a szelepek és a hengerek."/>
         <text name="ads_tutorial_cold_engine_title" text="Melegítsd be a gépet"/>
         <text name="ads_tutorial_cold_engine_message" text="Melegítsd be a gépet, mielőtt munkára fognád. A hideg motor és váltó nagy fordulatszámon gyorsabban kopik, a hideg hidraulikaolajjal végzett munka pedig gyorsítja a hidraulikarendszer kopását.&#10;&#10;Törekedj 50 °C-ra a motornál és 45 °C-ra a váltónál. Külön melegszenek fel, ezért fokozatosan kezdd a munkát, kerülve a nagy fordulatszámot és a nehéz terhelést."/>
         <text name="ads_tutorial_pto_load_title" text="Nagy TLT-terhelés"/>

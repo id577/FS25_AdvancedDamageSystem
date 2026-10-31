@@ -41,7 +41,8 @@
 --
 -- Steering: a hydrostatic metering unit needs flow in proportion to how fast
 -- the driver steers and pressure in proportion to how hard the wheels turn
--- (front axle load, standstill, articulation). It is served first; when its
+-- (front axle load against its rating, standstill, articulation; a front
+-- ballast weight adds to it, a raised rear implement relieves it). It is served first; when its
 -- flow is short the wheels follow the input at the speed the oil allows, not
 -- below a hand-pumped minimum; a load above the steering relief spills over
 -- it and the wheels barely move; with the engine off steering is manual.
@@ -498,6 +499,8 @@ local function addLiftConsumer(context, row, parent, jointDesc, isControlled)
     consumer.isActive = (jointDesc.isMoving == true or isControlled == true) and (moved or stalled)
     consumer.protectKey, consumer.commandKey = jointDesc, jointDesc.moveDown == true and "down" or "up"
     consumer.jointParent = parent
+    -- Held on the cylinders: raised and carried without own wheels (hydraulic shock).
+    consumer.isHolding = jointDesc.moveDown ~= true and number(row.supportWheelCount, 0) == 0
     table.insert(context.consumers, consumer)
 end
 
@@ -540,6 +543,8 @@ local function addCylinderConsumer(context, row, object, parent)
         -- capacity is payload, so the arm's own mass is not counted against it.
         local totalKg, ownKg = getMassKg(ADS_VehicleState.getHitchLoadMass(object)), getOwnMassKg(object)
         loadKg = math.max(totalKg - ownKg, 0)
+        -- The steered axle carries the arm itself as well.
+        consumer.axleLoadKg = totalKg
         capacityKg, consumer.capacitySource = resolve(object, "liftCapacityKg",
             ownKg * C.LIFT_CAPACITY_PER_MASS.IMPLEMENT)
         consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
@@ -730,19 +735,33 @@ local function addAnimationConsumers(context, row, object)
     end
 end
 
--- Steering resistance: base pressure at the designed front axle load, more with
--- extra front load, at standstill and for an articulated frame.
+-- Front axle load: the machine's own share, front loads (hitch, loader, boom)
+-- ahead of the axle with their lever, minus raised rear loads that lift the
+-- front over the rear axle. Returns the load and the axle's rated load.
+function M.getFrontAxleLoad(vehicle, consumers)
+    local C = config().STEERING
+    local ownKg = getOwnMassKg(vehicle)
+    local baseKg = ownKg * C.FRONT_AXLE_SHARE
+    local loadKg = baseKg
+    for _, consumer in ipairs(consumers or {}) do
+        if consumer.isFrontLoad then
+            loadKg = loadKg + number(consumer.axleLoadKg or consumer.loadKg, 0, 0) * C.FRONT_LOAD_LEVER
+        elseif consumer.functionId == M.FUNCTIONS.LIFT and consumer.isHolding == true then
+            loadKg = loadKg - number(consumer.loadKg, 0, 0) * C.REAR_LOAD_LEVER
+        end
+    end
+    return math.max(loadKg, baseKg * C.MIN_FRONT_AXLE_SHARE), math.max(ownKg * C.FRONT_AXLE_RATED_SHARE, 1)
+end
+
+-- Steering pressure from the front axle load against its rating: RATED_PRESSURE_BAR
+-- turning the rated load at standstill; moving divides it by STANDSTILL_FACTOR.
 function M.getSteeringPressure(vehicle, consumers, speedKph)
     local C = config().STEERING
-    local designKg = math.max(getOwnMassKg(vehicle) * C.FRONT_AXLE_SHARE, 1)
-    local extraKg = 0
-    for _, consumer in ipairs(consumers or {}) do
-        if consumer.isFrontLoad then extraKg = extraKg + number(consumer.loadKg, 0, 0) end
-    end
-    local standstill = number(1 - number(speedKph, 0, 0) / math.max(C.FULL_SPEED_KPH, 0.1), 0, 0, 1)
-    local speedFactor = 1 + (C.STANDSTILL_FACTOR - 1) * standstill
+    local loadKg, ratedKg = M.getFrontAxleLoad(vehicle, consumers)
+    local moving = number(number(speedKph, 0, 0) / math.max(C.FULL_SPEED_KPH, 0.1), 0, 0, 1)
+    local speedFactor = 1 / (1 + (C.STANDSTILL_FACTOR - 1) * moving)
     local frameFactor = vehicle.spec_articulatedAxis ~= nil and C.ARTICULATED_FACTOR or 1
-    return C.BASE_PRESSURE_BAR * (designKg + extraKg) / designKg * speedFactor * frameFactor
+    return C.RATED_PRESSURE_BAR * loadKg / ratedKg * speedFactor * frameFactor, loadKg, ratedKg
 end
 
 -- The steering rate the driver asked for since the last update (axis units / s).
@@ -758,9 +777,10 @@ local function addSteeringConsumer(context)
     local C, pump, vehicle = config().STEERING, context.pump, context.vehicle
     local rate = number(context.steeringRate, 0, 0, C.FULL_RATE)
     local speed = vehicle.getLastSpeed ~= nil and number(vehicle:getLastSpeed(), 0, 0) or 0
-    local pressure = M.getSteeringPressure(vehicle, context.consumers, speed)
+    local pressure, axleKg, ratedKg = M.getSteeringPressure(vehicle, context.consumers, speed)
     local relief = math.min(C.RELIEF_BAR, pump.relief)
-    context.steering = {fullFlow = pump.steeringFlow, pressure = pressure, relief = relief, rate = rate}
+    context.steering = {fullFlow = pump.steeringFlow, pressure = pressure, relief = relief, rate = rate,
+        axleKg = axleKg, ratedKg = ratedKg}
     if pump.separateSteeringPump == true or rate <= C.RATE_DEADZONE then return end
     local consumer = newConsumer(vehicle.getName ~= nil and vehicle:getName() or "",
         M.FUNCTIONS.STEERING, M.DIRECTIONS.NEUTRAL)
@@ -773,7 +793,6 @@ local function addSteeringConsumer(context)
     table.insert(context.consumers, consumer)
 end
 
--- Steering speed limit (axis units / s) after the circuit solution, nil = free.
 -- Protection on a hitch: the cancelled raise drops the implement, the way a
 -- tractor's lift control lowers an overloaded hitch. Server only: the native
 -- call sends the lower event to the clients.
@@ -790,6 +809,7 @@ local function lowerProtectedHitch(consumer)
     return false
 end
 
+-- Steering speed limit (axis units / s) after the circuit solution, nil = free.
 local function getSteeringLimit(steering, isRunning)
     local C = config().STEERING
     if not isRunning then return C.FULL_RATE * C.MANUAL_RATE_RATIO, "manual" end
@@ -1007,6 +1027,7 @@ function M.solve(pump, consumers, operating)
         state.leakageFactor)
     local displaced = math.max(pumpFlow, number(pump.maxFlow, 0, 0) * rpmRatio * C.VOLUMETRIC.MIN_DISPLACEMENT_SHARE)
     state.leakageHeatKw = kilowatts(pressure, displaced * leakage)
+    state.displacedFlow = displaced
     -- Air drawn in with a low level foams the oil; compressing it turns pump work into heat.
     state.leakageHeatKw = state.leakageHeatKw + state.hydraulicPowerKw * C.OIL.AERATION.HEAT_FACTOR * state.aeration
     local shaftPowerKw = state.hydraulicPowerKw + state.leakageHeatKw
@@ -1326,4 +1347,60 @@ end
 function M.getState(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     return spec ~= nil and spec.hydraulicState or nil
+end
+
+-- Cavitation: the share of the pump's suction the oil supply leaves empty
+-- (low level drawing air, clogged suction filter; cold oil is left to its own
+-- factor) and the share of the pump's displacement now in use. Nil without
+-- a simulation state.
+function M.getCavitation(vehicle)
+    local state = M.getState(vehicle)
+    if state == nil then return nil, 0 end
+    if not state.isRunning then return 0, 0 end
+    local loss = 1 - number(state.airFill, 1, 0, 1) * number(state.filterFill, 1, 0, 1)
+    local maxFlow = number(state.pump ~= nil and state.pump.maxFlow, 0, 0)
+    local share = maxFlow > 0 and number(state.displacedFlow, 0, 0) / maxFlow or 0
+    return loss, math.min(share, 1)
+end
+
+-- Share of its lifting capacity that the most loaded raised hitch or boom
+-- holds now, 0..1. Lowered implements rest on the ground, implements on their
+-- own wheels carry themselves. Nil without a simulation state.
+function M.getHeldLoadRatio(vehicle)
+    local state = M.getState(vehicle)
+    if state == nil then return nil end
+    if not state.isRunning then return 0 end
+    local ratio = 0
+    for _, consumer in ipairs(state.consumers or {}) do
+        local isHeld = (consumer.functionId == M.FUNCTIONS.LIFT and consumer.isHolding == true)
+            or consumer.functionId == M.FUNCTIONS.CYLINDERS
+        local capacity = number(consumer.capacityKg, 0, 0)
+        if isHeld and capacity > 0 then
+            ratio = math.max(ratio, math.min(number(consumer.loadKg, 0, 0) / capacity, 1))
+        end
+    end
+    return ratio
+end
+
+-- Working pressure of the most loaded function as a share of the relief that
+-- limits it (the steering relief for the steering), 1 at the relief. Lowering,
+-- idle and cancelled functions do not count. Nil without a simulation state.
+function M.getWorkPressureRatio(vehicle)
+    local state = M.getState(vehicle)
+    if state == nil then return nil end
+    if not state.isRunning then return 0 end
+    local ratio = 0
+    for _, consumer in ipairs(state.consumers or {}) do
+        if consumer.isActive ~= false and not consumer.isBlocked and consumer.direction ~= M.DIRECTIONS.DOWN then
+            local value
+            if consumer.functionId == M.FUNCTIONS.STEERING then
+                local steering = state.steering or {}
+                value = consumer.isSpilling and 1 or number(consumer.required, 0, 0) / math.max(number(steering.relief, 1), 1)
+            else
+                value = consumer.isStalled and 1 or number(consumer.required, 0, 0) / math.max(number(state.relief, 1), 1)
+            end
+            ratio = math.max(ratio, math.min(value, 1))
+        end
+    end
+    return ratio
 end

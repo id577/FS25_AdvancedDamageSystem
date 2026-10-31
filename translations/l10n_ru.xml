@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Предохр. клапан"/>
         <text name="ads_debug_hy_relief_open" text="ОТКРЫТ %.1f с | %.0f л/мин"/>
         <text name="ads_debug_hy_relief_closed" text="закрыт"/>
-        <text name="ads_debug_hy_legacy" text="Старые факторы"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Вес сзади"/>
         <text name="ads_debug_hy_load_front" text="Вес спереди"/>
         <text name="ads_debug_hy_load_boom" text="Вес на стреле"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f кг (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Руль"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f л/мин макс | %.0f / %.0f бар"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f л/мин макс | %.0f / %.0f бар | ось %.0f / %.0f кг"/>
         <text name="ads_debug_hy_steer_speed" text="Скорость руля"/>
         <text name="ads_debug_hy_steer_free" text="полная"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (мало потока)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Запуск двигателя %s затруднён. Возможные причины: низкий заряд аккумулятора, мороз либо износ или отказ одного из узлов техники. Чтобы запустить двигатель, удерживайте кнопку запуска. Помните: долгий запуск ускоряет износ стартера."/>
         <text name="ads_tutorial_critical_failure_title" text="Критическая поломка"/>
         <text name="ads_tutorial_critical_failure_message" text="Вот это не повезло. Ваш %s больше не может передвигаться своим ходом. Если техника достаточно ремонтопригодна, мобильная мастерская может временно устранить неисправность, чтобы вы смогли доехать до мастерской для полноценного ремонта. В противном случае можно оплатить мгновенную эвакуацию техники в мастерскую."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Гидравлика под чрезмерной нагрузкой"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Это навесное оборудование, кажется, слишком велико для гидравлики вашей техники. Дополнительная нагрузка ускоряет износ гидронасоса, гидрораспределителя и цилиндров навески. Используйте более подходящую технику или более лёгкое оборудование."/>
         <text name="ads_tutorial_heavy_lift_title" text="Слишком тяжёлая навеска"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Похоже, данная навеска слишком тяжёлая для вашего %s. Гидравлика работает на пределе, а это не может положительно сказаться на сроке её службы.&#10;&#10;Ориентируйтесь на простое правило: масса навески должна составлять не более 60%% массы самой техники."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Похоже, данная навеска слишком тяжёлая для вашего %s. Гидравлика работает на пределе, а это не может положительно сказаться на сроке её службы.&#10;&#10;Держите груз в пределах грузоподъёмности: чем ближе рабочее давление к давлению предохранительного клапана, тем быстрее изнашиваются насос, распределитель и цилиндры."/>
         <text name="ads_tutorial_cold_engine_title" text="Прогревайте свою технику"/>
         <text name="ads_tutorial_cold_engine_message" text="Прогревайте технику перед работой. Холодный двигатель и трансмиссия быстрее изнашиваются на высоких оборотах, а работа с холодным гидравлическим маслом ускоряет износ гидравлики.&#10;&#10;Ориентируйтесь на 50 °C для двигателя и 45 °C для трансмиссии. Они прогреваются по отдельности, поэтому начинайте работу плавно, избегая высоких оборотов и тяжёлых нагрузок."/>
         <text name="ads_tutorial_pto_load_title" text="Высокая нагрузка на ВОМ"/>

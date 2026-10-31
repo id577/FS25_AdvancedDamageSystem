@@ -183,11 +183,8 @@ local function checkNoTrailerLoad(vehicle, label)
     equal(spec.isImplementLifted, false, label .. " lifted flag")
     local frame
     for _ = 1, 40 do frame = ADS_Factors.update(vehicle, 250) end
-    equal(frame.values.hydraulicMotionLoad, 0, label .. " motion wear after 10 seconds")
     equal(frame.values.heavyLift, 0, label .. " holding wear")
-    -- The tutorial reads this same cached mass, so neither load warning qualifies.
-    equal(spec.operatingMass / 10 > ADS_Config.FACTORS.HYDRAULIC_MOTION_LOAD.MASS_RATIO_THRESHOLD,
-        false, label .. " motion tutorial mass threshold")
+    -- The tutorial reads this same cached mass, so the load warning does not qualify.
     equal(spec.liftedMass / 10 > ADS_Config.FACTORS.HEAVY_LIFT.MASS_RATIO_THRESHOLD,
         false, label .. " lift tutorial mass threshold")
 end
@@ -234,7 +231,6 @@ for _, jointType in ipairs({AttacherJoints.JOINTTYPE_IMPLEMENT, AttacherJoints.J
     equal(spec.operatingMass, 8, "liftable equipment motion mass retained")
     equal(spec.isImplementLifted, true, "liftable equipment raised flag retained")
     local frame = ADS_Factors.update(vehicle, 10000)
-    equal(frame.values.hydraulicMotionLoad > 0, true, "heavy equipment motion wear retained")
     equal(frame.values.heavyLift > 0, true, "heavy equipment holding wear retained")
     implement.lowered = true
     moveHydraulics(implement)

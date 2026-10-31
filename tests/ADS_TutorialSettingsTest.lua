@@ -104,7 +104,7 @@ for messageId in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
     expected[messageId] = index % 2 == 0
     messages[messageId] = expected[messageId]
 end
-equal(index, 46, "all current messages covered")
+equal(index, 45, "all current messages covered")
 equal(ADS_Config.saveTutorialSettings(), true, "save all message values")
 ADS_Config.unloadTutorialSettings()
 mission(false, true, "mapB")

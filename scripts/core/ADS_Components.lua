@@ -893,7 +893,7 @@ M.REGISTRY = {
                 idleWear = 0.50,
                 passiveWear = 0.00,
                 nominalLife = 1.20,
-                stressMultiplier = 6.40,
+                stressMultiplier = 8.00,
                 wearFactors = {
                     engineLubricationDeficit = 12.00,
                     engineLoad = 1.05,
@@ -964,7 +964,7 @@ M.REGISTRY = {
                 idleWear = 0.50,
                 passiveWear = 0.01,
                 nominalLife = 1.15,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     engineLubricationDeficit = 8.50,
                     engineLoad = 0.68,
@@ -1044,7 +1044,7 @@ M.REGISTRY = {
                 passiveWear = 0.02,
                 applicability = M.APPLICABILITY.TURBOCHARGED_ENGINE,
                 nominalLife = 0.90,
-                stressMultiplier = 12.80,
+                stressMultiplier = 16.00,
                 wearFactors = {
                     engineLubricationDeficit = 12.00,
                     engineLoad = 1.12,
@@ -1136,7 +1136,7 @@ M.REGISTRY = {
                 idleWear = 0.65,
                 passiveWear = 0.00,
                 nominalLife = 1.05,
-                stressMultiplier = 11.20,
+                stressMultiplier = 14.00,
                 wearFactors = {
                     engineLubricationDeficit = 7.50,
                     engineLoad = 0.68,
@@ -1192,7 +1192,7 @@ M.REGISTRY = {
                 idleWear = 0.60,
                 passiveWear = 0.00,
                 nominalLife = 0.95,
-                stressMultiplier = 11.20,
+                stressMultiplier = 14.00,
                 wearFactors = {
                     lowFuelStarvation = 3.20,
                     coldFuel = 8.00,
@@ -1267,7 +1267,7 @@ M.REGISTRY = {
                 idleWear = 0.60,
                 passiveWear = 0.01,
                 nominalLife = 0.85,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     lowFuelStarvation = 1.00,
                     coldFuel = 6.00,
@@ -1369,7 +1369,7 @@ M.REGISTRY = {
                 idleWear = 0.40,
                 passiveWear = 0.05,
                 nominalLife = 1.00,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     coolantQualityDeficit = 3.20,
                     coolantLevelDeficit = 1.60,
@@ -1413,7 +1413,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 passiveWear = 0.01,
                 nominalLife = 0.85,
-                stressMultiplier = 11.20,
+                stressMultiplier = 14.00,
                 wearFactors = {
                     coolantQualityDeficit = 4.00,
                     coolantLevelDeficit = 8.00,
@@ -1468,7 +1468,7 @@ M.REGISTRY = {
                 idleWear = 0.20,
                 passiveWear = 0.00,
                 nominalLife = 0.90,
-                stressMultiplier = 11.20,
+                stressMultiplier = 14.00,
                 wearFactors = {
                     coolantQualityDeficit = 3.20
                 },
@@ -1535,7 +1535,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 passiveWear = 0.02,
                 nominalLife = 0.90,
-                stressMultiplier = 11.20,
+                stressMultiplier = 14.00,
                 wearFactors = {
                     coolingDemand = 1.50,
                     vibration = 16.20
@@ -1589,7 +1589,7 @@ M.REGISTRY = {
                 applicability = M.APPLICABILITY.COMBUSTION_ENGINE,
                 passiveWear = 0.04,
                 nominalLife = 0.90,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     alternatorLoad = 1.00,
                     engineOverheat = 35.00,
@@ -1760,7 +1760,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 passiveWear = 0.05,
                 nominalLife = 0.90,
-                stressMultiplier = 9.60,
+                stressMultiplier = 12.00,
                 wearFactors = {
                     engineOverheat = 55.00,
                     vibration = 25.20,
@@ -1800,7 +1800,7 @@ M.REGISTRY = {
                 passiveWear = 0.05,
                 applicability = M.APPLICABILITY.MANUAL_TRANSMISSION,
                 nominalLife = 0.70,
-                stressMultiplier = 14.40,
+                stressMultiplier = 18.00,
                 wearFactors = {
                     pullOverload = 1.12,
                     heavyTrailer = 1.30,
@@ -1836,7 +1836,7 @@ M.REGISTRY = {
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.POWERSHIFT_TRANSMISSION,
                 nominalLife = 0.95,
-                stressMultiplier = 12.80,
+                stressMultiplier = 16.00,
                 wearFactors = {
                     transmissionLubricationStress = 12.00,
                     pullOverload = 1.27,
@@ -1885,7 +1885,7 @@ M.REGISTRY = {
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.AUTOMATIC_TRANSMISSION,
                 nominalLife = 1.05,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     transmissionLubricationStress = 12.00,
                     pullOverload = 1.20,
@@ -1929,7 +1929,7 @@ M.REGISTRY = {
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.CVT_TRANSMISSION,
                 nominalLife = 0.90,
-                stressMultiplier = 12.80,
+                stressMultiplier = 16.00,
                 wearFactors = {
                     transmissionLubricationStress = 12.00,
                     pullOverload = 1.35,
@@ -1979,7 +1979,7 @@ M.REGISTRY = {
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.MANUAL_TRANSMISSION,
                 nominalLife = 1.15,
-                stressMultiplier = 6.40,
+                stressMultiplier = 8.00,
                 wearFactors = {
                     transmissionLubricationStress = 8.00,
                     pullOverload = 1.05,
@@ -2039,7 +2039,7 @@ M.REGISTRY = {
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.POWERSHIFT_TRANSMISSION,
                 nominalLife = 1.00,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     transmissionLubricationStress = 9.00,
                     pullOverload = 1.12,
@@ -2096,7 +2096,7 @@ M.REGISTRY = {
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.AUTOMATIC_TRANSMISSION,
                 nominalLife = 1.05,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     transmissionLubricationStress = 12.00,
                     pullOverload = 1.10,
@@ -2152,7 +2152,7 @@ M.REGISTRY = {
                 passiveWear = 0.00,
                 applicability = M.APPLICABILITY.TRANSMISSION_HYDRAULIC_CONTROL,
                 nominalLife = 1.00,
-                stressMultiplier = 12.80,
+                stressMultiplier = 16.00,
                 wearFactors = {
                     transmissionLubricationStress = 12.00,
                     pullOverload = 0.68,
@@ -2227,7 +2227,7 @@ M.REGISTRY = {
                 idleWear = 0.10,
                 passiveWear = 0.01,
                 nominalLife = 1.15,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     finalDriveLubricationStress = 8.00,
                     pullOverload = 1.27,
@@ -2291,7 +2291,7 @@ M.REGISTRY = {
                 idleWear = 0.10,
                 passiveWear = 0.02,
                 nominalLife = 0.95,
-                stressMultiplier = 6.40,
+                stressMultiplier = 8.00,
                 wearFactors = {
                     finalDriveLubricationStress = 4.00,
                     pullOverload = 1.20,
@@ -2356,7 +2356,7 @@ M.REGISTRY = {
                 idleWear = 0.10,
                 passiveWear = 0.00,
                 nominalLife = 0.75,
-                stressMultiplier = 12.80,
+                stressMultiplier = 16.00,
                 wearFactors = {
                     ptoLoad = 1.05,
                     ptoSharpAngle = 5.60,
@@ -2406,7 +2406,7 @@ M.REGISTRY = {
                 idleWear = 0.10,
                 passiveWear = 0.04,
                 nominalLife = 0.75,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     ptoLoad = 1.00,
                     ptoSharpAngle = 8.00,
@@ -2460,10 +2460,9 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 passiveWear = 0.01,
                 nominalLife = 0.85,
-                stressMultiplier = 11.20,
+                stressMultiplier = 14.00,
                 wearFactors = {
-                    hydraulicLubricationDeficit = 6.00,
-                    hydraulicMotionLoad = 4.00,
+                    hydraulicCavitation = 8.00,
                     coldHydraulicOil = 48.00,
                     heavyLift = 0.70
                 },
@@ -2512,12 +2511,12 @@ M.REGISTRY = {
                 idleWear = 0.20,
                 passiveWear = 0.04,
                 nominalLife = 0.90,
-                stressMultiplier = 11.20,
+                stressMultiplier = 14.00,
                 wearFactors = {
-                    hydraulicLubricationDeficit = 7.00,
-                    hydraulicMotionLoad = 3.00,
+                    hydraulicCavitation = 3.00,
                     coldHydraulicOil = 40.00,
-                    heavyLift = 0.40
+                    heavyLift = 0.40,
+                    hydraulicShock = 2.00
                 },
                 wearEffects = {
                     {
@@ -2661,12 +2660,12 @@ M.REGISTRY = {
                 idleWear = 0.20,
                 passiveWear = 0.05,
                 nominalLife = 0.75,
-                stressMultiplier = 9.60,
+                stressMultiplier = 12.00,
                 wearFactors = {
                     hydraulicLubricationDeficit = 3.00,
-                    hydraulicMotionLoad = 3.00,
                     coldHydraulicOil = 21.00,
                     heavyLift = 1.00,
+                    hydraulicShock = 10.00,
                     vibration = 10.00
                 },
                 wearEffects = {
@@ -2706,9 +2705,10 @@ M.REGISTRY = {
                 idleWear = 0.10,
                 passiveWear = 0.05,
                 nominalLife = 0.80,
-                stressMultiplier = 6.40,
+                stressMultiplier = 8.00,
                 wearFactors = {
                     heavyLift = 1.00,
+                    hydraulicShock = 8.00,
                     vibration = 18.00,
                     hitchGreaseDeficit = 5.00
                 },
@@ -2746,7 +2746,7 @@ M.REGISTRY = {
                 idleWear = 0.20,
                 passiveWear = 0.05,
                 nominalLife = 0.65,
-                stressMultiplier = 11.20,
+                stressMultiplier = 14.00,
                 wearFactors = {
                     brakeLoad = 36.00,
                     vibration = 8.00
@@ -2790,7 +2790,7 @@ M.REGISTRY = {
                 idleWear = 0.10,
                 passiveWear = 0.04,
                 nominalLife = 0.85,
-                stressMultiplier = 8.00,
+                stressMultiplier = 10.00,
                 wearFactors = {
                     steeringLoad = 6.00,
                     vibration = 18.00,
@@ -2835,7 +2835,7 @@ M.REGISTRY = {
                 idleWear = 0.10,
                 passiveWear = 0.03,
                 nominalLife = 0.95,
-                stressMultiplier = 6.40,
+                stressMultiplier = 8.00,
                 wearFactors = {
                     pullOverload = 1.10,
                     heavyTrailer = 0.80,
@@ -3883,7 +3883,8 @@ local LUBRICATION_FACTOR_OILS = {
     engineLubricationDeficit = "motorOil",
     transmissionLubricationStress = "transmissionHydraulicOil",
     finalDriveLubricationStress = "transmissionHydraulicOil",
-    hydraulicLubricationDeficit = "transmissionHydraulicOil"
+    hydraulicLubricationDeficit = "transmissionHydraulicOil",
+    hydraulicCavitation = "transmissionHydraulicOil"
 }
 
 local function getLubricatingOilKey(definition)
@@ -4079,15 +4080,6 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider * wearRateScale
     local previousResource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
     state.resource = math.clamp(previousResource - resourceLoss, 0, 1)
-    if definition.id == "starterMotor" and ADS_VehiclePerformance ~= nil
-        and ADS_VehiclePerformance.traceStarter ~= nil and previousResource - state.resource > 0.000001 then
-        ADS_VehiclePerformance.traceStarter(vehicle, false,
-            "starter wear %.5f: events=%d eventPart=%.5f active=%s cranking=%s passive=%s inactive=%s dt=%.2fs factor=%.5f",
-            previousResource - state.resource, eventCount,
-            math.min(baseEventResourceLoss * wearRateScale, previousResource - state.resource),
-            tostring(isActive), tostring(vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_AdvancedDamageSystem.isCranking == true),
-            tostring(isPassive), tostring(inactive), dtHours * 3600, factorResourceLoss)
-    end
 
     -- The remaining resource is the stress ceiling, including below the
     -- effective floor used only for diagnostic stress ratios.
@@ -4396,30 +4388,6 @@ end
 
 function M.getComponentDefinition(componentId)
     return M.COMPONENTS_BY_ID[componentId]
-end
-
---- Baseline active hours for a new OEM part at normal vehicle reliability,
---- excluding adverse factors and runtime wear modifiers. Event-based parts
---- have cycle life instead; callers apply clock display scaling only.
-function M.getComponentNominalLifeHours(componentId)
-    local definition = M.getComponentDefinition(componentId)
-    if definition == nil or definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT then
-        return nil
-    end
-    local _, vehicleLifespan = getLifespanConfig()
-    return vehicleLifespan * math.max(tonumber(definition.nominalLife) or 1, 0)
-end
-
---- Baseline short activation attempts for a new OEM event-based part.
---- Cycle counts follow lifespan settings, but never the displayed hours scale.
-function M.getComponentNominalLifeCycles(componentId)
-    local definition = M.getComponentDefinition(componentId)
-    if definition == nil or definition.wearBehavior ~= M.WEAR_BEHAVIORS.EVENT then
-        return nil
-    end
-    local defaultLifespan, vehicleLifespan = getLifespanConfig()
-    return math.max(tonumber(definition.referenceEvents) or 1, 1)
-        * math.max(tonumber(definition.nominalLife) or 1, 0) * vehicleLifespan / defaultLifespan
 end
 
 function M.getComponentState(vehicle, componentId)

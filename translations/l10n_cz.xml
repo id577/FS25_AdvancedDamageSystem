@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Pojistný ventil"/>
         <text name="ads_debug_hy_relief_open" text="OTEVŘENÝ %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="zavřený"/>
-        <text name="ads_debug_hy_legacy" text="Staré faktory"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Zatížení vzadu"/>
         <text name="ads_debug_hy_load_front" text="Zatížení vpředu"/>
         <text name="ads_debug_hy_load_boom" text="Zatížení výložníku"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Řízení"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar | náprava %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Rychlost řízení"/>
         <text name="ads_debug_hy_steer_free" text="plná"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (malý průtok)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Startování motoru u %s je obtížné. Možné příčiny: slabá baterie, mrazivé teploty nebo opotřebení či porucha některého dílu vozidla. Pro nastartování držte tlačítko zapalování. Pamatujte: dlouhé startování zrychluje opotřebení startéru."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritické selhání"/>
         <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Pokud je vozidlo dostatečně udržovatelné, mobilní dílna může závadu dočasně opravit, abyste dojeli do dílny na kompletní opravu. Jinak můžete zaplatit okamžité odtažení vozidla do dílny."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydraulika pod nadměrným zatížením"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Toto nářadí je pro hydrauliku vašeho vozidla zřejmě příliš velké. Dodatečné zatížení urychluje opotřebení hydraulického čerpadla, rozvaděče i zvedacích válců závěsu. Použijte vhodnější vozidlo nebo lehčí nářadí."/>
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Zdá se, že toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici svých možností, což negativně ovlivní její životnost.&#10;&#10;Držte se pravidla: váha nářadí by neměla přesáhnout 60 %% vlastní váhy vozidla."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Zdá se, že toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici svých možností, což negativně ovlivní její životnost.&#10;&#10;Držte náklad v mezích nosnosti: čím blíže je pracovní tlak tlaku pojistného ventilu, tím rychleji se opotřebovává čerpadlo, rozvaděč a válce."/>
         <text name="ads_tutorial_cold_engine_title" text="Zahřejte svůj stroj"/>
         <text name="ads_tutorial_cold_engine_message" text="Před prací stroj zahřejte. Studený motor a převodovka se při vysokých otáčkách opotřebovávají rychleji a provoz nářadí se studeným hydraulickým olejem zrychluje opotřebení hydrauliky.&#10;&#10;Snažte se dosáhnout 50 °C u motoru a 45 °C u převodovky. Zahřívají se odděleně, proto začněte zvolna a vyhněte se vysokým otáčkám a těžkému zatížení."/>
         <text name="ads_tutorial_pto_load_title" text="Vysoké zatížení vývodového hřídele"/>

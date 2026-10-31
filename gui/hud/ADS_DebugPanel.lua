@@ -2956,10 +2956,7 @@ local function buildHydraulicsDebugView(vehicle)
         steerSpeed = string.format(text("steer_" .. steering.mode), (steering.maxRate or 0) / fullRate * 100)
     end
     metrics(text("steer"), string.format(text("steer_format"), steering.fullFlow or 0, steering.pressure or 0,
-        steering.relief or 0), text("steer_speed"), steerSpeed)
-    local legacyMove = ADS_Factors.get(vehicle, "hydraulicMotionLoad") or 0
-    local legacyLift = ADS_Factors.get(vehicle, "heavyLift") or 0
-    metrics(text("legacy"), string.format(text("legacy_format"), legacyMove, legacyLift))
+        steering.relief or 0, steering.axleKg or 0, steering.ratedKg or 0), text("steer_speed"), steerSpeed)
 
     -- Pump output and demand share one l/min scale (0..max(nominal flow, demand)): the demand bar's tick shows
     -- the flow available right now, the output bar's tick the nominal flow.

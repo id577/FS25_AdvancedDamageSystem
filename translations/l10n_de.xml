@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Druckbegrenzung"/>
         <text name="ads_debug_hy_relief_open" text="OFFEN %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="geschlossen"/>
-        <text name="ads_debug_hy_legacy" text="Alte Faktoren"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Last hinten"/>
         <text name="ads_debug_hy_load_front" text="Last vorn"/>
         <text name="ads_debug_hy_load_boom" text="Last am Ausleger"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Lenkung"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar | Achse %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Lenkgeschwindigkeit"/>
         <text name="ads_debug_hy_steer_free" text="voll"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (wenig Fluss)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="Der Motor Ihres %s springt nur schwer an. Mögliche Ursachen sind eine schwache Batterie, Frost oder Verschleiß bzw. Ausfall eines Bauteils des Fahrzeugs. Halten Sie zum Starten die Starttaste gedrückt. Denken Sie daran: Langes Orgeln beschleunigt den Verschleiß des Anlassers."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritischer Ausfall"/>
         <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Ist das Fahrzeug wartungsfreundlich genug, kann eine mobile Werkstatt den Fehler vorübergehend beheben, sodass Sie zur vollständigen Reparatur in eine Werkstatt fahren können. Andernfalls können Sie die sofortige Bergung des Fahrzeugs in die Werkstatt bezahlen."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydraulik unter Überlast"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Dieses Anbaugerät scheint für die Hydraulik Ihres Fahrzeugs zu groß. Die zusätzliche Last beschleunigt den Verschleiß von Hydraulikpumpe, Steuerblock und Hubzylindern. Nutzen Sie ein geeigneteres Fahrzeug oder ein leichteres Anbaugerät."/>
         <text name="ads_tutorial_heavy_lift_title" text="Anbaugerät zu schwer"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Dieses Anbaugerät ist offenbar zu schwer für Ihren %s. Die Hydraulik arbeitet bereits am Limit, und das wirkt sich negativ auf ihre Lebensdauer aus.&#10;&#10;Eine einfache Faustregel: Das Gewicht des Anbaugeräts sollte 60%% des Eigengewichts des Fahrzeugs nicht überschreiten."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Dieses Anbaugerät ist offenbar zu schwer für Ihren %s. Die Hydraulik arbeitet bereits am Limit, und das wirkt sich negativ auf ihre Lebensdauer aus.&#10;&#10;Bleiben Sie innerhalb der Hubkraft: Je näher der Arbeitsdruck am Druckbegrenzungsventil liegt, desto schneller verschleißen Pumpe, Ventile und Zylinder."/>
         <text name="ads_tutorial_cold_engine_title" text="Maschine aufwärmen"/>
         <text name="ads_tutorial_cold_engine_message" text="Wärmen Sie Ihre Maschine auf, bevor Sie sie einsetzen. Ein kalter Motor und ein kaltes Getriebe verschleißen bei hohen Drehzahlen schneller, und der Betrieb von Anbaugeräten mit kaltem Hydrauliköl beschleunigt den Verschleiß der Hydraulik.&#10;&#10;Streben Sie 50 °C für den Motor und 45 °C für das Getriebe an. Beide erwärmen sich getrennt, also beginnen Sie ruhig und vermeiden Sie hohe Drehzahlen und schwere Lasten."/>
         <text name="ads_tutorial_pto_load_title" text="Hohe Zapfwellenlast"/>

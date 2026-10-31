@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Overdrukventiel"/>
         <text name="ads_debug_hy_relief_open" text="OPEN %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="dicht"/>
-        <text name="ads_debug_hy_legacy" text="Oude factoren"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Last achter"/>
         <text name="ads_debug_hy_load_front" text="Last voor"/>
         <text name="ads_debug_hy_load_boom" text="Last op de giek"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Besturing"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar | as %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Stuursnelheid"/>
         <text name="ads_debug_hy_steer_free" text="vol"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (weinig doorstroming)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="De motor van de %s start moeilijk. Mogelijke oorzaken zijn een lege accu, vorst, of slijtage of uitval van een van de onderdelen van het voertuig. Houd de startknop ingedrukt om de motor te starten. Onthoud: lang starten versnelt de slijtage van de startmotor."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritieke storing"/>
         <text name="ads_tutorial_critical_failure_message" text="Tja, pech gehad. Je %s kan niet meer op eigen kracht rijden. Als het voertuig goed genoeg onderhoudbaar is, kan een mobiele werkplaats de storing tijdelijk verhelpen zodat je naar een werkplaats kunt rijden voor een volledige reparatie. Anders kun je betalen voor directe berging naar de werkplaats."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydrauliek te zwaar belast"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Dit werktuig lijkt te groot voor de hydrauliek van je voertuig. De extra belasting versnelt de slijtage van de hydraulische pomp, het ventielblok en de hefcilinders. Gebruik een geschikter voertuig of een lichter werktuig."/>
         <text name="ads_tutorial_heavy_lift_title" text="Werktuig te zwaar"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Het lijkt erop dat dit werktuig te zwaar is voor je %s. De hydrauliek werkt op haar limiet, wat nadelig is voor de levensduur.&#10;&#10;Volg een eenvoudige regel: het gewicht van het werktuig mag niet hoger zijn dan 60%% van het eigen gewicht van het voertuig."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Het lijkt erop dat dit werktuig te zwaar is voor je %s. De hydrauliek werkt op haar limiet, wat nadelig is voor de levensduur.&#10;&#10;Blijf binnen het hefvermogen: hoe dichter de werkdruk bij het overdrukventiel komt, hoe sneller pomp, ventielen en cilinders slijten."/>
         <text name="ads_tutorial_cold_engine_title" text="Laat je machine opwarmen"/>
         <text name="ads_tutorial_cold_engine_message" text="Laat je machine opwarmen voordat je aan het werk gaat. Een koude motor en transmissie slijten sneller bij hoge toerentallen, en werktuigen bedienen met koude hydraulische olie versnelt de slijtage van het hydraulische systeem.&#10;&#10;Streef naar 50 °C voor de motor en 45 °C voor de transmissie. Ze warmen apart op, dus begin rustig, zonder hoge toerentallen en zware belasting."/>
         <text name="ads_tutorial_pto_load_title" text="Hoge belasting aftakas"/>

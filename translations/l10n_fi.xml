@@ -99,14 +99,12 @@
         <text name="ads_debug_hy_relief" text="Varoventtiili"/>
         <text name="ads_debug_hy_relief_open" text="AUKI %.1f s | %.0f l/min"/>
         <text name="ads_debug_hy_relief_closed" text="kiinni"/>
-        <text name="ads_debug_hy_legacy" text="Vanhat tekijät"/>
-        <text name="ads_debug_hy_legacy_format" text="hMove %.2f | lift %.2f"/>
         <text name="ads_debug_hy_load_rear" text="Taka-kuorma"/>
         <text name="ads_debug_hy_load_front" text="Etukuorma"/>
         <text name="ads_debug_hy_load_boom" text="Puomin kuorma"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Ohjaus"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar | akseli %.0f / %.0f kg"/>
         <text name="ads_debug_hy_steer_speed" text="Ohjausnopeus"/>
         <text name="ads_debug_hy_steer_free" text="täysi"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (vähän virtausta)"/>
@@ -1093,10 +1091,8 @@
         <text name="ads_tutorial_hard_start_message" text="%s:n moottorin käynnistäminen on vaikeaa. Mahdollisia syitä ovat heikko akku, pakkaset tai jonkin ajoneuvon osan kuluminen tai vika. Käynnistä moottori pitämällä käynnistyspainiketta pohjassa. Muista: pitkä starttaus nopeuttaa käynnistimen kulumista."/>
         <text name="ads_tutorial_critical_failure_title" text="Kriittinen vika"/>
         <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Jos ajoneuvo on riittävän huollettavissa, liikkuva korjaamo voi korjata vian väliaikaisesti, jotta pääset korjaamolle täyskorjaukseen. Muussa tapauksessa voit maksaa ajoneuvon välittömästä hinauspalvelusta korjaamolle."/>
-        <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydrauliikka liiallisessa kuormassa"/>
-        <text name="ads_tutorial_hydraulic_motion_load_message" text="Tämä työkone näyttää olevan liian suuri ajoneuvon hydrauliikalle. Lisäkuorma nopeuttaa hydraulipumpun, venttiililohkon ja kiinnityksen nostosylinterien kulumista. Käytä sopivampaa ajoneuvoa tai kevyempää työkonetta."/>
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
-        <text name="ads_tutorial_heavy_lift_message" text="Näyttää siltä, että tämä laite on liian raskas %s:lle. Hydrauliikka toimii äärirajoillaan, mikä vaikuttaa negatiivisesti sen käyttöikään.&#10;&#10;Noudata yksinkertaista sääntöä: kiinnitteen paino ei saa ylittää 60%% ajoneuvon omasta painosta."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Näyttää siltä, että tämä laite on liian raskas %s:lle. Hydrauliikka toimii äärirajoillaan, mikä vaikuttaa negatiivisesti sen käyttöikään.&#10;&#10;Pidä kuorma nostokyvyn rajoissa: mitä lähempänä työpaine on varoventtiilin painetta, sitä nopeammin pumppu, venttiilit ja sylinterit kuluvat."/>
         <text name="ads_tutorial_cold_engine_title" text="Lämmitä koneesi"/>
         <text name="ads_tutorial_cold_engine_message" text="Lämmitä kone ennen työhön ryhtymistä. Kylmä moottori ja vaihteisto kuluvat suurilla kierroksilla nopeammin, ja työlaitteiden käyttö kylmällä hydrauliöljyllä nopeuttaa hydrauliikan kulumista.&#10;&#10;Tavoittele moottorille 50 °C ja vaihteistolle 45 °C. Ne lämpenevät erikseen, joten aloita rauhallisesti välttäen suuria kierroksia ja raskaita kuormia."/>
         <text name="ads_tutorial_pto_load_title" text="Voimanoton suuri kuormitus"/>
