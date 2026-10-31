@@ -41,6 +41,9 @@
 -- Belt motion is sampled in the 200 ms group from native wheel speed; reference
 -- nodes cover crawlers without wheel data. These activity caches are transient.
 -- Cached belt speed separates fine wear motion from the main wake-up deadzone.
+-- Crawler slip compares belt speed with rigid-body velocity at each support wheel,
+-- projected along its rolling direction. Yaw and lateral skid during turns are
+-- not wheelspin. Its smoothing caches are server-only, never saved/networked.
 -- Harvest drive, crop input and unloading are separate server-side caches in
 -- the 200 ms group. Native Combine input includes vine and pickup harvesters;
 -- successful discharge events bridge frames without sampling tank deltas.
@@ -504,6 +507,7 @@ function M.initializeState(vehicle)
     spec.activeDraftEffectiveForceCap = 0
     spec.isCranking = false
     spec.wheelSlipIntensity = 0
+    spec.crawlerSlipStates = {}
     spec.isCrawlerMoving = false
     spec.crawlerMotionSpeed = 0
     spec.crawlerMotionPositions = {}
@@ -554,6 +558,7 @@ function M.finalizeLoadedState(vehicle)
     spec.isCrawlerMoving = false
     spec.crawlerMotionSpeed = 0
     spec.crawlerMotionPositions = {}
+    spec.crawlerSlipStates = {}
     local currentOperatingTime = getSyncOperatingTime(vehicle)
     if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
         spec.realOperatingTime = currentOperatingTime
@@ -1057,6 +1062,41 @@ end
 --                        TRANSMISSION STATE
 -- ==========================================================
 
+local function getCrawlerWheelSlip(wheel, previous, now)
+    local physics = wheel.physics
+    local info = physics.netInfo
+    local node = wheel.node
+    local angularSpeed = tonumber(info.xDriveSpeed)
+    local radius = tonumber(physics.radius)
+    -- Without physical wheel data the belt animation cannot establish slip.
+    -- Do not fall back to vanilla's known false signal during crawler turns.
+    if node == nil or node == 0 or angularSpeed == nil or radius == nil or radius <= 0
+        or physics.positionX == nil or physics.positionY == nil or physics.positionZ == nil
+        or getVelocityAtLocalPos == nil then
+        return 0, nil
+    end
+
+    local vx, vy, vz = getVelocityAtLocalPos(node,
+        physics.positionX, physics.positionY, physics.positionZ)
+    local lx, _, lz = worldDirectionToLocal(node, vx, vy, vz)
+    local angle = tonumber(physics.steeringAngle) or 0
+    local groundSpeed = lx * math.sin(angle) + lz * math.cos(angle)
+    local beltSpeed = angularSpeed * radius
+    -- Only excess rotation under traction counts, not a locked/slower belt.
+    -- Signed projection also detects a belt driving against actual motion.
+    local tractionSpeed = math.max(groundSpeed * (beltSpeed < 0 and -1 or 1), 0)
+    local config = ADS_Config.FACTORS.WHEEL_SLIP
+    local excess = math.max(math.abs(beltSpeed) - tractionSpeed - config.CRAWLER_SPEED_TOLERANCE, 0)
+    local target = math.min(excess / math.max(tractionSpeed, config.CRAWLER_MIN_REFERENCE_SPEED), 1)
+    local elapsed = previous ~= nil and now - previous.time or 0
+    local value = 0
+    if elapsed > 0 then
+        local alpha = 1 - math.exp(-elapsed / config.CRAWLER_SMOOTHING_TIME)
+        value = previous.value + (target - previous.value) * alpha
+    end
+    return value, {time = now, value = value}
+end
+
 local function updateWheelSlip(vehicle)
     local spec_wheels = vehicle.spec_wheels
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -1065,6 +1105,16 @@ local function updateWheelSlip(vehicle)
     end
 
     local wheelSlipIntensity = 0
+    local crawlerWheels = {}
+    local crawlers = vehicle.spec_crawlers ~= nil and vehicle.spec_crawlers.crawlers or nil
+    for _, crawler in pairs(crawlers or {}) do
+        for _, data in ipairs(crawler.wheels or {}) do
+            if data.wheel ~= nil then crawlerWheels[data.wheel] = true end
+        end
+    end
+    local previousCrawlerStates = spec.crawlerSlipStates or {}
+    local crawlerStates = {}
+    local now = g_currentMission ~= nil and g_currentMission.time or g_time or 0
 
     if spec_wheels ~= nil and spec_wheels.wheels ~= nil then
         local drivenWheels = {}
@@ -1127,8 +1177,13 @@ local function updateWheelSlip(vehicle)
         for wheelIndex, wheel in ipairs(spec_wheels.wheels) do
             local physicsWheel = wheel.physics
             if drivenWheels[wheelIndex] == true and physicsWheel ~= nil and physicsWheel.netInfo ~= nil and physicsWheel.hasGroundContact then
-                local vanillaSlip = math.max(tonumber(physicsWheel.netInfo.slip) or 0, 0)
-                table.insert(slipValues, vanillaSlip)
+                local slip
+                if crawlerWheels[wheel] then
+                    slip, crawlerStates[wheel] = getCrawlerWheelSlip(wheel, previousCrawlerStates[wheel], now)
+                else
+                    slip = math.max(tonumber(physicsWheel.netInfo.slip) or 0, 0)
+                end
+                table.insert(slipValues, slip)
             end
         end
 
@@ -1160,6 +1215,8 @@ local function updateWheelSlip(vehicle)
     end
 
     spec.wheelSlipIntensity = wheelSlipIntensity
+    -- Prune removed/reconfigured and airborne wheels so stale slip cannot return.
+    spec.crawlerSlipStates = crawlerStates
 end
 
 local function updateAverageTireGroundFrictionCoeff(vehicle)
