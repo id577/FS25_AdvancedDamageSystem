@@ -1194,8 +1194,10 @@ function M.getDebugDisplayEntries(vehicle)
             {label = "wheel slip", value = math.max(tonumber(transmissionDebug.wheelSlipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR_MAX) or 1.4, 1)},
             {label = "clutch slip", value = math.max(tonumber(transmissionDebug.failureClutchSlipHeatMultiplier) or 1, 1), valuePrefix = "x", minimum = 1, maximum = math.max(tonumber(transmissionConfig.FAILURE_CLUTCH_SLIP_HEAT_MULTIPLIER) or 2, 1)}
         }
-        -- Separate work hydraulics have their own card below.
+        -- Separate work hydraulics have their own card below; a machine without
+        -- hydraulic components shows no hydraulic heat at all.
         local separateHydraulics = spec.hydraulicOilTemperature ~= nil
+            or ADS_Components.getSystemComponentCount(vehicle, "hydraulics") <= 0
         if not separateHydraulics then
             table.insert(heatSources, {label = "HYDRAULICS", isHeader = true, color = {0.35, 0.85, 0.80, 1}})
         end

@@ -34,6 +34,8 @@
 -- These samples are transient, pruned with the chain, and never saved/networked.
 -- Implement objects, parents and joints are cached beside the rows for the
 -- hydraulic simulation, which runs in the 200 ms group (ADS_Hydraulic).
+-- Its transient instrument readings share this module's initial/update stream;
+-- temperature remains owned and synchronized by ADS_Thermal.
 -- Main-simulation inactivity is decided here from live signals and those caches;
 -- the specialization saves its mode; timing stays transient and independent of snapshots.
 -- Selecting a parked vehicle with Tab does not interrupt its idle period.
@@ -527,6 +529,7 @@ function M.initializeState(vehicle)
     spec.hydraulicToolMotionCache = {}
     spec.hydraulicJointCommandCache = {}
     spec.hydraulicStrokeStates = {}
+    spec.hydraulicReadings = nil
 
     spec.chassisVibState = createChassisVibrationState()
     spec.chassisSteerState = createChassisSteeringState()
@@ -2823,13 +2826,19 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.realOperatingTime, getSyncOperatingTime(vehicle), 0))
     writePowertrainMetrics(vehicle, streamId)
     -- Always loaded in the game; tests of the stream load this file alone.
-    if ADS_Hydraulic ~= nil then ADS_Hydraulic.writeFlowSteps(vehicle, streamId) end
+    if ADS_Hydraulic ~= nil then
+        ADS_Hydraulic.writeFlowSteps(vehicle, streamId)
+        ADS_Hydraulic.writeReadings(vehicle, streamId)
+    end
 end
 
 function M.readStream(vehicle, streamId)
     readOperatingTimes(vehicle, streamId)
     readPowertrainMetrics(vehicle.spec_AdvancedDamageSystem, streamId)
-    if ADS_Hydraulic ~= nil then ADS_Hydraulic.readFlowSteps(vehicle, streamId) end
+    if ADS_Hydraulic ~= nil then
+        ADS_Hydraulic.readFlowSteps(vehicle, streamId)
+        ADS_Hydraulic.readReadings(vehicle, streamId)
+    end
     if not vehicle.isServer then
         applyReplicatedFuelUsage(vehicle)
     end
@@ -2841,7 +2850,10 @@ function M.writeUpdateStream(vehicle, streamId, dirtyMask)
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncOperatingTime(vehicle), 0, 0))
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.realOperatingTime, 0, 0))
         writePowertrainMetrics(vehicle, streamId)
-        if ADS_Hydraulic ~= nil then ADS_Hydraulic.writeFlowSteps(vehicle, streamId) end
+        if ADS_Hydraulic ~= nil then
+            ADS_Hydraulic.writeFlowSteps(vehicle, streamId)
+            ADS_Hydraulic.writeReadings(vehicle, streamId)
+        end
     end
 end
 
@@ -2849,7 +2861,10 @@ function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
         readOperatingTimes(vehicle, streamId)
         readPowertrainMetrics(vehicle.spec_AdvancedDamageSystem, streamId)
-        if ADS_Hydraulic ~= nil then ADS_Hydraulic.readFlowSteps(vehicle, streamId) end
+        if ADS_Hydraulic ~= nil then
+            ADS_Hydraulic.readFlowSteps(vehicle, streamId)
+            ADS_Hydraulic.readReadings(vehicle, streamId)
+        end
     end
 end
 

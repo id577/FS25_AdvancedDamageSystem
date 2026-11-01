@@ -4086,7 +4086,9 @@ function M.drawActiveVehicleHUD(self)
 
     local drivetrainView = isSectionExpanded("drivetrain")
         and buildDrivetrainDebugView(vehicle) or {rows = {}, lineCount = 0}
-    local hydraulicsView = isSectionExpanded("hydraulics")
+    -- Machines without hydraulic components have no hydraulics section at all.
+    local hasHydraulics = ADS_Components.getSystemComponentCount(vehicle, "hydraulics") > 0
+    local hydraulicsView = hasHydraulics and isSectionExpanded("hydraulics")
         and buildHydraulicsDebugView(vehicle) or {rows = {}, lineCount = 0}
 
     local serviceDataLines = {}
@@ -4183,8 +4185,10 @@ function M.drawActiveVehicleHUD(self)
 
     table.insert(sections, {title = "Drivetrain", lines = {}, drivetrainView = drivetrainView,
         lineCount = drivetrainView.lineCount, group = "drivetrain", groupTitle = "Drivetrain"})
-    table.insert(sections, {title = "Hydraulics", lines = {}, hydraulicsView = hydraulicsView,
-        lineCount = hydraulicsView.lineCount, group = "hydraulics", groupTitle = "Hydraulics"})
+    if hasHydraulics then
+        table.insert(sections, {title = "Hydraulics", lines = {}, hydraulicsView = hydraulicsView,
+            lineCount = hydraulicsView.lineCount, group = "hydraulics", groupTitle = "Hydraulics"})
+    end
     if isUnderService then
         table.insert(sections, {title = "Service Data", lines = serviceDataLines, group = "service", groupTitle = "Service Data"})
     end

@@ -110,10 +110,11 @@ ADS_Hud.SERVICE_INTERVAL_READOUT = {
 
 -- Three compact readouts replace only the vanilla repair column, centred beside
 -- the neighbouring fuel bar with equal, compact gaps around the separators.
--- Sizes are native HUD pixels; fuel, DEF and gears keep their vanilla layout.
+-- Sizes are native HUD pixels; fuel and DEF keep their vanilla positions.
 ADS_Hud.FUEL_READINGS_LAYOUT = {
     offsetX = 6,
     width = 26,
+    iconSize = 20,
     labelSize = 7,
     valueSize = 11.5,
     unitSize = 6.5,
@@ -127,6 +128,10 @@ ADS_Hud.FUEL_READINGS_LAYOUT = {
     secondaryColor = {1, 1, 1, 0.5},
     separatorColor = ADS_Hud.COLOR_GAME_GREEN
 }
+
+-- Uniform column centres, anchored to the live fuel icon: fuel, consumption,
+-- hydraulics, gears. The panel grows only by the extra space this grid needs.
+ADS_Hud.HYDRAULIC_READINGS_LAYOUT = {columnPitch = 38 * 2 / 3}
 
 -- Whether a lamp shows its reading under it. The engine load can be switched
 -- off by the player (ADS_Config.HUD); the lamp then centres in its cell.
@@ -185,6 +190,11 @@ function ADS_Hud:new()
     self.speedMeterExtensionLine:setColor(unpack(extension.lineColor))
     -- Vanilla filled circle (the selected gear marker), used as the empty-slot dot.
     self.emptySlotDot = g_overlayManager:createOverlay("gui.gearBg", 0, 0, 0, 0)
+
+    self.hydraulicReadingsIcon = Overlay.new(self.modDirectory .. "images/icons/hud/hud_hydraulics.dds", 0, 0, 0, 0)
+    self.fuelReadingsIcon = Overlay.new(self.modDirectory .. "images/icons/hud/hud_fuel_consumption.dds", 0, 0, 0, 0)
+    self.transmissionReadingsIcon = Overlay.new(self.modDirectory .. "images/icons/hud/hud_transmission.dds", 0, 0, 0, 0)
+    self.fuelLevelIcon = Overlay.new(self.modDirectory .. "images/icons/hud/hud_fuel_level.dds", 0, 0, 0, 0)
 
     g_overlayManager:addTextureConfigFile(ADS_Hud.modDirectory .. "images/icons/hud/ads_dashboardHud.xml", "ads_DashboardHud")
     g_overlayManager:createOverlay("ads_DashboardHud.reliability", 0, 0, 0, 0)
@@ -2034,9 +2044,8 @@ end
 -- =====================================================================================
 
 -- The vanilla panel is widened to the left for ADS vehicles: a darker band
--- with a thin arc along its edge, drawn under the vanilla gauge disc. The
--- vanilla speedBg overlay keeps its position, so mods anchored to it are not
--- moved.
+-- with a thin arc along its edge, drawn under the vanilla gauge disc. The arc
+-- follows speedBg, including its shift when the hydraulic column is visible.
 
 local function getIsSpeedMeterExtended(vehicle)
     return vehicle ~= nil
@@ -2182,15 +2191,19 @@ end
 --                             DAMAGE BAR CONTROL
 -- =====================================================================================
 
-local function getFuelReadingsGeometry(hud, speedMeter, rows, height)
+local function getReadingsGeometry(hud, speedMeter, rows, height, cacheKey)
     local layout = ADS_Hud.FUEL_READINGS_LAYOUT
-    local width = speedMeter:scalePixelToScreenWidth(layout.width)
+    local columnWidth = layout.width
+    if speedMeter.adsHydraulicReadingsActive then
+        columnWidth = math.min(columnWidth, ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch - 2)
+    end
+    local width = speedMeter:scalePixelToScreenWidth(columnWidth)
     local labelSize = speedMeter:scalePixelToScreenHeight(layout.labelSize)
     local valueSize = speedMeter:scalePixelToScreenHeight(layout.valueSize)
     local unitSize = speedMeter:scalePixelToScreenHeight(layout.unitSize)
     local textGap = speedMeter:scalePixelToScreenHeight(layout.textGap)
     local separatorHeight = math.max(1 / g_screenHeight, speedMeter:scalePixelToScreenHeight(layout.separatorHeight))
-    local cached = hud.fuelReadingsGeometry
+    local cached = hud[cacheKey]
     local unchanged = cached ~= nil and cached.height == height and cached.width == width
         and cached.labelSize == labelSize and cached.valueSize == valueSize and cached.unitSize == unitSize
         and cached.textGap == textGap and cached.separatorHeight == separatorHeight
@@ -2237,36 +2250,57 @@ local function getFuelReadingsGeometry(hud, speedMeter, rows, height)
     end
     cached = {height = height, width = width, labelSize = labelSize, valueSize = valueSize,
         unitSize = unitSize, textGap = textGap, separatorHeight = separatorHeight, rows = rows}
-    hud.fuelReadingsGeometry = cached
+    hud[cacheKey] = cached
     return cached
 end
 
-function ADS_Hud:drawFuelReadings(speedMeter, centerX, baseY, height)
+local function drawReadingsIcon(speedMeter, icon, centerX, iconCenterY)
+    if icon ~= nil and iconCenterY ~= nil then
+        local size = ADS_Hud.FUEL_READINGS_LAYOUT.iconSize
+        local width = speedMeter:scalePixelToScreenWidth(size)
+        local iconHeight = speedMeter:scalePixelToScreenHeight(size)
+        icon:setDimension(width, iconHeight)
+        icon:setPosition(centerX - width * 0.5, iconCenterY - iconHeight * 0.5)
+        icon:render()
+    end
+end
+
+local function getReadingsColumnCenter(speedMeter, index, fallback)
+    if speedMeter.adsHydraulicReadingsActive and speedMeter.fuelIcon ~= nil then
+        local fuelIcon = speedMeter.fuelIcon
+        local x = fuelIcon:getPosition()
+        local pitch = speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch)
+        return x + fuelIcon.width * 0.5 - index * pitch
+    end
+    return fallback
+end
+
+local function drawReadings(hud, speedMeter, centerX, baseY, height, rows, cacheKey, icon, iconCenterY)
     local layout = ADS_Hud.FUEL_READINGS_LAYOUT
-    centerX = centerX + speedMeter:scalePixelToScreenWidth(layout.offsetX)
-    local spec = speedMeter.vehicle.spec_AdvancedDamageSystem
-    local readings = spec ~= nil and spec.fuelReadings or {}
-    local rows = {
-        {"ads_hud_fuel_instant_short", readings.current, "ads_hud_fuel_unit_hour"},
-        {"ads_hud_fuel_average_short", readings.average, "ads_hud_fuel_unit_hour"},
-        {"ads_hud_fuel_hectare_short", readings.perHectare, "ads_hud_fuel_unit_hectare"}
-    }
+    drawReadingsIcon(speedMeter, icon, centerX, iconCenterY)
     for _, row in ipairs(rows) do
         row.label = g_i18n:getText(row[1])
-        row.value = row[2] ~= nil and g_i18n:formatNumber(row[2], 1) or g_i18n:getText("ads_hud_fuel_unavailable")
+        row.value = row[2] ~= nil and g_i18n:formatNumber(row[2], row[4] or 1)
+            or g_i18n:getText("ads_hud_fuel_unavailable")
         row.unit = g_i18n:getText(row[3])
     end
-    local geometry = getFuelReadingsGeometry(self, speedMeter, rows, height)
+    local geometry = getReadingsGeometry(hud, speedMeter, rows, height, cacheKey)
 
     setTextAlignment(RenderText.ALIGN_CENTER)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_TOP)
-    for _, row in ipairs(geometry.rows) do
+    for index, row in ipairs(geometry.rows) do
         setTextBold(false)
         setTextColor(unpack(layout.secondaryColor))
         renderText(centerX, baseY + row.labelY, row.labelSize, row.label)
         renderText(centerX, baseY + row.unitY, row.unitSize, row.unit)
         setTextBold(true)
-        setTextColor(1, 1, 1, 1)
+        -- Colour comes from the live sample, not the cached text geometry:
+        -- a changed limit can change a warning while the printed value stays.
+        if rows[index].isWarning then
+            setTextColor(unpack(ADS_Hud.COLOR_HINT_WARNING))
+        else
+            setTextColor(1, 1, 1, 1)
+        end
         renderText(centerX, baseY + row.valueY, row.valueSize, row.value)
 
         if row.separatorY ~= nil then
@@ -2281,9 +2315,37 @@ function ADS_Hud:drawFuelReadings(speedMeter, centerX, baseY, height)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
 end
 
+function ADS_Hud:drawFuelReadings(speedMeter, centerX, baseY, height, iconCenterY)
+    local spec = speedMeter.vehicle.spec_AdvancedDamageSystem
+    local readings = spec ~= nil and spec.fuelReadings or {}
+    local rows = {
+        {"ads_hud_fuel_instant_short", readings.current, "ads_hud_fuel_unit_hour"},
+        {"ads_hud_fuel_average_short", readings.average, "ads_hud_fuel_unit_hour"},
+        {"ads_hud_fuel_hectare_short", readings.perHectare, "ads_hud_fuel_unit_hectare"}
+    }
+    centerX = centerX + speedMeter:scalePixelToScreenWidth(ADS_Hud.FUEL_READINGS_LAYOUT.offsetX)
+    centerX = getReadingsColumnCenter(speedMeter, 1, centerX)
+    drawReadings(self, speedMeter, centerX, baseY, height, rows, "fuelReadingsGeometry", self.fuelReadingsIcon, iconCenterY)
+end
+
+function ADS_Hud:drawHydraulicReadings(speedMeter, centerX, baseY, height, iconCenterY)
+    local temperature, flow, pressure, temperatureWarning, flowWarning, pressureWarning = ADS_Hydraulic.getReadings(speedMeter.vehicle)
+    local rows = {
+        {"ads_hud_hydraulic_temperature_short", temperature, "ads_hud_hydraulic_unit_temperature", 0},
+        {"ads_hud_hydraulic_flow_short", flow, "ads_hud_hydraulic_unit_flow"},
+        {"ads_hud_hydraulic_pressure_short", pressure, "ads_hud_hydraulic_unit_pressure", 0}
+    }
+    rows[1].isWarning, rows[2].isWarning, rows[3].isWarning = temperatureWarning, flowWarning, pressureWarning
+    local offset = ADS_Hud.FUEL_READINGS_LAYOUT.offsetX - ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch
+    centerX = centerX + speedMeter:scalePixelToScreenWidth(offset)
+    centerX = getReadingsColumnCenter(speedMeter, 2, centerX)
+    drawReadings(self, speedMeter, centerX, baseY, height, rows, "hydraulicReadingsGeometry", self.hydraulicReadingsIcon, iconCenterY)
+end
+
 local function renderRepairIconWithFuelReadings(icon, ...)
     local speedMeter = icon.adsFuelSpeedMeter
-    if not speedMeter.adsFuelReadingsActive and not speedMeter.adsDamageSelectionEnabled then
+    if not speedMeter.adsFuelReadingsActive and not speedMeter.adsDamageSelectionEnabled
+        and not speedMeter.adsHydraulicReadingsActive then
         return icon.adsFuelOriginalRender(icon, ...)
     end
 
@@ -2292,21 +2354,28 @@ local function renderRepairIconWithFuelReadings(icon, ...)
     local sectionY = iconY - speedMeter.repairIconOffsetY
     speedMeter.adsFuelDamageX = sectionX + speedMeter.repairBarOffsetX
     speedMeter.adsFuelDamageY = sectionY + speedMeter.repairBarOffsetY
-    if not speedMeter.adsFuelReadingsActive then
-        return icon.adsFuelOriginalRender(icon, ...)
-    end
     local layout = ADS_Hud.FUEL_READINGS_LAYOUT
     local baseY = speedMeter.adsFuelDamageY
+    local iconCenterY = iconY + (icon.height or speedMeter:scalePixelToScreenHeight(30)) * 0.5
     if speedMeter.fuelIcon ~= nil then
         local _, fuelIconY = speedMeter.fuelIcon:getPosition()
         baseY = fuelIconY - speedMeter.fuelIconOffsetY + speedMeter.fuelBarOffsetY
+        iconCenterY = fuelIconY + (speedMeter.fuelIcon.height or speedMeter:scalePixelToScreenHeight(30)) * 0.5
     end
     local height = speedMeter:scalePixelToScreenHeight(layout.fallbackBarHeight)
     if speedMeter.barMaxScaleWidth ~= nil then
         local rotationScale = speedMeter:scalePixelToScreenHeight(1) / speedMeter:scalePixelToScreenWidth(1)
         height = speedMeter.barMaxScaleWidth * rotationScale + 2 * speedMeter:scalePixelToScreenHeight(layout.barEndSize)
     end
-    ADS_Main.hud:drawFuelReadings(speedMeter, iconX + icon.width * 0.5, baseY, height)
+    local centerX = iconX + icon.width * 0.5
+    if speedMeter.adsHydraulicReadingsActive then
+        ADS_Main.hud:drawHydraulicReadings(speedMeter, centerX, baseY, height, iconCenterY)
+    end
+    if speedMeter.adsFuelReadingsActive then
+        ADS_Main.hud:drawFuelReadings(speedMeter, centerX, baseY, height, iconCenterY)
+    else
+        return icon.adsFuelOriginalRender(icon, ...)
+    end
 end
 
 local function positionBarWithFuelReadings(bar, x, y, ...)
@@ -2341,7 +2410,37 @@ local function renderBarWithFuelReadings(bar, ...)
     return bar.adsFuelOriginalRender(bar, ...)
 end
 
+local function renderReadingsHeaderIcon(icon, ...)
+    local speedMeter = icon.adsHeaderSpeedMeter
+    local hud = ADS_Main ~= nil and ADS_Main.hud or nil
+    local replacement = hud ~= nil and hud[icon.adsHeaderIconName] or nil
+    if getIsSpeedMeterExtended(speedMeter.vehicle) and replacement ~= nil then
+        local x, y = icon:getPosition()
+        local centerX = x + icon.width * 0.5
+        if icon.adsHeaderIconName == "transmissionReadingsIcon" then
+            centerX = getReadingsColumnCenter(speedMeter, 3, centerX)
+        end
+        drawReadingsIcon(speedMeter, replacement, centerX, y + icon.height * 0.5)
+        return
+    end
+    return icon.adsHeaderOriginalRender(icon, ...)
+end
+
+local function installReadingsHeaderIcon(speedMeter, field, iconName)
+    local icon = speedMeter[field]
+    if icon ~= nil and icon.adsHeaderSpeedMeter == nil then
+        -- Keep the native overlays and their live positions intact for DEF and
+        -- other HUD extensions; replace only the visible header image.
+        icon.adsHeaderSpeedMeter = speedMeter
+        icon.adsHeaderIconName = iconName
+        icon.adsHeaderOriginalRender = icon.render
+        icon.render = renderReadingsHeaderIcon
+    end
+end
+
 local function installFuelReadings(speedMeter)
+    installReadingsHeaderIcon(speedMeter, "gearIcon", "transmissionReadingsIcon")
+    installReadingsHeaderIcon(speedMeter, "fuelIcon", "fuelLevelIcon")
     if speedMeter.repairIcon == nil or speedMeter.bar == nil then
         return
     end
@@ -2405,24 +2504,99 @@ local function finishDamageColumnDraw(speedMeter)
 end
 
 local originalSpeedMeterDisplayDraw = SpeedMeterDisplay.draw
+
+local function getHydraulicPanelWidth(speedMeter)
+    local pitch = speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch)
+    if speedMeter.repairOffsetX == nil or speedMeter.fuelIconOffsetX == nil
+        or speedMeter.gearOffsetX == nil or speedMeter.fuelIcon == nil then
+        return pitch
+    end
+    -- Native gear text is centred on its section, whereas the fuel icon has
+    -- its own offset. Account for that existing span before adding a column.
+    local nativeSpan = -speedMeter.repairOffsetX - speedMeter.gearOffsetX
+        + speedMeter.fuelIconOffsetX + speedMeter.fuelIcon.width * 0.5
+    return 3 * pitch - nativeSpan
+end
+
+local function positionDefGaugeWarning(overlay, x, y, ...)
+    local speedMeter = overlay.adsHydraulicSpeedMeter
+    if speedMeter.adsHydraulicReadingsActive then
+        x = x - speedMeter.adsHydraulicPanelWidth
+    end
+    return overlay.adsHydraulicOriginalSetPosition(overlay, x, y, ...)
+end
+
+local function updateDefHudAnchors(speedMeter)
+    -- DEF Mod Pack's standalone designs sit left of the gauge at the factory
+    -- -450 px anchor. Move that anchor with the gauge, but respect dragged HUDs.
+    -- The right-side ExtraBar uses its own anchor and needs no adjustment.
+    local current = speedMeter.customImageOffsetX
+    if current ~= nil then
+        local previous = speedMeter.adsDefAnchor
+        local base = previous ~= nil and math.abs(current - previous.target) < 0.000001
+            and previous.base or current
+        local target = base
+        if speedMeter.adsHydraulicReadingsActive
+            and math.abs(base - speedMeter:scalePixelToScreenWidth(-450)) < 0.000001 then
+            target = base - speedMeter.adsHydraulicPanelWidth
+        end
+        speedMeter.customImageOffsetX = target
+        if previous == nil or previous.base ~= base or previous.target ~= target then
+            speedMeter.adsDefAnchor = {base = base, target = target}
+        end
+    end
+    -- Its empty-DEF warning is painted over the gauge, rather than the DEF
+    -- column. Hook positioning so this also works when DEF appends after ADS.
+    local warning = speedMeter.warningExtraImage
+    if warning ~= nil and warning.adsHydraulicOriginalSetPosition == nil then
+        warning.adsHydraulicSpeedMeter = speedMeter
+        warning.adsHydraulicOriginalSetPosition = warning.setPosition
+        warning.setPosition = positionDefGaugeWarning
+    end
+end
+
+local function drawSpeedMeterWithReadings(speedMeter, ...)
+    speedMeter.adsHydraulicPanelWidth = speedMeter.adsHydraulicReadingsActive and getHydraulicPanelWidth(speedMeter) or 0
+    updateDefHudAnchors(speedMeter)
+    if not speedMeter.adsHydraulicReadingsActive then
+        return originalSpeedMeterDisplayDraw(speedMeter, ...)
+    end
+    local width = speedMeter.adsHydraulicPanelWidth
+    local repairWidth, gearOffset = speedMeter.repairBarScaleWidth, speedMeter.gearOffsetX
+    speedMeter.repairBarScaleWidth = repairWidth + width
+    speedMeter.gearOffsetX = gearOffset - width
+    local result = originalSpeedMeterDisplayDraw(speedMeter, ...)
+    -- Never accumulate offsets or leave another mod's appended draw with
+    -- modified native settings. DEF's own right-side bar keeps its anchor.
+    speedMeter.repairBarScaleWidth, speedMeter.gearOffsetX = repairWidth, gearOffset
+    return result
+end
+
 SpeedMeterDisplay.draw = function(self, ...)
     installSpeedMeterExtension(self)
     installFuelReadings(self)
     self.adsFuelReadingsActive = false
     self.adsFuelDamageX = nil
     self.adsFuelDamageY = nil
+    self.adsHydraulicReadingsActive = false
     self.adsDamageSelectionEnabled = g_modIsLoaded ~= nil and g_modIsLoaded.FS25_DamageBarSelection == true
 
     local vehicle = self.vehicle
     if vehicle == nil or not self.isVehicleDrawSafe or vehicle.rootVehicle == nil then
-        return originalSpeedMeterDisplayDraw(self, ...)
+        return drawSpeedMeterWithReadings(self, ...)
     end
+
+    self.adsHydraulicReadingsActive = getIsSpeedMeterExtended(vehicle)
+        and ADS_Main ~= nil and ADS_Main.hud ~= nil and ADS_Hydraulic ~= nil
+        and vehicle.spec_AdvancedDamageSystem.hydraulicReadings ~= nil
+        and self.repairIcon ~= nil and self.bar ~= nil
+        and self.repairBarScaleWidth ~= nil and self.gearOffsetX ~= nil
 
     local selectedTool = self.adsDamageSelectionEnabled and getSelectedDamageVehicle(vehicle) or nil
     local columnVehicle = self.adsDamageSelectionEnabled and (selectedTool or vehicle) or vehicle
     if getIsSpeedMeterExtended(columnVehicle) and ADS_Main ~= nil and ADS_Main.hud ~= nil then
         self.adsFuelReadingsActive = self.repairIcon ~= nil and self.bar ~= nil
-        local result = originalSpeedMeterDisplayDraw(self, ...)
+        local result = drawSpeedMeterWithReadings(self, ...)
         finishDamageColumnDraw(self)
         return result
     end
@@ -2479,7 +2653,7 @@ SpeedMeterDisplay.draw = function(self, ...)
         end
     end
 
-    local result = originalSpeedMeterDisplayDraw(self, ...)
+    local result = drawSpeedMeterWithReadings(self, ...)
 
     if useCustomValue then
         for vehicleInstance, originalMethod in pairs(originalGetDamageMethods) do

@@ -9,6 +9,8 @@
 --
 -- A box the player has moved via EV's own offsetX/offsetY settings is left
 -- alone.
+-- Rebuild EV's native anchors when the gauge moves (hydraulic column, vehicle
+-- switch or HUD scale), including its track box and fill-level display.
 
 ADS_Compat_EnhancedVehicle = {}
 
@@ -69,6 +71,18 @@ local function updateBoxPositions(hud)
     -- EV computes its layout once, on the first frame the gauge is ready.
     if not hud.isCalculated or hud.diffBox == nil or hud.speedMeter == nil or hud.speedMeter.speedBg == nil then
         return
+    end
+
+    local bg = hud.speedMeter.speedBg
+    local geometry = hud.adsGaugeLayout
+    if geometry ~= nil and (geometry.x ~= bg.x or geometry.y ~= bg.y
+        or geometry.width ~= bg.width or geometry.height ~= bg.height) then
+        hud:storeScaledValues()
+        hud.adsOriginalBoxPositions = nil
+    end
+    if geometry == nil or geometry.x ~= bg.x or geometry.y ~= bg.y
+        or geometry.width ~= bg.width or geometry.height ~= bg.height then
+        hud.adsGaugeLayout = {x = bg.x, y = bg.y, width = bg.width, height = bg.height}
     end
 
     -- The first position seen after EV's layout is its original one.

@@ -5,16 +5,19 @@ g_currentModDirectory = ""
 HUDDisplay = {}
 function Class() return {} end
 Vehicle = {showInfo = function() end}
-Utils = {appendedFunction = function(first) return first end}
+InputHelpDisplay = {drawInputHelpElement = function() end}
+Utils = {appendedFunction = function(first) return first end,
+    overwrittenFunction = function(first) return first end}
 RenderText = {ALIGN_CENTER = 1, ALIGN_LEFT = 0, VERTICAL_ALIGN_BOTTOM = 0, VERTICAL_ALIGN_TOP = 1}
 g_screenHeight = 1080
 local textDraws, barDraws, iconDraws, separators = {}, {}, 0, 0
 local separatorDraws = {}
 local measuredHeights = 0
 local bold = false
+local textColor
 function setTextAlignment() end
 function setTextVerticalAlignment() end
-function setTextColor() end
+function setTextColor(...) textColor = {...} end
 function setTextBold(value) bold = value end
 function getTextWidth(size, text) return size * #text * (bold and 0.55 or 0.5) end
 function getTextHeight(size)
@@ -23,7 +26,7 @@ function getTextHeight(size)
 end
 function renderText(x, y, size, text)
     assert(getTextWidth(size, text) <= 0.026001, "readout stays within reserved column")
-    textDraws[#textDraws + 1] = {x = x, y = y, text = text, height = size * 0.75}
+    textDraws[#textDraws + 1] = {x = x, y = y, text = text, height = size * 0.75, color = textColor}
 end
 function drawFilledRect(_, y, _, height)
     separators = separators + 1
@@ -34,7 +37,7 @@ local texts = {ads_hud_fuel_instant_short = "NOW", ads_hud_fuel_average_short = 
     ads_hud_fuel_unit_hectare = "l/ha", ads_hud_fuel_unavailable = "-"}
 g_i18n = {
     getText = function(_, key) return assert(texts[key]) end,
-    formatNumber = function(_, value) return string.format("%.1f", value):gsub("%.", ",") end
+    formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value):gsub("%.", ",") end
 }
 
 local function overlay()
@@ -44,6 +47,8 @@ local function overlay()
         render = function() iconDraws = iconDraws + 1 end}
 end
 SpeedMeterDisplay = {draw = function(self)
+    self.drawRepairWidth, self.drawGearOffset = self.repairBarScaleWidth, self.gearOffsetX
+    if self.warningExtraImage ~= nil then self.warningExtraImage:setPosition(0.7, 0.1) end
     local shift = self.shift or 0
     local function drawBar(name, x)
         self.bar:setPosition(x + shift, 0.047 + (name == "fuel" and (self.fuelShiftY or 0) or 0))
@@ -144,3 +149,74 @@ for _, excluded in ipairs({false, true}) do
     vehicle.spec_AdvancedDamageSystem = {fuelReadings = {}}
 end
 print("ADS fuel HUD tests passed")
+
+-- The driver's hydraulic column is independent of the selected damage column.
+texts.ads_hud_hydraulic_temperature_short = "TEMP"
+texts.ads_hud_hydraulic_flow_short = "FLOW"
+texts.ads_hud_hydraulic_pressure_short = "PRESS"
+texts.ads_hud_hydraulic_unit_temperature = "C"
+texts.ads_hud_hydraulic_unit_flow = "l/min"
+texts.ads_hud_hydraulic_unit_pressure = "bar"
+ADS_Hydraulic = {getReadings = function() return -12, 152.4, 210 end}
+vehicle.excluded = false
+vehicle.spec_AdvancedDamageSystem = {fuelReadings = {}, hydraulicReadings = {}}
+meter.repairBarScaleWidth, meter.gearOffsetX = 0.021, -0.030
+meter.scalePixelToScreenWidth = function(_, value) return value / 1000 end
+meter.customImageOffsetX = -0.450
+meter.warningExtraImage = overlay()
+local columnPitch = 38 * 2 / 3 / 1000
+for _, defBefore in ipairs({true, false}) do
+    meter.defBefore = defBefore
+    textDraws, separatorDraws, barDraws = {}, {}, {}
+    meter:draw()
+    assert(#textDraws == 18 and #separatorDraws == 4, "both columns show three readings")
+    assert(textDraws[1].text == "TEMP" and textDraws[4].text == "FLOW"
+        and textDraws[7].text == "PRESS", "hydraulic labels have a stable order")
+    assert(textDraws[3].text == "-12" and textDraws[6].text == "152,4"
+        and textDraws[9].text == "210", "hydraulic values use localized formatting")
+    assert(math.abs(textDraws[10].x - textDraws[1].x - columnPitch) < 0.000001,
+        "hydraulics sit to the left of consumption with enough clearance")
+    assert(math.abs(meter.drawRepairWidth - 0.021 - columnPitch) < 0.000001
+        and math.abs(meter.drawGearOffset + 0.030 + columnPitch) < 0.000001,
+        "background grows and gears move left by exactly one column")
+    assert(meter.repairBarScaleWidth == 0.021 and meter.gearOffsetX == -0.030,
+        "native settings are restored without accumulating offsets")
+    assert(#barDraws == 2, "fuel and DEF survive both render orders with hydraulics")
+    assert(math.abs(meter.customImageOffsetX + 0.450 + columnPitch) < 0.000001
+        and math.abs(meter.warningExtraImage.x - 0.7 + columnPitch) < 0.000001,
+        "standalone DEF designs and gauge warning follow the expanded gauge")
+end
+meter.customImageOffsetX = -0.550
+meter:draw()
+assert(meter.customImageOffsetX == -0.550, "dragged DEF position remains user-controlled")
+meter.customImageOffsetX = -0.450
+meter:draw()
+vehicle.spec_AdvancedDamageSystem.hydraulicReadings = nil
+textDraws = {}
+meter:draw()
+assert(#textDraws == 9 and meter.drawRepairWidth == 0.021 and meter.drawGearOffset == -0.030,
+    "switching to a vehicle without hydraulics restores native width")
+assert(meter.customImageOffsetX == -0.450 and meter.warningExtraImage.x == 0.7,
+    "DEF anchors return to native positions without the hydraulic column")
+print("ADS hydraulic HUD layout tests passed")
+
+local hot, highFlow, highPressure = true, false, true
+ADS_Hydraulic.getReadings = function() return -12, 152.4, 210, hot, highFlow, highPressure end
+vehicle.spec_AdvancedDamageSystem.hydraulicReadings = {}
+local function checkWarningColours()
+    textDraws = {}
+    meter:draw()
+    for index, warning in ipairs({hot, highFlow, highPressure}) do
+        local color = textDraws[index * 3].color
+        local expected = warning and ADS_Hud.COLOR_HINT_WARNING or {1, 1, 1, 1}
+        for channel = 1, 4 do assert(color[channel] == expected[channel], "only high hydraulic values turn orange") end
+        assert(textDraws[(index - 1) * 3 + 1].color[4] == 0.5, "labels remain muted")
+        assert(textDraws[9 + index * 3].color[2] == 1, "consumption values retain their original colour")
+    end
+end
+checkWarningColours()
+local beforeColourChange = measuredHeights
+hot, highFlow, highPressure = false, true, false
+checkWarningColours()
+assert(measuredHeights == beforeColourChange, "warning colour updates without invalidating unchanged text geometry")
+print("ADS hydraulic HUD warning colours passed")

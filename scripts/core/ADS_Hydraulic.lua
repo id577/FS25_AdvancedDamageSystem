@@ -65,8 +65,10 @@
 -- Data: console override -> catalog (ADS_VehicleCatalog, also for implements)
 -- -> vehicle XML (vehicle.advancedDamageSystem.hydraulics#field) -> estimate.
 -- Hydraulic motors have no estimate: without data their flow is zero.
--- All state is transient and server-side, never saved; only the speed ratios
--- and the cold oil flag are synchronized to clients.
+-- All state is transient, never saved. Speed ratios, warning flags and the
+-- pump's current delivery/pressure readings are synchronized to clients.
+-- Instrument warning flags compare those readings with nominal pump flow and
+-- relief pressure on the server; temperature uses the circuit's wear threshold.
 ADS_Hydraulic = ADS_Hydraulic or {}
 
 local M = ADS_Hydraulic
@@ -1119,6 +1121,68 @@ local function getCache(spec)
     return spec.hydraulicSimCache
 end
 
+-- Instrument precision also bounds network updates: tenths of l/min, whole bar.
+-- Keep the simulation's unrounded values for physics and heat calculations.
+local function updateReadings(vehicle, state)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local previous = spec.hydraulicReadings
+    local flow, pressure
+    local flowWarning, pressureWarning = false, false
+    if state ~= nil then
+        flow = state.isRunning and math.floor(number(state.pumpFlow, 0, 0, 6553.5) * 10 + 0.5) or 0
+        pressure = state.isRunning and math.floor(number(state.pressure, 0, 0, 65535) + 0.5) or 0
+        local ratio = number(config().READINGS_WARNING_RATIO, 0.85, 0, 1)
+        local maxFlow = number(state.pump ~= nil and state.pump.maxFlow, 0, 0)
+        local relief = number(state.relief, 0, 0)
+        flowWarning = maxFlow > 0 and flow / 10 > maxFlow * ratio
+        pressureWarning = relief > 0 and pressure > relief * ratio
+    end
+    if (previous == nil and state == nil)
+        or (previous ~= nil and previous.flow == flow and previous.pressure == pressure
+            and previous.flowWarning == flowWarning and previous.pressureWarning == pressureWarning) then
+        return
+    end
+    spec.hydraulicReadings = state ~= nil and {flow = flow, pressure = pressure,
+        flowWarning = flowWarning, pressureWarning = pressureWarning} or nil
+    if spec.adsDirtyFlag_vehicleState ~= nil then vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState) end
+end
+
+-- Current pump outlet pressure, not the pressure trapped behind individual
+-- valves. Oil temperature already travels through ADS_Thermal's stream.
+-- Returns the three readings, followed by their orange-warning flags.
+function M.getReadings(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local readings = spec ~= nil and spec.hydraulicReadings or nil
+    if readings == nil then return nil end
+    local separate = M.hasSeparateCircuit(vehicle) and spec.hydraulicOilTemperature ~= nil
+    local temperature = separate and spec.hydraulicOilTemperature or spec.transmissionTemperature
+    local overheat = ADS_Config.FACTORS.HYDRAULIC_OVERHEAT
+    local limits = separate and overheat.SEPARATE or overheat.SHARED
+    local temperatureWarning = temperature ~= nil and temperature > limits.TEMPERATURE_THRESHOLD
+    return temperature, readings.flow / 10, readings.pressure,
+        temperatureWarning, readings.flowWarning == true, readings.pressureWarning == true
+end
+
+function M.writeReadings(vehicle, streamId)
+    local readings = vehicle.spec_AdvancedDamageSystem.hydraulicReadings
+    if streamWriteBool(streamId, readings ~= nil) then
+        streamWriteUIntN(streamId, readings.flow, 16)
+        streamWriteUIntN(streamId, readings.pressure, 16)
+        streamWriteBool(streamId, readings.flowWarning == true)
+        streamWriteBool(streamId, readings.pressureWarning == true)
+    end
+end
+
+function M.readReadings(vehicle, streamId)
+    local readings
+    if streamReadBool(streamId) then
+        readings = {flow = streamReadUIntN(streamId, 16), pressure = streamReadUIntN(streamId, 16)}
+        readings.flowWarning = streamReadBool(streamId)
+        readings.pressureWarning = streamReadBool(streamId)
+    end
+    vehicle.spec_AdvancedDamageSystem.hydraulicReadings = readings
+end
+
 -- ----------------------------------------------------------
 --                   SPEED FROM FLOW (SYNCED)
 -- ----------------------------------------------------------
@@ -1335,6 +1399,7 @@ function M.update(vehicle, dt)
     if spec == nil then return end
     if not M.isAvailable(vehicle) then
         spec.hydraulicState = nil
+        updateReadings(vehicle, nil)
         if spec.hydraulicSteering ~= nil then
             spec.hydraulicSteering.maxRate, spec.hydraulicSteering.wanted, spec.hydraulicSteering.time = nil, 0, 0
         end
@@ -1407,6 +1472,7 @@ function M.update(vehicle, dt)
     cache.stalledCommands = cache.nextStalledCommands
     cache.toolPose = cache.nextToolPose
     spec.hydraulicState = state
+    updateReadings(vehicle, state)
 end
 
 function M.getState(vehicle)

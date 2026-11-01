@@ -4,12 +4,13 @@ unpack = table.unpack or unpack
 g_currentModDirectory = ""
 HUDDisplay = {}
 Vehicle = {showInfo = function() end}
+InputHelpDisplay = {drawInputHelpElement = function() end}
 RenderText = {ALIGN_CENTER = 1, ALIGN_LEFT = 0, VERTICAL_ALIGN_BOTTOM = 0, VERTICAL_ALIGN_TOP = 1}
 g_screenHeight = 1080
 g_modIsLoaded = {FS25_DamageBarSelection = true}
 math.clamp = function(value, low, high) return math.min(math.max(value, low), high) end
 function Class() return {} end
-Utils = {appendedFunction = function(first, second)
+Utils = {overwrittenFunction = function(first) return first end, appendedFunction = function(first, second)
     return function(...)
         local result = first(...)
         second(...)

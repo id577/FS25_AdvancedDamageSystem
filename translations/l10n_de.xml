@@ -12,6 +12,12 @@
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
+        <text name="ads_hud_hydraulic_flow_short" text="FÖRD"/>
+        <text name="ads_hud_hydraulic_pressure_short" text="DRUCK"/>
+        <text name="ads_hud_hydraulic_unit_flow" text="l/min"/>
+        <text name="ads_hud_hydraulic_unit_pressure" text="bar"/>
+        <text name="ads_hud_hydraulic_unit_temperature" text="°C"/>
         <text name="ads_component_track_tensioner" text="Kettenspanner"/>
         <text name="ads_component_assembly_track_running_gear" text="Kettenlaufwerk"/>
         <text name="ads_inspection_finding_track_tensioner" text="Die Kette hängt deutlich durch; am Kettenspanner sind Spuren von Fettaustritt sichtbar."/>
