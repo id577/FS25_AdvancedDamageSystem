@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Vylít"/>
         <text name="ads_canister_pour_title_motor_oil" text="Dolévá se motorový olej..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Dolévá se převodový / hydraulický olej..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Doplňování hydraulického oleje..."/>
         <text name="ads_canister_pour_title_coolant" text="Dolévá se chladicí kapalina..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="Olej méně chrání součásti motoru při zatížení."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="Nedostatek oleje zhoršuje funkci a mazání hydraulického systému."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="Olej méně chrání součásti hydraulického systému při zatížení."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Nedostatek oleje zpomaluje a přehřívá pracovní hydrauliku a škodí čerpadlu."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="Opotřebovaný olej hůř chrání čerpadlo, válce a rozvaděče."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Nedostatek oleje zhoršuje mazání převodovky a zvyšuje opotřebení."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="Olej méně chrání součásti převodovky při zatížení."/>
         <text name="ads_ws_tip_coolant_topUp" text="Nedostatek kapaliny snižuje účinnost chlazení a zvyšuje riziko přehřátí."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="Silné znečištění omezuje přívod paliva a může snižovat výkon motoru."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Silné znečištění zhoršuje filtraci motorového oleje a urychluje ztrátu jeho kvality."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Silné znečištění zhoršuje filtraci oleje příslušných celků a urychluje ztrátu jeho kvality."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Silné znečištění zhoršuje filtraci hydraulického oleje a urychluje ztrátu jeho kvality."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="Filtr lze vyjmout a vyfoukat. Vyfoukání odstraní část nečistot, ale ne nahromaděné trvalé znečištění a nenahrazuje pravidelnou výměnu."/>
         <text name="ads_ws_detail_battery_attention_description" text="Kondice baterie je snížená. Výměna obnoví spolehlivost startování i elektroinstalace."/>
         <text name="ads_ws_detail_battery_normal_description" text="Kondice baterie i spolehlivost elektroinstalace jsou v pořádku."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="Toto vozidlo tuto kapalinu nepoužívá."/>
         <text name="ads_inspection_tip_motorOil_info" text="Maže motor a snižuje opotřebení. Při práci ubývá a stárne; vysoké zatížení, přehřátí a poruchy zvyšují spotřebu. Zanesený olejový filtr urychluje ztrátu kvality."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Zajišťuje činnost hydrauliky a maže příslušné části převodovky. Při práci ubývá a stárne; zatížení, přehřátí a poruchy zvyšují spotřebu. Zanesený filtr urychluje ztrátu kvality."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="Samostatný olej pracovní hydrauliky (HVLP 46): pohání čerpadlo, válce a rozvaděče; převodovka má vlastní olej UTTO. Při práci se spotřebovává a stárne; vysoký tlak, přehřátí a úniky to urychlují. Zanesený hydraulický filtr urychluje ztrátu kvality. V mrazu je olej hustý a hydraulika pracuje pomalu."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Maže převodovku a snižuje opotřebení. Při práci ubývá a stárne; zatížení, přehřátí a poruchy zvyšují spotřebu. Zanesený filtr urychluje ztrátu kvality."/>
         <text name="ads_inspection_tip_coolant_info" text="Odvádí teplo z motoru. Časem stárne a přehřátí urychluje ztrátu kvality. Ve zdravém systému při běžné teplotě hladina neklesá: ztráty vznikají únikem nebo varem."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — úsporná volba pro málo zatíženou techniku a klidný provoz.&#10;Original — pro každodenní střídání lehkých a těžkých úkolů.&#10;Premium — pro dlouhé vysoké zatížení, časté studené starty a vysoké teploty."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — úsporná volba pro lehkou práci bez dlouhého zatížení převodovky a hydrauliky.&#10;Original — pro běžnou práci s proměnlivým zatížením.&#10;Premium — pro dlouhý těžký tah, intenzivní hydrauliku a vysoké teploty."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — úsporná volba pro lehkou práci hydrauliky za mírného počasí; v zimě víc houstne a hůř snáší teplo.&#10;Original — pro běžnou práci s proměnlivým zatížením hydrauliky.&#10;Premium — zůstává tekutý i v mrazu, odolává přehřátí a chrání čerpadlo a válce při dlouhodobé těžké práci."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — úsporná volba pro lehkou práci bez dlouhého zatížení převodovky.&#10;Original — pro běžnou práci s proměnlivým zatížením.&#10;Premium — pro dlouhý těžký tah a vysoké teploty."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — úsporná volba pro lehkou práci bez dlouhého zahřívání motoru.&#10;Original — pro každodenní úkoly s proměnlivým zatížením.&#10;Premium — pro dlouhou těžkou práci vyžadující rezervu chlazení a odolnost proti varu."/>
         <text name="ads_inspection_status_serviceable" text="Použitelný"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Motorový olej"/>
         <text name="ads_inspection_coolant" text="Chladicí kapalina"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydr. kapalina"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hydr. olej (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Převodová kapalina"/>
         <text name="ads_inspection_radiator" text="Chladič"/>
         <text name="ads_inspection_air_duct" text="Sací potrubí"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Převodového a hydraulického oleje (UTTO) zbývá velmi málo. S dolitím neotálejte: nedostatečné mazání urychluje opotřebení převodovky i koncového pohonu a škodí hydraulice. Převodovka může být i teplejší pod zatížením.&#10;&#10;Hladinu zkontrolujete v okně předprovozní prohlídky: podržte R při pohledu na vozidlo. Olej můžete dolít sami nebo v dílně."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="Klesá kvalita oleje UTTO"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Převodový a hydraulický olej (UTTO) postupně ztrácí své ochranné vlastnosti. Naplánujte výměnu oleje: s klesající kvalitou méně chrání převodovku, koncový pohon i hydrauliku proti opotřebení a přehřátí.&#10;&#10;Aktuální kvalitu oleje zkontrolujete v okně předprovozní prohlídky: podržte R při pohledu na vozidlo."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Kriticky nízká hladina hydraulického oleje"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="V samostatné pracovní hydraulice (HVLP) zbývá velmi málo oleje. Nečekejte s doplněním: čerpadlo nasává vzduch, hydraulika zpomaluje a hřeje se, čerpadlo a válce se rychle opotřebí. Doplňujte jen hydraulický olej — UTTO patří do převodovky.&#10;&#10;Kontrolu před prací otevřete podržením R při pohledu na stroj."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Nízká hladina hydraulického oleje"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="Hladina oleje v samostatné pracovní hydraulice (HVLP) klesá. Doplňte ho sami nebo v dílně, než bude nedostatek vážný: s málem oleje hydraulika zpomaluje, víc se hřeje a rychleji se opotřebí.&#10;&#10;Kontrolu před prací otevřete podržením R při pohledu na stroj."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Kriticky nízká kvalita hydraulického oleje"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="Hydraulický olej (HVLP) ztratil většinu ochranných vlastností. Vyhněte se těžkému zvedání a co nejdříve vyměňte olej i hydraulický filtr: opotřebovaný olej urychluje opotřebení čerpadla, válců a rozvaděčů.&#10;&#10;Kontrolu před prací otevřete podržením R při pohledu na stroj."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="Kvalita hydraulického oleje klesá"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="Hydraulický olej (HVLP) postupně ztrácí ochranné vlastnosti. Naplánujte výměnu oleje spolu s hydraulickým filtrem: s klesající kvalitou hůř chrání čerpadlo a válce před opotřebením a přehřátím.&#10;&#10;Kontrolu před prací otevřete podržením R při pohledu na stroj."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="Kriticky nízká kvalita oleje UTTO"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="Kvalita převodového a hydraulického oleje (UTTO) klesla na kritickou úroveň. Vozidlo nezatěžujte a olej vyměňte co nejdříve: špatné mazání urychluje opotřebení převodovky i koncového pohonu, škodí hydraulice a zvyšuje teplotu převodovky.&#10;&#10;Kvalitu oleje zkontrolujete v okně předprovozní prohlídky: podržte R při pohledu na vozidlo."/>
         <text name="ads_tutorial_coolant_level_title" text="Nízká hladina chladicí kapaliny"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Kritické selhání"/>
         <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Pokud je vozidlo dostatečně udržovatelné, mobilní dílna může závadu dočasně opravit, abyste dojeli do dílny na kompletní opravu. Jinak můžete zaplatit okamžité odtažení vozidla do dílny."/>
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dva oleje v jednom stroji"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s má samostatnou pracovní hydrauliku s vlastní nádrží. Převodovka pracuje s olejem UTTO, hydraulika s hydraulickým olejem (HVLP 46). Kontrolujte a servisujte je zvlášť: každý olej má vlastní hladinu, kvalitu a filtr. HVLP lijte jen do hydrauliky a UTTO jen do převodovky.&#10;&#10;Kontrolu před prací otevřete podržením R při pohledu na stroj."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Přehřátí hydraulického oleje"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Olej pracovní hydrauliky se přehřívá. Obvyklé příčiny: dlouhá práce na pojistném ventilu (držená páka, válec na dorazu, přetížené zvedání), nízká hladina oleje, zanesený chladič nebo horko.&#10;&#10;Vraťte páky do neutrálu, nedržte válce na dorazu a nechte olej vychladnout: horký olej řídne, ztrácí ochranné vlastnosti a urychluje opotřebení čerpadla a těsnění."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Studený hydraulický olej"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="Pracujete s hydraulikou na studeném oleji. Samostatná hydraulická nádrž se ohřívá sama a pomaleji než motor: studený olej je hustý, hydraulika reaguje pomalu a čerpadlo trpí kavitací.&#10;&#10;Nechte hydrauliku zahřát při mírných otáčkách, první minuty pracujte s nářadím plynule a vyhněte se těžkému zvedání, dokud olej nedosáhne asi 30 °C. Olej lepší třídy zůstává v mrazu déle tekutý."/>
         <text name="ads_tutorial_heavy_lift_message" text="Zdá se, že toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici svých možností, což negativně ovlivní její životnost.&#10;&#10;Držte náklad v mezích nosnosti: čím blíže je pracovní tlak tlaku pojistného ventilu, tím rychleji se opotřebovává čerpadlo, rozvaděč a válce."/>
         <text name="ads_tutorial_cold_engine_title" text="Zahřejte svůj stroj"/>
         <text name="ads_tutorial_cold_engine_message" text="Před prací stroj zahřejte. Studený motor a převodovka se při vysokých otáčkách opotřebovávají rychleji a provoz nářadí se studeným hydraulickým olejem zrychluje opotřebení hydrauliky.&#10;&#10;Snažte se dosáhnout 50 °C u motoru a 45 °C u převodovky. Zahřívají se odděleně, proto začněte zvolna a vyhněte se vysokým otáčkám a těžkému zatížení."/>

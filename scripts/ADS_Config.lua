@@ -2437,7 +2437,7 @@ ADS_Config = {
                     -- the own workshop its equipment adds its tools.
                     kit = {"hand", "jack", "scanner"},
                     submittable = true,
-                    consumables = {"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter"},
+                    consumables = {"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter", "hydraulicOilFilter"},
                     servicePackages = false,
                     qualityChoice = false,
                     qualitySource = "nearbyParts",
@@ -2491,6 +2491,9 @@ ADS_Config = {
             -- ones before it.
             -- Consumable action IDs follow this format:
             -- consumable_<CONSUMABLE_CATALOG id>_<replace|top_up|lubricate>.
+            -- Actions of consumables a vehicle does not have (loader grease,
+            -- the HVLP oil and filter of a shared circuit) are dropped by the
+            -- work order validation.
             -- Add, remove or reorder IDs here to change a package contents.
             SERVICE_PACKAGES = {
                 {
@@ -2528,7 +2531,8 @@ ADS_Config = {
                         "consumable_loaderLubrication_lubricate",
                         "consumable_hitchLubrication_lubricate",
                         "consumable_fuelFilter_replace",
-                        "consumable_transmissionHydraulicOilFilter_replace"
+                        "consumable_transmissionHydraulicOilFilter_replace",
+                        "consumable_hydraulicOilFilter_replace"
                     }
                 },
                 {
@@ -2542,9 +2546,11 @@ ADS_Config = {
                     actionIds = {
                         "consumable_motorOil_replace",
                         "consumable_transmissionHydraulicOil_replace",
+                        "consumable_hydraulicOil_replace",
                         "consumable_coolant_replace",
                         "consumable_oilFilter_replace",
                         "consumable_transmissionHydraulicOilFilter_replace",
+                        "consumable_hydraulicOilFilter_replace",
                         "consumable_airFilter_replace",
                         "consumable_fuelFilter_replace",
                         "consumable_workUnitLubrication_lubricate",
@@ -3808,14 +3814,16 @@ ADS_Config = {
             workEquipmentPinsBushings = "S",
             oilFilter = "S",
             fuelFilter = "S",
-            transmissionHydraulicOilFilter = "M"
+            transmissionHydraulicOilFilter = "M",
+            hydraulicOilFilter = "M"
         },
         -- Consumables sold boxed like parts (the inspection replaces the
         -- other ones in place), in parts menu order, with their item name.
         CONSUMABLE_PARTS = {
             {id = "oilFilter", nameKey = "ads_ws_consumable_oil_filter"},
             {id = "fuelFilter", nameKey = "ads_ws_consumable_fuel_filter"},
-            {id = "transmissionHydraulicOilFilter", nameKey = "ads_ws_consumable_transmission_hydraulic_filter"}
+            {id = "transmissionHydraulicOilFilter", nameKey = "ads_ws_consumable_transmission_hydraulic_filter"},
+            {id = "hydraulicOilFilter", nameKey = "ads_ws_consumable_hydraulic_filter"}
         },
         -- Fixed-size parts sold in the vehicle's size grade, delivered as
         -- their own shop item (ADS_ConsumablePack) instead of a parts box;
@@ -3953,6 +3961,13 @@ ADS_Config = {
             REACH_METERS = 0.04,
             PULSE_FREQUENCY_HZ = 4,
             PULSE_METERS = 0.001
+        },
+        -- Client-only delivery hose; automatically pays out and retracts.
+        -- Its visible length does not change the vanilla tether's reach.
+        OIL_GUN_HOSE = {
+            ENABLED = false, -- delivery hose prototype kept for further experiments
+            DIAMETER_SCALE = 1.0,
+            COLOR = { 1, 1, 1 } -- vanilla atlas already contains black rubber
         }
     },
 
@@ -3963,9 +3978,10 @@ ADS_Config = {
     -- Visual cables and hoses bent by the vehicle shader (scripts/items/ADS_Cables.lua).
     CABLES = {
         FILENAME = "objects/cables/cables.i3d",
-        MESH_NODES = { rope = "cableStraight", coil = "cableCoil" },
+        MESH_FILES = { hose = "$data/shared/connectionHoses/hoses.i3d" },
+        MESH_NODES = { rope = "cableStraight", coil = "cableCoil", hose = "_20mm_1m" },
         -- Half thickness of each mesh at diameterScale 1 (m), for floor contact.
-        MESH_RADIUS = { rope = 0.005, coil = 0.027 },
+        MESH_RADIUS = { rope = 0.005, coil = 0.027, hose = 0.010 },
         DEFAULT_LENGTH = 3.0,
         DEFAULT_COLOR = { 0.05, 0.05, 0.05 },
         -- Rope: one mesh per segment; shorter segments bend more smoothly.
@@ -3980,7 +3996,18 @@ ADS_Config = {
         FLOOR_FRICTION = 0.5,           -- share of horizontal speed lost per frame on the floor
         AXIS_TILT = 0.004,              -- keeps the curve tangent off the mesh axis (shader singularity)
         -- Coil: sag of a pulled coil as a share of the distance between the ends.
-        COIL_TAUT_SAG = 0.03
+        COIL_TAUT_SAG = 0.03,
+        -- Automatic take-up: straight strain reliefs at the fittings, smooth
+        -- bends and a shallow hanging arc instead of excess rope on the ground.
+        RETRACTABLE_HOSE = {
+            LEAD_LENGTH = 0.12,
+            BEND_LENGTH = 0.25,
+            TURN_CLEARANCE = 0.18,
+            SAG_RATIO = 0.06,
+            MAX_SAG = 0.18,
+            FLOOR_CLEARANCE = 0.12,
+            SAG_RESPONSE_MS = 150
+        }
     },
 
 -- ==========================================================
@@ -4192,6 +4219,11 @@ ADS_Config = {
             MOTOR_OIL_QUALITY = false,
             TRANSMISSION_HYDRAULIC_OIL_LEVEL = false,
             TRANSMISSION_HYDRAULIC_OIL_QUALITY = false,
+            HYDRAULIC_OIL_LEVEL = false,
+            HYDRAULIC_OIL_QUALITY = false,
+            SEPARATE_HYDRAULIC_OIL = false,
+            COLD_HYDRAULIC_OIL = false,
+            HYDRAULIC_OIL_OVERHEAT = false,
             COOLANT_LEVEL = false,
             COOLANT_QUALITY = false,
             LOW_FUEL = false,

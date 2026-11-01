@@ -3,6 +3,8 @@
 -- Both dialogs use the same localized content, configured service intervals,
 -- colored names, inline section headings and bold hour spans. Callers supply their lists/hover targets;
 -- each dialog supplies its existing status palette for its own state help.
+-- Text types follow the circuit: the shared UTTO reads as hydraulicOil or
+-- transmissionOil, the HVLP oil of separate work hydraulics as hvlpOil.
 ADS_ConsumableTooltip = ADS_ConsumableTooltip or {}
 local M = ADS_ConsumableTooltip
 
@@ -112,6 +114,7 @@ local FINDING_TOOLTIP_TARGETS = {{"findingIcon", "findings"}, {"findingText", "f
 local FLUID_QUALITY_STATUSES = {
     motorOil = {"ads_inspection_status_oil_darkened", "ads_inspection_status_oil_degraded"},
     transmissionHydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
+    hydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
     coolant = {"ads_inspection_status_coolant_inhibitors_low", "ads_inspection_status_coolant_depleted"}
 }
 local MAINTENANCE_FLUID_STATUSES = {"normal", "attention", "topUp", "replace", "unknown"}
@@ -163,6 +166,7 @@ local PART_TOOLTIPS = {
     fuelFilter = INTERNAL_FILTER_TOOLTIP,
     oilFilter = INTERNAL_FILTER_TOOLTIP,
     transmissionHydraulicOilFilter = INTERNAL_FILTER_TOOLTIP,
+    hydraulicOilFilter = INTERNAL_FILTER_TOOLTIP,
     battery = BATTERY_TOOLTIP
 }
 local EXTERNAL_TOOLTIP_STATUSES = {"clean", "slightly_dirty", "dirty", "critically_clogged"}
@@ -176,9 +180,14 @@ function M.isConsumable(consumableKey)
         or GREASE_TOOLTIP_TARGETS[consumableKey] == true
 end
 
+-- Text type of a consumable row: the shared UTTO reads as "hydraulicOil" /
+-- "transmissionOil", so the HVLP oil of separate hydraulics is "hvlpOil".
+-- Its filter keeps the generic "hydraulicOilFilter" texts.
 function M.getType(vehicle, consumableKey)
     local fluidType = consumableKey
-    if fluidType == "transmissionHydraulicOil" then
+    if fluidType == "hydraulicOil" then
+        fluidType = "hvlpOil"
+    elseif fluidType == "transmissionHydraulicOil" then
         local nameKey = ADS_Consumables.getConsumableNameKey(vehicle,
             fluidType, "ads_inspection_hydraulic_fluid")
         fluidType = nameKey == "ads_inspection_transmission_fluid" and "transmissionOil" or "hydraulicOil"
@@ -269,7 +278,9 @@ local function getFluidServiceRecommendation(row)
         return string.format(g_i18n:getText("ads_inspection_tip_service_coolant"), fluidHours)
     end
     local isMotorOil = row.consumableKey == "motorOil"
-    local filterHours = formatConsumableServiceHours(isMotorOil and "oilFilter" or "transmissionHydraulicOilFilter")
+    local filterKey = isMotorOil and "oilFilter"
+        or row.consumableKey == "hydraulicOil" and "hydraulicOilFilter" or "transmissionHydraulicOilFilter"
+    local filterHours = formatConsumableServiceHours(filterKey)
     if filterHours == nil then
         return string.format(g_i18n:getText("ads_inspection_tip_service_fluid_only"), fluidHours)
     end

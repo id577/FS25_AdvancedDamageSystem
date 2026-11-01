@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Einfüllen"/>
         <text name="ads_canister_pour_title_motor_oil" text="Motoröl wird nachgefüllt..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Getriebe- / Hydrauliköl wird nachgefüllt..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hydrauliköl wird aufgefüllt..."/>
         <text name="ads_canister_pour_title_coolant" text="Kühlmittel wird nachgefüllt..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="Das Öl schützt Motorteile unter Last weniger wirksam."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="Zu wenig Öl beeinträchtigt Funktion und Schmierung der Hydraulik."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="Das Öl schützt Hydraulikteile unter Last weniger wirksam."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Zu wenig Öl macht die Arbeitshydraulik langsamer und heißer und schadet der Pumpe."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="Verbrauchtes Öl schützt Pumpe, Zylinder und Ventile schlechter."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Zu wenig Öl beeinträchtigt die Getriebeschmierung und erhöht den Verschleiß."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="Das Öl schützt Getriebeteile unter Last weniger wirksam."/>
         <text name="ads_ws_tip_coolant_topUp" text="Zu wenig Flüssigkeit verringert die Kühlleistung und erhöht das Überhitzungsrisiko."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="Starke Verschmutzung begrenzt die Kraftstoffzufuhr und kann die Motorleistung senken."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Starke Verschmutzung beeinträchtigt die Motorölfilterung und beschleunigt den Qualitätsverlust des Öls."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Starke Verschmutzung beeinträchtigt die Ölfilterung der betroffenen Baugruppen und beschleunigt den Qualitätsverlust des Öls."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Starke Verschmutzung verschlechtert die Filterung des Hydrauliköls und beschleunigt seinen Qualitätsverlust."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="Der Filter kann ausgebaut und ausgeblasen werden. Ausblasen entfernt einen Teil des Schmutzes, aber keine angesammelte dauerhafte Verschmutzung und ersetzt keinen regelmäßigen Filterwechsel."/>
         <text name="ads_ws_detail_battery_attention_description" text="Der Batteriezustand ist reduziert. Ein Wechsel stellt Start- und Elektrozuverlässigkeit wieder her."/>
         <text name="ads_ws_detail_battery_normal_description" text="Batteriezustand und Elektrozuverlässigkeit sind normal."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="Dieses Fahrzeug verwendet diese Flüssigkeit nicht."/>
         <text name="ads_inspection_tip_motorOil_info" text="Schmiert den Motor und mindert den Verschleiß. Es wird im Betrieb verbraucht und altert; hohe Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Ölfilter beschleunigt den Qualitätsverlust."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Betreibt die Hydraulik und schmiert die zugehörigen Getriebeteile. Es wird im Betrieb verbraucht und altert; Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Filter beschleunigt den Qualitätsverlust."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="Eigenes Öl der Arbeitshydraulik (HVLP 46): treibt Pumpe, Zylinder und Ventile an; das Getriebe behält sein UTTO-Öl. Es wird bei der Arbeit verbraucht und altert; hoher Druck, Überhitzung und Lecks beschleunigen das. Ein verstopfter Hydraulikfilter beschleunigt den Qualitätsverlust. Bei Kälte ist das Öl zäh und die Hydraulik arbeitet langsam."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Schmiert Getriebeteile und mindert den Verschleiß. Es wird im Betrieb verbraucht und altert; Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Filter beschleunigt den Qualitätsverlust."/>
         <text name="ads_inspection_tip_coolant_info" text="Führt Motorwärme ab. Es altert mit der Zeit; Überhitzung beschleunigt den Qualitätsverlust. In einem intakten System bei normaler Temperatur sinkt der Füllstand nicht: Verluste entstehen durch Lecks oder Verdampfen."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — wirtschaftlich für wenig belastete Maschinen und schonenden Einsatz.&#10;Original — für den Alltag mit wechselnden leichten und schweren Aufgaben.&#10;Premium — für anhaltend hohe Last, häufige Kaltstarts und hohe Betriebstemperaturen."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — wirtschaftlich für leichte Arbeit ohne anhaltende Getriebe- oder Hydrauliklast.&#10;Original — für normale Arbeit mit wechselnder Belastung.&#10;Premium — für anhaltend schwere Zugarbeit, intensive Hydrauliknutzung und hohe Temperaturen."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — günstige Wahl für leichte Hydraulikarbeit bei mildem Wetter; wird bei Kälte zäher und verträgt Hitze schlechter.&#10;Original — für normale Arbeit mit wechselnder Hydrauliklast.&#10;Premium — bleibt bei Frost flüssig, widersteht Überhitzung und schützt Pumpe und Zylinder bei dauerhaft schwerer Arbeit."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — wirtschaftlich für leichte Arbeit ohne anhaltende Getriebelast.&#10;Original — für normale Arbeit mit wechselnder Belastung.&#10;Premium — für anhaltend schwere Zugarbeit und hohe Temperaturen."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — wirtschaftlich für leichte Arbeit ohne lang anhaltende Motorerwärmung.&#10;Original — für alltägliche Aufgaben mit wechselnder Belastung.&#10;Premium — für anhaltend schwere Arbeit, wenn Kühlreserven und Siedefestigkeit zählen."/>
         <text name="ads_inspection_status_serviceable" text="Betriebsfähig"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Motoröl"/>
         <text name="ads_inspection_coolant" text="Kühlmittel"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydrauliköl"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hydrauliköl (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Getriebeöl"/>
         <text name="ads_inspection_radiator" text="Kühler"/>
         <text name="ads_inspection_air_duct" text="Lufttrakt"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Es ist nur noch sehr wenig Getriebe- und Hydrauliköl (UTTO) vorhanden. Zögern Sie das Nachfüllen nicht hinaus: Unzureichende Schmierung beschleunigt den Verschleiß von Getriebe und Endantrieb und schadet der Hydraulik. Das Getriebe kann unter Last auch heißer laufen.&#10;&#10;Den Stand prüfen Sie im Fenster der Inspektion vor Schichtbeginn, während Sie das Fahrzeug ansehen und R halten. Sie können das Öl selbst nachfüllen oder in der Werkstatt."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="UTTO-Ölqualität lässt nach"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Ihr Getriebe- und Hydrauliköl (UTTO) verliert nach und nach seine Schutzeigenschaften. Planen Sie einen Ölwechsel: Mit sinkender Qualität schützt es Getriebe, Endantrieb und Hydraulik schlechter vor Verschleiß und Überhitzung.&#10;&#10;Die aktuelle Ölqualität prüfen Sie im Fenster der Inspektion vor Schichtbeginn: Halten Sie R gedrückt, während Sie das Fahrzeug ansehen."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Hydraulikölstand kritisch niedrig"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="In der separaten Arbeitshydraulik (HVLP) ist nur noch sehr wenig Öl. Fülle sofort nach: Die Pumpe zieht Luft, die Hydraulik wird langsam und heiß, Pumpe und Zylinder verschleißen schnell. Nur Hydrauliköl verwenden — UTTO gehört ins Getriebe.&#10;&#10;Die Kontrolle vor Arbeitsbeginn öffnet sich, wenn du R gedrückt hältst und auf das Fahrzeug schaust."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Hydraulikölstand niedrig"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="Der Ölstand der separaten Arbeitshydraulik (HVLP) sinkt. Fülle selbst oder in der Werkstatt nach, bevor der Mangel ernst wird: Mit zu wenig Öl wird die Hydraulik langsamer, heißer und verschleißt schneller.&#10;&#10;Die Kontrolle vor Arbeitsbeginn öffnet sich, wenn du R gedrückt hältst und auf das Fahrzeug schaust."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Hydraulikölqualität kritisch niedrig"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="Das Hydrauliköl (HVLP) hat den Großteil seiner Schutzwirkung verloren. Vermeide schwere Hübe und wechsle Öl und Hydraulikfilter so bald wie möglich: Verbrauchtes Öl beschleunigt den Verschleiß von Pumpe, Zylindern und Ventilen.&#10;&#10;Die Kontrolle vor Arbeitsbeginn öffnet sich, wenn du R gedrückt hältst und auf das Fahrzeug schaust."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="Hydraulikölqualität nimmt ab"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="Das Hydrauliköl (HVLP) verliert nach und nach seine Schutzwirkung. Plane einen Ölwechsel zusammen mit dem Hydraulikfilter: Mit sinkender Qualität schützt es Pumpe und Zylinder schlechter vor Verschleiß und Überhitzung.&#10;&#10;Die Kontrolle vor Arbeitsbeginn öffnet sich, wenn du R gedrückt hältst und auf das Fahrzeug schaust."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="UTTO-Ölqualität ist kritisch niedrig"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="Die Qualität des Getriebe- und Hydrauliköls (UTTO) ist kritisch niedrig. Belasten Sie das Fahrzeug nicht stark und wechseln Sie das Öl so bald wie möglich: Schlechte Schmierung beschleunigt den Verschleiß von Getriebe und Endantrieb, schadet der Hydraulik und erhöht die Getriebetemperatur.&#10;&#10;Die Ölqualität prüfen Sie im Fenster der Inspektion vor Schichtbeginn: Halten Sie R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_coolant_level_title" text="Kühlmittelstand ist niedrig"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Kritischer Ausfall"/>
         <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Ist das Fahrzeug wartungsfreundlich genug, kann eine mobile Werkstatt den Fehler vorübergehend beheben, sodass Sie zur vollständigen Reparatur in eine Werkstatt fahren können. Andernfalls können Sie die sofortige Bergung des Fahrzeugs in die Werkstatt bezahlen."/>
         <text name="ads_tutorial_heavy_lift_title" text="Anbaugerät zu schwer"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Zwei Öle in einer Maschine"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s hat eine separate Arbeitshydraulik mit eigenem Tank. Das Getriebe läuft mit UTTO-Öl, die Hydraulik mit Hydrauliköl (HVLP 46). Prüfe und warte beide getrennt: Jedes Öl hat eigenen Stand, eigene Qualität und eigenen Filter. HVLP nur in die Hydraulik, UTTO nur ins Getriebe füllen.&#10;&#10;Die Kontrolle vor Arbeitsbeginn öffnet sich, wenn du R gedrückt hältst und auf das Fahrzeug schaust."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydrauliköl überhitzt"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Das Öl der Arbeitshydraulik wird zu heiß. Übliche Ursachen: langes Arbeiten gegen das Druckbegrenzungsventil (gehaltener Hebel, Zylinder am Anschlag, überladener Hub), niedriger Ölstand, verschmutzter Kühler oder Hitze.&#10;&#10;Stelle die Hebel auf neutral, halte Zylinder nicht am Anschlag und lass das Öl abkühlen: Heißes Öl wird dünn, verliert seine Schutzwirkung und beschleunigt den Verschleiß von Pumpe und Dichtungen."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Kaltes Hydrauliköl"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="Du arbeitest mit kaltem Hydrauliköl. Der separate Hydrauliktank erwärmt sich eigenständig und langsamer als der Motor: Kaltes Öl ist zäh, die Hydraulik reagiert träge und die Pumpe leidet unter Kavitation.&#10;&#10;Lass die Hydraulik bei mäßiger Drehzahl warmlaufen, bewege die Geräte in den ersten Minuten sanft und vermeide schwere Hübe, bis das Öl etwa 30 °C erreicht. Eine bessere Ölsorte bleibt bei Frost länger flüssig."/>
         <text name="ads_tutorial_heavy_lift_message" text="Dieses Anbaugerät ist offenbar zu schwer für Ihren %s. Die Hydraulik arbeitet bereits am Limit, und das wirkt sich negativ auf ihre Lebensdauer aus.&#10;&#10;Bleiben Sie innerhalb der Hubkraft: Je näher der Arbeitsdruck am Druckbegrenzungsventil liegt, desto schneller verschleißen Pumpe, Ventile und Zylinder."/>
         <text name="ads_tutorial_cold_engine_title" text="Maschine aufwärmen"/>
         <text name="ads_tutorial_cold_engine_message" text="Wärmen Sie Ihre Maschine auf, bevor Sie sie einsetzen. Ein kalter Motor und ein kaltes Getriebe verschleißen bei hohen Drehzahlen schneller, und der Betrieb von Anbaugeräten mit kaltem Hydrauliköl beschleunigt den Verschleiß der Hydraulik.&#10;&#10;Streben Sie 50 °C für den Motor und 45 °C für das Getriebe an. Beide erwärmen sich getrennt, also beginnen Sie ruhig und vermeiden Sie hohe Drehzahlen und schwere Lasten."/>

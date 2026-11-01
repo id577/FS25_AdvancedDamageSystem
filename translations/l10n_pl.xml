@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Wlej"/>
         <text name="ads_canister_pour_title_motor_oil" text="Uzupełnianie oleju silnikowego..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Uzupełnianie oleju skrzyni / hydraulicznego..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Uzupełnianie oleju hydraulicznego..."/>
         <text name="ads_canister_pour_title_coolant" text="Uzupełnianie płynu chłodzącego..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="Olej słabiej chroni części silnika pod obciążeniem."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="Niedobór oleju pogarsza działanie i smarowanie układu hydraulicznego."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="Olej słabiej chroni części układu hydraulicznego pod obciążeniem."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Brak oleju spowalnia i przegrzewa hydraulikę roboczą oraz szkodzi pompie."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="Zużyty olej słabiej chroni pompę, siłowniki i rozdzielacze."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Niedobór oleju pogarsza smarowanie przekładni i zwiększa zużycie."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="Olej słabiej chroni części przekładni pod obciążeniem."/>
         <text name="ads_ws_tip_coolant_topUp" text="Niedobór płynu zmniejsza skuteczność chłodzenia i zwiększa ryzyko przegrzania."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="Silne zanieczyszczenie ogranicza dopływ paliwa i może zmniejszać moc silnika."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Silne zanieczyszczenie pogarsza filtrowanie oleju silnikowego, przyspieszając utratę jego jakości."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Silne zanieczyszczenie pogarsza filtrowanie oleju odpowiednich zespołów, przyspieszając utratę jego jakości."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Silne zanieczyszczenie pogarsza filtrację oleju hydraulicznego i przyspiesza utratę jego jakości."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="Filtr można zdemontować i przedmuchać. Przedmuchanie usuwa część brudu, ale nie nagromadzone trwałe zanieczyszczenia i nie zastępuje okresowej wymiany."/>
         <text name="ads_ws_detail_battery_attention_description" text="Stan akumulatora jest obniżony. Wymiana przywraca niezawodność rozruchu i instalacji elektrycznej."/>
         <text name="ads_ws_detail_battery_normal_description" text="Stan akumulatora i niezawodność instalacji elektrycznej są prawidłowe."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="Ten pojazd nie używa tego płynu."/>
         <text name="ads_inspection_tip_motorOil_info" text="Smaruje silnik i ogranicza zużycie. Ubywa go i starzeje się podczas pracy; duże obciążenia, przegrzanie i usterki zwiększają zużycie oleju. Zapchany filtr przyspiesza utratę jakości."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Napędza hydraulikę i smaruje odpowiednie podzespoły przekładni. Ubywa go i starzeje się; obciążenie, przegrzanie i usterki zwiększają zużycie płynu. Zapchany filtr przyspiesza utratę jakości."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="Osobny olej hydrauliki roboczej (HVLP 46): napędza pompę, siłowniki i rozdzielacze; skrzynia biegów ma własny olej UTTO. Zużywa się i starzeje podczas pracy; wysokie ciśnienie, przegrzanie i wycieki to przyspieszają. Zapchany filtr hydrauliczny przyspiesza utratę jakości. Na mrozie olej jest gęsty, a hydraulika działa wolno."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Smaruje przekładnię i ogranicza zużycie. Ubywa go i starzeje się; obciążenie, przegrzanie i usterki zwiększają zużycie płynu. Zapchany filtr przyspiesza utratę jakości."/>
         <text name="ads_inspection_tip_coolant_info" text="Odprowadza ciepło z silnika. Starzeje się z czasem, a przegrzanie przyspiesza utratę jakości. W sprawnym układzie przy normalnej temperaturze poziom nie spada: straty wynikają z wycieków lub wrzenia."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — ekonomiczny wybór do małych obciążeń i spokojnej pracy.&#10;Original — do codziennej pracy na przemian lekkiej i ciężkiej.&#10;Premium — do długotrwałych dużych obciążeń, częstych zimnych rozruchów i wysokich temperatur."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — ekonomiczny wybór do lekkiej pracy bez długotrwałych obciążeń przekładni i hydrauliki.&#10;Original — do zwykłej pracy ze zmiennym obciążeniem.&#10;Premium — do długiego ciężkiego uciągu, intensywnej hydrauliki i wysokich temperatur."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — ekonomiczny wybór do lekkiej pracy hydrauliki przy łagodnej pogodzie; mocniej gęstnieje na mrozie i gorzej znosi wysoką temperaturę.&#10;Original — do zwykłej pracy ze zmiennym obciążeniem hydrauliki.&#10;Premium — zachowuje płynność na mrozie, jest odporny na przegrzanie i chroni pompę oraz siłowniki przy długiej, ciężkiej pracy."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — ekonomiczny wybór do lekkiej pracy bez długotrwałych obciążeń przekładni.&#10;Original — do zwykłej pracy ze zmiennym obciążeniem.&#10;Premium — do długiego ciężkiego uciągu i wysokich temperatur."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — ekonomiczny wybór do lekkiej pracy bez długotrwałego nagrzewania silnika.&#10;Original — do codziennych zadań ze zmiennym obciążeniem.&#10;Premium — do długotrwałej ciężkiej pracy wymagającej zapasu chłodzenia i odporności na wrzenie."/>
         <text name="ads_inspection_status_serviceable" text="Sprawny"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Olej silnikowy"/>
         <text name="ads_inspection_coolant" text="Płyn chłodniczy"/>
         <text name="ads_inspection_hydraulic_fluid" text="Olej hydrauliczny"/>
+        <text name="ads_inspection_hydraulic_oil" text="Olej hydr. (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Olej przekładniowy"/>
         <text name="ads_inspection_radiator" text="Chłodnica"/>
         <text name="ads_inspection_air_duct" text="Wlot powietrza"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Zostało bardzo mało oleju skrzyni biegów i hydraulicznego (UTTO). Nie zwlekaj z uzupełnieniem: niewystarczające smarowanie przyspiesza zużycie skrzyni i przekładni głównej oraz szkodzi hydraulice. Skrzynia może też pracować cieplej pod obciążeniem.&#10;&#10;Poziom sprawdzisz w oknie inspekcji przed pracą, przytrzymując R i patrząc na pojazd. Olej możesz uzupełnić sam lub w warsztacie."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="Spada jakość oleju UTTO"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Twój olej skrzyni biegów i hydrauliczny (UTTO) stopniowo traci właściwości ochronne. Zaplanuj wymianę oleju: w miarę spadku jakości gorzej chroni skrzynię biegów, przekładnię główną i hydraulikę przed zużyciem i przegrzaniem.&#10;&#10;Aktualną jakość oleju sprawdzisz w oknie inspekcji przed pracą: przytrzymaj klawisz R, patrząc na pojazd."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Krytycznie niski poziom oleju hydraulicznego"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="W osobnej hydraulice roboczej (HVLP) zostało bardzo mało oleju. Nie zwlekaj z dolaniem: pompa zasysa powietrze, hydraulika zwalnia i się nagrzewa, a pompa i siłowniki szybko się zużywają. Dolewaj tylko olej hydrauliczny — UTTO wlewa się do skrzyni biegów.&#10;&#10;Przytrzymaj R, patrząc na pojazd, aby otworzyć przegląd przed pracą."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Niski poziom oleju hydraulicznego"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="Poziom oleju w osobnej hydraulice roboczej (HVLP) spada. Dolej go sam lub w warsztacie, zanim brak stanie się poważny: przy niedoborze oleju hydraulika zwalnia, mocniej się nagrzewa i szybciej zużywa.&#10;&#10;Przytrzymaj R, patrząc na pojazd, aby otworzyć przegląd przed pracą."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Krytycznie niska jakość oleju hydraulicznego"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="Olej hydrauliczny (HVLP) stracił większość właściwości ochronnych. Unikaj ciężkiego podnoszenia i jak najszybciej wymień olej oraz filtr hydrauliczny: zużyty olej przyspiesza zużycie pompy, siłowników i rozdzielaczy.&#10;&#10;Przytrzymaj R, patrząc na pojazd, aby otworzyć przegląd przed pracą."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="Jakość oleju hydraulicznego spada"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="Olej hydrauliczny (HVLP) stopniowo traci właściwości ochronne. Zaplanuj wymianę oleju razem z filtrem hydraulicznym: wraz ze spadkiem jakości gorzej chroni pompę i siłowniki przed zużyciem i przegrzaniem.&#10;&#10;Przytrzymaj R, patrząc na pojazd, aby otworzyć przegląd przed pracą."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="Krytycznie niska jakość oleju UTTO"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="Jakość oleju skrzyni biegów i hydraulicznego (UTTO) spadła do poziomu krytycznego. Nie obciążaj pojazdu i wymień olej jak najszybciej: złe smarowanie przyspiesza zużycie skrzyni i przekładni głównej, szkodzi hydraulice i zwiększa temperaturę skrzyni.&#10;&#10;Jakość oleju sprawdzisz w oknie inspekcji przed pracą: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_coolant_level_title" text="Niski poziom płynu chłodniczego"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Krytyczna awaria"/>
         <text name="ads_tutorial_critical_failure_message" text="No cóż, to pech. Twój %s nie może już poruszać się o własnych siłach. Jeśli pojazd ma wystarczającą łatwość serwisowania, warsztat mobilny może tymczasowo usunąć usterkę, żebyś dojechał do warsztatu na pełną naprawę. W przeciwnym razie możesz zapłacić za natychmiastowe odholowanie pojazdu do warsztatu."/>
         <text name="ads_tutorial_heavy_lift_title" text="Zbyt ciężki osprzęt"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dwa oleje w jednej maszynie"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s ma osobną hydraulikę roboczą z własnym zbiornikiem. Skrzynia biegów pracuje na oleju UTTO, hydraulika na oleju hydraulicznym (HVLP 46). Sprawdzaj i serwisuj je osobno: każdy olej ma własny poziom, jakość i filtr. HVLP wlewaj tylko do hydrauliki, a UTTO tylko do skrzyni biegów.&#10;&#10;Przytrzymaj R, patrząc na pojazd, aby otworzyć przegląd przed pracą."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Przegrzanie oleju hydraulicznego"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Olej hydrauliki roboczej się przegrzewa. Typowe przyczyny: długa praca na zaworze przelewowym (przytrzymywana dźwignia, siłownik w skrajnym położeniu, przeciążone podnoszenie), niski poziom oleju, zabrudzona chłodnica lub upał.&#10;&#10;Ustaw dźwignie w neutralu, nie trzymaj siłowników w skrajnym położeniu i pozwól olejowi ostygnąć: gorący olej rzednie, traci właściwości ochronne i przyspiesza zużycie pompy i uszczelnień."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Zimny olej hydrauliczny"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="Pracujesz hydrauliką na zimnym oleju. Osobny zbiornik hydrauliczny nagrzewa się sam i wolniej niż silnik: zimny olej jest gęsty, hydraulika reaguje wolno, a pompa cierpi z powodu kawitacji.&#10;&#10;Pozwól hydraulice się rozgrzać na umiarkowanych obrotach, przez pierwsze minuty pracuj narzędziami płynnie i unikaj ciężkiego podnoszenia, aż olej osiągnie około 30 °C. Olej lepszej klasy dłużej zachowuje płynność na mrozie."/>
         <text name="ads_tutorial_heavy_lift_message" text="Wygląda na to, że ten osprzęt jest za ciężki dla Twojego %s. Hydraulika pracuje na granicy możliwości, co negatywnie wpłynie na jej żywotność.&#10;&#10;Utrzymuj ładunek w granicach udźwigu: im bliżej ciśnienie robocze jest ciśnienia zaworu przelewowego, tym szybciej zużywają się pompa, rozdzielacz i siłowniki."/>
         <text name="ads_tutorial_cold_engine_title" text="Rozgrzej maszynę"/>
         <text name="ads_tutorial_cold_engine_message" text="Rozgrzej maszynę przed rozpoczęciem pracy. Zimny silnik i skrzynia biegów zużywają się szybciej przy wysokich obrotach, a praca osprzętem na zimnym oleju hydraulicznym przyspiesza zużycie hydrauliki.&#10;&#10;Dąż do 50 °C dla silnika i 45 °C dla skrzyni biegów. Rozgrzewają się osobno, więc zaczynaj spokojnie, unikając wysokich obrotów i dużych obciążeń."/>

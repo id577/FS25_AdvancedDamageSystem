@@ -170,9 +170,13 @@ local CONSUMABLE_QUALITY_OPTIONS = {
 local CONSUMABLE_CATALOG = {
     {id = "motorOil", nameKey = "ads_ws_consumable_motor_oil", name = "Engine oil", fluid = true, sectionId = "fluids"},
     {id = "transmissionHydraulicOil", nameKey = "ads_ws_consumable_transmission_hydraulic_oil", name = "Transmission / hydraulic oil", fluid = true, sectionId = "fluids"},
+    -- HVLP of separate work hydraulics; shown only where applicable (the UTTO above is
+    -- then named transmission oil, ADS_Consumables.getConsumableNameKey).
+    {id = "hydraulicOil", nameKey = "ads_ws_consumable_hydraulic_oil", name = "Hydraulic oil (HVLP 46)", fluid = true, sectionId = "fluids"},
     {id = "coolant", nameKey = "ads_ws_consumable_coolant", name = "Coolant", fluid = true, sectionId = "fluids"},
     {id = "oilFilter", nameKey = "ads_ws_consumable_oil_filter", name = "Engine oil filter", sectionId = "filters"},
     {id = "transmissionHydraulicOilFilter", nameKey = "ads_ws_consumable_transmission_hydraulic_filter", name = "Transmission / hydraulic oil filter", sectionId = "filters"},
+    {id = "hydraulicOilFilter", nameKey = "ads_ws_consumable_hydraulic_filter", name = "Hydraulic filter", sectionId = "filters"},
     {id = "airFilter", nameKey = "ads_ws_consumable_air_filter", name = "Air filter", sectionId = "filters"},
     {id = "fuelFilter", nameKey = "ads_ws_consumable_fuel_filter", name = "Fuel filter", sectionId = "filters"},
     {id = "workUnitLubrication", nameKey = "ads_ws_consumable_work_unit_lubrication", name = "Work unit lubrication", fluid = true, sectionId = "lubrication"},

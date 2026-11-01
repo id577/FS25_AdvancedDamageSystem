@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Gieten"/>
         <text name="ads_canister_pour_title_motor_oil" text="Motorolie bijvullen..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Transmissie-/hydraulische olie bijvullen..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hydraulische olie wordt bijgevuld..."/>
         <text name="ads_canister_pour_title_coolant" text="Koelvloeistof bijvullen..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="De olie beschermt motoronderdelen onder belasting minder goed."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="Te weinig olie belemmert de werking en smering van het hydraulische systeem."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="De olie beschermt hydraulische onderdelen onder belasting minder goed."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Te weinig olie maakt de werkhydrauliek trager en heter en beschadigt de pomp."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="Versleten olie beschermt pomp, cilinders en ventielen minder goed."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Te weinig olie vermindert de transmissiesmering en verhoogt de slijtage."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="De olie beschermt transmissieonderdelen onder belasting minder goed."/>
         <text name="ads_ws_tip_coolant_topUp" text="Te weinig vloeistof vermindert de koelwerking en verhoogt het risico op oververhitting."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="Sterke vervuiling beperkt de brandstoftoevoer en kan het motorvermogen verminderen."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Sterke vervuiling verslechtert de motoroliefiltering, waardoor de olie sneller aan kwaliteit verliest."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Sterke vervuiling verslechtert de oliefiltering van de betreffende onderdelen, waardoor de olie sneller aan kwaliteit verliest."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Sterke vervuiling verslechtert de filtering van de hydraulische olie en versnelt het kwaliteitsverlies."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="Het filter kan worden verwijderd en uitgeblazen. Uitblazen verwijdert een deel van het vuil, maar niet de opgehoopte blijvende vervuiling en vervangt geen periodieke vervanging."/>
         <text name="ads_ws_detail_battery_attention_description" text="De accuconditie is verminderd. Vervanging herstelt de start- en elektrische betrouwbaarheid."/>
         <text name="ads_ws_detail_battery_normal_description" text="Accuconditie en elektrische betrouwbaarheid zijn normaal."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="Dit voertuig gebruikt deze vloeistof niet."/>
         <text name="ads_inspection_tip_motorOil_info" text="Smeert de motor en beperkt slijtage. De olie wordt verbruikt en veroudert tijdens het werk; hoge belasting, oververhitting en defecten verhogen het verbruik. Een verstopt oliefilter versnelt kwaliteitsverlies."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Laat de hydrauliek werken en smeert de betreffende transmissiedelen. De vloeistof wordt verbruikt en veroudert; belasting, oververhitting en defecten verhogen het verbruik. Een verstopt filter versnelt kwaliteitsverlies."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="Aparte olie van de werkhydrauliek (HVLP 46): drijft pomp, cilinders en ventielen aan; de transmissie houdt haar eigen UTTO-olie. Wordt tijdens het werk verbruikt en veroudert; hoge druk, oververhitting en lekken versnellen dit. Een verstopt hydraulisch filter versnelt het kwaliteitsverlies. Bij kou is de olie dik en werkt de hydrauliek traag."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Smeert de transmissie en beperkt slijtage. De vloeistof wordt verbruikt en veroudert; belasting, oververhitting en defecten verhogen het verbruik. Een verstopt filter versnelt kwaliteitsverlies."/>
         <text name="ads_inspection_tip_coolant_info" text="Voert warmte van de motor af. Veroudert met de tijd; oververhitting versnelt kwaliteitsverlies. In een gezond systeem bij normale temperatuur daalt het peil niet: verlies ontstaat door lekkage of koken."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — voordelig voor licht belaste machines en rustig gebruik.&#10;Original — voor dagelijks werk met afwisselend lichte en zware taken.&#10;Premium — voor langdurig hoge belasting, vaak koud starten en hoge temperaturen."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — voordelig voor licht werk zonder langdurige belasting van transmissie of hydrauliek.&#10;Original — voor normaal werk met wisselende belasting.&#10;Premium — voor langdurig zwaar trekwerk, intensieve hydrauliek en hoge temperaturen."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — voordelige keuze voor licht hydraulisch werk bij mild weer; wordt dikker bij kou en verdraagt warmte slechter.&#10;Origineel — voor normaal werk met wisselende hydraulische belasting.&#10;Premium — blijft vloeibaar bij vorst, weerstaat oververhitting en beschermt pomp en cilinders bij langdurig zwaar heffen."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — voordelig voor licht werk zonder langdurige transmissiebelasting.&#10;Original — voor normaal werk met wisselende belasting.&#10;Premium — voor langdurig zwaar trekwerk en hoge temperaturen."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — voordelig voor licht werk zonder langdurige motoropwarming.&#10;Original — voor dagelijkse taken met wisselende belasting.&#10;Premium — voor langdurig zwaar werk waarbij koelreserve en weerstand tegen koken tellen."/>
         <text name="ads_inspection_status_serviceable" text="Bruikbaar"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Motorolie"/>
         <text name="ads_inspection_coolant" text="Koelvloeistof"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydrauliekolie"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hydrauliekolie (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Transmissieolie"/>
         <text name="ads_inspection_radiator" text="Radiateur"/>
         <text name="ads_inspection_air_duct" text="Luchtinlaatkanaal"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Er is nog maar heel weinig transmissie- en hydraulische olie (UTTO) over. Stel bijvullen niet uit: onvoldoende smering versnelt de slijtage van transmissie en eindaandrijving en schaadt de hydrauliek. De transmissie kan onder belasting ook warmer lopen.&#10;&#10;Controleer het peil in het inspectievenster vóór gebruik door R ingedrukt te houden terwijl je naar het voertuig kijkt. Je kunt de olie zelf of bij een werkplaats bijvullen."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="Kwaliteit UTTO-olie neemt af"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Je transmissie- en hydraulische olie (UTTO) verliest geleidelijk haar beschermende eigenschappen. Plan een olieverversing: naarmate de kwaliteit afneemt, beschermt ze transmissie, eindaandrijving en hydrauliek minder goed tegen slijtage en oververhitting.&#10;&#10;Je kunt de huidige oliekwaliteit controleren in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Hydraulisch oliepeil kritiek laag"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Er zit nog maar heel weinig olie in de aparte werkhydrauliek (HVLP). Vul direct bij: de pomp zuigt lucht, de hydrauliek wordt traag en heet en pomp en cilinders slijten snel. Gebruik alleen hydraulische olie — UTTO hoort in de transmissie.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Hydraulisch oliepeil laag"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="Het oliepeil van de aparte werkhydrauliek (HVLP) daalt. Vul zelf of in de werkplaats bij voordat het tekort ernstig wordt: met te weinig olie wordt de hydrauliek trager, heter en slijt ze sneller.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Kwaliteit hydraulische olie kritiek laag"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="De hydraulische olie (HVLP) heeft het grootste deel van zijn beschermende werking verloren. Vermijd zwaar heffen en vervang olie en hydraulisch filter zo snel mogelijk: versleten olie versnelt de slijtage van pomp, cilinders en ventielen.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="Kwaliteit hydraulische olie neemt af"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="De hydraulische olie (HVLP) verliest geleidelijk zijn beschermende werking. Plan een olieverversing samen met het hydraulisch filter: naarmate de kwaliteit daalt, beschermt hij pomp en cilinders minder goed tegen slijtage en oververhitting.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="Kwaliteit UTTO-olie is kritiek laag"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="De kwaliteit van de transmissie- en hydraulische olie (UTTO) is kritiek laag geworden. Belast het voertuig niet zwaar en ververs de olie zo snel mogelijk: slechte smering versnelt de slijtage van transmissie en eindaandrijving, schaadt de hydrauliek en verhoogt de transmissietemperatuur.&#10;&#10;Controleer de oliekwaliteit in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_coolant_level_title" text="Koelvloeistofpeil is laag"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Kritieke storing"/>
         <text name="ads_tutorial_critical_failure_message" text="Tja, pech gehad. Je %s kan niet meer op eigen kracht rijden. Als het voertuig goed genoeg onderhoudbaar is, kan een mobiele werkplaats de storing tijdelijk verhelpen zodat je naar een werkplaats kunt rijden voor een volledige reparatie. Anders kun je betalen voor directe berging naar de werkplaats."/>
         <text name="ads_tutorial_heavy_lift_title" text="Werktuig te zwaar"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Twee oliesoorten in één machine"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s heeft een aparte werkhydrauliek met eigen tank. De transmissie loopt op UTTO-olie, de hydrauliek op hydraulische olie (HVLP 46). Controleer en onderhoud ze apart: elke olie heeft een eigen peil, kwaliteit en filter. Giet HVLP alleen in de hydrauliek en UTTO alleen in de transmissie.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydraulische olie oververhit"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="De olie van de werkhydrauliek wordt te heet. Gebruikelijke oorzaken: lang werken tegen het overdrukventiel (vastgehouden hendel, cilinder op de aanslag, overbelaste hefinrichting), laag oliepeil, vuile radiateur of hitte.&#10;&#10;Zet de hendels in neutraal, houd cilinders niet op de aanslag en laat de olie afkoelen: hete olie wordt dun, verliest zijn bescherming en versnelt slijtage van pomp en afdichtingen."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Koude hydraulische olie"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="Je werkt met de hydrauliek op koude olie. De aparte hydrauliektank warmt zelfstandig en trager op dan de motor: koude olie is dik, de hydrauliek reageert traag en de pomp lijdt onder cavitatie.&#10;&#10;Laat de hydrauliek opwarmen op gematigd toerental, beweeg de werktuigen de eerste minuten rustig en vermijd zwaar heffen tot de olie ongeveer 30 °C bereikt. Een betere oliesoort blijft bij vorst langer vloeibaar."/>
         <text name="ads_tutorial_heavy_lift_message" text="Het lijkt erop dat dit werktuig te zwaar is voor je %s. De hydrauliek werkt op haar limiet, wat nadelig is voor de levensduur.&#10;&#10;Blijf binnen het hefvermogen: hoe dichter de werkdruk bij het overdrukventiel komt, hoe sneller pomp, ventielen en cilinders slijten."/>
         <text name="ads_tutorial_cold_engine_title" text="Laat je machine opwarmen"/>
         <text name="ads_tutorial_cold_engine_message" text="Laat je machine opwarmen voordat je aan het werk gaat. Een koude motor en transmissie slijten sneller bij hoge toerentallen, en werktuigen bedienen met koude hydraulische olie versnelt de slijtage van het hydraulische systeem.&#10;&#10;Streef naar 50 °C voor de motor en 45 °C voor de transmissie. Ze warmen apart op, dus begin rustig, zonder hoge toerentallen en zware belasting."/>

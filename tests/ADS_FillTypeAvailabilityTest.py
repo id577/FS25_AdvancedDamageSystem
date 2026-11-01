@@ -89,7 +89,7 @@ dofile('scripts/items/ADS_Canisters.lua')
 """)
 
 fill_types = ET.parse(ROOT / "objects/canister/ads_fillTypes.xml").findall("fillTypes/fillType")
-assert len(fill_types) == 14
+assert len(fill_types) == 17
 for index, fill_type in enumerate(fill_types, 1):
     lua.globals().registered[fill_type.get("name")] = index
 
@@ -122,7 +122,7 @@ end
 local loads = getXmlLoads()
 assert(missing(buy, 2) == nil and getXmlLoads() == loads, 'item XML is cached')
 
--- This log's exact failure: all grease types refused, nine fluids available.
+-- This log's exact failure: all grease types refused, twelve fluids available.
 registered.ADS_GREASE_LIZARD = nil
 registered.ADS_GREASE_ORIGINAL = nil
 registered.ADS_GREASE_PREMIUM = nil

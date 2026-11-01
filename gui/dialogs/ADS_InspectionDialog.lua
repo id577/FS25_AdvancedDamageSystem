@@ -1,6 +1,8 @@
 -- Pre-shift inspection keeps the shared vehicle summary above the fluids,
 -- filters/battery and cooling/lubrication panels, with findings in a bottom panel.
 -- The findings panel grows to three whole rows before scrolling further entries.
+-- Separate work hydraulics add an HVLP fluid row and a hydraulic filter row only
+-- where they apply; their panels and the dialog grow to fit instead of scrolling.
 -- Internal filters show replacement records only: their condition needs disassembly.
 -- Consumable hours since replacement share the service counter's display-only IOT scale.
 -- Consumable rows explain purpose, condition, tiers and replacement hours on hover;
@@ -51,7 +53,32 @@ local INSPECTION_PARTS = {
     {key = "fuelFilter", titleKey = "ads_ws_consumable_fuel_filter"},
     {key = "oilFilter", titleKey = "ads_ws_consumable_oil_filter"},
     {key = "transmissionHydraulicOilFilter", titleKey = "ads_ws_consumable_transmission_hydraulic_filter"},
+    -- Optional rows exist only where they apply (separate work hydraulics).
+    {key = "hydraulicOilFilter", titleKey = "ads_ws_consumable_hydraulic_filter", optional = true},
     {key = "battery", titleKey = "ads_inspection_section_battery"}
+}
+
+-- Rows the XML lists are sized for; extra rows grow their panels and the dialog.
+local FLUID_LIST_BASE_ROWS = 3
+local FILTER_LIST_BASE_ROWS = 5
+
+-- Elements that follow a growing list: "size" grows with it, "position" moves
+-- up with it (the panels lay out bottom-up). Base values come from the XML.
+local FLUIDS_GROWTH = {
+    {"inspectionFluidsPanel", "size"}, {"fluidsPanelBorder", "size"}, {"fluidsPanelSurface", "size"},
+    {"technicalFluidsSectionElement", "size"}, {"technicalFluidsList", "size"},
+    {"technicalFluidsIconElement", "position"}, {"technicalFluidsTitleElement", "position"},
+    {"technicalFluidsLineElement", "position"}
+}
+local FILTERS_GROWTH = {
+    {"inspectionLeftPanel", "size"}, {"filtersPanelBorder", "size"}, {"filtersPanelSurface", "size"},
+    {"filtersSectionElement", "size"}, {"filtersList", "size"},
+    {"filtersAndBatteryIconElement", "position"}, {"filtersTitleElement", "position"},
+    {"filtersLineElement", "position"},
+    {"inspectionRightPanel", "size"}, {"rightPanelBorder", "size"}, {"rightPanelSurface", "size"},
+    {"coolingAndAirSectionElement", "size"}, {"lubricationSectionElement", "size"},
+    {"coolingAndAirIconElement", "position"}, {"coolingAndAirTitleElement", "position"},
+    {"coolingAndAirLineElement", "position"}, {"coolingAndAirList", "position"}
 }
 
 local SECTION_ICONS = {
@@ -76,6 +103,8 @@ local ROW_ICONS = {
     fuelFilter = "consumables/fuelFilter.dds",
     oilFilter = "consumables/oilFilter.dds",
     transmissionHydraulicOilFilter = "consumables/transmissionHydraulicOilFilter.dds",
+    hydraulicOil = "consumables/hydraulicOil.dds",
+    hydraulicOilFilter = "consumables/hydraulicOilFilter.dds",
     battery = "consumables/battery.dds",
     radiator = "components/radiator.dds",
     airIntake = "consumables/airFilter.dds",
@@ -639,6 +668,30 @@ function ADS_InspectionDialog:updateLubricationLayout()
     end
 end
 
+local function getExtraRowsHeight(rowCount, baseRows)
+    local extraRows = math.max((rowCount or 0) - baseRows, 0)
+    local _, height = getNormalizedScreenValues(0, extraRows * (INSPECTION_ROW_HEIGHT + INSPECTION_ROW_SPACING))
+    return height
+end
+
+local function applyGrowth(self, base, elements, extraHeight)
+    for _, entry in ipairs(elements) do
+        local element = self[entry[1]]
+        if element ~= nil then
+            local key = entry[1] .. ":" .. entry[2]
+            local isSize = entry[2] == "size"
+            if base.growth[key] == nil then
+                base.growth[key] = isSize and element.size[2] or element.position[2]
+            end
+            if isSize then
+                element:setSize(nil, base.growth[key] + extraHeight)
+            else
+                element:setPosition(nil, base.growth[key] + extraHeight)
+            end
+        end
+    end
+end
+
 function ADS_InspectionDialog:updateFindingsLayout()
     local base = self.findingsBaseLayout
     if base == nil then
@@ -657,10 +710,17 @@ function ADS_InspectionDialog:updateFindingsLayout()
             lineY = self.visualFindingsLineElement.position[2],
             fluidsY = self.inspectionFluidsPanel.position[2],
             leftY = self.inspectionLeftPanel.position[2],
-            rightY = self.inspectionRightPanel.position[2]
+            rightY = self.inspectionRightPanel.position[2],
+            growth = {}
         }
         self.findingsBaseLayout = base
     end
+
+    -- Extra fluid / filter rows (separate work hydraulics) grow their panels.
+    local fluidsExtraY = getExtraRowsHeight(#(self.technicalFluidsData or {}), FLUID_LIST_BASE_ROWS)
+    local filtersExtraY = getExtraRowsHeight(#(self.filtersData or {}), FILTER_LIST_BASE_ROWS)
+    applyGrowth(self, base, FLUIDS_GROWTH, fluidsExtraY)
+    applyGrowth(self, base, FILTERS_GROWTH, filtersExtraY)
 
     local visibleRows = math.max(math.min(#self.findingsData, FINDINGS_VISIBLE_ROWS), 1)
     local extraHeight = (visibleRows - 1) * (INSPECTION_ROW_HEIGHT + INSPECTION_ROW_SPACING)
@@ -677,11 +737,12 @@ function ADS_InspectionDialog:updateFindingsLayout()
 
     -- Grow the surrounding dialog too: added findings must not overlap the
     -- inspection panels above them or the action buttons below them.
-    self.inspectionFluidsPanel:setPosition(nil, base.fluidsY + extraHeightY)
+    self.inspectionFluidsPanel:setPosition(nil, base.fluidsY + extraHeightY + filtersExtraY)
     self.inspectionLeftPanel:setPosition(nil, base.leftY + extraHeightY)
     self.inspectionRightPanel:setPosition(nil, base.rightY + extraHeightY)
-    self.inspectionLowerLayout:setSize(nil, base.lowerHeight + extraHeightY)
-    self.dialogElement:setSize(nil, base.dialogHeight + extraHeightY)
+    local totalExtraY = extraHeightY + filtersExtraY + fluidsExtraY
+    self.inspectionLowerLayout:setSize(nil, base.lowerHeight + totalExtraY)
+    self.dialogElement:setSize(nil, base.dialogHeight + totalExtraY)
 end
 
 function ADS_InspectionDialog:updateScreen()
@@ -718,6 +779,7 @@ function ADS_InspectionDialog:updateScreen()
     local consumables = spec.consumables or {}
     local motorOil = consumables.motorOil or {}
     local hydraulicOil = consumables.transmissionHydraulicOil or {}
+    local hvlpOil = consumables.hydraulicOil or {}
     local coolant = consumables.coolant or {}
 
     self.technicalFluidsData = {
@@ -783,12 +845,36 @@ function ADS_InspectionDialog:updateScreen()
             showBar = true
         }
     }
+    -- Separate work hydraulics: their HVLP oil follows the transmission UTTO.
+    if ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil") then
+        table.insert(self.technicalFluidsData, 3, {
+            target = "hydraulicOil",
+            consumableKey = "hydraulicOil",
+            iconKey = "hydraulicOil",
+            tierBadge = getConsumableTierBadge(consumables, "hydraulicOil"),
+            title = g_i18n:getText("ads_inspection_hydraulic_oil"),
+            value = tonumber(hvlpOil.level) or 1,
+            conditionStatusKey = getFluidCondition(
+                hvlpOil.quality,
+                hvlpOil.level,
+                "ads_inspection_status_hydraulic_fluid_cloudy",
+                "ads_inspection_status_hydraulic_fluid_contaminated"
+            ),
+            replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, hvlpOil),
+            capacity = getFluidVolumeText(vehicle, "hydraulicOil"),
+            supported = true,
+            higherIsBetter = true,
+            barMode = "dipstick",
+            showBar = true
+        })
+    end
 
     self.filtersData = {}
     for _, part in ipairs(INSPECTION_PARTS) do
         local state = consumables[part.key] or {}
         local conditionKey = ADS_Consumables.getVisualConditionKey(part.key, state)
 
+        if part.optional ~= true or ADS_Consumables.isConsumableApplicable(vehicle, part.key) then
         table.insert(self.filtersData, {
             target = part.key,
             consumableKey = part.key,
@@ -801,6 +887,7 @@ function ADS_InspectionDialog:updateScreen()
             installed = state.installed ~= false,
             supported = ADS_Consumables.isConsumableApplicable(vehicle, part.key)
         })
+        end
     end
 
     self.coolingAndAirData = {

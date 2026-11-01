@@ -184,7 +184,7 @@
         </fillUnitConfigurations>
     </fillUnit>
 
-    <adsOilDispenser fillUnitIndex="1" barrelNode="barrel" labels="labels" collision="colDrum" beltDrumHull="beltDrum"/>
+    <adsOilDispenser fillUnitIndex="1" barrelNode="barrel" labels="labels" collision="colDrum" beltDrumHull="beltDrum" hoseNode="hoseStart"/>
 
     <handToolHolders>
         <handToolHolder>
@@ -249,6 +249,7 @@
         <i3dMapping id="pump" node="0>6|3"/>
         <i3dMapping id="pump_metalic" node="0>6|3|0"/>
         <i3dMapping id="pump_plastic" node="0>6|3|1"/>
+        <i3dMapping id="hoseStart" node="0>6|3|2"/>
         <i3dMapping id="player" node="0>7"/>
         <i3dMapping id="playerCollision01" node="0>7|0"/>
         <i3dMapping id="playerCollision02" node="0>7|0|0"/>

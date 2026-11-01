@@ -91,11 +91,11 @@
             <GuiElement profile="adsInspectionWsLowerLayout" id="inspectionLowerLayout">
                 <!-- Full-width technical fluids panel. -->
                 <GuiElement profile="adsInspectionWsWidePanel" id="inspectionFluidsPanel" position="10px 390px">
-                    <RoundCorner profile="adsInspectionWsWidePanelBorder"><RoundCorner profile="adsInspectionWsWidePanelSurface"/></RoundCorner>
+                    <RoundCorner profile="adsInspectionWsWidePanelBorder" id="fluidsPanelBorder"><RoundCorner profile="adsInspectionWsWidePanelSurface" id="fluidsPanelSurface"/></RoundCorner>
                     <GuiElement profile="adsInspectionWsWideSection" id="technicalFluidsSectionElement">
                         <Bitmap profile="adsInspectionWsSectionIcon" id="technicalFluidsIconElement" position="20px 156px" imageSize="64 64"/>
-                        <Text profile="adsInspectionWsWideSectionTitle" position="54px 155px" text="$l10n_ads_inspection_section_fluids"/>
-                        <Bitmap profile="adsInspectionWsWideSectionLine" position="20px 145px"/>
+                        <Text profile="adsInspectionWsWideSectionTitle" id="technicalFluidsTitleElement" position="54px 155px" text="$l10n_ads_inspection_section_fluids"/>
+                        <Bitmap profile="adsInspectionWsWideSectionLine" id="technicalFluidsLineElement" position="20px 145px"/>
                         <SmoothList profile="adsInspectionWsList" id="technicalFluidsList" position="20px 19px" size="1350px 121px">
                             <ListItem profile="adsInspectionWsListItem" name="technicalFluidsRowTemplate" size="1350px 37px">
                                 <RoundCorner profile="adsInspectionWsRowSurface"/>
@@ -129,13 +129,14 @@
                     </GuiElement>
                 </GuiElement>
 
-                <!-- Four filters and the battery share one five-row list. -->
+                <!-- Four filters and the battery share one five-row list; the hydraulic
+                     filter of separate work hydraulics adds a row and grows the panels. -->
                 <GuiElement profile="adsInspectionWsBottomPanel" id="inspectionLeftPanel" position="10px 102px">
-                    <RoundCorner profile="adsInspectionWsBottomPanelBorder"><RoundCorner profile="adsInspectionWsBottomPanelSurface"/></RoundCorner>
+                    <RoundCorner profile="adsInspectionWsBottomPanelBorder" id="filtersPanelBorder"><RoundCorner profile="adsInspectionWsBottomPanelSurface" id="filtersPanelSurface"/></RoundCorner>
                     <GuiElement profile="adsInspectionWsSection" id="filtersSectionElement">
                         <Bitmap profile="adsInspectionWsSectionIcon" id="filtersAndBatteryIconElement" position="20px 244px" imageSize="64 64"/>
-                        <Text profile="adsInspectionWsSectionTitle" position="54px 243px" text="$l10n_ads_inspection_section_filters"/>
-                        <Bitmap profile="adsInspectionWsSectionLine" position="20px 233px"/>
+                        <Text profile="adsInspectionWsSectionTitle" id="filtersTitleElement" position="54px 243px" text="$l10n_ads_inspection_section_filters"/>
+                        <Bitmap profile="adsInspectionWsSectionLine" id="filtersLineElement" position="20px 233px"/>
                         <SmoothList profile="adsInspectionWsList" id="filtersList" position="20px 23px" size="650px 205px">
                             <ListItem profile="adsInspectionWsListItem" name="filtersRowTemplate" size="650px 37px">
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
@@ -160,11 +161,11 @@
 
                 <!-- Cooling and lubrication use the same rows as the consumables. -->
                 <GuiElement profile="adsInspectionWsBottomPanel" id="inspectionRightPanel" position="710px 102px">
-                    <RoundCorner profile="adsInspectionWsBottomPanelBorder"><RoundCorner profile="adsInspectionWsBottomPanelSurface"/></RoundCorner>
+                    <RoundCorner profile="adsInspectionWsBottomPanelBorder" id="rightPanelBorder"><RoundCorner profile="adsInspectionWsBottomPanelSurface" id="rightPanelSurface"/></RoundCorner>
                     <GuiElement profile="adsInspectionWsSection" id="coolingAndAirSectionElement">
                         <Bitmap profile="adsInspectionWsSectionIcon" id="coolingAndAirIconElement" position="20px 244px" imageSize="64 64"/>
-                        <Text profile="adsInspectionWsSectionTitle" position="54px 243px" text="$l10n_ads_inspection_section_cooling_air"/>
-                        <Bitmap profile="adsInspectionWsSectionLine" position="20px 233px"/>
+                        <Text profile="adsInspectionWsSectionTitle" id="coolingAndAirTitleElement" position="54px 243px" text="$l10n_ads_inspection_section_cooling_air"/>
+                        <Bitmap profile="adsInspectionWsSectionLine" id="coolingAndAirLineElement" position="20px 233px"/>
                         <SmoothList profile="adsInspectionWsList" id="coolingAndAirList" position="20px 149px" size="650px 79px">
                             <ListItem profile="adsInspectionWsListItem" name="coolingAndAirRowTemplate" size="650px 37px">
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>

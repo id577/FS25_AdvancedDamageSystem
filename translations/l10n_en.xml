@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Pour"/>
         <text name="ads_canister_pour_title_motor_oil" text="Topping up engine oil..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Topping up transmission / hydraulic oil..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Topping up hydraulic oil..."/>
         <text name="ads_canister_pour_title_coolant" text="Topping up coolant..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="The oil provides less protection for engine parts under load."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="Insufficient oil impairs hydraulic system operation and lubrication."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="The oil provides less protection for hydraulic system parts under load."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Too little oil makes the work hydraulics slower and hotter and damages the pump."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="Worn oil protects the pump, cylinders and valves less effectively."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Insufficient oil impairs transmission lubrication and increases wear."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="The oil provides less protection for transmission parts under load."/>
         <text name="ads_ws_tip_coolant_topUp" text="Insufficient fluid reduces cooling efficiency and increases the risk of overheating."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="Heavy contamination restricts the fuel supply and may reduce engine power."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Heavy contamination impairs engine oil filtration, accelerating its quality loss."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Heavy contamination impairs oil filtration in the affected assemblies, accelerating its quality loss."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Heavy contamination impairs filtration of the hydraulic oil, accelerating its quality loss."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="The filter can be removed and blown out. Blowing it out removes some dirt, but does not remove accumulated permanent contamination or eliminate the need for periodic replacement."/>
         <text name="ads_ws_detail_battery_attention_description" text="Battery health is reduced. Replacement restores starting and electrical reliability."/>
         <text name="ads_ws_detail_battery_normal_description" text="Battery health and electrical reliability are normal."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="This vehicle does not use this fluid."/>
         <text name="ads_inspection_tip_motorOil_info" text="Lubricates the engine and reduces wear. It is consumed and ages during operation; high loads, overheating and faults increase consumption. A clogged oil filter accelerates quality loss."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Operates the hydraulic system and lubricates the relevant transmission parts. It is consumed and ages during operation; load, overheating and faults increase consumption. A clogged filter accelerates quality loss."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="Separate oil of the work hydraulics (HVLP 46): drives the pump, cylinders and valves; the transmission keeps its own UTTO oil. It is consumed and ages during operation; high pressure, overheating and leaks speed this up. A clogged hydraulic filter accelerates quality loss. In the cold the oil is thick and the hydraulics work slowly."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Lubricates transmission parts and reduces wear. It is consumed and ages during operation; load, overheating and faults increase consumption. A clogged filter accelerates quality loss."/>
         <text name="ads_inspection_tip_coolant_info" text="Removes heat from the engine. It ages over time, and overheating accelerates quality loss. In a healthy system at normal temperature, the level does not fall: losses come from leaks or boiling."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — an economical choice for lightly loaded equipment and gentle use.&#10;Original — for everyday work alternating between light and heavy tasks.&#10;Premium — for sustained high loads, frequent cold starts and high operating temperatures."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — an economical choice for light work without sustained transmission or hydraulic loads.&#10;Original — for routine work with varying loads.&#10;Premium — for sustained heavy pulling, intensive hydraulic work and high temperatures."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — an economical choice for light hydraulic work in mild weather; it thickens more in the cold and tolerates heat worse.&#10;Original — for routine work with varying hydraulic loads.&#10;Premium — stays fluid in frost, resists overheating and protects pumps and cylinders under sustained heavy lifting."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — an economical choice for light work without sustained transmission loads.&#10;Original — for routine work with varying loads.&#10;Premium — for sustained heavy pulling and high temperatures."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — an economical choice for light work without prolonged engine heating.&#10;Original — for everyday tasks with varying loads.&#10;Premium — for sustained heavy work where cooling headroom and resistance to boiling matter."/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Engine Oil"/>
         <text name="ads_inspection_coolant" text="Coolant"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydraulic Fluid"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hydraulic Oil (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Transmission Fluid"/>
         <text name="ads_inspection_radiator" text="Radiator"/>
         <text name="ads_inspection_air_duct" text="Air Intake Duct"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Very little transmission and hydraulic oil (UTTO) remains. Do not delay topping it up: insufficient lubrication accelerates wear in the transmission and final drive and harms the hydraulics. The transmission may also run hotter under load.&#10;&#10;Check the level in the pre-operation inspection window by holding R while looking at the vehicle. You can top up the oil yourself or at a workshop."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="UTTO Oil Quality Is Declining"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Your transmission and hydraulic oil (UTTO) is gradually losing its protective properties. Schedule an oil change: as its quality declines, it protects the transmission, final drive, and hydraulics less effectively from wear and overheating.&#10;&#10;You can check the current oil quality in the pre-operation inspection window: hold R while looking at the vehicle."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Hydraulic Oil Level Is Critically Low"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Very little oil remains in the separate work hydraulics (HVLP). Top it up without delay: the pump starts drawing air, the hydraulics slow down and heat up, and the pump and cylinders wear quickly. Use hydraulic oil only — UTTO goes into the transmission.&#10;&#10;Hold R while looking at the vehicle to open the pre-operation inspection."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Hydraulic Oil Level Is Low"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="The oil level in the separate work hydraulics (HVLP) is falling. Top it up yourself or at a workshop before the shortage becomes serious: with too little oil the hydraulics slow down, run hotter and wear faster.&#10;&#10;Hold R while looking at the vehicle to open the pre-operation inspection."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Hydraulic Oil Quality Is Critically Low"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="The hydraulic oil (HVLP) has lost most of its protective properties. Avoid heavy lifting and replace the oil and the hydraulic filter as soon as possible: worn oil accelerates wear of the pump, cylinders and valves.&#10;&#10;Hold R while looking at the vehicle to open the pre-operation inspection."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="Hydraulic Oil Quality Is Declining"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="The hydraulic oil (HVLP) is gradually losing its protective properties. Plan an oil change together with the hydraulic filter: as its quality declines, it protects the pump and cylinders less effectively from wear and overheating.&#10;&#10;Hold R while looking at the vehicle to open the pre-operation inspection."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="UTTO Oil Quality Is Critically Low"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="Transmission and hydraulic oil (UTTO) quality has become critically low. Do not put the vehicle under heavy load and replace the oil as soon as possible: poor lubrication accelerates wear in the transmission and final drive, harms the hydraulics, and increases transmission heat.&#10;&#10;Check the oil quality in the pre-operation inspection window: hold R while looking at the vehicle."/>
         <text name="ads_tutorial_coolant_level_title" text="Coolant Level Is Low"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Critical Failure"/>
         <text name="ads_tutorial_critical_failure_message" text="Well, that is bad luck. Your %s can no longer move under its own power. If the vehicle is maintainable enough, a mobile workshop can temporarily fix the fault so you can drive to a workshop for a full repair. Otherwise, you can pay for instant vehicle recovery to the workshop."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attachment Too Heavy"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Two Oils in One Machine"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s has separate work hydraulics with its own tank. The transmission runs on UTTO oil, the hydraulics on hydraulic oil (HVLP 46). Check and service them separately: each oil has its own level, quality and filter. Pour HVLP only into the hydraulics and UTTO only into the transmission.&#10;&#10;Hold R while looking at the vehicle to open the pre-operation inspection."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydraulic Oil Overheating"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="The oil of the work hydraulics is getting too hot. Usual causes: long work against the relief valve (a held lever, a cylinder at its end stop, an overloaded lift), a low oil level, a clogged radiator or hot weather.&#10;&#10;Return the levers to neutral, avoid holding cylinders at their end stops and let the oil cool down: hot oil thins, loses its protective properties and accelerates wear of the pump and seals."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Cold Hydraulic Oil"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="You are working the hydraulics with cold oil. The separate hydraulic tank warms up on its own, more slowly than the engine: cold oil is thick, the hydraulics respond slowly and the pump is stressed by cavitation.&#10;&#10;Let the hydraulics warm up at moderate engine speed, move the implements gently for the first minutes and avoid heavy lifting until the oil reaches about 30 °C. A better oil grade stays fluid longer in frost."/>
         <text name="ads_tutorial_heavy_lift_message" text="It looks like this implement is too heavy for your %s. The hydraulics are working at their limit, which will negatively affect their service life.&#10;&#10;Keep the load within the lifting capacity: the closer the working pressure gets to the relief valve, the faster the pump, valves and cylinders wear."/>
         <text name="ads_tutorial_cold_engine_title" text="Warm Up Your Machine"/>
         <text name="ads_tutorial_cold_engine_message" text="Warm up your machine before putting it to work. A cold engine and transmission wear faster at high RPM, while operating implements with cold hydraulic oil accelerates wear on the hydraulic system.&#10;&#10;Aim for 50 °C for the engine and 45 °C for the transmission. They warm up separately, so ease into work, avoiding high RPM and heavy loads."/>

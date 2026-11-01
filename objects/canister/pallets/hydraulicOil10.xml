@@ -5,7 +5,7 @@
         <functions>
             <function>$l10n_ads_canister_function</function>
         </functions>
-        <image>images/pictures/store/uttoOil.dds</image>
+        <image>images/pictures/store/hydraulicOil10.dds</image>
         <price>55</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

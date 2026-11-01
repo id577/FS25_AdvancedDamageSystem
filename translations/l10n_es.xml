@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Verter"/>
         <text name="ads_canister_pour_title_motor_oil" text="Repostando aceite del motor..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Repostando aceite de transmisión / hidráulico..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Rellenando aceite hidráulico..."/>
         <text name="ads_canister_pour_title_coolant" text="Repostando refrigerante..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="El aceite protege menos las piezas del motor bajo carga."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="La falta de aceite perjudica el funcionamiento y la lubricación del sistema hidráulico."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="El aceite protege menos las piezas del sistema hidráulico bajo carga."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="La falta de aceite hace la hidráulica más lenta y caliente y daña la bomba."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="El aceite gastado protege peor la bomba, los cilindros y las válvulas."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="La falta de aceite perjudica la lubricación de la transmisión y aumenta el desgaste."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="El aceite protege menos las piezas de la transmisión bajo carga."/>
         <text name="ads_ws_tip_coolant_topUp" text="La falta de líquido reduce la eficacia de refrigeración y aumenta el riesgo de sobrecalentamiento."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="La suciedad intensa restringe el suministro de combustible y puede reducir la potencia del motor."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="La suciedad intensa empeora la filtración del aceite del motor y acelera su pérdida de calidad."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="La suciedad intensa empeora la filtración del aceite de los conjuntos afectados y acelera su pérdida de calidad."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="La suciedad intensa empeora la filtración del aceite hidráulico y acelera su pérdida de calidad."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="El filtro se puede desmontar y limpiar con aire. El soplado elimina parte de la suciedad, pero no la contaminación permanente acumulada ni la necesidad de sustituirlo periódicamente."/>
         <text name="ads_ws_detail_battery_attention_description" text="La salud de la batería está reducida. La sustitución restaura la fiabilidad de arranque y eléctrica."/>
         <text name="ads_ws_detail_battery_normal_description" text="La salud de la batería y la fiabilidad eléctrica son normales."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="Este vehículo no utiliza este líquido."/>
         <text name="ads_inspection_tip_motorOil_info" text="Lubrica el motor y reduce el desgaste. Se consume y envejece durante el uso; las cargas altas, el sobrecalentamiento y las averías aumentan el consumo. Un filtro de aceite obstruido acelera la pérdida de calidad."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Acciona el sistema hidráulico y lubrica los componentes de transmisión correspondientes. Se consume y envejece; la carga, el sobrecalentamiento y las averías aumentan el consumo. Un filtro obstruido acelera la pérdida de calidad."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="Aceite propio de la hidráulica de trabajo (HVLP 46): mueve la bomba, los cilindros y las válvulas; la transmisión conserva su aceite UTTO. Se consume y envejece con el uso; la alta presión, el sobrecalentamiento y las fugas lo aceleran. Un filtro hidráulico obstruido acelera la pérdida de calidad. Con frío el aceite es espeso y la hidráulica trabaja lenta."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Lubrica la transmisión y reduce el desgaste. Se consume y envejece; la carga, el sobrecalentamiento y las averías aumentan el consumo. Un filtro obstruido acelera la pérdida de calidad."/>
         <text name="ads_inspection_tip_coolant_info" text="Extrae calor del motor. Envejece con el tiempo y el sobrecalentamiento acelera su deterioro. En un circuito sano a temperatura normal el nivel no baja: las pérdidas se deben a fugas o ebullición."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — opción económica para equipos con poca carga y uso suave.&#10;Original — para el trabajo diario alternando tareas ligeras y pesadas.&#10;Premium — para cargas altas sostenidas, arranques en frío frecuentes y temperaturas elevadas."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — opción económica para trabajos ligeros sin cargas prolongadas en transmisión o hidráulica.&#10;Original — para trabajo habitual con cargas variables.&#10;Premium — para tiro pesado sostenido, uso hidráulico intensivo y temperaturas elevadas."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — opción económica para trabajo hidráulico ligero con clima templado; se espesa más con frío y tolera peor el calor.&#10;Original — para el trabajo habitual con cargas hidráulicas variables.&#10;Premium — sigue fluido con heladas, resiste el sobrecalentamiento y protege bomba y cilindros en elevaciones pesadas prolongadas."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — opción económica para trabajos ligeros sin cargas prolongadas en la transmisión.&#10;Original — para trabajo habitual con cargas variables.&#10;Premium — para tiro pesado sostenido y temperaturas elevadas."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — opción económica para trabajos ligeros sin calentamiento prolongado del motor.&#10;Original — para tareas diarias con cargas variables.&#10;Premium — para trabajo pesado prolongado que requiere margen de refrigeración y resistencia a la ebullición."/>
         <text name="ads_inspection_status_serviceable" text="Utilizable"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Aceite del motor"/>
         <text name="ads_inspection_coolant" text="Refrigerante"/>
         <text name="ads_inspection_hydraulic_fluid" text="Fluido hidr."/>
+        <text name="ads_inspection_hydraulic_oil" text="Aceite hidr. (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Fluido de transmisión"/>
         <text name="ads_inspection_radiator" text="Radiador"/>
         <text name="ads_inspection_air_duct" text="Conducto de admisión de aire"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Queda muy poco aceite de transmisión e hidráulico (UTTO). No retrases el rellenado: la lubricación insuficiente acelera el desgaste de la transmisión y la reductora final y perjudica la hidráulica. La transmisión también puede trabajar más caliente bajo carga.&#10;&#10;Comprueba el nivel en la ventana de inspección preoperativa: mantén pulsada la tecla R mientras miras el vehículo. Puedes rellenar el aceite por tu cuenta o en un taller."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="La calidad del aceite UTTO está bajando"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Tu aceite de transmisión e hidráulico (UTTO) va perdiendo sus propiedades protectoras. Programa un cambio de aceite: a medida que baja su calidad, protege peor la transmisión, la reductora final y la hidráulica frente al desgaste y el sobrecalentamiento.&#10;&#10;Puedes comprobar la calidad actual del aceite en la ventana de inspección preoperativa: mantén pulsada la tecla R mientras miras el vehículo."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Nivel de aceite hidráulico críticamente bajo"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Queda muy poco aceite en la hidráulica de trabajo independiente (HVLP). Rellénalo sin demora: la bomba aspira aire, la hidráulica se vuelve lenta y se calienta, y la bomba y los cilindros se desgastan rápido. Usa solo aceite hidráulico: el UTTO va en la transmisión.&#10;&#10;Mantén pulsada R mirando el vehículo para abrir la inspección previa."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Nivel de aceite hidráulico bajo"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="El nivel de aceite de la hidráulica de trabajo independiente (HVLP) está bajando. Rellénalo tú mismo o en un taller antes de que la falta sea grave: con poco aceite la hidráulica se vuelve lenta, se calienta más y se desgasta antes.&#10;&#10;Mantén pulsada R mirando el vehículo para abrir la inspección previa."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Calidad del aceite hidráulico críticamente baja"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="El aceite hidráulico (HVLP) ha perdido casi todas sus propiedades protectoras. Evita las elevaciones pesadas y cambia el aceite y el filtro hidráulico cuanto antes: el aceite gastado acelera el desgaste de la bomba, los cilindros y las válvulas.&#10;&#10;Mantén pulsada R mirando el vehículo para abrir la inspección previa."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="La calidad del aceite hidráulico disminuye"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="El aceite hidráulico (HVLP) pierde poco a poco sus propiedades protectoras. Planifica un cambio de aceite junto con el filtro hidráulico: al bajar su calidad, protege peor la bomba y los cilindros del desgaste y el sobrecalentamiento.&#10;&#10;Mantén pulsada R mirando el vehículo para abrir la inspección previa."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="La calidad del aceite UTTO es críticamente baja"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="La calidad del aceite de transmisión e hidráulico (UTTO) es críticamente baja. No sometas el vehículo a cargas intensas y cambia el aceite cuanto antes: la lubricación deficiente acelera el desgaste de la transmisión y la reductora final, perjudica la hidráulica y aumenta el calor de la transmisión.&#10;&#10;Comprueba la calidad del aceite en la ventana de inspección preoperativa: mantén pulsada la tecla R mientras miras el vehículo."/>
         <text name="ads_tutorial_coolant_level_title" text="El nivel de refrigerante está bajo"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Fallo crítico"/>
         <text name="ads_tutorial_critical_failure_message" text="Vaya, qué mala suerte. Tu %s está completamente inutilizado y ya no puede moverse por sus propios medios. Si el vehículo tiene suficiente mantenibilidad, un taller móvil puede reparar la avería temporalmente para que puedas llegar a un taller y hacer la reparación completa. Si no, puedes pagar la recuperación inmediata del vehículo al taller."/>
         <text name="ads_tutorial_heavy_lift_title" text="Implemento demasiado pesado"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dos aceites en una máquina"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s tiene una hidráulica de trabajo independiente con depósito propio. La transmisión usa aceite UTTO y la hidráulica, aceite hidráulico (HVLP 46). Revísalos y mantenlos por separado: cada aceite tiene su nivel, su calidad y su filtro. Echa HVLP solo en la hidráulica y UTTO solo en la transmisión.&#10;&#10;Mantén pulsada R mirando el vehículo para abrir la inspección previa."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Sobrecalentamiento del aceite hidráulico"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="El aceite de la hidráulica de trabajo se calienta demasiado. Causas habituales: trabajo prolongado contra la válvula de alivio (palanca mantenida, cilindro a tope, elevación sobrecargada), nivel de aceite bajo, radiador sucio o calor intenso.&#10;&#10;Pon las palancas en neutro, no mantengas los cilindros a tope y deja que el aceite se enfríe: el aceite caliente se vuelve fluido, pierde protección y acelera el desgaste de la bomba y las juntas."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Aceite hidráulico frío"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="Estás usando la hidráulica con el aceite frío. El depósito hidráulico independiente se calienta por su cuenta y más despacio que el motor: el aceite frío es espeso, la hidráulica responde lenta y la bomba sufre cavitación.&#10;&#10;Deja que la hidráulica se caliente a régimen moderado, mueve los aperos con suavidad los primeros minutos y evita elevaciones pesadas hasta que el aceite llegue a unos 30 °C. Un aceite de mejor calidad sigue fluido más tiempo con heladas."/>
         <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento es demasiado pesado para tu %s. La hidráulica está trabajando al límite, y eso afectará negativamente a su vida útil.&#10;&#10;Mantén la carga dentro de la capacidad de elevación: cuanto más se acerca la presión de trabajo a la de la válvula de alivio, más rápido se desgastan la bomba, las válvulas y los cilindros."/>
         <text name="ads_tutorial_cold_engine_title" text="Calienta tu máquina"/>
         <text name="ads_tutorial_cold_engine_message" text="Calienta la máquina antes de ponerla a trabajar. Un motor y una transmisión fríos se desgastan más rápido a altas revoluciones, y usar aperos con aceite hidráulico frío acelera el desgaste del sistema hidráulico.&#10;&#10;Busca 50 °C para el motor y 45 °C para la transmisión. Se calientan por separado, así que empieza con suavidad, evitando altas revoluciones y cargas pesadas."/>

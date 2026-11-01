@@ -16,9 +16,11 @@ local TAB_CONSUMABLES, TAB_COMPONENTS, TAB_WORKS = 1, 2, 3
 local CONSUMABLE_NAMES = {
     motorOil = "ads_ws_consumable_motor_oil",
     transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
+    hydraulicOil = "ads_ws_consumable_hydraulic_oil",
     coolant = "ads_ws_consumable_coolant",
     oilFilter = "ads_ws_consumable_oil_filter",
     transmissionHydraulicOilFilter = "ads_ws_consumable_transmission_hydraulic_filter",
+    hydraulicOilFilter = "ads_ws_consumable_hydraulic_filter",
     airFilter = "ads_ws_consumable_air_filter",
     fuelFilter = "ads_ws_consumable_fuel_filter",
     workUnitLubrication = "ads_ws_consumable_work_unit_lubrication",
@@ -44,10 +46,10 @@ local PROCEDURE_NAME_KEYS = {
 
 local CONSUMABLE_SECTIONS = {
     {id = "fluids", titleKey = "ads_log_section_fluids", ids = {
-        motorOil = true, transmissionHydraulicOil = true, coolant = true
+        motorOil = true, transmissionHydraulicOil = true, hydraulicOil = true, coolant = true
     }},
     {id = "filters", titleKey = "ads_log_section_filters_battery", ids = {
-        oilFilter = true, transmissionHydraulicOilFilter = true,
+        oilFilter = true, transmissionHydraulicOilFilter = true, hydraulicOilFilter = true,
         airFilter = true, fuelFilter = true, battery = true
     }},
     {id = "lubrication", titleKey = "ads_log_section_lubrication", ids = {
@@ -57,8 +59,8 @@ local CONSUMABLE_SECTIONS = {
 }
 
 local CONSUMABLE_KINDS = {
-    motorOil = "fluid", transmissionHydraulicOil = "fluid", coolant = "fluid",
-    oilFilter = "filter", transmissionHydraulicOilFilter = "filter",
+    motorOil = "fluid", transmissionHydraulicOil = "fluid", hydraulicOil = "fluid", coolant = "fluid",
+    oilFilter = "filter", transmissionHydraulicOilFilter = "filter", hydraulicOilFilter = "filter",
     airFilter = "filter", fuelFilter = "filter", battery = "battery",
     workUnitLubrication = "lubrication", chassisLubrication = "lubrication",
     loaderLubrication = "lubrication", hitchLubrication = "lubrication"

@@ -8,7 +8,7 @@
         <specs>
             <fillTypes>ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM</fillTypes>
         </specs>
-        <image>images/pictures/store/uttoOil30.dds</image>
+        <image>images/pictures/store/hydraulicOil30.dds</image>
         <price>150</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

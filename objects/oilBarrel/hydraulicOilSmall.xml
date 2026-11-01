@@ -9,7 +9,7 @@
         <functions>
             <function>$l10n_ads_barrel_pallet_function</function>
         </functions>
-        <image>images/pictures/store/barrelPallet_uttoOil.dds</image>
+        <image>images/pictures/store/barrelPallet_hydraulicOil.dds</image>
         <price>1450</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

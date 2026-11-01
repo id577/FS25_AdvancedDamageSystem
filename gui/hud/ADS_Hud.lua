@@ -579,6 +579,7 @@ local ACTIVITY_FALLBACK_SPINNER_PROFILE = "fs25_dialogLoading"
 local POUR_ACTIVITY_TITLE_KEYS = {
     motorOil = "ads_canister_pour_title_motor_oil",
     transmissionHydraulicOil = "ads_canister_pour_title_transmission_hydraulic_oil",
+    hydraulicOil = "ads_canister_pour_title_hydraulic_oil",
     coolant = "ads_canister_pour_title_coolant"
 }
 local ACTIVITY_ICON_DIRECTORY = "images/icons/workshop/"
@@ -922,6 +923,7 @@ ADS_Hud.GREASE_TYPE_COLORS = {
 local POUR_SOURCE_COLORS = {
     motorOil = {0.788, 0.694, 0.180, 1},
     transmissionHydraulicOil = {0.780, 0.451, 0.200, 1},
+    hydraulicOil = {0.910, 0.800, 0.480, 1},
     coolant = {0.365, 0.792, 0.647, 1}
 }
 local POUR_SOURCE_LABEL_KEYS = {

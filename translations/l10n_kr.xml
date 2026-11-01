@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="붓기"/>
         <text name="ads_canister_pour_title_motor_oil" text="엔진 오일 보충 중..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="변속기 / 유압 오일 보충 중..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="유압유 보충 중..."/>
         <text name="ads_canister_pour_title_coolant" text="냉각수 보충 중..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="부하가 걸릴 때 오일의 엔진 부품 보호 성능이 떨어집니다."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="오일 부족은 유압 시스템의 작동과 윤활을 저해합니다."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="부하가 걸릴 때 오일의 유압 시스템 부품 보호 성능이 떨어집니다."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="오일이 부족하면 작업 유압이 느려지고 뜨거워지며 펌프가 손상됩니다."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="노화된 오일은 펌프, 실린더, 밸브를 덜 보호합니다."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="오일 부족은 변속기 윤활을 저해하고 마모를 증가시킵니다."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="부하가 걸릴 때 오일의 변속기 부품 보호 성능이 떨어집니다."/>
         <text name="ads_ws_tip_coolant_topUp" text="냉각수 부족은 냉각 효율을 낮추고 과열 위험을 높입니다."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="심한 오염은 연료 공급을 제한하고 엔진 출력을 떨어뜨릴 수 있습니다."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="심한 오염은 엔진 오일 여과 성능을 떨어뜨려 품질 저하를 가속합니다."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="심한 오염은 해당 장치의 오일 여과 성능을 떨어뜨려 품질 저하를 가속합니다."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="심한 오염은 유압유 여과를 방해해 품질 저하를 앞당깁니다."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="필터를 분리해 공기로 불어 청소할 수 있습니다. 이 작업은 일부 먼지를 제거하지만 누적된 영구 오염을 없애거나 정기적인 교체를 대신하지는 않습니다."/>
         <text name="ads_ws_detail_battery_attention_description" text="배터리 상태가 저하되었습니다. 교체하면 시동 및 전기 신뢰성이 회복됩니다."/>
         <text name="ads_ws_detail_battery_normal_description" text="배터리 상태와 전기 신뢰성이 정상입니다."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="이 차량은 이 유체를 사용하지 않습니다."/>
         <text name="ads_inspection_tip_motorOil_info" text="엔진을 윤활하고 부품 마모를 줄입니다. 작동 중 소모되고 노화되며 높은 부하, 과열 및 고장은 소모를 늘립니다. 막힌 오일 필터는 품질 저하를 가속합니다."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="유압 계통을 작동시키고 관련 변속기 부품을 윤활합니다. 작동 중 소모되고 노화되며 부하, 과열 및 고장은 소모를 늘립니다. 막힌 필터는 품질 저하를 가속합니다."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="작업 유압 전용 오일(HVLP 46): 펌프, 실린더, 밸브를 구동하며 변속기는 별도의 UTTO 오일을 사용합니다. 작업 중 소모되고 노화되며 고압, 과열, 누유가 이를 가속합니다. 막힌 유압 필터는 품질 저하를 앞당깁니다. 추운 날씨에는 오일이 끈적해져 유압이 느리게 작동합니다."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="변속기 부품을 윤활하고 마모를 줄입니다. 작동 중 소모되고 노화되며 부하, 과열 및 고장은 소모를 늘립니다. 막힌 필터는 품질 저하를 가속합니다."/>
         <text name="ads_inspection_tip_coolant_info" text="엔진의 열을 배출합니다. 시간이 지나면 노화되며 과열은 품질 저하를 가속합니다. 정상 온도의 정상 계통에서는 수준이 줄지 않으며 누출이나 끓어 넘침으로 감소합니다."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — 부하가 적은 장비와 가벼운 운용에 경제적인 선택입니다.&#10;Original — 가벼운 작업과 무거운 작업이 번갈아 있는 일상 작업용입니다.&#10;Premium — 지속적인 높은 부하, 잦은 저온 시동 및 높은 작동 온도에 적합합니다."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — 변속기나 유압에 지속적인 부하가 없는 가벼운 작업에 경제적입니다.&#10;Original — 부하가 변하는 일반 작업용입니다.&#10;Premium — 지속적인 중량 견인, 집중적인 유압 작업 및 높은 온도에 적합합니다."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — 온화한 날씨의 가벼운 유압 작업을 위한 경제적인 선택이며, 추위에 더 끈적해지고 열에 약합니다.&#10;Original — 유압 부하가 변하는 일반 작업용입니다.&#10;Premium — 영하에서도 유동성을 유지하고 과열에 강하며 장시간 무거운 작업에서 펌프와 실린더를 보호합니다."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — 변속기에 지속적인 부하가 없는 가벼운 작업에 경제적입니다.&#10;Original — 부하가 변하는 일반 작업용입니다.&#10;Premium — 지속적인 중량 견인과 높은 온도에 적합합니다."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — 엔진이 오랫동안 뜨거워지지 않는 가벼운 작업에 경제적입니다.&#10;Original — 부하가 변하는 일상 작업용입니다.&#10;Premium — 냉각 여유와 끓음에 대한 내성이 중요한 장시간 고부하 작업에 적합합니다."/>
         <text name="ads_inspection_status_serviceable" text="사용 가능"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="엔진 오일"/>
         <text name="ads_inspection_coolant" text="냉각수"/>
         <text name="ads_inspection_hydraulic_fluid" text="유압유"/>
+        <text name="ads_inspection_hydraulic_oil" text="유압유 (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="변속기 오일"/>
         <text name="ads_inspection_radiator" text="라디에이터"/>
         <text name="ads_inspection_air_duct" text="흡기 덕트"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="변속기/유압 오일(UTTO)이 거의 남지 않았습니다. 보충을 미루지 마세요. 윤활 부족은 변속기와 최종 감속기의 마모를 가속하고 유압에 해를 끼칩니다. 변속기는 부하 시 더 뜨겁게 작동할 수도 있습니다.&#10;&#10;작업 전 점검 창에서 차량을 바라보며 R 키를 눌러 수준을 확인하세요. 오일은 직접 또는 작업장에서 보충할 수 있습니다."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="UTTO 오일 품질이 저하 중"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="변속기/유압 오일(UTTO)이 서서히 보호 성능을 잃고 있습니다. 오일 교체를 계획하세요. 품질이 떨어지면 마모와 과열로부터 변속기, 최종 감속기, 유압을 보호하는 능력이 떨어집니다.&#10;&#10;현재 오일 품질은 작업 전 점검 창에서 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="유압유 레벨 위험 수준"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="별도 작업 유압(HVLP)의 오일이 거의 남지 않았습니다. 즉시 보충하세요. 펌프가 공기를 흡입하고 유압이 느려지며 뜨거워지고 펌프와 실린더가 빠르게 마모됩니다. 유압유만 사용하세요. UTTO는 변속기에 넣습니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="유압유 레벨 낮음"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="별도 작업 유압(HVLP)의 오일 레벨이 떨어지고 있습니다. 부족이 심해지기 전에 직접 또는 정비소에서 보충하세요. 오일이 부족하면 유압이 느려지고 더 뜨거워지며 더 빨리 마모됩니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="유압유 품질 위험 수준"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="유압유(HVLP)가 보호 성능을 대부분 잃었습니다. 무거운 작업을 피하고 오일과 유압 필터를 최대한 빨리 교체하세요. 노화된 오일은 펌프, 실린더, 밸브의 마모를 가속합니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="유압유 품질 저하 중"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="유압유(HVLP)가 점차 보호 성능을 잃고 있습니다. 유압 필터와 함께 오일 교체를 계획하세요. 품질이 떨어질수록 펌프와 실린더를 마모와 과열로부터 덜 보호합니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="UTTO 오일 품질이 위험 수준으로 낮음"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="변속기/유압 오일(UTTO) 품질이 위험 수준으로 떨어졌습니다. 차량에 무리한 부하를 주지 말고 오일을 빨리 교체하세요. 윤활 부족은 변속기와 최종 감속기의 마모를 가속하고 유압에 해를 끼치며 변속기 열을 높입니다.&#10;&#10;오일 품질은 작업 전 점검 창에서 확인하세요. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_coolant_level_title" text="냉각수 수준이 낮음"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="치명적 고장"/>
         <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 그렇지 않으면 차량을 작업장으로 즉시 회수하는 비용을 지불할 수 있습니다."/>
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="한 장비에 두 가지 오일"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s에는 자체 탱크가 있는 별도 작업 유압이 있습니다. 변속기는 UTTO 오일, 유압은 유압유(HVLP 46)를 사용합니다. 두 오일은 레벨, 품질, 필터가 각각 따로 있으니 따로 점검하고 정비하세요. HVLP는 유압에만, UTTO는 변속기에만 넣습니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="유압유 과열"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="작업 유압 오일이 너무 뜨거워지고 있습니다. 흔한 원인: 릴리프 밸브에 걸린 채 장시간 작업(레버 유지, 실린더 끝단 정지, 과부하 리프트), 낮은 오일 레벨, 막힌 라디에이터, 더운 날씨.&#10;&#10;레버를 중립으로 돌리고 실린더를 끝단에 붙잡아 두지 말고 오일을 식히세요. 뜨거운 오일은 묽어져 보호 성능을 잃고 펌프와 씰의 마모를 가속합니다."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="차가운 유압유"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="차가운 오일로 유압을 사용하고 있습니다. 별도 유압 탱크는 엔진과 따로, 더 천천히 데워집니다. 차가운 오일은 끈적해 유압 반응이 느리고 펌프가 캐비테이션으로 손상됩니다.&#10;&#10;적당한 회전수로 유압을 예열하고 처음 몇 분은 작업기를 부드럽게 움직이며 오일이 약 30 °C가 될 때까지 무거운 작업을 피하세요. 등급이 높은 오일은 영하에서 더 오래 유동성을 유지합니다."/>
         <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s 차량에 너무 무거운 것 같습니다. 유압 시스템이 한계까지 일하고 있으며, 이는 수명에 부정적인 영향을 줍니다.&#10;&#10;작업 하중을 인양 능력 이내로 유지하세요. 작동 압력이 릴리프 밸브 압력에 가까울수록 펌프, 밸브, 실린더가 빨리 마모됩니다."/>
         <text name="ads_tutorial_cold_engine_title" text="차량 예열하기"/>
         <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 차량을 예열하세요. 차가운 엔진과 변속기는 높은 회전수에서 더 빨리 마모되며, 차가운 유압 오일로 작업기를 작동하면 유압 시스템의 마모가 빨라집니다.&#10;&#10;엔진은 50 °C, 변속기는 45 °C를 목표로 하세요. 두 부품은 따로 데워지므로, 높은 회전수와 무거운 부하를 피하고 천천히 작업을 시작하세요."/>

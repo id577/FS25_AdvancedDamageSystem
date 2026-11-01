@@ -14,7 +14,7 @@
                  configurations in the shop spec, so only the first one showed it. -->
             <fillTypes>ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM</fillTypes>
         </specs>
-        <image>images/pictures/store/motorOil.dds</image>
+        <image>images/pictures/store/motorOil10.dds</image>
         <price>45</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

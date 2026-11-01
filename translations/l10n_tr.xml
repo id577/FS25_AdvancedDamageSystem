@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Dök"/>
         <text name="ads_canister_pour_title_motor_oil" text="Motor yağı ekleniyor..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Şanzıman / hidrolik yağı ekleniyor..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hidrolik yağı tamamlanıyor..."/>
         <text name="ads_canister_pour_title_coolant" text="Soğutma sıvısı ekleniyor..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="Yağ, yük altında motor parçalarını daha az korur."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="Yetersiz yağ hidrolik sistemin çalışmasını ve yağlanmasını bozar."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="Yağ, yük altında hidrolik sistem parçalarını daha az korur."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Az yağ iş hidroliğini yavaşlatır, ısıtır ve pompaya zarar verir."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="Yıpranmış yağ pompayı, silindirleri ve valfleri daha az korur."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Yetersiz yağ şanzımanın yağlanmasını bozar ve aşınmayı artırır."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="Yağ, yük altında şanzıman parçalarını daha az korur."/>
         <text name="ads_ws_tip_coolant_topUp" text="Yetersiz sıvı soğutma verimini düşürür ve aşırı ısınma riskini artırır."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="Yoğun kirlenme yakıt akışını kısıtlar ve motor gücünü azaltabilir."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Yoğun kirlenme motor yağının filtrelenmesini bozar ve kalite kaybını hızlandırır."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Yoğun kirlenme ilgili birimlerdeki yağın filtrelenmesini bozar ve kalite kaybını hızlandırır."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Yoğun kirlenme hidrolik yağın filtrelenmesini bozar ve kalite kaybını hızlandırır."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="Filtre sökülüp hava ile temizlenebilir. Hava tutmak kirin bir kısmını giderir, ancak biriken kalıcı kirlenmeyi veya düzenli değişim ihtiyacını ortadan kaldırmaz."/>
         <text name="ads_ws_detail_battery_attention_description" text="Akü sağlığı azalmış. Değişim marş ve elektrik güvenilirliğini geri getirir."/>
         <text name="ads_ws_detail_battery_normal_description" text="Akü sağlığı ve elektrik güvenilirliği normal."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="Bu araç bu sıvıyı kullanmaz."/>
         <text name="ads_inspection_tip_motorOil_info" text="Motoru yağlar ve aşınmayı azaltır. Kullanımda tüketilir ve eskir; yüksek yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı yağ filtresi kalite kaybını hızlandırır."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Hidrolik sistemi çalıştırır ve ilgili şanzıman parçalarını yağlar. Kullanımda tüketilir ve eskir; yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı filtre kalite kaybını hızlandırır."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="İş hidroliğinin ayrı yağı (HVLP 46): pompayı, silindirleri ve valfleri çalıştırır; şanzıman kendi UTTO yağını korur. Çalışırken tükenir ve yaşlanır; yüksek basınç, aşırı ısınma ve sızıntılar bunu hızlandırır. Tıkalı hidrolik filtre kalite kaybını hızlandırır. Soğukta yağ koyulaşır ve hidrolik yavaş çalışır."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Şanzıman parçalarını yağlar ve aşınmayı azaltır. Kullanımda tüketilir ve eskir; yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı filtre kalite kaybını hızlandırır."/>
         <text name="ads_inspection_tip_coolant_info" text="Motordan ısıyı uzaklaştırır. Zamanla eskir ve aşırı ısınma kalite kaybını hızlandırır. Sağlam sistemde normal sıcaklıkta seviye düşmez: kayıp, sızıntı veya kaynamadan kaynaklanır."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — düşük yüklü makineler ve sakin kullanım için ekonomik seçim.&#10;Original — hafif ve ağır görevlerin değiştiği günlük işler için.&#10;Premium — uzun süreli yüksek yük, sık soğuk çalıştırma ve yüksek sıcaklıklar için."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — şanzıman ve hidrolikte sürekli yük olmayan hafif işler için ekonomik seçim.&#10;Original — değişken yüklü olağan işler için.&#10;Premium — uzun süreli ağır çekiş, yoğun hidrolik çalışma ve yüksek sıcaklıklar için."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — ılıman havada hafif hidrolik işler için ekonomik seçim; soğukta daha çok koyulaşır ve ısıya daha az dayanır.&#10;Original — değişken hidrolik yüklü olağan işler için.&#10;Premium — donda akışkan kalır, aşırı ısınmaya dayanır ve uzun süreli ağır kaldırmada pompa ile silindirleri korur."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — şanzımanda sürekli yük olmayan hafif işler için ekonomik seçim.&#10;Original — değişken yüklü olağan işler için.&#10;Premium — uzun süreli ağır çekiş ve yüksek sıcaklıklar için."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — motorun uzun süre ısınmadığı hafif işler için ekonomik seçim.&#10;Original — değişken yüklü günlük görevler için.&#10;Premium — soğutma payı ve kaynamaya dayanım gerektiren uzun süreli ağır işler için."/>
         <text name="ads_inspection_status_serviceable" text="Kullanılabilir"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Motor Yağı"/>
         <text name="ads_inspection_coolant" text="Soğutma sıvısı"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hidrolik Yağı"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hidrolik yağı (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Şanzıman yağı"/>
         <text name="ads_inspection_radiator" text="Radyatör"/>
         <text name="ads_inspection_air_duct" text="Hava Giriş Kanalı"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Şanzıman ve hidrolik yağından (UTTO) çok az kaldı. Tamamlamayı geciktirmeyin: yetersiz yağlama şanzıman ve son tahrik aşınmasını hızlandırır ve hidroliğe zarar verir. Şanzıman yük altında daha sıcak da çalışabilir.&#10;&#10;Seviyeyi vardiya öncesi denetim penceresinde, araca bakarken R tuşuna basılı tutarak kontrol edin. Yağı kendiniz veya bir serviste tamamlayabilirsiniz."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="UTTO Yağ Kalitesi Düşüyor"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Şanzıman ve hidrolik yağınız (UTTO) koruyucu özelliklerini yavaş yavaş kaybediyor. Yağ değişimi planlayın: kalite düştükçe şanzımanı, son tahriki ve hidroliği aşınma ve aşırı ısınmaya karşı daha az korur.&#10;&#10;Yağın mevcut kalitesini vardiya öncesi denetim penceresinde kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Hidrolik yağı seviyesi kritik düşük"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Ayrı iş hidroliğinde (HVLP) çok az yağ kaldı. Vakit kaybetmeden tamamlayın: pompa hava emer, hidrolik yavaşlar ve ısınır, pompa ile silindirler hızla aşınır. Yalnızca hidrolik yağı kullanın — UTTO şanzımana konur.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Hidrolik yağı seviyesi düşük"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="Ayrı iş hidroliğindeki (HVLP) yağ seviyesi düşüyor. Eksiklik ciddileşmeden kendiniz ya da atölyede tamamlayın: yağ azken hidrolik yavaşlar, daha çok ısınır ve daha hızlı aşınır.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Hidrolik yağı kalitesi kritik düşük"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="Hidrolik yağı (HVLP) koruyucu özelliklerinin çoğunu kaybetti. Ağır kaldırmalardan kaçının ve yağı ile hidrolik filtreyi en kısa sürede değiştirin: yıpranmış yağ pompa, silindir ve valflerin aşınmasını hızlandırır.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="Hidrolik yağı kalitesi düşüyor"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="Hidrolik yağı (HVLP) koruyucu özelliklerini yavaş yavaş kaybediyor. Yağ değişimini hidrolik filtreyle birlikte planlayın: kalitesi düştükçe pompa ve silindirleri aşınma ve aşırı ısınmaya karşı daha az korur.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="UTTO Yağ Kalitesi Kritik Düzeyde Düşük"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="Şanzıman ve hidrolik yağı (UTTO) kalitesi kritik düzeye düştü. Aracı ağır yük altına sokmayın ve yağı en kısa sürede değiştirin: kötü yağlama şanzıman ve son tahrik aşınmasını hızlandırır, hidroliğe zarar verir ve şanzıman ısısını artırır.&#10;&#10;Yağın kalitesini vardiya öncesi denetim penceresinde kontrol edin: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_coolant_level_title" text="Soğutma Sıvısı Seviyesi Düşük"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Kritik Arıza"/>
         <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s’niz artık kendi gücüyle hareket edemiyor. Araç yeterince onarılabilir durumdaysa, bir mobil servis arızayı geçici olarak giderebilir; böylece tam onarım için servise gidebilirsiniz. Aksi halde aracın servise anında kurtarılması için ödeme yapabilirsiniz."/>
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Bir makinede iki yağ"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s, kendi deposuna sahip ayrı bir iş hidroliğine sahip. Şanzıman UTTO yağıyla, hidrolik ise hidrolik yağıyla (HVLP 46) çalışır. Bunları ayrı ayrı kontrol edin ve bakımını yapın: her yağın kendi seviyesi, kalitesi ve filtresi vardır. HVLP&apos;yi yalnızca hidroliğe, UTTO&apos;yu yalnızca şanzımana koyun.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hidrolik yağı aşırı ısınıyor"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="İş hidroliğinin yağı fazla ısınıyor. Olağan nedenler: emniyet valfine karşı uzun süre çalışma (tutulan kol, sonuna dayanmış silindir, aşırı yüklü kaldırma), düşük yağ seviyesi, kirli radyatör ya da sıcak hava.&#10;&#10;Kolları nötre alın, silindirleri sonuna dayalı tutmayın ve yağın soğumasını bekleyin: sıcak yağ incelir, koruma özelliğini kaybeder ve pompa ile contaların aşınmasını hızlandırır."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Soğuk hidrolik yağı"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="Hidroliği soğuk yağla kullanıyorsunuz. Ayrı hidrolik depo kendi kendine ve motordan daha yavaş ısınır: soğuk yağ koyudur, hidrolik yavaş tepki verir ve pompa kavitasyondan zarar görür.&#10;&#10;Hidroliğin orta devirde ısınmasına izin verin, ilk dakikalarda ekipmanları yumuşak hareket ettirin ve yağ yaklaşık 30 °C olana kadar ağır kaldırmalardan kaçının. Daha iyi sınıf yağ donda daha uzun süre akışkan kalır."/>
         <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Yükü kaldırma kapasitesi içinde tutun: çalışma basıncı emniyet valfine ne kadar yaklaşırsa pompa, valfler ve silindirler o kadar hızlı aşınır."/>
         <text name="ads_tutorial_cold_engine_title" text="Makinenizi Isıtın"/>
         <text name="ads_tutorial_cold_engine_message" text="Makineyi çalıştırmaya başlamadan önce ısıtın. Soğuk motor ve şanzıman yüksek devirde daha hızlı aşınır; soğuk hidrolik yağıyla ekipman çalıştırmak da hidrolik sistemin aşınmasını hızlandırır.&#10;&#10;Motor için 50 °C, şanzıman için 45 °C hedefleyin. İkisi ayrı ayrı ısınır; bu yüzden yüksek devirden ve ağır yüklerden kaçınarak işe yavaş başlayın."/>

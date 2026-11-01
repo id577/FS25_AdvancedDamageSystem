@@ -3192,8 +3192,8 @@ function AdvancedDamageSystem.ConsoleCommands:cableTest(rawArgs, ...)
         print("ADS: test cable removed.")
         return
     end
-    if kind ~= ADS_Cables.KIND.ROPE and kind ~= ADS_Cables.KIND.COIL then
-        print("ADS: Usage: ads_cableTest [rope|coil|off] [length] [red|black|yellow|blue] [diameterScale]")
+    if kind ~= ADS_Cables.KIND.ROPE and kind ~= ADS_Cables.KIND.COIL and kind ~= ADS_Cables.KIND.HOSE then
+        print("ADS: Usage: ads_cableTest [rope|coil|hose|off] [length] [red|black|yellow|blue] [diameterScale]")
         return
     end
 
@@ -3205,6 +3205,9 @@ function AdvancedDamageSystem.ConsoleCommands:cableTest(rawArgs, ...)
     local ax, ay, az = localToWorld(camera, 0, -0.8, -1.5)
     local isCoil = kind == ADS_Cables.KIND.COIL
     local color = CABLE_TEST_COLORS[string.lower(args[3] or (isCoil and "blue" or "red"))] or CABLE_TEST_COLORS.red
+    if kind == ADS_Cables.KIND.HOSE and args[3] == nil then
+        color = ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.COLOR
+    end
     self.testCable = ADS_Cables.createCable({
         kind = kind,
         length = tonumber(args[2]) or (isCoil and 1.5 or 4),
@@ -3232,7 +3235,7 @@ end
 --                        REGISTRATION
 -- ==========================================================
 
-addConsoleCommand("ads_cableTest", "Visual cable prototype from a point in front of you to your hand. Usage: ads_cableTest [rope|coil|off] [length] [red|black|yellow|blue] [diameterScale]", "cableTest", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_cableTest", "Visual cable prototype from a point in front of you to your hand. Usage: ads_cableTest [rope|coil|hose|off] [length] [red|black|yellow|blue] [diameterScale]", "cableTest", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_beltMeshInfo", "Lists the meshes nearby objects hand to tension belts. Usage: ads_beltMeshInfo [radius]", "beltMeshInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_previewPartsBoxes", "Creates S/M/L preview boxes beside the current vehicle. Usage: ads_previewPartsBoxes [componentId] [OEM|AFTERMARKET|PREMIUM|USED]", "previewPartsBoxes", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_spawnPartsBox", "Creates a real spare part for the current vehicle (free; carries the list price). Usage: ads_spawnPartsBox [componentId] [OEM|AFTERMARKET|PREMIUM|USED] [cost]", "spawnPartsBox", AdvancedDamageSystem.ConsoleCommands)

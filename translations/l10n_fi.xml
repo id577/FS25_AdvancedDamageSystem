@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Valuta"/>
         <text name="ads_canister_pour_title_motor_oil" text="Täydennetään moottoriöljyä..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Täydennetään vaihteisto- / hydrauliöljyä..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hydrauliöljyä täydennetään..."/>
         <text name="ads_canister_pour_title_coolant" text="Täydennetään jäähdytysnestettä..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="Öljy suojaa moottorin osia heikommin kuormituksessa."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="Liian vähäinen öljymäärä heikentää hydraulijärjestelmän toimintaa ja voitelua."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="Öljy suojaa hydraulijärjestelmän osia heikommin kuormituksessa."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="Liian vähäinen öljy hidastaa ja kuumentaa työhydrauliikkaa ja vahingoittaa pumppua."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="Kulunut öljy suojaa pumppua, sylintereitä ja venttiilejä heikommin."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="Liian vähäinen öljymäärä heikentää voimansiirron voitelua ja lisää kulumista."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="Öljy suojaa voimansiirron osia heikommin kuormituksessa."/>
         <text name="ads_ws_tip_coolant_topUp" text="Liian vähäinen nestemäärä heikentää jäähdytystä ja lisää ylikuumenemisen riskiä."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="Voimakas likaantuminen rajoittaa polttoaineen saantia ja voi alentaa moottorin tehoa."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Voimakas likaantuminen heikentää moottoriöljyn suodatusta ja nopeuttaa öljyn laadun heikkenemistä."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Voimakas likaantuminen heikentää kyseisten yksiköiden öljynsuodatusta ja nopeuttaa öljyn laadun heikkenemistä."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Voimakas likaantuminen heikentää hydrauliöljyn suodatusta ja nopeuttaa sen laadun heikkenemistä."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="Suodattimen voi irrottaa ja puhaltaa puhtaaksi. Puhallus poistaa osan liasta, mutta ei kertynyttä pysyvää likaa eikä korvaa määräaikaista vaihtoa."/>
         <text name="ads_ws_detail_battery_attention_description" text="Akun kunto on heikentynyt. Vaihto palauttaa käynnistys- ja sähkölaitteiston luotettavuuden."/>
         <text name="ads_ws_detail_battery_normal_description" text="Akun kunto ja sähkölaitteiston luotettavuus ovat normaalit."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="Tämä ajoneuvo ei käytä tätä nestettä."/>
         <text name="ads_inspection_tip_motorOil_info" text="Voitelee moottorin ja vähentää kulumista. Kuluu ja vanhenee käytössä; kova kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut öljynsuodatin nopeuttaa laadun heikkenemistä."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Mahdollistaa hydrauliikan toiminnan ja voitelee siihen liittyvät voimansiirron osat. Kuluu ja vanhenee käytössä; kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut suodatin heikentää laatua nopeammin."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="Työhydrauliikan oma öljy (HVLP 46): käyttää pumppua, sylintereitä ja venttiilejä; vaihteistolla on oma UTTO-öljynsä. Kuluu ja vanhenee käytössä; korkea paine, ylikuumeneminen ja vuodot nopeuttavat tätä. Tukkeutunut hydrauliikkasuodatin nopeuttaa laadun heikkenemistä. Pakkasella öljy on paksua ja hydrauliikka toimii hitaasti."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Voitelee voimansiirron ja vähentää kulumista. Kuluu ja vanhenee käytössä; kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut suodatin heikentää laatua nopeammin."/>
         <text name="ads_inspection_tip_coolant_info" text="Poistaa moottorin lämpöä. Vanhenee ajan myötä ja ylikuumeneminen nopeuttaa laadun heikkenemistä. Ehjässä järjestelmässä normaalilämpötilassa taso ei laske: hävikki johtuu vuodoista tai kiehumisesta."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — edullinen valinta kevyesti kuormitetulle kalustolle ja rauhalliseen käyttöön.&#10;Original — päivittäiseen työhön, jossa kevyet ja raskaat tehtävät vuorottelevat.&#10;Premium — jatkuvaan kovaan kuormitukseen, toistuviin kylmäkäynnistyksiin ja korkeisiin lämpötiloihin."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — edullinen valinta kevyeen työhön ilman jatkuvaa voimansiirron tai hydrauliikan kuormitusta.&#10;Original — tavalliseen työhön vaihtelevalla kuormituksella.&#10;Premium — pitkään raskaaseen vetoon, intensiiviseen hydrauliikkaan ja korkeisiin lämpötiloihin."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — edullinen valinta kevyeen hydrauliikkatyöhön leudolla säällä; paksuuntuu kylmässä enemmän ja kestää lämpöä huonommin.&#10;Original — tavalliseen työhön vaihtelevalla hydrauliikkakuormalla.&#10;Premium — pysyy juoksevana pakkasella, kestää ylikuumenemista ja suojaa pumppua ja sylintereitä pitkässä raskaassa työssä."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — edullinen valinta kevyeen työhön ilman jatkuvaa voimansiirron kuormitusta.&#10;Original — tavalliseen työhön vaihtelevalla kuormituksella.&#10;Premium — pitkään raskaaseen vetoon ja korkeisiin lämpötiloihin."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — edullinen valinta kevyeen työhön ilman pitkäaikaista moottorin kuumenemista.&#10;Original — päivittäisiin tehtäviin vaihtelevalla kuormituksella.&#10;Premium — pitkään raskaaseen työhön, jossa tarvitaan jäähdytysvaraa ja kiehumiskestävyyttä."/>
         <text name="ads_inspection_status_serviceable" text="Käyttökelpoinen"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Moottoriöljy"/>
         <text name="ads_inspection_coolant" text="Jäähdytysneste"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydraulineste"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hydrauliöljy (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Vaihteistoöljy"/>
         <text name="ads_inspection_radiator" text="Jäähdytin"/>
         <text name="ads_inspection_air_duct" text="Ilmanottoletkusto"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Vaihteisto- ja hydrauliöljyä (UTTO) on jäljellä hyvin vähän. Älä lykkää täydennystä: riittämätön voitelu nopeuttaa vaihteiston ja loppuvälityksen kulumista ja vahingoittaa hydrauliikkaa. Vaihteisto voi myös käydä kuormitettuna kuumempana.&#10;&#10;Tarkista taso vuoroa edeltävän tarkastuksen ikkunassa pitämällä R pohjassa katsoessasi ajoneuvoa. Voit täydentää öljyn itse tai korjaamossa."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="UTTO-öljyn laatu heikkenee"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Vaihteisto- ja hydrauliöljysi (UTTO) menettää vähitellen suojaavia ominaisuuksiaan. Aikatauluta öljynvaihto: laadun laskiessa se suojaa vaihteistoa, loppuvälitystä ja hydrauliikkaa huonommin kulumiselta ja ylikuumenemiselta.&#10;&#10;Voit tarkistaa öljyn nykyisen laadun vuoroa edeltävän tarkastuksen ikkunassa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Hydrauliöljyn taso kriittisen alhainen"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Erillisessä työhydrauliikassa (HVLP) on enää hyvin vähän öljyä. Täydennä viipymättä: pumppu imee ilmaa, hydrauliikka hidastuu ja kuumenee ja pumppu ja sylinterit kuluvat nopeasti. Käytä vain hydrauliöljyä — UTTO kuuluu vaihteistoon.&#10;&#10;Avaa käyttöä edeltävä tarkastus pitämällä R pohjassa ja katsomalla konetta."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Hydrauliöljyn taso alhainen"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="Erillisen työhydrauliikan (HVLP) öljyn taso laskee. Täydennä itse tai korjaamolla ennen kuin vaje pahenee: liian vähäisellä öljyllä hydrauliikka hidastuu, kuumenee enemmän ja kuluu nopeammin.&#10;&#10;Avaa käyttöä edeltävä tarkastus pitämällä R pohjassa ja katsomalla konetta."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Hydrauliöljyn laatu kriittisen heikko"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="Hydrauliöljy (HVLP) on menettänyt suurimman osan suojaavista ominaisuuksistaan. Vältä raskaita nostoja ja vaihda öljy ja hydrauliikkasuodatin mahdollisimman pian: kulunut öljy nopeuttaa pumpun, sylinterien ja venttiilien kulumista.&#10;&#10;Avaa käyttöä edeltävä tarkastus pitämällä R pohjassa ja katsomalla konetta."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="Hydrauliöljyn laatu heikkenee"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="Hydrauliöljy (HVLP) menettää vähitellen suojaavia ominaisuuksiaan. Suunnittele öljynvaihto yhdessä hydrauliikkasuodattimen kanssa: laadun heiketessä se suojaa pumppua ja sylintereitä huonommin kulumiselta ja ylikuumenemiselta.&#10;&#10;Avaa käyttöä edeltävä tarkastus pitämällä R pohjassa ja katsomalla konetta."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="UTTO-öljyn laatu on kriittisen huono"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="Vaihteisto- ja hydrauliöljyn (UTTO) laatu on laskenut kriittiselle tasolle. Älä kuormita ajoneuvoa kovasti ja vaihda öljy mahdollisimman pian: huono voitelu nopeuttaa vaihteiston ja loppuvälityksen kulumista, vahingoittaa hydrauliikkaa ja lisää vaihteiston lämpöä.&#10;&#10;Tarkista öljyn laatu vuoroa edeltävän tarkastuksen ikkunassa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
         <text name="ads_tutorial_coolant_level_title" text="Jäähdytysnesteen taso on matala"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Kriittinen vika"/>
         <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Jos ajoneuvo on riittävän huollettavissa, liikkuva korjaamo voi korjata vian väliaikaisesti, jotta pääset korjaamolle täyskorjaukseen. Muussa tapauksessa voit maksaa ajoneuvon välittömästä hinauspalvelusta korjaamolle."/>
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Kaksi öljyä yhdessä koneessa"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="Koneessa %s on erillinen työhydrauliikka omalla säiliöllä. Vaihteisto käyttää UTTO-öljyä, hydrauliikka hydrauliöljyä (HVLP 46). Tarkasta ja huolla ne erikseen: kummallakin öljyllä on oma tasonsa, laatunsa ja suodattimensa. Kaada HVLP vain hydrauliikkaan ja UTTO vain vaihteistoon.&#10;&#10;Avaa käyttöä edeltävä tarkastus pitämällä R pohjassa ja katsomalla konetta."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydrauliöljy ylikuumenee"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Työhydrauliikan öljy kuumenee liikaa. Tavalliset syyt: pitkä työ paineenrajoitusventtiiliä vasten (pidetty vipu, sylinteri ääriasennossa, ylikuormitettu nosto), alhainen öljyn taso, likainen jäähdytin tai helle.&#10;&#10;Palauta vivut vapaalle, älä pidä sylintereitä ääriasennossa ja anna öljyn jäähtyä: kuuma öljy ohenee, menettää suojaavat ominaisuutensa ja nopeuttaa pumpun ja tiivisteiden kulumista."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Kylmä hydrauliöljy"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="Käytät hydrauliikkaa kylmällä öljyllä. Erillinen hydrauliikkasäiliö lämpenee omaan tahtiinsa ja hitaammin kuin moottori: kylmä öljy on paksua, hydrauliikka reagoi hitaasti ja pumppu kärsii kavitaatiosta.&#10;&#10;Anna hydrauliikan lämmetä maltillisilla kierroksilla, liikuta työlaitteita ensimmäiset minuutit rauhallisesti ja vältä raskaita nostoja, kunnes öljy on noin 30 °C. Parempi öljylaatu pysyy pakkasella pidempään juoksevana."/>
         <text name="ads_tutorial_heavy_lift_message" text="Näyttää siltä, että tämä laite on liian raskas %s:lle. Hydrauliikka toimii äärirajoillaan, mikä vaikuttaa negatiivisesti sen käyttöikään.&#10;&#10;Pidä kuorma nostokyvyn rajoissa: mitä lähempänä työpaine on varoventtiilin painetta, sitä nopeammin pumppu, venttiilit ja sylinterit kuluvat."/>
         <text name="ads_tutorial_cold_engine_title" text="Lämmitä koneesi"/>
         <text name="ads_tutorial_cold_engine_message" text="Lämmitä kone ennen työhön ryhtymistä. Kylmä moottori ja vaihteisto kuluvat suurilla kierroksilla nopeammin, ja työlaitteiden käyttö kylmällä hydrauliöljyllä nopeuttaa hydrauliikan kulumista.&#10;&#10;Tavoittele moottorille 50 °C ja vaihteistolle 45 °C. Ne lämpenevät erikseen, joten aloita rauhallisesti välttäen suuria kierroksia ja raskaita kuormia."/>

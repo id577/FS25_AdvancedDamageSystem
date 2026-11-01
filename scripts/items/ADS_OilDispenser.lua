@@ -15,7 +15,9 @@
 --  The drum's fluid and quality are the fill type (ADS_<FLUID>_<TIER>), so the
 --  vanilla fill unit handles saving and multiplayer sync. Pouring rules
 --  (applicability, MAX level, engine off) are shared with the canisters via
---  ADS_Canisters.getPourBlockReason.
+--  ADS_Canisters.getPourBlockReason. HVLP hydraulic oil serves only separate work
+--  hydraulics; at a shared circuit the gun refuses it with its own message
+--  (GUN_FEEDBACK.SHARED_HYDRAULIC) and the hint line names the oil to use.
 --  ADS_ServiceMaterial transfers unspent drum cost with the fluid; manual
 --  pouring uses the canister history path and the same daily grouping.
 --  The same periodic activatable scan includes parts: dealer handover with
@@ -1017,6 +1019,7 @@ function ADS_OilDispenser.initSpecialization()
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#labels", "Parent of the label shapes (..._label_<fluid>_<tier>)")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#collision", "Drum collider, disabled while empty")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#beltDrumHull", "Drum outline for tension belts, used while the drum is shown")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#hoseNode", "Delivery hose connection at the pump outlet")
     schema:setXMLSpecializationType()
 end
 
@@ -1041,6 +1044,7 @@ function ADS_OilDispenser:onLoad(savegame)
     spec.labelsNode = self.xmlFile:getValue(key .. "#labels", nil, self.components, self.i3dMappings)
     spec.collisionEntry = { collision = self.xmlFile:getValue(key .. "#collision", nil, self.components, self.i3dMappings) }
     spec.beltDrumHull = self.xmlFile:getValue(key .. "#beltDrumHull", nil, self.components, self.i3dMappings)
+    spec.hoseNode = self.xmlFile:getValue(key .. "#hoseNode", nil, self.components, self.i3dMappings)
     M.initCollision(spec.collisionEntry)
     ADS_OilDispenser.updateBarrel(self)
 end

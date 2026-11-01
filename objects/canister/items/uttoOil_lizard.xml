@@ -9,7 +9,7 @@
             <capacity>10</capacity>
             <fillTypes>ADS_UTTO_OIL_LIZARD</fillTypes>
         </specs>
-        <image>images/pictures/store/uttoOil.dds</image>
+        <image>images/pictures/store/uttoOil10.dds</image>
         <price>55</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

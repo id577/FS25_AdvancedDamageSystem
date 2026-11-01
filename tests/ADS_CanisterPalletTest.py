@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 registered = [e.get('xmlFilename') for e in ET.parse(ROOT/'modDesc.xml').findall('storeItems/storeItem')]
-for item, fill_type in [('motorOil','ADS_MOTOR_OIL'), ('uttoOil','ADS_UTTO_OIL'), ('coolant','ADS_COOLANT')]:
+for item, fill_type in [('motorOil','ADS_MOTOR_OIL'), ('uttoOil','ADS_UTTO_OIL'), ('hydraulicOil','ADS_HYDRAULIC_OIL'), ('coolant','ADS_COOLANT')]:
     for liters, max_count in [(10,8), (30,4)]:
         suffix = '30' if liters == 30 else ''
         buy_path = f'objects/canister/multipurchase/buy_{item}{suffix}.xml'
@@ -60,4 +60,4 @@ for item, fill_type in [('motorOil','ADS_MOTOR_OIL'), ('uttoOil','ADS_UTTO_OIL')
             assert refs[belt.get('referenceId')] == 'canister30BeltHull.i3d'
             assert any(e.get('filename') == '../canister30BeltHull.i3d' for e in model.findall('Files/File')), 'pallet uses the same simplified contour'
 
-print('ADS_CanisterPalletTest: PASS (six shop entries, all amounts/qualities, fixed cargo and full extracted volumes)')
+print('ADS_CanisterPalletTest: PASS (eight shop entries, all amounts/qualities, fixed cargo and full extracted volumes)')

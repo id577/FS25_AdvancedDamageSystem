@@ -14,7 +14,7 @@
                  configurations in the shop spec, so only the first one showed it. -->
             <fillTypes>ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM</fillTypes>
         </specs>
-        <image>images/pictures/store/uttoOil.dds</image>
+        <image>images/pictures/store/uttoOil10.dds</image>
         <price>55</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

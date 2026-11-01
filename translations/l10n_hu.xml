@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Kiöntés"/>
         <text name="ads_canister_pour_title_motor_oil" text="Motorolaj utántöltése folyamatban..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Sebességváltó- / hidraulikaolaj utántöltése folyamatban..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hidraulikaolaj utántöltése folyamatban..."/>
         <text name="ads_canister_pour_title_coolant" text="Hűtőfolyadék utántöltése folyamatban..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="Az olaj kevésbé védi a motor alkatrészeit terhelés alatt."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="A kevés olaj rontja a hidraulikarendszer működését és kenését."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="Az olaj kevésbé védi a hidraulikarendszer alkatrészeit terhelés alatt."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="A kevés olaj lassítja és melegíti a munkahidraulikát, és károsítja a szivattyút."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="Az elhasznált olaj gyengébben védi a szivattyút, a hengereket és a szelepeket."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="A kevés olaj rontja a sebességváltó kenését és fokozza a kopást."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="Az olaj kevésbé védi a sebességváltó alkatrészeit terhelés alatt."/>
         <text name="ads_ws_tip_coolant_topUp" text="A kevés folyadék csökkenti a hűtés hatékonyságát és növeli a túlmelegedés kockázatát."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="Az erős szennyeződés korlátozza az üzemanyag-ellátást és csökkentheti a motor teljesítményét."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Az erős szennyeződés rontja a motorolaj szűrését, gyorsítva annak minőségromlását."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Az erős szennyeződés rontja az érintett egységek olajszűrését, gyorsítva az olaj minőségromlását."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Az erős szennyeződés rontja a hidraulikaolaj szűrését, és gyorsítja a minőségromlását."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="A szűrő kiszerelhető és kifújható. A kifújás eltávolítja a szennyeződés egy részét, de a felhalmozódott tartós szennyeződést nem, és nem helyettesíti az időszakos cserét."/>
         <text name="ads_ws_detail_battery_attention_description" text="Az akkumulátor állapota romlott. A csere helyreállítja az indítási és az elektromos megbízhatóságot."/>
         <text name="ads_ws_detail_battery_normal_description" text="Az akkumulátor állapota és az elektromos megbízhatóság normális."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="Ez a jármű nem használja ezt a folyadékot."/>
         <text name="ads_inspection_tip_motorOil_info" text="Keni a motort és csökkenti a kopást. Használat közben fogy és öregszik; nagy terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött olajszűrő gyorsítja a minőségromlást."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Működteti a hidraulikát és keni a kapcsolódó hajtóműelemeket. Használat közben fogy és öregszik; terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött szűrő gyorsítja a minőségromlást."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="A munkahidraulika saját olaja (HVLP 46): a szivattyút, a hengereket és a szelepeket működteti; a sebességváltónak saját UTTO-olaja van. Működés közben fogy és öregszik; a nagy nyomás, a túlmelegedés és a szivárgás ezt gyorsítja. Az eltömődött hidraulikaszűrő gyorsítja a minőségromlást. Hidegben az olaj sűrű, és a hidraulika lassan dolgozik."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Keni a hajtóművet és csökkenti a kopást. Használat közben fogy és öregszik; terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött szűrő gyorsítja a minőségromlást."/>
         <text name="ads_inspection_tip_coolant_info" text="Elvezeti a motor hőjét. Idővel öregszik, a túlmelegedés gyorsítja a minőségromlást. Ép rendszerben, normál hőmérsékleten a szint nem csökken: veszteséget szivárgás vagy forrás okoz."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — gazdaságos választás kis terhelésű gépekhez és kímélő használathoz.&#10;Original — mindennapi munkához, váltakozó könnyű és nehéz feladatokkal.&#10;Premium — tartós nagy terheléshez, gyakori hidegindításhoz és magas hőmérséklethez."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — gazdaságos választás könnyű munkához tartós hajtómű- vagy hidraulikaterhelés nélkül.&#10;Original — szokásos munkához változó terheléssel.&#10;Premium — tartós nehéz vontatáshoz, intenzív hidraulikához és magas hőmérséklethez."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — gazdaságos választás könnyű hidraulikus munkához enyhe időben; hidegben jobban sűrűsödik, és rosszabbul bírja a hőt.&#10;Original — szokásos munkához változó hidraulikus terheléssel.&#10;Premium — fagyban is folyós marad, ellenáll a túlmelegedésnek, és tartós nehéz emelésnél védi a szivattyút és a hengereket."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — gazdaságos választás könnyű munkához tartós hajtóműterhelés nélkül.&#10;Original — szokásos munkához változó terheléssel.&#10;Premium — tartós nehéz vontatáshoz és magas hőmérséklethez."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — gazdaságos választás könnyű munkához a motor tartós felmelegedése nélkül.&#10;Original — mindennapi feladatokhoz változó terheléssel.&#10;Premium — tartós nehéz munkához, ahol fontos a hűtési tartalék és a forrással szembeni ellenállás."/>
         <text name="ads_inspection_status_serviceable" text="Üzemképes"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Motorolaj"/>
         <text name="ads_inspection_coolant" text="Hűtőfolyadék"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hidraulikaolaj"/>
+        <text name="ads_inspection_hydraulic_oil" text="Hidr. olaj (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Sebességváltó-olaj"/>
         <text name="ads_inspection_radiator" text="Hűtő"/>
         <text name="ads_inspection_air_duct" text="Levegőbeömlő csatorna"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Nagyon kevés váltó- és hidraulikaolaj (UTTO) maradt. Ne halogasd az utántöltést: az elégtelen kenés gyorsítja a sebességváltó és a végáttétel kopását, és árt a hidraulikának. A sebességváltó terhelés alatt melegebben is járhat.&#10;&#10;A szintet a műszak előtti átvizsgálás ablakában ellenőrizheted, az R billentyűt lenyomva tartva, miközben a járművet nézed. Az olajat magad is utántöltheted vagy a műhelyben."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="Romlik az UTTO-olaj minősége"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="A váltó- és hidraulikaolaj (UTTO) fokozatosan elveszíti védő tulajdonságait. Időzítsd be az olajcserét: ahogy romlik a minősége, kevésbé védi a sebességváltót, a végáttételt és a hidraulikát a kopástól és a túlmelegedéstől.&#10;&#10;Az olaj aktuális minőségét a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Kritikusan alacsony hidraulikaolaj-szint"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="A különálló munkahidraulikában (HVLP) nagyon kevés olaj maradt. Ne halogasd az utántöltést: a szivattyú levegőt szív, a hidraulika lelassul és melegszik, a szivattyú és a hengerek gyorsan kopnak. Csak hidraulikaolajat tölts — az UTTO a sebességváltóba való.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Alacsony hidraulikaolaj-szint"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="A különálló munkahidraulika (HVLP) olajszintje csökken. Töltsd után magad vagy műhelyben, mielőtt a hiány komoly lesz: kevés olajjal a hidraulika lassul, jobban melegszik és gyorsabban kopik.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Kritikusan rossz hidraulikaolaj-minőség"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="A hidraulikaolaj (HVLP) elvesztette védőhatásának nagy részét. Kerüld a nehéz emelést, és mielőbb cseréld az olajat és a hidraulikaszűrőt: az elhasznált olaj gyorsítja a szivattyú, a hengerek és a szelepek kopását.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="Romlik a hidraulikaolaj minősége"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="A hidraulikaolaj (HVLP) fokozatosan veszít védőhatásából. Tervezd be az olajcserét a hidraulikaszűrővel együtt: romló minőséggel gyengébben védi a szivattyút és a hengereket a kopástól és a túlmelegedéstől.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="Kritikusan rossz az UTTO-olaj minősége"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="A váltó- és hidraulikaolaj (UTTO) minősége kritikus szintre esett. Ne terheld nagyon a járművet, és cseréld ki az olajat mielőbb: a rossz kenés gyorsítja a sebességváltó és a végáttétel kopását, árt a hidraulikának, és növeli a sebességváltó hőjét.&#10;&#10;Az olaj minőségét a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_coolant_level_title" text="Alacsony a hűtőfolyadék szintje"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Kritikus meghibásodás"/>
         <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Ha a jármű elég jól javítható, egy mobil műhely ideiglenesen elhárítja a hibát, hogy eljuthass a műhelybe a teljes javításra. Ellenkező esetben fizethetsz a jármű azonnali műhelybe szállításáért."/>
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Két olaj egy gépben"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="A(z) %s különálló munkahidraulikával és saját tartállyal rendelkezik. A sebességváltó UTTO-olajjal, a hidraulika hidraulikaolajjal (HVLP 46) működik. Ellenőrizd és szervizeld őket külön: mindkét olajnak saját szintje, minősége és szűrője van. A HVLP csak a hidraulikába, az UTTO csak a sebességváltóba kerüljön.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Túlmelegszik a hidraulikaolaj"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="A munkahidraulika olaja túlmelegszik. Gyakori okok: hosszas munka a nyomáshatároló szelepen (tartott kar, véghelyzetben álló henger, túlterhelt emelő), alacsony olajszint, eltömődött hűtő vagy hőség.&#10;&#10;Állítsd a karokat semlegesbe, ne tartsd a hengereket véghelyzetben, és hagyd lehűlni az olajat: a forró olaj hígul, elveszti védőhatását, és gyorsítja a szivattyú és a tömítések kopását."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Hideg hidraulikaolaj"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="Hideg olajjal dolgozol a hidraulikával. A különálló hidraulikatartály magától, a motornál lassabban melegszik: a hideg olaj sűrű, a hidraulika lassan reagál, a szivattyút pedig kavitáció terheli.&#10;&#10;Hagyd bemelegedni a hidraulikát mérsékelt fordulaton, az első percekben kíméletesen mozgasd a munkagépeket, és kerüld a nehéz emelést, amíg az olaj el nem éri a kb. 30 °C-ot. A jobb minőségű olaj fagyban tovább marad folyós."/>
         <text name="ads_tutorial_heavy_lift_message" text="Úgy tűnik, ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik, ami negatívan befolyásolja az élettartamát.&#10;&#10;Tartsa a terhet az emelőképességen belül: minél közelebb van a munkanyomás a nyomáshatároló szelephez, annál gyorsabban kopik a szivattyú, a szelepek és a hengerek."/>
         <text name="ads_tutorial_cold_engine_title" text="Melegítsd be a gépet"/>
         <text name="ads_tutorial_cold_engine_message" text="Melegítsd be a gépet, mielőtt munkára fognád. A hideg motor és váltó nagy fordulatszámon gyorsabban kopik, a hideg hidraulikaolajjal végzett munka pedig gyorsítja a hidraulikarendszer kopását.&#10;&#10;Törekedj 50 °C-ra a motornál és 45 °C-ra a váltónál. Külön melegszenek fel, ezért fokozatosan kezdd a munkát, kerülve a nagy fordulatszámot és a nehéz terhelést."/>

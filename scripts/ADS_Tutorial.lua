@@ -26,6 +26,8 @@ local CLIENT_VEHICLE_MESSAGES = {
     BATTERY_LOW = true, HARD_START = true, CRITICAL_FAILURE = true,
     MOTOR_OIL_LEVEL = true, MOTOR_OIL_QUALITY = true,
     TRANSMISSION_HYDRAULIC_OIL_LEVEL = true, TRANSMISSION_HYDRAULIC_OIL_QUALITY = true,
+    HYDRAULIC_OIL_LEVEL = true, HYDRAULIC_OIL_QUALITY = true,
+    SEPARATE_HYDRAULIC_OIL = true, HYDRAULIC_OIL_OVERHEAT = true,
     COOLANT_LEVEL = true, COOLANT_QUALITY = true,
     LOW_FUEL = true, FUEL_FILTER_RESTRICTION = true, IDLE_DEPOSIT = true
 }
@@ -968,6 +970,37 @@ local function updateTutorial(self, dt)
                 finishTutorialMessage(self)
 
             -- ----------------------------------------------------------
+            --                         HYDRAULIC OIL (HVLP)
+            -- ----------------------------------------------------------
+            elseif canShowMessage("HYDRAULIC_OIL_LEVEL")
+                and hydraulicsSystemEnabled
+                and ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil")
+                and spec.consumables.hydraulicOil ~= nil
+                and (tonumber(spec.consumables.hydraulicOil.level) or 1) < 0.80 then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_level_urgent_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_level_urgent_title"),
+                    true
+                )
+                messagedData.HYDRAULIC_OIL_LEVEL = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("HYDRAULIC_OIL_QUALITY")
+                and hydraulicsSystemEnabled
+                and ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil")
+                and spec.consumables.hydraulicOil ~= nil
+                and (tonumber(spec.consumables.hydraulicOil.quality) or 1) < 0.50 then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_quality_urgent_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_quality_urgent_title"),
+                    true
+                )
+                messagedData.HYDRAULIC_OIL_QUALITY = true
+                finishTutorialMessage(self)
+
+            -- ----------------------------------------------------------
             --                         COOLANT
             -- ----------------------------------------------------------
             elseif canShowMessage("COOLANT_LEVEL")
@@ -1076,6 +1109,37 @@ local function updateTutorial(self, dt)
                 finishTutorialMessage(self)
 
             -- ----------------------------------------------------------
+            --                         HYDRAULIC OIL (HVLP)
+            -- ----------------------------------------------------------
+            elseif canShowMessage("HYDRAULIC_OIL_LEVEL")
+                and hydraulicsSystemEnabled
+                and ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil")
+                and spec.consumables.hydraulicOil ~= nil
+                and (tonumber(spec.consumables.hydraulicOil.level) or 1) < 0.85 then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_level_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_level_title"),
+                    true
+                )
+                messagedData.HYDRAULIC_OIL_LEVEL = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("HYDRAULIC_OIL_QUALITY")
+                and hydraulicsSystemEnabled
+                and ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil")
+                and spec.consumables.hydraulicOil ~= nil
+                and (tonumber(spec.consumables.hydraulicOil.quality) or 1) < 0.65 then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_quality_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_quality_title"),
+                    true
+                )
+                messagedData.HYDRAULIC_OIL_QUALITY = true
+                finishTutorialMessage(self)
+
+            -- ----------------------------------------------------------
             --                         COOLANT
             -- ----------------------------------------------------------
             elseif canShowMessage("COOLANT_LEVEL")
@@ -1164,6 +1228,43 @@ local function updateTutorial(self, dt)
             -- ----------------------------------------------------------
             --                         HYDRAULICS
             -- ----------------------------------------------------------
+            elseif canShowMessage("SEPARATE_HYDRAULIC_OIL") and hydraulicsSystemEnabled
+                and ADS_Consumables.hasSeparateHydraulicOil(vehicle) then
+                showTutorialNotification(
+                    string.format(g_i18n:getText("ads_tutorial_separate_hydraulic_oil_message"), vehicle:getFullName()),
+                    0,
+                    g_i18n:getText("ads_tutorial_separate_hydraulic_oil_title"),
+                    true
+                )
+                messagedData.SEPARATE_HYDRAULIC_OIL = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("HYDRAULIC_OIL_OVERHEAT") and hydraulicsSystemEnabled and isMotorStarted
+                and (tonumber(spec.hydraulicOilTemperature) or 0) > 85 then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_overheat_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_hydraulic_oil_overheat_title"),
+                    true
+                )
+                messagedData.HYDRAULIC_OIL_OVERHEAT = true
+                finishTutorialMessage(self)
+
+            -- Host only: the work pressure comes from the hydraulic simulation;
+            -- spec.hydraulicOilTemperature exists only with separate work hydraulics.
+            elseif canShowMessage("COLD_HYDRAULIC_OIL") and hydraulicsSystemEnabled and isMotorStarted
+                and spec.hydraulicOilTemperature ~= nil and spec.hydraulicOilTemperature < 20
+                and hasServerVehicleData and ADS_Hydraulic ~= nil
+                and (ADS_Hydraulic.getWorkPressureRatio(vehicle) or 0) > 0.3 then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_cold_hydraulic_oil_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_cold_hydraulic_oil_title"),
+                    true
+                )
+                messagedData.COLD_HYDRAULIC_OIL = true
+                finishTutorialMessage(self)
+
             elseif canShowMessage("HEAVY_LIFT") and hydraulicsSystemEnabled and isMotorStarted and heavyLiftExceeded then
                 showTutorialNotification(
                     string.format(g_i18n:getText("ads_tutorial_heavy_lift_message"), vehicle:getFullName()),

@@ -81,7 +81,7 @@ local function feedPour(tool, pouring, keyIndex)
     write("bool", true)
     write("bool", pouring)
     if pouring then
-        write("uint", keyIndex or 1, 2)
+        write("uint", keyIndex or 1, 3)
         write("float", 3)
         write("float", 10)
     end
@@ -202,12 +202,12 @@ M.onLoad(missing)
 assert(missing[specName].pourAnimation == nil, "missing optional pivots are safe")
 
 -- Animation does not add bytes to the existing dirty update protocol.
-for index, key in ipairs({ "motorOil", "transmissionHydraulicOil", "coolant" }) do
+for index, key in ipairs({ "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil" }) do
     spec.isPouring, spec.pourConsumableKey = true, key
     spec.pourLevel, spec.pourCapacity = 3, 10
     tokens, cursor = {}, 1
     M.onWriteUpdateStream(tool, 1, clientConnection, spec.dirtyFlag)
-    assert(#tokens == 5 and tokens[3].value == index and tokens[3].bits == 2, "existing pour wire format")
+    assert(#tokens == 5 and tokens[3].value == index and tokens[3].bits == 3, "existing pour wire format")
     M.onReadUpdateStream(remote, 1, 0, serverConnection)
     assert(cursor == #tokens + 1 and remoteSpec.pourConsumableKey == key, "consumable stream symmetry")
 end

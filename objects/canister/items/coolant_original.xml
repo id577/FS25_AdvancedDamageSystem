@@ -9,7 +9,7 @@
             <capacity>10</capacity>
             <fillTypes>ADS_COOLANT_ORIGINAL</fillTypes>
         </specs>
-        <image>images/pictures/store/coolant.dds</image>
+        <image>images/pictures/store/coolant10.dds</image>
         <price>55</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

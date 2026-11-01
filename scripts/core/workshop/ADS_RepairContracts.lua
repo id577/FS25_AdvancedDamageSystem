@@ -163,9 +163,11 @@ local FIELD_SERVICE_KITS = {
 local CONSUMABLE_ITEMS = {
     {id = "motorOil", nameKey = "ads_ws_consumable_motor_oil"},
     {id = "transmissionHydraulicOil", nameKey = "ads_ws_consumable_transmission_hydraulic_oil"},
+    {id = "hydraulicOil", nameKey = "ads_ws_consumable_hydraulic_oil"},
     {id = "coolant", nameKey = "ads_ws_consumable_coolant"},
     {id = "oilFilter", nameKey = "ads_ws_consumable_oil_filter"},
     {id = "transmissionHydraulicOilFilter", nameKey = "ads_ws_consumable_transmission_hydraulic_filter"},
+    {id = "hydraulicOilFilter", nameKey = "ads_ws_consumable_hydraulic_filter"},
     {id = "airFilter", nameKey = "ads_ws_consumable_air_filter"},
     {id = "fuelFilter", nameKey = "ads_ws_consumable_fuel_filter"},
     {id = "workUnitLubrication", nameKey = "ads_ws_consumable_work_unit_lubrication"},

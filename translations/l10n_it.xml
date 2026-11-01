@@ -400,6 +400,7 @@
         <text name="ads_canister_pour" text="Versa"/>
         <text name="ads_canister_pour_title_motor_oil" text="Aggiunta olio motore in corso..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Aggiunta olio trasmissione / idraulico in corso..."/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Rabbocco dell&apos;olio idraulico in corso..."/>
         <text name="ads_canister_pour_title_coolant" text="Aggiunta liquido di raffreddamento in corso..."/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
@@ -1023,6 +1024,8 @@
         <text name="ads_ws_tip_motorOil_replace" text="L’olio protegge meno efficacemente le parti del motore sotto carico."/>
         <text name="ads_ws_tip_hydraulicOil_topUp" text="La carenza di olio compromette il funzionamento e la lubrificazione del sistema idraulico."/>
         <text name="ads_ws_tip_hydraulicOil_replace" text="L’olio protegge meno efficacemente le parti idrauliche sotto carico."/>
+        <text name="ads_ws_tip_hvlpOil_topUp" text="La mancanza d&apos;olio rende l&apos;idraulica più lenta e calda e danneggia la pompa."/>
+        <text name="ads_ws_tip_hvlpOil_replace" text="L&apos;olio esausto protegge peggio pompa, cilindri e distributori."/>
         <text name="ads_ws_tip_transmissionOil_topUp" text="La carenza di olio compromette la lubrificazione della trasmissione e aumenta l’usura."/>
         <text name="ads_ws_tip_transmissionOil_replace" text="L’olio protegge meno efficacemente le parti della trasmissione sotto carico."/>
         <text name="ads_ws_tip_coolant_topUp" text="La carenza di liquido riduce l’efficienza del raffreddamento e aumenta il rischio di surriscaldamento."/>
@@ -1087,6 +1090,7 @@
         <text name="ads_ws_tip_filter_effect_fuelFilter" text="La forte contaminazione limita l’alimentazione di carburante e può ridurre la potenza del motore."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="La forte contaminazione peggiora la filtrazione dell’olio motore, accelerandone la perdita di qualità."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="La forte contaminazione peggiora la filtrazione dell’olio dei gruppi interessati, accelerandone la perdita di qualità."/>
+        <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Un forte intasamento peggiora la filtrazione dell&apos;olio idraulico e ne accelera la perdita di qualità."/>
         <text name="ads_ws_tip_filter_airFilter_cleaning" text="Il filtro può essere rimosso e soffiato. Il soffiaggio elimina parte dello sporco, ma non la contaminazione permanente accumulata e non sostituisce la sostituzione periodica."/>
         <text name="ads_ws_detail_battery_attention_description" text="Lo stato della batteria è deteriorato. La sostituzione ripristina l'affidabilità dell'avviamento e dell'impianto elettrico."/>
         <text name="ads_ws_detail_battery_normal_description" text="Lo stato della batteria e l'affidabilità elettrica sono normali."/>
@@ -1449,10 +1453,12 @@
         <text name="ads_inspection_tip_fluid_not_applicable" text="Questo veicolo non utilizza questo liquido."/>
         <text name="ads_inspection_tip_motorOil_info" text="Lubrifica il motore e riduce l’usura. Si consuma e invecchia durante l’uso; carichi elevati, surriscaldamento e guasti aumentano il consumo. Un filtro dell’olio intasato accelera il calo di qualità."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Aziona l’impianto idraulico e lubrifica gli organi di trasmissione interessati. Si consuma e invecchia; carico, surriscaldamento e guasti aumentano il consumo. Un filtro intasato accelera il calo di qualità."/>
+        <text name="ads_inspection_tip_hvlpOil_info" text="Olio dedicato dell&apos;idraulica di lavoro (HVLP 46): aziona pompa, cilindri e distributori; la trasmissione mantiene il suo olio UTTO. Si consuma e invecchia con l&apos;uso; pressione elevata, surriscaldamento e perdite lo accelerano. Un filtro idraulico intasato accelera la perdita di qualità. Al freddo l&apos;olio è denso e l&apos;idraulica lavora lentamente."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Lubrifica la trasmissione e riduce l’usura. Si consuma e invecchia; carico, surriscaldamento e guasti aumentano il consumo. Un filtro intasato accelera il calo di qualità."/>
         <text name="ads_inspection_tip_coolant_info" text="Sottrae calore al motore. Invecchia nel tempo e il surriscaldamento accelera il calo di qualità. In un circuito sano a temperatura normale il livello non cala: le perdite dipendono da fughe o ebollizione."/>
         <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — scelta economica per mezzi poco sollecitati e uso moderato.&#10;Original — per il lavoro quotidiano alternando attività leggere e pesanti.&#10;Premium — per carichi elevati prolungati, frequenti avviamenti a freddo e temperature elevate."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — scelta economica per lavori leggeri senza carichi prolungati su trasmissione o idraulica.&#10;Original — per il lavoro ordinario con carichi variabili.&#10;Premium — per trazione pesante prolungata, uso idraulico intensivo e temperature elevate."/>
+        <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — scelta economica per lavori idraulici leggeri con clima mite; al freddo si addensa di più e tollera peggio il calore.&#10;Originale — per il lavoro abituale con carichi idraulici variabili.&#10;Premium — resta fluido col gelo, resiste al surriscaldamento e protegge pompa e cilindri nei sollevamenti pesanti prolungati."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — scelta economica per lavori leggeri senza carichi prolungati sulla trasmissione.&#10;Original — per il lavoro ordinario con carichi variabili.&#10;Premium — per trazione pesante prolungata e temperature elevate."/>
         <text name="ads_inspection_tip_coolant_tiers" text="Lizard — scelta economica per lavori leggeri senza riscaldamento prolungato del motore.&#10;Original — per attività quotidiane con carichi variabili.&#10;Premium — per lavori pesanti prolungati che richiedono margine di raffreddamento e resistenza all’ebollizione."/>
         <text name="ads_inspection_status_serviceable" text="Efficiente"/>
@@ -1478,6 +1484,7 @@
         <text name="ads_inspection_engine_oil" text="Olio motore"/>
         <text name="ads_inspection_coolant" text="Refrigerante"/>
         <text name="ads_inspection_hydraulic_fluid" text="Olio idraulico"/>
+        <text name="ads_inspection_hydraulic_oil" text="Olio idr. (HVLP)"/>
         <text name="ads_inspection_transmission_fluid" text="Fluido trasmissione"/>
         <text name="ads_inspection_radiator" text="Radiatore"/>
         <text name="ads_inspection_air_duct" text="Condotto aria"/>
@@ -1697,6 +1704,14 @@
         <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Resta pochissimo olio trasmissione e idraulico (UTTO). Non rimandare il rabbocco: la lubrificazione insufficiente accelera l&apos;usura di cambio e gruppo finale e danneggia l&apos;idraulica. Il cambio può anche lavorare più caldo sotto carico.&#10;&#10;Controlla il livello nella finestra dell&apos;ispezione pre-turno tenendo premuto R mentre guardi il veicolo. Puoi rabboccare l&apos;olio da te o in officina."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="Qualità dell&apos;olio UTTO in calo"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="Il tuo olio trasmissione e idraulico (UTTO) sta perdendo gradualmente le sue proprietà protettive. Programma un cambio olio: con la qualità in calo protegge meno cambio, gruppo finale e idraulica da usura e surriscaldamento.&#10;&#10;Puoi controllare l&apos;attuale qualità dell&apos;olio nella finestra dell&apos;ispezione pre-turno: tieni premuto il tasto R mentre guardi il veicolo."/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Livello olio idraulico criticamente basso"/>
+        <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Nell&apos;idraulica di lavoro separata (HVLP) è rimasto pochissimo olio. Rabboccalo subito: la pompa aspira aria, l&apos;idraulica rallenta e si scalda, pompa e cilindri si usurano in fretta. Usa solo olio idraulico: l&apos;UTTO va nella trasmissione.&#10;&#10;Tieni premuto R guardando il veicolo per aprire l&apos;ispezione pre-lavoro."/>
+        <text name="ads_tutorial_hydraulic_oil_level_title" text="Livello olio idraulico basso"/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="Il livello dell&apos;olio dell&apos;idraulica di lavoro separata (HVLP) sta calando. Rabboccalo da solo o in officina prima che la carenza diventi grave: con poco olio l&apos;idraulica rallenta, si scalda di più e si usura prima.&#10;&#10;Tieni premuto R guardando il veicolo per aprire l&apos;ispezione pre-lavoro."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Qualità olio idraulico criticamente bassa"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="L&apos;olio idraulico (HVLP) ha perso gran parte delle sue proprietà protettive. Evita i sollevamenti pesanti e sostituisci olio e filtro idraulico il prima possibile: l&apos;olio esausto accelera l&apos;usura di pompa, cilindri e distributori.&#10;&#10;Tieni premuto R guardando il veicolo per aprire l&apos;ispezione pre-lavoro."/>
+        <text name="ads_tutorial_hydraulic_oil_quality_title" text="La qualità dell&apos;olio idraulico cala"/>
+        <text name="ads_tutorial_hydraulic_oil_quality_message" text="L&apos;olio idraulico (HVLP) sta perdendo gradualmente le sue proprietà protettive. Pianifica il cambio olio insieme al filtro idraulico: calando la qualità, protegge peggio pompa e cilindri da usura e surriscaldamento.&#10;&#10;Tieni premuto R guardando il veicolo per aprire l&apos;ispezione pre-lavoro."/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="Qualità dell&apos;olio UTTO criticamente bassa"/>
         <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="La qualità dell&apos;olio trasmissione e idraulico (UTTO) è diventata criticamente bassa. Non caricare molto il veicolo e sostituisci l&apos;olio al più presto: la lubrificazione scadente accelera l&apos;usura di cambio e gruppo finale, danneggia l&apos;idraulica e aumenta il calore del cambio.&#10;&#10;Controlla la qualità dell&apos;olio nella finestra dell&apos;ispezione pre-turno: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_coolant_level_title" text="Livello del refrigerante basso"/>
@@ -1732,6 +1747,12 @@
         <text name="ads_tutorial_critical_failure_title" text="Guasto critico"/>
         <text name="ads_tutorial_critical_failure_message" text="Beh, che sfortuna. Il tuo %s non può più muoversi con i propri mezzi. Se il veicolo è sufficientemente manutenibile, un&apos;officina mobile può riparare temporaneamente il guasto così potrai raggiungere un&apos;officina per una riparazione completa. Altrimenti, puoi pagare per il recupero immediato del veicolo in officina."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attrezzo troppo pesante"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_title" text="Due oli in una macchina"/>
+        <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s ha un&apos;idraulica di lavoro separata con serbatoio proprio. La trasmissione usa olio UTTO, l&apos;idraulica olio idraulico (HVLP 46). Controllali e mantienili separatamente: ogni olio ha livello, qualità e filtro propri. Versa l&apos;HVLP solo nell&apos;idraulica e l&apos;UTTO solo nella trasmissione.&#10;&#10;Tieni premuto R guardando il veicolo per aprire l&apos;ispezione pre-lavoro."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Surriscaldamento dell&apos;olio idraulico"/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="L&apos;olio dell&apos;idraulica di lavoro si sta surriscaldando. Cause comuni: lavoro prolungato contro la valvola di massima (leva tenuta, cilindro a fine corsa, sollevamento sovraccarico), livello dell&apos;olio basso, radiatore intasato o caldo intenso.&#10;&#10;Riporta le leve in folle, non tenere i cilindri a fine corsa e lascia raffreddare l&apos;olio: l&apos;olio caldo si fluidifica, perde protezione e accelera l&apos;usura di pompa e guarnizioni."/>
+        <text name="ads_tutorial_cold_hydraulic_oil_title" text="Olio idraulico freddo"/>
+        <text name="ads_tutorial_cold_hydraulic_oil_message" text="Stai usando l&apos;idraulica con olio freddo. Il serbatoio idraulico separato si scalda da solo e più lentamente del motore: l&apos;olio freddo è denso, l&apos;idraulica risponde lentamente e la pompa soffre di cavitazione.&#10;&#10;Lascia scaldare l&apos;idraulica a regime moderato, muovi gli attrezzi con delicatezza nei primi minuti ed evita i sollevamenti pesanti finché l&apos;olio non raggiunge circa 30 °C. Un olio di qualità superiore resta fluido più a lungo col gelo."/>
         <text name="ads_tutorial_heavy_lift_message" text="Sembra che questo attrezzo sia troppo pesante per il tuo %s. L'idraulica sta lavorando al limite e questo avrà un effetto negativo sulla sua durata.&#10;&#10;Mantieni il carico entro la capacità di sollevamento: più la pressione di lavoro si avvicina a quella della valvola di massima, più velocemente si usurano pompa, distributori e cilindri."/>
         <text name="ads_tutorial_cold_engine_title" text="Scalda la tua macchina"/>
         <text name="ads_tutorial_cold_engine_message" text="Scalda la macchina prima di metterla al lavoro. Un motore e una trasmissione freddi si usurano più in fretta ad alti regimi, e usare attrezzi con olio idraulico freddo accelera l'usura dell'impianto idraulico.&#10;&#10;Punta a 50 °C per il motore e 45 °C per la trasmissione. Si scaldano separatamente, quindi inizia con calma, evitando alti regimi e carichi pesanti."/>

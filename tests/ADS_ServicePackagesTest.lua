@@ -67,9 +67,12 @@ assertSubset(seasonal, full, "full service")
 for _, consumable in ipairs({
     "motorOil",
     "transmissionHydraulicOil",
+    -- HVLP of separate work hydraulics; dropped for shared circuits by validation.
+    "hydraulicOil",
     "coolant",
     "oilFilter",
     "transmissionHydraulicOilFilter",
+    "hydraulicOilFilter",
     "airFilter",
     "fuelFilter",
     "workUnitLubrication",

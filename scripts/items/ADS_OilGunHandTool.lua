@@ -13,6 +13,10 @@ local M = ADS_OilGunHandTool
 -- Clients smoothly lower the nozzle into a pour pose and add a small pump
 -- pulse while the server reports a pour. The pose is visual only: the trolley,
 -- fluid transfer, saved state and network protocol are unchanged.
+-- While held, a client-only rubber hose follows the pump outlet and the
+-- animated gun inlet through ADS_Cables. Returning the gun removes the hose.
+-- Automatic take-up keeps a shallow arc; the fitting nodes define its exits.
+-- The prototype is currently disabled by HAND_TOOLS.OIL_GUN_HOSE.ENABLED.
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
 
@@ -45,6 +49,74 @@ end
 local function isLocalOwner(handTool)
     local player = handTool:getCarryingPlayer()
     return player ~= nil and g_localPlayer ~= nil and player == g_localPlayer
+end
+
+-- ----------------------------------------------------------
+--                       DELIVERY HOSE
+-- ----------------------------------------------------------
+
+local function deleteHose(handTool)
+    local spec = getSpec(handTool)
+    if spec.hose ~= nil then
+        ADS_Cables.deleteCable(spec.hose)
+        spec.hose = nil
+    end
+end
+
+local function updateHose(handTool)
+    local spec = getSpec(handTool)
+    if ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED ~= true then
+        deleteHose(handTool)
+        return
+    end
+    if not handTool.isClient or spec.hoseEndNode == nil then
+        return
+    end
+    if not handTool:getIsHeld() then
+        deleteHose(handTool)
+        return
+    end
+    -- Remote idle guns also need an update until the replicated holder is
+    -- available. The cable system itself follows both ends every frame.
+    handTool:raiseActive()
+    if spec.hoseAttempted then
+        return
+    end
+
+    local trolley = ADS_OilBarrels.getGunTrolley(handTool)
+    local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
+    local startNode = dispenser ~= nil and dispenser.hoseNode or nil
+    if startNode == nil or startNode == 0 or not entityExists(startNode) then
+        return
+    end
+
+    local endNode = spec.hoseEndNode
+    local config = ADS_Config.HAND_TOOLS.OIL_GUN_HOSE
+    spec.hoseAttempted = true -- a failed asset load must not be retried every frame
+    spec.hose = ADS_Cables.createCable({
+        kind = ADS_Cables.KIND.HOSE,
+        retractable = true,
+        diameterScale = config.DIAMETER_SCALE,
+        color = config.COLOR,
+        getStartDirection = function()
+            return localDirectionToWorld(startNode, 0, 0, 1)
+        end,
+        getEndDirection = function()
+            return localDirectionToWorld(endNode, 0, 0, 1)
+        end,
+        getStart = function()
+            if trolley.isDeleted or not entityExists(startNode) then
+                return nil
+            end
+            return getWorldTranslation(startNode)
+        end,
+        getEnd = function()
+            if handTool.isDeleted or not handTool:getIsHeld() or not entityExists(endNode) then
+                return nil
+            end
+            return getWorldTranslation(endNode)
+        end
+    })
 end
 
 -- ----------------------------------------------------------
@@ -190,6 +262,17 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.actionHintText = nil
     spec.actionHintIcon = nil
 
+    spec.hose = nil
+    spec.hoseAttempted = false
+    spec.hoseEndNode = nil
+    if self.isClient and self.components ~= nil and self.i3dMappings ~= nil
+        and self.i3dMappings.hoseEnd ~= nil then
+        local node = I3DUtil.indexToObject(self.components, "hoseEnd", self.i3dMappings)
+        if node ~= nil and node ~= 0 then
+            spec.hoseEndNode = node
+        end
+    end
+
     spec.dirtyFlag = self:getNextDirtyFlag()
 
     spec.pourAnimation = nil
@@ -228,6 +311,7 @@ function M:onDelete()
         return
     end
 
+    deleteHose(self)
     -- Flush the final material use before dropping the pour state.
     if self.isServer then ADS_OilBarrels.stopGunPourServer(self, nil) end
     spec.isPouring = false
@@ -239,6 +323,10 @@ function M:onDelete()
 end
 
 function M:onHeldStart()
+    getSpec(self).hoseAttempted = false
+    if self.isClient then
+        self:raiseActive()
+    end
     -- Starts the owner's hint refresh loop (updateActionHint keeps it alive).
     if isLocalOwner(self) then
         getSpec(self).actionHintTimer = 0
@@ -249,6 +337,7 @@ end
 function M:onHeldEnd()
     -- Hung back on the trolley, snapped back by the hose, or the player entered a vehicle.
     getSpec(self).actionHintText = nil
+    deleteHose(self)
     resetPourAnimation(self)
     if isLocalOwner(self) then
         ADS_OilBarrels.requestGunPourStop(self)
@@ -368,6 +457,7 @@ function M:onUpdate(dt)
 
     updatePourSound(self)
     updatePourAnimation(self, dt)
+    updateHose(self)
     if spec.isPouring then
         -- Keep the looped pour sample maintained every frame while it runs.
         self:raiseActive()
