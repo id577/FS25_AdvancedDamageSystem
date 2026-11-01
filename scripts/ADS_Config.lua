@@ -3383,7 +3383,7 @@ ADS_Config = {
         -- nothing here feeds wear, heat or effects yet.
         SIMULATION = {
             ENABLED = true,
-            -- HUD colour only: current delivery / nominal pump flow, and
+            -- HUD colour only: load-sensing delivery / nominal pump flow, and
             -- current outlet pressure / relief setting. Strictly above this share.
             READINGS_WARNING_RATIO = 0.85,
             -- Fallback pump when neither the catalog nor the vehicle XML declares one.

@@ -129,9 +129,9 @@ ADS_Hud.FUEL_READINGS_LAYOUT = {
     separatorColor = ADS_Hud.COLOR_GAME_GREEN
 }
 
--- Uniform column centres, anchored to the live fuel icon: fuel, consumption,
--- hydraulics, gears. The panel grows only by the extra space this grid needs.
-ADS_Hud.HYDRAULIC_READINGS_LAYOUT = {columnPitch = 38 * 2 / 3}
+-- Column centres, anchored to the live fuel icon: fuel, consumption, hydraulics,
+-- gears, with extra clearance before gears. The panel grows to fit this grid.
+ADS_Hud.HYDRAULIC_READINGS_LAYOUT = {columnPitch = 38 * 2 / 3, gearGap = 5}
 
 -- Whether a lamp shows its reading under it. The engine load can be switched
 -- off by the player (ADS_Config.HUD); the lamp then centres in its cell.
@@ -2270,7 +2270,8 @@ local function getReadingsColumnCenter(speedMeter, index, fallback)
         local fuelIcon = speedMeter.fuelIcon
         local x = fuelIcon:getPosition()
         local pitch = speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch)
-        return x + fuelIcon.width * 0.5 - index * pitch
+        local extraGap = index == 3 and speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.gearGap) or 0
+        return x + fuelIcon.width * 0.5 - index * pitch - extraGap
     end
     return fallback
 end
@@ -2507,15 +2508,16 @@ local originalSpeedMeterDisplayDraw = SpeedMeterDisplay.draw
 
 local function getHydraulicPanelWidth(speedMeter)
     local pitch = speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch)
+    local extraGap = speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.gearGap)
     if speedMeter.repairOffsetX == nil or speedMeter.fuelIconOffsetX == nil
         or speedMeter.gearOffsetX == nil or speedMeter.fuelIcon == nil then
-        return pitch
+        return pitch + extraGap
     end
     -- Native gear text is centred on its section, whereas the fuel icon has
     -- its own offset. Account for that existing span before adding a column.
     local nativeSpan = -speedMeter.repairOffsetX - speedMeter.gearOffsetX
         + speedMeter.fuelIconOffsetX + speedMeter.fuelIcon.width * 0.5
-    return 3 * pitch - nativeSpan
+    return 3 * pitch + extraGap - nativeSpan
 end
 
 local function positionDefGaugeWarning(overlay, x, y, ...)

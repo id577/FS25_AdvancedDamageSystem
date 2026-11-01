@@ -165,6 +165,7 @@ meter.scalePixelToScreenWidth = function(_, value) return value / 1000 end
 meter.customImageOffsetX = -0.450
 meter.warningExtraImage = overlay()
 local columnPitch = 38 * 2 / 3 / 1000
+local panelShift = columnPitch + 5 / 1000
 for _, defBefore in ipairs({true, false}) do
     meter.defBefore = defBefore
     textDraws, separatorDraws, barDraws = {}, {}, {}
@@ -176,14 +177,14 @@ for _, defBefore in ipairs({true, false}) do
         and textDraws[9].text == "210", "hydraulic values use localized formatting")
     assert(math.abs(textDraws[10].x - textDraws[1].x - columnPitch) < 0.000001,
         "hydraulics sit to the left of consumption with enough clearance")
-    assert(math.abs(meter.drawRepairWidth - 0.021 - columnPitch) < 0.000001
-        and math.abs(meter.drawGearOffset + 0.030 + columnPitch) < 0.000001,
-        "background grows and gears move left by exactly one column")
+    assert(math.abs(meter.drawRepairWidth - 0.021 - panelShift) < 0.000001
+        and math.abs(meter.drawGearOffset + 0.030 + panelShift) < 0.000001,
+        "background and gears include the extra 5 px gap before hydraulics")
     assert(meter.repairBarScaleWidth == 0.021 and meter.gearOffsetX == -0.030,
         "native settings are restored without accumulating offsets")
     assert(#barDraws == 2, "fuel and DEF survive both render orders with hydraulics")
-    assert(math.abs(meter.customImageOffsetX + 0.450 + columnPitch) < 0.000001
-        and math.abs(meter.warningExtraImage.x - 0.7 + columnPitch) < 0.000001,
+    assert(math.abs(meter.customImageOffsetX + 0.450 + panelShift) < 0.000001
+        and math.abs(meter.warningExtraImage.x - 0.7 + panelShift) < 0.000001,
         "standalone DEF designs and gauge warning follow the expanded gauge")
 end
 meter.customImageOffsetX = -0.550

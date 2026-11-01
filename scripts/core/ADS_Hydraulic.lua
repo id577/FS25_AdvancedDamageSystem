@@ -67,8 +67,9 @@
 -- Hydraulic motors have no estimate: without data their flow is zero.
 -- All state is transient, never saved. Speed ratios, warning flags and the
 -- pump's current delivery/pressure readings are synchronized to clients.
--- Instrument warning flags compare those readings with nominal pump flow and
--- relief pressure on the server; temperature uses the circuit's wear threshold.
+-- Instrument warning flags compare those readings with nominal load-sensing
+-- pump flow and relief pressure on the server; open-centre flow stays white.
+-- Temperature uses the circuit's wear threshold.
 ADS_Hydraulic = ADS_Hydraulic or {}
 
 local M = ADS_Hydraulic
@@ -1134,7 +1135,10 @@ local function updateReadings(vehicle, state)
         local ratio = number(config().READINGS_WARNING_RATIO, 0.85, 0, 1)
         local maxFlow = number(state.pump ~= nil and state.pump.maxFlow, 0, 0)
         local relief = number(state.relief, 0, 0)
-        flowWarning = maxFlow > 0 and flow / 10 > maxFlow * ratio
+        -- A fixed-displacement open-centre pump normally circulates its full
+        -- delivery even without demand, so high flow alone is not a warning.
+        flowWarning = state.pump ~= nil and state.pump.type == M.PUMP_TYPES.LOAD_SENSING
+            and maxFlow > 0 and flow / 10 > maxFlow * ratio
         pressureWarning = relief > 0 and pressure > relief * ratio
     end
     if (previous == nil and state == nil)

@@ -61,6 +61,7 @@ H.solve = function(...)
     return result
 end
 H.setOverride(server, "reliefPressureBar", 200)
+H.setOverride(server, "pumpType", "loadSensing")
 H.update(server, 200)
 local _, flowHigh, pressureHigh = warnings()
 assert(not flowHigh and not pressureHigh, "exactly 85 percent does not warn")
@@ -68,6 +69,14 @@ sampleFlow, samplePressure = 85.1, 171
 H.update(server, 200)
 local _, flowHigh, pressureHigh = warnings()
 assert(flowHigh and pressureHigh, "readings strictly above 85 percent warn")
+H.setOverride(server, "pumpType", "gear")
+H.update(server, 200)
+local _, flowHigh, pressureHigh = warnings()
+assert(not flowHigh and pressureHigh, "open-centre flow stays white while high pressure still warns")
+H.setOverride(server, "pumpType", "loadSensing")
+H.update(server, 200)
+local _, flowHigh, pressureHigh = warnings()
+assert(flowHigh and pressureHigh, "switching back to load-sensing restores the flow warning")
 local highDirty = dirty
 H.setOverride(server, "pumpFlowLpm", 200)
 H.setOverride(server, "reliefPressureBar", 250)
@@ -76,6 +85,7 @@ local _, flowHigh, pressureHigh = warnings()
 assert(not flowHigh and not pressureHigh and dirty > highDirty,
     "changed limits synchronize new warning colours even when numbers stay the same")
 H.solve = solve
+H.setOverride(server, "pumpType", "gear")
 H.setOverride(server, "pumpFlowLpm", 100)
 H.setOverride(server, "reliefPressureBar", nil)
 H.update(server, 200)
