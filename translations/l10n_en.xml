@@ -84,8 +84,11 @@
         <text name="ads_debug_dt_external_note" text="Bars: 0-150%, tick: 100%. External = PTO + drivetrain losses."/>
         <text name="ads_debug_dt_power_note" text="Actual power uses physical RPM; PTO demand uses each consumer's nominal RPM, without virtual scaling."/>
         <text name="ads_debug_hy_pump" text="Pump"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="gear, open centre"/>
         <text name="ads_debug_hy_type_loadSensing" text="load sensing"/>
+        <text name="ads_debug_hy_data" text="Data"/>
+        <text name="ads_debug_hy_data_format" text="flow %s | relief %s"/>
         <text name="ads_debug_hy_oil" text="Oil"/>
         <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosity x%.2f | pump fill %.0f%%"/>
         <text name="ads_debug_hy_oil_state" text="Oil level / quality / filter"/>
@@ -94,6 +97,8 @@
         <text name="ads_debug_hy_fill_format" text="cold x%.2f | air x%.2f | filter x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Efficiency / wear"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Available flow"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | rpm %.0f%%"/>
         <text name="ads_debug_hy_power" text="Power / heat"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Relief valve"/>
@@ -113,6 +118,7 @@
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Pressure"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Demand / supply"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="No active consumers."/>
         <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
@@ -401,6 +407,18 @@
         <text name="ads_ws_option_no" text="No"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Left: the vehicle’s estimated current sale value. Right: the price of a new vehicle with the same configuration.&#10;The current valuation accounts for component and consumable condition, faults and paint condition. Maintenance and repairs can increase value, but do not by themselves return the vehicle to new condition."/>
+        <text name="ads_summary_tip_age" text="Vehicle age in game months. Increases as the game calendar advances, even when the vehicle is not used.&#10;Repairs, maintenance and component replacement do not reset vehicle age."/>
+        <text name="ads_summary_tip_hours" text="The vehicle’s total operating hours over its lifetime. Increases while the engine runs.&#10;Repairs and maintenance do not reset this reading. Hours since individual consumable replacements are tracked separately."/>
+        <text name="ads_summary_tip_service" text="Left: operating hours since the service counter was last reset. Right: the selected interval between services.&#10;This is a scheduled maintenance reminder. It does not assess actual component or consumable condition: service may be needed sooner.&#10;Use “%s” to set the interval and reset the counter. Settings and resets only change the reminder: they do not restore the vehicle or affect wear rate or failure risk."/>
+        <text name="ads_summary_tip_condition" text="This is component condition at the time of inspection, not a live assessment of its current state.&#10;If the inspection was long ago, the displayed value may differ substantially from reality: the vehicle continues to wear and new faults may remain undetected. Carry out a new inspection for up-to-date information.&#10;The overall assessment reflects remaining component life from confirmed inspections and completed work. Inspection depth determines precision: the result is shown in words or as a percentage. A high overall rating does not rule out a faulty individual component.&#10;“%s” means insufficient confirmed data. “%s” means a new inspection is needed to refresh the information. Consumable condition is assessed separately."/>
+        <text name="ads_summary_tip_reliability" text="Describes the vehicle’s inherent reliability. Other things being equal, a higher level slows component wear and stress accumulation from adverse working conditions.&#10;This is a characteristic of the make and model; it does not fall as the vehicle wears or rise after repairs. Even high reliability does not remove the need for maintenance."/>
+        <text name="ads_summary_tip_maintainability" text="Describes how easy or complex the vehicle is to maintain. Higher maintainability reduces work time and the cost of repairs and spare parts.&#10;It also affects equipment requirements and the availability of some work in different conditions. High maintainability makes servicing easier, but does not mean fewer breakdowns."/>
+        <text name="ads_summary_tip_inspection" text="The date of the last completed inspection recorded in the maintenance history. Simply opening the pre-shift inspection window does not update this date.&#10;The date shows when the check took place, not its depth. Even a recent inspection does not guarantee the absence of hidden faults: the information obtained depends on the diagnostics performed."/>
+        <text name="ads_summary_tip_log_cost" text="Total expenses recorded in this vehicle’s maintenance history: inspections, servicing, repairs and other logged work.&#10;Only logged expenses are included. Vehicle purchase, fuel and other costs not recorded here are excluded."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Total logged expenses divided by the real operating hours worked since the mod started tracking this vehicle. Hours accumulated before tracking began are excluded.&#10;An expensive repair can raise this figure noticeably; further operation without new expenses can gradually lower it."/>
+        <text name="ads_summary_tip_log_services" text="The number of completed maintenance tasks recorded in the log.&#10;Individual tasks are counted: one order may contain several consumable replacements and lubrication tasks, increasing the counter by several at once. Self-service also counts when recorded in the history."/>
+        <text name="ads_summary_tip_log_breakdowns" text="The number of faults marked as resolved in completed repairs. One repair can resolve several faults and increase the counter by several at once.&#10;This describes repair history. It does not show how many faults the vehicle currently has or guarantee that none remain."/>
         <text name="ads_ws_label_value" text="Value"/>
         <text name="ads_ws_label_age" text="Age"/>
         <text name="ads_ws_label_operating_hours" text="Operating hours"/>
@@ -419,6 +437,14 @@
         <text name="ads_ws_header_status_until" text="until %s"/>
         <text name="ads_ws_header_status_opens_at" text="opens at %s"/>
         <text name="ads_ws_workshop_type_overline" text="Workshop Type"/>
+        <text name="ads_ws_tip_workshop_type_current" text="Current: %s"/>
+        <text name="ads_ws_tip_workshop_type_intro" text="The workshop type determines available work, equipment, costs and service conditions."/>
+        <text name="ads_ws_tip_workshop_type_dealer" text="the full range of work, including complete inspections, complex repairs and additional services. Warranty service is available here. Work is charged, and there may be a queue."/>
+        <text name="ads_ws_tip_workshop_type_mobile" text="on-site assistance without transporting the vehicle. There is a separate call-out fee and a wait for the mechanic. Labour costs more, with a possible night surcharge. Equipment is limited: some procedures are unavailable, but quick repair is offered."/>
+        <text name="ads_ws_tip_workshop_type_own" text="service by your own specialists. Capabilities depend on staff and purchased equipment. Order labour is not charged separately; parts, materials and workshop upkeep still cost money."/>
+        <text name="ads_ws_tip_workshop_type_own_mobile" text="your specialists use the mobile workshop’s equipment. Staff are shared with your own fixed workshop. There is no separate labour or call-out fee, but mobile equipment limits apply."/>
+        <text name="ads_ws_tip_workshop_type_player" text="work on the vehicle yourself with a toolbox and impact wrench. Basic tools are available outside a workshop; in a mobile workshop’s service area you can use its equipment, and in your own workshop all installed equipment. Fluids and some consumables are serviced manually with the appropriate items."/>
+        <text name="ads_ws_tip_workshop_type_change" text="Change the workshop type using the pencil button beside its name when no orders are in progress at the site. Available choices depend on the service point: an own mobile workshop can only be selected for a mobile site."/>
         <text name="ads_ws_equipment_overline" text="Available tools and equipment:"/>
         <text name="ads_ws_start_work" text="Start work"/>
         <text name="ads_ws_cancel_work" text="Cancel work"/>
@@ -448,6 +474,8 @@
         <text name="ads_ws_consumable_oil_filter" text="Oil filter"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Trans./hyd. filter"/>
         <text name="ads_ws_consumable_transmission_filter" text="Transmission filter"/>
+        <text name="ads_ws_consumable_hydraulic_oil" text="Hydraulic oil (HVLP 46)"/>
+        <text name="ads_ws_consumable_hydraulic_filter" text="Hydraulic filter"/>
         <text name="ads_ws_consumable_air_filter" text="Air filter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Fuel filter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Work unit lubrication"/>
@@ -518,13 +546,548 @@
         <text name="ads_ws_detail_top_up" text="Top up"/>
         <text name="ads_ws_detail_lubricate" text="Lubricate"/>
         <text name="ads_ws_detail_top_up_description" text="Restore the fluid level without changing its quality"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="There is enough fluid. No top-up is needed."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Self-service: replace it manually."/>
+        <text name="ads_ws_tip_fluid_quality" text="Shows how well the fluid retains its working properties. It ages and becomes contaminated during use; load and overheating accelerate deterioration.&#10;Visual and standard inspections provide an approximate assessment on the bar. Full diagnostics reveal the exact percentage."/>
+        <text name="ads_ws_tip_fluid_level" text="Shows the amount of fluid relative to the system’s full capacity. Any inspection, including a visual inspection, confirms the exact level at the time of the check. Top up if the level is insufficient."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Declining quality reduces protection against working loads."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Declining quality impairs heat removal and increases the risk of overheating."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Insufficient oil impairs lubrication and increases wear on the affected assemblies."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Insufficient fluid reduces cooling efficiency and increases the risk of overheating."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="The latest confirmed data is shown. Actual condition may have changed since the vehicle was used."/>
+        <text name="ads_ws_tip_title_top_up" text="Top-up"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Fluid replacement"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Adds fresh fluid of the selected grade up to the working level. The old fluid remains in the system: mixing may improve quality, but topping up does not replace periodic full changes.&#10;When fluids are mixed, the lowest participating grade determines the mixture’s grade. The hours-since-replacement counter is not reset.&#10;Topping up updates the confirmed level. The displayed quality assessment remains unchanged until the next inspection."/>
+        <text name="ads_ws_tip_fluid_replace" text="The old fluid is drained and the system is filled with fresh fluid of the selected grade. Working level and quality are restored, the fluid grade is updated, and the hours-since-replacement counter is reset.&#10;The service result confirms the new level and quality readings."/>
+        <text name="ads_ws_tip_fluid_action_note" text="The button adds the job to the work order. Servicing takes place after work is started; materials are required to carry it out."/>
+        <text name="ads_ws_tip_component_repair" text="Fixes component faults and reduces accumulated stress while keeping the installed part. Skilled repairs may partially restore its remaining life, but do not make the part new. The result depends on the workshop and the technician's skill. Severely worn and non-repairable parts require replacement."/>
+        <text name="ads_ws_tip_component_replace" text="Removes the installed part and replaces it with a part of the selected grade, resolving the component's faults. Remaining life and accumulated stress depend on the replacement part's condition: a new part starts without wear, while a used part retains its wear and stress."/>
+        <text name="ads_ws_tip_component_action_note" text="The button adds the job to the work order. Repair or replacement takes place after work is started."/>
+        <text name="ads_ws_tip_title_component_tiers" text="Part grade"/>
+        <text name="ads_ws_tip_component_tiers_intro" text="Determines price, wear rate, resistance to loads and the chance of a hidden defect. The main differences appear during heavy work: under load, parts of different grades accumulate stress at different rates. Choose a part to suit how intensively the vehicle is used."/>
+        <text name="ads_ws_tip_component_tier_used" text="An inexpensive option for restoring old equipment, occasional use or temporary repairs. The part already has wear and may retain accumulated stress. Remaining life varies, and the risk of a hidden defect is higher."/>
+        <text name="ads_ws_tip_component_tier_aftermarket" text="A new part at an affordable price for gentle work with light loads. Wears slightly faster than an original part and is noticeably more sensitive to harsh conditions. Hidden defects occur more often than in original parts."/>
+        <text name="ads_ws_tip_component_tier_oem" text="An option for regular everyday use alternating between light and heavy work. Standard wear rate and resistance to loads at a moderate price."/>
+        <text name="ads_ws_tip_component_tier_premium" text="An option for intensive use and sustained high loads. Wears more slowly, accumulates less stress and is less likely to have hidden defects. Costs more; for occasional use and light work, the extra expense may not be justified."/>
+        <text name="ads_ws_tip_title_component_states" text="Component condition"/>
+        <text name="ads_ws_tip_component_states_intro" text="Reflects the latest confirmed data about the component. Assessment detail depends on inspection depth. Actual condition may have changed during use; old results do not replace another inspection."/>
+        <text name="ads_ws_tip_component_state_noVisibleDefects" text="No suspicious signs were found during the visual inspection. This does not rule out hidden faults or fully assess wear and accumulated stress."/>
+        <text name="ads_ws_tip_component_state_normal" text="The checked parameters indicate that no servicing is needed. Continue using the vehicle and check the component regularly."/>
+        <text name="ads_ws_tip_component_state_attention" text="Noticeable wear or elevated accumulated stress was found. For wear, monitor remaining life and plan replacement; for elevated stress, preventive repair is recommended."/>
+        <text name="ads_ws_tip_component_state_preventiveRepair" text="Accumulated stress has brought the part close to failure. Repair is recommended before a fault develops; if repair is unavailable, replacement is needed."/>
+        <text name="ads_ws_tip_component_state_replacement" text="Remaining life is critically low. Replacing the part is recommended even if no obvious fault has appeared yet."/>
+        <text name="ads_ws_tip_component_state_fault" text="The inspection found a component fault. Repair or replacement is required; the available option depends on the damage and the part's condition."/>
+        <text name="ads_ws_tip_component_state_defect" text="A hidden defect was found that accelerates wear and stress accumulation. Replacement is needed to remove the cause: ordinary repair does not eliminate the defect."/>
+        <text name="ads_ws_tip_component_state_notInspected" text="There is not enough confirmed data to assess the component. Perform an inspection; full diagnostics is needed to check accumulated stress and hidden defects."/>
+        <text name="ads_ws_tip_title_component_stress" text="Accumulated stress"/>
+        <text name="ads_ws_tip_component_resource" text="The part’s remaining service life. Decreases during use; harsh conditions and inadequate maintenance accelerate wear. Losing remaining life does not necessarily mean immediate failure, but brings replacement closer. Skilled repair may partially restore remaining life without making the part new. Replacement takes the installed part’s actual condition into account."/>
+        <text name="ads_ws_tip_component_efficiency" text="Reflects how wear affects the component’s working properties. It is neither remaining life nor a percentage of the whole vehicle’s power. Efficiency may stay high despite existing wear and decrease when its effects begin to appear. Faults are accounted for separately and may disrupt operation even with high efficiency."/>
+        <text name="ads_ws_tip_component_stress" text="Shows how close accumulated loads have brought the part to failure. Rated against remaining life: the same stress is more dangerous for a worn part. A high reading indicates a need for preventive repair. Repair reduces stress; after replacement, stress depends on the installed part’s condition."/>
+        <text name="ads_ws_tip_component_stress_no_recovery" text="With the current settings, leaving the vehicle idle does not reduce stress by itself."/>
+        <text name="ads_ws_tip_component_measurement_depth" text="Visual inspection does not measure these values. Standard inspection gives an approximate assessment of remaining life and efficiency. Full diagnostics reveals exact values for all three readings."/>
+        <text name="ads_ws_tip_component_measurement_confirmation" text="These are the latest confirmed readings, rather than the current state in real time. A shallower inspection does not update values it cannot measure. Repair confirms stress; another inspection is needed to update remaining life and efficiency readings. Replacement confirms all three values."/>
+        <text name="ads_ws_tip_component_quick_fix" text="Temporarily reduces the effects of a fault to help reach a workshop. Reduces fault progression without eliminating the fault, restoring remaining life or removing accumulated stress. The fault may worsen again during use.&#10;Each individual fault can receive a quick fix only once. Afterwards, plan a full repair or component replacement."/>
+        <text name="ads_ws_tip_block_quick_fix_no_fault" text="There is no confirmed active fault for a quick fix. Perform an inspection. Wear or accumulated stress alone cannot be addressed by this procedure."/>
+        <text name="ads_ws_tip_block_quick_fix_not_allowed" text="This component does not support temporary field repairs. Choose a full repair or replacement at a suitable workshop."/>
+        <text name="ads_ws_tip_block_quick_fix_terminal" text="The fault has progressed beyond what a quick fix can address. Component replacement is required."/>
+        <text name="ads_ws_tip_block_quick_fix_used" text="The current faults of this component have already received a quick fix. It cannot be repeated; plan a full repair or replacement."/>
+        <text name="ads_ws_tip_title_component_warranty" text="Component warranty"/>
+        <text name="ads_ws_tip_component_warranty" text="The component has warranty coverage honored by the dealer. Repair is free for a covered fault. Factory or installed-part coverage may also cover replacement; a free replacement requires the part grade specified by the warranty."/>
+        <text name="ads_ws_tip_component_warranty_scope" text="Warranty on a previous repair covers a repeat repair, but not part replacement. Preventive maintenance and wear without a fault are not warranty cases on their own. A defective part revealed by full diagnostics qualifies for warranty replacement while coverage is active."/>
+        <text name="ads_ws_tip_component_warranty_term" text="Warranty is limited by time and operating hours: it ends when either limit is reached."/>
+        <text name="ads_ws_tip_component_warranty_denied" text="Before this fault developed, the component accumulated significant load due to inadequate maintenance. The owner pays for repair or replacement. Denial applies only to this fault; other components retain their warranty coverage. Factory defects take priority when assessing a warranty claim."/>
+        <text name="ads_ws_tip_component_radiator_purpose" text="Transfers heat from the engine coolant to the surrounding air."/>
+        <text name="ads_ws_tip_component_radiator_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade, maintenance and loads."/>
+        <text name="ads_ws_tip_component_radiator_activity" text="active wear occurs while driving with the engine running or working under engine load. Wear continues more slowly when stationary with the engine running at light load."/>
+        <text name="ads_ws_tip_component_radiator_passive" text="With the current settings, slight passive wear occurs when parked outdoors; storage under a roof protects against it."/>
+        <text name="ads_ws_tip_component_radiator_no_passive" text="With the current settings, the radiator has no passive wear while parked."/>
+        <text name="ads_ws_tip_component_radiator_factors" text="low coolant level, poor coolant quality, strong vibration and exposure to bad weather accelerate wear and stress accumulation. Check coolant level and replace the fluid on time."/>
+        <text name="ads_ws_tip_component_radiator_wear" text="heavy wear causes coolant leaks. The level gradually falls, reducing cooling and increasing the risk of overheating."/>
+        <text name="ads_ws_tip_component_radiator_failure" text="leakage becomes stronger and may worsen with continued use. An inspection may reveal traces of coolant on the fins. Check the fluid level and plan radiator repair or replacement."/>
+        <text name="ads_ws_tip_component_radiator_service" text="clogged fins reduce cooling separately; blow out dust and plant debris. Blowing out cleans the radiator; fixing a leak requires repair or replacement."/>
+        <text name="ads_ws_tip_component_coolantPump_purpose" text="Circulates coolant through the engine and radiator."/>
+        <text name="ads_ws_tip_component_coolantPump_life" text="With the current settings, about [b]%s engine operating hours[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade, maintenance and loads."/>
+        <text name="ads_ws_tip_component_coolantPump_activity" text="active wear continues whenever the engine is running, including idling. Idling does not provide a separate reduced wear mode."/>
+        <text name="ads_ws_tip_component_coolantPump_passive" text="With the current settings, slight passive wear occurs when parked outdoors; storage under a roof protects against it."/>
+        <text name="ads_ws_tip_component_coolantPump_no_passive" text="With the current settings, the pump has no passive wear while parked."/>
+        <text name="ads_ws_tip_component_coolantPump_factors" text="low coolant level, poor coolant quality, high engine speed before warm-up and strong vibration accelerate wear and stress accumulation. Maintain the coolant and avoid high engine speed before warming up."/>
+        <text name="ads_ws_tip_component_coolantPump_wear" text="the pump bearing may start to hum. Further wear causes coolant leaks. A falling level reduces cooling and increases the risk of overheating."/>
+        <text name="ads_ws_tip_component_coolantPump_failure" text="leakage and noise become stronger. An inspection may reveal coolant traces at the pump’s weep hole. Check the fluid level and plan repair or replacement."/>
+        <text name="ads_ws_tip_component_coolantPump_service" text="topping up replenishes fluid lost through a leak, but removing the cause requires pump repair or replacement. Used pumps cannot be installed; replacement requires a new part."/>
+        <text name="ads_ws_tip_component_thermostat_purpose" text="Regulates coolant flow through the radiator, helping the engine warm up and maintain operating temperature."/>
+        <text name="ads_ws_tip_component_thermostat_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade, maintenance and operating conditions."/>
+        <text name="ads_ws_tip_component_thermostat_activity" text="active wear occurs with the engine running and warmed up while the thermostat is open. During warm-up or with the thermostat closed, wear continues more slowly."/>
+        <text name="ads_ws_tip_component_thermostat_passive" text="With the current settings, slight passive wear occurs when parked outdoors; storage under a roof protects against it."/>
+        <text name="ads_ws_tip_component_thermostat_no_passive" text="There is no passive wear with the engine stopped, including when parked outdoors."/>
+        <text name="ads_ws_tip_component_thermostat_factors" text="poor coolant quality accelerates wear and stress accumulation. Replace the fluid on time to preserve its protective properties."/>
+        <text name="ads_ws_tip_component_thermostat_wear" text="the thermostat responds more slowly to temperature changes and may briefly stick. Heavy wear limits opening and closing: the engine may take longer to warm up or overheat under load."/>
+        <text name="ads_ws_tip_component_thermostat_failure" text="delays and sticking become worse, and the opening range narrows. At complete failure, the thermostat sticks closed, restricting radiator cooling and creating an overheating risk."/>
+        <text name="ads_ws_tip_component_thermostat_service" text="watch for unusually slow warm-up and unstable engine temperature. Arrange an inspection if concerned. The thermostat cannot be repaired; a faulty part must be replaced with a new one. Used thermostats cannot be installed."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_purpose" text="Drives the fan that moves air through the radiator."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_life" text="With the current settings, about [b]%s engine operating hours[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_activity" text="active wear continues whenever the engine is running, including idling. Idling does not provide a separate reduced wear mode."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_passive" text="With the current settings, slight passive wear occurs when parked outdoors; storage under a roof protects against it."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_no_passive" text="With the current settings, the fan drive has no passive wear while parked."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_factors" text="strong vibration and high fan speed accelerate wear and stress accumulation. Keep the radiator clean and avoid operating with severe vibration."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_wear" text="the drive transmits rotation less effectively, reducing radiator airflow and possibly causing abnormal noise. The engine has more difficulty maintaining normal temperature under load."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_failure" text="airflow weakens further, and complete failure stops forced airflow. Overheating risk rises especially during heavy work at low speed or while stationary. Ram air while moving partly helps cooling. Inspection may reveal belt damage or oil traces around the drive."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_service" text="a faulty drive needs repair or replacement. Suitable vehicles can receive a CleanFix reversible fan in the Upgrades section of the workshop’s additional work. With the engine running, it can blow some dirt out of the radiator and air intakes from the cab."/>
+        <text name="ads_ws_tip_component_alternator_purpose" text="Powers electrical equipment and charges the battery while the engine is running."/>
+        <text name="ads_ws_tip_component_alternator_life" text="With the current settings, about [b]%s engine operating hours[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_alternator_activity" text="active wear continues whenever the engine is running, including idling. Idling does not provide a separate reduced wear mode."/>
+        <text name="ads_ws_tip_component_alternator_passive" text="With the current settings, slight passive wear occurs when parked outdoors; storage under a roof protects against it."/>
+        <text name="ads_ws_tip_component_alternator_no_passive" text="With the current settings, the alternator has no passive wear while parked."/>
+        <text name="ads_ws_tip_component_alternator_factors" text="high electrical load, engine overheating, strong vibration and bad weather accelerate wear and stress accumulation. Charging a deeply discharged battery and running many consumers particularly strain the alternator at low engine speed."/>
+        <text name="ads_ws_tip_component_alternator_wear" text="alternator output decreases and bearing noise may appear. Battery charging becomes slower; with high demand, it may discharge even while the engine is running."/>
+        <text name="ads_ws_tip_component_alternator_failure" text="output falls further and temporary charging interruptions occur. At complete failure, the alternator stops producing current and electrical equipment draws on the battery. As it discharges, power supply and engine restarting become problematic. Low voltage may illuminate the battery indicator."/>
+        <text name="ads_ws_tip_component_alternator_service" text="switch off unnecessary consumers. A deeply discharged battery should be charged beforehand with an external charger. If charging is intermittent, arrange an inspection: a faulty alternator needs repair or replacement, while recharging the battery only temporarily replenishes stored energy."/>
+        <text name="ads_ws_tip_component_starterMotor_purpose" text="Cranks the engine during starting."/>
+        <text name="ads_ws_tip_component_starterMotor_life" text="With the current settings, about [b]%s short starting attempts[/b] for a new original part under baseline conditions. Most of its life is consumed by starting attempts rather than hours with the engine running."/>
+        <text name="ads_ws_tip_component_starterMotor_activity" text="Wears with every actual activation attempt, even if the engine does not start. Once the engine starts, the starter takes no part in its operation."/>
+        <text name="ads_ws_tip_component_starterMotor_passive" text="With the current settings, slight passive wear can occur outdoors when not starting; shelter protects against it."/>
+        <text name="ads_ws_tip_component_starterMotor_no_passive" text="With the current settings, the starter has no passive wear outside starting attempts."/>
+        <text name="ads_ws_tip_component_starterMotor_factors" text="Prolonged cranking and repeated attempts without sufficient pauses accelerate resource loss and stress accumulation. Low battery charge and engine faults can prolong starting and put additional strain on the starter."/>
+        <text name="ads_ws_tip_component_starterMotor_wear" text="Starting requires longer cranking and the starter draws more current. The battery drains faster, making further attempts harder."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="The starter may fail to engage: clicking, grinding or free spinning without cranking the engine are possible. Complete failure prevents starting. A starter fault does not stop an engine that is already running."/>
+        <text name="ads_ws_tip_component_starterMotor_service" text="Before trying again, check the battery charge and the cause of difficult starting. Take pauses instead of cranking continuously. A faulty starter needs repair or replacement; charging the battery does not fix its damage."/>
+        <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Controls engine operation, adapting it to current conditions and load."/>
+        <text name="ads_ws_tip_component_engineControlUnit_life" text="With the current settings, about [b]%s engine operating hours[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_engineControlUnit_activity" text="whenever the engine is running, including at idle."/>
+        <text name="ads_ws_tip_component_engineControlUnit_passive" text="Even with the engine stopped, slight wear continues outdoors; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_engineControlUnit_no_passive" text="With the current settings, the unit does not wear while the engine is stopped."/>
+        <text name="ads_ws_tip_component_engineControlUnit_factors" text="high temperatures in the engine compartment and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_engineControlUnit_wear" text="severe wear can cause brief engine interruptions and hesitation under high load."/>
+        <text name="ads_ws_tip_component_engineControlUnit_failure" text="interruptions become more frequent, available power drops and starting becomes harder. The engine warning indicator may come on. As the fault develops, the engine may stall; complete failure prevents starting."/>
+        <text name="ads_ws_tip_component_engineControlUnit_service" text="inspect the vehicle regularly, keep the cooling system in good condition and avoid operating with strong vibrations."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_purpose" text="Connects the engine’s electrical equipment, carrying power and signals between its units."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_life" text="With the current settings, about [b]%s engine operating hours[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_activity" text="whenever the engine is running, including at idle."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_passive" text="Even with the engine stopped, slight wear continues outdoors; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_no_passive" text="With the current settings, the harness does not wear while the engine is stopped."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_factors" text="high temperatures under the hood, strong vibration and exposure to moisture accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_wear" text="insulation and connections become less reliable over time, increasing the risk of electrical faults."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_failure" text="power interruptions occur — lights may flicker or go out, and starting becomes harder. The engine may lose pulling power and stall. Severe faults prevent the engine from running or starting."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_service" text="inspect regularly — an inspection may reveal damaged insulation or corroded connectors. A faulty harness can be repaired or replaced. Replacement requires a new part; fitting a used harness is not supported."/>
+        <text name="ads_ws_tip_component_dryClutchPack_purpose" text="Transmits drive from the engine to the gearbox and allows them to be disengaged when moving off and changing gears."/>
+        <text name="ads_ws_tip_component_dryClutchPack_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_dryClutchPack_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_dryClutchPack_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_dryClutchPack_no_passive" text="With the current settings, the clutch does not wear when parked with the engine stopped."/>
+        <text name="ads_ws_tip_component_dryClutchPack_factors" text="prolonged overload, excessively heavy trailers, wheelspin and lugging accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_dryClutchPack_wear" text="the friction surfaces wear down, increasing the risk of clutch slip under load."/>
+        <text name="ads_ws_tip_component_dryClutchPack_failure" text="the clutch slips — engine speed rises while acceleration and pulling power decline. Moving off takes longer and fuel consumption increases. With complete failure, drive transmission practically stops even though the engine keeps running."/>
+        <text name="ads_ws_tip_component_dryClutchPack_service" text="choose gears and loads that suit the vehicle, and avoid lugging and prolonged wheelspin. Arrange an inspection if the clutch shows signs of slipping. The clutch can be repaired or replaced; replacement requires a new part."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_purpose" text="Transmits drive inside the Powershift gearbox and allows gear changes under load."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_factors" text="low or poor-condition transmission oil, high revs before the gearbox warms up, overheating, prolonged overload, excessively heavy trailers and lugging accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_wear" text="severe wear can cause the clutches to slip under load — engine speed rises while road speed increases more slowly and acceleration becomes sluggish."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_failure" text="slipping becomes more severe and starts at lower loads. The vehicle moves off less effectively and loses pulling power. With complete failure, drive transmission practically stops even though the engine keeps running."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_service" text="monitor oil level and condition, warm up the gearbox before heavy work and prevent overheating. Arrange an inspection if slipping occurs. The clutch pack can be repaired or replaced; replacement requires a new part."/>
+        <text name="ads_ws_tip_component_torqueConverter_purpose" text="Provides smooth moving off with an automatic gearbox, while its built-in lockup reduces losses when driving."/>
+        <text name="ads_ws_tip_component_torqueConverter_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_torqueConverter_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_torqueConverter_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_torqueConverter_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_torqueConverter_factors" text="low or poor-condition transmission oil, high revs before the gearbox warms up, overheating, prolonged overload and excessively heavy trailers accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_torqueConverter_wear" text="severe wear can cause the lockup clutch to slip. Pulling power drops while driving under load and transmission oil heats up more."/>
+        <text name="ads_ws_tip_component_torqueConverter_failure" text="lockup slip becomes more severe, with greater loss of pulling power and more oil heating. With failed lockup, the vehicle can still move, but heavy work brings significant loss of pulling power and a risk of gearbox overheating."/>
+        <text name="ads_ws_tip_component_torqueConverter_service" text="monitor oil level and condition, warm up the gearbox before heavy work and avoid overload. Arrange an inspection if unusual heating and loss of pulling power occur. The torque converter can be repaired or replaced."/>
+        <text name="ads_ws_tip_component_cvtVariator_purpose" text="Smoothly varies the transmission ratio, matching travel speed to engine speed and load."/>
+        <text name="ads_ws_tip_component_cvtVariator_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_cvtVariator_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_cvtVariator_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_cvtVariator_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_cvtVariator_factors" text="low or poor-condition transmission oil, high revs before the gearbox warms up, overheating, prolonged overload, excessively heavy trailers and lugging accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_cvtVariator_wear" text="severe wear causes drive losses — acceleration and pulling power under load decline, while transmission oil heats up more."/>
+        <text name="ads_ws_tip_component_cvtVariator_failure" text="drive losses increase, making it harder to gain and maintain speed under load. Increased oil heating raises the risk of gearbox overheating. With complete failure, drive transmission practically stops."/>
+        <text name="ads_ws_tip_component_cvtVariator_service" text="monitor oil level and condition, warm up the gearbox before heavy work and avoid overload. Arrange an inspection if pulling power drops or unusual heating occurs. The variator can be repaired at a workshop or replaced with a new part; quick repair is not available."/>
+        <text name="ads_ws_tip_component_manualGearSet_purpose" text="Transmit drive through the selected gear, while synchronizers help it engage smoothly during gear changes."/>
+        <text name="ads_ws_tip_component_manualGearSet_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_manualGearSet_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_manualGearSet_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_manualGearSet_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_manualGearSet_factors" text="low or poor-condition transmission oil, high revs before the gearbox warms up, overheating, prolonged overload, excessively heavy trailers and lugging accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_manualGearSet_wear" text="with severe wear, gears may fail to engage on the first attempt or engage with a delay. Further wear can cause a gear to jump out under load."/>
+        <text name="ads_ws_tip_component_manualGearSet_failure" text="failed shifts and gears jumping out become more frequent, interrupting drive. Complete failure makes changing gears impossible."/>
+        <text name="ads_ws_tip_component_manualGearSet_service" text="monitor oil level and condition, warm up the gearbox before heavy work and choose a gear suited to the load. Arrange an inspection if shifting becomes difficult or a gear disengages on its own. The assembly can be repaired at a workshop or replaced; quick repair is not available."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_purpose" text="Transmit drive through the selected gear, providing the required balance of travel speed and pulling force."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_factors" text="low or poor-condition transmission oil, high revs before the gearbox warms up, overheating, prolonged overload, excessively heavy trailers and lugging accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_wear" text="severe wear may cause a whine that grows with speed. Gearbox losses increase — pulling power drops and transmission oil heats up more."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_failure" text="whining, heating and drive losses increase. Some gears may stop engaging; fewer gears remain available as the fault develops. Severe failure can leave the vehicle unable to move."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_service" text="monitor oil level and condition, warm up the gearbox before heavy work and avoid overload. Arrange an inspection if unusual whining or gear-engagement problems occur. The assembly can be repaired at a workshop or replaced; quick repair is not available."/>
+        <text name="ads_ws_tip_component_automaticGearSet_purpose" text="Transmit drive through the selected gear, providing the required balance of travel speed and pulling force."/>
+        <text name="ads_ws_tip_component_automaticGearSet_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_automaticGearSet_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_automaticGearSet_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_automaticGearSet_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_automaticGearSet_factors" text="low or poor-condition transmission oil, high revs before the gearbox warms up, overheating, prolonged overload and excessively heavy trailers accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_automaticGearSet_wear" text="severe wear may cause a whine that grows with speed. Gearbox losses increase — pulling power drops and transmission oil heats up more."/>
+        <text name="ads_ws_tip_component_automaticGearSet_failure" text="whining, heating and drive losses increase. Some gears may stop engaging; fewer gears remain available as the fault develops. Severe failure can leave the vehicle unable to move."/>
+        <text name="ads_ws_tip_component_automaticGearSet_service" text="monitor oil level and condition, warm up the gearbox before heavy work and avoid overload. Arrange an inspection if unusual whining or gear-engagement problems occur. The assembly can be repaired at a workshop or replaced; quick repair is not available."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_purpose" text="Controls the oil pressure and flow needed to engage gears and operate the gearbox units."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_factors" text="low or poor-condition transmission oil, high revs before the gearbox warms up, overheating and prolonged excessive load accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear" text="severe wear can cause delayed and harsh gear engagement. Oil leaks develop."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure" text="engagement becomes slower and harsher, and interruptions become more frequent. Oil leaks worsen, increasing the risk of damage to other transmission units."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_service" text="monitor oil level and condition, warm up the gearbox before heavy work and avoid overheating. Arrange an inspection for delayed engagement, jolts or losses of pulling power. The valve block can be repaired or replaced; topping up restores oil but does not fix the fault."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear_cvt" text="severe wear can cause brief losses of pulling power and reduced available speed. Oil leaks develop."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure_cvt" text="losses of pulling power become longer and more frequent, maintaining speed becomes harder and maximum travel speed is restricted. Oil leaks worsen and the risk of overheating rises."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_purpose" text="Transmits drive to the driven wheels and allows them to turn at different speeds in corners."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_factors" text="low or poor-condition oil, prolonged overload, excessively heavy trailers, wheelspin, lugging and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_wear" text="severe wear may cause whining while driving, greater rotational resistance and oil leaks. Acceleration and pulling power decline, and oil heats up more."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_failure" text="whining and leaks worsen, with jolts and brief losses of drive while moving. Complete failure stops drive reaching the driven wheels."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_service" text="monitor oil level and condition, avoid overload and prolonged wheelspin. Arrange an inspection for whining, jolts or oil traces. The assembly can be repaired at a workshop or replaced; quick repair is not available."/>
+        <text name="ads_ws_tip_component_finalReductionSet_purpose" text="Further reduce rotational speed and increase pulling force at the driven wheels."/>
+        <text name="ads_ws_tip_component_finalReductionSet_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_finalReductionSet_activity" text="most wear occurs while driving. Wear continues more slowly when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_finalReductionSet_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_finalReductionSet_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_finalReductionSet_factors" text="low or poor-condition oil, overload, excessively heavy trailers, wheelspin and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_finalReductionSet_wear" text="severe wear may cause whining while driving, greater rotational resistance and oil leaks. Acceleration and pulling power decline, and oil heats up more."/>
+        <text name="ads_ws_tip_component_finalReductionSet_failure" text="whining and leaks worsen, with jolts during drive transmission. Severe damage can seize a wheel, hindering movement."/>
+        <text name="ads_ws_tip_component_finalReductionSet_service" text="monitor oil level and condition, avoid overload and prolonged wheelspin. Arrange an inspection for whining, jolts or oil traces. The assembly can be repaired at a workshop or replaced; quick repair is not available."/>
+        <text name="ads_ws_tip_component_ptoClutch_purpose" text="Connects the engine to the PTO drive and allows power transmission to the implement to be engaged or disengaged."/>
+        <text name="ads_ws_tip_component_ptoClutch_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_ptoClutch_activity" text="most wear occurs while the PTO is operating. Wear continues more slowly with the PTO off and the engine running."/>
+        <text name="ads_ws_tip_component_ptoClutch_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_ptoClutch_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_ptoClutch_factors" text="high PTO load, engagement at high engine speed, a large driveshaft angle, strong vibration and poor or insufficient transmission oil accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_ptoClutch_wear" text="severe wear can cause the PTO to disengage on its own during operation, interrupting the implement’s work."/>
+        <text name="ads_ws_tip_component_ptoClutch_failure" text="PTO disengagements become more frequent and implement operation becomes unreliable. Complete failure stops the PTO drive, preventing PTO-powered use of the attached implement."/>
+        <text name="ads_ws_tip_component_ptoClutch_service" text="engage the PTO at low engine speed, match the implement to the vehicle’s power and avoid sharp turns with the shaft running. Monitor oil condition. Arrange an inspection for unintended disengagements. The PTO clutch can be repaired or replaced; replacement requires a new part."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_purpose" text="Transmits rotation and torque from the PTO to the attached implement."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="most wear occurs while the PTO is operating. Wear continues more slowly with the PTO off and the engine running."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="high PTO load, engagement at high engine speed, a large driveshaft angle, strong vibration, insufficient lubrication of hitch and driveshaft joints, and poor or insufficient transmission oil accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="severe wear impairs torque transmission to the implement."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="PTO disengagements become more frequent and implement operation becomes unreliable. Complete failure stops the PTO drive, preventing PTO-powered use of the attached implement."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="lubricate hitch and driveshaft joints on time, avoid large shaft angles with the PTO running and engagement at high engine speed. Inspection may reveal damaged splines or a damaged guard. A faulty shaft can be repaired or replaced."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Slow and stop the vehicle by converting motion energy into heat."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_activity" text="most wear occurs during braking. While driving without braking or stationary with the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_factors" text="frequent heavy braking, especially with a heavy trailer at high speed, and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_wear" text="severe wear reduces braking effectiveness and increases stopping distance."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_failure" text="braking becomes even weaker. Complete failure leaves the service brakes unable to slow the vehicle."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_service" text="inspect regularly and watch for changes in braking behavior. Plan slowing down ahead of time and avoid overload. The brake mechanisms can be repaired or replaced; replacement requires a new part."/>
+        <text name="ads_ws_tip_component_steeringMechanism_purpose" text="Turns the vehicle and helps maintain the chosen direction of travel."/>
+        <text name="ads_ws_tip_component_steeringMechanism_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_steeringMechanism_activity" text="most wear occurs while driving. Wear continues [b]much more slowly[/b] when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_steeringMechanism_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_steeringMechanism_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_steeringMechanism_factors" text="steering while stationary or at low speed, especially on high-grip surfaces, strong vibration and insufficient lubrication of steering joints accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_steeringMechanism_wear" text="severe wear makes steering less responsive, requiring more corrections when maneuvering."/>
+        <text name="ads_ws_tip_component_steeringMechanism_failure" text="the vehicle pulls to one side and steering response weakens further. Severe failure makes controlling the direction of travel extremely difficult."/>
+        <text name="ads_ws_tip_component_steeringMechanism_service" text="service chassis lubrication points on time and, where possible, turn the wheels while moving rather than stationary. Arrange an inspection if handling worsens — it may reveal excessive joint play. The steering mechanism can be repaired or replaced."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_purpose" text="Transmits drive to the front wheels and carries loads during driving and turning."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_activity" text="most wear occurs while driving. Wear continues [b]much more slowly[/b] when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_factors" text="overload, heavy trailers, prolonged wheelspin, strong vibration, turning the wheels while stationary and insufficient joint lubrication accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_wear" text="severe wear may cause a whine that grows with speed. Rolling resistance increases and acceleration and pulling power decline."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_failure" text="whining and resistance to movement increase, with jolts and brief losses of drive. Severe damage can seize a wheel, hindering movement."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_service" text="keep chassis joints lubricated, avoid overload and prolonged wheelspin, and slow down on rough ground. Arrange an inspection for whining, jolts or heavy running. The axle can be repaired at a workshop or replaced; quick repair is not available."/>
+        <text name="ads_ws_tip_component_trackTensioner_purpose" text="Maintain track tension to keep the tracks running correctly while moving."/>
+        <text name="ads_ws_tip_component_trackTensioner_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_trackTensioner_activity" text="most wear occurs while driving. Wear continues [b]much more slowly[/b] when stationary with the engine running."/>
+        <text name="ads_ws_tip_component_trackTensioner_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_trackTensioner_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_trackTensioner_factors" text="strong vibration on rough ground and prolonged track slip accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_trackTensioner_wear" text="severe wear increases resistance to movement, reducing acceleration and making the vehicle harder to move."/>
+        <text name="ads_ws_tip_component_trackTensioner_failure" text="resistance to movement increases and grinding appears. Complete failure can lock the track running gear, severely hindering movement."/>
+        <text name="ads_ws_tip_component_trackTensioner_service" text="slow down on rough ground and avoid prolonged track slip. Inspect regularly — an inspection may reveal visibly sagging tracks. Tensioners can be repaired at a workshop or replaced with new parts; quick repair is not available."/>
+        <text name="ads_ws_tip_component_harvestDrive_purpose" text="Drives the harvesting machine’s working mechanisms."/>
+        <text name="ads_ws_tip_component_harvestDrive_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_harvestDrive_activity" text="most wear occurs with the working mechanisms switched on, even without crop input. With the mechanisms off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_harvestDrive_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_harvestDrive_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_harvestDrive_factors" text="working with wet crops, insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_harvestDrive_wear" text="severe wear reduces harvesting work speed — the vehicle has to travel more slowly."/>
+        <text name="ads_ws_tip_component_harvestDrive_failure" text="work speed drops further. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_harvestDrive_service" text="service the working unit’s lubrication points on time. Arrange an inspection if work speed drops noticeably. The drive can be repaired or replaced with a new part; quick repair is also supported."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_purpose" text="Separates grain from plant material and directs it into the grain tank."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_activity" text="most wear occurs with the working mechanisms switched on, even without crop input. With the mechanisms off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_factors" text="working with wet crops, insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_wear" text="severe wear increases crop losses — less grain reaches the tank."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_failure" text="crop losses increase further. Complete failure stops threshing and separation, preventing further harvesting."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_service" text="check the unit’s condition regularly and service the working unit’s lubrication points on time. The unit can be repaired at a workshop or replaced with a new part; quick repair is not available."/>
+        <text name="ads_ws_tip_component_unloadingAuger_purpose" text="Moves harvested crop from the tank into a trailer or another receiving container."/>
+        <text name="ads_ws_tip_component_unloadingAuger_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_unloadingAuger_activity" text="most wear occurs with unloading switched on, even if material is not currently reaching a receiving container. With unloading off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_unloadingAuger_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_unloadingAuger_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_unloadingAuger_factors" text="insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_unloadingAuger_wear" text="severe wear slows unloading, so emptying the tank takes longer."/>
+        <text name="ads_ws_tip_component_unloadingAuger_failure" text="unloading slows further. Complete failure makes unloading through the auger impossible."/>
+        <text name="ads_ws_tip_component_unloadingAuger_service" text="service the working unit’s lubrication points on time. Arrange an inspection if unloading slows — it may reveal marks from the auger rubbing against its housing. The auger can be repaired or replaced with a new part; quick repair is also supported."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_purpose" text="Chops plant material before feeding it into the discharge system."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_activity" text="most wear occurs with the working mechanisms switched on, even without crop input. With the mechanisms off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_factors" text="insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_wear" text="severe wear reduces harvesting work speed — the vehicle has to travel more slowly."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_failure" text="work speed drops further. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_service" text="service the working unit’s lubrication points on time. Arrange an inspection if work speed drops — it may reveal damage to the knives’ cutting edges. The unit can be repaired at a workshop or replaced with a new part; quick repair is not available."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_purpose" text="Creates airflow and directs chopped material into the trailer through the discharge chute."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_activity" text="most wear occurs with the main work drive switched on, even when no material is being delivered to a trailer. With the drive off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_factors" text="insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_wear" text="severe wear reduces harvesting work speed — the vehicle has to travel more slowly."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_failure" text="harvesting work speed drops further. Complete failure prevents material discharge and further harvesting."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_service" text="service the working unit’s lubrication points on time. Arrange an inspection if work speed drops — it may reveal marks from the impeller rubbing against its housing. The unit can be repaired at a workshop or replaced with a new part; quick repair is not available."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_purpose" text="Separates root crops from soil and plant residues before they enter the hopper or are unloaded."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_activity" text="most wear occurs with the working mechanisms switched on, even without crop input. With the mechanisms off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_factors" text="insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear" text="severe wear reduces harvesting work speed — the vehicle has to travel more slowly."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure" text="work speed drops further. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_service" text="service the working unit’s lubrication points on time. Arrange an inspection if work speed drops — it may reveal bent bars or fingers in the cleaning unit. The unit can be repaired at a workshop or replaced with a new part; quick repair is not available."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear_hopper" text="severe wear reduces harvesting work speed and increases crop losses — fewer root crops reach the hopper."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure_hopper" text="work speed drops further and crop losses increase. Complete failure stops the cleaning unit and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_purpose" text="Harvests vegetables and cleans the crop before it enters the hopper or is unloaded."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_activity" text="most wear occurs with the working mechanisms switched on, even without crop input. With the mechanisms off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_factors" text="insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear" text="severe wear reduces harvesting work speed — the vehicle has to travel more slowly."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure" text="work speed drops further. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_service" text="service the working unit’s lubrication points on time. Arrange an inspection if work speed drops. The unit can be repaired at a workshop or replaced with a new part; quick repair is not available."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear_hopper" text="severe wear reduces harvesting work speed and increases crop losses — less of the crop reaches the hopper."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure_hopper" text="work speed drops further and crop losses increase. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_purpose" text="Cuts and chops sugarcane stalks before feeding them into the unloading system."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_activity" text="most wear occurs with the working mechanisms switched on, even without crop input. With the mechanisms off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_factors" text="insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear" text="severe wear reduces harvesting work speed — the vehicle has to travel more slowly."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure" text="work speed drops further. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_service" text="service the working unit’s lubrication points on time. Arrange an inspection if work speed drops — it may reveal damage to the knives’ cutting edges. The unit can be repaired at a workshop or replaced with a new part; quick repair is not available."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear_hopper" text="severe wear reduces harvesting work speed and increases crop losses — less of the crop reaches the hopper."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure_hopper" text="work speed drops further and crop losses increase. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_purpose" text="Shakes berries off the plants and feeds them into the collection system."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_activity" text="most wear occurs with the working mechanisms switched on, even without crop input. With the mechanisms off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_factors" text="insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation. Lubrication protects joints and mounts; the flexible shaking rods themselves do not need greasing."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear" text="severe wear reduces harvesting work speed — the vehicle has to travel more slowly."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure" text="work speed drops further. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_service" text="service the working unit’s lubrication points on time. Arrange an inspection if work speed drops. The unit can be repaired at a workshop or replaced with a new part; quick repair is not available."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear_hopper" text="severe wear reduces harvesting work speed and increases crop losses — less of the crop reaches the hopper."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure_hopper" text="work speed drops further and crop losses increase. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_purpose" text="Removes cotton from open bolls and feeds it into the collection system."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_activity" text="most wear occurs with the working mechanisms switched on, even without crop input. With the mechanisms off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_factors" text="insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear" text="severe wear reduces harvesting work speed — the vehicle has to travel more slowly."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure" text="work speed drops further. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_service" text="service the working unit’s lubrication points on time. Arrange an inspection if work speed drops. The unit can be repaired at a workshop or replaced with a new part; quick repair is not available. An inspection may reveal damaged picking spindles or doffers, but the absence of outward signs does not rule out an internal fault."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear_hopper" text="severe wear reduces harvesting work speed and increases crop losses — less of the crop reaches the hopper."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure_hopper" text="work speed drops further and crop losses increase. Complete failure stops the working mechanisms and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_purpose" text="Raises and lowers the hopper to unload the harvested crop into a receiving container."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_activity" text="most wear occurs while raising or lowering the hopper, even when empty. With the hopper stationary and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_factors" text="insufficient lubrication of working mechanisms, low or deteriorated hydraulic oil and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_wear" text="severe wear slows hopper raising and lowering, so unloading takes longer."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_failure" text="hopper movement slows further. Complete failure prevents the mechanism from raising or lowering the hopper."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_service" text="service the working unit’s lubrication points on time. Arrange an inspection if operation slows. The unit can be repaired or replaced with a new part; quick repair is also available. Monitor hydraulic oil level and condition."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_purpose" text="Moves the harvested crop along a conveyor into a trailer or another receiving container."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity" text="most wear occurs with unloading switched on, even if material is not currently reaching a receiving container. With unloading off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_factors" text="insufficient lubrication of working mechanisms and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear" text="severe wear slows unloading, so emptying the tank takes longer."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure" text="unloading speed drops further. Complete failure stops the conveyor and prevents unloading."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_service" text="service the working unit’s lubrication points on time. Arrange an inspection if operation slows. The unit can be repaired or replaced with a new part; quick repair is also available."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity_direct" text="most wear occurs with the working mechanisms switched on, even without crop input. With the mechanisms off and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear_direct" text="severe wear reduces harvesting work speed — the vehicle has to travel more slowly."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure_direct" text="harvesting work speed drops further. Complete failure stops the conveyor and prevents further harvesting."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_purpose" text="Compacts harvested cotton into a module and unloads it from the machine."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_activity" text="most wear occurs with the working mechanisms switched on, during module forming or unloading, even without cotton input. With the unit inactive and the engine running, wear continues [b]much more slowly[/b]."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_factors" text="insufficient lubrication of working mechanisms, low or deteriorated hydraulic oil and strong vibration accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_wear" text="severe wear reduces harvesting work speed and slows unloading of the finished module."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_failure" text="a forming-unit fault reduces work speed further; complete failure stops module forming and further harvesting. An unloading-mechanism fault slows unloading of the finished module, while complete failure prevents it from being unloaded."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_service" text="service the working unit’s lubrication points on time. Arrange an inspection if work speed drops. The unit can be repaired at a workshop or replaced with a new part; quick repair is not available. Monitor hydraulic oil level and condition."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_purpose" text="Turns cylinder gas pressure into crankshaft rotation to produce engine power."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_activity" text="while the engine is running. Wear continues at idle, but more slowly than under load."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="insufficient lubrication, high loads especially before warm-up, lugging, a dirty air filter, deposits and overheating accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="severe wear increases engine oil consumption and exhaust smoke, and reduces engine power."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="smoke and knocking increase, fuel consumption rises, starting becomes harder and power delivery falters. A severe fault can stop the engine completely."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="monitor oil level and condition, change the oil and oil filter on time, warm the engine before loading it and avoid overheating. Arrange diagnosis with disassembly if smoke, knocking or loss of power appears. The assembly can be repaired or replaced; quick repair is not available."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Seals the combustion chambers and controls air intake and exhaust gas flow."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_activity" text="while the engine is running. Wear continues at idle, but more slowly than under load."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="insufficient lubrication, high loads before warm-up, sustained heavy work, deposits and overheating accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="severe wear causes valve-train noise, increases oil consumption and smoke, and reduces engine power."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="noise, smoke and fuel consumption increase; uneven running and power interruptions appear, and the engine may stall. A severe fault prevents further engine operation."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="monitor oil level and condition, change the oil and oil filter on time, warm the engine before loading it and avoid overheating. Arrange diagnosis with disassembly if smoke, knocking or loss of power appears. The assembly can be repaired or replaced; quick repair is not available."/>
+        <text name="ads_ws_tip_component_turbocharger_purpose" text="Supplies pressurised air to the cylinders, helping the engine produce power under load."/>
+        <text name="ads_ws_tip_component_turbocharger_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_turbocharger_activity" text="while the engine is running. Wear continues at idle, but more slowly than under load."/>
+        <text name="ads_ws_tip_component_turbocharger_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_turbocharger_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_turbocharger_factors" text="insufficient lubrication, high loads especially before warm-up, a dirty air filter, deposits and overheating accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_turbocharger_wear" text="turbo whistle becomes louder as wear progresses; severe wear reduces power and increases oil consumption and smoke."/>
+        <text name="ads_ws_tip_component_turbocharger_failure" text="whistling and smoke increase, fuel and oil consumption rise, and power drops further. The engine may stall, while a severe fault prevents it from running."/>
+        <text name="ads_ws_tip_component_turbocharger_service" text="maintain the engine oil, oil filter and air filter, warm the engine before heavy work and avoid overheating. Arrange an inspection if whistling, smoke or oil consumption increases. The turbocharger can be repaired or replaced; quick repair is available."/>
+        <text name="ads_ws_tip_component_engineOilPump_purpose" text="Supplies engine oil to moving engine parts to keep them lubricated."/>
+        <text name="ads_ws_tip_component_engineOilPump_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_engineOilPump_activity" text="while the engine is running. Wear continues at idle, but more slowly than under load."/>
+        <text name="ads_ws_tip_component_engineOilPump_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_engineOilPump_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_engineOilPump_factors" text="low or deteriorated engine oil, high loads, operating before warm-up and overheating accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="severe wear reduces engine lubrication and may cause knocking. Poor lubrication accelerates wear of other components."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="lubrication deteriorates further, knocking increases and the engine runs hotter. This accelerates wear of other components; a severe failure prevents engine operation."/>
+        <text name="ads_ws_tip_component_engineOilPump_service" text="monitor engine oil level and condition and replace the oil filter on time. Arrange diagnosis with disassembly if knocking or signs of poor lubrication appear: topping up does not fix a faulty pump. Repair and quick repair are available; replacement requires a new part."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Builds high fuel pressure to supply the injectors."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_activity" text="while the engine is running. Wear continues at idle, but more slowly than under load."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_factors" text="operating with an almost empty tank, cold fuel, prolonged high fuel demand and a dirty fuel filter accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_wear" text="severe wear makes starting harder, causes idle speed to fluctuate, reduces power and may cause power interruptions under load."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_failure" text="idle fluctuations and power interruptions worsen, and metallic ticking comes from the pump. Starting becomes harder and the engine may stall. A severe failure prevents engine operation."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_service" text="refuel early, replace the fuel filter on time and warm the engine before heavy work. Arrange diagnosis with disassembly if starting is difficult, idle speed fluctuates or ticking appears. The pump can be repaired or replaced; quick repair is available. Refuelling and filter replacement do not fix an existing pump fault."/>
+        <text name="ads_ws_tip_component_injectorSet_purpose" text="Injects and atomises fuel in the cylinders to support even combustion."/>
+        <text name="ads_ws_tip_component_injectorSet_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
+        <text name="ads_ws_tip_component_injectorSet_activity" text="while the engine is running. Wear continues at idle, but more slowly than under load."/>
+        <text name="ads_ws_tip_component_injectorSet_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
+        <text name="ads_ws_tip_component_injectorSet_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
+        <text name="ads_ws_tip_component_injectorSet_factors" text="operating with an almost empty tank, cold fuel, engine deposits and prolonged high fuel demand accelerate resource loss and stress accumulation."/>
+        <text name="ads_ws_tip_component_injectorSet_wear" text="severe wear causes idle speed to fluctuate, increases fuel consumption and smoke and reduces power; hard starting and power interruptions under load may occur."/>
+        <text name="ads_ws_tip_component_injectorSet_failure" text="uneven running, power interruptions and smoke worsen, fuel consumption rises and starting becomes harder. The engine may stall, while a severe failure prevents it from running."/>
+        <text name="ads_ws_tip_component_injectorSet_service" text="avoid working with an almost empty tank, warm the engine before loading it and avoid prolonged idling, which encourages deposits. Arrange diagnosis with disassembly if smoke, uneven running or hard starting appears. Repair and quick repair are available; replacement requires a new injector set."/>
+        <text name="ads_ws_tip_component_life_warning" text="This is a guide to natural wear, not a guaranteed time before failure. Adverse conditions can cause a much earlier failure."/>
+        <text name="ads_ws_tip_component_section_purpose" text="Purpose"/>
+        <text name="ads_ws_tip_component_section_life" text="Service life"/>
+        <text name="ads_ws_tip_component_section_activity" text="Wear conditions"/>
+        <text name="ads_ws_tip_component_section_passive" text="Passive wear"/>
+        <text name="ads_ws_tip_component_section_factors" text="What accelerates wear and brings failure closer"/>
+        <text name="ads_ws_tip_component_section_wear" text="Wear effects"/>
+        <text name="ads_ws_tip_component_section_failure" text="On failure"/>
+        <text name="ads_ws_tip_component_section_service" text="Maintenance"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Replace the fluid and restore level and quality"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Install a new consumable - 100% condition"/>
         <text name="ads_ws_detail_lubricate_description" text="Restore the lubrication level and reduce component wear"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Fluid condition requires attention. Top up restores the level; replacement restores level and quality."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Fluid level and quality are within the normal operating range."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="An overall assessment of fluid level and quality based on the latest confirmed data. Fluid is consumed and loses its properties during use. If the last check was some time ago, its actual condition may have changed."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="The available data indicates that neither level nor quality requires servicing."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="Quality has declined or the level is approaching the top-up threshold. Monitor the condition and plan servicing."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="The level is insufficient. Top up before continuing work. Topping up does not replace periodic full fluid changes."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="Quality has reached the mandatory replacement threshold. Replace the fluid; topping up alone is not enough."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="There is not enough confirmed data. Perform an inspection to assess the condition."/>
+        <text name="ads_ws_tip_fluid_states_note" text="When both level and quality deteriorate, only one recommendation is displayed. Replacement takes priority — check both readings in the expanded row."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Insufficient oil impairs engine lubrication and increases wear."/>
+        <text name="ads_ws_tip_motorOil_replace" text="The oil provides less protection for engine parts under load."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Insufficient oil impairs hydraulic system operation and lubrication."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="The oil provides less protection for hydraulic system parts under load."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Insufficient oil impairs transmission lubrication and increases wear."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="The oil provides less protection for transmission parts under load."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Insufficient fluid reduces cooling efficiency and increases the risk of overheating."/>
+        <text name="ads_ws_tip_coolant_replace" text="The fluid removes heat less effectively, increasing the risk of overheating."/>
         <text name="ads_ws_detail_filter_attention_description" text="The filter is restricted by contamination. Replacement restores full flow and filtration efficiency."/>
         <text name="ads_ws_detail_filter_normal_description" text="The filter remains serviceable and provides normal flow."/>
+        <text name="ads_ws_tip_title_filter_states" text="Filter condition"/>
+        <text name="ads_ws_tip_title_battery_states" text="Battery condition"/>
+        <text name="ads_ws_tip_title_battery_charge" text="Battery charge"/>
+        <text name="ads_ws_tip_title_replace_battery" text="Battery replacement"/>
+        <text name="ads_ws_tip_battery_states_intro" text="An overall assessment of replacement needs based on the latest confirmed data. The battery gradually ages, losing available capacity and starting capability. Charge is assessed separately: a serviceable battery can also be discharged."/>
+        <text name="ads_ws_tip_battery_state_normal" text="The available data indicates that battery replacement is not yet required."/>
+        <text name="ads_ws_tip_battery_state_attention" text="The battery is ageing, reducing its available capacity and starting capability. Monitor its condition and plan replacement."/>
+        <text name="ads_ws_tip_battery_state_replace" text="The battery is heavily worn. Replace it: charging restores charge, but does not remove wear."/>
+        <text name="ads_ws_tip_battery_state_dismantled" text="The battery has been removed. Install a suitable battery before further operation."/>
+        <text name="ads_ws_tip_battery_state_unknown" text="There is not enough confirmed data. Perform an inspection to assess the condition."/>
+        <text name="ads_ws_tip_battery_condition" text="Shows how well the battery retains its working properties. A higher reading means less wear.&#10;Ageing reduces available capacity and starting capability. Deep discharges, high temperatures and vibration accelerate this process. Charging does not restore a worn battery."/>
+        <text name="ads_ws_tip_battery_charge" text="Shows the proportion of available charge relative to the battery’s current usable capacity.&#10;Charge is consumed when starting the engine and running electrical consumers. A working alternator with the engine running or a battery charger can replenish it.&#10;A worn battery retains limited available capacity even when fully charged."/>
+        <text name="ads_ws_tip_battery_measurement" text="Visual and standard inspections provide an approximate assessment on the bar. Full diagnostics reveal the exact percentage. The latest confirmed data is shown; actual condition and charge may have changed during use."/>
+        <text name="ads_ws_tip_battery_replace" text="Replaces the installed battery with a suitable battery of the selected grade. Installing a new battery restores its working properties and resets the hours-since-replacement counter.&#10;When using a battery from stock, its actual condition and charge are taken into account.&#10;Completing the job updates the confirmed condition and charge data for the installed battery."/>
+        <text name="ads_ws_tip_title_grease_level" text="Grease supply"/>
+        <text name="ads_ws_tip_title_grease_action" text="Lubrication"/>
+        <text name="ads_ws_tip_grease_states_intro" text="Shows whether the lubrication point needs servicing based on the latest confirmed data. Grease is consumed during work, gradually dries out and can be washed out by rain. A suitable type helps maintain an adequate supply for longer."/>
+        <text name="ads_ws_tip_grease_state_normal" text="The available data indicates that there is enough grease."/>
+        <text name="ads_ws_tip_grease_state_attention" text="The grease supply is falling and approaching the service threshold. Monitor the level and plan lubrication."/>
+        <text name="ads_ws_tip_grease_state_lubricate" text="The supply has reached the required service threshold. Lubricate before further work: insufficient lubrication increases wear on related parts."/>
+        <text name="ads_ws_tip_grease_state_unknown" text="There is not enough confirmed data. Perform an inspection to assess the grease supply."/>
+        <text name="ads_ws_tip_grease_level" text="Shows the remaining grease supply. A fuller bar means more grease remains in the assembly.&#10;The supply decreases through use, drying and washout. Consumption depends on grease type, load and operating conditions.&#10;The percentage reflects the level at the last confirmed check or service. Perform an inspection to update the data."/>
+        <text name="ads_ws_tip_grease_action" text="Services the lubrication point: restores a full supply and sets the selected grease type. Use the type recommended for this assembly.&#10;Suitable grease lasts longer in its intended working conditions. Unsuitable grease is consumed faster and requires more frequent servicing.&#10;Lubrication helps prevent further wear but does not restore worn parts. Completing the work updates the confirmed level."/>
+        <text name="ads_ws_tip_grease_selection" text="The recommended grease type for the assembly is used by default. Before starting work, check the selected type in the order, especially when using your own stock."/>
+        <text name="ads_ws_tip_title_replace_filter" text="Filter replacement"/>
+        <text name="ads_ws_tip_filter_condition" text="Shows how free the filter is from contamination. A fuller bar means a cleaner filter. The reading decreases as contamination accumulates.&#10;Visual and standard inspections give an approximate assessment on the bar. Full diagnostics reveal the exact percentage."/>
+        <text name="ads_ws_tip_filter_replace" text="Replaces the installed filter with a suitable filter of the selected grade. Installing a new filter restores normal filtration and resets the hours-since-replacement counter.&#10;Completing the job updates the confirmed filter condition data."/>
+        <text name="ads_ws_tip_filter_replace_used_air" text="Installing a used air filter preserves its actual contamination. The hours-since-replacement counter is not reset."/>
+        <text name="ads_ws_tip_block_fluid" text="Check the level during regular inspections. If the fluid has lost quality, choose a full replacement."/>
+        <text name="ads_ws_tip_block_grease" text="There is already enough grease at this point. No additional lubrication is needed now; service it again after the level falls."/>
+        <text name="ads_ws_tip_block_self" text="Self-service is selected. This operation is performed manually, without adding it to an order. Prepare suitable fluid or a consumable and carry out the work yourself."/>
+        <text name="ads_ws_tip_block_materials" text="Replenish the required amount of material in the selected grade. You can add the job to the order in advance, but materials are required to carry it out."/>
+        <text name="ads_ws_tip_block_parts" text="Prepare a suitable consumable and place it within the accessible service area. Check that its type, size and selected grade match."/>
+        <text name="ads_ws_tip_block_tools" text="Prepare the required equipment or choose a workshop where it is available."/>
+        <text name="ads_ws_tip_block_workshop" text="Choose a workshop that performs this operation for the consumable or component."/>
+        <text name="ads_ws_tip_block_inspection" text="There is not enough confirmed consumable data for this operation. Perform a visual or standard inspection, then select the required operation again."/>
+        <text name="ads_ws_tip_block_closed" text="Wait until it opens or choose another workshop that is open."/>
+        <text name="ads_ws_tip_block_busy" text="Wait for the current work to finish before starting the next order."/>
+        <text name="ads_ws_tip_block_exclusive" text="The incompatible operation “%s” has already been added to the order. Remove it to choose a different operation."/>
+        <text name="ads_ws_tip_block_staff" text="Hire or train the appropriate employee, or use another workshop."/>
+        <text name="ads_ws_tip_block_contract" text="First agree the scope and cost with the customer; until then, only inspection is available."/>
+        <text name="ads_ws_tip_block_sale" text="Buy the vehicle first; until then, only inspection is available."/>
+        <text name="ads_ws_tip_block_unavailable" text="This operation is unavailable for the selected vehicle or consumable. Check the service conditions and compatibility of the selected materials."/>
+        <text name="ads_ws_tip_block_component_not_repairable" text="This component cannot be repaired. To resolve the fault, choose replacement and a suitable part."/>
+        <text name="ads_ws_tip_block_component_worn" text="The part is severely worn: its remaining life is too low for repair. Choose component replacement."/>
+        <text name="ads_ws_tip_block_component_terminal" text="The fault has progressed beyond repair. The component must be replaced to restore operation."/>
+        <text name="ads_ws_tip_block_component_no_repair" text="There are no faults or confirmed need for preventive repair. If the vehicle is not working properly, perform full diagnostics for a more accurate assessment of the component."/>
+        <text name="ads_ws_tip_block_component_no_used" text="Used parts cannot be installed for this component. Choose a new part of another grade."/>
+        <text name="ads_ws_tip_filter_states_intro" text="An overall assessment of servicing needs based on the latest confirmed data. The filter accumulates contamination during use. If the last check was some time ago, its actual condition may have changed."/>
+        <text name="ads_ws_tip_filter_state_normal" text="The available data indicates that filter replacement is not yet required."/>
+        <text name="ads_ws_tip_filter_state_attention" text="Contamination is approaching the replacement threshold. Monitor the condition and plan servicing."/>
+        <text name="ads_ws_tip_filter_state_replace" text="The filter is heavily contaminated. Replace it to restore normal filtration."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="There is not enough confirmed data. Perform an inspection to assess the condition."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="The filter has been removed. Install a suitable filter before further operation."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Heavy contamination restricts the air supply and may reduce power and increase engine wear."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Heavy contamination restricts the fuel supply and may reduce engine power."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Heavy contamination impairs engine oil filtration, accelerating its quality loss."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Heavy contamination impairs oil filtration in the affected assemblies, accelerating its quality loss."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="The filter can be removed and blown out. Blowing it out removes some dirt, but does not remove accumulated permanent contamination or eliminate the need for periodic replacement."/>
         <text name="ads_ws_detail_battery_attention_description" text="Battery health is reduced. Replacement restores starting and electrical reliability."/>
         <text name="ads_ws_detail_battery_normal_description" text="Battery health and electrical reliability are normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."/>
@@ -560,6 +1123,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Elimination has not been confirmed."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="No problems were found during the last inspection."/>
+        <text name="ads_ws_overview_no_data" text="There is no inspection data for this vehicle yet."/>
         <text name="ads_ws_detail_data_as_of" text="Data current as of %s · %s at the check · %s since"/>
         <text name="ads_ws_detail_source_initial" text="Initial data"/>
         <text name="ads_ws_overview_performance" text="Performance"/>
@@ -571,6 +1135,8 @@
         <text name="ads_ws_status_overline" text="Data status"/>
         <text name="ads_ws_status_outdated_title" text="Data outdated"/>
         <text name="ads_ws_status_outdated_description" text="Repeat the vehicle inspection"/>
+        <text name="ads_ws_status_unknown_title" text="No data"/>
+        <text name="ads_ws_status_unknown_description" text="Inspect the vehicle to learn its condition"/>
         <text name="ads_ws_status_success_title" text="Machine operational"/>
         <text name="ads_ws_status_success_description" text="No maintenance recommendations"/>
         <text name="ads_ws_status_warning_title" text="Attention required"/>
@@ -796,6 +1362,79 @@
         <text name="ads_inspection_tip_service_fluid_only" text="With the current settings, fluid replacement is recommended every [b]%s operating hours[/b]. Under heavy loads or overheating, also check its condition: service may be needed sooner."/>
         <text name="ads_inspection_tip_service_unconfigured" text="With the current settings, no scheduled replacement interval is defined for this fluid. Use its condition as a guide."/>
         <text name="ads_inspection_tip_service_note" text="These are guidelines for scheduled maintenance, not a guaranteed lifespan: the actual interval depends on fluid grade, load, temperature and vehicle condition. Regular pre-shift inspections ensure that you know the current condition of the consumable."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Consumable condition"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="This vehicle does not use this consumable."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Reflects how dirty the filter is. Blowing it out can improve its condition, but contamination that cannot be blown out gradually accumulates."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="An internal filter’s contamination cannot be assessed during a normal external inspection."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Shows signs of battery ageing. Condition and charge are different parameters: a serviceable battery may be discharged, while a worn battery may be fully charged."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Cleans the air entering the engine. It becomes dirty during work, especially in fields and during harvesting. Heavy contamination restricts airflow and may reduce power and increase engine wear.&#10;The filter can be removed and blown out. Blowing removes some dirt, but cannot remove accumulated permanent contamination or replace periodic renewal."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Traps contaminants in engine oil. Intensive engine work increases contamination. As the filter clogs, more impurities pass through the bypass valve and the oil loses quality faster."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Traps contaminants carried by fuel. The more fuel passes through the filter, the faster it becomes dirty. Heavy clogging restricts fuel delivery and may reduce engine power."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Traps contaminants and wear particles in the oil of the relevant systems. Intensive work accelerates contamination. As the filter clogs, it traps fewer impurities and the oil loses quality faster."/>
+        <text name="ads_inspection_tip_battery_info" text="Starts the engine and powers electrical consumers. It gradually ages during use and storage. Deep discharge, high temperatures and vibration accelerate ageing.&#10;Wear reduces available capacity and starting performance. Charging restores charge but does not reverse ageing."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — an economical choice for road work and low-dust conditions.&#10;Original — for mixed work, including everyday field tasks.&#10;Premium — for intensive work in dust and prolonged harvesting."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — an economical choice for lightly loaded equipment.&#10;Original — for everyday work with varying intensity.&#10;Premium — for prolonged heavy work and intensive vehicle use."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — an economical choice for gentle road use in a mild climate.&#10;Original — for everyday use in varied conditions.&#10;Premium — for frequent cold starts and heavy work with vibration and high temperatures."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Determines how quickly the filter becomes dirty in different working conditions."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Determines filter service life under different loads."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Determines capacity, starting performance and resistance to operating conditions."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="The filter is suitable for use."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="Filter contamination does not yet restrict airflow. Removing and blowing it out is recommended."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Heavy contamination impairs airflow. Blow out the filter; replace it if its condition does not recover."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="The filter has been removed. Operating without it accelerates oil contamination and deposit formation in the engine."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="The filter must be removed to assess its condition. This message alone does not indicate a fault. Use a workshop’s services or remove it yourself with an impact wrench."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="The battery is suitable for use."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Signs of ageing; available capacity and starting performance are declining."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Pronounced signs of ageing. Prepare for replacement."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="The battery has been removed. Install it before operating."/>
+        <text name="ads_inspection_tip_service_airFilter" text="With the current settings, replacement is recommended every [b]%s operating hours[/b]. Dusty conditions may require earlier blowing and replacement."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="With the current settings, replacement is recommended every [b]%s operating hours[/b], together with the engine oil."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="With the current settings, replacement is recommended every [b]%s operating hours[/b]. Intensive work may require earlier service."/>
+        <text name="ads_inspection_tip_service_battery" text="Replace according to condition: the maintenance schedule has no fixed replacement interval."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="With the current settings, no scheduled replacement interval is defined for this consumable. Use its condition as a guide."/>
+        <text name="ads_inspection_tip_consumable_note" text="These are guidelines for scheduled maintenance, not a guaranteed lifespan: the actual interval depends on consumable grade, load, temperature and vehicle condition. Regular pre-shift inspections ensure that you know the current condition of the consumable."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="These are guidelines for scheduled maintenance, not a guaranteed lifespan: the actual interval depends on consumable grade, load, temperature and vehicle condition. Regularly check the hours since replacement; assessing an internal filter’s condition requires disassembly."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Shows how many operating hours the vehicle has worked since the last recorded fluid or consumable replacement. The record normally updates automatically during replacement, but you can enter the operating-hour reading of the last replacement manually using the pencil button.&#10;The counter does not measure the consumable’s condition: heavy work may require an earlier replacement. Also check its condition."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Traps contaminants and wear particles in the oil of the relevant systems. Intensive work accelerates contamination. As the filter clogs, it traps fewer impurities and the oil loses quality faster."/>
+        <text name="ads_inspection_tip_title_clogging" text="Clogging"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Radiator and air intake blow-out does not apply to this vehicle."/>
+        <text name="ads_inspection_tip_radiator_info" text="Removes heat from the engine and related cooling systems. Dust and crop debris accumulate during work, especially in dry weather and during harvesting. Contamination reduces cooling and increases the risk of overheating under load.&#10;The radiator can be cleaned with an air blower without disassembly."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Reflects contamination on the radiator’s exterior. More contamination means less effective heat removal. Blowing it out reduces contamination and restores cooling efficiency."/>
+        <text name="ads_inspection_tip_radiator_clean" text="No significant contamination. Blowing out is not yet needed."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Cooling is slightly less effective. Blowing out is recommended before prolonged heavy work."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Contamination noticeably reduces cooling. Blow out the radiator and monitor temperatures."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Heavy contamination increases the risk of overheating under load. Blow out the radiator before further heavy work."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Supplies air to the engine. Dust and crop debris accumulate during work. Heavy clogging restricts airflow: the engine loses power, uses more fuel and incurs additional wear.&#10;The intake can be cleaned with an air blower without disassembly. Cleaning it does not replace air filter maintenance."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Reflects contamination of the external air intake. Heavy clogging restricts engine airflow. Blowing out reduces contamination; check the air filter separately."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Intake contamination does not yet restrict airflow. Preventive blowing out is recommended."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Contamination restricts airflow, reduces power and increases fuel consumption and engine wear. Blow-out is required."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Severe airflow restriction. Blow out the intake before further work."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="For blow-out from the cab, install CleanFix — a reversible cooling fan. Find it in the workshop: “%s” → “%s” → “%s”."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="With the engine running, hold the blow-out key — R by default. The fan removes some contamination from the radiator and air intakes, but does not clean the air filter. Use an air blower for a full clean."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="No significant contamination. Blowing out is not yet needed."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Grease supply"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Grease type"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Shows whether the assembly has enough grease. Grease is consumed during work, gradually dries during storage and can be washed out by rain. A suitable type keeps the supply sufficient for longer."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="There is enough grease."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="The supply is falling. There is no additional wear from insufficient grease yet, but replenishment is recommended."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Insufficient grease increases wear on related parts. Replenish before further work."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Determines how quickly grease is consumed under load, at high rotational speeds and in wet conditions. Choose a type suited to the assembly."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Universal"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Heavy-duty"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Bearing"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="A balanced choice for different lubrication points."/>
+        <text name="ads_inspection_tip_grease_type_original" text="For loaded pins, bushings and kingpins; resists washout well. Consumed faster in fast-rotating mechanisms."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="For bearings, chains and PTO shaft joints. Consumed faster in heavily loaded pivots."/>
+        <text name="ads_inspection_tip_grease_mixing" text="New grease mixes with what remains: properties depend on the mixture, while the badge shows the dominant type. Continuing to pump a full point pushes out the old grease."/>
+        <text name="ads_inspection_tip_grease_wear" text="Grease type affects consumption rate; additional wear occurs when grease is insufficient."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="This vehicle does not use this lubrication point."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protects bearings, chains and other moving parts of the work unit. Consumed during operation; high loads and wet conditions increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-moving mechanisms. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster here."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Protects kingpins and moving joints of the front axle and steering. Consumed faster in field work and washed out in wet conditions.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded joints and washout resistance. [g=LIZARD]Universal[/g] is consumed faster in field work; [g=PREMIUM]bearing[/g] is less suited to these loads and needs even more frequent replenishment."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Protects boom and equipment pins and bushings. Boom movements, heavy loads and rain increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS₂ grease[/g] is recommended for loaded pivots. [g=LIZARD]Universal[/g] needs more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under load and is less suited to these joints."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Protects moving joints of the hitch and PTO shaft. Consumption increases when lifting implements, working under load and rotating the shaft. Rain accelerates washout.&#10;[g=LIZARD]Universal grease[/g] is recommended as a balanced choice for hitch and PTO joints. [g=ORIGINAL]Heavy-duty[/g] lasts longer in a loaded hitch but is consumed faster with shaft rotation. [g=PREMIUM]Bearing[/g] suits the shaft but is consumed faster in loaded hitch joints."/>
+        <text name="ads_inspection_tip_title_findings" text="External component inspection"/>
+        <text name="ads_inspection_tip_findings_none" text="Some component faults have external signs that can be noticed during a simple visual inspection.&#10;No suspicious signs have been found. This does not guarantee the absence of faults: some failures show no external signs.&#10;This result applies only to vehicle components. Consumable condition is assessed separately."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Some component faults have external signs that can be noticed during a simple visual inspection.&#10;A suspicious sign has been found. Further inspection with disassembly is required to determine the cause and component condition: use a workshop’s services or remove the component yourself with an impact wrench.&#10;External inspection may also miss other faults that show no visible signs. Consumable condition is assessed separately."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="The fluid is suitable for use."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="The level is still acceptable; topping up is recommended."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Lubrication is impaired. Top up before working."/>
@@ -899,6 +1538,7 @@
         <text name="ads_report_starting_failed" text="Start impossible"/>
         <text name="ads_report_fluid_coolant_leak" text="Coolant leak"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Hydraulic oil consumption"/>
+        <text name="ads_report_fluid_transmission_consumption" text="Transmission oil consumption"/>
         <text name="ads_report_fluid_oil_consumption" text="Engine oil consumption"/>
         <text name="ads_report_transmission_slipping" text="Slipping"/>
         <text name="ads_report_transmission_shifting_impaired" text="Shifting Impaired"/>
@@ -1155,6 +1795,7 @@
         <text name="ads_oil_gun_range_warning" text="The hose is too short! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Motor Oil Drum"/>
         <text name="ads_barrel_pallet_utto_oil" text="UTTO Oil Drum"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="Hydraulic Oil Drum"/>
         <text name="ads_barrel_pallet_coolant" text="Coolant Drum"/>
         <text name="ads_barrel_pallet_function" text="Service fluid in 200 l drums on a pallet, for the oil dispenser trolley"/>
         <text name="ads_barrel_pallet_used_oil" text="Used Oil Drum"/>
@@ -1193,6 +1834,13 @@
         <text name="ads_used_fluids_total" text="Total"/>
         <text name="ads_used_fluids_income" text="Credited"/>
         <text name="ads_used_fluids_expense" text="Charged"/>
+        <text name="ads_shop_category_maintenance" text="Vehicle Maintenance"/>
+        <text name="ads_canister_motor_oil_30" text="Motor Oil Canister (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="UTTO Oil Canister (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="Hydraulic Oil Canister (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Coolant Canister (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Multiple canisters arrive fixed on a pallet. Take them off one at a time."/>
+        <text name="ads_canister_function_30" text="Service fluid in a 30 l canister"/>
         <text name="ads_canister_function" text="Service fluid in a 10 l canister"/>
         <text name="ads_canister_motor_oil" text="Motor Oil Canister"/>
         <text name="ads_canister_motor_oil_lizard" text="Motor Oil Canister (Lizard)"/>
@@ -1205,9 +1853,16 @@
         <text name="ads_canister_utto_oil_lizard" text="UTTO Oil Canister (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="UTTO Oil Canister (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="UTTO Oil Canister (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="Hydraulic Oil Canister"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="Hydraulic Oil Canister (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="Hydraulic Oil Canister (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="Hydraulic Oil Canister (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO Oil Drum (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="UTTO Oil Drum (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO Oil Drum (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Hydraulic Oil Drum (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Hydraulic Oil Drum (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Hydraulic Oil Drum (Premium)"/>
         <text name="ads_canister_coolant" text="Coolant Canister"/>
         <text name="ads_canister_coolant_lizard" text="Coolant Canister (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Coolant Canister (Original)"/>
@@ -1270,11 +1925,20 @@
         <text name="ads_canister_take_in_hand" text="Take canister in hand"/>
         <text name="ads_canister_put_down" text="Put down canister"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
+        <text name="ads_activity_amount_grams" text="%d / %d g"/>
+        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
+        <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
+        <text name="ads_activity_source_canister" text="Canister %.0f l"/>
+        <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_grams" text="%d g"/>
+        <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="This canister can&apos;t be taken right now"/>
         <text name="ads_canister_hands_full" text="You are carrying too much to take the canister"/>
         <text name="ads_canister_pour_empty" text="The canister is empty"/>
         <text name="ads_canister_pour_no_vehicle" text="No vehicle within reach to refill"/>
         <text name="ads_canister_pour_not_applicable" text="This fluid can&apos;t be added to this vehicle"/>
+        <text name="ads_canister_pour_shared_hydraulic" text="This machine&apos;s hydraulics run on transmission oil (shared circuit) – use UTTO"/>
         <text name="ads_canister_pour_already_max" text="The level is already at MAX"/>
         <text name="ads_canister_pour_reached_max" text="The level has reached MAX"/>
         <text name="ads_canister_pour_emptied" text="The canister is empty and has been discarded"/>
@@ -1312,6 +1976,8 @@
         <text name="ads_part_install_cancelled" text="Installation cancelled"/>
         <text name="ads_hint_top_up_motor_oil" text="Top up engine oil in %s"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Top up transmission / hydraulic oil in %s"/>
+        <text name="ads_hint_top_up_transmission_oil" text="Top up transmission oil in %s"/>
+        <text name="ads_hint_top_up_hydraulic_oil" text="Top up hydraulic oil in %s"/>
         <text name="ads_hint_top_up_coolant" text="Top up coolant in %s"/>
         <text name="ads_hint_install_battery" text="Install battery in %s"/>
         <text name="ads_hint_replace_battery" text="Replace battery in %s"/>
@@ -1471,6 +2137,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="The owner forbids dismantling or servicing this vehicle before purchase. Only a pre-shift inspection is allowed."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="The customer hasn't approved the work yet. Only inspection is allowed."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="This vehicle is already being serviced. Wait until the current service is complete before starting another work order."/>
         <text name="ads_ws_error_workshopClosed" text="The workshop is currently closed."/>
         <text name="ads_ws_error_insufficientFunds" text="There is not enough money to start this work order."/>
@@ -1525,6 +2192,12 @@
         <text name="ads_ws_error_dealerQueueEmpty" text="There is no queue right now"/>
         <text name="ads_ws_warranty_claim_denied_description" text="This claim is declined: before the failure, the part accumulated substantial stress from insufficient oil or grease or clogged filters. The owner pays for repair; warranty on other components remains in force."/>
         <text name="ads_ws_vehicle_under_warranty" text="Under warranty"/>
+        <text name="ads_ws_vehicle_leased" text="Leased"/>
+        <text name="ads_summary_tip_warranty" text="This vehicle has factory warranty coverage. Covered faults are fixed free of charge at the dealer. Warranty is limited by time and operating hours and ends when either limit is reached."/>
+        <text name="ads_summary_tip_warranty_remaining" text="Remaining: %s game months / %s operating hours."/>
+        <text name="ads_summary_tip_warranty_note" text="Consumable servicing and natural wear alone are not covered by warranty. A claim for a particular fault may be denied if substantial stress from inadequate maintenance contributed to it. Coverage of the other components remains active."/>
+        <text name="ads_summary_tip_leasing" text="This vehicle is leased. Faults and the actual condition of consumables are assessed on return. Natural component wear alone is not penalised. Repair costs account for active warranty coverage."/>
+        <text name="ads_summary_tip_leasing_note" text="Service consumables and fix faults before returning the vehicle — returning it without maintenance may cost more. Substantial stress from poor maintenance may require preventive repairs even without an active fault. Topping up and greasing do not erase the accumulated history of that stress."/>
         <text name="ads_ws_warranty_claim_denied" text="Warranty declined"/>
         <text name="ads_ws_badge_warranty_claims_denied" text="claims declined due to maintenance: %d"/>
         <text name="ads_ws_warranty_line" text="Warranty"/>
@@ -1563,6 +2236,10 @@
         <text name="ads_ws_executor" text="Executor"/>
         <text name="ads_ws_executor_me" text="Me"/>
         <text name="ads_ws_executor_staff" text="Staff"/>
+        <text name="ads_ws_tip_executor_intro" text="Selects who will carry out the work order at your fixed or mobile workshop."/>
+        <text name="ads_ws_tip_executor_me" text="work on the vehicle yourself with a toolbox and impact wrench, using prepared parts and available equipment."/>
+        <text name="ads_ws_tip_executor_staff" text="assign the work to your workshop’s specialists. Service capabilities and speed depend on their qualifications, availability and equipment."/>
+        <text name="ads_ws_tip_executor_change" text="Choose the executor before building the order: switching clears the current work list because available procedures, parts sources and costs may differ. The executor cannot be changed once the order has started."/>
         <text name="ads_ws_badge_own_staff" text="staff: %d · %s/month"/>
         <text name="ads_ws_badge_player_worker" text="you do the work"/>
         <text name="ads_ws_badge_player_location_field" text="location: field"/>
@@ -1596,6 +2273,15 @@
         <text name="ads_spec_workshop_player" text="Self-service"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="This firmware or setting is already installed."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="This work is not available for this vehicle."/>
+        <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="No electronic engine control unit: a mechanically controlled engine has no firmware to rewrite."/>
+        <text name="ads_ws_error_additionalWorksNotOffered" text="These works are done only at the dealer or by the staff of your own workshop."/>
+        <text name="ads_ws_error_additionalWorkNoEngine" text="This vehicle has no engine."/>
+        <text name="ads_ws_error_additionalWorkElectricDrive" text="Not available for electric vehicles."/>
+        <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="This vehicle's radiator does not collect field dust, so a reversible fan is not needed."/>
+        <text name="ads_ws_error_additionalWorkComponentMissing" text="This vehicle has no component: %s."/>
+        <text name="ads_ws_error_additionalWorkNoPaint" text="This vehicle has no paintwork to treat or repaint."/>
+        <text name="ads_ws_error_additionalWorkNotDrivable" text="Fitted only to vehicles with a driver's seat."/>
+        <text name="ads_ws_error_additionalWorkRequiresMod" text="Requires the %s mod."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Only one work from this section can be added to the order."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->

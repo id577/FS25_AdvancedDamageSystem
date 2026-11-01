@@ -1114,6 +1114,7 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     local FLUID_LOSS_EFFECTS = {
         {"COOLANT_LEAK_RATE_MODIFIER", "ads_report_fluid_coolant_leak", 2},
         {"HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_hydraulic_consumption", 50},
+        {"TRANSMISSION_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_transmission_consumption", 50},
         {"MOTOR_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_oil_consumption", 10}
     }
     local fluidTextKeys = {}

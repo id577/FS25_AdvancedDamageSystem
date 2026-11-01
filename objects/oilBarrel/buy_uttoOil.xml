@@ -40,17 +40,17 @@
         <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
             <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0" vehicleName="$l10n_ads_barrel_pallet_utto_oil_lizard">
                 <fillUnits>
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800"/>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800"/>
                 </fillUnits>
             </fillUnitConfiguration>
             <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="0" vehicleName="$l10n_ads_barrel_pallet_utto_oil_original" isDefault="true">
                 <fillUnits>
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800"/>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800"/>
                 </fillUnits>
             </fillUnitConfiguration>
             <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="0" vehicleName="$l10n_ads_barrel_pallet_utto_oil_premium">
                 <fillUnits>
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800"/>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800"/>
                 </fillUnits>
             </fillUnitConfiguration>
         </fillUnitConfigurations>

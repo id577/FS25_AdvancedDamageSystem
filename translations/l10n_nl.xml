@@ -84,8 +84,11 @@
         <text name="ads_debug_dt_external_note" text="Balken: 0-150%, streepje: 100%. Extern = aftakas + verliezen aandrijflijn."/>
         <text name="ads_debug_dt_power_note" text="Werkelijk vermogen gebruikt het fysieke toerental; de vraag van de aftakas gebruikt het nominale toerental van elke verbruiker, zonder virtuele schaling."/>
         <text name="ads_debug_hy_pump" text="Pomp"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="tandwiel, open center"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Gegevens"/>
+        <text name="ads_debug_hy_data_format" text="debiet %s | klep %s"/>
         <text name="ads_debug_hy_oil" text="Olie"/>
         <text name="ads_debug_hy_oil_format" text="%.0f °C | viscositeit x%.2f | pompvulling %.0f%%"/>
         <text name="ads_debug_hy_oil_state" text="Olie: peil / kwaliteit / filter"/>
@@ -94,6 +97,8 @@
         <text name="ads_debug_hy_fill_format" text="koud x%.2f | lucht x%.2f | filter x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendement / slijtage"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Beschikbaar debiet"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | toeren %.0f%%"/>
         <text name="ads_debug_hy_power" text="Vermogen / warmte"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Overdrukventiel"/>
@@ -113,6 +118,7 @@
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Druk"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Vraag / debiet"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Geen actieve verbruikers."/>
         <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
@@ -401,6 +407,18 @@
         <text name="ads_ws_option_no" text="Nee"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Links: de geschatte huidige verkoopwaarde. Rechts: de nieuwprijs met dezelfde configuratie.&#10;De waardering houdt rekening met onderdelen, verbruiksmiddelen, defecten en lak. Onderhoud en reparaties kunnen de waarde verhogen, maar maken het voertuig op zichzelf niet weer als nieuw."/>
+        <text name="ads_summary_tip_age" text="Leeftijd in spelmaanden. Stijgt met de spelkalender, ook als het voertuig niet wordt gebruikt.&#10;Reparaties, onderhoud en vervanging van onderdelen zetten de leeftijd niet terug."/>
+        <text name="ads_summary_tip_hours" text="Totale bedrijfsuren over de levensduur van het voertuig. Stijgen wanneer de motor draait.&#10;Reparaties en onderhoud zetten dit getal niet terug. Uren sinds afzonderlijke verbruiksmiddelwissels worden apart bijgehouden."/>
+        <text name="ads_summary_tip_service" text="Links: bedrijfsuren sinds de laatste reset van de serviceteller. Rechts: het ingestelde onderhoudsinterval.&#10;Dit is een herinnering voor gepland onderhoud. De werkelijke staat van onderdelen en verbruiksmiddelen wordt niet beoordeeld: onderhoud kan eerder nodig zijn.&#10;Via ‘%s’ kunt u het interval instellen en de teller resetten. Dit verandert alleen de herinnering: het herstelt het voertuig niet en beïnvloedt slijtagetempo of storingsrisico niet."/>
+        <text name="ads_summary_tip_condition" text="Dit is de staat van onderdelen op het moment van inspectie, geen actuele beoordeling in realtime.&#10;Is de inspectie lang geleden, dan kan de waarde sterk van de werkelijkheid afwijken: slijtage gaat door en nieuwe defecten kunnen onbekend blijven. Voer voor actuele informatie een nieuwe diagnose uit.&#10;De totaalschatting toont de resterende levensduur op basis van bevestigde inspecties en afgeronde werkzaamheden. De inspectiediepte bepaalt de precisie: woorden of een percentage. Een hoge totaalscore sluit een defect onderdeel niet uit.&#10;‘%s’ betekent onvoldoende bevestigde gegevens. ‘%s’ vraagt om een nieuwe inspectie. Verbruiksmiddelen worden apart beoordeeld."/>
+        <text name="ads_summary_tip_reliability" text="Beschrijft de constructieve betrouwbaarheid. Bij gelijke omstandigheden vertraagt een hoger niveau slijtage en opbouw van stress door ongunstige werkomstandigheden.&#10;Het is een eigenschap van merk en model; deze daalt niet door slijtage en stijgt niet na reparatie. Ook hoge betrouwbaarheid vereist onderhoud."/>
+        <text name="ads_summary_tip_maintainability" text="Beschrijft hoe eenvoudig of ingewikkeld onderhoud is. Hogere onderhoudbaarheid verkort de werktijd en verlaagt reparatie- en onderdelenkosten.&#10;Ook apparatuurvereisten en de beschikbaarheid van sommige werkzaamheden hangen ervan af. Eenvoudiger onderhoud betekent niet minder defecten."/>
+        <text name="ads_summary_tip_inspection" text="Datum van de laatste afgeronde inspectie in de onderhoudshistorie. Alleen het venster voor inspectie vóór het werk openen verandert deze datum niet.&#10;De datum toont het tijdstip, niet de diepgang. Zelfs een recente inspectie garandeert geen afwezigheid van verborgen defecten: de informatie hangt af van de uitgevoerde diagnose."/>
+        <text name="ads_summary_tip_log_cost" text="Som van uitgaven in de onderhoudshistorie: inspecties, onderhoud, reparaties en ander vastgelegd werk.&#10;Alleen gelogde uitgaven tellen mee. Voertuigaankoop, brandstof en andere hier niet vastgelegde kosten zijn uitgesloten."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Gelogde uitgaven gedeeld door de echte bedrijfsuren sinds de mod dit voertuig begon bij te houden. Eerdere uren tellen niet mee.&#10;Een dure reparatie kan dit cijfer sterk verhogen; verder werken zonder nieuwe uitgaven kan het geleidelijk verlagen."/>
+        <text name="ads_summary_tip_log_services" text="Aantal afgeronde onderhoudstaken in het logboek.&#10;Losse taken tellen: één order kan meerdere vervangingen en smeerbeurten bevatten en de teller met meerdere eenheden verhogen. Zelf uitgevoerd onderhoud telt ook als het is vastgelegd."/>
+        <text name="ads_summary_tip_log_breakdowns" text="Aantal defecten dat in afgeronde reparaties als verholpen is gemarkeerd. Eén reparatie kan meerdere defecten verhelpen en de teller met meerdere eenheden verhogen.&#10;Dit beschrijft de reparatiehistorie. Het toont niet hoeveel defecten er nu zijn en garandeert niet dat er geen zijn."/>
         <text name="ads_ws_label_value" text="Waarde"/>
         <text name="ads_ws_label_age" text="Leeftijd"/>
         <text name="ads_ws_label_operating_hours" text="Bedrijfsuren"/>
@@ -419,6 +437,14 @@
         <text name="ads_ws_header_status_until" text="tot %s"/>
         <text name="ads_ws_header_status_opens_at" text="opent om %s"/>
         <text name="ads_ws_workshop_type_overline" text="Type werkplaats"/>
+        <text name="ads_ws_tip_workshop_type_current" text="Huidig: %s"/>
+        <text name="ads_ws_tip_workshop_type_intro" text="Het werkplaatstype bepaalt beschikbare werkzaamheden, uitrusting, kosten en servicevoorwaarden."/>
+        <text name="ads_ws_tip_workshop_type_dealer" text="het volledige werkaanbod, inclusief volledige inspecties, complexe reparaties en extra diensten. Hier is garantieservice beschikbaar. Werk is betaald en er kan een wachtrij zijn."/>
+        <text name="ads_ws_tip_workshop_type_mobile" text="hulp ter plaatse zonder voertuigtransport. Voorrijden kost apart geld en u moet op de monteur wachten. Arbeid is duurder, met mogelijk een nachttoeslag. De uitrusting is beperkt: sommige procedures zijn niet beschikbaar, maar snelle reparatie wel."/>
+        <text name="ads_ws_tip_workshop_type_own" text="service door uw eigen specialisten. De mogelijkheden hangen af van personeel en gekochte uitrusting. Arbeid voor opdrachten wordt niet apart berekend; onderdelen, materialen en werkplaatsonderhoud blijven geld kosten."/>
+        <text name="ads_ws_tip_workshop_type_own_mobile" text="uw specialisten gebruiken de uitrusting van de mobiele werkplaats. Het personeel wordt gedeeld met uw eigen vaste werkplaats. Geen aparte arbeids- of voorrijkosten, maar de beperkingen van mobiele uitrusting gelden."/>
+        <text name="ads_ws_tip_workshop_type_player" text="u repareert zelf met een gereedschapskist en slagmoersleutel. Buiten een werkplaats hebt u basisgereedschap; in de servicezone van een mobiele werkplaats de uitrusting daarvan, en in uw eigen werkplaats alle geïnstalleerde uitrusting. Vloeistoffen en sommige verbruiksartikelen onderhoudt u handmatig met passende voorwerpen."/>
+        <text name="ads_ws_tip_workshop_type_change" text="Wijzig het werkplaatstype met het potlood naast de naam wanneer er ter plaatse geen opdrachten lopen. De keuzes hangen af van het servicepunt: een eigen mobiele werkplaats is alleen voor een mobiele locatie te kiezen."/>
         <text name="ads_ws_equipment_overline" text="Beschikbaar gereedschap en uitrusting:"/>
         <text name="ads_ws_start_work" text="Werk starten"/>
         <text name="ads_ws_cancel_work" text="Werk annuleren"/>
@@ -448,6 +474,8 @@
         <text name="ads_ws_consumable_oil_filter" text="Oliefilter"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Transm./hydr. filter"/>
         <text name="ads_ws_consumable_transmission_filter" text="Transmissiefilter"/>
+        <text name="ads_ws_consumable_hydraulic_oil" text="Hydraulische olie (HVLP 46)"/>
+        <text name="ads_ws_consumable_hydraulic_filter" text="Hydraulisch filter"/>
         <text name="ads_ws_consumable_air_filter" text="Luchtfilter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Brandstoffilter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Smering werkeenheid"/>
@@ -518,13 +546,548 @@
         <text name="ads_ws_detail_top_up" text="Bijvullen"/>
         <text name="ads_ws_detail_lubricate" text="Smeren"/>
         <text name="ads_ws_detail_top_up_description" text="Het vloeistofniveau herstellen zonder de kwaliteit te veranderen"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Er is voldoende vloeistof. Bijvullen is niet nodig."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Zelfonderhoud: voer de vervanging handmatig uit."/>
+        <text name="ads_ws_tip_fluid_quality" text="Toont hoe goed de vloeistof zijn werkingseigenschappen heeft behouden. Tijdens gebruik veroudert en vervuilt de vloeistof; belasting en oververhitting versnellen dit.&#10;Visuele en standaardinspecties geven een schatting op de balk. Een volledige diagnose toont het exacte percentage."/>
+        <text name="ads_ws_tip_fluid_level" text="Toont de hoeveelheid vloeistof ten opzichte van de volledige systeeminhoud. Elke inspectie, ook een visuele, bevestigt het exacte peil op het moment van de controle. Vul bij als het peil te laag is."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Een lagere kwaliteit vermindert de bescherming van onderdelen onder belasting."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Een lagere kwaliteit vermindert de warmteafvoer en verhoogt het risico op oververhitting."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Te weinig olie vermindert de smering en verhoogt de slijtage van de betreffende onderdelen."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Te weinig vloeistof vermindert de koelwerking en verhoogt het risico op oververhitting."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="De laatst bevestigde gegevens worden getoond. De werkelijke toestand kan na gebruik van het voertuig veranderd zijn."/>
+        <text name="ads_ws_tip_title_top_up" text="Bijvullen"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Vloeistof vervangen"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Voegt verse vloeistof van de gekozen klasse toe tot het bedrijfspeil. De oude vloeistof blijft in het systeem: mengen kan de kwaliteit verbeteren, maar bijvullen vervangt geen periodieke volledige verversing.&#10;Bij mengen bepaalt de laagste aanwezige klasse de klasse van het mengsel. De urenteller sinds de vervanging wordt niet gereset.&#10;Bijvullen werkt het bevestigde peil bij. De getoonde kwaliteitsbeoordeling blijft tot de volgende inspectie ongewijzigd."/>
+        <text name="ads_ws_tip_fluid_replace" text="De oude vloeistof wordt afgetapt en het systeem wordt gevuld met verse vloeistof van de gekozen klasse. Bedrijfspeil en kwaliteit worden hersteld, de klasse wordt bijgewerkt en de urenteller sinds de vervanging wordt gereset.&#10;Het onderhoudsresultaat bevestigt de nieuwe waarden voor peil en kwaliteit."/>
+        <text name="ads_ws_tip_fluid_action_note" text="De knop voegt de taak toe aan de werkorder. Onderhoud vindt plaats nadat het werk is gestart; voor de uitvoering zijn materialen nodig."/>
+        <text name="ads_ws_tip_component_repair" text="Verhelpt defecten aan het onderdeel en vermindert opgebouwde belasting, met behoud van het gemonteerde onderdeel. Een vakkundige reparatie kan een deel van de resterende levensduur herstellen, maar maakt het onderdeel niet nieuw. Het resultaat hangt af van de werkplaats en de vakbekwaamheid van de uitvoerder. Ernstig versleten en onherstelbare onderdelen moeten worden vervangen."/>
+        <text name="ads_ws_tip_component_replace" text="Verwijdert het gemonteerde onderdeel en vervangt het door een onderdeel van de gekozen klasse, waarmee de defecten worden verholpen. De resterende levensduur en opgebouwde belasting hangen af van de staat van het vervangende onderdeel: een nieuw onderdeel begint zonder slijtage, een gebruikt onderdeel behoudt zijn slijtage en belasting."/>
+        <text name="ads_ws_tip_component_action_note" text="De knop voegt de klus toe aan de werkorder. Reparatie of vervanging vindt plaats nadat het werk is gestart."/>
+        <text name="ads_ws_tip_title_component_tiers" text="Onderdeelklasse"/>
+        <text name="ads_ws_tip_component_tiers_intro" text="Bepaalt prijs, slijtagetempo, belastbaarheid en de kans op een verborgen defect. De belangrijkste verschillen ontstaan bij zwaar werk: onder belasting bouwen onderdelen van verschillende klassen in een ander tempo spanning op. Kies een onderdeel passend bij de gebruiksintensiteit van het voertuig."/>
+        <text name="ads_ws_tip_component_tier_used" text="Een voordelige optie voor het herstellen van oude machines, incidenteel gebruik of tijdelijke reparaties. Het onderdeel heeft al slijtage en kan opgebouwde belasting behouden. De resterende levensduur varieert en de kans op een verborgen defect is groter."/>
+        <text name="ads_ws_tip_component_tier_aftermarket" text="Een nieuw onderdeel voor een betaalbare prijs, voor rustig werk met lichte belasting. Slijt iets sneller dan een origineel onderdeel en is merkbaar gevoeliger voor zware omstandigheden. Verborgen defecten komen vaker voor dan bij originele onderdelen."/>
+        <text name="ads_ws_tip_component_tier_oem" text="Een optie voor regelmatig dagelijks gebruik met afwisselend licht en zwaar werk. Een standaard slijtagetempo en belastbaarheid tegen een gematigde prijs."/>
+        <text name="ads_ws_tip_component_tier_premium" text="Een optie voor intensief gebruik en langdurige hoge belasting. Slijt langzamer, bouwt minder belasting op en heeft minder vaak verborgen defecten. Kost meer; bij incidenteel gebruik en licht werk kan de meerprijs onnodig zijn."/>
+        <text name="ads_ws_tip_title_component_states" text="Toestand van onderdeel"/>
+        <text name="ads_ws_tip_component_states_intro" text="Toont de laatst bevestigde gegevens van het onderdeel. De hoeveelheid detail hangt af van de inspectiediepte. De werkelijke toestand kan door gebruik zijn veranderd; oude resultaten vervangen geen nieuwe controle."/>
+        <text name="ads_ws_tip_component_state_noVisibleDefects" text="Bij de visuele inspectie zijn geen verdachte tekenen gevonden. Dit sluit verborgen defecten niet uit en geeft geen volledige beoordeling van slijtage en opgebouwde belasting."/>
+        <text name="ads_ws_tip_component_state_normal" text="De gecontroleerde waarden wijzen niet op een onderhoudsbehoefte. Blijf het voertuig gebruiken en controleer de toestand regelmatig."/>
+        <text name="ads_ws_tip_component_state_attention" text="Er is duidelijke slijtage of verhoogde opgebouwde belasting vastgesteld. Houd bij slijtage de resterende levensduur in de gaten en plan vervanging; bij verhoogde belasting wordt preventieve reparatie aanbevolen."/>
+        <text name="ads_ws_tip_component_state_preventiveRepair" text="De opgebouwde belasting heeft het onderdeel dicht bij uitval gebracht. Reparatie wordt aanbevolen voordat een defect ontstaat; als reparatie niet mogelijk is, is vervanging nodig."/>
+        <text name="ads_ws_tip_component_state_replacement" text="De resterende levensduur is kritiek laag. Vervanging wordt aanbevolen, ook als er nog geen duidelijk defect is opgetreden."/>
+        <text name="ads_ws_tip_component_state_fault" text="De inspectie heeft een defect aan het onderdeel gevonden. Reparatie of vervanging is nodig; de beschikbare mogelijkheid hangt af van de schade en de toestand van het onderdeel."/>
+        <text name="ads_ws_tip_component_state_defect" text="Er is een verborgen gebrek gevonden dat slijtage en de opbouw van belasting versnelt. Vervanging is nodig om de oorzaak weg te nemen: gewone reparatie verhelpt dit gebrek niet."/>
+        <text name="ads_ws_tip_component_state_notInspected" text="Er zijn onvoldoende bevestigde gegevens om het onderdeel te beoordelen. Voer een inspectie uit; een volledige diagnose is nodig om opgebouwde belasting en verborgen gebreken te controleren."/>
+        <text name="ads_ws_tip_title_component_stress" text="Opgebouwde belasting"/>
+        <text name="ads_ws_tip_component_resource" text="De resterende levensduur van het onderdeel. Neemt af tijdens gebruik; zware omstandigheden en onvoldoende onderhoud versnellen slijtage. Een afname betekent niet direct een defect, maar brengt vervanging dichterbij. Vakkundige reparatie kan een deel herstellen zonder het onderdeel nieuw te maken. Bij vervanging telt de werkelijke staat van het gemonteerde onderdeel."/>
+        <text name="ads_ws_tip_component_efficiency" text="Geeft de invloed van slijtage op de werking van het onderdeel weer. Dit is geen resterende levensduur of percentage van het totale voertuigvermogen. De efficiëntie kan ondanks slijtage hoog blijven en dalen zodra de gevolgen ervan merkbaar worden. Defecten worden apart verwerkt en kunnen de werking ook bij hoge efficiëntie verstoren."/>
+        <text name="ads_ws_tip_component_stress" text="Laat zien hoe dicht opgebouwde belasting het onderdeel bij uitval heeft gebracht. Wordt beoordeeld ten opzichte van de resterende levensduur: dezelfde belasting is gevaarlijker voor een versleten onderdeel. Een hoge waarde duidt op behoefte aan preventieve reparatie. Reparatie verlaagt de belasting; na vervanging hangt deze af van de staat van het gemonteerde onderdeel."/>
+        <text name="ads_ws_tip_component_stress_no_recovery" text="Bij de huidige instellingen vermindert stilstaan op zichzelf de opgebouwde belasting niet."/>
+        <text name="ads_ws_tip_component_measurement_depth" text="Een visuele inspectie meet deze waarden niet. Een standaardinspectie geeft een globale schatting van levensduur en efficiëntie. Een volledige diagnose onthult alle drie waarden exact."/>
+        <text name="ads_ws_tip_component_measurement_confirmation" text="De laatst bevestigde waarden worden getoond, niet de actuele toestand in real time. Een minder grondige inspectie werkt waarden die zij niet kan meten niet bij. Reparatie bevestigt de belasting; levensduur en efficiëntie vereisen een nieuwe inspectie. Vervanging bevestigt alle drie waarden."/>
+        <text name="ads_ws_tip_component_quick_fix" text="Vermindert tijdelijk de gevolgen van een defect om de werkplaats te helpen bereiken. Vermindert de voortgang van het defect zonder het op te lossen, levensduur te herstellen of opgebouwde belasting te verwijderen. Het defect kan tijdens gebruik opnieuw verergeren.&#10;Elk afzonderlijk defect kan maar één keer een snelle reparatie krijgen. Plan daarna een volledige reparatie of vervanging."/>
+        <text name="ads_ws_tip_block_quick_fix_no_fault" text="Er is geen bevestigd actief defect voor een snelle reparatie. Voer een inspectie uit. Alleen slijtage of opgebouwde belasting worden hiermee niet verholpen."/>
+        <text name="ads_ws_tip_block_quick_fix_not_allowed" text="Dit onderdeel is niet geschikt voor tijdelijke reparatie in het veld. Kies een volledige reparatie of vervanging bij een geschikte werkplaats."/>
+        <text name="ads_ws_tip_block_quick_fix_terminal" text="Het defect is zo ver gevorderd dat een snelle reparatie niet meer mogelijk is. Vervanging van het onderdeel is nodig."/>
+        <text name="ads_ws_tip_block_quick_fix_used" text="De huidige defecten van dit onderdeel hebben al een snelle reparatie gehad. Dit kan niet worden herhaald; plan een volledige reparatie of vervanging."/>
+        <text name="ads_ws_tip_title_component_warranty" text="Garantie van onderdeel"/>
+        <text name="ads_ws_tip_component_warranty" text="Het onderdeel heeft garantie die de dealer afhandelt. Reparatie is gratis bij een gedekt defect. Fabrieksgarantie of garantie op het gemonteerde onderdeel kan ook vervanging dekken; kies daarvoor de onderdeelklasse die de garantie voorschrijft."/>
+        <text name="ads_ws_tip_component_warranty_scope" text="Garantie op een eerdere reparatie dekt een herhaalde reparatie, geen vervanging. Preventief onderhoud en slijtage zonder defect zijn op zichzelf geen garantiegevallen. Een gebrek dat bij een volledige diagnose wordt ontdekt, maakt vervanging onder garantie mogelijk zolang de dekking actief is."/>
+        <text name="ads_ws_tip_component_warranty_term" text="De garantie is beperkt door tijd en bedrijfsuren: zij eindigt zodra een van de grenzen wordt bereikt."/>
+        <text name="ads_ws_tip_component_warranty_denied" text="Voor dit defect heeft het onderdeel aanzienlijke belasting opgebouwd door onvoldoende onderhoud. De eigenaar betaalt reparatie of vervanging. De afwijzing geldt alleen voor dit defect; andere onderdelen behouden hun garantie. Fabrieksgebreken krijgen voorrang bij de beoordeling."/>
+        <text name="ads_ws_tip_component_radiator_purpose" text="Voert warmte van de motorkoelvloeistof af naar de omringende lucht."/>
+        <text name="ads_ws_tip_component_radiator_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse, onderhoud en belasting."/>
+        <text name="ads_ws_tip_component_radiator_activity" text="actief tijdens rijden met draaiende motor of werken onder motorbelasting. Stilstaand met draaiende motor en lichte belasting gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_radiator_passive" text="Bij de huidige instellingen treedt bij buiten parkeren lichte passieve slijtage op; opslag onder een dak beschermt daartegen."/>
+        <text name="ads_ws_tip_component_radiator_no_passive" text="Bij de huidige instellingen heeft de radiateur geen passieve slijtage tijdens stilstand."/>
+        <text name="ads_ws_tip_component_radiator_factors" text="weinig of slechte koelvloeistof, sterke trillingen en slecht weer versnellen slijtage en belastingopbouw. Controleer het koelvloeistofpeil en vervang de vloeistof tijdig."/>
+        <text name="ads_ws_tip_component_radiator_wear" text="zware slijtage veroorzaakt koelvloeistoflekkage. Het peil daalt geleidelijk, waardoor de koeling verslechtert en het risico op oververhitting stijgt."/>
+        <text name="ads_ws_tip_component_radiator_failure" text="de lekkage wordt sterker en kan bij verder gebruik toenemen. Een inspectie kan koelvloeistofsporen op de lamellen vinden. Controleer het peil en plan reparatie of vervanging van de radiateur."/>
+        <text name="ads_ws_tip_component_radiator_service" text="vuile lamellen verminderen de koeling afzonderlijk; blaas stof en plantenresten weg. Uitblazen reinigt de radiateur; lekkage vereist reparatie of vervanging."/>
+        <text name="ads_ws_tip_component_coolantPump_purpose" text="Laat koelvloeistof door de motor en radiateur circuleren."/>
+        <text name="ads_ws_tip_component_coolantPump_life" text="Met de huidige instellingen ongeveer [b]%s motorbedrijfsuren[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse, onderhoud en belasting."/>
+        <text name="ads_ws_tip_component_coolantPump_activity" text="actieve slijtage gaat door zolang de motor draait, ook bij stationair toerental. Er is geen afzonderlijke modus met minder slijtage tijdens stationair draaien."/>
+        <text name="ads_ws_tip_component_coolantPump_passive" text="Bij de huidige instellingen treedt bij buiten parkeren lichte passieve slijtage op; opslag onder een dak beschermt daartegen."/>
+        <text name="ads_ws_tip_component_coolantPump_no_passive" text="Bij de huidige instellingen heeft de pomp geen passieve slijtage tijdens stilstand."/>
+        <text name="ads_ws_tip_component_coolantPump_factors" text="weinig of slechte koelvloeistof, hoge toerentallen voor het opwarmen en sterke trillingen versnellen slijtage en belastingopbouw. Onderhoud de koelvloeistof en vermijd hoge toerentallen voor het opwarmen."/>
+        <text name="ads_ws_tip_component_coolantPump_wear" text="het pomplager kan gaan brommen. Verdergaande slijtage veroorzaakt koelvloeistoflekkage. Een dalend peil vermindert de koeling en verhoogt het risico op oververhitting."/>
+        <text name="ads_ws_tip_component_coolantPump_failure" text="lekkage en geluid nemen toe. Een inspectie kan koelvloeistofsporen bij de controleopening van de pomp vinden. Controleer het peil en plan reparatie of vervanging."/>
+        <text name="ads_ws_tip_component_coolantPump_service" text="bijvullen vervangt verloren vloeistof, maar de oorzaak verhelpen vereist reparatie of vervanging van de pomp. Gebruikte pompen kunnen niet worden gemonteerd; vervanging vereist een nieuw onderdeel."/>
+        <text name="ads_ws_tip_component_thermostat_purpose" text="Regelt de koelvloeistofstroom door de radiateur zodat de motor kan opwarmen en zijn bedrijfstemperatuur behoudt."/>
+        <text name="ads_ws_tip_component_thermostat_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse, onderhoud en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_thermostat_activity" text="actief bij een draaiende warme motor met open thermostaat. Tijdens het opwarmen of met gesloten thermostaat gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_thermostat_passive" text="Bij de huidige instellingen treedt bij buiten parkeren lichte passieve slijtage op; opslag onder een dak beschermt daartegen."/>
+        <text name="ads_ws_tip_component_thermostat_no_passive" text="Met stilstaande motor is er geen passieve slijtage, ook niet bij buiten parkeren."/>
+        <text name="ads_ws_tip_component_thermostat_factors" text="slechte koelvloeistof versnelt slijtage en belastingopbouw. Vervang de vloeistof tijdig om de beschermende eigenschappen te behouden."/>
+        <text name="ads_ws_tip_component_thermostat_wear" text="de thermostaat reageert langzamer op temperatuurverandering en kan kort vastlopen. Zware slijtage beperkt openen en sluiten: de motor kan langer opwarmen of onder belasting oververhit raken."/>
+        <text name="ads_ws_tip_component_thermostat_failure" text="vertraging en vastlopen nemen toe en het openingsbereik wordt kleiner. Bij volledige uitval blijft de thermostaat gesloten, belemmert radiateurkoeling en ontstaat risico op oververhitting."/>
+        <text name="ads_ws_tip_component_thermostat_service" text="let op ongewoon langzaam opwarmen en een instabiele motortemperatuur. Laat bij twijfel een inspectie uitvoeren. De thermostaat is niet te repareren en moet door een nieuw exemplaar worden vervangen. Gebruikte thermostaten kunnen niet worden gemonteerd."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_purpose" text="Drijft de ventilator aan die lucht door de radiateur blaast."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_life" text="Met de huidige instellingen ongeveer [b]%s motorbedrijfsuren[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_activity" text="actieve slijtage gaat door zolang de motor draait, ook bij stationair toerental. Er is geen afzonderlijke modus met minder slijtage tijdens stationair draaien."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_passive" text="Bij de huidige instellingen treedt bij buiten parkeren lichte passieve slijtage op; opslag onder een dak beschermt daartegen."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_no_passive" text="Bij de huidige instellingen heeft de ventilatoraandrijving geen passieve slijtage tijdens stilstand."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_factors" text="sterke trillingen en een hoog ventilatortoerental versnellen slijtage en belastingopbouw. Houd de radiateur schoon en vermijd werken met sterke trillingen."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_wear" text="de aandrijving draagt de rotatie slechter over, de luchtstroom door de radiateur neemt af en er kan abnormaal geluid ontstaan. De motor houdt onder belasting moeilijker zijn normale temperatuur vast."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_failure" text="de luchtstroom verzwakt verder en bij volledige uitval stopt de geforceerde luchtstroom. Het oververhittingsrisico stijgt vooral bij zwaar werk op lage snelheid of tijdens stilstand. Rijwind helpt gedeeltelijk. Een inspectie kan riemschade of oliesporen bij de aandrijving vinden."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_service" text="een defecte aandrijving vereist reparatie of vervanging. Geschikte voertuigen kunnen een omkeerbare CleanFix-ventilator krijgen bij de verbeteringen in de aanvullende werkplaatswerkzaamheden. Met draaiende motor kan vanuit de cabine een deel van het vuil uit radiateur en luchtinlaten worden geblazen."/>
+        <text name="ads_ws_tip_component_alternator_purpose" text="Voedt elektrische apparatuur en laadt de accu bij draaiende motor."/>
+        <text name="ads_ws_tip_component_alternator_life" text="Met de huidige instellingen ongeveer [b]%s motorbedrijfsuren[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_alternator_activity" text="actieve slijtage gaat door zolang de motor draait, ook bij stationair toerental. Er is geen afzonderlijke modus met minder slijtage tijdens stationair draaien."/>
+        <text name="ads_ws_tip_component_alternator_passive" text="Bij de huidige instellingen treedt bij buiten parkeren lichte passieve slijtage op; opslag onder een dak beschermt daartegen."/>
+        <text name="ads_ws_tip_component_alternator_no_passive" text="Bij de huidige instellingen heeft de dynamo geen passieve slijtage tijdens stilstand."/>
+        <text name="ads_ws_tip_component_alternator_factors" text="hoge elektrische belasting, motoroververhitting, sterke trillingen en slecht weer versnellen slijtage en belastingopbouw. Een diep ontladen accu laden en veel verbruikers belasten de dynamo vooral bij laag toerental."/>
+        <text name="ads_ws_tip_component_alternator_wear" text="het dynamovermogen neemt af en er kan lagergeluid ontstaan. De accu laadt langzamer; bij hoog verbruik kan hij zelfs bij draaiende motor ontladen."/>
+        <text name="ads_ws_tip_component_alternator_failure" text="het vermogen daalt verder en het laden valt tijdelijk uit. Bij volledige uitval produceert de dynamo geen stroom en gebruiken verbruikers de accureserve. Tijdens ontladen ontstaan problemen met stroomvoorziening en herstarten. Lage spanning kan het acculampje laten branden."/>
+        <text name="ads_ws_tip_component_alternator_service" text="schakel onnodige verbruikers uit. Laad een diep ontladen accu bij voorkeur vooraf met een externe lader. Laat bij laadonderbrekingen een inspectie uitvoeren: een defecte dynamo vereist reparatie of vervanging; acculaden vult de energiereserve slechts tijdelijk aan."/>
+        <text name="ads_ws_tip_component_starterMotor_purpose" text="Laat de motor draaien tijdens het starten."/>
+        <text name="ads_ws_tip_component_starterMotor_life" text="Met de huidige instellingen ongeveer [b]%s korte startpogingen[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De levensduur wordt vooral verbruikt door startpogingen, niet door draaiuren van de lopende motor."/>
+        <text name="ads_ws_tip_component_starterMotor_activity" text="Slijt bij elke daadwerkelijke inschakelpoging, ook als de motor niet aanslaat. Na het starten neemt de startmotor niet meer deel aan de werking van de motor."/>
+        <text name="ads_ws_tip_component_starterMotor_passive" text="Met de huidige instellingen kan buiten het starten lichte passieve slijtage optreden in de open lucht; een dak beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_starterMotor_no_passive" text="Met de huidige instellingen heeft de startmotor buiten startpogingen geen passieve slijtage."/>
+        <text name="ads_ws_tip_component_starterMotor_factors" text="Lang doorstarten en herhaalde pogingen zonder voldoende pauzes versnellen slijtage en stressopbouw. Een lage acculading en motorstoringen kunnen het starten verlengen en de startmotor extra belasten."/>
+        <text name="ads_ws_tip_component_starterMotor_wear" text="Het starten vereist langer doorstarten en de startmotor trekt meer stroom. De accu raakt sneller leeg, waardoor volgende pogingen moeilijker worden."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="De startmotor kan niet aangrijpen: klikken, knarsen of vrij draaien zonder de motor mee te nemen zijn mogelijk. Volledige uitval verhindert starten. Een defecte startmotor stopt een al draaiende motor niet."/>
+        <text name="ads_ws_tip_component_starterMotor_service" text="Controleer vóór een nieuwe poging de acculading en de oorzaak van het moeizame starten. Neem pauzes in plaats van continu door te starten. Een defecte startmotor moet worden gerepareerd of vervangen; de accu opladen herstelt de schade niet."/>
+        <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Regelt de werking van de motor en past die aan de huidige omstandigheden en belasting aan."/>
+        <text name="ads_ws_tip_component_engineControlUnit_life" text="Met de huidige instellingen ongeveer [b]%s motorbedrijfsuren[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_engineControlUnit_activity" text="zolang de motor draait, ook stationair."/>
+        <text name="ads_ws_tip_component_engineControlUnit_passive" text="Ook met een uitgeschakelde motor treedt buiten lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_engineControlUnit_no_passive" text="Met de huidige instellingen slijt de eenheid niet als de motor is uitgeschakeld."/>
+        <text name="ads_ws_tip_component_engineControlUnit_factors" text="hoge temperaturen in de motorruimte en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_engineControlUnit_wear" text="sterke slijtage kan onder hoge belasting korte motorhaperingen en onderbrekingen in de trekkracht veroorzaken."/>
+        <text name="ads_ws_tip_component_engineControlUnit_failure" text="haperingen worden frequenter, het beschikbare vermogen neemt af en starten wordt moeilijker. Het motorstoringslampje kan gaan branden. Bij verdere verslechtering kan de motor afslaan; volledige uitval verhindert het starten."/>
+        <text name="ads_ws_tip_component_engineControlUnit_service" text="inspecteer het voertuig regelmatig, houd het koelsysteem in goede staat en vermijd werken met sterke trillingen."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_purpose" text="Verbindt de elektrische uitrusting van de motor en draagt stroom en signalen tussen de onderdelen over."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_life" text="Met de huidige instellingen ongeveer [b]%s motorbedrijfsuren[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_activity" text="zolang de motor draait, ook stationair."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_passive" text="Ook met een uitgeschakelde motor treedt buiten lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_no_passive" text="Met de huidige instellingen slijt de kabelboom niet als de motor is uitgeschakeld."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_factors" text="hoge temperaturen onder de motorkap, sterke trillingen en vocht versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_wear" text="isolatie en verbindingen worden na verloop van tijd minder betrouwbaar, waardoor het risico op elektrische storingen toeneemt."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_failure" text="de stroomvoorziening wordt onderbroken — verlichting kan flikkeren of uitvallen en starten wordt moeilijker. De motor kan trekkracht verliezen en afslaan. Een ernstige storing verhindert het draaien en starten van de motor."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_service" text="inspecteer regelmatig — een inspectie kan beschadigde isolatie of gecorrodeerde stekkers aan het licht brengen. Een defecte kabelboom kan worden gerepareerd of vervangen. Vervanging vereist een nieuw onderdeel; een gebruikte kabelboom kan niet worden gemonteerd."/>
+        <text name="ads_ws_tip_component_dryClutchPack_purpose" text="Brengt de aandrijfkracht van de motor over op de versnellingsbak en maakt ontkoppelen bij wegrijden en schakelen mogelijk."/>
+        <text name="ads_ws_tip_component_dryClutchPack_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_dryClutchPack_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_dryClutchPack_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_dryClutchPack_no_passive" text="Met de huidige instellingen slijt de koppeling niet wanneer het voertuig met uitgeschakelde motor geparkeerd staat."/>
+        <text name="ads_ws_tip_component_dryClutchPack_factors" text="langdurige overbelasting, te zware aanhangers, wielspin en rijden met te lage toerentallen onder zware belasting versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_dryClutchPack_wear" text="de wrijvingsvlakken slijten, waardoor het risico op een slippende koppeling onder belasting toeneemt."/>
+        <text name="ads_ws_tip_component_dryClutchPack_failure" text="de koppeling slipt — het motortoerental stijgt terwijl acceleratie en trekkracht afnemen. Wegrijden duurt langer en het brandstofverbruik stijgt. Bij volledige uitval stopt de krachtoverbrenging vrijwel geheel, terwijl de motor blijft draaien."/>
+        <text name="ads_ws_tip_component_dryClutchPack_service" text="kies versnellingen en lasten die bij het voertuig passen; vermijd zwaar belasten bij lage toerentallen en langdurige wielspin. Voer een inspectie uit bij tekenen van een slippende koppeling. De koppeling kan worden gerepareerd of vervangen; vervanging vereist een nieuw onderdeel."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_purpose" text="Brengt de aandrijfkracht binnen de Powershift-versnellingsbak over en maakt schakelen onder belasting mogelijk."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_factors" text="een laag peil of slechte staat van de transmissieolie, hoge toerentallen voordat de bak warm is, oververhitting, langdurige overbelasting, te zware aanhangers en zwaar belasten bij lage toerentallen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_wear" text="sterke slijtage kan de koppelingen onder belasting laten slippen — het motortoerental stijgt, maar de snelheid neemt langzamer toe en de acceleratie wordt traag."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_failure" text="het slippen neemt toe en begint bij lagere belastingen. Het voertuig rijdt moeilijker weg en verliest trekkracht. Bij volledige uitval stopt de krachtoverbrenging vrijwel geheel, terwijl de motor blijft draaien."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_service" text="bewaak oliepeil en oliestaat, warm de bak op vóór zwaar werk en voorkom oververhitting. Voer een inspectie uit bij tekenen van slippen. Het koppelingspakket kan worden gerepareerd of vervangen; vervanging vereist een nieuw onderdeel."/>
+        <text name="ads_ws_tip_component_torqueConverter_purpose" text="Maakt soepel wegrijden met een automatische versnellingsbak mogelijk; de ingebouwde overbruggingskoppeling vermindert verliezen tijdens het rijden."/>
+        <text name="ads_ws_tip_component_torqueConverter_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_torqueConverter_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_torqueConverter_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_torqueConverter_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_torqueConverter_factors" text="een laag peil of slechte staat van de transmissieolie, hoge toerentallen voordat de bak warm is, oververhitting, langdurige overbelasting en te zware aanhangers versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_torqueConverter_wear" text="sterke slijtage kan de overbruggingskoppeling laten slippen. Tijdens rijden onder belasting neemt de trekkracht af en warmt de transmissieolie sterker op."/>
+        <text name="ads_ws_tip_component_torqueConverter_failure" text="het slippen van de overbruggingskoppeling neemt toe, met duidelijker trekkrachtverlies en sterkere olieopwarming. Het voertuig kan zonder overbrugging blijven rijden, maar zwaar werk veroorzaakt aanzienlijk trekkrachtverlies en risico op oververhitting van de bak."/>
+        <text name="ads_ws_tip_component_torqueConverter_service" text="bewaak oliepeil en oliestaat, warm de bak op vóór zwaar werk en vermijd overbelasting. Voer een inspectie uit bij ongewone opwarming en trekkrachtverlies. De koppelomvormer kan worden gerepareerd of vervangen."/>
+        <text name="ads_ws_tip_component_cvtVariator_purpose" text="Verandert de overbrengingsverhouding traploos en stemt de rijsnelheid af op motortoerental en belasting."/>
+        <text name="ads_ws_tip_component_cvtVariator_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_cvtVariator_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_cvtVariator_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_cvtVariator_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_cvtVariator_factors" text="een laag peil of slechte staat van de transmissieolie, hoge toerentallen voordat de bak warm is, oververhitting, langdurige overbelasting, te zware aanhangers en zwaar belasten bij lage toerentallen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_cvtVariator_wear" text="sterke slijtage veroorzaakt verliezen in de krachtoverbrenging — acceleratie en trekkracht onder belasting nemen af, terwijl de transmissieolie sterker opwarmt."/>
+        <text name="ads_ws_tip_component_cvtVariator_failure" text="de trekkrachtverliezen nemen toe en snelheid opbouwen en vasthouden onder belasting wordt moeilijker. De extra olieopwarming verhoogt het risico op oververhitting van de bak. Bij volledige uitval stopt de krachtoverbrenging vrijwel geheel."/>
+        <text name="ads_ws_tip_component_cvtVariator_service" text="bewaak oliepeil en oliestaat, warm de bak op vóór zwaar werk en vermijd overbelasting. Voer een inspectie uit bij trekkrachtverlies of ongewone opwarming. De variator kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_manualGearSet_purpose" text="Brengen de aandrijfkracht via de gekozen versnelling over; synchronisatieringen helpen bij het soepel inschakelen tijdens het schakelen."/>
+        <text name="ads_ws_tip_component_manualGearSet_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_manualGearSet_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_manualGearSet_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_manualGearSet_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_manualGearSet_factors" text="een laag peil of slechte staat van de transmissieolie, hoge toerentallen voordat de bak warm is, oververhitting, langdurige overbelasting, te zware aanhangers en zwaar belasten bij lage toerentallen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_manualGearSet_wear" text="bij sterke slijtage schakelen versnellingen mogelijk niet bij de eerste poging of pas met vertraging in. Verdere slijtage kan een versnelling onder belasting laten uitspringen."/>
+        <text name="ads_ws_tip_component_manualGearSet_failure" text="mislukte schakelacties en uitspringende versnellingen worden frequenter en onderbreken de aandrijving. Bij volledige uitval wordt schakelen onmogelijk."/>
+        <text name="ads_ws_tip_component_manualGearSet_service" text="bewaak oliepeil en oliestaat, warm de bak op vóór zwaar werk en kies een versnelling die bij de belasting past. Voer een inspectie uit als schakelen moeilijk gaat of een versnelling vanzelf uitschakelt. De eenheid kan in een werkplaats worden gerepareerd of vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_purpose" text="Brengen de aandrijfkracht via de gekozen versnelling over en zorgen voor de juiste verhouding tussen rijsnelheid en trekkracht."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_factors" text="een laag peil of slechte staat van de transmissieolie, hoge toerentallen voordat de bak warm is, oververhitting, langdurige overbelasting, te zware aanhangers en zwaar belasten bij lage toerentallen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_wear" text="sterke slijtage kan een met de snelheid toenemend jankend geluid veroorzaken. De verliezen in de bak nemen toe — de trekkracht daalt en de transmissieolie warmt sterker op."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_failure" text="geluid, opwarming en trekkrachtverliezen nemen toe. Sommige versnellingen schakelen mogelijk niet meer in; er blijven minder beschikbaar naarmate het defect verergert. Een ernstige storing kan het voertuig stilleggen."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_service" text="bewaak oliepeil en oliestaat, warm de bak op vóór zwaar werk en vermijd overbelasting. Voer een inspectie uit bij ongewone geluiden of inschakelproblemen. De eenheid kan in een werkplaats worden gerepareerd of vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_automaticGearSet_purpose" text="Brengen de aandrijfkracht via de gekozen versnelling over en zorgen voor de juiste verhouding tussen rijsnelheid en trekkracht."/>
+        <text name="ads_ws_tip_component_automaticGearSet_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_automaticGearSet_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_automaticGearSet_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_automaticGearSet_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_automaticGearSet_factors" text="een laag peil of slechte staat van de transmissieolie, hoge toerentallen voordat de bak warm is, oververhitting, langdurige overbelasting en te zware aanhangers versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_automaticGearSet_wear" text="sterke slijtage kan een met de snelheid toenemend jankend geluid veroorzaken. De verliezen in de bak nemen toe — de trekkracht daalt en de transmissieolie warmt sterker op."/>
+        <text name="ads_ws_tip_component_automaticGearSet_failure" text="geluid, opwarming en trekkrachtverliezen nemen toe. Sommige versnellingen schakelen mogelijk niet meer in; er blijven minder beschikbaar naarmate het defect verergert. Een ernstige storing kan het voertuig stilleggen."/>
+        <text name="ads_ws_tip_component_automaticGearSet_service" text="bewaak oliepeil en oliestaat, warm de bak op vóór zwaar werk en vermijd overbelasting. Voer een inspectie uit bij ongewone geluiden of inschakelproblemen. De eenheid kan in een werkplaats worden gerepareerd of vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_purpose" text="Regelt de oliedruk en olietoevoer voor het inschakelen van versnellingen en de werking van de versnellingsbak."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_factors" text="een laag peil of slechte staat van de transmissieolie, hoge toerentallen voordat de bak warm is, oververhitting en langdurige overmatige belasting versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear" text="sterke slijtage kan vertraagd en schokkerig inschakelen veroorzaken. Er ontstaan olielekken."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure" text="inschakelen wordt trager en harder en storingen keren vaker terug. De olielekken nemen toe en vergroten het risico op schade aan andere transmissieonderdelen."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_service" text="bewaak oliepeil en oliestaat, warm de bak op vóór zwaar werk en voorkom oververhitting. Voer een inspectie uit bij vertraagd inschakelen, schokken of trekkrachtverlies. Het kleppenblok kan worden gerepareerd of vervangen; bijvullen herstelt de olievoorraad maar verhelpt het defect niet."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear_cvt" text="sterke slijtage kan korte trekkrachtverliezen veroorzaken en de haalbare snelheid verlagen. Er ontstaan olielekken."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure_cvt" text="trekkrachtverliezen duren langer en komen vaker voor, snelheid vasthouden wordt moeilijker en de topsnelheid wordt begrensd. Olielekken en het risico op oververhitting nemen toe."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_purpose" text="Brengt de aandrijfkracht op de aangedreven wielen over en laat ze in bochten met verschillende snelheden draaien."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_factors" text="een laag oliepeil of slechte oliestaat, langdurige overbelasting, te zware aanhangers, wielspin, zwaar belasten bij lage toerentallen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_wear" text="sterke slijtage kan janken tijdens het rijden, meer draaiweerstand en olielekken veroorzaken. Acceleratie en trekkracht nemen af en de olie warmt sterker op."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_failure" text="geluid en lekken verergeren, met schokken en korte trekkrachtverliezen tijdens het rijden. Bij volledige uitval bereikt geen aandrijfkracht de aangedreven wielen meer."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_service" text="bewaak oliepeil en oliestaat, vermijd overbelasting en langdurige wielspin. Voer een inspectie uit bij janken, schokken of oliesporen. De eenheid kan in een werkplaats worden gerepareerd of vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_finalReductionSet_purpose" text="Verlagen het toerental verder en vergroten de trekkracht aan de aangedreven wielen."/>
+        <text name="ads_ws_tip_component_finalReductionSet_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_finalReductionSet_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_finalReductionSet_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_finalReductionSet_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_finalReductionSet_factors" text="een laag oliepeil of slechte oliestaat, overbelasting, te zware aanhangers, wielspin en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_finalReductionSet_wear" text="sterke slijtage kan janken tijdens het rijden, meer draaiweerstand en olielekken veroorzaken. Acceleratie en trekkracht nemen af en de olie warmt sterker op."/>
+        <text name="ads_ws_tip_component_finalReductionSet_failure" text="geluid en lekken nemen toe en de aandrijving schokt. Ernstige schade kan een wiel blokkeren en het rijden hinderen."/>
+        <text name="ads_ws_tip_component_finalReductionSet_service" text="bewaak oliepeil en oliestaat, vermijd overbelasting en langdurige wielspin. Voer een inspectie uit bij janken, schokken of oliesporen. De eenheid kan in een werkplaats worden gerepareerd of vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_ptoClutch_purpose" text="Verbindt de motor met de aftakasaandrijving en maakt het in- en uitschakelen van de vermogensoverdracht naar het werktuig mogelijk."/>
+        <text name="ads_ws_tip_component_ptoClutch_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_ptoClutch_activity" text="de meeste slijtage treedt op met draaiende aftakas. Met uitgeschakelde aftakas en draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_ptoClutch_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_ptoClutch_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_ptoClutch_factors" text="hoge aftakasbelasting, inschakelen bij hoog toerental, een grote cardanhoek, sterke trillingen en slechte of onvoldoende transmissieolie versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_ptoClutch_wear" text="sterke slijtage kan de aftakas tijdens het werk vanzelf laten uitschakelen en het werktuig onderbreken."/>
+        <text name="ads_ws_tip_component_ptoClutch_failure" text="de aftakas schakelt vaker uit en het werktuig werkt onbetrouwbaar. Volledige uitval stopt de aftakasaandrijving en verhindert gebruik van het aangesloten werktuig via de aftakas."/>
+        <text name="ads_ws_tip_component_ptoClutch_service" text="schakel de aftakas bij laag toerental in, stem het werktuig af op het voertuigvermogen en vermijd scherpe bochten met draaiende cardanas. Bewaak de olie. Inspecteer bij onbedoeld uitschakelen. De aftakaskoppeling kan worden gerepareerd of vervangen; vervanging vereist een nieuw onderdeel."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_purpose" text="Brengt rotatie en koppel van de aftakas over naar het aangesloten werktuig."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="de meeste slijtage treedt op met draaiende aftakas. Met uitgeschakelde aftakas en draaiende motor gaat de slijtage langzamer door."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="hoge aftakasbelasting, inschakelen bij hoog toerental, grote cardanhoek, sterke trillingen, onvoldoende smering van hef- en cardanverbindingen en slechte of onvoldoende transmissieolie."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="sterke slijtage verslechtert de koppeloverdracht naar het werktuig."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="de aftakas schakelt vaker uit en het werktuig werkt onbetrouwbaar. Volledige uitval stopt de aftakasaandrijving en verhindert gebruik van het aangesloten werktuig via de aftakas."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="smeer hef- en cardanverbindingen op tijd, vermijd grote hoeken met draaiende aftakas en inschakelen bij hoog toerental. Inspectie kan beschadigde spiebanen of een beschadigde kap tonen. Een defecte as kan worden gerepareerd of vervangen."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Vertragen en stoppen het voertuig door bewegingsenergie in warmte om te zetten."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_activity" text="voornamelijk tijdens het remmen. Tijdens rijden zonder remmen en stilstaand met draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_factors" text="vaak krachtig remmen, vooral met een zware aanhanger op hoge snelheid, en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_wear" text="sterke slijtage vermindert de remwerking en verlengt de remweg."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_failure" text="de remwerking wordt nog zwakker. Bij volledige uitval kunnen de bedrijfsremmen het voertuig niet meer afremmen."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_service" text="inspecteer regelmatig en let op veranderingen bij het remmen. Plan vertragingen vooruit en vermijd overbelasting. De remmechanismen kunnen worden gerepareerd of vervangen; vervanging vereist een nieuw onderdeel."/>
+        <text name="ads_ws_tip_component_steeringMechanism_purpose" text="Laat het voertuig sturen en helpt de gekozen rijrichting vast te houden."/>
+        <text name="ads_ws_tip_component_steeringMechanism_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_steeringMechanism_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_steeringMechanism_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_steeringMechanism_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_steeringMechanism_factors" text="sturen bij stilstand of lage snelheid, vooral op een stroef oppervlak, sterke trillingen en onvoldoende smering van stuurgewrichten versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_steeringMechanism_wear" text="sterke slijtage maakt de besturing minder direct en vereist meer correcties bij het manoeuvreren."/>
+        <text name="ads_ws_tip_component_steeringMechanism_failure" text="het voertuig trekt naar één kant en reageert nog zwakker op sturen. Een ernstig defect maakt het beheersen van de rijrichting zeer moeilijk."/>
+        <text name="ads_ws_tip_component_steeringMechanism_service" text="verzorg de smeerpunten van het chassis op tijd en stuur waar mogelijk rijdend in plaats van stilstaand. Inspecteer bij slechtere bestuurbaarheid — dit kan overmatige speling in gewrichten aantonen. Het stuurmechanisme kan worden gerepareerd of vervangen."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_purpose" text="Brengt de aandrijfkracht op de voorwielen over en vangt belastingen op tijdens rijden en sturen."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_factors" text="overbelasting, zware aanhangers, langdurige wielspin, sterke trillingen, sturen bij stilstand en onvoldoende gewrichtssmering versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_wear" text="sterke slijtage kan een met de snelheid toenemend jankend geluid veroorzaken. De rijweerstand neemt toe en acceleratie en trekkracht nemen af."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_failure" text="geluid en rijweerstand nemen toe, met schokken en korte trekkrachtverliezen. Ernstige schade kan een wiel blokkeren en het rijden hinderen."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_service" text="verzorg de chassissmering, vermijd overbelasting en langdurige wielspin en rijd langzamer op oneffen terrein. Inspecteer bij janken, schokken of zwaar lopen. De as kan in een werkplaats worden gerepareerd of vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_trackTensioner_purpose" text="Houden de rupsen op spanning zodat ze tijdens het rijden correct werken."/>
+        <text name="ads_ws_tip_component_trackTensioner_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_trackTensioner_activity" text="de meeste slijtage treedt op tijdens het rijden. Stilstaand met draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_trackTensioner_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_trackTensioner_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_trackTensioner_factors" text="sterke trillingen op oneffen terrein en langdurige rupsslip versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_trackTensioner_wear" text="sterke slijtage verhoogt de rijweerstand; het voertuig versnelt slechter en beweegt moeilijker."/>
+        <text name="ads_ws_tip_component_trackTensioner_failure" text="de rijweerstand neemt toe en er ontstaat een schurend geluid. Volledige uitval kan het rupsonderstel blokkeren en het rijden ernstig hinderen."/>
+        <text name="ads_ws_tip_component_trackTensioner_service" text="rijd langzamer op oneffen terrein en vermijd langdurige rupsslip. Inspecteer regelmatig — een zichtbaar doorhangende rups kan worden ontdekt. Spanners kunnen in een werkplaats worden gerepareerd of door nieuwe onderdelen worden vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_harvestDrive_purpose" text="Drijft de werkmechanismen van de oogstmachine aan."/>
+        <text name="ads_ws_tip_component_harvestDrive_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_harvestDrive_activity" text="de meeste slijtage treedt op met ingeschakelde werkmechanismen, ook zonder gewasaanvoer. Met uitgeschakelde mechanismen en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_harvestDrive_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_harvestDrive_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_harvestDrive_factors" text="werken met nat gewas, onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_harvestDrive_wear" text="sterke slijtage verlaagt de werksnelheid tijdens het oogsten — het voertuig moet langzamer rijden."/>
+        <text name="ads_ws_tip_component_harvestDrive_failure" text="de werksnelheid neemt verder af. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_harvestDrive_service" text="verzorg de smeerpunten van het werkaggregaat op tijd. Inspecteer als de werksnelheid duidelijk afneemt. De aandrijving kan worden gerepareerd of door een nieuw onderdeel worden vervangen; snelreparatie is ook mogelijk."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_purpose" text="Scheidt het graan van de plantenmassa en voert het naar de graantank."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_activity" text="de meeste slijtage treedt op met ingeschakelde werkmechanismen, ook zonder gewasaanvoer. Met uitgeschakelde mechanismen en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_factors" text="werken met nat gewas, onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_wear" text="sterke slijtage vergroot de oogstverliezen — minder graan bereikt de tank."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_failure" text="de oogstverliezen nemen verder toe. Volledige uitval stopt het dorsen en scheiden en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_service" text="controleer de toestand van de eenheid regelmatig en verzorg de smeerpunten van het werkaggregaat op tijd. De eenheid kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_unloadingAuger_purpose" text="Verplaatst het geoogste gewas uit de tank naar een aanhanger of een andere opvangbak."/>
+        <text name="ads_ws_tip_component_unloadingAuger_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_unloadingAuger_activity" text="de meeste slijtage treedt op met ingeschakeld lossen, ook als het materiaal op dat moment geen opvangbak bereikt. Met lossen uit en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_unloadingAuger_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_unloadingAuger_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_unloadingAuger_factors" text="onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_unloadingAuger_wear" text="sterke slijtage vertraagt het lossen, waardoor de tank langer nodig heeft om leeg te raken."/>
+        <text name="ads_ws_tip_component_unloadingAuger_failure" text="de lossnelheid neemt verder af. Volledige uitval maakt lossen via de vijzel onmogelijk."/>
+        <text name="ads_ws_tip_component_unloadingAuger_service" text="verzorg de smeerpunten van het werkaggregaat op tijd. Inspecteer bij trager lossen — dit kan schuursporen van de vijzel tegen de behuizing aantonen. De vijzel kan worden gerepareerd of door een nieuw onderdeel worden vervangen; snelreparatie is ook mogelijk."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_purpose" text="Versnippert het plantenmateriaal voordat het naar het uitwerpsysteem gaat."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_activity" text="de meeste slijtage treedt op met ingeschakelde werkmechanismen, ook zonder gewasaanvoer. Met uitgeschakelde mechanismen en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_factors" text="onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_wear" text="sterke slijtage verlaagt de werksnelheid tijdens het oogsten — het voertuig moet langzamer rijden."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_failure" text="de werksnelheid neemt verder af. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_service" text="verzorg de smeerpunten van het werkaggregaat op tijd. Inspecteer als de werksnelheid afneemt — dit kan beschadigde snijranden van de messen aantonen. De eenheid kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_purpose" text="Creëert een luchtstroom en voert het gehakselde materiaal via de lospijp naar de aanhanger."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_activity" text="de meeste slijtage treedt op met ingeschakelde werkaandrijving, ook als geen materiaal naar een aanhanger stroomt. Met uitgeschakelde aandrijving en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_factors" text="onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_wear" text="sterke slijtage verlaagt de werksnelheid tijdens het oogsten — het voertuig moet langzamer rijden."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_failure" text="de werksnelheid bij het oogsten neemt verder af. Volledige uitval verhindert materiaalafvoer en verder oogsten."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_service" text="verzorg de smeerpunten van het werkaggregaat op tijd. Inspecteer als de werksnelheid afneemt — dit kan schuursporen van de waaier tegen de behuizing aantonen. De eenheid kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_purpose" text="Scheidt wortelgewassen van grond en plantenresten voordat ze naar de bunker gaan of worden gelost."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_activity" text="de meeste slijtage treedt op met ingeschakelde werkmechanismen, ook zonder gewasaanvoer. Met uitgeschakelde mechanismen en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_factors" text="onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear" text="sterke slijtage verlaagt de werksnelheid tijdens het oogsten — het voertuig moet langzamer rijden."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure" text="de werksnelheid neemt verder af. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_service" text="onderhoud de smeerpunten van de werkeenheid op tijd. Laat bij een dalende werksnelheid een inspectie uitvoeren — daarbij kunnen verbogen staven of vingers in de reinigingseenheid worden ontdekt. De eenheid kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; een snelle reparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear_hopper" text="ernstige slijtage verlaagt de werksnelheid tijdens het oogsten en vergroot de oogstverliezen — minder wortelgewassen bereiken de bunker."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure_hopper" text="de werksnelheid daalt verder en de oogstverliezen nemen toe. Volledige uitval stopt de reinigingseenheid en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_purpose" text="Oogst groenten en reinigt het gewas voordat het naar de bunker gaat of wordt gelost."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_activity" text="de meeste slijtage treedt op met ingeschakelde werkmechanismen, ook zonder gewasaanvoer. Met uitgeschakelde mechanismen en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_factors" text="onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear" text="sterke slijtage verlaagt de werksnelheid tijdens het oogsten — het voertuig moet langzamer rijden."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure" text="de werksnelheid neemt verder af. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_service" text="onderhoud de smeerpunten van de werkeenheid op tijd. Laat bij een dalende werksnelheid een inspectie uitvoeren. De eenheid kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; een snelle reparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear_hopper" text="ernstige slijtage verlaagt de werksnelheid tijdens het oogsten en vergroot de oogstverliezen — minder gewas bereikt de bunker."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure_hopper" text="de werksnelheid daalt verder en de oogstverliezen nemen toe. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_purpose" text="Snijdt en hakt suikerrietstengels voordat ze naar het lossysteem gaan."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_activity" text="de meeste slijtage treedt op met ingeschakelde werkmechanismen, ook zonder gewasaanvoer. Met uitgeschakelde mechanismen en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_factors" text="onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear" text="sterke slijtage verlaagt de werksnelheid tijdens het oogsten — het voertuig moet langzamer rijden."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure" text="de werksnelheid neemt verder af. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_service" text="verzorg de smeerpunten van het werkaggregaat op tijd. Inspecteer als de werksnelheid afneemt — dit kan beschadigde snijranden van de messen aantonen. De eenheid kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; snelreparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear_hopper" text="ernstige slijtage verlaagt de werksnelheid tijdens het oogsten en vergroot de oogstverliezen — minder gewas bereikt de bunker."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure_hopper" text="de werksnelheid daalt verder en de oogstverliezen nemen toe. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_purpose" text="Schudt bessen van de planten en voert ze naar het verzamelsysteem."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_activity" text="de meeste slijtage treedt op met ingeschakelde werkmechanismen, ook zonder gewasaanvoer. Met uitgeschakelde mechanismen en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_factors" text="onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw. Smering beschermt gewrichten en bevestigingen; de flexibele schudstaven zelf hoeven niet te worden gesmeerd."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear" text="sterke slijtage verlaagt de werksnelheid tijdens het oogsten — het voertuig moet langzamer rijden."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure" text="de werksnelheid neemt verder af. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_service" text="onderhoud de smeerpunten van de werkeenheid op tijd. Laat bij een dalende werksnelheid een inspectie uitvoeren. De eenheid kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; een snelle reparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear_hopper" text="ernstige slijtage verlaagt de werksnelheid tijdens het oogsten en vergroot de oogstverliezen — minder gewas bereikt de bunker."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure_hopper" text="de werksnelheid daalt verder en de oogstverliezen nemen toe. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_purpose" text="Haalt katoen uit geopende bollen en voert het naar het verzamelsysteem."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_activity" text="de meeste slijtage treedt op met ingeschakelde werkmechanismen, ook zonder gewasaanvoer. Met uitgeschakelde mechanismen en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_factors" text="onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear" text="sterke slijtage verlaagt de werksnelheid tijdens het oogsten — het voertuig moet langzamer rijden."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure" text="de werksnelheid neemt verder af. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_service" text="onderhoud de smeerpunten van de werkeenheid op tijd. Laat bij een dalende werksnelheid een inspectie uitvoeren. De eenheid kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; een snelle reparatie is niet beschikbaar. Een inspectie kan beschadigde plukspindels of afstrijkers aan het licht brengen, maar het ontbreken van uiterlijke tekenen sluit een intern defect niet uit."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear_hopper" text="ernstige slijtage verlaagt de werksnelheid tijdens het oogsten en vergroot de oogstverliezen — minder gewas bereikt de bunker."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure_hopper" text="de werksnelheid daalt verder en de oogstverliezen nemen toe. Volledige uitval stopt de werkmechanismen en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_purpose" text="Heft en laat de bunker zakken om de oogst in een ontvangende bak te lossen."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_activity" text="de meeste slijtage ontstaat bij het heffen en laten zakken van de bunker, ook als deze leeg is. Met een stilstaande bunker en draaiende motor gaat de slijtage [b]veel langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_factors" text="onvoldoende smering van de werkmechanismen, een laag peil of slechte staat van de hydrauliekolie en sterke trillingen versnellen de afname van de levensduur en de opbouw van stress."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_wear" text="ernstige slijtage vertraagt het heffen en laten zakken van de bunker, waardoor lossen langer duurt."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_failure" text="de bunker beweegt nog langzamer. Volledige uitval verhindert het heffen en laten zakken van de bunker."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_service" text="onderhoud de smeerpunten van de werkeenheid op tijd. Laat bij trager functioneren een inspectie uitvoeren. De eenheid kan worden gerepareerd of door een nieuw onderdeel worden vervangen; een snelle reparatie is ook beschikbaar. Controleer het peil en de staat van de hydrauliekolie."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_purpose" text="Verplaatst de oogst via een transportband naar een aanhanger of een andere ontvangende bak."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity" text="de meeste slijtage treedt op met ingeschakeld lossen, ook als het materiaal op dat moment geen opvangbak bereikt. Met lossen uit en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_factors" text="onvoldoende smering van de werkmechanismen en sterke trillingen versnellen het verbruik van de levensduur en de stressopbouw."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear" text="sterke slijtage vertraagt het lossen, waardoor de tank langer nodig heeft om leeg te raken."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure" text="de lossnelheid daalt verder. Volledige uitval stopt de transportband en maakt lossen onmogelijk."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_service" text="onderhoud de smeerpunten van de werkeenheid op tijd. Laat bij trager functioneren een inspectie uitvoeren. De eenheid kan worden gerepareerd of door een nieuw onderdeel worden vervangen; een snelle reparatie is ook beschikbaar."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity_direct" text="de meeste slijtage treedt op met ingeschakelde werkmechanismen, ook zonder gewasaanvoer. Met uitgeschakelde mechanismen en draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear_direct" text="sterke slijtage verlaagt de werksnelheid tijdens het oogsten — het voertuig moet langzamer rijden."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure_direct" text="de werksnelheid tijdens het oogsten daalt verder. Volledige uitval stopt de transportband en maakt verder oogsten onmogelijk."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_purpose" text="Perst geoogst katoen tot een module en lost deze uit de machine."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_activity" text="de meeste slijtage ontstaat met ingeschakelde werkmechanismen en tijdens het vormen of lossen van de module, ook zonder katoentoevoer. Met de eenheid uitgeschakeld en de motor draaiend gaat de slijtage [b]veel langzamer[/b] door."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_factors" text="onvoldoende smering van de werkmechanismen, een laag peil of slechte staat van de hydrauliekolie en sterke trillingen versnellen de afname van de levensduur en de opbouw van stress."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_wear" text="ernstige slijtage verlaagt de werksnelheid tijdens het oogsten en vertraagt het lossen van de voltooide module."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_failure" text="een defect van de vormeenheid verlaagt de werksnelheid verder; volledige uitval stopt het vormen van de module en verder oogsten. Een defect van het losmechanisme vertraagt het lossen van de voltooide module, terwijl volledige uitval het lossen onmogelijk maakt."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_service" text="onderhoud de smeerpunten van de werkeenheid op tijd. Laat bij een dalende werksnelheid een inspectie uitvoeren. De eenheid kan in een werkplaats worden gerepareerd of door een nieuw onderdeel worden vervangen; een snelle reparatie is niet beschikbaar. Controleer het peil en de staat van de hydrauliekolie."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_purpose" text="Zet de gasdruk in de cilinders om in draaiing van de krukas en levert zo motorvermogen."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_activity" text="bij draaiende motor. Slijtage gaat bij stationair draaien door, maar langzamer dan onder belasting."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="onvoldoende smering, hoge belasting vooral vóór het warmdraaien, zwaar werken bij te lage toerentallen, een vuil luchtfilter, afzettingen en oververhitting versnellen de afname van de levensduur en de opbouw van stress."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="ernstige slijtage verhoogt het motorolieverbruik en de rook uit de uitlaat en verlaagt het motorvermogen."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="rook en kloppen nemen toe, het brandstofverbruik stijgt, starten wordt moeilijker en het vermogen valt soms weg. Een ernstig defect kan de motor volledig stilleggen."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="controleer oliepeil en oliestaat, ververs olie en oliefilter op tijd, warm de motor op vóór belasting en voorkom oververhitting. Laat bij rook, kloppen of vermogensverlies een diagnose met demontage uitvoeren. Het geheel kan worden gerepareerd of vervangen; een snelle reparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Sluit de verbrandingskamers af en regelt de luchtinlaat en de afvoer van uitlaatgassen."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_activity" text="bij draaiende motor. Slijtage gaat bij stationair draaien door, maar langzamer dan onder belasting."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="onvoldoende smering, hoge belasting vóór het warmdraaien, langdurig zwaar werk, afzettingen en oververhitting versnellen de afname van de levensduur en de opbouw van stress."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="ernstige slijtage veroorzaakt kleppentreingeluid, verhoogt olieverbruik en rook en verlaagt het motorvermogen."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="geluid, rook en brandstofverbruik nemen toe; de motor loopt onregelmatig, het vermogen valt weg en de motor kan afslaan. Een ernstig defect verhindert verder gebruik."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="controleer oliepeil en oliestaat, ververs olie en oliefilter op tijd, warm de motor op vóór belasting en voorkom oververhitting. Laat bij rook, kloppen of vermogensverlies een diagnose met demontage uitvoeren. Het geheel kan worden gerepareerd of vervangen; een snelle reparatie is niet beschikbaar."/>
+        <text name="ads_ws_tip_component_turbocharger_purpose" text="Voert lucht onder druk naar de cilinders en helpt de motor vermogen te leveren onder belasting."/>
+        <text name="ads_ws_tip_component_turbocharger_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_turbocharger_activity" text="bij draaiende motor. Slijtage gaat bij stationair draaien door, maar langzamer dan onder belasting."/>
+        <text name="ads_ws_tip_component_turbocharger_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_turbocharger_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_turbocharger_factors" text="onvoldoende smering, hoge belasting vooral vóór het warmdraaien, een vuil luchtfilter, afzettingen en oververhitting versnellen de afname van de levensduur en de opbouw van stress."/>
+        <text name="ads_ws_tip_component_turbocharger_wear" text="het fluiten van de turbo neemt toe met slijtage; ernstige slijtage verlaagt het vermogen en verhoogt olieverbruik en rook."/>
+        <text name="ads_ws_tip_component_turbocharger_failure" text="fluiten en rook nemen toe, brandstof- en olieverbruik stijgen en het vermogen daalt verder. De motor kan afslaan; een ernstig defect maakt motorbedrijf onmogelijk."/>
+        <text name="ads_ws_tip_component_turbocharger_service" text="onderhoud de motorolie, het oliefilter en het luchtfilter, warm de motor op vóór zwaar werk en voorkom oververhitting. Laat bij meer fluiten, rook of olieverbruik een inspectie uitvoeren. De turbo kan worden gerepareerd of vervangen; een snelle reparatie is beschikbaar."/>
+        <text name="ads_ws_tip_component_engineOilPump_purpose" text="Voert motorolie naar bewegende motordelen en houdt ze gesmeerd."/>
+        <text name="ads_ws_tip_component_engineOilPump_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_engineOilPump_activity" text="bij draaiende motor. Slijtage gaat bij stationair draaien door, maar langzamer dan onder belasting."/>
+        <text name="ads_ws_tip_component_engineOilPump_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_engineOilPump_factors" text="een laag peil of slechte staat van de motorolie, hoge belasting, werken met een koude motor en oververhitting versnellen de afname van de levensduur en de opbouw van stress."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="ernstige slijtage verslechtert de motorsmering en kan kloppen veroorzaken. Slechte smering versnelt de slijtage van andere onderdelen."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="de smering verslechtert verder, het kloppen neemt toe en de motor wordt heter. Dit versnelt slijtage van andere onderdelen; een ernstige storing verhindert motorbedrijf."/>
+        <text name="ads_ws_tip_component_engineOilPump_service" text="controleer motoroliepeil en oliestaat en vervang het filter op tijd. Laat bij kloppen of slechte smering een diagnose met demontage uitvoeren: olie bijvullen herstelt een defecte pomp niet. Reparatie en snelle reparatie zijn beschikbaar; vervanging vereist een nieuw onderdeel."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Bouwt hoge brandstofdruk op om de injectoren te voeden."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_activity" text="bij draaiende motor. Slijtage gaat bij stationair draaien door, maar langzamer dan onder belasting."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_factors" text="werken met een bijna lege tank, koude brandstof, langdurig hoge brandstofvraag en een vuil brandstoffilter versnellen de afname van de levensduur en de opbouw van stress."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_wear" text="ernstige slijtage bemoeilijkt het starten, laat het stationair toerental schommelen, verlaagt het vermogen en kan vermogensonderbrekingen onder belasting veroorzaken."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_failure" text="het schommelen van het toerental en de vermogensonderbrekingen nemen toe en de pomp gaat metaalachtig tikken. Starten wordt moeilijker en de motor kan afslaan. Een ernstige storing maakt motorbedrijf onmogelijk."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_service" text="tank op tijd, vervang het brandstoffilter tijdig en warm de motor op vóór zwaar werk. Laat bij moeilijk starten, schommelend stationair toerental of tikken een diagnose met demontage uitvoeren. De pomp kan worden gerepareerd of vervangen; een snelle reparatie is beschikbaar. Tanken en filtervervanging herstellen een bestaande pompstoring niet."/>
+        <text name="ads_ws_tip_component_injectorSet_purpose" text="Spuit en vernevelt brandstof in de cilinders voor een gelijkmatige verbranding."/>
+        <text name="ads_ws_tip_component_injectorSet_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
+        <text name="ads_ws_tip_component_injectorSet_activity" text="bij draaiende motor. Slijtage gaat bij stationair draaien door, maar langzamer dan onder belasting."/>
+        <text name="ads_ws_tip_component_injectorSet_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
+        <text name="ads_ws_tip_component_injectorSet_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
+        <text name="ads_ws_tip_component_injectorSet_factors" text="werken met een bijna lege tank, koude brandstof, afzettingen in de motor en langdurig hoge brandstofvraag versnellen de afname van de levensduur en de opbouw van stress."/>
+        <text name="ads_ws_tip_component_injectorSet_wear" text="ernstige slijtage laat het stationair toerental schommelen, verhoogt brandstofverbruik en rook en verlaagt het vermogen; moeilijk starten en vermogensonderbrekingen onder belasting zijn mogelijk."/>
+        <text name="ads_ws_tip_component_injectorSet_failure" text="onregelmatig lopen, vermogensonderbrekingen en rook nemen toe, het verbruik stijgt en starten wordt moeilijker. De motor kan afslaan; een ernstige storing maakt motorbedrijf onmogelijk."/>
+        <text name="ads_ws_tip_component_injectorSet_service" text="werk niet met een bijna lege tank, warm de motor op vóór belasting en vermijd lang stationair draaien, dat afzettingen bevordert. Laat bij rook, onregelmatig lopen of moeilijk starten een diagnose met demontage uitvoeren. Reparatie en snelle reparatie zijn beschikbaar; vervanging vereist een nieuwe injectorset."/>
+        <text name="ads_ws_tip_component_life_warning" text="Dit is een richtwaarde voor natuurlijke slijtage, geen gegarandeerde tijd tot uitval. Ongunstige omstandigheden kunnen veel eerder een defect veroorzaken."/>
+        <text name="ads_ws_tip_component_section_purpose" text="Functie"/>
+        <text name="ads_ws_tip_component_section_life" text="Levensduur"/>
+        <text name="ads_ws_tip_component_section_activity" text="Wanneer slijtage optreedt"/>
+        <text name="ads_ws_tip_component_section_passive" text="Passieve slijtage"/>
+        <text name="ads_ws_tip_component_section_factors" text="Wat slijtage versnelt en uitval dichterbij brengt"/>
+        <text name="ads_ws_tip_component_section_wear" text="Gevolgen van slijtage"/>
+        <text name="ads_ws_tip_component_section_failure" text="Bij een defect"/>
+        <text name="ads_ws_tip_component_section_service" text="Onderhoud"/>
         <text name="ads_ws_detail_replace_fluid_description" text="De vloeistof verversen en niveau en kwaliteit herstellen"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Een nieuw verbruiksmiddel plaatsen - 100% staat"/>
         <text name="ads_ws_detail_lubricate_description" text="Het smeerniveau herstellen en slijtage van onderdelen verminderen"/>
         <text name="ads_ws_detail_fluid_attention_description" text="De staat van de vloeistof vraagt aandacht. Bijvullen herstelt het niveau; verversen herstelt niveau en kwaliteit."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Vloeistofniveau en -kwaliteit liggen binnen het normale werkbereik."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="Een algemene beoordeling van vloeistofpeil en kwaliteit op basis van de laatst bevestigde gegevens. Vloeistof wordt verbruikt en verliest tijdens gebruik zijn eigenschappen. Als de laatste controle lang geleden was, kan de werkelijke toestand veranderd zijn."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="Volgens de beschikbare gegevens vereisen het peil en de kwaliteit geen onderhoud."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="De kwaliteit is afgenomen of het peil nadert de bijvulgrens. Houd de toestand in de gaten en plan onderhoud."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="Het peil is te laag. Vul bij voordat je verder werkt. Bijvullen vervangt geen periodieke volledige verversing."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="De kwaliteit heeft de grens voor verplichte vervanging bereikt. Vervang de vloeistof; alleen bijvullen is niet genoeg."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="Er zijn onvoldoende bevestigde gegevens. Voer een inspectie uit om de toestand te beoordelen."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Als het peil en de kwaliteit tegelijk achteruitgaan, verschijnt er slechts één advies. Vervangen heeft voorrang — controleer beide waarden in de uitgeklapte rij."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Te weinig olie vermindert de motorsmering en verhoogt de slijtage."/>
+        <text name="ads_ws_tip_motorOil_replace" text="De olie beschermt motoronderdelen onder belasting minder goed."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Te weinig olie belemmert de werking en smering van het hydraulische systeem."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="De olie beschermt hydraulische onderdelen onder belasting minder goed."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Te weinig olie vermindert de transmissiesmering en verhoogt de slijtage."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="De olie beschermt transmissieonderdelen onder belasting minder goed."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Te weinig vloeistof vermindert de koelwerking en verhoogt het risico op oververhitting."/>
+        <text name="ads_ws_tip_coolant_replace" text="De vloeistof voert warmte minder goed af, waardoor het risico op oververhitting toeneemt."/>
         <text name="ads_ws_detail_filter_attention_description" text="Het filter is beperkt door vervuiling. Vervanging herstelt volledige doorstroming en filterwerking."/>
         <text name="ads_ws_detail_filter_normal_description" text="Het filter is nog bruikbaar en zorgt voor normale doorstroming."/>
+        <text name="ads_ws_tip_title_filter_states" text="Filtertoestand"/>
+        <text name="ads_ws_tip_title_battery_states" text="Accutoestand"/>
+        <text name="ads_ws_tip_title_battery_charge" text="Acculading"/>
+        <text name="ads_ws_tip_title_replace_battery" text="Accu vervangen"/>
+        <text name="ads_ws_tip_battery_states_intro" text="Algemene beoordeling van de vervangingsbehoefte op basis van de laatst bevestigde gegevens. De accu veroudert en verliest beschikbare capaciteit en startvermogen. Lading wordt apart beoordeeld: ook een bruikbare accu kan leeg zijn."/>
+        <text name="ads_ws_tip_battery_state_normal" text="Volgens de beschikbare gegevens is accuvervanging nog niet nodig."/>
+        <text name="ads_ws_tip_battery_state_attention" text="De accu veroudert en verliest beschikbare capaciteit en startvermogen. Houd de toestand in de gaten en plan vervanging."/>
+        <text name="ads_ws_tip_battery_state_replace" text="De accu is sterk versleten. Vervang deze: opladen herstelt de lading, maar verwijdert geen slijtage."/>
+        <text name="ads_ws_tip_battery_state_dismantled" text="De accu is verwijderd. Plaats een geschikte accu voordat je verder werkt."/>
+        <text name="ads_ws_tip_battery_state_unknown" text="Er zijn onvoldoende bevestigde gegevens. Voer een inspectie uit om de toestand te beoordelen."/>
+        <text name="ads_ws_tip_battery_condition" text="Toont hoe goed de accu zijn werkingseigenschappen behoudt. Een hogere waarde betekent minder slijtage.&#10;Veroudering vermindert beschikbare capaciteit en startvermogen. Diepe ontlading, hitte en trillingen versnellen dit. Opladen herstelt geen versleten accu."/>
+        <text name="ads_ws_tip_battery_charge" text="Toont het aandeel beschikbare lading ten opzichte van de huidige bruikbare accucapaciteit.&#10;Lading wordt verbruikt bij starten en door elektrische gebruikers. Een werkende dynamo bij draaiende motor of een acculader kan deze aanvullen.&#10;Een versleten accu houdt ook volledig opgeladen beperkte beschikbare capaciteit."/>
+        <text name="ads_ws_tip_battery_measurement" text="Visuele en standaardinspecties geven een schatting op de balk. Een volledige diagnose toont het exacte percentage. De laatst bevestigde gegevens worden getoond; toestand en lading kunnen tijdens gebruik veranderd zijn."/>
+        <text name="ads_ws_tip_battery_replace" text="Vervangt de geplaatste accu door een geschikte accu van de gekozen klasse. Een nieuwe accu herstelt de werkingseigenschappen en reset de uren sinds vervanging.&#10;Bij een accu uit voorraad tellen de werkelijke toestand en lading mee.&#10;De taak werkt de bevestigde toestand- en laadgegevens van de geplaatste accu bij."/>
+        <text name="ads_ws_tip_title_grease_level" text="Vetvoorraad"/>
+        <text name="ads_ws_tip_title_grease_action" text="Smering"/>
+        <text name="ads_ws_tip_grease_states_intro" text="Toont of het smeerpunt onderhoud nodig heeft op basis van de laatst bevestigde gegevens. Vet wordt verbruikt tijdens het werk, droogt uit en kan door regen wegspoelen. Een geschikt type behoudt langer een voldoende voorraad."/>
+        <text name="ads_ws_tip_grease_state_normal" text="Volgens de beschikbare gegevens is er voldoende vet."/>
+        <text name="ads_ws_tip_grease_state_attention" text="De vetvoorraad daalt en nadert de onderhoudsgrens. Houd het peil in de gaten en plan smering."/>
+        <text name="ads_ws_tip_grease_state_lubricate" text="De voorraad heeft de noodzakelijke onderhoudsgrens bereikt. Smeer voordat je verder werkt: onvoldoende smering verhoogt de slijtage van bijbehorende onderdelen."/>
+        <text name="ads_ws_tip_grease_state_unknown" text="Er zijn onvoldoende bevestigde gegevens. Voer een inspectie uit om de vetvoorraad te beoordelen."/>
+        <text name="ads_ws_tip_grease_level" text="Toont de resterende vetvoorraad. Een vollere balk betekent dat er meer vet in het onderdeel over is.&#10;De voorraad daalt door gebruik, uitdroging en wegspoelen. Het verbruik hangt af van type, belasting en werkomstandigheden.&#10;Het percentage geldt voor de laatste bevestigde controle of onderhoudsbeurt. Een inspectie werkt de gegevens bij."/>
+        <text name="ads_ws_tip_grease_action" text="Onderhoudt het smeerpunt: herstelt de volledige voorraad en stelt het gekozen vettype in. Gebruik het aanbevolen type voor dit onderdeel.&#10;Geschikt vet gaat langer mee onder de bedoelde omstandigheden. Ongeschikt vet raakt sneller op en vereist vaker onderhoud.&#10;Smering voorkomt verdere slijtage, maar herstelt geen versleten onderdelen. De taak werkt het bevestigde peil bij."/>
+        <text name="ads_ws_tip_grease_selection" text="Standaard wordt het aanbevolen type gebruikt. Controleer voor de start het gekozen type in de order, vooral bij gebruik van eigen voorraad."/>
+        <text name="ads_ws_tip_title_replace_filter" text="Filter vervangen"/>
+        <text name="ads_ws_tip_filter_condition" text="Toont hoe vrij het filter van vuil is. Een vollere balk betekent een schoner filter. De waarde daalt naarmate vuil zich ophoopt.&#10;Visuele en standaardinspecties geven een schatting. Een volledige diagnose toont het exacte percentage."/>
+        <text name="ads_ws_tip_filter_replace" text="Vervangt het geplaatste filter door een passend filter van de gekozen klasse. Een nieuw filter herstelt de normale filtering en reset de uren sinds vervanging.&#10;De taak werkt de bevestigde filtergegevens bij."/>
+        <text name="ads_ws_tip_filter_replace_used_air" text="Bij plaatsing van een gebruikt luchtfilter blijft de werkelijke vervuiling behouden. De urenteller sinds vervanging wordt niet gereset."/>
+        <text name="ads_ws_tip_block_fluid" text="Controleer het peil regelmatig. Kies volledige vervanging als de vloeistof kwaliteit heeft verloren."/>
+        <text name="ads_ws_tip_block_grease" text="Op dit punt is al voldoende vet aanwezig. Extra smering is nu niet nodig; herhaal het onderhoud als het peil daalt."/>
+        <text name="ads_ws_tip_block_self" text="Zelfonderhoud is geselecteerd. Deze handeling voer je handmatig uit, zonder werkorder. Bereid geschikte vloeistof of een verbruiksartikel voor en doe het werk zelf."/>
+        <text name="ads_ws_tip_block_materials" text="Vul de benodigde hoeveelheid materiaal van de gekozen klasse aan. Je kunt de taak vooraf toevoegen, maar hebt materialen nodig om deze uit te voeren."/>
+        <text name="ads_ws_tip_block_parts" text="Leg een passend verbruiksartikel in het toegankelijke onderhoudsgebied. Controleer type, maat en gekozen klasse."/>
+        <text name="ads_ws_tip_block_tools" text="Bereid de vereiste uitrusting voor of kies een werkplaats die deze heeft."/>
+        <text name="ads_ws_tip_block_workshop" text="Kies een werkplaats die deze handeling voor het verbruiksartikel of onderdeel uitvoert."/>
+        <text name="ads_ws_tip_block_inspection" text="Er zijn onvoldoende bevestigde gegevens. Voer een visuele of standaardinspectie uit en kies de handeling opnieuw."/>
+        <text name="ads_ws_tip_block_closed" text="Wacht tot opening of kies een andere geopende werkplaats."/>
+        <text name="ads_ws_tip_block_busy" text="Wacht tot het huidige werk klaar is voordat je de volgende order start."/>
+        <text name="ads_ws_tip_block_exclusive" text="De onverenigbare handeling “%s” staat al in de order. Verwijder deze om een andere te kiezen."/>
+        <text name="ads_ws_tip_block_staff" text="Neem de juiste medewerker aan, train deze of kies een andere werkplaats."/>
+        <text name="ads_ws_tip_block_contract" text="Spreek eerst werk en kosten af met de klant; tot die tijd is alleen inspectie beschikbaar."/>
+        <text name="ads_ws_tip_block_sale" text="Koop eerst het voertuig; tot die tijd is alleen inspectie beschikbaar."/>
+        <text name="ads_ws_tip_block_unavailable" text="Deze handeling is niet beschikbaar voor het gekozen voertuig of verbruiksartikel. Controleer de onderhoudsvoorwaarden en materiaalcompatibiliteit."/>
+        <text name="ads_ws_tip_block_component_not_repairable" text="Dit onderdeel kan niet worden gerepareerd. Kies vervanging en een geschikt vervangend onderdeel om het defect te verhelpen."/>
+        <text name="ads_ws_tip_block_component_worn" text="Het onderdeel is ernstig versleten: de resterende levensduur is te laag voor reparatie. Kies vervanging van het onderdeel."/>
+        <text name="ads_ws_tip_block_component_terminal" text="Het defect is zo ver gevorderd dat reparatie niet meer mogelijk is. Het onderdeel moet worden vervangen om de werking te herstellen."/>
+        <text name="ads_ws_tip_block_component_no_repair" text="Er zijn geen defecten of bevestigde redenen voor preventieve reparatie. Als het voertuig niet goed werkt, voer dan een volledige diagnose uit om de staat van het onderdeel nauwkeuriger te beoordelen."/>
+        <text name="ads_ws_tip_block_component_no_used" text="Voor dit onderdeel kunnen geen gebruikte onderdelen worden gemonteerd. Kies een nieuw onderdeel van een andere klasse."/>
+        <text name="ads_ws_tip_filter_states_intro" text="Algemene beoordeling van de onderhoudsbehoefte op basis van de laatst bevestigde gegevens. Het filter verzamelt vuil tijdens gebruik. Als de laatste controle lang geleden was, kan de werkelijke toestand veranderd zijn."/>
+        <text name="ads_ws_tip_filter_state_normal" text="Volgens de beschikbare gegevens is filtervervanging nog niet nodig."/>
+        <text name="ads_ws_tip_filter_state_attention" text="De vervuiling nadert de vervangingsgrens. Houd de toestand in de gaten en plan onderhoud."/>
+        <text name="ads_ws_tip_filter_state_replace" text="Het filter is sterk vervuild. Vervang het om de normale filterwerking te herstellen."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="Er zijn onvoldoende bevestigde gegevens. Voer een inspectie uit om de toestand te beoordelen."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="Het filter is verwijderd. Plaats een geschikt filter voordat je verder werkt."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Sterke vervuiling beperkt de luchttoevoer, kan het vermogen verminderen en de motorslijtage verhogen."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Sterke vervuiling beperkt de brandstoftoevoer en kan het motorvermogen verminderen."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Sterke vervuiling verslechtert de motoroliefiltering, waardoor de olie sneller aan kwaliteit verliest."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Sterke vervuiling verslechtert de oliefiltering van de betreffende onderdelen, waardoor de olie sneller aan kwaliteit verliest."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Het filter kan worden verwijderd en uitgeblazen. Uitblazen verwijdert een deel van het vuil, maar niet de opgehoopte blijvende vervuiling en vervangt geen periodieke vervanging."/>
         <text name="ads_ws_detail_battery_attention_description" text="De accuconditie is verminderd. Vervanging herstelt de start- en elektrische betrouwbaarheid."/>
         <text name="ads_ws_detail_battery_normal_description" text="Accuconditie en elektrische betrouwbaarheid zijn normaal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="De smering is onvoldoende. Onderhoud herstelt het smeerniveau en vermindert slijtage van onderdelen."/>
@@ -560,6 +1123,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Verhelpen is niet bevestigd."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Bij de laatste inspectie zijn geen problemen gevonden."/>
+        <text name="ads_ws_overview_no_data" text="Er zijn nog geen inspectiegegevens voor dit voertuig."/>
         <text name="ads_ws_detail_data_as_of" text="Gegevens geldig per %s · %s bij de controle · %s sindsdien"/>
         <text name="ads_ws_detail_source_initial" text="Begingegevens"/>
         <text name="ads_ws_overview_performance" text="Prestaties"/>
@@ -571,6 +1135,8 @@
         <text name="ads_ws_status_overline" text="Gegevensstatus"/>
         <text name="ads_ws_status_outdated_title" text="Gegevens verouderd"/>
         <text name="ads_ws_status_outdated_description" text="Herhaal de voertuiginspectie"/>
+        <text name="ads_ws_status_unknown_title" text="Geen gegevens"/>
+        <text name="ads_ws_status_unknown_description" text="Inspecteer het voertuig om de staat te kennen"/>
         <text name="ads_ws_status_success_title" text="Machine bedrijfsklaar"/>
         <text name="ads_ws_status_success_description" text="Geen onderhoudsaanbevelingen"/>
         <text name="ads_ws_status_warning_title" text="Aandacht vereist"/>
@@ -796,6 +1362,79 @@
         <text name="ads_inspection_tip_service_fluid_only" text="Met de huidige instellingen wordt vloeistof verversen om de [b]%s bedrijfsuren[/b] aanbevolen. Controleer bij zwaar werk of oververhitting ook de toestand: onderhoud kan eerder nodig zijn."/>
         <text name="ads_inspection_tip_service_unconfigured" text="Met de huidige instellingen is voor deze vloeistof geen gepland verversingsinterval vastgelegd. Ga uit van de toestand."/>
         <text name="ads_inspection_tip_service_note" text="Dit zijn richtlijnen voor gepland onderhoud, geen gegarandeerde levensduur: de werkelijke termijn hangt af van vloeistofklasse, belasting, temperatuur en voertuigtoestand. Regelmatige inspecties vóór het werk zorgen dat u de actuele toestand van het verbruiksmiddel kent."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Staat van verbruiksmiddel"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Dit voertuig gebruikt dit verbruiksmiddel niet."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Toont hoe vuil het filter is. Uitblazen kan de staat verbeteren, maar vuil dat niet uitgeblazen kan worden, hoopt zich geleidelijk op."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="De vervuiling van een intern filter is bij een gewone uitwendige inspectie niet te beoordelen."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Toont tekenen van accuveroudering. Staat en lading zijn verschillend: een goede accu kan leeg zijn, terwijl een versleten accu volledig geladen kan zijn."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Reinigt de lucht die de motor ingaat. Wordt vuil tijdens het werk, vooral op het veld en bij het oogsten. Sterke vervuiling beperkt de luchttoevoer en kan vermogen verlagen en motorslijtage verhogen.&#10;Het filter kan worden verwijderd en uitgeblazen. Dit verwijdert een deel van het vuil, maar geen blijvende vervuiling en vervangt periodieke vernieuwing niet."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Vangt vuil in de motorolie op. Intensief motorwerk verhoogt de vervuiling. Bij verstopping stroomt meer vuil door de omloopklep en verliest de olie sneller kwaliteit."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Vangt vuil uit de brandstof op. Hoe meer brandstof erdoor stroomt, hoe sneller het filter vervuilt. Ernstige verstopping beperkt de brandstoftoevoer en kan het motorvermogen verlagen."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Vangt vuil en slijtagedeeltjes in de olie van de betreffende systemen op. Intensief werk versnelt vervuiling. Een verstopt filter vangt minder vuil op en de olie verliest sneller kwaliteit."/>
+        <text name="ads_inspection_tip_battery_info" text="Start de motor en voedt elektrische verbruikers. Veroudert tijdens gebruik en opslag. Diepe ontlading, hitte en trillingen versnellen dit.&#10;Slijtage vermindert de beschikbare capaciteit en het startvermogen. Laden herstelt de lading, maar draait veroudering niet terug."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — voordelig voor wegwerk en weinig stoffige omstandigheden.&#10;Original — voor gemengd werk, inclusief gewone veldtaken.&#10;Premium — voor intensief werk in stof en langdurig oogsten."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — voordelig voor licht belaste machines.&#10;Original — voor dagelijks werk met wisselende intensiteit.&#10;Premium — voor langdurig zwaar werk en intensief gebruik."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — voordelig voor rustig weggebruik in een mild klimaat.&#10;Original — voor dagelijks gebruik onder uiteenlopende omstandigheden.&#10;Premium — voor veel koude starts en zwaar werk met trillingen en hoge temperaturen."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Bepaalt hoe snel het filter vervuilt onder verschillende werkomstandigheden."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Bepaalt de levensduur van het filter bij verschillende belastingen."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Bepaalt capaciteit, startvermogen en bestendigheid tegen gebruiksomstandigheden."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="Het filter is bruikbaar."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="De vervuiling beperkt de luchttoevoer nog niet. Verwijderen en uitblazen wordt aanbevolen."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Sterke vervuiling hindert de luchttoevoer. Blaas het filter uit; vervang het als de staat niet verbetert."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="Het filter is verwijderd. Werken zonder versnelt olievervuiling en afzettingen in de motor."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Het filter moet worden verwijderd om de staat te beoordelen. Deze melding alleen betekent geen defect. Gebruik een werkplaats of verwijder het zelf met een slagmoersleutel."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="De accu is bruikbaar."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Tekenen van veroudering; capaciteit en startvermogen nemen af."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Duidelijke tekenen van veroudering. Bereid vervanging voor."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="De accu is verwijderd. Monteer deze voor gebruik."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Met de huidige instellingen wordt vervanging elke [b]%s bedrijfsuren[/b] aanbevolen. Stof kan eerder uitblazen en vervangen vereisen."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="Met de huidige instellingen wordt vervanging elke [b]%s bedrijfsuren[/b] aanbevolen, samen met de motorolie."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="Met de huidige instellingen wordt vervanging elke [b]%s bedrijfsuren[/b] aanbevolen. Intensief werk kan eerder onderhoud vereisen."/>
+        <text name="ads_inspection_tip_service_battery" text="Vervanging op basis van de staat: het onderhoudsschema bevat geen vast vervangingsinterval."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Met de huidige instellingen is geen vervangingsinterval voor dit verbruiksmiddel ingesteld. Ga af op de staat."/>
+        <text name="ads_inspection_tip_consumable_note" text="Dit zijn richtlijnen voor gepland onderhoud, geen gegarandeerde levensduur: de werkelijke termijn hangt af van verbruiksmiddelklasse, belasting, temperatuur en voertuigtoestand. Regelmatige inspecties vóór het werk zorgen dat u de actuele toestand van het verbruiksmiddel kent."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Dit zijn richtlijnen voor gepland onderhoud, geen gegarandeerde levensduur: de werkelijke termijn hangt af van verbruiksmiddelklasse, belasting, temperatuur en voertuigtoestand. Controleer regelmatig de uren sinds vervanging; voor beoordeling van een intern filter is demontage nodig."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Toont de bedrijfsuren sinds de laatste geregistreerde vervanging van vloeistof of verbruiksmiddel. De registratie wordt normaal automatisch bijgewerkt bij vervanging. Met de potloodknop kunt u de urenstand bij de laatste vervanging handmatig invoeren.&#10;De teller meet de staat van het verbruiksmiddel niet: zwaar werk kan eerder vervanging vereisen. Controleer ook de staat."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Vangt vuil en slijtagedeeltjes in de olie van de betreffende systemen op. Intensief werk versnelt vervuiling. Een verstopt filter vangt minder vuil op en de olie verliest sneller kwaliteit."/>
+        <text name="ads_inspection_tip_title_clogging" text="Vervuiling"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Het uitblazen van radiateur en luchtinlaten is niet van toepassing op dit voertuig."/>
+        <text name="ads_inspection_tip_radiator_info" text="Voert warmte af van de motor en bijbehorende koelsystemen. Tijdens werk hopen stof en gewasresten zich op, vooral bij droog weer en oogsten. Vervuiling vermindert de koeling en verhoogt het risico op oververhitting onder belasting.&#10;De radiateur kan zonder demontage met een luchtblazer worden gereinigd."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Toont vervuiling aan de buitenzijde van de radiateur. Meer vuil betekent minder warmteafvoer. Uitblazen verwijdert vuil en herstelt de koeling."/>
+        <text name="ads_inspection_tip_radiator_clean" text="Geen aanzienlijke vervuiling. Uitblazen is nog niet nodig."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="De koeling is iets minder effectief. Uitblazen wordt aanbevolen vóór langdurig zwaar werk."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Vervuiling vermindert de koeling merkbaar. Blaas de radiateur uit en let op de temperaturen."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Sterke vervuiling verhoogt het risico op oververhitting onder belasting. Blaas de radiateur uit vóór verder zwaar werk."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Voorziet de motor van lucht. Stof en gewasresten hopen zich tijdens werk op. Ernstige verstopping beperkt de luchttoevoer: de motor verliest vermogen, verbruikt meer brandstof en slijt sneller.&#10;De inlaat kan zonder demontage worden uitgeblazen. Dit vervangt het onderhoud van het luchtfilter niet."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Toont vervuiling van de buitenste luchtinlaat. Ernstige verstopping beperkt de motorluchttoevoer. Uitblazen vermindert het vuil; controleer het luchtfilter apart."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Het vuil in de inlaat beperkt de luchttoevoer nog niet. Preventief uitblazen wordt aanbevolen."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Vervuiling beperkt de luchttoevoer, verlaagt vermogen en verhoogt verbruik en motorslijtage. Uitblazen is nodig."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Sterk beperkte luchttoevoer. Blaas de inlaat uit vóór verder werk."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="Voor uitblazen vanuit de cabine kunt u CleanFix, een omkeerbare ventilator, installeren. Verkrijgbaar in de werkplaats: ‘%s’ → ‘%s’ → ‘%s’."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="Houd bij draaiende motor de uitblaastoets vast — standaard R. De ventilator verwijdert een deel van het vuil uit radiateur en luchtinlaten, maar reinigt het luchtfilter niet. Gebruik een luchtblazer voor volledige reiniging."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="Geen aanzienlijke vervuiling. Uitblazen is nog niet nodig."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Vetvoorraad"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Vetsoort"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Toont of het onderdeel genoeg vet heeft. Vet wordt verbruikt tijdens werk, droogt uit bij opslag en kan door regen uitspoelen. Een geschikte soort houdt de voorraad langer op peil."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Er is genoeg vet."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="De voorraad daalt. Nog geen extra slijtage door vetgebrek, maar bijvullen wordt aanbevolen."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Vetgebrek verhoogt de slijtage van betrokken onderdelen. Vul bij vóór verder werk."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Bepaalt verbruik onder belasting, bij hoge draaisnelheden en bij vocht. Kies de soort voor het onderdeel."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Universeel"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Zware belasting"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Lagervet"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Een evenwichtige keuze voor verschillende smeerpunten."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Voor belaste pennen, bussen en fusees; goed bestand tegen uitspoelen. Sneller verbruikt in snel draaiende mechanismen."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Voor lagers, kettingen en aftakasgewrichten. Sneller verbruikt in zwaar belaste scharnieren."/>
+        <text name="ads_inspection_tip_grease_mixing" text="Nieuw vet mengt met het restant: eigenschappen hangen af van het mengsel, de badge toont de overheersende soort. Doorpompen in een vol smeerpunt verdringt oud vet."/>
+        <text name="ads_inspection_tip_grease_wear" text="De vetsoort beïnvloedt het verbruik; extra slijtage ontstaat bij vetgebrek."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Dit voertuig gebruikt dit smeerpunt niet."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Beschermt lagers, kettingen en bewegende delen van de werkeenheid. Verbruikt tijdens gebruik; belasting en vocht versnellen dit.&#10;[g=PREMIUM]Lagervet[/g] wordt aanbevolen voor snelle mechanismen. [g=LIZARD]Universeel[/g] vereist vaker onderhoud; vet voor [g=ORIGINAL]zware belasting[/g] wordt hier nog sneller verbruikt."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Beschermt fusees en verbindingen van vooras en stuurinrichting. Veldwerk versnelt verbruik, vocht spoelt vet uit.&#10;[g=ORIGINAL]MoS₂-vet voor zware belasting[/g] wordt aanbevolen. [g=LIZARD]Universeel[/g] wordt in het veld sneller verbruikt; [g=PREMIUM]lagervet[/g] past minder bij deze belasting en vereist nog vaker bijvullen."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Beschermt pennen en bussen van giek en uitrusting. Bewegingen, zware lasten en regen verhogen het verbruik.&#10;[g=ORIGINAL]MoS₂-vet voor zware belasting[/g] wordt aanbevolen. [g=LIZARD]Universeel[/g] vereist vaker bijvullen; [g=PREMIUM]lagervet[/g] wordt onder belasting sneller verbruikt en past minder bij deze scharnieren."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Beschermt verbindingen van hefinrichting en aftakas. Heffen, belasting en asrotatie verhogen verbruik; regen versnelt uitspoelen.&#10;[g=LIZARD]Universeel vet[/g] wordt aanbevolen als evenwichtige keuze. Vet voor [g=ORIGINAL]zware belasting[/g] gaat langer mee in de belaste hefinrichting, maar korter bij asrotatie. [g=PREMIUM]Lagervet[/g] past bij de as, maar wordt sneller verbruikt in belaste hefverbindingen."/>
+        <text name="ads_inspection_tip_title_findings" text="Uitwendige onderdeleninspectie"/>
+        <text name="ads_inspection_tip_findings_none" text="Sommige defecten aan onderdelen hebben uiterlijke tekenen die bij een eenvoudige visuele inspectie zichtbaar zijn.&#10;Er zijn geen verdachte tekenen gevonden. Dit garandeert niet dat er geen defecten zijn: sommige storingen zijn uitwendig niet zichtbaar.&#10;Dit resultaat geldt alleen voor voertuigonderdelen. De staat van verbruiksmiddelen wordt apart beoordeeld."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Sommige defecten aan onderdelen hebben uiterlijke tekenen die bij een eenvoudige visuele inspectie zichtbaar zijn.&#10;Er is een verdacht teken gevonden. Om oorzaak en staat vast te stellen is nadere inspectie met demontage nodig: gebruik een werkplaats of verwijder het onderdeel zelf met een slagmoersleutel.&#10;Uitwendige inspectie kan andere defecten zonder zichtbare tekenen missen. De staat van verbruiksmiddelen wordt apart beoordeeld."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="De vloeistof is bruikbaar."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Het peil is nog aanvaardbaar; bijvullen wordt aanbevolen."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="De smering verslechtert. Vul bij vóór het werk."/>
@@ -899,6 +1538,7 @@
         <text name="ads_report_starting_failed" text="Starten onmogelijk"/>
         <text name="ads_report_fluid_coolant_leak" text="Koelvloeistoflek"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Verbruik hydraulische olie"/>
+        <text name="ads_report_fluid_transmission_consumption" text="Verbruik transmissieolie"/>
         <text name="ads_report_fluid_oil_consumption" text="Motorolieverbruik"/>
         <text name="ads_report_transmission_slipping" text="Slippen"/>
         <text name="ads_report_transmission_shifting_impaired" text="Schakelen belemmerd"/>
@@ -1155,6 +1795,7 @@
         <text name="ads_oil_gun_range_warning" text="De slang is te kort! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Vat motorolie"/>
         <text name="ads_barrel_pallet_utto_oil" text="Vat UTTO-olie"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="Vat hydraulische olie"/>
         <text name="ads_barrel_pallet_coolant" text="Vat koelvloeistof"/>
         <text name="ads_barrel_pallet_function" text="Onderhoudsvloeistof in vaten van 200 l op een pallet, voor de olieverdeelwagen"/>
         <text name="ads_barrel_pallet_used_oil" text="Vat afgewerkte olie"/>
@@ -1193,6 +1834,13 @@
         <text name="ads_used_fluids_total" text="Totaal"/>
         <text name="ads_used_fluids_income" text="Bijgeschreven"/>
         <text name="ads_used_fluids_expense" text="Afgeschreven"/>
+        <text name="ads_shop_category_maintenance" text="Voertuigonderhoud"/>
+        <text name="ads_canister_motor_oil_30" text="Jerrycan motorolie (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="Jerrycan UTTO-olie (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="Jerrycan hydraulische olie (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Jerrycan koelvloeistof (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Meerdere jerrycans worden vast op een pallet geleverd. Neem ze één voor één af."/>
+        <text name="ads_canister_function_30" text="Onderhoudsvloeistof in een jerrycan van 30 l"/>
         <text name="ads_canister_function" text="Onderhoudsvloeistof in een jerrycan van 10 l"/>
         <text name="ads_canister_motor_oil" text="Jerrycan motorolie"/>
         <text name="ads_canister_motor_oil_lizard" text="Jerrycan motorolie (Lizard)"/>
@@ -1205,9 +1853,16 @@
         <text name="ads_canister_utto_oil_lizard" text="Jerrycan UTTO-olie (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="Jerrycan UTTO-olie (Origineel)"/>
         <text name="ads_canister_utto_oil_premium" text="Jerrycan UTTO-olie (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="Jerrycan hydraulische olie"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="Jerrycan hydraulische olie (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="Jerrycan hydraulische olie (Origineel)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="Jerrycan hydraulische olie (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="Vat UTTO-olie (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="Vat UTTO-olie (Origineel)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="Vat UTTO-olie (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Vat hydraulische olie (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Vat hydraulische olie (Origineel)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Vat hydraulische olie (Premium)"/>
         <text name="ads_canister_coolant" text="Jerrycan koelvloeistof"/>
         <text name="ads_canister_coolant_lizard" text="Jerrycan koelvloeistof (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Jerrycan koelvloeistof (Origineel)"/>
@@ -1270,11 +1925,20 @@
         <text name="ads_canister_take_in_hand" text="Jerrycan oppakken"/>
         <text name="ads_canister_put_down" text="Jerrycan neerzetten"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
+        <text name="ads_activity_amount_grams" text="%d / %d g"/>
+        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
+        <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
+        <text name="ads_activity_source_canister" text="Canister %.0f l"/>
+        <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_grams" text="%d g"/>
+        <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Deze jerrycan kan nu niet worden opgepakt"/>
         <text name="ads_canister_hands_full" text="Je draagt te veel om de jerrycan op te pakken"/>
         <text name="ads_canister_pour_empty" text="De jerrycan is leeg"/>
         <text name="ads_canister_pour_no_vehicle" text="Geen voertuig binnen bereik om bij te vullen"/>
         <text name="ads_canister_pour_not_applicable" text="Deze vloeistof kan niet aan dit voertuig worden toegevoegd"/>
+        <text name="ads_canister_pour_shared_hydraulic" text="De hydrauliek van deze machine werkt op transmissieolie (gedeeld circuit) – gebruik UTTO"/>
         <text name="ads_canister_pour_already_max" text="Het peil staat al op MAX"/>
         <text name="ads_canister_pour_reached_max" text="Het peil heeft MAX bereikt"/>
         <text name="ads_canister_pour_emptied" text="De jerrycan is leeg en weggegooid"/>
@@ -1312,6 +1976,8 @@
         <text name="ads_part_install_cancelled" text="Plaatsen geannuleerd"/>
         <text name="ads_hint_top_up_motor_oil" text="Motorolie bijvullen in %s"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Transmissie-/hydraulische olie bijvullen in %s"/>
+        <text name="ads_hint_top_up_transmission_oil" text="Transmissieolie bijvullen in %s"/>
+        <text name="ads_hint_top_up_hydraulic_oil" text="Hydraulische olie bijvullen in %s"/>
         <text name="ads_hint_top_up_coolant" text="Koelvloeistof bijvullen in %s"/>
         <text name="ads_hint_install_battery" text="Accu plaatsen in %s"/>
         <text name="ads_hint_replace_battery" text="Accu vervangen in %s"/>
@@ -1471,6 +2137,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="De eigenaar verbiedt demontage en onderhoud van dit voertuig vóór aankoop. Alleen een inspectie vóór het werk is toegestaan."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="De klant heeft de werkzaamheden nog niet goedgekeurd. Alleen inspectie is toegestaan."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Dit voertuig is al in onderhoud. Wacht tot het huidige onderhoud klaar is voordat je een nieuwe werkorder start."/>
         <text name="ads_ws_error_workshopClosed" text="De werkplaats is momenteel gesloten."/>
         <text name="ads_ws_error_insufficientFunds" text="Er is niet genoeg geld om deze werkorder te starten."/>
@@ -1525,6 +2192,12 @@
         <text name="ads_ws_error_dealerQueueEmpty" text="Er is momenteel geen wachtrij"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Deze claim is afgewezen: vóór de storing ondervond het onderdeel aanzienlijke belasting door onvoldoende olie of vet of verstopte filters. De eigenaar betaalt de reparatie. Andere componenten behouden hun garantie."/>
         <text name="ads_ws_vehicle_under_warranty" text="Onder garantie"/>
+        <text name="ads_ws_vehicle_leased" text="Geleased"/>
+        <text name="ads_summary_tip_warranty" text="Dit voertuig heeft fabrieksgarantie. Gedekte defecten worden gratis bij de dealer verholpen. De garantie is begrensd door tijd en bedrijfsuren en eindigt zodra een van die grenzen is bereikt."/>
+        <text name="ads_summary_tip_warranty_remaining" text="Resterend: %s spelmaanden / %s bedrijfsuren."/>
+        <text name="ads_summary_tip_warranty_note" text="Onderhoud van verbruiksartikelen en natuurlijke slijtage op zichzelf vallen niet onder garantie. Een claim voor een bepaald defect kan worden afgewezen als aanzienlijke belasting door onvoldoende onderhoud eraan heeft bijgedragen. De dekking van andere onderdelen blijft actief."/>
+        <text name="ads_summary_tip_leasing" text="Dit voertuig is geleased. Bij inlevering worden defecten en de werkelijke staat van verbruiksartikelen beoordeeld. Natuurlijke slijtage van onderdelen op zichzelf wordt niet bestraft. Reparatiekosten houden rekening met actieve garantie."/>
+        <text name="ads_summary_tip_leasing_note" text="Onderhoud verbruiksartikelen en herstel defecten vóór inlevering — inleveren zonder onderhoud kan meer kosten. Aanzienlijke belasting door slecht onderhoud kan preventieve reparatie vereisen, ook zonder actief defect. Bijvullen en smeren wissen de opgebouwde geschiedenis van die belasting niet."/>
         <text name="ads_ws_warranty_claim_denied" text="Garantie afgewezen"/>
         <text name="ads_ws_badge_warranty_claims_denied" text="claims afgewezen wegens onderhoud: %d"/>
         <text name="ads_ws_warranty_line" text="Garantie"/>
@@ -1563,6 +2236,10 @@
         <text name="ads_ws_executor" text="Uitvoerder"/>
         <text name="ads_ws_executor_me" text="Ik"/>
         <text name="ads_ws_executor_staff" text="Personeel"/>
+        <text name="ads_ws_tip_executor_intro" text="Bepaalt wie de werkorder uitvoert in uw vaste of mobiele werkplaats."/>
+        <text name="ads_ws_tip_executor_me" text="u repareert zelf met een gereedschapskist en slagmoersleutel, met voorbereide onderdelen en beschikbare uitrusting."/>
+        <text name="ads_ws_tip_executor_staff" text="u laat het werk uitvoeren door de specialisten van de werkplaats. Mogelijkheden en servicesnelheid hangen af van hun kwalificaties, beschikbaarheid en uitrusting."/>
+        <text name="ads_ws_tip_executor_change" text="Kies de uitvoerder voordat u de order samenstelt: wisselen wist de huidige werklijst, omdat beschikbare procedures, onderdelenbronnen en kosten kunnen verschillen. De uitvoerder kan na het starten van de order niet meer worden gewijzigd."/>
         <text name="ads_ws_badge_own_staff" text="personeel: %d · %s/maand"/>
         <text name="ads_ws_badge_player_worker" text="jij doet het werk"/>
         <text name="ads_ws_badge_player_location_field" text="locatie: veld"/>
@@ -1596,6 +2273,15 @@
         <text name="ads_spec_workshop_player" text="Zelf repareren"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Deze firmware of instelling is al geïnstalleerd."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Dit werk is niet beschikbaar voor dit voertuig."/>
+        <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Geen elektronische motorregeleenheid: een mechanisch geregelde motor heeft geen software om te herprogrammeren."/>
+        <text name="ads_ws_error_additionalWorksNotOffered" text="Deze werkzaamheden voeren alleen de dealer of het personeel van je eigen werkplaats uit."/>
+        <text name="ads_ws_error_additionalWorkNoEngine" text="Dit voertuig heeft geen motor."/>
+        <text name="ads_ws_error_additionalWorkElectricDrive" text="Niet beschikbaar voor elektrische voertuigen."/>
+        <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="De radiateur van dit voertuig raakt niet verstopt met akkerstof, dus een omkeerbare ventilator is niet nodig."/>
+        <text name="ads_ws_error_additionalWorkComponentMissing" text="Dit voertuig heeft geen onderdeel: %s."/>
+        <text name="ads_ws_error_additionalWorkNoPaint" text="Dit voertuig heeft geen lak om te behandelen of over te spuiten."/>
+        <text name="ads_ws_error_additionalWorkNotDrivable" text="Alleen voor voertuigen met een bestuurdersplaats."/>
+        <text name="ads_ws_error_additionalWorkRequiresMod" text="Vereist de mod '%s'."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Er kan maar één werk uit deze sectie aan de order worden toegevoegd."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->

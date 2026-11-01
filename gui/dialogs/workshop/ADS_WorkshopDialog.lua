@@ -8,6 +8,7 @@
 -- Otherwise available action cards name a closed workshop in the shared orange warning.
 -- Approved component purpose help uses nominal life from the component API and current wear settings.
 -- The workshop type plate and executor block share the styled popup and hover lifecycle.
+-- Tool icons take precedence over the enclosing action card's help.
 ADS_WorkshopDialog = {}
 ADS_WorkshopDialog.INSTANCE = nil
 
@@ -5573,6 +5574,11 @@ function ADS_WorkshopDialog:startInspectionProgress()
 end
 
 function ADS_WorkshopDialog:updateConsumableTooltip(dt)
+    -- Suppress the enclosing card even while its tool icon's hover delay runs.
+    if self.hoveredEquipmentIcon ~= nil then
+        ADS_ConsumableTooltip.hide(self)
+        return
+    end
     self.consumableTooltipLists = self.consumableTooltipLists or {}
     local list
     if self.managementOnly ~= true then
@@ -5589,8 +5595,8 @@ end
 function ADS_WorkshopDialog:update(dt)
     ADS_WorkshopDialog:superClass().update(self, dt)
     ADS_VehicleSummaryTooltip.update(self, dt)
-    self:updateConsumableTooltip(dt)
     self:updateWorkshopEquipmentTooltip(dt)
+    self:updateConsumableTooltip(dt)
     local manageInterval = ADS_Config.MAINTENANCE.OWN_WORKSHOP.MANAGEMENT_UPDATE_DELAY
     if self.managementOnly then
         self.manageRefreshElapsed = (self.manageRefreshElapsed or 0) + dt

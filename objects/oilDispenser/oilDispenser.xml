@@ -176,7 +176,7 @@
         <fillUnitConfigurations>
             <fillUnitConfiguration>
                 <fillUnits>
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="200" updateMass="true">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="200" updateMass="true">
                         <fillRootNode node="fillNode"/>
                     </fillUnit>
                 </fillUnits>

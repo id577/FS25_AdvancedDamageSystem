@@ -105,7 +105,7 @@ ADS_Config = {
         DEFECT_MAX_AGE_SHARE = 0.05,
         DAMAGE_SERVICE_PHASE_WEIGHT = 0.25,
         SERVICE_GROUP_RANDOM_AMPLITUDE = 0.25,
-        GROUP_INTERVALS = {engine = 1, transmission = 2, coolant = 3, air = 1, fuel = 2, battery = 6},
+        GROUP_INTERVALS = {engine = 1, transmission = 2, hydraulics = 3, coolant = 3, air = 1, fuel = 2, battery = 6},
         MIN_CONSUMABLE_CONDITION = 0.30,
         MIN_BATTERY_HEALTH = 0.60,
         MIN_FLUID_LEVEL = 0.83,
@@ -259,7 +259,8 @@ ADS_Config = {
                     hydraulicLubricationDeficit = 3.0,
                     coldHydraulicOil = 21.0,
                     heavyLift = 1.0,
-                    hydraulicShock = 10.0
+                    hydraulicShock = 10.0,
+                    hydraulicOverheat = 20.0
                 },
                 DIAGNOSTIC_DIFFICULTY = 0.45,
                 REPAIR_HOURS = 2.0,
@@ -724,6 +725,17 @@ ADS_Config = {
             MINIMUM_OPERATING_INFLUENCE = 0.25
         },
 
+        -- Hydraulic oil heat: oil temperature from TEMPERATURE_THRESHOLD up to full at
+        -- FULL_EFFECT_TEMPERATURE (quadratic) x the working pressure share, at least
+        -- MINIMUM_LOAD_INFLUENCE. SHARED: transmission/hydraulic oil of a shared
+        -- circuit; SEPARATE: the own hydraulic oil (ISO VG46: ~10 cSt at 80 C, the
+        -- pumps' continuous minimum; ~100 C is the NBR seal limit).
+        HYDRAULIC_OVERHEAT = {
+            SHARED = { TEMPERATURE_THRESHOLD = 95, FULL_EFFECT_TEMPERATURE = 120 },
+            SEPARATE = { TEMPERATURE_THRESHOLD = 80, FULL_EFFECT_TEMPERATURE = 100 },
+            MINIMUM_LOAD_INFLUENCE = 0.25
+        },
+
         -- Pump cavitation: suction loss from air (low level) and the clogged suction
         -- filter, from LOSS_THRESHOLD up to full at FULL_EFFECT_LOSS, x the share of
         -- the pump displacement in use. Cold oil is not part of it.
@@ -752,7 +764,13 @@ ADS_Config = {
             FULL_EFFECT_MASS_RATIO = 1.2
         },
 
+        -- Cold hydraulic oil: oil viscosity (x reference) from VISCOSITY_THRESHOLD
+        -- (about 25 C) up to full at FULL_EFFECT_VISCOSITY (about -5 C), quadratic,
+        -- x the working pressure share. The temperature and mass values are the
+        -- estimate for machines without the simulation.
         COLD_HYDRAULIC_OIL = {
+            VISCOSITY_THRESHOLD = 3.0,
+            FULL_EFFECT_VISCOSITY = 12.0,
             TEMPERATURE_THRESHOLD = 30,
             FULL_EFFECT_TEMPERATURE = 0,
             MINIMUM_MASS_INFLUENCE = 0.5,
@@ -1289,7 +1307,8 @@ ADS_Config = {
             INSUFFICIENT_FUEL_SUPPLY = 0.5,
             OVERHEAT_PROTECTION = 0.3,
             LOW_ENGINE_LUBRICATION = 0.3,
-            LOW_HYDRAULIC_LUBRICATION = 0.3
+            LOW_HYDRAULIC_LUBRICATION = 0.3,
+            LOW_SEPARATE_HYDRAULIC_LUBRICATION = 0.3
         },
         COLD_ENGINE = {
             ACTIVATION_TEMPERATURE = -10,
@@ -1335,6 +1354,10 @@ ADS_Config = {
         },
         LOW_HYDRAULIC_LUBRICATION = {
             -- Transmission/hydraulic lubrication state below this value starts the state.
+            LUBRICATION_THRESHOLD = 0.5
+        },
+        LOW_SEPARATE_HYDRAULIC_LUBRICATION = {
+            -- Separate hydraulic oil lubrication state below this value starts the state.
             LUBRICATION_THRESHOLD = 0.5
         }
     },
@@ -1427,9 +1450,11 @@ ADS_Config = {
             WEAR_THRESHOLDS = {
                 motorOil = 0.50,
                 transmissionHydraulicOil = 0.50,
+                hydraulicOil = 0.50,
                 coolant = 0.50,
                 oilFilter = 0.50,
                 transmissionHydraulicOilFilter = 0.50,
+                hydraulicOilFilter = 0.50,
                 airFilter = 0.50,
                 fuelFilter = 0.50,
                 battery = 0.50
@@ -1631,6 +1656,7 @@ ADS_Config = {
                     heavyTrailer = 1.5,
                     lugging = 1.5,
                     transmissionOverheat = 1.5,
+                    hydraulicOverheat = 1.5,
                     heavyLift = 1.5,
                     coldTransmission = 1.3,
                     coldHydraulicOil = 1.3
@@ -1647,6 +1673,7 @@ ADS_Config = {
                     heavyTrailer = 1.0,
                     lugging = 1.0,
                     transmissionOverheat = 1.0,
+                    hydraulicOverheat = 1.0,
                     heavyLift = 1.0,
                     coldTransmission = 1.0,
                     coldHydraulicOil = 1.0
@@ -1663,6 +1690,7 @@ ADS_Config = {
                     heavyTrailer = 0.7,
                     lugging = 0.7,
                     transmissionOverheat = 0.7,
+                    hydraulicOverheat = 0.7,
                     heavyLift = 0.7,
                     coldTransmission = 0.7,
                     coldHydraulicOil = 0.7
@@ -1703,6 +1731,82 @@ ADS_Config = {
         HYDRAULIC_OIL_POWER_CONTAMINATION = {
             BASE = 0.25,
             REFERENCE_USAGE_RATIO = 0.35
+        },
+
+        -- Hydraulic oil (HVLP 46) of separate work hydraulics (consumable
+        -- hydraulicOil, ADS_Hydraulic.hasSeparateCircuit). The transmission
+        -- keeps its UTTO (transmissionHydraulicOil); the two never mix. HVLP
+        -- has no friction duty and ages slower than UTTO: the base ageing is
+        -- 0.6 of the UTTO rates. Load is the hydraulic working pressure share
+        -- (relief = 1), heat the separate oil node temperature.
+        HVLP_OIL_BURN_RATE = 0.008,
+        HVLP_OIL_QUALITY_DEGRADATION_RATE = 0.071,
+        HVLP_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE = 0.13,
+        HVLP_OIL_OVERLOAD_FACTOR = 0.5,
+        HVLP_OIL_OVERHEAT_FACTOR = 1.0,
+        HVLP_OIL_BAD_LUBRICATION_THRESHOLD = 0.5,
+        HVLP_OIL_LOW_LEVEL_THRESHOLD = 0.8,
+        HVLP_OIL_BAD_QUALITY_THRESHOLD = 0.5,
+        HVLP_OIL_DEFAULT_TIER = "ORIGINAL",
+        -- Tiers as HYDRAULIC_OIL_TIERS. COLD_VISCOSITY_MULTIPLIER scales the oil
+        -- viscosity in the hydraulic simulation and the warm-up: Lizard is a
+        -- plain HLP (thick when cold), Premium a high viscosity index HVLP.
+        -- OVERLOAD_THRESHOLD is a working pressure share. The component
+        -- factors apply to the components this oil lubricates (pump, valves,
+        -- cylinders).
+        HVLP_OIL_TIERS = {
+            LIZARD = {
+                QUALITY_DEGRADATION_MULTIPLIER = 1.10,
+                STRESS_SENSITIVITY = 2.5,
+                BURN_RATE_MULTIPLIER = 1.20,
+                OVERHEAT_THRESHOLD = 70,
+                OVERLOAD_THRESHOLD = 0.80,
+                COLD_VISCOSITY_MULTIPLIER = 1.25,
+                COMPONENT_STRESS_FACTORS = {
+                    hydraulicOverheat = 1.5,
+                    heavyLift = 1.5,
+                    coldHydraulicOil = 1.3
+                }
+            },
+            ORIGINAL = {
+                QUALITY_DEGRADATION_MULTIPLIER = 1.00,
+                STRESS_SENSITIVITY = 1.0,
+                BURN_RATE_MULTIPLIER = 1.00,
+                OVERHEAT_THRESHOLD = 75,
+                OVERLOAD_THRESHOLD = 0.85,
+                COLD_VISCOSITY_MULTIPLIER = 1.0,
+                COMPONENT_STRESS_FACTORS = {
+                    hydraulicOverheat = 1.0,
+                    heavyLift = 1.0,
+                    coldHydraulicOil = 1.0
+                }
+            },
+            PREMIUM = {
+                QUALITY_DEGRADATION_MULTIPLIER = 0.85,
+                STRESS_SENSITIVITY = 0.4,
+                BURN_RATE_MULTIPLIER = 0.85,
+                OVERHEAT_THRESHOLD = 80,
+                OVERLOAD_THRESHOLD = 0.90,
+                COLD_VISCOSITY_MULTIPLIER = 0.8,
+                COMPONENT_STRESS_FACTORS = {
+                    hydraulicOverheat = 0.7,
+                    heavyLift = 0.7,
+                    coldHydraulicOil = 0.7
+                }
+            }
+        },
+        HVLP_OIL_STRESS_AGING = {
+            FRESH_QUALITY = 1.0,
+            WORN_QUALITY = 0.5,
+            MAXIMUM_INCREASE = 0.5
+        },
+        -- The hydraulic filter uses the HYDRAULIC_OIL_FILTER_TIERS capacities.
+        HVLP_OIL_FILTER_BYPASS_CLOGGING = 0.5,
+        -- Wear particles scale with the working pressure share, as
+        -- HYDRAULIC_OIL_POWER_CONTAMINATION with the fuel usage.
+        HVLP_OIL_PRESSURE_CONTAMINATION = {
+            BASE = 0.25,
+            REFERENCE_PRESSURE_RATIO = 0.35
         },
 
         -- Clogging per interval at the reference fuel usage of light work. The
@@ -2532,6 +2636,10 @@ ADS_Config = {
                     "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
                 transmissionHydraulicOilFilter = {"transmissionLubricationStress",
                     "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
+                -- Separate work hydraulics: their factors move from the UTTO to
+                -- this oil (ADS_Consumables.getMaintenanceFactorIds).
+                hydraulicOil = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
+                hydraulicOilFilter = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
                 airFilter = {"airRestriction"},
                 fuelFilter = {"fuelFilterRestriction"},
                 workUnitLubrication = {"workUnitLubricationDeficit"},
@@ -2554,6 +2662,10 @@ ADS_Config = {
                     "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
                 transmissionHydraulicOilFilter = {"transmissionLubricationStress",
                     "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
+                -- Separate work hydraulics: their factors move from the UTTO to
+                -- this oil (ADS_Consumables.getMaintenanceFactorIds).
+                hydraulicOil = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
+                hydraulicOilFilter = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
                 airFilter = {"airRestriction"},
                 fuelFilter = {"fuelFilterRestriction"},
                 coolant = {"coolantLevelDeficit", "coolantQualityDeficit", "engineOverheat"},
@@ -2781,6 +2893,13 @@ ADS_Config = {
                     PRICE_PER_LITER = {LIZARD = 5.0, ORIGINAL = 8.5, PREMIUM = 12.0},
                     LABOR_HOURS = {TOP_UP = 1.20, REPLACE = 1.20}
                 },
+                -- HVLP 46 of separate work hydraulics: cheaper than UTTO, an
+                -- open tank with a sight glass is quicker to serve.
+                hydraulicOil = {
+                    SERVICE_CLASS = "driveline",
+                    PRICE_PER_LITER = {LIZARD = 4.4, ORIGINAL = 7.4, PREMIUM = 10.4},
+                    LABOR_HOURS = {TOP_UP = 0.60, REPLACE = 1.00}
+                },
                 coolant = {
                     SERVICE_CLASS = "coolant",
                     PRICE_PER_LITER = {LIZARD = 3.9, ORIGINAL = 6.5, PREMIUM = 9.0},
@@ -2842,6 +2961,17 @@ ADS_Config = {
                     SCALE_MIN = 0.70,
                     SCALE_MAX = 2.00,
                     LABOR_HOURS = 0.50
+                },
+                -- Return-line filter on the hydraulic tank.
+                hydraulicOilFilter = {
+                    SERVICE_CLASS = "driveline",
+                    BASE_PRICE = 150,
+                    -- Filter tier spread, see oilFilter.
+                    QUALITY_MULTIPLIERS = {LIZARD = 0.45, ORIGINAL = 1.0, PREMIUM = 1.6},
+                    VEHICLE_PRICE_EXPONENT = 0.40,
+                    SCALE_MIN = 0.70,
+                    SCALE_MAX = 2.00,
+                    LABOR_HOURS = 0.40
                 }
             },
 
@@ -3572,6 +3702,38 @@ ADS_Config = {
             HEAT_SCALE_MAX = 2.0,
             MAX_HEAT = 1.8,
             BAD_LUBRICATION_EXTRA_HEAT = 0.35
+        },
+
+        -- Own oil node of separate work hydraulics (ADS_Hydraulic.hasSeparateCircuit).
+        -- The pump and valve heat of THERMAL.HYDRAULIC goes here instead of the
+        -- transmission, divided by the oil mass (tank litres / MASS_REFERENCE_LITERS)
+        -- instead of the engine power scale. Idle losses of the pump, the steering
+        -- priority valve and the line drops are a base heat that is strongest in
+        -- thick oil (viscosity ratio from COLD_VISCOSITY_START to COLD_VISCOSITY_FULL)
+        -- and follows the pump speed (a gear pump fully, a load-sensing pump on
+        -- standby only weakly). A running hot engine nearby adds ENGINE_COUPLING per
+        -- degree of difference. Tuned for about 2 min to 25 C and 3 min to 30 C at idle
+        -- from 15 C, much faster while working, about 40 C steady at idle.
+        -- The oil cooler sits in the radiator package: its bypass opens from
+        -- OIL_COOLER_OPEN_TEMP, its air is the radiator airflow (fan and ram air)
+        -- and radiator dirt reduces it.
+        HYDRAULIC_OIL = {
+            MASS_REFERENCE_LITERS = 100,
+            MASS_MIN = 0.6,
+            MASS_MAX = 2.5,
+            IDLE_HEAT_MIN = 0.02,
+            IDLE_HEAT_COLD = 0.14,
+            COLD_VISCOSITY_START = 1.5,
+            COLD_VISCOSITY_FULL = 6.0,
+            GEAR_RPM_INFLUENCE = 0.4,
+            LOAD_SENSING_RPM_INFLUENCE = 0.2,
+            ENGINE_COUPLING = 0.0003,
+            RADIATOR_MAX_COOLING = 0.005,
+            OIL_COOLER_OPEN_TEMP = 55,
+            OIL_COOLER_FULL_OPEN_TEMP = 70,
+            OIL_COOLER_MIN_FLOW = 0.08,
+            OIL_COOLER_OPEN_SPEED = 0.024,
+            OIL_COOLER_CLOSE_SPEED = 0.012
         }
     },
 
@@ -3755,6 +3917,7 @@ ADS_Config = {
         CANISTER_POUR_LITERS_PER_SECOND = {
             motorOil = 0.8,
             transmissionHydraulicOil = 1.6,
+            hydraulicOil = 1.6,
             coolant = 1.6
         },
         CANISTER_POUR_RAYCAST_DISTANCE = 2.5,
@@ -3776,6 +3939,7 @@ ADS_Config = {
         OIL_GUN_POUR_LITERS_PER_SECOND = {
             motorOil = 1.5,
             transmissionHydraulicOil = 2.5,
+            hydraulicOil = 2.5,
             coolant = 2.5
         },
         -- Client pour pose: lower the nozzle around the grip (degrees),

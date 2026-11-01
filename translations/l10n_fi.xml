@@ -84,8 +84,11 @@
         <text name="ads_debug_dt_external_note" text="Palkit: 0-150%, merkki: 100%. Ulkoinen = voimanotto + voimansiirron häviöt."/>
         <text name="ads_debug_dt_power_note" text="Todellinen teho käyttää fyysisiä kierroksia; voimanoton tarve käyttää kunkin kuluttajan nimelliskierroksia ilman virtuaalista skaalausta."/>
         <text name="ads_debug_hy_pump" text="Pumppu"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="hammaspyörä, avoin keskiö"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Tiedot"/>
+        <text name="ads_debug_hy_data_format" text="tuotto %s | venttiili %s"/>
         <text name="ads_debug_hy_oil" text="Öljy"/>
         <text name="ads_debug_hy_oil_format" text="%.0f °C | viskositeetti x%.2f | pumpun täyttö %.0f%%"/>
         <text name="ads_debug_hy_oil_state" text="Öljy: taso / laatu / suodatin"/>
@@ -94,6 +97,8 @@
         <text name="ads_debug_hy_fill_format" text="kylmä x%.2f | ilma x%.2f | suodatin x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Hyötysuhde / kuluma"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Käytettävä tuotto"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | kierrokset %.0f%%"/>
         <text name="ads_debug_hy_power" text="Teho / lämpö"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Varoventtiili"/>
@@ -113,6 +118,7 @@
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Paine"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Tarve / tuotto"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Ei aktiivisia kuluttajia."/>
         <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
@@ -401,6 +407,18 @@
         <text name="ads_ws_option_no" text="Ei"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Vasemmalla: arvioitu nykyinen myyntiarvo. Oikealla: uuden ajoneuvon hinta samalla kokoonpanolla.&#10;Arvio huomioi osien ja kulutustarvikkeiden kunnon, viat ja maalipinnan. Huolto ja korjaukset voivat nostaa arvoa, mutta eivät yksin palauta ajoneuvoa uuden veroiseksi."/>
+        <text name="ads_summary_tip_age" text="Ajoneuvon ikä pelikuukausina. Kasvaa pelikalenterin mukana, vaikka ajoneuvoa ei käytettäisi.&#10;Korjaukset, huolto ja osien vaihto eivät nollaa ikää."/>
+        <text name="ads_summary_tip_hours" text="Ajoneuvon kaikki käyttötunnit koko käyttöajalta. Kasvavat moottorin käydessä.&#10;Korjaukset ja huolto eivät nollaa lukemaa. Kulutustarvikkeiden vaihdon jälkeisiä tunteja seurataan erikseen."/>
+        <text name="ads_summary_tip_service" text="Vasemmalla: tunnit huoltolaskurin viime nollauksesta. Oikealla: asetettu huoltoväli.&#10;Tämä on määräaikaishuollon muistutus. Se ei arvioi osien ja kulutustarvikkeiden todellista kuntoa: huoltoa voidaan tarvita aiemmin.&#10;Huoltoväliä ja laskuria voi muuttaa kohdassa ”%s”. Muutos ja nollaus vaikuttavat vain muistutukseen: ne eivät kunnosta ajoneuvoa eivätkä muuta kulumisnopeutta tai vikaantumisriskiä."/>
+        <text name="ads_summary_tip_condition" text="Tämä on osien kunto tarkastushetkellä, ei ajantasainen reaaliaikainen arvio.&#10;Jos tarkastuksesta on kauan, arvo voi erota todellisuudesta huomattavasti: kuluminen jatkuu ja uusia vikoja voi jäädä havaitsematta. Tee uusi tarkastus ajantasaisia tietoja varten.&#10;Kokonaisarvio kuvaa osien jäljellä olevaa käyttöikää vahvistettujen tarkastusten ja tehtyjen töiden perusteella. Tarkastuksen laajuus määrää tarkkuuden: sanat tai prosentit. Hyvä kokonaisarvo ei sulje pois yksittäistä viallista osaa.&#10;”%s” tarkoittaa riittämättömiä vahvistettuja tietoja. ”%s” edellyttää uutta tarkastusta. Kulutustarvikkeet arvioidaan erikseen."/>
+        <text name="ads_summary_tip_reliability" text="Kuvaa rakenteellista luotettavuutta. Samoissa oloissa korkeampi taso hidastaa osien kulumista ja haitallisten työolojen aiheuttaman rasituksen kertymistä.&#10;Tämä on merkin ja mallin ominaisuus: se ei laske kulumisen myötä eikä nouse korjauksessa. Hyväkin luotettavuus edellyttää huoltoa."/>
+        <text name="ads_summary_tip_maintainability" text="Kuvaa huollon helppoutta ja monimutkaisuutta. Parempi huollettavuus lyhentää työaikaa ja alentaa korjaus- ja varaosakuluja.&#10;Se vaikuttaa myös laitevaatimuksiin ja eräiden töiden saatavuuteen eri oloissa. Helpompi huolto ei tarkoita vähemmän vikoja."/>
+        <text name="ads_summary_tip_inspection" text="Viimeisen huoltohistoriaan kirjatun valmistuneen tarkastuksen päivämäärä. Pelkkä työvuoroa edeltävän tarkastusikkunan avaaminen ei muuta sitä.&#10;Päivämäärä kertoo tarkastusajan, ei laajuutta. Tuorekaan tarkastus ei takaa piilevien vikojen puuttumista: tiedot riippuvat tehdystä diagnostiikasta."/>
+        <text name="ads_summary_tip_log_cost" text="Huoltohistoriaan kirjattujen menojen summa: tarkastukset, huolto, korjaukset ja muut kirjatut työt.&#10;Vain lokin menot lasketaan. Ajoneuvon osto, polttoaine ja muut tänne kirjaamattomat kulut eivät sisälly summaan."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Lokin menot jaettuna todellisilla käyttötunneilla siitä lähtien, kun modi alkoi seurata ajoneuvoa. Aiemmat tunnit eivät kuulu laskentaan.&#10;Kallis korjaus voi nostaa lukua selvästi; työn jatkaminen ilman uusia menoja voi laskea sitä vähitellen."/>
+        <text name="ads_summary_tip_log_services" text="Lokiin kirjattujen valmistuneiden huoltotöiden määrä.&#10;Yksittäiset tehtävät lasketaan: yksi tilaus voi sisältää useita vaihtoja ja voiteluja, jotka kasvattavat laskuria kerralla usealla. Myös oma huolto lasketaan, jos se on kirjattu."/>
+        <text name="ads_summary_tip_log_breakdowns" text="Valmistuneissa korjauksissa poistetuiksi merkittyjen vikojen määrä. Yksi korjaus voi poistaa useita vikoja ja kasvattaa laskuria usealla.&#10;Tämä kuvaa korjaushistoriaa. Se ei kerro nykyisten vikojen määrää eikä takaa niiden puuttumista."/>
         <text name="ads_ws_label_value" text="Arvo"/>
         <text name="ads_ws_label_age" text="Ikä"/>
         <text name="ads_ws_label_operating_hours" text="Käyttötunnit"/>
@@ -419,6 +437,14 @@
         <text name="ads_ws_header_status_until" text="asti %s"/>
         <text name="ads_ws_header_status_opens_at" text="aukeaa klo %s"/>
         <text name="ads_ws_workshop_type_overline" text="Korjaamon tyyppi"/>
+        <text name="ads_ws_tip_workshop_type_current" text="Nykyinen: %s"/>
+        <text name="ads_ws_tip_workshop_type_intro" text="Korjaamotyyppi määrittää saatavilla olevat työt, varusteet, kustannukset ja palveluehdot."/>
+        <text name="ads_ws_tip_workshop_type_dealer" text="kaikki työt, kuten täydellinen tarkastus, vaativat korjaukset ja lisäpalvelut. Takuuhuolto on saatavilla täällä. Työt ovat maksullisia ja jonotus on mahdollista."/>
+        <text name="ads_ws_tip_workshop_type_mobile" text="apua paikan päällä ilman ajoneuvon kuljetusta. Käynti maksaa erikseen ja mekaanikkoa on odotettava. Työ maksaa enemmän, ja yöllä voidaan periä lisämaksu. Varustus on rajallinen: kaikki toimenpiteet eivät ole saatavilla, mutta pikakorjaus on."/>
+        <text name="ads_ws_tip_workshop_type_own" text="huolto omien asiantuntijoiden voimin. Mahdollisuudet riippuvat henkilöstöstä ja ostetuista varusteista. Tilauksen työstä ei veloiteta erikseen; osat, materiaalit ja korjaamon ylläpito maksavat edelleen."/>
+        <text name="ads_ws_tip_workshop_type_own_mobile" text="omat asiantuntijat käyttävät liikkuvan korjaamon varusteita. Henkilöstö on yhteinen oman kiinteän korjaamon kanssa. Ei erillistä työ- tai käyntimaksua, mutta liikkuvan kaluston rajoitukset pätevät."/>
+        <text name="ads_ws_tip_workshop_type_player" text="korjaat itse työkalulaatikolla ja mutterinvääntimellä. Korjaamon ulkopuolella käytössä ovat perustyökalut; liikkuvan korjaamon huoltoalueella sen varusteet ja omassa korjaamossa kaikki asennetut varusteet. Nesteet ja osa kulutusosista huolletaan käsin sopivilla esineillä."/>
+        <text name="ads_ws_tip_workshop_type_change" text="Vaihda korjaamotyyppiä nimen vieressä olevalla kynäpainikkeella, kun paikassa ei ole käynnissä olevia tilauksia. Vaihtoehdot riippuvat huoltopisteestä: oman liikkuvan korjaamon voi valita vain liikkuvalle pisteelle."/>
         <text name="ads_ws_equipment_overline" text="Käytettävissä olevat työkalut ja laitteet:"/>
         <text name="ads_ws_start_work" text="Aloita työ"/>
         <text name="ads_ws_cancel_work" text="Peruuta työ"/>
@@ -448,6 +474,8 @@
         <text name="ads_ws_consumable_oil_filter" text="Öljynsuodatin"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Vaiht./hydr. suod."/>
         <text name="ads_ws_consumable_transmission_filter" text="Vaihteistosuodatin"/>
+        <text name="ads_ws_consumable_hydraulic_oil" text="Hydrauliöljy (HVLP 46)"/>
+        <text name="ads_ws_consumable_hydraulic_filter" text="Hydrauliikkasuodatin"/>
         <text name="ads_ws_consumable_air_filter" text="Ilmansuodatin"/>
         <text name="ads_ws_consumable_fuel_filter" text="Polttoainesuodatin"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Työkoneen voitelu"/>
@@ -518,13 +546,548 @@
         <text name="ads_ws_detail_top_up" text="Täydennä"/>
         <text name="ads_ws_detail_lubricate" text="Voitele"/>
         <text name="ads_ws_detail_top_up_description" text="Palauta nesteen taso muuttamatta sen laatua"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Nestettä on riittävästi. Täydennystä ei tarvita."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Omatoimihuolto: tee vaihto käsin."/>
+        <text name="ads_ws_tip_fluid_quality" text="Näyttää, kuinka hyvin neste on säilyttänyt käyttöominaisuutensa. Neste vanhenee ja likaantuu käytössä; kuormitus ja ylikuumeneminen nopeuttavat heikkenemistä.&#10;Silmämääräinen ja tavanomainen tarkastus antavat likimääräisen arvion palkissa. Täysi diagnostiikka näyttää tarkan prosenttiluvun."/>
+        <text name="ads_ws_tip_fluid_level" text="Näyttää nestemäärän suhteessa järjestelmän täyteen tilavuuteen. Jokainen tarkastus, myös silmämääräinen, vahvistaa tarkan määrän tarkastushetkellä. Lisää nestettä, jos määrä on liian pieni."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Laadun heikkeneminen vähentää osien suojaa kuormituksessa."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Laadun heikkeneminen heikentää lämmönsiirtoa ja lisää ylikuumenemisen riskiä."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Liian vähäinen öljymäärä heikentää voitelua ja lisää kyseisten osien kulumista."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Liian vähäinen nestemäärä heikentää jäähdytystä ja lisää ylikuumenemisen riskiä."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="Viimeisimmät vahvistetut tiedot näytetään. Todellinen kunto on voinut muuttua ajoneuvon käytön jälkeen."/>
+        <text name="ads_ws_tip_title_top_up" text="Täydennys"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Nesteen vaihto"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Lisää valitun luokan tuoretta nestettä käyttötasolle. Vanha neste jää järjestelmään: sekoittaminen voi parantaa laatua, mutta täydennys ei korvaa määräaikaista täydellistä vaihtoa.&#10;Sekoitettaessa alin mukana oleva luokka määrää seoksen luokan. Vaihdosta kuluneiden käyttötuntien laskuria ei nollata.&#10;Täydennys päivittää vahvistetun määrän. Näytetty laatuarvio säilyy seuraavaan tarkastukseen asti."/>
+        <text name="ads_ws_tip_fluid_replace" text="Vanha neste tyhjennetään ja järjestelmä täytetään valitun luokan tuoreella nesteellä. Käyttötaso ja laatu palautuvat, luokka päivitetään ja vaihdosta kuluneiden käyttötuntien laskuri nollataan.&#10;Huollon tulos vahvistaa uudet määrä- ja laatulukemat."/>
+        <text name="ads_ws_tip_fluid_action_note" text="Painike lisää työn työmääräykseen. Huolto tehdään työn käynnistämisen jälkeen; sen suorittaminen edellyttää materiaaleja."/>
+        <text name="ads_ws_tip_component_repair" text="Korjaa komponentin viat ja vähentää kertynyttä rasitusta säilyttäen asennetun osan. Ammattitaitoinen korjaus voi palauttaa osan jäljellä olevasta käyttöiästä, mutta ei tee osasta uutta. Tulos riippuu korjaamosta ja työntekijän osaamisesta. Pahasti kuluneet ja korjauskelvottomat osat on vaihdettava."/>
+        <text name="ads_ws_tip_component_replace" text="Irrottaa asennetun osan ja korvaa sen valitun luokan varaosalla, jolloin komponentin viat poistuvat. Jäljellä oleva käyttöikä ja kertynyt rasitus riippuvat asennettavan osan kunnosta: uusi osa aloittaa ilman kulumaa, käytetty säilyttää kulumansa ja rasituksensa."/>
+        <text name="ads_ws_tip_component_action_note" text="Painike lisää työn työtilaukseen. Korjaus tai vaihto tehdään töiden käynnistämisen jälkeen."/>
+        <text name="ads_ws_tip_title_component_tiers" text="Varaosan luokka"/>
+        <text name="ads_ws_tip_component_tiers_intro" text="Määrittää hinnan, kulumisnopeuden, kuormituskestävyyden ja piilevän vian todennäköisyyden. Erot näkyvät etenkin raskaassa työssä: eri luokkien osiin kertyy rasitusta eri tahtiin. Valitse osa ajoneuvon käytön intensiteetin mukaan."/>
+        <text name="ads_ws_tip_component_tier_used" text="Edullinen vaihtoehto vanhan kaluston kunnostukseen, satunnaiseen käyttöön tai väliaikaisiin korjauksiin. Osassa on jo kulumaa, ja siihen voi jäädä kertynyttä rasitusta. Jäljellä oleva käyttöikä vaihtelee, ja piilevän vian riski on suurempi."/>
+        <text name="ads_ws_tip_component_tier_aftermarket" text="Uusi osa edulliseen hintaan rauhalliseen työhön ja kevyeen kuormitukseen. Kuluu hieman alkuperäistä nopeammin ja on selvästi herkempi raskaille olosuhteille. Piileviä vikoja esiintyy useammin kuin alkuperäisosissa."/>
+        <text name="ads_ws_tip_component_tier_oem" text="Vaihtoehto säännölliseen päivittäiseen käyttöön, jossa kevyt ja raskas työ vuorottelevat. Tavanomainen kulumisnopeus ja kuormituskestävyys kohtuulliseen hintaan."/>
+        <text name="ads_ws_tip_component_tier_premium" text="Vaihtoehto intensiiviseen käyttöön ja pitkäkestoiseen raskaaseen kuormitukseen. Kuluu hitaammin, kerää vähemmän rasitusta ja sisältää harvemmin piileviä vikoja. Maksaa enemmän; satunnaisessa käytössä ja kevyessä työssä lisähinta ei välttämättä ole perusteltu."/>
+        <text name="ads_ws_tip_title_component_states" text="Komponentin kunto"/>
+        <text name="ads_ws_tip_component_states_intro" text="Näyttää komponentin viimeisimmät vahvistetut tiedot. Tarkkuus riippuu tarkastuksen laajuudesta. Todellinen kunto on voinut muuttua käytön aikana; vanhat tulokset eivät korvaa uutta tarkastusta."/>
+        <text name="ads_ws_tip_component_state_noVisibleDefects" text="Silmämääräisessä tarkastuksessa ei löytynyt epäilyttäviä merkkejä. Tämä ei sulje pois piileviä vikoja eikä anna täydellistä arviota kulumasta ja kertyneestä rasituksesta."/>
+        <text name="ads_ws_tip_component_state_normal" text="Tarkastettujen arvojen perusteella huoltoa ei tarvita. Jatka käyttöä ja tarkista komponentin kunto säännöllisesti."/>
+        <text name="ads_ws_tip_component_state_attention" text="Havaittiin huomattavaa kulumaa tai kohonnutta kertynyttä rasitusta. Seuraa kuluneen osan jäljellä olevaa käyttöikää ja suunnittele vaihto; kohonnut rasitus edellyttää suosituksen mukaan ennakoivaa korjausta."/>
+        <text name="ads_ws_tip_component_state_preventiveRepair" text="Kertynyt rasitus on vienyt osan lähelle rikkoutumista. Korjaus on suositeltavaa ennen vian syntymistä; jos korjaus ei onnistu, osa on vaihdettava."/>
+        <text name="ads_ws_tip_component_state_replacement" text="Jäljellä oleva käyttöikä on kriittisen lyhyt. Osan vaihtamista suositellaan, vaikka selvää vikaa ei vielä olisi ilmennyt."/>
+        <text name="ads_ws_tip_component_state_fault" text="Tarkastuksessa havaittiin komponentin vika. Korjaus tai vaihto on tarpeen; käytettävissä oleva vaihtoehto riippuu vauriosta ja osan kunnosta."/>
+        <text name="ads_ws_tip_component_state_defect" text="Havaittiin piilevä valmistusvika, joka nopeuttaa kulumista ja rasituksen kertymistä. Syyn poistaminen vaatii osan vaihtamista: tavallinen korjaus ei poista valmistusvikaa."/>
+        <text name="ads_ws_tip_component_state_notInspected" text="Komponentin arviointiin ei ole riittävästi vahvistettuja tietoja. Suorita tarkastus; kertyneen rasituksen ja piilevien valmistusvikojen tarkastaminen vaatii täydellisen diagnostiikan."/>
+        <text name="ads_ws_tip_title_component_stress" text="Kertynyt rasitus"/>
+        <text name="ads_ws_tip_component_resource" text="Osan jäljellä oleva käyttöikä. Se lyhenee käytössä; raskaat olosuhteet ja puutteellinen huolto nopeuttavat kulumista. Käyttöiän väheneminen ei tarkoita välitöntä vikaa, mutta tuo vaihdon lähemmäksi. Ammattitaitoinen korjaus voi palauttaa osan käyttöiästä tekemättä osasta uutta. Vaihdossa huomioidaan asennettavan osan todellinen kunto."/>
+        <text name="ads_ws_tip_component_efficiency" text="Näyttää kulumisen vaikutuksen komponentin toimintaominaisuuksiin. Se ei ole jäljellä oleva käyttöikä eikä koko ajoneuvon tehon prosenttiosuus. Tehokkuus voi pysyä korkeana kulumisesta huolimatta ja laskea sen seurausten ilmetessä. Viat käsitellään erikseen ja voivat häiritä toimintaa korkeallakin tehokkuudella."/>
+        <text name="ads_ws_tip_component_stress" text="Näyttää, kuinka lähelle rikkoutumista kertyneet kuormat ovat vieneet osan. Arvioidaan suhteessa jäljellä olevaan käyttöikään: sama rasitus on vaarallisempi kuluneelle osalle. Korkea arvo kertoo ennakoivan korjauksen tarpeesta. Korjaus vähentää rasitusta; vaihdon jälkeen se riippuu asennetun osan kunnosta."/>
+        <text name="ads_ws_tip_component_stress_no_recovery" text="Nykyisillä asetuksilla seisonta ei itsessään vähennä rasitusta."/>
+        <text name="ads_ws_tip_component_measurement_depth" text="Silmämääräinen tarkastus ei mittaa näitä arvoja. Vakiotarkastus antaa arvion käyttöiästä ja tehokkuudesta. Täydellinen diagnostiikka paljastaa kaikkien kolmen mittarin tarkat arvot."/>
+        <text name="ads_ws_tip_component_measurement_confirmation" text="Näytetään viimeisimmät vahvistetut tiedot, ei reaaliaikaista tilaa. Suppeampi tarkastus ei päivitä arvoja, joita se ei mittaa. Korjaus vahvistaa rasituksen; käyttöiän ja tehokkuuden päivittäminen vaatii uuden tarkastuksen. Vaihto vahvistaa kaikki kolme arvoa."/>
+        <text name="ads_ws_tip_component_quick_fix" text="Lieventää vian vaikutuksia väliaikaisesti, jotta korjaamolle pääseminen helpottuu. Vähentää vian etenemistä poistamatta itse vikaa, palauttamatta käyttöikää tai vähentämättä kertynyttä rasitusta. Vika voi pahentua uudelleen käytössä.&#10;Jokaisen yksittäisen vian voi pikakorjata vain kerran. Suunnittele sen jälkeen varsinainen korjaus tai komponentin vaihto."/>
+        <text name="ads_ws_tip_block_quick_fix_no_fault" text="Pikakorjaukseen ei ole vahvistettua aktiivista vikaa. Suorita tarkastus. Pelkkä kuluma tai kertynyt rasitus ei poistu tällä toimenpiteellä."/>
+        <text name="ads_ws_tip_block_quick_fix_not_allowed" text="Tälle komponentille ei voi tehdä väliaikaista kenttäkorjausta. Valitse varsinainen korjaus tai vaihto sopivalla korjaamolla."/>
+        <text name="ads_ws_tip_block_quick_fix_terminal" text="Vika on edennyt vaiheeseen, jossa pikakorjaus ei enää onnistu. Komponentti on vaihdettava."/>
+        <text name="ads_ws_tip_block_quick_fix_used" text="Tämän komponentin nykyiset viat on jo pikakorjattu. Sitä ei voi toistaa; suunnittele varsinainen korjaus tai vaihto."/>
+        <text name="ads_ws_tip_title_component_warranty" text="Komponentin takuu"/>
+        <text name="ads_ws_tip_component_warranty" text="Komponentilla on jälleenmyyjän hoitama takuu. Takuun kattaman vian korjaus on maksuton. Tehdas- tai asennetun osan takuu voi kattaa myös vaihdon; maksuton vaihto vaatii takuun mukaisen osaluokan valitsemista."/>
+        <text name="ads_ws_tip_component_warranty_scope" text="Aiemman korjauksen takuu kattaa uuden korjauksen mutta ei osan vaihtoa. Ennakoiva huolto ja kuluma ilman vikaa eivät yksin ole takuutapauksia. Täydellisessä diagnostiikassa löytynyt valmistusvika mahdollistaa takuuvaihdon takuun ollessa voimassa."/>
+        <text name="ads_ws_tip_component_warranty_term" text="Takuu on rajattu ajan ja käyttötuntien mukaan: se päättyy kumman tahansa rajan täyttyessä."/>
+        <text name="ads_ws_tip_component_warranty_denied" text="Ennen tätä vikaa komponenttiin kertyi huomattavaa rasitusta puutteellisen huollon vuoksi. Omistaja maksaa korjauksen tai vaihdon. Hylkäys koskee vain tätä vikaa; muiden komponenttien takuu säilyy. Valmistusviat ovat etusijalla takuutapauksen arvioinnissa."/>
+        <text name="ads_ws_tip_component_radiator_purpose" text="Siirtää lämpöä moottorin jäähdytysnesteestä ympäröivään ilmaan."/>
+        <text name="ads_ws_tip_component_radiator_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta, huollosta ja kuormituksesta."/>
+        <text name="ads_ws_tip_component_radiator_activity" text="aktiivisesti ajettaessa moottorin käydessä tai moottorin työskennellessä kuormitettuna. Paikallaan käyvällä moottorilla ja kevyellä kuormalla kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_radiator_passive" text="Nykyisillä asetuksilla ulkona seisonta aiheuttaa lievää passiivista kulumista; säilytys katon alla suojaa siltä."/>
+        <text name="ads_ws_tip_component_radiator_no_passive" text="Nykyisillä asetuksilla jäähdytin ei kulu passiivisesti seisonnan aikana."/>
+        <text name="ads_ws_tip_component_radiator_factors" text="vähäinen tai huonolaatuinen jäähdytysneste, voimakas tärinä ja huono sää nopeuttavat kulumista ja rasituksen kertymistä. Tarkista nestetaso ja vaihda neste ajoissa."/>
+        <text name="ads_ws_tip_component_radiator_wear" text="voimakas kuluminen aiheuttaa jäähdytysnestevuotoja. Nestetaso laskee vähitellen, jäähdytys heikkenee ja ylikuumenemisen riski kasvaa."/>
+        <text name="ads_ws_tip_component_radiator_failure" text="vuoto voimistuu ja voi pahentua käytön jatkuessa. Tarkastuksessa voi löytyä nestejälkiä jäähdytysrivoista. Tarkista nestetaso ja suunnittele jäähdyttimen korjaus tai vaihto."/>
+        <text name="ads_ws_tip_component_radiator_service" text="likaantuneet rivat heikentävät jäähdytystä erikseen; puhalla pöly ja kasvijätteet pois. Puhallus puhdistaa jäähdyttimen; vuodon poistaminen vaatii korjauksen tai vaihdon."/>
+        <text name="ads_ws_tip_component_coolantPump_purpose" text="Kierrättää jäähdytysnestettä moottorin ja jäähdyttimen läpi."/>
+        <text name="ads_ws_tip_component_coolantPump_life" text="Nykyisillä asetuksilla noin [b]%s moottorin käyttötuntia[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta, huollosta ja kuormituksesta."/>
+        <text name="ads_ws_tip_component_coolantPump_activity" text="aktiivinen kuluminen jatkuu aina moottorin käydessä, myös tyhjäkäynnillä. Erillistä hitaamman tyhjäkäyntikulumisen tilaa ei ole."/>
+        <text name="ads_ws_tip_component_coolantPump_passive" text="Nykyisillä asetuksilla ulkona seisonta aiheuttaa lievää passiivista kulumista; säilytys katon alla suojaa siltä."/>
+        <text name="ads_ws_tip_component_coolantPump_no_passive" text="Nykyisillä asetuksilla pumppu ei kulu passiivisesti seisonnan aikana."/>
+        <text name="ads_ws_tip_component_coolantPump_factors" text="vähäinen tai huonolaatuinen neste, korkeat kierrokset ennen moottorin lämpenemistä ja voimakas tärinä nopeuttavat kulumista ja rasitusta. Huolehdi nesteestä ja vältä korkeita kierroksia ennen lämpenemistä."/>
+        <text name="ads_ws_tip_component_coolantPump_wear" text="pumpun laakeri voi alkaa humista. Kulumisen edetessä syntyy jäähdytysnestevuotoja. Nestetason lasku heikentää jäähdytystä ja kasvattaa ylikuumenemisen riskiä."/>
+        <text name="ads_ws_tip_component_coolantPump_failure" text="vuoto ja melu voimistuvat. Tarkastuksessa voi löytyä nestejälkiä pumpun tarkastusreiästä. Tarkista nestetaso ja suunnittele korjaus tai vaihto."/>
+        <text name="ads_ws_tip_component_coolantPump_service" text="lisääminen korvaa vuotaneen nesteen, mutta syyn poistaminen vaatii pumpun korjauksen tai vaihdon. Käytettyä pumppua ei voi asentaa; vaihto vaatii uuden osan."/>
+        <text name="ads_ws_tip_component_thermostat_purpose" text="Säätelee jäähdytysnesteen virtausta jäähdyttimen läpi, auttaen moottoria lämpenemään ja säilyttämään käyttölämpötilan."/>
+        <text name="ads_ws_tip_component_thermostat_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta, huollosta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_thermostat_activity" text="aktiivisesti käyvällä lämpimällä moottorilla termostaatin ollessa auki. Lämpenemisen aikana tai termostaatin ollessa kiinni kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_thermostat_passive" text="Nykyisillä asetuksilla ulkona seisonta aiheuttaa lievää passiivista kulumista; säilytys katon alla suojaa siltä."/>
+        <text name="ads_ws_tip_component_thermostat_no_passive" text="Sammutetulla moottorilla ei ole passiivista kulumista, ei myöskään ulkona seistessä."/>
+        <text name="ads_ws_tip_component_thermostat_factors" text="huonolaatuinen jäähdytysneste nopeuttaa kulumista ja rasituksen kertymistä. Vaihda neste ajoissa sen suojaavien ominaisuuksien säilyttämiseksi."/>
+        <text name="ads_ws_tip_component_thermostat_wear" text="termostaatti reagoi hitaammin lämpötilan muutoksiin ja voi juuttua hetkeksi. Voimakas kuluminen rajoittaa avautumista ja sulkeutumista: moottori voi lämmetä hitaammin tai ylikuumentua kuormitettuna."/>
+        <text name="ads_ws_tip_component_thermostat_failure" text="viiveet ja juuttumiset lisääntyvät ja avautumisalue pienenee. Täysin rikkoutunut termostaatti juuttuu kiinni, estää jäähdytystä jäähdyttimen kautta ja aiheuttaa ylikuumenemisriskin."/>
+        <text name="ads_ws_tip_component_thermostat_service" text="tarkkaile poikkeavan hidasta lämpenemistä ja epävakaata moottorin lämpötilaa. Suorita tarkastus, jos epäilet vikaa. Termostaattia ei voi korjata, vaan se on vaihdettava uuteen. Käytettyä termostaattia ei voi asentaa."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_purpose" text="Pyörittää puhallinta, joka tuottaa ilmavirran jäähdyttimen läpi."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_life" text="Nykyisillä asetuksilla noin [b]%s moottorin käyttötuntia[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_activity" text="aktiivinen kuluminen jatkuu aina moottorin käydessä, myös tyhjäkäynnillä. Erillistä hitaamman tyhjäkäyntikulumisen tilaa ei ole."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_passive" text="Nykyisillä asetuksilla ulkona seisonta aiheuttaa lievää passiivista kulumista; säilytys katon alla suojaa siltä."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_no_passive" text="Nykyisillä asetuksilla puhaltimen käyttö ei kulu passiivisesti seisonnan aikana."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_factors" text="voimakas tärinä ja puhaltimen suuri nopeus nopeuttavat kulumista ja rasitusta. Pidä jäähdytin puhtaana ja vältä käyttöä voimakkaassa tärinässä."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_wear" text="käyttö välittää pyörimisen huonommin, jäähdyttimen ilmavirta heikkenee ja voi syntyä poikkeavaa ääntä. Moottorin on vaikeampi säilyttää normaali lämpötila kuormitettuna."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_failure" text="ilmavirta heikkenee lisää ja täysin rikkoutunut käyttö lopettaa pakotetun ilmavirran. Ylikuumenemisriski kasvaa etenkin raskaassa työssä hitaasti tai paikallaan. Ajoviima auttaa osittain. Tarkastuksessa voi löytyä hihnavaurioita tai öljyjälkiä käytön luota."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_service" text="viallinen käyttö on korjattava tai vaihdettava. Sopivaan kalustoon voi asentaa suunnanvaihtavan CleanFix-puhaltimen korjaamon lisätöiden parannuksista. Moottorin käydessä sen avulla voi puhaltaa osan liasta jäähdyttimestä ja ilmanotoista suoraan ohjaamosta."/>
+        <text name="ads_ws_tip_component_alternator_purpose" text="Syöttää sähköä laitteille ja lataa akkua moottorin käydessä."/>
+        <text name="ads_ws_tip_component_alternator_life" text="Nykyisillä asetuksilla noin [b]%s moottorin käyttötuntia[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_alternator_activity" text="aktiivinen kuluminen jatkuu aina moottorin käydessä, myös tyhjäkäynnillä. Erillistä hitaamman tyhjäkäyntikulumisen tilaa ei ole."/>
+        <text name="ads_ws_tip_component_alternator_passive" text="Nykyisillä asetuksilla ulkona seisonta aiheuttaa lievää passiivista kulumista; säilytys katon alla suojaa siltä."/>
+        <text name="ads_ws_tip_component_alternator_no_passive" text="Nykyisillä asetuksilla laturi ei kulu passiivisesti seisonnan aikana."/>
+        <text name="ads_ws_tip_component_alternator_factors" text="suuri sähkökuorma, moottorin ylikuumeneminen, voimakas tärinä ja huono sää nopeuttavat kulumista ja rasitusta. Syväpurkautuneen akun lataaminen ja monet kuluttajat kuormittavat laturia etenkin pienillä kierroksilla."/>
+        <text name="ads_ws_tip_component_alternator_wear" text="laturin tuotto vähenee ja laakeri voi alkaa humista. Akku latautuu hitaammin; suurella kulutuksella se voi purkautua moottorin käydessäkin."/>
+        <text name="ads_ws_tip_component_alternator_failure" text="tuotto vähenee lisää ja lataus katkeilee hetkittäin. Täysin rikkoutunut laturi ei tuota virtaa ja laitteet käyttävät akun varausta. Purkautuminen aiheuttaa virransyöttö- ja käynnistysongelmia. Alhainen jännite voi sytyttää akun merkkivalon."/>
+        <text name="ads_ws_tip_component_alternator_service" text="sammuta tarpeettomat kuluttajat. Syväpurkautunut akku kannattaa ladata etukäteen ulkoisella laturilla. Jos lataus katkeilee, suorita tarkastus: viallinen laturi tarvitsee korjauksen tai vaihdon; akun lataaminen vain täydentää energiaa väliaikaisesti."/>
+        <text name="ads_ws_tip_component_starterMotor_purpose" text="Pyörittää moottoria käynnistyksen aikana."/>
+        <text name="ads_ws_tip_component_starterMotor_life" text="Nykyisillä asetuksilla noin [b]%s lyhyttä käynnistysyritystä[/b] uudelle alkuperäisosalle perusolosuhteissa. Käyttöikää kuluttavat pääasiassa käynnistysyritykset, eivät käynnissä olevan moottorin käyttötunnit."/>
+        <text name="ads_ws_tip_component_starterMotor_activity" text="Kuluu jokaisella todellisella aktivointiyrityksellä, vaikka moottori ei käynnistyisi. Käynnistyksen jälkeen käynnistin ei osallistu moottorin toimintaan."/>
+        <text name="ads_ws_tip_component_starterMotor_passive" text="Nykyisillä asetuksilla käynnistysten ulkopuolella voi esiintyä vähäistä passiivista kulumista taivasalla; katos suojaa siltä."/>
+        <text name="ads_ws_tip_component_starterMotor_no_passive" text="Nykyisillä asetuksilla käynnistimessä ei esiinny passiivista kulumista käynnistysyritysten ulkopuolella."/>
+        <text name="ads_ws_tip_component_starterMotor_factors" text="Pitkä pyöritys ja toistuvat yritykset ilman riittäviä taukoja nopeuttavat kulumista ja rasituksen kertymistä. Akun vähäinen varaus ja moottoriviat voivat pitkittää käynnistystä ja kuormittaa käynnistintä lisää."/>
+        <text name="ads_ws_tip_component_starterMotor_wear" text="Käynnistys vaatii pidempää pyöritystä ja käynnistin ottaa enemmän virtaa. Akku tyhjenee nopeammin, mikä vaikeuttaa uusia yrityksiä."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Käynnistin ei välttämättä kytkeydy: seurauksena voi olla naksumista, rahinaa tai tyhjää pyörimistä ilman moottorin pyöritystä. Täydellinen vika estää käynnistyksen. Käynnistinvika ei sammuta jo käynnissä olevaa moottoria."/>
+        <text name="ads_ws_tip_component_starterMotor_service" text="Tarkista akun varaus ja vaikean käynnistyksen syy ennen uutta yritystä. Pidä taukoja jatkuvan pyörittämisen sijaan. Viallinen käynnistin on korjattava tai vaihdettava; akun lataus ei korjaa sen vaurioita."/>
+        <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Ohjaa moottorin toimintaa ja mukauttaa sen nykyisiin olosuhteisiin ja kuormitukseen."/>
+        <text name="ads_ws_tip_component_engineControlUnit_life" text="Nykyisillä asetuksilla noin [b]%s moottorin käyttötuntia[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_engineControlUnit_activity" text="moottorin käydessä, myös tyhjäkäynnillä."/>
+        <text name="ads_ws_tip_component_engineControlUnit_passive" text="Myös sammutetulla moottorilla esiintyy vähäistä kulumista taivasalla; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_engineControlUnit_no_passive" text="Nykyisillä asetuksilla yksikkö ei kulu moottorin ollessa sammutettuna."/>
+        <text name="ads_ws_tip_component_engineControlUnit_factors" text="korkea lämpötila moottoritilassa ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_engineControlUnit_wear" text="voimakas kuluminen voi aiheuttaa lyhyitä moottorin toimintahäiriöitä ja vedon katkoksia suurella kuormituksella."/>
+        <text name="ads_ws_tip_component_engineControlUnit_failure" text="häiriöt yleistyvät, käytettävissä oleva teho laskee ja käynnistys vaikeutuu. Moottorin varoitusvalo voi syttyä. Vian edetessä moottori voi sammua; täydellinen vika estää käynnistyksen."/>
+        <text name="ads_ws_tip_component_engineControlUnit_service" text="tarkasta kone säännöllisesti, pidä jäähdytysjärjestelmä kunnossa ja vältä työskentelyä voimakkaassa tärinässä."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_purpose" text="Yhdistää moottorin sähkölaitteet ja välittää virtaa ja signaaleja sen osien välillä."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_life" text="Nykyisillä asetuksilla noin [b]%s moottorin käyttötuntia[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_activity" text="moottorin käydessä, myös tyhjäkäynnillä."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_passive" text="Myös sammutetulla moottorilla esiintyy vähäistä kulumista taivasalla; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_no_passive" text="Nykyisillä asetuksilla johtosarja ei kulu moottorin ollessa sammutettuna."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_factors" text="korkea lämpötila konepellin alla, voimakas tärinä ja kosteus nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_wear" text="eristeet ja liitokset heikkenevät ajan myötä, mikä lisää sähkövikojen riskiä."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_failure" text="virransyöttö katkeilee — valot voivat vilkkua tai sammua ja käynnistys vaikeutuu. Moottori voi menettää vetoa ja sammua. Vakava vika estää moottorin käynnin ja käynnistyksen."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_service" text="tarkasta säännöllisesti — tarkastus voi paljastaa vaurioituneen eristyksen tai syöpyneitä liittimiä. Viallinen johtosarja voidaan korjata tai vaihtaa. Vaihtoon tarvitaan uusi osa; käytettyä johtosarjaa ei voi asentaa."/>
+        <text name="ads_ws_tip_component_dryClutchPack_purpose" text="Välittää voiman moottorista vaihteistoon ja mahdollistaa niiden irrottamisen liikkeelle lähdettäessä ja vaihteita vaihdettaessa."/>
+        <text name="ads_ws_tip_component_dryClutchPack_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_dryClutchPack_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_dryClutchPack_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_dryClutchPack_no_passive" text="Nykyisillä asetuksilla kytkin ei kulu pysäköitynä moottorin ollessa sammutettuna."/>
+        <text name="ads_ws_tip_component_dryClutchPack_factors" text="pitkä ylikuormitus, liian raskaat perävaunut, pyörien luisto ja moottorin vedättäminen pienillä kierroksilla nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_dryClutchPack_wear" text="kitkapinnat kuluvat, mikä lisää kytkimen luistoriskiä kuormitettuna."/>
+        <text name="ads_ws_tip_component_dryClutchPack_failure" text="kytkin luistaa — moottorin kierrokset nousevat, mutta kiihtyvyys ja vetovoima heikkenevät. Liikkeellelähtö kestää pidempään ja polttoaineenkulutus kasvaa. Täydellisessä viassa voimansiirto käytännössä lakkaa, vaikka moottori jatkaa käyntiä."/>
+        <text name="ads_ws_tip_component_dryClutchPack_service" text="valitse vaihteet ja kuormat koneen kykyjen mukaan; vältä vedättämistä pienillä kierroksilla ja pitkää pyörien luistoa. Tarkasta kytkin, jos se osoittaa luistamisen merkkejä. Kytkin voidaan korjata tai vaihtaa; vaihtoon tarvitaan uusi osa."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_purpose" text="Välittää voiman Powershift-vaihteiston sisällä ja mahdollistaa vaihteiden vaihtamisen kuormitettuna."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_factors" text="vaihteistoöljyn vähäinen määrä tai huono kunto, korkeat kierrokset ennen vaihteiston lämpenemistä, ylikuumeneminen, pitkä ylikuormitus, liian raskaat perävaunut ja vedättäminen pienillä kierroksilla nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_wear" text="voimakas kuluminen voi saada kytkimet luistamaan kuormituksessa — moottorin kierrokset nousevat, mutta nopeus kasvaa hitaammin ja kiihtyvyys heikkenee."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_failure" text="luisto voimistuu ja alkaa pienemmällä kuormituksella. Kone lähtee liikkeelle heikommin ja menettää vetovoimaa. Täydellisessä viassa voimansiirto käytännössä lakkaa, vaikka moottori jatkaa käyntiä."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_service" text="seuraa öljymäärää ja öljyn kuntoa, lämmitä vaihteisto ennen raskasta työtä ja estä ylikuumeneminen. Tee tarkastus, jos havaitset luistoa. Kytkinpaketti voidaan korjata tai vaihtaa; vaihtoon tarvitaan uusi osa."/>
+        <text name="ads_ws_tip_component_torqueConverter_purpose" text="Mahdollistaa automaattivaihteisen koneen pehmeän liikkeellelähdön, ja sisäinen lukituskytkin vähentää häviöitä ajon aikana."/>
+        <text name="ads_ws_tip_component_torqueConverter_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_torqueConverter_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_torqueConverter_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_torqueConverter_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_torqueConverter_factors" text="vaihteistoöljyn vähäinen määrä tai huono kunto, korkeat kierrokset ennen vaihteiston lämpenemistä, ylikuumeneminen, pitkä ylikuormitus ja liian raskaat perävaunut nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_torqueConverter_wear" text="voimakas kuluminen voi saada lukituskytkimen luistamaan. Ajettaessa kuormitettuna vetovoima heikkenee ja vaihteistoöljy kuumenee enemmän."/>
+        <text name="ads_ws_tip_component_torqueConverter_failure" text="lukituksen luisto voimistuu ja vetovoiman menetys sekä öljyn kuumeneminen korostuvat. Kone voi jatkaa liikkumista ilman lukitusta, mutta raskas työ heikentää vetovoimaa merkittävästi ja aiheuttaa vaihteiston ylikuumenemisriskin."/>
+        <text name="ads_ws_tip_component_torqueConverter_service" text="seuraa öljymäärää ja öljyn kuntoa, lämmitä vaihteisto ennen raskasta työtä ja vältä ylikuormitusta. Tee tarkastus, jos havaitset epätavallista kuumenemista ja vetovoiman heikkenemistä. Momentinmuunnin voidaan korjata tai vaihtaa."/>
+        <text name="ads_ws_tip_component_cvtVariator_purpose" text="Muuttaa välityssuhdetta portaattomasti sovittaen ajonopeuden moottorin kierroksiin ja kuormitukseen."/>
+        <text name="ads_ws_tip_component_cvtVariator_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_cvtVariator_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_cvtVariator_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_cvtVariator_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_cvtVariator_factors" text="vaihteistoöljyn vähäinen määrä tai huono kunto, korkeat kierrokset ennen vaihteiston lämpenemistä, ylikuumeneminen, pitkä ylikuormitus, liian raskaat perävaunut ja vedättäminen pienillä kierroksilla nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_cvtVariator_wear" text="voimakas kuluminen aiheuttaa voimansiirtohäviöitä — kiihtyvyys ja vetovoima kuormitettuna heikkenevät, ja vaihteistoöljy kuumenee enemmän."/>
+        <text name="ads_ws_tip_component_cvtVariator_failure" text="vetovoimahäviöt kasvavat ja nopeuden saavuttaminen ja ylläpito kuormitettuna vaikeutuvat. Öljyn lisääntynyt kuumeneminen kasvattaa vaihteiston ylikuumenemisriskiä. Täydellisessä viassa voimansiirto käytännössä lakkaa."/>
+        <text name="ads_ws_tip_component_cvtVariator_service" text="seuraa öljymäärää ja öljyn kuntoa, lämmitä vaihteisto ennen raskasta työtä ja vältä ylikuormitusta. Tee tarkastus, jos vetovoima heikkenee tai ilmenee epätavallista kuumenemista. Variaattori voidaan korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_manualGearSet_purpose" text="Välittävät voiman valitulla vaihteella, ja synkronointirenkaat auttavat vaihdetta kytkeytymään pehmeästi."/>
+        <text name="ads_ws_tip_component_manualGearSet_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_manualGearSet_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_manualGearSet_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_manualGearSet_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_manualGearSet_factors" text="vaihteistoöljyn vähäinen määrä tai huono kunto, korkeat kierrokset ennen vaihteiston lämpenemistä, ylikuumeneminen, pitkä ylikuormitus, liian raskaat perävaunut ja vedättäminen pienillä kierroksilla nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_manualGearSet_wear" text="voimakkaasti kuluneena vaihde ei välttämättä kytkeydy ensimmäisellä yrityksellä tai kytkeytyy viiveellä. Pidemmälle edennyt kuluminen voi saada vaihteen hyppäämään pois kuormituksessa."/>
+        <text name="ads_ws_tip_component_manualGearSet_failure" text="epäonnistuneet vaihdot ja pois hyppäävät vaihteet yleistyvät ja katkaisevat vedon. Täydellinen vika estää vaihteiden vaihtamisen."/>
+        <text name="ads_ws_tip_component_manualGearSet_service" text="seuraa öljymäärää ja öljyn kuntoa, lämmitä vaihteisto ennen raskasta työtä ja valitse kuormaan sopiva vaihde. Tee tarkastus, jos vaihtaminen vaikeutuu tai vaihde putoaa itsestään pois. Kokonaisuus voidaan korjata korjaamolla tai vaihtaa; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_purpose" text="Välittävät voiman valitulla vaihteella ja takaavat tarvittavan ajonopeuden ja vetovoiman suhteen."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_factors" text="vaihteistoöljyn vähäinen määrä tai huono kunto, korkeat kierrokset ennen vaihteiston lämpenemistä, ylikuumeneminen, pitkä ylikuormitus, liian raskaat perävaunut ja vedättäminen pienillä kierroksilla nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_wear" text="voimakas kuluminen voi aiheuttaa nopeuden kasvaessa voimistuvaa ulinaa. Vaihteiston häviöt kasvavat — vetovoima heikkenee ja vaihteistoöljy kuumenee enemmän."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_failure" text="ulina, kuumeneminen ja vetovoimahäviöt lisääntyvät. Osa vaihteista voi lakata kytkeytymästä; vian edetessä niitä jää vähemmän käytettäväksi. Vakava vika voi pysäyttää koneen."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_service" text="seuraa öljymäärää ja öljyn kuntoa, lämmitä vaihteisto ennen raskasta työtä ja vältä ylikuormitusta. Tee tarkastus, jos ilmenee poikkeavaa ulinaa tai kytkeytymisongelmia. Kokonaisuus voidaan korjata korjaamolla tai vaihtaa; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_automaticGearSet_purpose" text="Välittävät voiman valitulla vaihteella ja takaavat tarvittavan ajonopeuden ja vetovoiman suhteen."/>
+        <text name="ads_ws_tip_component_automaticGearSet_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_automaticGearSet_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_automaticGearSet_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_automaticGearSet_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_automaticGearSet_factors" text="vaihteistoöljyn vähäinen määrä tai huono kunto, korkeat kierrokset ennen vaihteiston lämpenemistä, ylikuumeneminen, pitkä ylikuormitus ja liian raskaat perävaunut nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_automaticGearSet_wear" text="voimakas kuluminen voi aiheuttaa nopeuden kasvaessa voimistuvaa ulinaa. Vaihteiston häviöt kasvavat — vetovoima heikkenee ja vaihteistoöljy kuumenee enemmän."/>
+        <text name="ads_ws_tip_component_automaticGearSet_failure" text="ulina, kuumeneminen ja vetovoimahäviöt lisääntyvät. Osa vaihteista voi lakata kytkeytymästä; vian edetessä niitä jää vähemmän käytettäväksi. Vakava vika voi pysäyttää koneen."/>
+        <text name="ads_ws_tip_component_automaticGearSet_service" text="seuraa öljymäärää ja öljyn kuntoa, lämmitä vaihteisto ennen raskasta työtä ja vältä ylikuormitusta. Tee tarkastus, jos ilmenee poikkeavaa ulinaa tai kytkeytymisongelmia. Kokonaisuus voidaan korjata korjaamolla tai vaihtaa; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_purpose" text="Ohjaa vaihteiden kytkeytymiseen ja vaihteiston osien toimintaan tarvittavaa öljynpainetta ja virtausta."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_factors" text="vaihteistoöljyn vähäinen määrä tai huono kunto, korkeat kierrokset ennen vaihteiston lämpenemistä, ylikuumeneminen ja pitkä liiallinen kuormitus nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear" text="voimakas kuluminen voi viivästyttää kytkeytymistä ja aiheuttaa nykäyksiä. Öljyvuotoja ilmenee."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure" text="kytkeytyminen hidastuu ja kovenee ja häiriöt yleistyvät. Öljyvuodot pahenevat ja lisäävät muiden voimansiirron osien vaurioitumisriskiä."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_service" text="seuraa öljymäärää ja öljyn kuntoa, lämmitä vaihteisto ennen raskasta työtä ja vältä ylikuumenemista. Tee tarkastus viiveiden, nykäysten tai vedon katkosten ilmetessä. Venttiililohko voidaan korjata tai vaihtaa; lisäys palauttaa öljymäärän mutta ei korjaa vikaa."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear_cvt" text="voimakas kuluminen voi aiheuttaa lyhyitä vedon katkoksia ja pienentää saavutettavaa nopeutta. Öljyvuotoja ilmenee."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure_cvt" text="vedon katkokset pitenevät ja yleistyvät, nopeuden ylläpito vaikeutuu ja huippunopeus rajoittuu. Öljyvuodot ja ylikuumenemisriski kasvavat."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_purpose" text="Välittää voiman vetäville pyörille ja sallii niiden pyöriä eri nopeuksilla kaarteissa."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_factors" text="öljyn vähäinen määrä tai huono kunto, pitkä ylikuormitus, liian raskaat perävaunut, pyörien luisto, vedättäminen pienillä kierroksilla ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_wear" text="voimakas kuluminen voi aiheuttaa ulinaa ajossa, suurempaa pyörimisvastusta ja öljyvuotoja. Kiihtyvyys ja vetovoima heikkenevät ja öljy kuumenee enemmän."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_failure" text="ulina ja vuodot pahenevat ja ajossa esiintyy nykäyksiä sekä lyhyitä vedon katkoksia. Täydellinen vika katkaisee voimansiirron vetäville pyörille."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_service" text="seuraa öljymäärää ja öljyn kuntoa, vältä ylikuormitusta ja pitkää pyörien luistoa. Tee tarkastus ulinan, nykäysten tai öljyjälkien ilmetessä. Kokonaisuus voidaan korjata korjaamolla tai vaihtaa; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_finalReductionSet_purpose" text="Pienentävät pyörimisnopeutta edelleen ja kasvattavat vetävien pyörien vetovoimaa."/>
+        <text name="ads_ws_tip_component_finalReductionSet_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_finalReductionSet_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_finalReductionSet_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_finalReductionSet_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_finalReductionSet_factors" text="öljyn vähäinen määrä tai huono kunto, ylikuormitus, liian raskaat perävaunut, pyörien luisto ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_finalReductionSet_wear" text="voimakas kuluminen voi aiheuttaa ulinaa ajossa, suurempaa pyörimisvastusta ja öljyvuotoja. Kiihtyvyys ja vetovoima heikkenevät ja öljy kuumenee enemmän."/>
+        <text name="ads_ws_tip_component_finalReductionSet_failure" text="ulina ja vuodot pahenevat ja voimansiirto nykii. Vakava vaurio voi jumittaa pyörän ja estää normaalia liikkumista."/>
+        <text name="ads_ws_tip_component_finalReductionSet_service" text="seuraa öljymäärää ja öljyn kuntoa, vältä ylikuormitusta ja pitkää pyörien luistoa. Tee tarkastus ulinan, nykäysten tai öljyjälkien ilmetessä. Kokonaisuus voidaan korjata korjaamolla tai vaihtaa; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_ptoClutch_purpose" text="Yhdistää moottorin voimanottoon ja mahdollistaa työkoneen voimansiirron kytkemisen päälle ja pois."/>
+        <text name="ads_ws_tip_component_ptoClutch_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_ptoClutch_activity" text="pääasiassa voimanoton käydessä. Voimanoton ollessa pois päältä ja moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_ptoClutch_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_ptoClutch_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_ptoClutch_factors" text="suuri voimanottokuorma, kytkentä korkeilla kierroksilla, suuri nivelakselin kulma, voimakas tärinä sekä vaihteistoöljyn huono kunto tai vähäinen määrä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_ptoClutch_wear" text="voimakas kuluminen voi kytkeä voimanoton itsestään pois työn aikana ja keskeyttää työkoneen toiminnan."/>
+        <text name="ads_ws_tip_component_ptoClutch_failure" text="voimanotto kytkeytyy pois useammin ja työkoneen toiminta muuttuu epävarmaksi. Täydellinen vika pysäyttää voimanoton eikä kytkettyä työkonetta voi enää käyttää sen kautta."/>
+        <text name="ads_ws_tip_component_ptoClutch_service" text="kytke voimanotto pienillä kierroksilla, valitse koneen tehoon sopiva työkone ja vältä jyrkkiä käännöksiä nivelakselin käydessä. Seuraa öljyä. Tee tarkastus tahattomien poiskytkentöjen ilmetessä. Kytkin voidaan korjata tai vaihtaa; vaihtoon tarvitaan uusi osa."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_purpose" text="Välittää pyörinnän ja vääntömomentin voimanotosta kytkettyyn työkoneeseen."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="pääasiassa voimanoton käydessä. Voimanoton ollessa pois päältä ja moottorin käydessä kuluminen jatkuu hitaammin."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="suuri voimanottokuorma, kytkentä korkeilla kierroksilla, suuri nivelakselin kulma, voimakas tärinä, nostolaitteen ja nivelakselin nivelten puutteellinen voitelu sekä vaihteistoöljyn huono kunto tai vähäinen määrä."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="voimakas kuluminen heikentää vääntömomentin välitystä työkoneeseen."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="voimanotto kytkeytyy pois useammin ja työkoneen toiminta muuttuu epävarmaksi. Täydellinen vika pysäyttää voimanoton eikä kytkettyä työkonetta voi enää käyttää sen kautta."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="voitele nostolaitteen ja nivelakselin nivelet ajoissa, vältä suuria kulmia käynnin aikana ja kytkentää korkeilla kierroksilla. Tarkastus voi paljastaa vaurioituneet uritukset tai suojan. Viallinen akseli voidaan korjata tai vaihtaa."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Hidastavat ja pysäyttävät koneen muuttamalla liike-energian lämmöksi."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_activity" text="pääasiassa jarrutettaessa. Ajettaessa ilman jarrutusta tai paikallaan moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_factors" text="toistuva voimakas jarrutus, etenkin raskaan perävaunun kanssa suuresta nopeudesta, ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_wear" text="voimakas kuluminen heikentää jarrutustehoa ja pidentää pysähtymismatkaa."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_failure" text="jarrutus heikkenee edelleen. Täydellisessä viassa käyttöjarrut eivät enää hidasta konetta."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_service" text="tarkasta säännöllisesti ja seuraa jarrutuskäytöksen muutoksia. Suunnittele hidastaminen ajoissa ja vältä ylikuormitusta. Jarrumekanismit voidaan korjata tai vaihtaa; vaihtoon tarvitaan uusi osa."/>
+        <text name="ads_ws_tip_component_steeringMechanism_purpose" text="Kääntää konetta ja auttaa säilyttämään valitun ajosuunnan."/>
+        <text name="ads_ws_tip_component_steeringMechanism_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_steeringMechanism_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_steeringMechanism_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_steeringMechanism_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_steeringMechanism_factors" text="ohjaaminen paikallaan tai hitaassa vauhdissa etenkin pitävällä alustalla, voimakas tärinä ja ohjausnivelten puutteellinen voitelu nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_steeringMechanism_wear" text="voimakas kuluminen heikentää ohjauksen reagointia ja vaatii enemmän korjauksia ohjattaessa."/>
+        <text name="ads_ws_tip_component_steeringMechanism_failure" text="kone puoltaa sivulle ja ohjauksen vaste heikkenee lisää. Vakava vika vaikeuttaa ajosuunnan hallintaa huomattavasti."/>
+        <text name="ads_ws_tip_component_steeringMechanism_service" text="huolla alustan voitelupisteet ajoissa ja käännä pyöriä mahdollisuuksien mukaan liikkeessä paikallaan olon sijaan. Tarkasta kone, jos ohjattavuus heikkenee — tarkastus voi paljastaa nivelten liiallisen välyksen. Ohjausmekanismi voidaan korjata tai vaihtaa."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_purpose" text="Välittää voiman etupyörille ja ottaa vastaan ajon ja kääntymisen kuormitukset."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_factors" text="ylikuormitus, raskaat perävaunut, pitkä pyörien luisto, voimakas tärinä, pyörien kääntäminen paikallaan ja nivelten puutteellinen voitelu nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_wear" text="voimakas kuluminen voi aiheuttaa nopeuden mukana voimistuvaa ulinaa. Ajovastus kasvaa ja kiihtyvyys sekä vetovoima heikkenevät."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_failure" text="ulina ja ajovastus lisääntyvät ja ilmenee nykäyksiä sekä lyhyitä vedon katkoksia. Vakava vaurio voi jumittaa pyörän ja haitata liikkumista."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_service" text="huolehdi alustan voitelusta, vältä ylikuormitusta ja pitkää pyörien luistoa ja hidasta epätasaisella maalla. Tee tarkastus ulinan, nykäysten tai raskaan kulun ilmetessä. Akseli voidaan korjata korjaamolla tai vaihtaa; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_trackTensioner_purpose" text="Ylläpitävät telojen kireyttä ja takaavat niiden oikean toiminnan ajon aikana."/>
+        <text name="ads_ws_tip_component_trackTensioner_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_trackTensioner_activity" text="pääasiassa ajon aikana. Paikallaan moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_trackTensioner_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_trackTensioner_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_trackTensioner_factors" text="voimakas tärinä epätasaisella maalla ja pitkä telojen luisto nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_trackTensioner_wear" text="voimakas kuluminen kasvattaa ajovastusta; kone kiihtyy huonommin ja liikkuu raskaammin."/>
+        <text name="ads_ws_tip_component_trackTensioner_failure" text="ajovastus kasvaa ja kuuluu hankaavaa ääntä. Täydellinen vika voi lukita telaston ja haitata liikkumista vakavasti."/>
+        <text name="ads_ws_tip_component_trackTensioner_service" text="hidasta epätasaisella maalla ja vältä pitkää telojen luistoa. Tarkasta säännöllisesti — tarkastus voi paljastaa selvästi löystyneen telan. Kiristimet voidaan korjata korjaamolla tai vaihtaa uusiin; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_harvestDrive_purpose" text="Käyttää sadonkorjuukoneen työmekanismeja."/>
+        <text name="ads_ws_tip_component_harvestDrive_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_harvestDrive_activity" text="pääasiassa työmekanismien ollessa päällä, myös ilman sadon syöttöä. Mekanismien ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_harvestDrive_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_harvestDrive_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_harvestDrive_factors" text="märän sadon käsittely, työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_harvestDrive_wear" text="voimakas kuluminen laskee korjuun työnopeutta — koneen on ajettava hitaammin."/>
+        <text name="ads_ws_tip_component_harvestDrive_failure" text="työnopeus laskee lisää. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_harvestDrive_service" text="huolla työyksikön voitelupisteet ajoissa. Tee tarkastus, jos työnopeus laskee selvästi. Käyttö voidaan korjata tai vaihtaa uuteen osaan; myös pikakorjaus on mahdollinen."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_purpose" text="Erottaa jyvät kasvimassasta ja ohjaa ne viljasäiliöön."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_activity" text="pääasiassa työmekanismien ollessa päällä, myös ilman sadon syöttöä. Mekanismien ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_factors" text="märän sadon käsittely, työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_wear" text="voimakas kuluminen kasvattaa satohävikkiä — vähemmän jyviä päätyy säiliöön."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_failure" text="satohävikki kasvaa lisää. Täydellinen vika pysäyttää puinnin ja erottelun ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_service" text="tarkasta yksikön kunto säännöllisesti ja huolla työyksikön voitelupisteet ajoissa. Yksikkö voidaan korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_unloadingAuger_purpose" text="Siirtää korjatun sadon säiliöstä perävaunuun tai muuhun vastaanottavaan säiliöön."/>
+        <text name="ads_ws_tip_component_unloadingAuger_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_unloadingAuger_activity" text="pääasiassa purun ollessa päällä, vaikka materiaali ei juuri silloin päätyisi vastaanottavaan säiliöön. Purun ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_unloadingAuger_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_unloadingAuger_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_unloadingAuger_factors" text="työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_unloadingAuger_wear" text="voimakas kuluminen hidastaa purkua, ja säiliön tyhjentäminen vie enemmän aikaa."/>
+        <text name="ads_ws_tip_component_unloadingAuger_failure" text="purkunopeus laskee lisää. Täydellinen vika estää purkamisen kierukan kautta."/>
+        <text name="ads_ws_tip_component_unloadingAuger_service" text="huolla työyksikön voitelupisteet ajoissa. Tee tarkastus, jos purku hidastuu — tarkastus voi paljastaa kierukan koteloon hankautumisen jälkiä. Kierukka voidaan korjata tai vaihtaa uuteen osaan; myös pikakorjaus on mahdollinen."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_purpose" text="Silppuaa kasvimassan ennen sen syöttämistä puhallusjärjestelmään."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_activity" text="pääasiassa työmekanismien ollessa päällä, myös ilman sadon syöttöä. Mekanismien ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_factors" text="työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_wear" text="voimakas kuluminen laskee korjuun työnopeutta — koneen on ajettava hitaammin."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_failure" text="työnopeus laskee lisää. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_service" text="huolla työyksikön voitelupisteet ajoissa. Tee tarkastus, jos työnopeus laskee — tarkastus voi paljastaa terien leikkuureunojen vaurioita. Yksikkö voidaan korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_purpose" text="Luo ilmavirran ja ohjaa silputun massan poistoputken kautta perävaunuun."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_activity" text="pääasiassa työkäytön ollessa päällä, vaikka massaa ei syötetä perävaunuun. Käytön ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_factors" text="työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_wear" text="voimakas kuluminen laskee korjuun työnopeutta — koneen on ajettava hitaammin."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_failure" text="korjuun työnopeus laskee lisää. Täydellinen vika estää massan puhalluksen ja sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_service" text="huolla työyksikön voitelupisteet ajoissa. Tee tarkastus, jos työnopeus laskee — tarkastus voi paljastaa puhallinpyörän koteloon hankautumisen jälkiä. Yksikkö voidaan korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_purpose" text="Erottaa juurikasvit mullasta ja kasvijätteistä ennen niiden siirtämistä säiliöön tai purkua."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_activity" text="pääasiassa työmekanismien ollessa päällä, myös ilman sadon syöttöä. Mekanismien ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_factors" text="työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear" text="voimakas kuluminen laskee korjuun työnopeutta — koneen on ajettava hitaammin."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure" text="työnopeus laskee lisää. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_service" text="huolla työyksikön voitelukohdat ajoissa. Jos työnopeus laskee, tee tarkastus — siinä voi löytyä puhdistusyksikön taipuneita tankoja tai piikkejä. Yksikön voi korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjaus ei ole käytettävissä."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear_hopper" text="voimakas kuluminen laskee sadonkorjuun työnopeutta ja lisää satotappioita — säiliöön päätyy vähemmän juurikasveja."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure_hopper" text="työnopeus laskee entisestään ja satotappiot kasvavat. Täydellinen vika pysäyttää puhdistusyksikön ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_purpose" text="Korjaa vihannekset ja puhdistaa sadon ennen sen siirtämistä säiliöön tai purkua."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_activity" text="pääasiassa työmekanismien ollessa päällä, myös ilman sadon syöttöä. Mekanismien ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_factors" text="työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear" text="voimakas kuluminen laskee korjuun työnopeutta — koneen on ajettava hitaammin."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure" text="työnopeus laskee lisää. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_service" text="huolla työyksikön voitelukohdat ajoissa. Jos työnopeus laskee, tee tarkastus. Yksikön voi korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjaus ei ole käytettävissä."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear_hopper" text="voimakas kuluminen laskee sadonkorjuun työnopeutta ja lisää satotappioita — säiliöön päätyy vähemmän satoa."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure_hopper" text="työnopeus laskee entisestään ja satotappiot kasvavat. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_purpose" text="Leikkaa ja silppuaa sokeriruo’on varret ennen niiden siirtämistä purkujärjestelmään."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_activity" text="pääasiassa työmekanismien ollessa päällä, myös ilman sadon syöttöä. Mekanismien ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_factors" text="työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear" text="voimakas kuluminen laskee korjuun työnopeutta — koneen on ajettava hitaammin."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure" text="työnopeus laskee lisää. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_service" text="huolla työyksikön voitelupisteet ajoissa. Tee tarkastus, jos työnopeus laskee — tarkastus voi paljastaa terien leikkuureunojen vaurioita. Yksikkö voidaan korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjausta ei ole saatavilla."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear_hopper" text="voimakas kuluminen laskee sadonkorjuun työnopeutta ja lisää satotappioita — säiliöön päätyy vähemmän satoa."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure_hopper" text="työnopeus laskee entisestään ja satotappiot kasvavat. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_purpose" text="Ravistaa marjat irti kasveista ja siirtää ne keräysjärjestelmään."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_activity" text="pääasiassa työmekanismien ollessa päällä, myös ilman sadon syöttöä. Mekanismien ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_factors" text="työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä. Voitelu suojaa niveliä ja kiinnityksiä; taipuisia ravistintankoja ei tarvitse rasvata."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear" text="voimakas kuluminen laskee korjuun työnopeutta — koneen on ajettava hitaammin."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure" text="työnopeus laskee lisää. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_service" text="huolla työyksikön voitelukohdat ajoissa. Jos työnopeus laskee, tee tarkastus. Yksikön voi korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjaus ei ole käytettävissä."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear_hopper" text="voimakas kuluminen laskee sadonkorjuun työnopeutta ja lisää satotappioita — säiliöön päätyy vähemmän satoa."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure_hopper" text="työnopeus laskee entisestään ja satotappiot kasvavat. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_purpose" text="Irrottaa puuvillan avautuneista kodista ja siirtää sen keräysjärjestelmään."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_activity" text="pääasiassa työmekanismien ollessa päällä, myös ilman sadon syöttöä. Mekanismien ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_factors" text="työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear" text="voimakas kuluminen laskee korjuun työnopeutta — koneen on ajettava hitaammin."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure" text="työnopeus laskee lisää. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_service" text="huolla työyksikön voitelukohdat ajoissa. Jos työnopeus laskee, tee tarkastus. Yksikön voi korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjaus ei ole käytettävissä. Tarkastuksessa voi löytyä vaurioituneita poimintakaroja tai irrotuskiekkoja, mutta ulkoisten merkkien puuttuminen ei sulje pois sisäistä vikaa."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear_hopper" text="voimakas kuluminen laskee sadonkorjuun työnopeutta ja lisää satotappioita — säiliöön päätyy vähemmän satoa."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure_hopper" text="työnopeus laskee entisestään ja satotappiot kasvavat. Täydellinen vika pysäyttää työmekanismit ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_purpose" text="Nostaa ja laskee säiliötä sadon purkamiseksi vastaanottavaan säiliöön."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_activity" text="pääasiallinen kuluminen tapahtuu säiliön nostamisen ja laskemisen aikana, myös sen ollessa tyhjä. Kun säiliö on paikallaan ja moottori käy, kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_factors" text="puutteellinen työmekanismien voitelu, vähäinen tai huonokuntoinen hydrauliöljy ja voimakas tärinä nopeuttavat käyttöiän lyhenemistä ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_wear" text="voimakas kuluminen hidastaa säiliön nostamista ja laskemista, joten purkaminen kestää kauemmin."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_failure" text="säiliön liike hidastuu entisestään. Täydellinen vika estää säiliön nostamisen ja laskemisen."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_service" text="huolla työyksikön voitelukohdat ajoissa. Jos toiminta hidastuu, tee tarkastus. Yksikön voi korjata tai vaihtaa uuteen osaan; myös pikakorjaus on käytettävissä. Seuraa hydrauliöljyn määrää ja kuntoa."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_purpose" text="Siirtää korjatun sadon kuljettimella perävaunuun tai muuhun vastaanottavaan säiliöön."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity" text="pääasiassa purun ollessa päällä, vaikka materiaali ei juuri silloin päätyisi vastaanottavaan säiliöön. Purun ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_factors" text="työmekanismien puutteellinen voitelu ja voimakas tärinä nopeuttavat käyttöiän kulumista ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear" text="voimakas kuluminen hidastaa purkua, ja säiliön tyhjentäminen vie enemmän aikaa."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure" text="purkunopeus laskee entisestään. Täydellinen vika pysäyttää kuljettimen ja estää purkamisen."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_service" text="huolla työyksikön voitelukohdat ajoissa. Jos toiminta hidastuu, tee tarkastus. Yksikön voi korjata tai vaihtaa uuteen osaan; myös pikakorjaus on käytettävissä."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity_direct" text="pääasiassa työmekanismien ollessa päällä, myös ilman sadon syöttöä. Mekanismien ollessa pois päältä ja moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear_direct" text="voimakas kuluminen laskee korjuun työnopeutta — koneen on ajettava hitaammin."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure_direct" text="sadonkorjuun työnopeus laskee entisestään. Täydellinen vika pysäyttää kuljettimen ja estää sadonkorjuun jatkamisen."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_purpose" text="Tiivistää korjatun puuvillan moduuliksi ja purkaa sen koneesta."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_activity" text="pääasiallinen kuluminen tapahtuu työmekanismien ollessa käynnissä sekä moduulin muodostuksen tai purkamisen aikana, myös ilman puuvillan syöttöä. Kun yksikkö ei työskentele ja moottori käy, kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_factors" text="puutteellinen työmekanismien voitelu, vähäinen tai huonokuntoinen hydrauliöljy ja voimakas tärinä nopeuttavat käyttöiän lyhenemistä ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_wear" text="voimakas kuluminen laskee sadonkorjuun työnopeutta ja hidastaa valmiin moduulin purkamista."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_failure" text="muodostusyksikön vika laskee työnopeutta lisää; täydellinen vika pysäyttää moduulin muodostuksen ja sadonkorjuun. Purkumekanismin vika hidastaa valmiin moduulin purkamista, ja täydellinen vika estää sen purkamisen."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_service" text="huolla työyksikön voitelukohdat ajoissa. Jos työnopeus laskee, tee tarkastus. Yksikön voi korjata korjaamolla tai vaihtaa uuteen osaan; pikakorjaus ei ole käytettävissä. Seuraa hydrauliöljyn määrää ja kuntoa."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_purpose" text="Muuttaa sylinterien kaasunpaineen kampiakselin pyörimiseksi ja tuottaa moottorin tehon."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_activity" text="moottorin käydessä. Kuluminen jatkuu tyhjäkäynnillä, mutta hitaammin kuin kuormitettuna."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="puutteellinen voitelu, suuri kuorma erityisesti kylmänä, raskas työ liian pienillä kierroksilla, likainen ilmansuodatin, karsta ja ylikuumeneminen nopeuttavat käyttöiän lyhenemistä ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="voimakas kuluminen lisää moottoriöljyn kulutusta ja pakokaasusavua sekä vähentää moottorin tehoa."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="savutus ja nakutus lisääntyvät, polttoaineenkulutus kasvaa, käynnistys vaikeutuu ja tehontuotto katkeilee. Vakava vika voi pysäyttää moottorin kokonaan."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="seuraa öljyn määrää ja kuntoa, vaihda öljy ja suodatin ajoissa, lämmitä moottori ennen kuormitusta ja vältä ylikuumenemista. Jos ilmenee savutusta, nakutusta tai tehon laskua, teetä vianmääritys purkamalla. Kokonaisuuden voi korjata tai vaihtaa; pikakorjaus ei ole käytettävissä."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Tiivistää palotilat ja ohjaa ilman sisäänottoa sekä pakokaasujen poistumista."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_activity" text="moottorin käydessä. Kuluminen jatkuu tyhjäkäynnillä, mutta hitaammin kuin kuormitettuna."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="puutteellinen voitelu, suuri kuorma kylmällä moottorilla, pitkä raskas työ, karsta ja ylikuumeneminen nopeuttavat käyttöiän lyhenemistä ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="voimakas kuluminen aiheuttaa venttiilikoneiston ääniä, lisää öljynkulutusta ja savutusta sekä vähentää moottorin tehoa."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="äänet, savutus ja polttoaineenkulutus lisääntyvät; moottori käy epätasaisesti, teho katkeilee ja moottori voi sammua. Vakava vika estää käytön jatkamisen."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="seuraa öljyn määrää ja kuntoa, vaihda öljy ja suodatin ajoissa, lämmitä moottori ennen kuormitusta ja vältä ylikuumenemista. Jos ilmenee savutusta, nakutusta tai tehon laskua, teetä vianmääritys purkamalla. Kokonaisuuden voi korjata tai vaihtaa; pikakorjaus ei ole käytettävissä."/>
+        <text name="ads_ws_tip_component_turbocharger_purpose" text="Syöttää paineilmaa sylintereihin ja auttaa moottoria tuottamaan tehoa kuormitettuna."/>
+        <text name="ads_ws_tip_component_turbocharger_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_turbocharger_activity" text="moottorin käydessä. Kuluminen jatkuu tyhjäkäynnillä, mutta hitaammin kuin kuormitettuna."/>
+        <text name="ads_ws_tip_component_turbocharger_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_turbocharger_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_turbocharger_factors" text="puutteellinen voitelu, suuri kuorma erityisesti kylmänä, likainen ilmansuodatin, karsta ja ylikuumeneminen nopeuttavat käyttöiän lyhenemistä ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_turbocharger_wear" text="turbon vihellys voimistuu kulumisen myötä; voimakas kuluminen vähentää tehoa ja lisää öljynkulutusta sekä savutusta."/>
+        <text name="ads_ws_tip_component_turbocharger_failure" text="vihellys ja savutus lisääntyvät, polttoaineen ja öljyn kulutus kasvaa ja teho laskee lisää. Moottori voi sammua; vakava vika estää sen toiminnan."/>
+        <text name="ads_ws_tip_component_turbocharger_service" text="huolehdi moottoriöljystä sekä öljy- ja ilmansuodattimesta, lämmitä moottori ennen raskasta työtä ja vältä ylikuumenemista. Jos vihellys, savutus tai öljynkulutus lisääntyy, tee tarkastus. Turbon voi korjata tai vaihtaa; pikakorjaus on käytettävissä."/>
+        <text name="ads_ws_tip_component_engineOilPump_purpose" text="Syöttää moottoriöljyä liikkuviin moottorinosiin ja pitää ne voideltuina."/>
+        <text name="ads_ws_tip_component_engineOilPump_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_engineOilPump_activity" text="moottorin käydessä. Kuluminen jatkuu tyhjäkäynnillä, mutta hitaammin kuin kuormitettuna."/>
+        <text name="ads_ws_tip_component_engineOilPump_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_engineOilPump_factors" text="vähäinen tai huonokuntoinen moottoriöljy, suuri kuorma, työ kylmällä moottorilla ja ylikuumeneminen nopeuttavat käyttöiän lyhenemistä ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="voimakas kuluminen heikentää moottorin voitelua ja voi aiheuttaa nakutusta. Huono voitelu nopeuttaa muiden osien kulumista."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="voitelu heikkenee entisestään, nakutus lisääntyy ja moottori kuumenee enemmän. Tämä nopeuttaa muiden osien kulumista; vakava vika estää moottorin toiminnan."/>
+        <text name="ads_ws_tip_component_engineOilPump_service" text="seuraa moottoriöljyn määrää ja kuntoa ja vaihda suodatin ajoissa. Jos ilmenee nakutusta tai heikkoa voitelua, teetä vianmääritys purkamalla: öljyn lisääminen ei korjaa viallista pumppua. Korjaus ja pikakorjaus ovat käytettävissä; vaihtoon tarvitaan uusi osa."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Tuottaa korkean polttoainepaineen suuttimien syöttöä varten."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_activity" text="moottorin käydessä. Kuluminen jatkuu tyhjäkäynnillä, mutta hitaammin kuin kuormitettuna."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_factors" text="lähes tyhjällä säiliöllä työskentely, kylmä polttoaine, pitkäaikainen suuri polttoainetarve ja likainen polttoainesuodatin nopeuttavat käyttöiän lyhenemistä ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_wear" text="voimakas kuluminen vaikeuttaa käynnistystä, saa tyhjäkäyntikierrokset vaihtelemaan, vähentää tehoa ja voi aiheuttaa tehon katkeilua kuormitettuna."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_failure" text="kierrosten vaihtelu ja tehon katkeilu lisääntyvät ja pumpusta kuuluu metallista tikitystä. Käynnistys vaikeutuu ja moottori voi sammua. Vakava vika estää moottorin toiminnan."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_service" text="tankkaa ajoissa, vaihda polttoainesuodatin ajoissa ja lämmitä moottori ennen raskasta työtä. Jos ilmenee käynnistysvaikeuksia, vaihtelevaa tyhjäkäyntiä tai tikitystä, teetä vianmääritys purkamalla. Pumpun voi korjata tai vaihtaa; pikakorjaus on käytettävissä. Tankkaus ja suodattimen vaihto eivät korjaa jo viallista pumppua."/>
+        <text name="ads_ws_tip_component_injectorSet_purpose" text="Ruiskuttaa ja sumuttaa polttoaineen sylintereihin tasaisen palamisen varmistamiseksi."/>
+        <text name="ads_ws_tip_component_injectorSet_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
+        <text name="ads_ws_tip_component_injectorSet_activity" text="moottorin käydessä. Kuluminen jatkuu tyhjäkäynnillä, mutta hitaammin kuin kuormitettuna."/>
+        <text name="ads_ws_tip_component_injectorSet_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
+        <text name="ads_ws_tip_component_injectorSet_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
+        <text name="ads_ws_tip_component_injectorSet_factors" text="lähes tyhjällä säiliöllä työskentely, kylmä polttoaine, moottorin karsta ja pitkäaikainen suuri polttoainetarve nopeuttavat käyttöiän lyhenemistä ja rasituksen kertymistä."/>
+        <text name="ads_ws_tip_component_injectorSet_wear" text="voimakas kuluminen saa tyhjäkäyntikierrokset vaihtelemaan, lisää kulutusta ja savutusta sekä vähentää tehoa; käynnistysvaikeuksia ja tehon katkeilua kuormitettuna voi ilmetä."/>
+        <text name="ads_ws_tip_component_injectorSet_failure" text="epätasainen käynti, tehon katkeilu ja savutus lisääntyvät, kulutus kasvaa ja käynnistys vaikeutuu. Moottori voi sammua; vakava vika estää sen toiminnan."/>
+        <text name="ads_ws_tip_component_injectorSet_service" text="älä työskentele lähes tyhjällä säiliöllä, lämmitä moottori ennen kuormitusta ja vältä pitkää tyhjäkäyntiä, joka kerryttää karstaa. Jos ilmenee savutusta, epätasaista käyntiä tai käynnistysvaikeuksia, teetä vianmääritys purkamalla. Korjaus ja pikakorjaus ovat käytettävissä; vaihtoon tarvitaan uusi suutinsarja."/>
+        <text name="ads_ws_tip_component_life_warning" text="Tämä on luonnollisen kulumisen ohjearvo, ei taattu aika ennen vikaa. Haitalliset olosuhteet voivat aiheuttaa vian huomattavasti aiemmin."/>
+        <text name="ads_ws_tip_component_section_purpose" text="Tehtävä"/>
+        <text name="ads_ws_tip_component_section_life" text="Käyttöikä"/>
+        <text name="ads_ws_tip_component_section_activity" text="Milloin kuluu"/>
+        <text name="ads_ws_tip_component_section_passive" text="Passiivinen kuluminen"/>
+        <text name="ads_ws_tip_component_section_factors" text="Mikä nopeuttaa kulumista ja lähentää rikkoutumista"/>
+        <text name="ads_ws_tip_component_section_wear" text="Kulumisen seuraukset"/>
+        <text name="ads_ws_tip_component_section_failure" text="Vian ilmetessä"/>
+        <text name="ads_ws_tip_component_section_service" text="Huolto"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Vaihda neste ja palauta taso ja laatu"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Asenna uusi kuluva tarvike – 100 % kunto"/>
         <text name="ads_ws_detail_lubricate_description" text="Palauta voitelun taso ja vähennä komponentin kulumista"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Nesteen kunto vaatii huomiota. Täydennys palauttaa tason; vaihto palauttaa tason ja laadun."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Nesteen taso ja laatu ovat tavanomaisella toiminta-alueella."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="Nesteen määrän ja laadun kokonaisarvio viimeisimpien vahvistettujen tietojen perusteella. Neste kuluu ja menettää ominaisuuksiaan käytössä. Jos tarkastuksesta on aikaa, todellinen kunto on voinut muuttua."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="Saatavilla olevien tietojen mukaan määrä ja laatu eivät vaadi huoltoa."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="Laatu on heikentynyt tai määrä lähestyy täydennysrajaa. Seuraa kuntoa ja suunnittele huolto."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="Nestettä on liian vähän. Lisää nestettä ennen työn jatkamista. Täydennys ei korvaa määräaikaista täydellistä nesteenvaihtoa."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="Laatu on saavuttanut pakollisen vaihdon rajan. Vaihda neste; pelkkä täydennys ei riitä."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="Vahvistettuja tietoja ei ole riittävästi. Arvioi kunto tekemällä tarkastus."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Jos määrä ja laatu heikkenevät samanaikaisesti, vain yksi suositus näytetään. Vaihto on etusijalla — tarkista molemmat arvot avatulta riviltä."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Liian vähäinen öljymäärä heikentää moottorin voitelua ja lisää kulumista."/>
+        <text name="ads_ws_tip_motorOil_replace" text="Öljy suojaa moottorin osia heikommin kuormituksessa."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Liian vähäinen öljymäärä heikentää hydraulijärjestelmän toimintaa ja voitelua."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="Öljy suojaa hydraulijärjestelmän osia heikommin kuormituksessa."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Liian vähäinen öljymäärä heikentää voimansiirron voitelua ja lisää kulumista."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="Öljy suojaa voimansiirron osia heikommin kuormituksessa."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Liian vähäinen nestemäärä heikentää jäähdytystä ja lisää ylikuumenemisen riskiä."/>
+        <text name="ads_ws_tip_coolant_replace" text="Neste siirtää lämpöä heikommin, mikä lisää ylikuumenemisen riskiä."/>
         <text name="ads_ws_detail_filter_attention_description" text="Suodatin on likaantumisen takia rajoittunut. Vaihto palauttaa täyden virtauksen ja suodatustehon."/>
         <text name="ads_ws_detail_filter_normal_description" text="Suodatin pysyy käyttökelpoisena ja tarjoaa tavanomaisen virtauksen."/>
+        <text name="ads_ws_tip_title_filter_states" text="Suodattimen kunto"/>
+        <text name="ads_ws_tip_title_battery_states" text="Akun kunto"/>
+        <text name="ads_ws_tip_title_battery_charge" text="Akun varaus"/>
+        <text name="ads_ws_tip_title_replace_battery" text="Akun vaihto"/>
+        <text name="ads_ws_tip_battery_states_intro" text="Vaihtotarpeen kokonaisarvio viimeisimpien vahvistettujen tietojen perusteella. Akku vanhenee menettäen käytettävää kapasiteettia ja käynnistyskykyä. Varaus arvioidaan erikseen: käyttökelpoinenkin akku voi olla tyhjä."/>
+        <text name="ads_ws_tip_battery_state_normal" text="Saatavilla olevien tietojen mukaan akkua ei vielä tarvitse vaihtaa."/>
+        <text name="ads_ws_tip_battery_state_attention" text="Akku vanhenee, käytettävä kapasiteetti ja käynnistyskyky heikkenevät. Seuraa kuntoa ja suunnittele vaihto."/>
+        <text name="ads_ws_tip_battery_state_replace" text="Akku on pahasti kulunut. Vaihda se: lataus palauttaa varauksen, mutta ei poista kulumista."/>
+        <text name="ads_ws_tip_battery_state_dismantled" text="Akku on irrotettu. Asenna sopiva akku ennen käytön jatkamista."/>
+        <text name="ads_ws_tip_battery_state_unknown" text="Vahvistettuja tietoja ei ole riittävästi. Arvioi kunto tekemällä tarkastus."/>
+        <text name="ads_ws_tip_battery_condition" text="Näyttää, kuinka hyvin akku säilyttää käyttöominaisuutensa. Suurempi arvo tarkoittaa vähäisempää kulumista.&#10;Vanheneminen vähentää käytettävää kapasiteettia ja käynnistyskykyä. Syväpurkaukset, kuumuus ja tärinä nopeuttavat sitä. Lataus ei palauta kulunutta akkua."/>
+        <text name="ads_ws_tip_battery_charge" text="Näyttää käytettävän varauksen osuuden akun nykyisestä hyötykapasiteetista.&#10;Varausta kuluu käynnistyksessä ja sähkölaitteiden käytössä. Toimiva laturi moottorin käydessä tai akkulaturi voi täydentää sitä.&#10;Kuluneen akun käytettävä kapasiteetti pysyy rajallisena myös täyteen ladattuna."/>
+        <text name="ads_ws_tip_battery_measurement" text="Silmämääräinen ja tavanomainen tarkastus antavat likimääräisen arvion palkissa. Täysi diagnostiikka näyttää tarkan prosenttiluvun. Viimeisimmät vahvistetut tiedot näytetään; todellinen kunto ja varaus ovat voineet muuttua käytössä."/>
+        <text name="ads_ws_tip_battery_replace" text="Vaihtaa asennetun akun sopivaan, valitun luokan akkuun. Uusi akku palauttaa käyttöominaisuudet ja nollaa vaihdosta kuluneet käyttötunnit.&#10;Varastoakun todellinen kunto ja varaus otetaan huomioon.&#10;Työ päivittää asennetun akun vahvistetut kunto- ja varaustiedot."/>
+        <text name="ads_ws_tip_title_grease_level" text="Rasvavaranto"/>
+        <text name="ads_ws_tip_title_grease_action" text="Voitelu"/>
+        <text name="ads_ws_tip_grease_states_intro" text="Näyttää voitelukohdan huoltotarpeen viimeisimpien vahvistettujen tietojen perusteella. Rasvaa kuluu työssä, se kuivuu ja voi huuhtoutua sateessa. Sopiva tyyppi säilyttää riittävän varannon pidempään."/>
+        <text name="ads_ws_tip_grease_state_normal" text="Saatavilla olevien tietojen mukaan rasvaa on riittävästi."/>
+        <text name="ads_ws_tip_grease_state_attention" text="Rasvavaranto vähenee ja lähestyy huoltorajaa. Seuraa määrää ja suunnittele voitelu."/>
+        <text name="ads_ws_tip_grease_state_lubricate" text="Varanto on saavuttanut tarvittavan huollon rajan. Voitele ennen työn jatkamista: puutteellinen voitelu lisää liittyvien osien kulumista."/>
+        <text name="ads_ws_tip_grease_state_unknown" text="Vahvistettuja tietoja ei ole riittävästi. Arvioi rasvavaranto tarkastuksella."/>
+        <text name="ads_ws_tip_grease_level" text="Näyttää jäljellä olevan rasvavarannon. Täydempi palkki tarkoittaa enemmän rasvaa kohteessa.&#10;Varanto vähenee käytössä, kuivuessa ja huuhtoutuessa. Kulutus riippuu tyypistä, kuormituksesta ja käyttöolosuhteista.&#10;Prosentti vastaa viimeisimmän vahvistetun tarkastuksen tai huollon määrää. Tarkastus päivittää tiedot."/>
+        <text name="ads_ws_tip_grease_action" text="Huoltaa voitelukohdan: palauttaa täyden varannon ja asettaa valitun rasvatyypin. Käytä kohteelle suositeltua tyyppiä.&#10;Sopiva rasva kestää pidempään sille tarkoitetuissa oloissa. Epäsopiva kuluu nopeammin ja vaatii useammin huoltoa.&#10;Voitelu ehkäisee lisäkulumista, mutta ei korjaa kuluneita osia. Työ päivittää vahvistetun määrän."/>
+        <text name="ads_ws_tip_grease_selection" text="Oletuksena käytetään kohteelle suositeltua tyyppiä. Tarkista tyyppi työmääräyksestä ennen työn aloitusta, etenkin omia varastoja käytettäessä."/>
+        <text name="ads_ws_tip_title_replace_filter" text="Suodattimen vaihto"/>
+        <text name="ads_ws_tip_filter_condition" text="Näyttää, kuinka vapaa suodatin on epäpuhtauksista. Täydempi palkki tarkoittaa puhtaampaa suodatinta. Arvo laskee lian kertyessä.&#10;Silmämääräinen ja tavanomainen tarkastus antavat likimääräisen arvion. Täysi diagnostiikka näyttää tarkan prosenttiluvun."/>
+        <text name="ads_ws_tip_filter_replace" text="Vaihtaa asennetun suodattimen sopivaan, valitun luokan suodattimeen. Uusi suodatin palauttaa normaalin suodatuksen ja nollaa vaihdosta kuluneet käyttötunnit.&#10;Työ päivittää suodattimen vahvistetut kuntotiedot."/>
+        <text name="ads_ws_tip_filter_replace_used_air" text="Käytetyn ilmansuodattimen asennus säilyttää sen todellisen likaisuuden. Vaihdosta kuluneiden käyttötuntien laskuria ei nollata."/>
+        <text name="ads_ws_tip_block_fluid" text="Tarkista määrä säännöllisesti. Jos nesteen laatu on heikentynyt, valitse täydellinen vaihto."/>
+        <text name="ads_ws_tip_block_grease" text="Tässä pisteessä on jo riittävästi rasvaa. Lisävoitelua ei nyt tarvita; toista huolto määrän laskettua."/>
+        <text name="ads_ws_tip_block_self" text="Omatoimihuolto on valittu. Tämä työ tehdään käsin ilman työmääräystä. Valmistele sopiva neste tai kulutusosa ja tee työ itse."/>
+        <text name="ads_ws_tip_block_materials" text="Täydennä tarvittava määrä valitun luokan materiaalia. Työn voi lisätä etukäteen, mutta sen tekeminen vaatii materiaalit."/>
+        <text name="ads_ws_tip_block_parts" text="Valmistele sopiva kulutusosa käytettävälle huoltoalueelle. Tarkista tyyppi, koko ja valittu luokka."/>
+        <text name="ads_ws_tip_block_tools" text="Valmistele tarvittava varustus tai valitse korjaamo, jossa se on saatavilla."/>
+        <text name="ads_ws_tip_block_workshop" text="Valitse korjaamo, joka tekee tämän työn kyseiselle kulutusosalle tai komponentille."/>
+        <text name="ads_ws_tip_block_inspection" text="Vahvistettuja kulutusosatietoja ei ole riittävästi. Tee silmämääräinen tai tavanomainen tarkastus ja valitse työ uudelleen."/>
+        <text name="ads_ws_tip_block_closed" text="Odota avaamista tai valitse toinen avoin korjaamo."/>
+        <text name="ads_ws_tip_block_busy" text="Odota nykyisten töiden valmistumista ennen seuraavan työmääräyksen aloittamista."/>
+        <text name="ads_ws_tip_block_exclusive" text="Yhteensopimaton työ ”%s” on jo työmääräyksessä. Poista se valitaksesi toisen työn."/>
+        <text name="ads_ws_tip_block_staff" text="Palkkaa tai kouluta sopiva työntekijä tai käytä toista korjaamoa."/>
+        <text name="ads_ws_tip_block_contract" text="Sovi ensin työn laajuus ja hinta asiakkaan kanssa; siihen asti vain tarkastus on käytettävissä."/>
+        <text name="ads_ws_tip_block_sale" text="Osta ajoneuvo ensin; siihen asti vain tarkastus on käytettävissä."/>
+        <text name="ads_ws_tip_block_unavailable" text="Työ ei ole käytettävissä valitulle ajoneuvolle tai kulutusosalle. Tarkista huoltoehdot ja materiaalien yhteensopivuus."/>
+        <text name="ads_ws_tip_block_component_not_repairable" text="Tätä komponenttia ei voi korjata. Poista vika valitsemalla vaihto ja sopiva varaosa."/>
+        <text name="ads_ws_tip_block_component_worn" text="Osa on pahasti kulunut: sen jäljellä oleva käyttöikä ei riitä korjaukseen. Valitse komponentin vaihto."/>
+        <text name="ads_ws_tip_block_component_terminal" text="Vika on edennyt vaiheeseen, jossa korjaus ei enää ole mahdollinen. Toiminnan palauttaminen vaatii komponentin vaihtamisen."/>
+        <text name="ads_ws_tip_block_component_no_repair" text="Vikoja tai vahvistettua ennakoivan korjauksen tarvetta ei ole. Jos ajoneuvo ei toimi oikein, suorita täydellinen diagnostiikka komponentin kunnon tarkempaa arviointia varten."/>
+        <text name="ads_ws_tip_block_component_no_used" text="Tähän komponenttiin ei voi asentaa käytettyjä varaosia. Valitse uusi varaosa toisesta luokasta."/>
+        <text name="ads_ws_tip_filter_states_intro" text="Huoltotarpeen kokonaisarvio viimeisimpien vahvistettujen tietojen perusteella. Suodatin kerää epäpuhtauksia käytössä. Jos tarkastuksesta on aikaa, todellinen kunto on voinut muuttua."/>
+        <text name="ads_ws_tip_filter_state_normal" text="Saatavilla olevien tietojen mukaan suodatinta ei vielä tarvitse vaihtaa."/>
+        <text name="ads_ws_tip_filter_state_attention" text="Likaantuminen lähestyy vaihtorajaa. Seuraa kuntoa ja suunnittele huolto."/>
+        <text name="ads_ws_tip_filter_state_replace" text="Suodatin on pahasti likaantunut. Vaihda se normaalin suodatuksen palauttamiseksi."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="Vahvistettuja tietoja ei ole riittävästi. Arvioi kunto tekemällä tarkastus."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="Suodatin on irrotettu. Asenna sopiva suodatin ennen käytön jatkamista."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Voimakas likaantuminen rajoittaa ilman saantia, voi alentaa tehoa ja lisätä moottorin kulumista."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Voimakas likaantuminen rajoittaa polttoaineen saantia ja voi alentaa moottorin tehoa."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Voimakas likaantuminen heikentää moottoriöljyn suodatusta ja nopeuttaa öljyn laadun heikkenemistä."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Voimakas likaantuminen heikentää kyseisten yksiköiden öljynsuodatusta ja nopeuttaa öljyn laadun heikkenemistä."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Suodattimen voi irrottaa ja puhaltaa puhtaaksi. Puhallus poistaa osan liasta, mutta ei kertynyttä pysyvää likaa eikä korvaa määräaikaista vaihtoa."/>
         <text name="ads_ws_detail_battery_attention_description" text="Akun kunto on heikentynyt. Vaihto palauttaa käynnistys- ja sähkölaitteiston luotettavuuden."/>
         <text name="ads_ws_detail_battery_normal_description" text="Akun kunto ja sähkölaitteiston luotettavuus ovat normaalit."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Voitelu on riittämätön. Huolto palauttaa voitelun tason ja vähentää komponentin kulumista."/>
@@ -560,6 +1123,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Poistoa ei ole vahvistettu."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Viimeisimmässä tarkastuksessa ei havaittu ongelmia."/>
+        <text name="ads_ws_overview_no_data" text="Tästä ajoneuvosta ei ole vielä tarkastustietoja."/>
         <text name="ads_ws_detail_data_as_of" text="Tiedot ajalta %s · %s tarkistushetkellä · %s sen jälkeen"/>
         <text name="ads_ws_detail_source_initial" text="Alkutiedot"/>
         <text name="ads_ws_overview_performance" text="Suorituskyky"/>
@@ -571,6 +1135,8 @@
         <text name="ads_ws_status_overline" text="Tietojen tila"/>
         <text name="ads_ws_status_outdated_title" text="Tiedot vanhentuneet"/>
         <text name="ads_ws_status_outdated_description" text="Toista ajoneuvon tarkastus"/>
+        <text name="ads_ws_status_unknown_title" text="Ei tietoja"/>
+        <text name="ads_ws_status_unknown_description" text="Tarkasta ajoneuvo saadaksesi selville sen kunnon"/>
         <text name="ads_ws_status_success_title" text="Kone on toimintakunnossa"/>
         <text name="ads_ws_status_success_description" text="Ei huoltosuosituksia"/>
         <text name="ads_ws_status_warning_title" text="Vaatii huomiota"/>
@@ -796,6 +1362,79 @@
         <text name="ads_inspection_tip_service_fluid_only" text="Nykyisillä asetuksilla suositellaan nesteen vaihtoa [b]%s käyttötunnin[/b] välein. Tarkkaile kuntoa raskaassa työssä ja ylikuumentuessa: huoltoa voidaan tarvita aiemmin."/>
         <text name="ads_inspection_tip_service_unconfigured" text="Nykyisillä asetuksilla tälle nesteelle ei ole määritetty suunniteltua vaihtoväliä. Arvioi vaihto kunnon mukaan."/>
         <text name="ads_inspection_tip_service_note" text="Nämä ovat suunnitellun huollon ohjeita, eivät taattu käyttöikä: todellinen väli riippuu nesteen luokasta, kuormasta, lämpötilasta ja ajoneuvon kunnosta. Säännölliset tarkastukset ennen työvuoroa varmistavat, että tiedät kulutustarvikkeen nykyisen kunnon."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Kulutustarvikkeen kunto"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Tämä ajoneuvo ei käytä tätä kulutustarviketta."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Kuvaa suodattimen likaisuutta. Puhaltaminen voi parantaa kuntoa, mutta likaa, joka ei irtoa puhaltamalla, kertyy vähitellen."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="Sisäisen suodattimen likaantumista ei voi arvioida tavallisessa ulkoisessa tarkastuksessa."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Näyttää akun ikääntymisen merkkejä. Kunto ja varaus ovat eri asioita: kunnossa oleva akku voi olla tyhjä ja kulunut akku täyteen ladattu."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Puhdistaa moottoriin tulevan ilman. Likaantuu työssä, etenkin pellolla ja sadonkorjuussa. Runsas lika rajoittaa ilmansaantia ja voi vähentää tehoa sekä lisätä moottorin kulumista.&#10;Suodattimen voi irrottaa ja puhaltaa puhtaaksi. Puhaltaminen poistaa osan liasta, mutta ei pysyvää likaa eikä korvaa säännöllistä vaihtoa."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Kerää moottoriöljyn epäpuhtauksia. Raskas moottorityö lisää likaa. Tukkeutuessa ohitusventtiilin läpi kulkee enemmän epäpuhtauksia ja öljyn laatu heikkenee nopeammin."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Kerää polttoaineen epäpuhtauksia. Mitä enemmän polttoainetta kulkee läpi, sitä nopeammin suodatin likaantuu. Paha tukos rajoittaa polttoaineensyöttöä ja voi vähentää moottoritehoa."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Kerää epäpuhtauksia ja kulumishiukkasia kyseisten järjestelmien öljystä. Raskas työ nopeuttaa likaantumista. Tukkeutunut suodatin kerää vähemmän epäpuhtauksia ja öljyn laatu heikkenee nopeammin."/>
+        <text name="ads_inspection_tip_battery_info" text="Käynnistää moottorin ja syöttää sähkölaitteita. Ikääntyy käytössä ja säilytyksessä. Syväpurkaukset, kuumuus ja tärinä nopeuttavat ikääntymistä.&#10;Kuluminen vähentää käytettävää kapasiteettia ja käynnistyskykyä. Lataaminen palauttaa varauksen, mutta ei poista ikääntymistä."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — edullinen valinta tieajoon ja vähäpölyisiin oloihin.&#10;Original — sekalaiseen työhön, myös tavallisiin peltotöihin.&#10;Premium — raskaaseen pölyiseen työhön ja pitkään sadonkorjuuseen."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — edullinen valinta kevyesti kuormitetuille koneille.&#10;Original — arkiseen työhön vaihtelevalla kuormituksella.&#10;Premium — pitkäkestoiseen raskaaseen työhön ja tehokkaaseen käyttöön."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — edullinen valinta rauhalliseen tieajoon leudossa ilmastossa.&#10;Original — päivittäiseen käyttöön vaihtelevissa oloissa.&#10;Premium — toistuviin kylmäkäynnistyksiin ja raskaaseen työhön kuumuudessa ja tärinässä."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Määrittää suodattimen likaantumisnopeuden eri työoloissa."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Määrittää suodattimen käyttöiän eri kuormituksilla."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Määrittää kapasiteetin, käynnistyskyvyn ja käyttöolojen sietokyvyn."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="Suodatin on käyttökelpoinen."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="Lika ei vielä rajoita ilmansaantia. Irrottamista ja puhaltamista suositellaan."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Runsas lika heikentää ilmansaantia. Puhalla suodatin; vaihda se, jos kunto ei parane."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="Suodatin on irrotettu. Käyttö ilman sitä nopeuttaa öljyn likaantumista ja moottorin karstoittumista."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Kunnon arviointi edellyttää suodattimen irrottamista. Tämä ilmoitus ei itsessään tarkoita vikaa. Käytä korjaamoa tai irrota suodatin itse mutterinvääntimellä."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="Akku on käyttökelpoinen."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Ikääntymisen merkkejä; kapasiteetti ja käynnistyskyky heikkenevät."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Selviä ikääntymisen merkkejä. Valmistaudu vaihtoon."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="Akku on irrotettu. Asenna se ennen käyttöä."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Nykyisillä asetuksilla vaihtoa suositellaan [b]%s käyttötunnin[/b] välein. Pöly voi edellyttää aikaisempaa puhaltamista ja vaihtoa."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="Nykyisillä asetuksilla vaihtoa suositellaan [b]%s käyttötunnin[/b] välein yhdessä moottoriöljyn kanssa."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="Nykyisillä asetuksilla vaihtoa suositellaan [b]%s käyttötunnin[/b] välein. Raskas työ voi edellyttää huoltoa aiemmin."/>
+        <text name="ads_inspection_tip_service_battery" text="Vaihdetaan kunnon mukaan: huolto-ohjelmassa ei ole kiinteää vaihtoväliä."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Nykyisillä asetuksilla tälle kulutustarvikkeelle ei ole määritetty vaihtoväliä. Arvioi tarve kunnon mukaan."/>
+        <text name="ads_inspection_tip_consumable_note" text="Nämä ovat suunnitellun huollon ohjeita, eivät taattu käyttöikä: todellinen väli riippuu kulutustarvikkeen luokasta, kuormasta, lämpötilasta ja ajoneuvon kunnosta. Säännölliset tarkastukset ennen työvuoroa varmistavat, että tiedät kulutustarvikkeen nykyisen kunnon."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Nämä ovat suunnitellun huollon ohjeita, eivät taattu käyttöikä: todellinen väli riippuu kulutustarvikkeen luokasta, kuormasta, lämpötilasta ja ajoneuvon kunnosta. Tarkista säännöllisesti tunnit vaihdon jälkeen; sisäisen suodattimen kunnon arviointi edellyttää irrottamista."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Näyttää käyttötunnit viimeisestä kirjatusta nesteen tai kulutustarvikkeen vaihdosta. Kirjaus päivittyy yleensä automaattisesti vaihdossa. Kynäpainikkeella voi syöttää käsin viimeisen vaihdon aikaisen tuntimittarilukeman.&#10;Laskuri ei mittaa kulutustarvikkeen kuntoa: raskas työ voi edellyttää aikaisempaa vaihtoa. Tarkista myös sen kunto."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Kerää epäpuhtauksia ja kulumishiukkasia kyseisten järjestelmien öljystä. Raskas työ nopeuttaa likaantumista. Tukkeutunut suodatin kerää vähemmän epäpuhtauksia ja öljyn laatu heikkenee nopeammin."/>
+        <text name="ads_inspection_tip_title_clogging" text="Likaantuminen"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Jäähdyttimen ja ilmanottojen puhalluspuhdistus ei koske tätä ajoneuvoa."/>
+        <text name="ads_inspection_tip_radiator_info" text="Poistaa lämpöä moottorista ja siihen liittyvistä jäähdytysjärjestelmistä. Työssä kertyy pölyä ja kasvijätettä, etenkin kuivalla säällä ja sadonkorjuussa. Lika heikentää jäähdytystä ja lisää ylikuumenemisriskiä kuormituksessa.&#10;Jäähdyttimen voi puhaltaa puhtaaksi ilman purkamista."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Kuvaa jäähdyttimen ulkopinnan likaisuutta. Mitä enemmän likaa, sitä heikommin lämpö poistuu. Puhaltaminen vähentää likaa ja palauttaa jäähdytystehon."/>
+        <text name="ads_inspection_tip_radiator_clean" text="Ei merkittävää likaa. Puhaltamista ei vielä tarvita."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Jäähdytys on hieman heikompi. Puhaltamista suositellaan ennen pitkää raskasta työtä."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Lika heikentää jäähdytystä selvästi. Puhalla jäähdytin ja seuraa lämpötiloja."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Runsas lika lisää ylikuumenemisriskiä kuormituksessa. Puhalla jäähdytin ennen raskaan työn jatkamista."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Syöttää ilmaa moottorille. Työssä kertyy pölyä ja kasvijätettä. Paha tukos rajoittaa ilmansaantia: teho laskee, polttoaineenkulutus ja moottorin kuluminen kasvavat.&#10;Ilmanoton voi puhdistaa puhaltimella ilman purkamista. Tämä ei korvaa ilmansuodattimen huoltoa."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Kuvaa ulkoisen ilmanoton likaisuutta. Paha tukos rajoittaa moottorin ilmansaantia. Puhaltaminen vähentää likaa; tarkista ilmansuodatin erikseen."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Ilmanoton lika ei vielä rajoita ilmansaantia. Ennaltaehkäisevää puhaltamista suositellaan."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Lika rajoittaa ilmaa, vähentää tehoa sekä lisää kulutusta ja moottorin kulumista. Puhaltaminen on tarpeen."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Voimakas ilmanrajoitus. Puhalla ilmanotto ennen työn jatkamista."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="Ohjaamosta puhaltamista varten voit asentaa CleanFix-kääntöpuhaltimen. Löydät sen korjaamolta: ”%s” → ”%s” → ”%s”."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="Pidä puhallusnäppäintä painettuna moottorin käydessä — oletuksena R. Puhallin poistaa osan jäähdyttimen ja ilmanottojen liasta, muttei puhdista ilmansuodatinta. Täydelliseen puhdistukseen käytä paineilmapuhallinta."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="Ei merkittävää likaa. Puhaltamista ei vielä tarvita."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Rasvan riittävyys"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Rasvatyyppi"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Kertoo, onko kohteessa tarpeeksi rasvaa. Rasva kuluu työssä, kuivuu säilytyksessä ja voi huuhtoutua sateessa. Sopiva tyyppi pitää varannon riittävänä pidempään."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Rasvaa on riittävästi."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="Varanto vähenee. Rasvapula ei vielä lisää kulumista, mutta täyttöä suositellaan."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Rasvapula lisää liittyvien osien kulumista. Lisää rasvaa ennen työn jatkamista."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Määrittää kulutuksen kuormituksessa, nopeassa pyörimisessä ja märissä oloissa. Valitse tyyppi kohteen mukaan."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Yleisrasva"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Raskaan kuorman rasva"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Laakerirasva"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Tasapainoinen valinta eri voitelupisteisiin."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Kuormitetuille tapeille, holkeille ja olkatapeille; kestää huuhtoutumista. Kuluu nopeammin nopeasti pyörivissä mekanismeissa."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Laakereille, ketjuille ja nivelakseleille. Kuluu nopeammin voimakkaasti kuormitetuissa nivelissä."/>
+        <text name="ads_inspection_tip_grease_mixing" text="Uusi rasva sekoittuu vanhaan: ominaisuudet riippuvat seoksesta, merkki näyttää vallitsevan tyypin. Pumppaaminen täyteen pisteeseen työntää vanhan rasvan pois."/>
+        <text name="ads_inspection_tip_grease_wear" text="Rasvatyyppi vaikuttaa kulutukseen; lisäkulumista syntyy rasvan puutteessa."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Tämä ajoneuvo ei käytä tätä voitelupistettä."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Suojaa työyksikön laakereita, ketjuja ja liikkuvia osia. Kuluu käytössä; kuorma ja kosteus nopeuttavat kulutusta.&#10;Suositus on [g=PREMIUM]laakerirasva[/g] nopeisiin mekanismeihin. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää huoltoa; [g=ORIGINAL]raskaan kuorman rasva[/g] kuluu tässä vielä nopeammin."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Suojaa etuakselin ja ohjauksen olkatappeja ja niveliä. Peltotyö lisää kulutusta, kosteus huuhtoutumista.&#10;Suositus on [g=ORIGINAL]MoS₂-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] kuluu pellolla nopeammin; [g=PREMIUM]laakerirasva[/g] sopii huonommin näihin kuormiin ja vaatii vielä tiheämpää täyttöä."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Suojaa puomin ja työvarusteiden tappeja ja holkkeja. Liikkeet, raskaat kuormat ja sade nopeuttavat kulutusta.&#10;Suositus on [g=ORIGINAL]MoS₂-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää täyttöä; [g=PREMIUM]laakerirasva[/g] kuluu kuormituksessa nopeammin ja sopii huonommin näihin niveliin."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Suojaa nostolaitteen ja nivelakselin niveliä. Nostaminen, kuorma ja pyöriminen lisäävät kulutusta; sade huuhtoutumista.&#10;Suositus on [g=LIZARD]yleisrasva[/g] tasapainoisena valintana. [g=ORIGINAL]Raskaan kuorman rasva[/g] kestää kuormitetussa nostolaitteessa pidempään, mutta kuluu akselin pyöriessä nopeammin. [g=PREMIUM]Laakerirasva[/g] sopii akselille, mutta kuluu nopeammin kuormitetuissa nostolaitteen nivelissä."/>
+        <text name="ads_inspection_tip_title_findings" text="Osien ulkoinen tarkastus"/>
+        <text name="ads_inspection_tip_findings_none" text="Joillakin osavioilla on ulkoisia merkkejä, jotka voi havaita tavallisessa silmämääräisessä tarkastuksessa.&#10;Epäilyttäviä merkkejä ei löytynyt. Tämä ei takaa, ettei vikoja ole: kaikki viat eivät näy ulospäin.&#10;Tulos koskee vain ajoneuvon osia. Kulutustarvikkeiden kunto arvioidaan erikseen."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Joillakin osavioilla on ulkoisia merkkejä, jotka voi havaita tavallisessa silmämääräisessä tarkastuksessa.&#10;Epäilyttävä merkki löytyi. Syyn ja osan kunnon selvitys edellyttää lisätarkastusta irrottamalla: käytä korjaamoa tai irrota osa itse mutterinvääntimellä.&#10;Ulkoinen tarkastus voi jättää huomaamatta muita vikoja, joilla ei ole näkyviä merkkejä. Kulutustarvikkeiden kunto arvioidaan erikseen."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Neste soveltuu käyttöön."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Taso on vielä sallittu; lisäämistä suositellaan."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Voitelu heikkenee. Lisää nestettä ennen työtä."/>
@@ -899,6 +1538,7 @@
         <text name="ads_report_starting_failed" text="Käynnistys mahdoton"/>
         <text name="ads_report_fluid_coolant_leak" text="Jäähdytysnestevuoto"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Hydrauliikkaöljyn kulutus"/>
+        <text name="ads_report_fluid_transmission_consumption" text="Vaihteistoöljyn kulutus"/>
         <text name="ads_report_fluid_oil_consumption" text="Moottoriöljyn kulutus"/>
         <text name="ads_report_transmission_slipping" text="Luistaminen"/>
         <text name="ads_report_transmission_shifting_impaired" text="Vaihteenvaihto heikentynyt"/>
@@ -1155,6 +1795,7 @@
         <text name="ads_oil_gun_range_warning" text="Letku on liian lyhyt! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Moottoriöljytynnyri"/>
         <text name="ads_barrel_pallet_utto_oil" text="UTTO-öljytynnyri"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="Hydrauliöljytynnyri"/>
         <text name="ads_barrel_pallet_coolant" text="Jäähdytysnestetynnyri"/>
         <text name="ads_barrel_pallet_function" text="Huoltonestettä 200 litran tynnyreissä lavalla, öljynjakelukärryyn"/>
         <text name="ads_barrel_pallet_used_oil" text="Jäteöljytynnyri"/>
@@ -1193,6 +1834,13 @@
         <text name="ads_used_fluids_total" text="Yhteensä"/>
         <text name="ads_used_fluids_income" text="Hyvitetty"/>
         <text name="ads_used_fluids_expense" text="Veloitettu"/>
+        <text name="ads_shop_category_maintenance" text="Kaluston huolto"/>
+        <text name="ads_canister_motor_oil_30" text="Moottoriöljykanisteri (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="UTTO-öljykanisteri (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="Hydrauliöljykanisteri (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Jäähdytysnestekanisteri (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Useat kanisterit toimitetaan kiinnitettyinä lavalle. Ota ne pois yksi kerrallaan."/>
+        <text name="ads_canister_function_30" text="Huoltonestettä 30 litran kanisterissa"/>
         <text name="ads_canister_function" text="Huoltonestettä 10 litran kanisterissa"/>
         <text name="ads_canister_motor_oil" text="Moottoriöljykanisteri"/>
         <text name="ads_canister_motor_oil_lizard" text="Moottoriöljykanisteri (Lizard)"/>
@@ -1205,9 +1853,16 @@
         <text name="ads_canister_utto_oil_lizard" text="UTTO-öljykanisteri (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="UTTO-öljykanisteri (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="UTTO-öljykanisteri (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="Hydrauliöljykanisteri"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="Hydrauliöljykanisteri (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="Hydrauliöljykanisteri (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="Hydrauliöljykanisteri (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO-öljytynnyri (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="UTTO-öljytynnyri (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO-öljytynnyri (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Hydrauliöljytynnyri (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Hydrauliöljytynnyri (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Hydrauliöljytynnyri (Premium)"/>
         <text name="ads_canister_coolant" text="Jäähdytysnestekanisteri"/>
         <text name="ads_canister_coolant_lizard" text="Jäähdytysnestekanisteri (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Jäähdytysnestekanisteri (Original)"/>
@@ -1270,11 +1925,20 @@
         <text name="ads_canister_take_in_hand" text="Ota kanisteri käteen"/>
         <text name="ads_canister_put_down" text="Laske kanisteri"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
+        <text name="ads_activity_amount_grams" text="%d / %d g"/>
+        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
+        <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
+        <text name="ads_activity_source_canister" text="Canister %.0f l"/>
+        <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_grams" text="%d g"/>
+        <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Tätä kanisteria ei voi juuri nyt ottaa"/>
         <text name="ads_canister_hands_full" text="Kannat liikaa ottaaksesi kanisterin"/>
         <text name="ads_canister_pour_empty" text="Kanisteri on tyhjä"/>
         <text name="ads_canister_pour_no_vehicle" text="Ei ajoneuvoa lähellä täydennettäväksi"/>
         <text name="ads_canister_pour_not_applicable" text="Tätä nestettä ei voi lisätä tähän ajoneuvoon"/>
+        <text name="ads_canister_pour_shared_hydraulic" text="Tämän koneen hydrauliikka käyttää vaihteistoöljyä (yhteinen piiri) – käytä UTTO-öljyä"/>
         <text name="ads_canister_pour_already_max" text="Taso on jo MAX"/>
         <text name="ads_canister_pour_reached_max" text="Taso on saavuttanut MAX"/>
         <text name="ads_canister_pour_emptied" text="Kanisteri on tyhjä ja se on hävitetty"/>
@@ -1312,6 +1976,8 @@
         <text name="ads_part_install_cancelled" text="Asennus peruutettu"/>
         <text name="ads_hint_top_up_motor_oil" text="Täydennä moottoriöljy ajoneuvossa %s"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Täydennä vaihteisto- / hydrauliöljy ajoneuvossa %s"/>
+        <text name="ads_hint_top_up_transmission_oil" text="Täydennä vaihteistoöljy ajoneuvossa %s"/>
+        <text name="ads_hint_top_up_hydraulic_oil" text="Täydennä hydrauliöljy ajoneuvossa %s"/>
         <text name="ads_hint_top_up_coolant" text="Täydennä jäähdytysneste ajoneuvossa %s"/>
         <text name="ads_hint_install_battery" text="Asenna akku ajoneuvoon %s"/>
         <text name="ads_hint_replace_battery" text="Vaihda akku ajoneuvossa %s"/>
@@ -1471,6 +2137,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="Omistaja kieltää ajoneuvon purkamisen ja huoltamisen ennen ostoa. Vain tarkastus ennen työvuoroa on sallittu."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="Asiakas ei ole vielä hyväksynyt töitä. Vain tarkastus on sallittu."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Tämä ajoneuvo on jo huollossa. Odota nykyisen huollon valmistumista ennen uuden työmääräyksen aloittamista."/>
         <text name="ads_ws_error_workshopClosed" text="Korjaamo on tällä hetkellä kiinni."/>
         <text name="ads_ws_error_insufficientFunds" text="Rahaa ei riitä tämän työtilauksen aloittamiseen."/>
@@ -1525,6 +2192,12 @@
         <text name="ads_ws_error_dealerQueueEmpty" text="Juuri nyt ei ole jonoa"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Tämä vaatimus on hylätty: ennen vikaa osaan kertyi merkittävää rasitusta öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien takia. Omistaja maksaa korjauksen. Muiden osien takuu säilyy."/>
         <text name="ads_ws_vehicle_under_warranty" text="Takuun piirissä"/>
+        <text name="ads_ws_vehicle_leased" text="Vuokrattu"/>
+        <text name="ads_summary_tip_warranty" text="Ajoneuvolla on tehdastakuu. Sen kattamat viat korjataan jälleenmyyjällä maksutta. Takuuta rajoittavat aika ja käyttötunnit, ja se päättyy jommankumman rajan täyttyessä."/>
+        <text name="ads_summary_tip_warranty_remaining" text="Jäljellä: %s pelikuukautta / %s käyttötuntia."/>
+        <text name="ads_summary_tip_warranty_note" text="Kulutusosien huolto ja pelkkä luonnollinen kuluminen eivät kuulu takuuseen. Tietyn vian takuuvaatimus voidaan hylätä, jos puutteellisen huollon aiheuttama huomattava rasitus on vaikuttanut vikaan. Muiden osien takuu pysyy voimassa."/>
+        <text name="ads_summary_tip_leasing" text="Ajoneuvo on vuokrattu. Palautettaessa arvioidaan viat ja kulutusosien todellinen kunto. Pelkkää osien luonnollista kulumista ei rangaista. Korjauskustannuksissa huomioidaan voimassa oleva takuu."/>
+        <text name="ads_summary_tip_leasing_note" text="Huolla kulutusosat ja korjaa viat ennen palautusta — huoltamaton palautus voi maksaa enemmän. Huonon huollon aiheuttama huomattava rasitus voi vaatia ennaltaehkäisevää korjausta ilman aktiivista vikaakin. Nesteiden lisääminen ja rasvaus eivät poista kertyneen rasituksen historiaa."/>
         <text name="ads_ws_warranty_claim_denied" text="Takuu hylätty"/>
         <text name="ads_ws_badge_warranty_claims_denied" text="huollon vuoksi hylätyt takuuvaatimukset: %d"/>
         <text name="ads_ws_warranty_line" text="Takuu"/>
@@ -1563,6 +2236,10 @@
         <text name="ads_ws_executor" text="Tekijä"/>
         <text name="ads_ws_executor_me" text="Minä"/>
         <text name="ads_ws_executor_staff" text="Henkilöstö"/>
+        <text name="ads_ws_tip_executor_intro" text="Valitsee, kuka suorittaa työtilauksen omassa kiinteässä tai liikkuvassa korjaamossasi."/>
+        <text name="ads_ws_tip_executor_me" text="korjaat itse työkalulaatikolla ja mutterinvääntimellä käyttäen valmisteltuja osia ja käytettävissä olevia varusteita."/>
+        <text name="ads_ws_tip_executor_staff" text="annat työn korjaamon asiantuntijoille. Huollon mahdollisuudet ja nopeus riippuvat heidän pätevyydestään, saatavuudestaan ja varusteista."/>
+        <text name="ads_ws_tip_executor_change" text="Valitse tekijä ennen tilauksen kokoamista: vaihtaminen tyhjentää nykyisen työlistan, koska saatavilla olevat toimenpiteet, osien lähteet ja kustannukset voivat erota. Tekijää ei voi vaihtaa tilauksen alettua."/>
         <text name="ads_ws_badge_own_staff" text="henkilökunta: %d · %s/kk"/>
         <text name="ads_ws_badge_player_worker" text="sinä teet työn"/>
         <text name="ads_ws_badge_player_location_field" text="paikka: pelto"/>
@@ -1596,6 +2273,15 @@
         <text name="ads_spec_workshop_player" text="Itse korjaus"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tämä ohjelmisto tai asetus on jo asennettu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tämä työ ei ole saatavilla tälle ajoneuvolle."/>
+        <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Ei sähköistä moottorinohjainta: mekaanisesti ohjatussa moottorissa ei ole ohjelmistoa, jota voisi ohjelmoida uudelleen."/>
+        <text name="ads_ws_error_additionalWorksNotOffered" text="Näitä töitä tekevät vain jälleenmyyjä tai oman korjaamon henkilökunta."/>
+        <text name="ads_ws_error_additionalWorkNoEngine" text="Tässä ajoneuvossa ei ole moottoria."/>
+        <text name="ads_ws_error_additionalWorkElectricDrive" text="Ei saatavilla sähköajoneuvoille."/>
+        <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Tämän ajoneuvon jäähdytin ei tukkeudu peltopölystä, joten suunnanvaihtopuhallinta ei tarvita."/>
+        <text name="ads_ws_error_additionalWorkComponentMissing" text="Tässä ajoneuvossa ei ole osaa: %s."/>
+        <text name="ads_ws_error_additionalWorkNoPaint" text="Tässä ajoneuvossa ei ole maalipintaa käsiteltäväksi tai maalattavaksi."/>
+        <text name="ads_ws_error_additionalWorkNotDrivable" text="Asennetaan vain ajoneuvoihin, joissa on kuljettajan paikka."/>
+        <text name="ads_ws_error_additionalWorkRequiresMod" text="Vaatii modin ”%s”."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Tilaukseen voi lisätä vain yhden työn tästä osiosta."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->

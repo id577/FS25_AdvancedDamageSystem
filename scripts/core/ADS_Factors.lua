@@ -45,6 +45,7 @@ M.DEFINITIONS = {
     { id = "heavyLift",                             abbreviation = "lift",    group = "hydraulics",  debugName = "Hydraulic pressure" },
     { id = "hydraulicShock",                        abbreviation = "hShk",    group = "hydraulics",  debugName = "Hydraulic shock" },
     { id = "hydraulicCavitation",                   abbreviation = "hCav",    group = "hydraulics",  debugName = "Pump cavitation" },
+    { id = "hydraulicOverheat",                     abbreviation = "hHot",    group = "hydraulics",  debugName = "Hydraulic oil heat" },
     { id = "vibration",                             abbreviation = "vib",     group = "chassis",     debugName = "Vibration" },
     { id = "ptoSharpAngle",                         abbreviation = "ptoAng",  group = "drivetrain",  debugName = "PTO angle" },
     { id = "ptoLoad",                               abbreviation = "ptoLoad", group = "drivetrain",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_load") or "PTO load" },
@@ -85,8 +86,9 @@ M.DIAGNOSTIC_FORMULAS = {
     coldTransmission = "I = quadraticBelow(transmission temperature) x quadraticAbove(RPM ratio)",
     transmissionOverheat = "I = heat severity x combined dynamic-load/RPM/slip influence",
     hydraulicLubricationDeficit = "I = linearBelow(transmission-hydraulic oil level)",
-    coldHydraulicOil = "I = cold-oil severity x operating-mass influence",
+    coldHydraulicOil = "I = min(quadraticAbove(oil viscosity ratio), 1) x work pressure / relief; without the simulation cold-oil severity x operating-mass influence",
     heavyLift = "I = quadraticAbove(work pressure / relief pressure); without the simulation quadraticAbove(lifted mass / vehicle mass)",
+    hydraulicOverheat = "I = min(quadraticAbove(hydraulic oil temperature, circuit thresholds), 1) x max(work pressure / relief, minimum)",
     hydraulicCavitation = "I = linearAbove(pump suction loss from air and filter) x pump displacement share",
     hydraulicShock = "I = quadraticAbove(smoothed vibration) x linearAbove(held load / lifting capacity), zero under automation",
     vibration = "I = quadraticAbove(smoothed vibration) x field multiplier",
@@ -354,6 +356,7 @@ local function buildContext(vehicle, dt)
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
     local dynamicMotorLoad = sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 2)
     local cavitationLoss, cavitationShare = nil, 0
+    local hydraulicState = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(vehicle) or nil
     if ADS_Hydraulic ~= nil then cavitationLoss, cavitationShare = ADS_Hydraulic.getCavitation(vehicle) end
     local lastRpm = motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
         and sanitizeNumber(motor:getLastModulatedMotorRpm(), 0, 0)
@@ -388,9 +391,19 @@ local function buildContext(vehicle, dt)
         hpMassRatio = isTruck and hpGrossMassRatio or hpTrailerMassRatio,
         engineTemperature = sanitizeNumber(spec.engineTemperature, 20, -100, 250),
         transmissionTemperature = sanitizeNumber(spec.transmissionTemperature, 20, -100, 250),
+        -- Oil of the work hydraulics without the simulation: the separate node or the transmission.
+        workHydraulicOilTemperature = sanitizeNumber(spec.hydraulicOilTemperature or spec.transmissionTemperature,
+            20, -100, 250),
         coolingFanSpeed = sanitizeNumber(ADS_Thermal.getCoolingFanSpeed(vehicle), 0, 0, 1),
         engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, 1, 0, 1),
         transmissionHydraulicLubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1, 0, 1),
+        -- Oil film of the work hydraulics: the separate hydraulic oil or the shared UTTO.
+        hydraulicLubricationLevel = sanitizeNumber(
+            ADS_Consumables ~= nil and ADS_Consumables.getHydraulicOilKey ~= nil
+                and ADS_Consumables.getHydraulicOilKey(vehicle) == "hydraulicOil"
+                and spec.hydraulicLubricationLevel
+                or spec.transmissionHydraulicLubricationLevel,
+            1, 0, 1),
         engineAirSupplyLevel = sanitizeNumber(spec.engineAirSupplyLevel, 1, 0, 1),
         coolantQuality = getNestedNumber(spec, "consumables", "coolant", "quality", 1),
         coolantLevel = getNestedNumber(spec, "consumables", "coolant", "level", 1),
@@ -409,6 +422,9 @@ local function buildContext(vehicle, dt)
         hydraulicPressureRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getWorkPressureRatio(vehicle) or nil,
         hydraulicHeldLoadRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getHeldLoadRatio(vehicle) or 0,
         hydraulicSuctionLoss = cavitationLoss or 0,
+        hydraulicViscosityRatio = hydraulicState ~= nil and hydraulicState.viscosityRatio or nil,
+        hydraulicOilTemperature = hydraulicState ~= nil and hydraulicState.oilTemperature or nil,
+        hasOwnHydraulicOil = hydraulicState ~= nil and hydraulicState.hasOwnOilTemperature == true,
         hydraulicDisplacedShare = cavitationShare or 0,
         operatingMass = sanitizeNumber(spec.operatingMass, 0, 0),
         isPtoActive = spec.isPtoActive == true,
@@ -485,14 +501,18 @@ local function buildDiagnostics(context, runtime)
             context.rpmRatio,
             context.wheelSlipIntensity
         ),
-        hydraulicLubricationDeficit = string.format("oil%.2f", context.transmissionHydraulicLubricationLevel),
-        coldHydraulicOil = string.format("T%.0f x M%.2f", context.transmissionTemperature, operatingMassRatio),
+        hydraulicLubricationDeficit = string.format("oil%.2f", context.hydraulicLubricationLevel),
+        coldHydraulicOil = context.hydraulicViscosityRatio ~= nil and context.hydraulicPressureRatio ~= nil
+            and string.format("V%.1f x P%.2f", context.hydraulicViscosityRatio, context.hydraulicPressureRatio)
+            or string.format("T%.0f x M%.2f", context.workHydraulicOilTemperature, operatingMassRatio),
         heavyLift = context.hydraulicPressureRatio ~= nil
             and string.format("P%.2f", context.hydraulicPressureRatio)
             or string.format("M%.2f", liftedMassRatio),
         vibration = string.format("sig%.3f x fld%.2f", context.vibration, context.vibrationFieldMultiplier),
         hydraulicShock = string.format("sig%.3f x H%.2f", context.vibration, context.hydraulicHeldLoadRatio),
         hydraulicCavitation = string.format("loss%.2f x D%.2f", context.hydraulicSuctionLoss, context.hydraulicDisplacedShare),
+        hydraulicOverheat = string.format("T%.0f%s x P%.2f", context.hydraulicOilTemperature or 0,
+            context.hasOwnHydraulicOil and "s" or "t", context.hydraulicPressureRatio or 0),
         ptoSharpAngle = string.format("A%.0f L%.2f R%.2f", context.ptoAngleDeg, context.dynamicMotorLoad, context.rpmRatio),
         ptoLoad = string.format("%.1f/%.1fkW L%.2f", context.ptoDemandPower, context.ptoRatedPower, context.ptoLoad),
         hitchGreaseDeficit = string.format("grease%.2f", context.hitchLubricationLevel),
@@ -859,7 +879,7 @@ local function evaluateTransmissionHydraulicLubricationFactors(frame, context)
 
     local hydraulicC = F.HYDRAULIC_LUBRICATION_DEFICIT
     local hydraulicDeficit = calculateTransmissionOilLubricationDeficit(
-        context.transmissionHydraulicLubricationLevel,
+        context.hydraulicLubricationLevel,
         hydraulicC
     )
 
@@ -1019,12 +1039,23 @@ local function evaluateHydraulicFactors(frame, context, runtime)
     local operatingMassRatio = context.totalMass > 0 and context.operatingMass / context.totalMass or 0
     local liftedMassRatio = context.totalMass > 0 and context.liftedMass / context.totalMass or 0
 
-    -- The machine's own boom was excluded from isImplementOperating; its loader
-    -- work window counts for the cold oil as well.
-    if not context.isAutomationActive and (context.isImplementOperating or context.isLoaderEquipmentActive) then
-        local coldHydraulicOilC = F.COLD_HYDRAULIC_OIL
+    -- Cold oil: pressure on thick oil strains seals and hoses and opens the
+    -- filter bypass. Coldness from the oil viscosity, load from the working
+    -- pressure, so warming up at idle costs almost nothing.
+    local coldHydraulicOilC = F.COLD_HYDRAULIC_OIL
+    if not context.isAutomationActive and context.hydraulicViscosityRatio ~= nil
+        and context.hydraulicPressureRatio ~= nil then
+        local coldSeverity = math.min(quadraticAbove(
+            context.hydraulicViscosityRatio,
+            sanitizeNumber(coldHydraulicOilC.VISCOSITY_THRESHOLD, 3.0),
+            sanitizeNumber(coldHydraulicOilC.FULL_EFFECT_VISCOSITY, 12.0)
+        ), 1)
+        setFactor(frame, "coldHydraulicOil", coldSeverity * context.hydraulicPressureRatio)
+    -- Without the simulation: the hydraulic oil temperature and the operating
+    -- mass (the machine's own boom counts through its loader work window).
+    elseif not context.isAutomationActive and (context.isImplementOperating or context.isLoaderEquipmentActive) then
         local coldSeverity = quadraticBelow(
-            context.transmissionTemperature,
+            context.workHydraulicOilTemperature,
             sanitizeNumber(coldHydraulicOilC.TEMPERATURE_THRESHOLD, 30),
             sanitizeNumber(coldHydraulicOilC.FULL_EFFECT_TEMPERATURE, 0)
         )
@@ -1052,6 +1083,22 @@ local function evaluateHydraulicFactors(frame, context, runtime)
             sanitizeNumber(greaseConfig.LEVEL_THRESHOLD, 0.5, 0, 1),
             sanitizeNumber(greaseConfig.FULL_EFFECT_LEVEL, 0.0, 0, 1)
         ))
+    end
+
+    -- Hydraulic oil heat: thin hot oil breaks the film in the pump and hardens
+    -- the seals, worse under pressure. A separate circuit's own oil has lower
+    -- limits than the transmission oil of a shared one.
+    if context.hydraulicOilTemperature ~= nil then
+        local overheatC = F.HYDRAULIC_OVERHEAT
+        local limits = context.hasOwnHydraulicOil and overheatC.SEPARATE or overheatC.SHARED
+        local heatSeverity = math.min(quadraticAbove(
+            context.hydraulicOilTemperature,
+            sanitizeNumber(limits.TEMPERATURE_THRESHOLD, 95),
+            sanitizeNumber(limits.FULL_EFFECT_TEMPERATURE, 120)
+        ), 1)
+        local loadInfluence = math.max(sanitizeNumber(context.hydraulicPressureRatio, 0, 0, 1),
+            sanitizeNumber(overheatC.MINIMUM_LOAD_INFLUENCE, 0.25, 0, 1))
+        setFactor(frame, "hydraulicOverheat", heatSeverity * loadInfluence)
     end
 
     -- Pump cavitation: the oil supply (low level, clogged suction filter) leaves

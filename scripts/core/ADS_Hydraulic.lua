@@ -1,7 +1,7 @@
 -- Hydraulic pump and consumer simulation of the machine and its implements.
 -- The result is shown in the debug panel and printed by ads_hydraulicSim. The
--- speed of the actuators (see Speed below) and the transmission oil heat (see
--- Heat below) follow it; wear does not read it yet.
+-- speed of the actuators (see Speed below) and the oil heat (transmission oil
+-- or the separate hydraulic oil node, see Heat and Circuit below) follow it.
 --
 -- Runs on the server in the 200 ms state group (ADS_VehicleState). It reuses
 -- the 500 ms attachment snapshot for which functions work (workSource) and
@@ -11,8 +11,9 @@
 -- suction fill, the efficiency falling with thin (hot) oil, pressure and pump
 -- wear. Thick (cold) oil cannot fill the pump chambers in time: the fill falls
 -- with viscosity and more at high rpm, so cold hydraulics are slow and raising
--- the engine speed helps little; the line losses rise as well. The shared
--- transmission/hydraulic oil (ADS_Consumables) counts too: a low level lets
+-- the engine speed helps little; the line losses rise as well. The oil of the
+-- work hydraulics (ADS_Consumables.getHydraulicOilKey: the shared UTTO or the
+-- separate HVLP, whose grade scales the viscosity) counts too: a low level lets
 -- the pump draw air (less flow, foaming heat), a clogged suction filter
 -- starves it at high flow, aged oil leaks more inside the pump. A gear pump
 -- (open centre) always delivers its full flow at the working pressure and
@@ -54,6 +55,12 @@
 -- pressure and the mechanical loss of the pump. Valve heat is oil forced
 -- through a restriction: relief spill and the throttled load while lowering.
 -- ADS_Thermal turns valve heat into temperature faster (THERMAL.HYDRAULIC).
+--
+-- Circuit: work hydraulics share the transmission oil (UTTO) or have their own
+-- tank (sharedTransmissionCircuit = false). Without data, ordinary tractors and
+-- light vehicles share; loaders, telehandlers, harvesters, trucks and other
+-- self-propelled machines are separate. hasSeparateCircuit (cached per vehicle,
+-- reset by overrides) decides whether ADS_Thermal runs the separate oil node.
 --
 -- Data: console override -> catalog (ADS_VehicleCatalog, also for implements)
 -- -> vehicle XML (vehicle.advancedDamageSystem.hydraulics#field) -> estimate.
@@ -169,17 +176,65 @@ function M.setOverride(object, field, value)
     if value ~= nil and not isValidValue(field, value) then return false end
     object.adsHydraulicOverrides = object.adsHydraulicOverrides or {}
     object.adsHydraulicOverrides[field] = value
+    object.adsSeparateHydraulicCircuit = nil
     return true
 end
 
 function M.clearOverrides(object)
-    if object ~= nil then object.adsHydraulicOverrides = nil end
+    if object ~= nil then
+        object.adsHydraulicOverrides = nil
+        object.adsSeparateHydraulicCircuit = nil
+    end
 end
 
 local function resolve(object, field, estimate)
     local value, source = M.getDataValue(object, field)
     if value ~= nil then return value, source end
     return estimate, "estimate"
+end
+
+-- ----------------------------------------------------------
+--                     OIL CIRCUIT
+-- ----------------------------------------------------------
+
+-- Machine families (ADS_VehicleProfile fluid capacity families) whose work
+-- hydraulics share the transmission oil when no data says otherwise.
+local SHARED_CIRCUIT_FAMILIES = {tractor = true, heavyTractor = true, light = true}
+
+-- Estimate of sharedTransmissionCircuit for a family; an unknown family
+-- (profile not resolved yet) keeps the shared circuit.
+function M.getSharedCircuitEstimate(family)
+    if family == nil or family == "" then return true end
+    return SHARED_CIRCUIT_FAMILIES[family] == true
+end
+
+-- Returns shared (bool) and its source. The family can be passed while the
+-- profile is still resolving it.
+function M.resolveSharedCircuit(vehicle, family)
+    family = family or (ADS_VehicleProfile.getFluidCapacityFamily ~= nil
+        and ADS_VehicleProfile.getFluidCapacityFamily(vehicle) or nil)
+    return resolve(vehicle, "sharedTransmissionCircuit", M.getSharedCircuitEstimate(family))
+end
+
+local function hasWorkHydraulics(vehicle)
+    return AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
+        and ADS_Components.hasComponent(vehicle, "mainHydraulicPump")
+end
+
+-- True when the machine has work hydraulics with their own oil. Cached once the
+-- capabilities and the profile family are known; overrides reset the cache.
+function M.hasSeparateCircuit(vehicle)
+    if vehicle == nil then return false end
+    if vehicle.adsSeparateHydraulicCircuit ~= nil then return vehicle.adsSeparateHydraulicCircuit end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local family = ADS_VehicleProfile.getFluidCapacityFamily ~= nil
+        and ADS_VehicleProfile.getFluidCapacityFamily(vehicle) or nil
+    if spec == nil or spec.adsVehicleCapabilities == nil or family == nil then
+        return false
+    end
+    local shared = M.resolveSharedCircuit(vehicle, family)
+    vehicle.adsSeparateHydraulicCircuit = shared ~= true and hasWorkHydraulics(vehicle)
+    return vehicle.adsSeparateHydraulicCircuit
 end
 
 -- ----------------------------------------------------------
@@ -203,8 +258,8 @@ function M.resolvePump(vehicle)
     pump.ratedRpm, sources.ratedRpm = resolve(vehicle, "ratedRpm",
         motor ~= nil and number(motor.maxRpm, 2200, 1) or 2200)
     pump.separateSteeringPump, sources.separateSteeringPump = resolve(vehicle, "separateSteeringPump", false)
-    -- Data only for now (debug panel and analysis): the simulation does not read it yet.
-    pump.sharedTransmissionCircuit, sources.sharedTransmissionCircuit = resolve(vehicle, "sharedTransmissionCircuit", false)
+    -- Selects the oil temperature (getOilTemperature) and the consumable.
+    pump.sharedTransmissionCircuit, sources.sharedTransmissionCircuit = M.resolveSharedCircuit(vehicle)
     pump.rearLift, sources.rearLift = resolve(vehicle, "rearLiftCapacityKg", massKg * capacity.REAR)
     pump.frontLift, sources.frontLift = resolve(vehicle, "frontLiftCapacityKg", massKg * capacity.FRONT)
     pump.boomLift, sources.boomLift = resolve(vehicle, "boomLiftCapacityKg", massKg * capacity.BOOM)
@@ -224,9 +279,11 @@ end
 --                       OIL AND PUMP STATE
 -- ==========================================================
 
-function M.getViscosityRatio(temperature)
+-- multiplier: the oil grade (ADS_Consumables.getHydraulicOilViscosityMultiplier), 1 by default.
+function M.getViscosityRatio(temperature, multiplier)
     local C = config().OIL
     local ratio = math.exp(-C.VISCOSITY_SLOPE * (number(temperature, C.REFERENCE_TEMPERATURE) - C.REFERENCE_TEMPERATURE))
+        * number(multiplier, 1, 0.1, 5)
     return number(ratio, 1, C.MIN_VISCOSITY_RATIO, C.MAX_VISCOSITY_RATIO)
 end
 
@@ -269,10 +326,15 @@ function M.getVolumetricEfficiency(pressureRatio, viscosityRatio, pumpWear, leak
     return number(1 - leakage, 1, C.MIN_EFFICIENCY, 1)
 end
 
--- Shared transmission/hydraulic oil from the consumables: level, quality, filter clogging.
-local function getOilCondition(spec)
+-- Oil of the work hydraulics from the consumables (the shared UTTO or the
+-- separate hydraulic oil): level, quality, filter clogging.
+local function getOilCondition(vehicle, spec)
     local consumables = spec.consumables or {}
-    local oil, filter = consumables.transmissionHydraulicOil, consumables.transmissionHydraulicOilFilter
+    local oilKey, filterKey = "transmissionHydraulicOil", "transmissionHydraulicOilFilter"
+    if ADS_Consumables ~= nil and ADS_Consumables.getHydraulicOilKey ~= nil then
+        oilKey, filterKey = ADS_Consumables.getHydraulicOilKey(vehicle)
+    end
+    local oil, filter = consumables[oilKey], consumables[filterKey]
     return oil ~= nil and number(oil.level, 1, 0, 1) or 1, oil ~= nil and number(oil.quality, 1, 0, 1) or 1,
         filter ~= nil and number(filter.clogging, 0, 0, 1) or 0
 end
@@ -898,10 +960,10 @@ local function computeFlowRatios(consumers, remaining)
 end
 
 -- Pure calculation: pump data, consumers and operating point in, state out.
--- operating = {rpm, oilTemperature, pumpWear}
+-- operating = {rpm, oilTemperature, viscosityMultiplier, pumpWear, oil level/quality, filter clogging}
 function M.solve(pump, consumers, operating)
     local C = config()
-    local viscosityRatio = M.getViscosityRatio(operating.oilTemperature)
+    local viscosityRatio = M.getViscosityRatio(operating.oilTemperature, operating.viscosityMultiplier)
     local rpmRatio = number(number(operating.rpm, 0, 0) / number(pump.ratedRpm, 1, 1), 0, 0, C.MAX_RPM_RATIO)
     local relief = number(pump.relief, 200, 1)
     local state = {pumpType = pump.type, rpmRatio = rpmRatio, viscosityRatio = viscosityRatio,
@@ -1291,12 +1353,15 @@ function M.update(vehicle, dt)
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
     local rpm = isRunning and motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
         and motor:getLastModulatedMotorRpm() or 0
-    local oilLevel, oilQuality, filterClogging = getOilCondition(spec)
+    local oilLevel, oilQuality, filterClogging = getOilCondition(vehicle, spec)
+    local oilTemperature, hasOwnOil = M.getOilTemperature(vehicle, pump)
+    local viscosityMultiplier = ADS_Consumables ~= nil and ADS_Consumables.getHydraulicOilViscosityMultiplier ~= nil
+        and ADS_Consumables.getHydraulicOilViscosityMultiplier(vehicle) or 1
     local state = M.solve(pump, context.consumers, {rpm = rpm,
-        oilTemperature = number(spec.transmissionTemperature, 20, -100, 250),
+        oilTemperature = oilTemperature, viscosityMultiplier = viscosityMultiplier,
         pumpWear = getPumpWear(vehicle), oilLevel = oilLevel, oilQuality = oilQuality,
         filterClogging = filterClogging})
-    state.pump, state.isRunning = pump, isRunning
+    state.pump, state.isRunning, state.hasOwnOilTemperature = pump, isRunning, hasOwnOil
 
     state.steering = context.steering or {fullFlow = pump.steeringFlow, rate = 0}
     state.steering.maxRate, state.steering.mode = getSteeringLimit(context.steering, isRunning)
@@ -1347,6 +1412,19 @@ end
 function M.getState(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     return spec ~= nil and spec.hydraulicState or nil
+end
+
+-- Oil temperature of the work hydraulics. A shared circuit is the transmission
+-- oil; a separate circuit uses its own node (ADS_Thermal fills
+-- spec.hydraulicOilTemperature), the transmission one until it exists.
+-- The second value tells whether the circuit's own temperature is in use.
+function M.getOilTemperature(vehicle, pump)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    pump = pump or M.resolvePump(vehicle)
+    if pump.sharedTransmissionCircuit ~= true and spec.hydraulicOilTemperature ~= nil then
+        return number(spec.hydraulicOilTemperature, 20, -100, 250), true
+    end
+    return number(spec.transmissionTemperature, 20, -100, 250), false
 end
 
 -- Cavitation: the share of the pump's suction the oil supply leaves empty

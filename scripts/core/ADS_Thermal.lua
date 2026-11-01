@@ -5,6 +5,12 @@
 -- The cooling fan (direct, bimetallic or electronic viscous drive, also from
 -- ADS_VehicleProfile) and ram air set the radiator airflow; a full fan at rated
 -- speed equals the former fixed radiator coefficient. Fan concept: Etrigo.
+-- Separate work hydraulics (ADS_Hydraulic.hasSeparateCircuit) have their own oil
+-- node: idle pump losses (strongest in thick oil), the simulated pump and valve
+-- heat and a hot engine nearby heat it; an oil cooler with a thermal bypass in
+-- the radiator airflow and convection cool it. spec.hydraulicOilTemperature is
+-- nil without this node, and the hydraulic heat then stays in the transmission.
+-- The node is saved and synchronized behind a presence flag.
 ADS_Thermal = ADS_Thermal or {}
 
 local M = ADS_Thermal
@@ -17,7 +23,8 @@ M.DEFAULTS = {
     ENGINE_TEMPERATURE = -99,
     TRANSMISSION_TEMPERATURE = -99,
     THERMOSTAT_STATE = 0,
-    OIL_COOLER_FLOW = 0
+    OIL_COOLER_FLOW = 0,
+    HYDRAULIC_OIL_COOLER_FLOW = 0
 }
 
 M.SYNC_EPSILON = 0.05
@@ -450,6 +457,33 @@ local function createEngineDebugData()
     }
 end
 
+local function createHydraulicOilDebugData()
+    return {
+        totalHeat = 0,
+        idleHeat = 0,
+        pumpLossHeat = 0,
+        valveHeat = 0,
+        steeringHeat = 0,
+        holdHeat = 0,
+        movementHeat = 0,
+        lubricationHeatFactor = 0,
+        lubricationExtraHeat = 0,
+        engineHeat = 0,
+        coldness = 0,
+        rpmFactor = 0,
+        viscosityRatio = 1,
+        mass = 1,
+        totalCooling = 0,
+        coolerCooling = 0,
+        convectionCooling = 0,
+        airflowFactor = 0,
+        dirtFactor = 1,
+        oilCoolerDesiredFlow = 0,
+        oilCoolerFlow = 0,
+        oilCoolerFlowRate = 0
+    }
+end
+
 local function createTransmissionDebugData()
     return {
         totalHeat = 0,
@@ -514,6 +548,8 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#transmissionTemperature", "Transmission Temperature")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#thermostatState", "Engine Thermostat Position")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#oilCoolerFlow", "Transmission Thermostat Position")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#hydraulicOilTemperature", "Separate hydraulic oil temperature")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#hydraulicOilCoolerFlow", "Hydraulic oil cooler bypass position")
 end
 
 -- ==========================================================
@@ -542,9 +578,15 @@ function M.initializeState(vehicle)
         integral = 0,
         lastError = 0
     }
+    -- nil until the vehicle proves to have separate work hydraulics.
+    spec.hydraulicOilTemperature = nil
+    spec.rawHydraulicOilTemperature = nil
+    spec._netTargetHydraulicOilTemp = nil
+    spec.hydraulicOilCoolerFlow = M.DEFAULTS.HYDRAULIC_OIL_COOLER_FLOW
     spec.debugData = spec.debugData or {}
     spec.debugData.engineTemp = createEngineDebugData()
     spec.debugData.transmissionTemp = createTransmissionDebugData()
+    spec.debugData.hydraulicOilTemp = createHydraulicOilDebugData()
 end
 
 function M.normalizeState(vehicle)
@@ -565,6 +607,18 @@ function M.normalizeState(vehicle)
     )
     spec.thermostatState = sanitizeNumber(spec.thermostatState, M.DEFAULTS.THERMOSTAT_STATE, 0, 1)
     spec.oilCoolerFlow = sanitizeNumber(spec.oilCoolerFlow, M.DEFAULTS.OIL_COOLER_FLOW, 0, 1)
+    if spec.hydraulicOilTemperature ~= nil then
+        spec.hydraulicOilTemperature = sanitizeNumber(spec.hydraulicOilTemperature, spec.transmissionTemperature, -99, 180)
+        spec.rawHydraulicOilTemperature = sanitizeNumber(
+            spec.rawHydraulicOilTemperature,
+            spec.hydraulicOilTemperature,
+            -99,
+            180
+        )
+    else
+        spec.rawHydraulicOilTemperature = nil
+    end
+    spec.hydraulicOilCoolerFlow = sanitizeNumber(spec.hydraulicOilCoolerFlow, M.DEFAULTS.HYDRAULIC_OIL_COOLER_FLOW, 0, 1)
     spec.engTermPID = spec.engTermPID or { integral = 0, lastError = 0 }
     spec.transTermPID = spec.transTermPID or { integral = 0, lastError = 0 }
     spec.coolingFan = spec.coolingFan or createCoolingFanState()
@@ -574,6 +628,7 @@ function M.normalizeState(vehicle)
     spec.debugData = spec.debugData or {}
     spec.debugData.engineTemp = spec.debugData.engineTemp or createEngineDebugData()
     spec.debugData.transmissionTemp = spec.debugData.transmissionTemp or createTransmissionDebugData()
+    spec.debugData.hydraulicOilTemp = spec.debugData.hydraulicOilTemp or createHydraulicOilDebugData()
 end
 
 local function getEnvironmentTemperature()
@@ -608,6 +663,12 @@ function M.finalizeLoadedState(vehicle)
     end
     spec.rawEngineTemperature = spec.engineTemperature
     spec.rawTransmissionTemperature = spec.transmissionTemperature
+    if spec.hydraulicOilTemperature ~= nil then
+        if spec.hydraulicOilTemperature <= -90 then
+            spec.hydraulicOilTemperature = environmentTemperature
+        end
+        spec.rawHydraulicOilTemperature = spec.hydraulicOilTemperature
+    end
 end
 
 -- ----------------------------------------------------------
@@ -631,6 +692,13 @@ function M.saveState(vehicle, xmlFile, key)
     )
     xmlFile:setValue(key .. "#thermostatState", sanitizeNumber(spec.thermostatState, 0, 0, 1))
     xmlFile:setValue(key .. "#oilCoolerFlow", sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
+    if spec.hydraulicOilTemperature ~= nil then
+        xmlFile:setValue(
+            key .. "#hydraulicOilTemperature",
+            sanitizeNumber(spec.hydraulicOilTemperature, 20, -80, 180)
+        )
+        xmlFile:setValue(key .. "#hydraulicOilCoolerFlow", sanitizeNumber(spec.hydraulicOilCoolerFlow, 0, 0, 1))
+    end
 end
 
 function M.loadState(vehicle, xmlFile, key)
@@ -659,6 +727,19 @@ function M.loadState(vehicle, xmlFile, key)
         0,
         1
     )
+    -- Older saves have no separate node: the first thermal step starts it from
+    -- the transmission oil, which the hydraulics shared until then.
+    local hydraulicOilTemperature = xmlFile:getValue(key .. "#hydraulicOilTemperature")
+    if hydraulicOilTemperature ~= nil then
+        spec.hydraulicOilTemperature = sanitizeNumber(hydraulicOilTemperature, spec.transmissionTemperature, -80, 180)
+        spec.rawHydraulicOilTemperature = spec.hydraulicOilTemperature
+        spec.hydraulicOilCoolerFlow = sanitizeNumber(
+            xmlFile:getValue(key .. "#hydraulicOilCoolerFlow", spec.hydraulicOilCoolerFlow),
+            0,
+            0,
+            1
+        )
+    end
     M.normalizeState(vehicle)
 end
 
@@ -677,6 +758,10 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(spec.thermostatState, 0, 0, 1))
     streamWriteFloat32(streamId, sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
     streamWriteUInt8(streamId, math.floor(sanitizeNumber(spec.coolingFanSpeedCommand, 0, 0, 1) * 255 + 0.5))
+    if streamWriteBool(streamId, spec.rawHydraulicOilTemperature ~= nil) then
+        streamWriteFloat32(streamId, sanitizeNumber(spec.rawHydraulicOilTemperature, 20, -80, 180))
+        streamWriteFloat32(streamId, sanitizeNumber(spec.hydraulicOilCoolerFlow, 0, 0, 1))
+    end
 end
 
 function M.readStream(vehicle, streamId, initializeSmoothedTemperatures)
@@ -694,6 +779,19 @@ function M.readStream(vehicle, streamId, initializeSmoothedTemperatures)
     spec.thermostatState = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
     spec.oilCoolerFlow = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
     spec.coolingFanSpeedCommand = streamReadUInt8(streamId) / 255
+    if streamReadBool(streamId) then
+        local hydraulicOilTemperature = sanitizeNumber(streamReadFloat32(streamId), transmissionTemperature, -80, 180)
+        spec.hydraulicOilCoolerFlow = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
+        spec.rawHydraulicOilTemperature = hydraulicOilTemperature
+        spec._netTargetHydraulicOilTemp = hydraulicOilTemperature
+        if initializeSmoothedTemperatures or spec.hydraulicOilTemperature == nil then
+            spec.hydraulicOilTemperature = hydraulicOilTemperature
+        end
+    else
+        spec.rawHydraulicOilTemperature = nil
+        spec._netTargetHydraulicOilTemp = nil
+        spec.hydraulicOilTemperature = nil
+    end
     if spec.engTermPID ~= nil then
         spec.engTermPID.mechPos = spec.thermostatState
     end
@@ -780,6 +878,90 @@ local function getFanControllerDebugLine(engineDebug)
         )
     end
     return "fan direct drive: always engaged"
+end
+
+-- Debug card of the separate hydraulic oil node.
+function M.getHydraulicOilDebugEntry(vehicle, spec)
+    local dbg = spec.debugData.hydraulicOilTemp or createHydraulicOilDebugData()
+    local C = ADS_Config.THERMAL.HYDRAULIC_OIL
+    local hydraulicConfig = ADS_Config.THERMAL.HYDRAULIC
+    local overheatConfig = ADS_Config.FACTORS.HYDRAULIC_OVERHEAT.SEPARATE
+    local temperature = sanitizeNumber(spec.hydraulicOilTemperature, 20, -80, 180)
+    local mass = math.max(tonumber(dbg.mass) or 1, 0.01)
+    local maximumDeltaFactor = (180 - (-80)) ^ math.max(tonumber(ADS_Config.THERMAL.DELTATEMP_FACTOR_DEGREE) or 1.25, 0)
+    local heatMaximum = math.max(tonumber(hydraulicConfig.MAX_HEAT) or 1.8, 0.001)
+    local idleMaximum = math.max(tonumber(C.IDLE_HEAT_COLD) or 0.14, 0.001)
+    local simulation = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(vehicle) or nil
+    local heatSources = {
+        {label = "idle losses", value = math.max(tonumber(dbg.idleHeat) or 0, 0), minimum = 0, maximum = idleMaximum},
+        {label = "cold oil", value = math.max(tonumber(dbg.coldness) or 0, 0), valueText = formatDebugPercent(dbg.coldness), minimum = 0, maximum = 1}
+    }
+    if simulation ~= nil then
+        table.insert(heatSources, {label = "pump losses", value = math.max(tonumber(dbg.pumpLossHeat) or 0, 0), minimum = 0, maximum = heatMaximum})
+        table.insert(heatSources, {label = "valve (relief/lowering)", value = math.max(tonumber(dbg.valveHeat) or 0, 0), minimum = 0, maximum = heatMaximum})
+    else
+        table.insert(heatSources, {label = "steering (est.)", value = math.max(tonumber(dbg.steeringHeat) or 0, 0), minimum = 0, maximum = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0.1, 0.001)})
+        table.insert(heatSources, {label = "hold (est.)", value = math.max(tonumber(dbg.holdHeat) or 0, 0), minimum = 0, maximum = math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0.25, 0.001)})
+        table.insert(heatSources, {label = "work (est.)", value = math.max(tonumber(dbg.movementHeat) or 0, 0), minimum = 0, maximum = math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0.75, 0.001)})
+    end
+    table.insert(heatSources, {label = "engine nearby", value = math.max(tonumber(dbg.engineHeat) or 0, 0), minimum = 0, maximum = math.max((tonumber(C.ENGINE_COUPLING) or 0) * 100, 0.001)})
+    table.insert(heatSources, {label = "bad oil", value = math.max(tonumber(dbg.lubricationExtraHeat) or 0, 0), minimum = 0, maximum = math.max(heatMaximum * (tonumber(hydraulicConfig.BAD_LUBRICATION_EXTRA_HEAT) or 0.35), 0.001)})
+
+    local coolerFlow = math.clamp(tonumber(spec.hydraulicOilCoolerFlow) or 0, 0, 1)
+    local airflowFactor = math.max(tonumber(dbg.airflowFactor) or 0, 0)
+    return createTemperatureDisplayEntry(
+        "hydraulicOil",
+        "HYDRAULIC OIL",
+        temperature,
+        sanitizeNumber(spec.rawHydraulicOilTemperature, temperature, -80, 180),
+        sanitizeNumber(C.OIL_COOLER_OPEN_TEMP, 55, -80, 180),
+        sanitizeNumber(overheatConfig.TEMPERATURE_THRESHOLD, 80, -80, 180),
+        sanitizeNumber(overheatConfig.FULL_EFFECT_TEMPERATURE, 100, -80, 180),
+        {label = "COOLER BYPASS", value = coolerFlow},
+        dbg,
+        heatSources,
+        {
+            {label = "oil cooler", value = math.max(tonumber(dbg.coolerCooling) or 0, 0), minimum = 0, maximum = math.max(tonumber(C.RADIATOR_MAX_COOLING) or 0.005, 0) * maximumDeltaFactor},
+            {label = "convection", value = math.max(tonumber(dbg.convectionCooling) or 0, 0), minimum = 0, maximum = math.max(tonumber(ADS_Config.THERMAL.CONVECTION_FACTOR) or 0.0005, 0) * maximumDeltaFactor},
+            {label = "radiator airflow", value = airflowFactor, valueText = formatDebugMultiplier(airflowFactor), minimum = 0, maximum = 1}
+        },
+        {
+            string.format(
+                "heat %.3f = idle %.3f + pump %.3f + valve %.3f + estimate %.3f + engine %.3f + bad oil %.3f | cooling %.3f = cooler %.3f + convection %.3f | oil mass x%.2f",
+                tonumber(dbg.totalHeat) or 0,
+                tonumber(dbg.idleHeat) or 0,
+                tonumber(dbg.pumpLossHeat) or 0,
+                tonumber(dbg.valveHeat) or 0,
+                (tonumber(dbg.steeringHeat) or 0) + (tonumber(dbg.holdHeat) or 0)
+                    + (simulation ~= nil and 0 or (tonumber(dbg.movementHeat) or 0)),
+                tonumber(dbg.engineHeat) or 0,
+                tonumber(dbg.lubricationExtraHeat) or 0,
+                tonumber(dbg.totalCooling) or 0,
+                tonumber(dbg.coolerCooling) or 0,
+                tonumber(dbg.convectionCooling) or 0,
+                mass
+            ),
+            string.format(
+                "idle: viscosity x%.2f -> cold %s | rpm %s | cooler bypass %s -> %s (opens %.0f-%.0f C) | airflow %s | dirt %s",
+                tonumber(dbg.viscosityRatio) or 1,
+                formatDebugPercent(dbg.coldness),
+                formatDebugMultiplier(dbg.rpmFactor),
+                formatDebugPercent(coolerFlow),
+                formatDebugPercent(dbg.oilCoolerDesiredFlow),
+                tonumber(C.OIL_COOLER_OPEN_TEMP) or 55,
+                tonumber(C.OIL_COOLER_FULL_OPEN_TEMP) or 70,
+                formatDebugMultiplier(airflowFactor),
+                formatDebugMultiplier(dbg.dirtFactor)
+            ),
+            string.format(
+                "tank %.0f l | overheat wear from %.0f C, full at %.0f C",
+                ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getFluidCapacity ~= nil
+                    and (tonumber(ADS_VehicleProfile.getFluidCapacity(vehicle, "hydraulicOil")) or 0) or 0,
+                tonumber(overheatConfig.TEMPERATURE_THRESHOLD) or 80,
+                tonumber(overheatConfig.FULL_EFFECT_TEMPERATURE) or 100
+            )
+        }
+    )
 end
 
 function M.getDebugDisplayEntries(vehicle)
@@ -1010,10 +1192,16 @@ function M.getDebugDisplayEntries(vehicle)
             {label = "slip factor", value = math.max(tonumber(transmissionDebug.slipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.CVT_SLIP_FACTOR) or 2, 1)},
             {label = "acceleration", value = math.max(tonumber(transmissionDebug.accFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR_MAX) or 2, 1)},
             {label = "wheel slip", value = math.max(tonumber(transmissionDebug.wheelSlipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR_MAX) or 1.4, 1)},
-            {label = "clutch slip", value = math.max(tonumber(transmissionDebug.failureClutchSlipHeatMultiplier) or 1, 1), valuePrefix = "x", minimum = 1, maximum = math.max(tonumber(transmissionConfig.FAILURE_CLUTCH_SLIP_HEAT_MULTIPLIER) or 2, 1)},
-            {label = "HYDRAULICS", isHeader = true, color = {0.35, 0.85, 0.80, 1}}
+            {label = "clutch slip", value = math.max(tonumber(transmissionDebug.failureClutchSlipHeatMultiplier) or 1, 1), valuePrefix = "x", minimum = 1, maximum = math.max(tonumber(transmissionConfig.FAILURE_CLUTCH_SLIP_HEAT_MULTIPLIER) or 2, 1)}
         }
-        if hydraulicSimulation ~= nil then
+        -- Separate work hydraulics have their own card below.
+        local separateHydraulics = spec.hydraulicOilTemperature ~= nil
+        if not separateHydraulics then
+            table.insert(heatSources, {label = "HYDRAULICS", isHeader = true, color = {0.35, 0.85, 0.80, 1}})
+        end
+        if separateHydraulics then
+            -- nothing: the hydraulic heat goes to the hydraulic oil node
+        elseif hydraulicSimulation ~= nil then
             -- Simulated: steady pump losses and the valve burst (relief spill, throttled lowering).
             local hydraulicHeatMaximum = math.max(tonumber(hydraulicConfig.MAX_HEAT) or 2.5, 0.001)
             table.insert(heatSources, {label = "pump losses", value = math.max(tonumber(transmissionDebug.hydraulicPumpLossHeat) or 0, 0), minimum = 0, maximum = hydraulicHeatMaximum})
@@ -1023,10 +1211,12 @@ function M.getDebugDisplayEntries(vehicle)
             table.insert(heatSources, {label = "hold (est.)", value = hydraulicHoldHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0.25, 0.001)})
             table.insert(heatSources, {label = "work (est.)", value = hydraulicMovementHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0.75, 0.001)})
         end
-        table.insert(heatSources, {label = "bad oil", value = hydraulicLubricationHeat, minimum = 0, maximum = math.max(hydraulicPotentialHeat * badOilConfig, 0.001)})
+        if not separateHydraulics then
+            table.insert(heatSources, {label = "bad oil", value = hydraulicLubricationHeat, minimum = 0, maximum = math.max(hydraulicPotentialHeat * badOilConfig, 0.001)})
+        end
         table.insert(entries, createTemperatureDisplayEntry(
             "transmission",
-            "TRANSMISSION / HYDRAULICS",
+            separateHydraulics and "TRANSMISSION" or "TRANSMISSION / HYDRAULICS",
             transmissionTemperature,
             sanitizeNumber(spec.rawTransmissionTemperature, transmissionTemperature, -80, 180),
             sanitizeNumber(transmissionFactorConfig.TEMPERATURE_THRESHOLD, 95, -80, 180) - 10,
@@ -1074,7 +1264,8 @@ function M.getDebugDisplayEntries(vehicle)
                     finalDriveDragHeat,
                     cvtPressureDropHeat
                 ),
-                hydraulicSimulation ~= nil and hydraulicSimulation.pump ~= nil and string.format(
+                separateHydraulics and "hydraulics: separate circuit, own oil node"
+                or hydraulicSimulation ~= nil and hydraulicSimulation.pump ~= nil and string.format(
                     "hydraulic heat %.2f kW -> %.3f units: excess flow/drops %.2f + leakage %.2f + pump friction %.2f + relief %.2f + lowering %.2f kW | %.0f / %.0f bar | flow %.0f / %.0f l/min",
                     hydraulicSimulation.heatPowerKw or 0, hydraulicMovementHeat,
                     math.max((hydraulicSimulation.pumpLossHeatKw or 0) - (hydraulicSimulation.leakageHeatKw or 0) - (hydraulicSimulation.mechanicalHeatKw or 0), 0),
@@ -1085,6 +1276,9 @@ function M.getDebugDisplayEntries(vehicle)
                 ) or "hydraulic pump: simulation unavailable, estimated heat in use"
             }
         ))
+    end
+    if spec.hydraulicOilTemperature ~= nil then
+        table.insert(entries, M.getHydraulicOilDebugEntry(vehicle, spec))
     end
     return entries
 end
@@ -1100,6 +1294,8 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncThermal_thermostatState = spec.thermostatState
     spec._lastSyncThermal_transmissionThermostatState = spec.oilCoolerFlow
     spec._lastSyncThermal_coolingFanSpeedCommand = spec.coolingFanSpeedCommand
+    spec._lastSyncThermal_rawHydraulicOilTemperature = spec.rawHydraulicOilTemperature
+    spec._lastSyncThermal_hydraulicOilCoolerFlow = spec.hydraulicOilCoolerFlow
 end
 
 function M.raiseDirty(vehicle)
@@ -1143,6 +1339,17 @@ function M.markDirty(vehicle)
             spec._lastSyncThermal_coolingFanSpeedCommand,
             spec.coolingFanSpeedCommand,
             M.FAN_SYNC_EPSILON
+        )
+        or (spec._lastSyncThermal_rawHydraulicOilTemperature == nil) ~= (spec.rawHydraulicOilTemperature == nil)
+        or syncFloatChanged(
+            spec._lastSyncThermal_rawHydraulicOilTemperature,
+            spec.rawHydraulicOilTemperature,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncThermal_hydraulicOilCoolerFlow,
+            spec.hydraulicOilCoolerFlow,
+            M.SYNC_EPSILON
         ) then
         return M.raiseDirty(vehicle)
     end
@@ -1191,6 +1398,20 @@ function M.updateThermalSystems(vehicle, dt, inactive)
     if spec.transmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.transmissionTemperature = eviromentTemp end
     if spec.rawTransmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawTransmissionTemperature = eviromentTemp end
 
+    local hasHydraulicOilNode = M.hasHydraulicOilNode(vehicle)
+    if hasHydraulicOilNode then
+        -- A new node starts from the transmission oil the hydraulics shared so far.
+        local startTemperature = spec.hydraulicOilTemperature or spec.transmissionTemperature
+        spec.hydraulicOilTemperature = sanitizeNumber(spec.hydraulicOilTemperature, startTemperature, -80, 180)
+        spec.rawHydraulicOilTemperature = sanitizeNumber(spec.rawHydraulicOilTemperature, spec.hydraulicOilTemperature, -80, 180)
+        spec.hydraulicOilCoolerFlow = sanitizeNumber(spec.hydraulicOilCoolerFlow, 0, 0, 1)
+        if spec.hydraulicOilTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.hydraulicOilTemperature = eviromentTemp end
+        if spec.rawHydraulicOilTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawHydraulicOilTemperature = eviromentTemp end
+    else
+        spec.hydraulicOilTemperature = nil
+        spec.rawHydraulicOilTemperature = nil
+    end
+
     if not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         vehicle:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
     end
@@ -1202,6 +1423,10 @@ function M.updateThermalSystems(vehicle, dt, inactive)
         spec.rawTransmissionTemperature = sanitizeNumber(temperature, spec.rawEngineTemperature, -80, 180)
     else
         vehicle:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
+    end
+
+    if hasHydraulicOilNode then
+        M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, motorRpm, eviromentTemp, dirt)
     end
 end
 
@@ -1231,6 +1456,18 @@ function M.getSmoothedTemperature(vehicle, dt)
         spec.transmissionTemperature = math.max(rawTransmissionTemperature, eviromentTemp)
     else
         spec.transmissionTemperature = math.max(currentTransmissionTemperature + alpha * (rawTransmissionTemperature - currentTransmissionTemperature), eviromentTemp)
+    end
+
+    if spec.rawHydraulicOilTemperature == nil then
+        spec.hydraulicOilTemperature = nil
+        return
+    end
+    local rawHydraulicOilTemperature = sanitizeNumber(spec.rawHydraulicOilTemperature, eviromentTemp, -80, 180)
+    local currentHydraulicOilTemperature = sanitizeNumber(spec.hydraulicOilTemperature, rawHydraulicOilTemperature, -80, 180)
+    if math.abs(rawHydraulicOilTemperature - currentHydraulicOilTemperature) >= snapThreshold then
+        spec.hydraulicOilTemperature = math.max(rawHydraulicOilTemperature, eviromentTemp)
+    else
+        spec.hydraulicOilTemperature = math.max(currentHydraulicOilTemperature + alpha * (rawHydraulicOilTemperature - currentHydraulicOilTemperature), eviromentTemp)
     end
 end
 
@@ -1774,18 +2011,19 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         badLubricationExtraHeat
 end
 
--- Transmission heat units from a hydraulic simulation state: pump losses heat
--- steadily, valve heat (relief, lowering) in a stronger burst, both scaled to the
--- machine size by its engine power; the total is capped.
+-- Heat units from a hydraulic simulation state: pump losses heat steadily, valve
+-- heat (relief, lowering) in a stronger burst; the total is capped. For the
+-- shared transmission oil both are scaled to the machine size by its engine
+-- power; unscaled (separate oil node) the node divides by its own oil mass.
 -- Returns total, pump loss share, valve share, size scale.
-function M.getHydraulicSimulationHeat(simulation)
+function M.getHydraulicSimulationHeat(simulation, unscaled)
     local C = ADS_Config.THERMAL.HYDRAULIC
     if simulation == nil then
         return 0, 0, 0, 1
     end
     local powerKw = simulation.pump ~= nil and tonumber(simulation.pump.enginePowerKw) or nil
     local scale = 1
-    if powerKw ~= nil and powerKw > 0 then
+    if unscaled ~= true and powerKw ~= nil and powerKw > 0 then
         scale = math.min(math.max(C.HEAT_REFERENCE_POWER_KW / powerKw, C.HEAT_SCALE_MIN), C.HEAT_SCALE_MAX)
     end
     local pumpLossHeat = math.max(tonumber(simulation.pumpLossHeatKw) or 0, 0) * C.HEAT_PER_KW * scale
@@ -1798,7 +2036,9 @@ function M.getHydraulicSimulationHeat(simulation)
     return total, pumpLossHeat * total / uncapped, valveHeat * total / uncapped, scale
 end
 
-local function getHydraulicHeat(vehicle, spec, isMotorStarted)
+-- Hydraulic heat of the shared transmission oil or, with separate = true, of the
+-- separate oil node (simulation heat unscaled, debug into that node).
+local function getHydraulicHeat(vehicle, spec, isMotorStarted, separate)
     local C = ADS_Config.THERMAL.HYDRAULIC
     local steeringHeat = 0
     local holdHeat = 0
@@ -1851,8 +2091,10 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted)
 
     if isSimulated then
         local pumpLossHeat, valveHeat
-        movementHeat, pumpLossHeat, valveHeat = M.getHydraulicSimulationHeat(simulation)
-        local dbg = spec.debugData ~= nil and spec.debugData.transmissionTemp or nil
+        movementHeat, pumpLossHeat, valveHeat = M.getHydraulicSimulationHeat(simulation, separate)
+        local dbg = spec.debugData ~= nil
+            and (separate and spec.debugData.hydraulicOilTemp or spec.debugData.transmissionTemp)
+            or nil
         if dbg ~= nil then
             dbg.hydraulicPumpLossHeat, dbg.hydraulicValveHeat = pumpLossHeat, valveHeat
         end
@@ -1917,8 +2159,9 @@ local function getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMoto
     return (radiatorCooling + convectionCooling) * (1 + speedCooling), radiatorCooling, convectionCooling, speedCooling
 end
 
-function M.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPosition, debugData)
-    local C = ADS_Config.THERMAL.TRANSMISSION
+-- Thermal bypass of an oil cooler; coolerConfig defaults to the transmission one.
+function M.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPosition, debugData, coolerConfig)
+    local C = coolerConfig or ADS_Config.THERMAL.TRANSMISSION
     local openTemp = sanitizeNumber(C.OIL_COOLER_OPEN_TEMP, 65, -80, 180)
     local fullOpenTemp = math.max(sanitizeNumber(C.OIL_COOLER_FULL_OPEN_TEMP, 80, -80, 180), openTemp + 0.001)
     local dtSeconds = math.max(sanitizeNumber(dt, 0, 0) / 1000, 0)
@@ -2022,14 +2265,17 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         transmissionLubricationHeatFactor,
         transmissionLubricationExtraHeat,
         transmissionBadLubricationExtraHeat = getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
-    hydraulicHeat,
-        hydraulicSteeringHeat,
-        hydraulicHoldHeat,
-        hydraulicMovementHeat,
-        hydraulicHoldMassRatio,
-        hydraulicMovementMassRatio,
-        hydraulicLubricationHeatFactor,
-        hydraulicLubricationExtraHeat = getHydraulicHeat(vehicle, spec, isMotorStarted)
+    -- Separate work hydraulics heat their own oil node instead.
+    if not M.hasHydraulicOilNode(vehicle) then
+        hydraulicHeat,
+            hydraulicSteeringHeat,
+            hydraulicHoldHeat,
+            hydraulicMovementHeat,
+            hydraulicHoldMassRatio,
+            hydraulicMovementMassRatio,
+            hydraulicLubricationHeatFactor,
+            hydraulicLubricationExtraHeat = getHydraulicHeat(vehicle, spec, isMotorStarted, false)
+    end
     heat = transmissionHeat + hydraulicHeat
     cooling, radiatorCooling, convectionCooling, speedCooling = getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
 
@@ -2102,6 +2348,148 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         dbg.waxSpeed = dbg.oilCoolerFlowRate or 0
     end
 
+    return dbg
+end
+
+-- ==========================================================
+--                  SEPARATE HYDRAULIC OIL
+-- ==========================================================
+
+function M.hasHydraulicOilNode(vehicle)
+    return ADS_Hydraulic ~= nil and ADS_Hydraulic.hasSeparateCircuit ~= nil
+        and ADS_Hydraulic.hasSeparateCircuit(vehicle) == true
+end
+
+-- Oil mass relative to the reference tank: a bigger tank warms and cools slower.
+function M.getHydraulicOilMass(vehicle)
+    local C = ADS_Config.THERMAL.HYDRAULIC_OIL
+    local reference = sanitizeNumber(C.MASS_REFERENCE_LITERS, 100, 1)
+    local liters = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getFluidCapacity ~= nil
+        and sanitizeNumber(ADS_VehicleProfile.getFluidCapacity(vehicle, "hydraulicOil"), 0, 0)
+        or 0
+    if liters <= 0 then
+        liters = reference
+    end
+    return math.clamp(liters / reference, sanitizeNumber(C.MASS_MIN, 0.6, 0.01), sanitizeNumber(C.MASS_MAX, 2.5, 0.01))
+end
+
+-- Idle losses (pump drag, standby or open-centre circulation, steering priority
+-- flow, line drops): strongest in thick oil, following the pump speed.
+-- motorRpm is the engine speed share between idle (0) and rated (1).
+-- Returns heat, coldness (0..1), rpm factor and viscosity ratio.
+function M.getHydraulicIdleHeat(vehicle, temperature, motorRpm)
+    local C = ADS_Config.THERMAL.HYDRAULIC_OIL
+    -- The oil grade scales the viscosity: a thick cheap oil warms up slower.
+    local viscosityMultiplier = ADS_Consumables ~= nil and ADS_Consumables.getHydraulicOilViscosityMultiplier ~= nil
+        and ADS_Consumables.getHydraulicOilViscosityMultiplier(vehicle) or 1
+    local viscosityRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getViscosityRatio ~= nil
+        and ADS_Hydraulic.getViscosityRatio(temperature, viscosityMultiplier) or 1
+    local startViscosity = sanitizeNumber(C.COLD_VISCOSITY_START, 1.5, 0)
+    local fullViscosity = math.max(sanitizeNumber(C.COLD_VISCOSITY_FULL, 6, 0), startViscosity + 0.001)
+    local coldness = math.clamp((viscosityRatio - startViscosity) / (fullViscosity - startViscosity), 0, 1)
+
+    local simulation = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState ~= nil and ADS_Hydraulic.getState(vehicle) or nil
+    local pumpType = simulation ~= nil and simulation.pump ~= nil and simulation.pump.type or nil
+    local influence = pumpType == "loadSensing"
+        and sanitizeNumber(C.LOAD_SENSING_RPM_INFLUENCE, 0.2, 0, 1)
+        or sanitizeNumber(C.GEAR_RPM_INFLUENCE, 0.4, 0, 1)
+    local rpmFactor = 1 - influence * (1 - math.clamp(sanitizeNumber(motorRpm, 0, 0, 1), 0, 1))
+
+    local minimumHeat = sanitizeNumber(C.IDLE_HEAT_MIN, 0.02, 0)
+    local coldHeat = math.max(sanitizeNumber(C.IDLE_HEAT_COLD, 0.14, 0), minimumHeat)
+    return (minimumHeat + (coldHeat - minimumHeat) * coldness) * rpmFactor, coldness, rpmFactor, viscosityRatio
+end
+
+-- Radiator airflow factor (fan and ram air) of the previous engine step; the
+-- hydraulic cooler sits in the same package.
+local function getRadiatorAirflow(vehicle, spec)
+    local fanConfig = ADS_Config.THERMAL.FAN
+    local fanState = spec.coolingFan or createCoolingFanState()
+    local fanFlow = math.clamp(
+        sanitizeNumber(fanState.engagement, 0, 0, 1) * getFanRpmFactor(vehicle, fanConfig) * M.getCoolingFanDriveLimit(vehicle),
+        0,
+        1
+    )
+    local ramAirFlow = getRamAirFlow(vehicle:getLastSpeed(), fanConfig)
+    return getRadiatorAirflowFactor(fanFlow, ramAirFlow, fanConfig)
+end
+
+function M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, motorRpm, eviromentTemp, dirt)
+    local thermalConfig = ADS_Config.THERMAL
+    local C = thermalConfig.HYDRAULIC_OIL
+    spec.debugData = spec.debugData or {}
+    spec.debugData.hydraulicOilTemp = spec.debugData.hydraulicOilTemp or createHydraulicOilDebugData()
+    local dbg = spec.debugData.hydraulicOilTemp
+    dbg.pumpLossHeat, dbg.valveHeat = 0, 0
+
+    local temperature = sanitizeNumber(spec.rawHydraulicOilTemperature, eviromentTemp, -80, 180)
+    local mass = M.getHydraulicOilMass(vehicle)
+
+    local idleHeat, coldness, rpmFactor, viscosityRatio = 0, 0, 0, 1
+    if isMotorStarted then
+        idleHeat, coldness, rpmFactor, viscosityRatio = M.getHydraulicIdleHeat(vehicle, temperature, motorRpm)
+    end
+    local hydraulicHeat, steeringHeat, holdHeat, movementHeat, _, _, lubricationHeatFactor, lubricationExtraHeat =
+        getHydraulicHeat(vehicle, spec, isMotorStarted, true)
+    -- Aged or low oil heats the idle circulation as much as the work.
+    local idleLubricationHeat = idleHeat * sanitizeNumber(lubricationHeatFactor, 0, 0, 1)
+    -- The running engine and its fan warm the compartment around the tank.
+    local engineTemperature = sanitizeNumber(spec.rawEngineTemperature, eviromentTemp, -80, 160)
+    local engineHeat = isMotorStarted
+        and sanitizeNumber(C.ENGINE_COUPLING, 0, 0) * math.max(engineTemperature - temperature, 0)
+        or 0
+    local heat = idleHeat + idleLubricationHeat + hydraulicHeat + engineHeat
+
+    local deltaTemp = math.max(0, temperature - eviromentTemp)
+    local deltaFactor = deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE
+    local convectionCooling = thermalConfig.CONVECTION_FACTOR * deltaFactor
+    local coolerCooling, airflowFactor, dirtFactor = 0, 0, 1
+    local cooling
+    if isMotorStarted then
+        local minimumFlow = sanitizeNumber(C.OIL_COOLER_MIN_FLOW, 0, 0, 1)
+        local effectiveFlow = minimumFlow + (1 - minimumFlow) * sanitizeNumber(spec.hydraulicOilCoolerFlow, 0, 0, 1)
+        airflowFactor = getRadiatorAirflow(vehicle, spec)
+        dirtFactor = 1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3)
+        coolerCooling = sanitizeNumber(C.RADIATOR_MAX_COOLING, 0.005, 0) * dirtFactor * airflowFactor * effectiveFlow * deltaFactor
+        cooling = coolerCooling + convectionCooling
+    else
+        -- No circulation: the oil cools slowly through the tank walls.
+        cooling = convectionCooling / thermalConfig.COOLING_SLOWDOWN_POWER
+    end
+
+    local safeDt = sanitizeNumber(dt, 0, 0)
+    spec.rawHydraulicOilTemperature = math.max(sanitizeNumber(
+        temperature + (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED / mass,
+        eviromentTemp,
+        -80,
+        180
+    ), eviromentTemp)
+    spec.hydraulicOilCoolerFlow = M.getNewOilCoolerFlow(
+        dt,
+        spec.rawHydraulicOilTemperature,
+        spec.hydraulicOilCoolerFlow,
+        nil,
+        dbg,
+        C
+    )
+
+    dbg.totalHeat = heat
+    dbg.idleHeat = idleHeat
+    dbg.steeringHeat = steeringHeat
+    dbg.holdHeat = holdHeat
+    dbg.movementHeat = movementHeat
+    dbg.lubricationHeatFactor = lubricationHeatFactor
+    dbg.lubricationExtraHeat = lubricationExtraHeat + idleLubricationHeat
+    dbg.engineHeat = engineHeat
+    dbg.coldness = coldness
+    dbg.rpmFactor = rpmFactor
+    dbg.viscosityRatio = viscosityRatio
+    dbg.mass = mass
+    dbg.totalCooling = cooling
+    dbg.coolerCooling = coolerCooling
+    dbg.convectionCooling = isMotorStarted and convectionCooling or cooling
+    dbg.airflowFactor = airflowFactor
+    dbg.dirtFactor = dirtFactor
     return dbg
 end
 

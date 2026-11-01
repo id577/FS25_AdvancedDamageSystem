@@ -12,6 +12,7 @@ local HEADER_ICON = "images/icons/workshop/badge_drain_fluid.dds"
 local FLUID_ICONS = {
     motorOil = "images/icons/service/consumables/motorOil.dds",
     transmissionHydraulicOil = "images/icons/service/consumables/transmissionHydraulicOil.dds",
+    hydraulicOil = "images/icons/service/consumables/hydraulicOil.dds",
     coolant = "images/icons/service/consumables/coolant.dds"
 }
 

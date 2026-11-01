@@ -996,10 +996,22 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
         state.inputPowerKw, state.heatPowerKw))
     local heatConfig = ADS_Config.THERMAL.HYDRAULIC
     local heatUnits, pumpLossUnits, valveUnits, heatScale = 0, 0, 0, 1
+    local separateNode = ADS_Thermal ~= nil and ADS_Thermal.hasHydraulicOilNode ~= nil
+        and ADS_Thermal.hasHydraulicOilNode(vehicle)
     if ADS_Thermal ~= nil and ADS_Thermal.getHydraulicSimulationHeat ~= nil then
-        heatUnits, pumpLossUnits, valveUnits, heatScale = ADS_Thermal.getHydraulicSimulationHeat(state)
+        heatUnits, pumpLossUnits, valveUnits, heatScale = ADS_Thermal.getHydraulicSimulationHeat(state, separateNode)
     end
-    print(string.format("heat to transmission: %.3f units (cap %.2f, machine size x%.2f) = pump losses %.2f kW -> %.3f (x%.2f) + valves %.2f kW -> %.3f (x%.2f) | leakage %.2f kW, pump friction %.2f kW, relief %.2f kW, lowering %.2f kW",
+    if separateNode then
+        local vehicleSpec = vehicle.spec_AdvancedDamageSystem
+        local nodeDebug = vehicleSpec.debugData ~= nil and vehicleSpec.debugData.hydraulicOilTemp or {}
+        print(string.format("separate oil node: %.1f C (raw %.1f C) | tank %.0f l, oil mass x%.2f | idle heat %.3f (cold %.0f%%) | cooler bypass %.0f%%",
+            tonumber(vehicleSpec.hydraulicOilTemperature) or 0, tonumber(vehicleSpec.rawHydraulicOilTemperature) or 0,
+            ADS_VehicleProfile.getFluidCapacity(vehicle, "hydraulicOil"), ADS_Thermal.getHydraulicOilMass(vehicle),
+            tonumber(nodeDebug.idleHeat) or 0, (tonumber(nodeDebug.coldness) or 0) * 100,
+            (tonumber(vehicleSpec.hydraulicOilCoolerFlow) or 0) * 100))
+    end
+    print(string.format("heat to %s: %.3f units (cap %.2f, machine size x%.2f) = pump losses %.2f kW -> %.3f (x%.2f) + valves %.2f kW -> %.3f (x%.2f) | leakage %.2f kW, pump friction %.2f kW, relief %.2f kW, lowering %.2f kW",
+        separateNode and "hydraulic oil (before oil mass)" or "transmission",
         heatUnits, heatConfig.MAX_HEAT, heatScale or 1, state.pumpLossHeatKw or 0, pumpLossUnits, heatConfig.HEAT_PER_KW,
         state.valveHeatKw or 0, valveUnits, heatConfig.VALVE_HEAT_PER_KW, state.leakageHeatKw or 0,
         state.mechanicalHeatKw or 0, state.reliefHeatKw or 0, state.throttleHeatKw or 0))

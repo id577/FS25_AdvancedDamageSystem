@@ -131,4 +131,54 @@ checkColdAndLugging(v, false, "manual without optional APIs")
 v = vehicle()
 v.isServer = false
 check(not ADS_Factors.recordPtoEngagement(v, 1), "client cannot queue damage")
+
+-- Hydraulic factors from the simulation: pressure, cold oil, shock and cavitation.
+local hydraulic = {state = {viscosityRatio = 9.49}, pressure = 0.9, held = 0, loss = 0, share = 0}
+ADS_Hydraulic = {
+    getState = function() return hydraulic.state end,
+    getWorkPressureRatio = function() return hydraulic.pressure end,
+    getHeldLoadRatio = function() return hydraulic.held end,
+    getCavitation = function() return hydraulic.loss, hydraulic.share end
+}
+local function near(actual, expected, message)
+    check(math.abs(actual - expected) < 0.001, message .. ": " .. tostring(actual))
+end
+v = vehicle()
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "coldHydraulicOil"), ((9.49 - 3) / 9) ^ 2 * 0.9, "cold oil: viscosity severity x pressure")
+near(ADS_Factors.get(v, "heavyLift"), ((0.9 - 0.85) / 0.15) ^ 2, "hydraulic pressure above its threshold")
+hydraulic.pressure = 0
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "coldHydraulicOil"), 0, "cold oil warming up at idle costs nothing")
+hydraulic.state.viscosityRatio, hydraulic.pressure = 20, 1
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "coldHydraulicOil"), 1, "frozen oil at the relief is full cold load")
+v.ai = true
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "coldHydraulicOil"), 0, "automation exempts cold hydraulic oil")
+v.ai = false
+hydraulic.loss, hydraulic.share = 0.4, 0.5
+v.spec_AdvancedDamageSystem.chassisVibState = {smoothed = 0.36, fieldMultiplier = 1}
+hydraulic.held = 1
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "hydraulicCavitation"), 0.5, "cavitation: full suction loss x displacement share")
+near(ADS_Factors.get(v, "hydraulicShock"), 1, "shock: full bumps with a full held load")
+hydraulic.held = 0.3
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "hydraulicShock"), 0, "shock ignores light held loads")
+hydraulic.held, hydraulic.loss = 0, 0
+hydraulic.state = {viscosityRatio = 1, oilTemperature = 107.5}
+hydraulic.pressure = 0
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "hydraulicOverheat"), 0.25 * 0.25, "hot shared oil wears a little even without load")
+hydraulic.pressure = 1
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "hydraulicOverheat"), 0.25, "hot shared oil under full pressure")
+hydraulic.state = {viscosityRatio = 1, oilTemperature = 90, hasOwnOilTemperature = true}
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "hydraulicOverheat"), 0.25, "a separate circuit's own oil has lower limits")
+hydraulic.state.hasOwnOilTemperature = false
+ADS_Factors.update(v, 250)
+near(ADS_Factors.get(v, "hydraulicOverheat"), 0, "90 C is normal for shared transmission oil")
+ADS_Hydraulic = nil
 print(string.format("ADS_AIFactorExclusionsTest: %d assertions passed", assertions))

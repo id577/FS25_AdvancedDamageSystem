@@ -6,6 +6,8 @@
 -- service-material lifecycle; retail/resale volume and quality share one price rule.
 -- The mod's store category inherits the native pallets category type once it
 -- loads, keeping physical supplies and hand tools together under maintenance.
+-- UTTO serves the transmission (and work hydraulics on a shared circuit), HVLP 46
+-- only separate work hydraulics; HVLP at a shared circuit gets its own refusal.
 ADS_Canisters = ADS_Canisters or {}
 
 local M = ADS_Canisters
@@ -122,6 +124,8 @@ M.FEEDBACK = {
     FOR_SALE = 16,
     -- A repair contract the customer has not approved yet.
     CONTRACT_LOCKED = 17,
+    -- HVLP hydraulic oil at a machine whose work hydraulics run on the UTTO.
+    POUR_SHARED_HYDRAULIC = 18,
     -- The install block reasons travel as INSTALL_BLOCK_BASE +
     -- ADS_Consumables.PART_BLOCK_REASONS (21..31 with 5 feedback bits). The
     -- range stays above every plain code, so a new block reason never lands
@@ -146,7 +150,8 @@ local FEEDBACK_TEXT_KEYS = {
     [M.FEEDBACK.TOOL_UNAVAILABLE] = "ads_tool_unavailable",
     [M.FEEDBACK.TOOL_HANDS_FULL] = "ads_tool_hands_full",
     [M.FEEDBACK.FOR_SALE] = "ads_ws_error_vehicleForSale",
-    [M.FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized"
+    [M.FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized",
+    [M.FEEDBACK.POUR_SHARED_HYDRAULIC] = "ads_canister_pour_shared_hydraulic"
 }
 
 -- Below this many liters a canister counts as empty and a system as full.
@@ -163,6 +168,10 @@ M.FLUIDS = {
     ADS_UTTO_OIL_LIZARD = { consumableKey = "transmissionHydraulicOil", tier = "LIZARD", bodyNode = "bodyUtto", labelNode = "labelUttoLizard" },
     ADS_UTTO_OIL_ORIGINAL = { consumableKey = "transmissionHydraulicOil", tier = "ORIGINAL", bodyNode = "bodyUtto", labelNode = "labelUttoOriginal" },
     ADS_UTTO_OIL_PREMIUM = { consumableKey = "transmissionHydraulicOil", tier = "PREMIUM", bodyNode = "bodyUtto", labelNode = "labelUttoPremium" },
+
+    ADS_HYDRAULIC_OIL_LIZARD = { consumableKey = "hydraulicOil", tier = "LIZARD", bodyNode = "bodyHydraulic", labelNode = "labelHydraulicLizard" },
+    ADS_HYDRAULIC_OIL_ORIGINAL = { consumableKey = "hydraulicOil", tier = "ORIGINAL", bodyNode = "bodyHydraulic", labelNode = "labelHydraulicOriginal" },
+    ADS_HYDRAULIC_OIL_PREMIUM = { consumableKey = "hydraulicOil", tier = "PREMIUM", bodyNode = "bodyHydraulic", labelNode = "labelHydraulicPremium" },
 
     ADS_COOLANT_LIZARD = { consumableKey = "coolant", tier = "LIZARD", bodyNode = "bodyCoolant", labelNode = "labelCoolantLizard" },
     ADS_COOLANT_ORIGINAL = { consumableKey = "coolant", tier = "ORIGINAL", bodyNode = "bodyCoolant", labelNode = "labelCoolantOriginal" },
@@ -192,35 +201,47 @@ local SHOP_ITEMS = {
         consumableKey = "transmissionHydraulicOil", capacity = 30,
         handTool = "objects/canister/canister30UttoHand.xml"
     },
+    ["objects/canister/items/hydraulicOil30.xml"] = {
+        consumableKey = "hydraulicOil", capacity = 30,
+        handTool = "objects/canister/canister30HydraulicHand.xml"
+    },
     ["objects/canister/items/coolant30.xml"] = {
         consumableKey = "coolant", capacity = 30,
         handTool = "objects/canister/canister30CoolantHand.xml"
     },
     ["objects/canister/items/uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil" },
+    ["objects/canister/items/hydraulicOil.xml"] = { consumableKey = "hydraulicOil" },
     ["objects/canister/items/coolant.xml"] = { consumableKey = "coolant" },
     ["objects/canister/multipurchase/buy_motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true },
     ["objects/canister/multipurchase/buy_uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true },
+    ["objects/canister/multipurchase/buy_hydraulicOil.xml"] = { consumableKey = "hydraulicOil", isMultiPurchase = true },
     ["objects/canister/multipurchase/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true },
     ["objects/canister/multipurchase/buy_motorOil30.xml"] = { consumableKey = "motorOil", capacity = 30, isMultiPurchase = true },
     ["objects/canister/multipurchase/buy_uttoOil30.xml"] = { consumableKey = "transmissionHydraulicOil", capacity = 30, isMultiPurchase = true },
+    ["objects/canister/multipurchase/buy_hydraulicOil30.xml"] = { consumableKey = "hydraulicOil", capacity = 30, isMultiPurchase = true },
     ["objects/canister/multipurchase/buy_coolant30.xml"] = { consumableKey = "coolant", capacity = 30, isMultiPurchase = true },
     ["objects/canister/pallets/motorOil10.xml"] = { consumableKey = "motorOil", capacity = 10, isMultiPurchase = true },
     ["objects/canister/pallets/uttoOil10.xml"] = { consumableKey = "transmissionHydraulicOil", capacity = 10, isMultiPurchase = true },
+    ["objects/canister/pallets/hydraulicOil10.xml"] = { consumableKey = "hydraulicOil", capacity = 10, isMultiPurchase = true },
     ["objects/canister/pallets/coolant10.xml"] = { consumableKey = "coolant", capacity = 10, isMultiPurchase = true },
     ["objects/canister/pallets/motorOil30.xml"] = { consumableKey = "motorOil", capacity = 30, isMultiPurchase = true },
     ["objects/canister/pallets/uttoOil30.xml"] = { consumableKey = "transmissionHydraulicOil", capacity = 30, isMultiPurchase = true },
+    ["objects/canister/pallets/hydraulicOil30.xml"] = { consumableKey = "hydraulicOil", capacity = 30, isMultiPurchase = true },
     ["objects/canister/pallets/coolant30.xml"] = { consumableKey = "coolant", capacity = 30, isMultiPurchase = true },
     -- Barrel pallets (ADS_BarrelPallet): 200 l per drum, drum count = multipleItemPurchaseAmount.
     -- The shop entry is buy_<fluid>.xml (ADS_GreasePurchase): 1-2 drums spawn the euro pallet
     -- <fluid>Small.xml, 3-4 drums the double pallet <fluid>.xml; the item files price the spawned items.
     ["objects/oilBarrel/buy_motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/buy_uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/buy_hydraulicOil.xml"] = { consumableKey = "hydraulicOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/motorOilSmall.xml"] = { consumableKey = "motorOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/uttoOilSmall.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/hydraulicOilSmall.xml"] = { consumableKey = "hydraulicOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/coolantSmall.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/hydraulicOil.xml"] = { consumableKey = "hydraulicOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 },
     -- Fixed-size parts: price per grade x quality from ADS_Maintenance.getGradedConsumablePrice.
     ["objects/battery/battery.xml"] = { gradedTargetId = "battery", isMultiPurchase = true },
@@ -1039,6 +1060,7 @@ local PRELOAD_I3D_FILES = {
     "objects/canister/canisterHand.i3d",
     "objects/canister/canister30Hand.i3d",
     "objects/canister/canister30UttoHand.i3d",
+    "objects/canister/canister30HydraulicHand.i3d",
     "objects/canister/canister30CoolantHand.i3d",
     "objects/greaseGun/greaseGun.i3d"
 }
@@ -1569,6 +1591,18 @@ local function isPourableVehicle(vehicle)
         and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
 end
 
+--- HVLP at a machine with work hydraulics on the transmission UTTO (shared
+--- circuit) is the right idea with the wrong oil: name the oil to use. UTTO at a
+--- separate circuit needs no rule, it simply tops up the transmission.
+local function getNotApplicableReason(info, vehicle)
+    if info ~= nil and info.consumableKey == "hydraulicOil"
+        and AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
+        and ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil") then
+        return M.FEEDBACK.POUR_SHARED_HYDRAULIC
+    end
+    return M.FEEDBACK.POUR_NOT_APPLICABLE
+end
+
 --- Single rule set for client pre-checks and server validation. Returns a
 --- FEEDBACK code when pouring is not possible, otherwise nil.
 function M.getPourBlockReason(fillTypeIndex, canisterLiters, vehicle)
@@ -1588,7 +1622,7 @@ function M.getPourBlockReason(fillTypeIndex, canisterLiters, vehicle)
 
     local info = M.getFluidInfo(fillTypeIndex)
     if info == nil or not ADS_Consumables.isConsumableApplicable(vehicle, info.consumableKey) then
-        return M.FEEDBACK.POUR_NOT_APPLICABLE
+        return getNotApplicableReason(info, vehicle)
     end
 
     local room, capacity = ADS_Consumables.getFluidRoomLiters(vehicle, info.consumableKey)
@@ -2222,7 +2256,10 @@ end
 -- Icons are paths relative to the mod directory (ADS_Hud.getModIcon).
 local POUR_HINTS = {
     motorOil = { textKey = "ads_hint_top_up_motor_oil", icon = "images/icons/service/consumables/motorOil.dds" },
-    transmissionHydraulicOil = { textKey = "ads_hint_top_up_transmission_hydraulic_oil", icon = "images/icons/service/consumables/transmissionHydraulicOil.dds" },
+    -- separateTextKey: the UTTO only serves the transmission next to separate work hydraulics.
+    transmissionHydraulicOil = { textKey = "ads_hint_top_up_transmission_hydraulic_oil", separateTextKey = "ads_hint_top_up_transmission_oil",
+        icon = "images/icons/service/consumables/transmissionHydraulicOil.dds" },
+    hydraulicOil = { textKey = "ads_hint_top_up_hydraulic_oil", icon = "images/icons/service/consumables/hydraulicOil.dds" },
     coolant = { textKey = "ads_hint_top_up_coolant", icon = "images/icons/service/consumables/coolant.dds" }
 }
 
@@ -2250,11 +2287,24 @@ function M.getPourHintText(consumableKey, vehicle)
     if hint == nil or vehicle == nil or not canLocalPlayerAccess(vehicle) then
         return nil
     end
-    return string.format(g_i18n:getText(hint.textKey), getVehicleName(vehicle)), hint.icon
+    local textKey = hint.textKey
+    if hint.separateTextKey ~= nil and ADS_Consumables.hasSeparateHydraulicOil(vehicle) then
+        textKey = hint.separateTextKey
+    end
+    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle)), hint.icon
+end
+
+--- Client: warning line and icon for HVLP aimed at a shared circuit, or nil.
+--- Shared by canisters and the oil dispenser gun.
+function M.getPourBlockNotice(reason)
+    if reason ~= M.FEEDBACK.POUR_SHARED_HYDRAULIC then
+        return nil
+    end
+    return g_i18n:getText(FEEDBACK_TEXT_KEYS[reason]), POUR_HINTS.hydraulicOil.icon
 end
 
 --- Client: hint text and icon of a held canister, or nil when it cannot
---- pour right now.
+--- pour right now; a wrong-oil refusal comes back as the third result.
 function M.getPourHint(handTool)
     local spec = M.isCanisterHandTool(handTool) and handTool[M.HAND_TOOL_SPEC_NAME] or nil
     if spec == nil or not spec.canPour or spec.isReleased then
@@ -2262,8 +2312,10 @@ function M.getPourHint(handTool)
     end
 
     local vehicle = M.findPourTarget(handTool:getCarryingPlayer())
-    if M.getPourBlockReason(spec.fillTypeIndex, spec.fillLevel, vehicle) ~= nil then
-        return nil
+    local reason = M.getPourBlockReason(spec.fillTypeIndex, spec.fillLevel, vehicle)
+    if reason ~= nil then
+        local notice, icon = M.getPourBlockNotice(reason)
+        return nil, icon, notice
     end
 
     local info = M.getFluidInfo(spec.fillTypeIndex)

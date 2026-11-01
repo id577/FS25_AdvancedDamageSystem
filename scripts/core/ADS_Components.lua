@@ -2190,7 +2190,7 @@ M.REGISTRY = {
                         }
                     },
                     {
-                        id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                        id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
                         startProgress = 0.65,
                         curve = "quadratic",
                         parameters = {
@@ -2246,7 +2246,7 @@ M.REGISTRY = {
                         }
                     },
                     {
-                        id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                        id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
                         startProgress = 0.70,
                         curve = "quadratic",
                         parameters = {
@@ -2309,7 +2309,7 @@ M.REGISTRY = {
                         }
                     },
                     {
-                        id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                        id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
                         startProgress = 0.70,
                         curve = "quadratic",
                         parameters = {
@@ -2463,6 +2463,7 @@ M.REGISTRY = {
                 stressMultiplier = 14.00,
                 wearFactors = {
                     hydraulicCavitation = 8.00,
+                    hydraulicOverheat = 60.00,
                     coldHydraulicOil = 48.00,
                     heavyLift = 0.70
                 },
@@ -2514,6 +2515,7 @@ M.REGISTRY = {
                 stressMultiplier = 14.00,
                 wearFactors = {
                     hydraulicCavitation = 3.00,
+                    hydraulicOverheat = 50.00,
                     coldHydraulicOil = 40.00,
                     heavyLift = 0.40,
                     hydraulicShock = 2.00
@@ -2664,6 +2666,7 @@ M.REGISTRY = {
                 wearFactors = {
                     hydraulicLubricationDeficit = 3.00,
                     coldHydraulicOil = 21.00,
+                    hydraulicOverheat = 20.00,
                     heavyLift = 1.00,
                     hydraulicShock = 10.00,
                     vibration = 10.00
@@ -3887,13 +3890,21 @@ local LUBRICATION_FACTOR_OILS = {
     hydraulicCavitation = "transmissionHydraulicOil"
 }
 
-local function getLubricatingOilKey(definition)
+-- Factors of the work hydraulics: beside a separate hydraulic oil these
+-- components are lubricated by it instead of the UTTO.
+local HYDRAULIC_LUBRICATION_FACTORS = {hydraulicLubricationDeficit = true, hydraulicCavitation = true}
+
+local function getLubricatingOilKey(vehicle, definition)
     local wearFactors = definition.wearFactors
     if wearFactors == nil then
         return nil
     end
     for factorId, oilKey in pairs(LUBRICATION_FACTOR_OILS) do
         if wearFactors[factorId] ~= nil then
+            if HYDRAULIC_LUBRICATION_FACTORS[factorId] and ADS_Consumables ~= nil
+                and ADS_Consumables.getHydraulicOilKey ~= nil then
+                return (ADS_Consumables.getHydraulicOilKey(vehicle))
+            end
             return oilKey
         end
     end
@@ -4001,7 +4012,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         -- the tier and the age of the oil scale their load, heat and cold
         -- factors (ADS_Consumables.getOilStressProfile).
         local oilStressScales, oilStressAging = nil, 1.0
-        local lubricatingOilKey = getLubricatingOilKey(definition)
+        local lubricatingOilKey = getLubricatingOilKey(vehicle, definition)
         if lubricatingOilKey ~= nil
             and ADS_Consumables ~= nil
             and ADS_Consumables.getOilStressProfile ~= nil then

@@ -1,4 +1,4 @@
--- Equipment and type-detail tooltips: hover delay, layout and dynamic badges.
+-- Equipment and type-detail tooltips: hover delay, layout, priority and dynamic badges.
 -- Run: python tests/run_tests.py ADS_WorkshopEquipmentTooltipTest.lua
 local checks = 0
 local function equal(actual, expected, label)
@@ -112,6 +112,56 @@ for _, page in ipairs({"repair", "overview"}) do
     equal(popup.visible, false, "switching cards resets the delay")
     dialog:updateWorkshopEquipmentTooltip(delay)
     equal(dialog.workshopEquipmentTooltipText.text, "ads_ws_tool_scanner", "replacement requirement name")
+end
+-- Exercise the real dialog update order: a tool inside a card must own the
+-- hover from the first frame, then return control when the cursor leaves it.
+do
+    local originalUpdate = ADS_ConsumableTooltip.update
+    local originalWorkshop, originalSummary = ADS_Workshop, ADS_VehicleSummaryTooltip
+    local originalSuperClass = ADS_WorkshopDialog.superClass
+    ADS_Workshop = {getQualitySource = function() return "workshop" end}
+    ADS_VehicleSummaryTooltip = {update = function() end}
+    ADS_WorkshopDialog.superClass = function() return {update = function() end} end
+    dialog.workshopContext = {}
+    dialog.updateHeaderTime = function() end
+    dialog.lastObservedHoldKey = ""
+    dialog.lastObservedCompletedCount, dialog.lastObservedPendingCount, dialog.lastObservedLogCount = 0, 0, 0
+    dialog.fluidConditionTooltipBox = element(0, 0.3)
+    -- The renderer is covered by ADS_InspectionFluidTooltipTest. Here a card
+    -- is eligible everywhere in the row, including under its child icons.
+    ADS_ConsumableTooltip.update = function(self)
+        self.fluidConditionTooltipBox:setVisible(true)
+        self.fluidConditionTooltipElapsed = delay
+    end
+    for _, page in ipairs({"repair", "overview"}) do
+        dialog.activePage = page
+        g_lastMousePosX = 0.55
+        dialog:update(16)
+        equal(dialog.fluidConditionTooltipBox.visible, true, "card help is available on " .. page)
+        for _, icon in ipairs({repairTool, replaceTool}) do
+            g_lastMousePosX = icon.absPosition[1] + 0.008
+            dialog:update(16)
+            equal(popup.visible, false, "tool name still waits for its delay")
+            equal(dialog.fluidConditionTooltipBox.visible, false, "tool immediately hides enclosing card help")
+            equal(dialog.fluidConditionTooltipElapsed, 0, "tool clears the enclosing card's hover timer")
+            dialog:update(delay - 1)
+            equal(popup.visible, false, "tool waits for the full delay")
+            equal(dialog.fluidConditionTooltipBox.visible, false, "card stays hidden during tool delay")
+            dialog:update(1)
+            equal(popup.visible, true, "tool name opens after delay")
+            equal(dialog.fluidConditionTooltipBox.visible, false, "only the tool popup is visible")
+        end
+        g_lastMousePosX = 0.55
+        dialog:update(16)
+        equal(popup.visible, false, "leaving the tool hides its popup in the same update")
+        equal(dialog.fluidConditionTooltipBox.visible, true, "leaving the tool restores card hover handling")
+    end
+    ADS_ConsumableTooltip.update = originalUpdate
+    ADS_Workshop, ADS_VehicleSummaryTooltip = originalWorkshop, originalSummary
+    ADS_WorkshopDialog.superClass = originalSuperClass
+    g_lastMousePosX = 0.608
+    dialog:updateWorkshopEquipmentTooltip(16)
+    dialog:updateWorkshopEquipmentTooltip(delay)
 end
 replaceTool.adsToolId = "jack"
 dialog:updateWorkshopEquipmentTooltip(16)

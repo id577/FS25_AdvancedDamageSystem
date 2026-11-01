@@ -84,8 +84,11 @@
         <text name="ads_debug_dt_external_note" text="Balken: 0-150%, Markierung: 100%. Extern = Zapfwelle + Antriebsverluste."/>
         <text name="ads_debug_dt_power_note" text="Die tatsächliche Leistung nutzt die physische Drehzahl; der Zapfwellenbedarf nutzt die Nenndrehzahl jedes Verbrauchers, ohne virtuelle Skalierung."/>
         <text name="ads_debug_hy_pump" text="Pumpe"/>
+        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="Zahnrad, Open Center"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
+        <text name="ads_debug_hy_data" text="Daten"/>
+        <text name="ads_debug_hy_data_format" text="Förderung %s | Ventil %s"/>
         <text name="ads_debug_hy_oil" text="Öl"/>
         <text name="ads_debug_hy_oil_format" text="%.0f °C | Viskosität x%.2f | Pumpenfüllung %.0f%%"/>
         <text name="ads_debug_hy_oil_state" text="Öl: Stand / Qualität / Filter"/>
@@ -94,6 +97,8 @@
         <text name="ads_debug_hy_fill_format" text="kalt x%.2f | Luft x%.2f | Filter x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Wirkungsgrad / Verschleiß"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
+        <text name="ads_debug_hy_supply" text="Verfügbarer Strom"/>
+        <text name="ads_debug_hy_supply_format" text="%.0f l/min | Drehzahl %.0f%%"/>
         <text name="ads_debug_hy_power" text="Leistung / Wärme"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Druckbegrenzung"/>
@@ -113,6 +118,7 @@
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Druck"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
+        <text name="ads_debug_hy_demand" text="Bedarf / Förderung"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Keine aktiven Verbraucher."/>
         <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
@@ -401,6 +407,18 @@
         <text name="ads_ws_option_no" text="Nein"/>
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
+        <text name="ads_summary_tip_value" text="Links: der geschätzte aktuelle Verkaufswert. Rechts: der Neupreis mit derselben Konfiguration.&#10;Die Bewertung berücksichtigt Bauteil- und Verbrauchsteilzustand, Defekte und Lackzustand. Wartung und Reparaturen können den Wert erhöhen, versetzen das Fahrzeug allein aber nicht in Neuzustand."/>
+        <text name="ads_summary_tip_age" text="Fahrzeugalter in Spielmonaten. Steigt mit dem Spielkalender, auch wenn das Fahrzeug nicht genutzt wird.&#10;Reparaturen, Wartung und Bauteilwechsel setzen das Alter nicht zurück."/>
+        <text name="ads_summary_tip_hours" text="Gesamte Betriebsstunden des Fahrzeugs über seine Lebensdauer. Steigen bei laufendem Motor.&#10;Reparaturen und Wartung setzen diesen Wert nicht zurück. Stunden seit dem Wechsel einzelner Verbrauchsteile werden separat erfasst."/>
+        <text name="ads_summary_tip_service" text="Links: Betriebsstunden seit dem letzten Zurücksetzen des Servicezählers. Rechts: das eingestellte Wartungsintervall.&#10;Dies ist eine Erinnerung an planmäßige Wartung. Der tatsächliche Zustand von Bauteilen und Verbrauchsteilen wird nicht beurteilt; Wartung kann früher nötig sein.&#10;Unter „%s“ lassen sich Intervall und Zähler einstellen. Einstellungen und Zurücksetzen ändern nur die Erinnerung: Sie stellen das Fahrzeug nicht wieder her und beeinflussen weder Verschleißtempo noch Ausfallrisiko."/>
+        <text name="ads_summary_tip_condition" text="Dies ist der Bauteilzustand zum Zeitpunkt der Prüfung, keine laufende Bewertung des aktuellen Zustands.&#10;Liegt die Prüfung lange zurück, kann der Wert erheblich von der Wirklichkeit abweichen: Das Fahrzeug verschleißt weiter, neue Defekte können unentdeckt bleiben. Für aktuelle Angaben ist eine neue Prüfung nötig.&#10;Die Gesamtbewertung zeigt die verbleibende Bauteillebensdauer aus bestätigten Prüfungen und abgeschlossenen Arbeiten. Die Prüftiefe bestimmt die Genauigkeit: Wörter oder Prozentwert. Ein hoher Gesamtwert schließt einen einzelnen Defekt nicht aus.&#10;„%s“ bedeutet unzureichende bestätigte Daten. „%s“ verlangt eine erneute Prüfung. Verbrauchsteile werden separat bewertet."/>
+        <text name="ads_summary_tip_reliability" text="Beschreibt die konstruktive Zuverlässigkeit. Unter gleichen Bedingungen verringert ein höherer Wert Bauteilverschleiß und Stressaufbau durch ungünstige Arbeitsbedingungen.&#10;Dies ist eine Eigenschaft von Marke und Modell. Sie sinkt nicht durch Verschleiß und steigt nicht durch Reparatur. Auch hohe Zuverlässigkeit erfordert Wartung."/>
+        <text name="ads_summary_tip_maintainability" text="Beschreibt Aufwand und Zugänglichkeit der Wartung. Höhere Wartungsfreundlichkeit verkürzt Arbeiten und senkt Reparatur- und Ersatzteilkosten.&#10;Sie beeinflusst außerdem Ausrüstungsanforderungen und die Verfügbarkeit bestimmter Arbeiten unter verschiedenen Bedingungen. Einfachere Wartung bedeutet nicht weniger Defekte."/>
+        <text name="ads_summary_tip_inspection" text="Datum der letzten abgeschlossenen, im Wartungsverlauf erfassten Prüfung. Das bloße Öffnen der Sichtprüfung vor Arbeitsbeginn aktualisiert dieses Datum nicht.&#10;Das Datum zeigt den Zeitpunkt, nicht die Prüftiefe. Auch eine neue Prüfung garantiert keine Freiheit von versteckten Defekten: Die gewonnenen Angaben hängen von der durchgeführten Diagnose ab."/>
+        <text name="ads_summary_tip_log_cost" text="Summe der im Wartungsverlauf erfassten Ausgaben: Prüfungen, Wartung, Reparaturen und andere protokollierte Arbeiten.&#10;Nur erfasste Ausgaben zählen. Fahrzeugkauf, Kraftstoff und andere hier nicht protokollierte Kosten sind nicht enthalten."/>
+        <text name="ads_summary_tip_log_cost_per_hour" text="Erfasste Gesamtausgaben geteilt durch die realen Betriebsstunden seit Beginn der Erfassung dieses Fahrzeugs im Mod. Frühere Betriebsstunden zählen nicht.&#10;Eine teure Reparatur kann den Wert deutlich erhöhen; weitere Arbeit ohne neue Ausgaben kann ihn allmählich senken."/>
+        <text name="ads_summary_tip_log_services" text="Anzahl abgeschlossener, im Protokoll erfasster Wartungsarbeiten.&#10;Einzelne Arbeiten zählen: Ein Auftrag kann mehrere Verbrauchsteilwechsel und Schmierarbeiten umfassen und den Zähler mehrfach erhöhen. Selbst ausgeführte Wartung zählt ebenfalls, wenn sie erfasst ist."/>
+        <text name="ads_summary_tip_log_breakdowns" text="Anzahl der bei abgeschlossenen Reparaturen als behoben erfassten Defekte. Eine Reparatur kann mehrere Defekte beheben und den Zähler mehrfach erhöhen.&#10;Dies beschreibt den Reparaturverlauf, nicht die Zahl aktueller Defekte, und garantiert keine Fehlerfreiheit."/>
         <text name="ads_ws_label_value" text="Wert"/>
         <text name="ads_ws_label_age" text="Alter"/>
         <text name="ads_ws_label_operating_hours" text="Betriebsstunden"/>
@@ -419,6 +437,14 @@
         <text name="ads_ws_header_status_until" text="bis %s"/>
         <text name="ads_ws_header_status_opens_at" text="öffnet um %s"/>
         <text name="ads_ws_workshop_type_overline" text="Werkstatttyp"/>
+        <text name="ads_ws_tip_workshop_type_current" text="Aktuell: %s"/>
+        <text name="ads_ws_tip_workshop_type_intro" text="Der Werkstatttyp bestimmt verfügbare Arbeiten, Ausrüstung, Kosten und Servicebedingungen."/>
+        <text name="ads_ws_tip_workshop_type_dealer" text="das volle Arbeitsangebot einschließlich vollständiger Inspektion, komplexer Reparaturen und Zusatzleistungen. Hier ist Garantieservice verfügbar. Arbeiten sind kostenpflichtig; eine Warteschlange ist möglich."/>
+        <text name="ads_ws_tip_workshop_type_mobile" text="Hilfe vor Ort ohne Fahrzeugtransport. Die Anfahrt wird gesondert berechnet und der Mechaniker muss erst eintreffen. Die Arbeit kostet mehr, nachts ist ein Zuschlag möglich. Die Ausrüstung ist begrenzt: Nicht alle Verfahren sind verfügbar, aber eine Schnellreparatur wird angeboten."/>
+        <text name="ads_ws_tip_workshop_type_own" text="Service durch Ihre eigenen Fachkräfte. Die Möglichkeiten hängen von Personal und gekaufter Ausrüstung ab. Arbeitskosten werden im Auftrag nicht gesondert berechnet; Teile, Material und Werkstattunterhalt kosten weiterhin Geld."/>
+        <text name="ads_ws_tip_workshop_type_own_mobile" text="Ihre Fachkräfte nutzen die Ausrüstung der mobilen Werkstatt. Das Personal wird mit der eigenen stationären Werkstatt geteilt. Keine gesonderten Arbeits- oder Anfahrtskosten, aber die Grenzen der mobilen Ausrüstung gelten."/>
+        <text name="ads_ws_tip_workshop_type_player" text="Sie reparieren selbst mit Werkzeugkasten und Schlagschrauber. Außerhalb einer Werkstatt stehen Basiswerkzeuge bereit, im Servicebereich einer mobilen Werkstatt deren Ausrüstung und in Ihrer eigenen Werkstatt alle installierten Geräte. Flüssigkeiten und einige Verbrauchsteile werden mit passenden Gegenständen von Hand gewartet."/>
+        <text name="ads_ws_tip_workshop_type_change" text="Den Werkstatttyp ändern Sie über den Stift neben dem Namen, wenn am Standort keine Aufträge laufen. Die Auswahl hängt vom Servicepunkt ab: Eine eigene mobile Werkstatt ist nur an einem mobilen Standort wählbar."/>
         <text name="ads_ws_equipment_overline" text="Verfügbare Werkzeuge und Ausrüstung:"/>
         <text name="ads_ws_start_work" text="Arbeit starten"/>
         <text name="ads_ws_cancel_work" text="Arbeit abbrechen"/>
@@ -448,6 +474,8 @@
         <text name="ads_ws_consumable_oil_filter" text="Ölfilter"/>
         <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Getr./Hydr.-Filter"/>
         <text name="ads_ws_consumable_transmission_filter" text="Getriebefilter"/>
+        <text name="ads_ws_consumable_hydraulic_oil" text="Hydrauliköl (HVLP 46)"/>
+        <text name="ads_ws_consumable_hydraulic_filter" text="Hydraulikfilter"/>
         <text name="ads_ws_consumable_air_filter" text="Luftfilter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Kraftstofffilter"/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Schmierung der Arbeitsvorrichtung"/>
@@ -518,13 +546,548 @@
         <text name="ads_ws_detail_top_up" text="Auffüllen"/>
         <text name="ads_ws_detail_lubricate" text="Schmieren"/>
         <text name="ads_ws_detail_top_up_description" text="Füllstand ohne Änderung der Qualität wiederherstellen"/>
+        <text name="ads_ws_detail_fluid_top_up_not_required" text="Es ist genügend Flüssigkeit vorhanden. Nachfüllen ist nicht erforderlich."/>
+        <text name="ads_ws_detail_self_service_manual_replacement" text="Selbstwartung: Austausch manuell durchführen."/>
+        <text name="ads_ws_tip_fluid_quality" text="Zeigt, wie gut die Flüssigkeit ihre Betriebseigenschaften bewahrt hat. Im Einsatz altert und verschmutzt sie; Belastung und Überhitzung beschleunigen die Verschlechterung.&#10;Sichtprüfung und Standardinspektion liefern eine ungefähre Bewertung auf der Skala. Eine vollständige Diagnose zeigt den genauen Prozentwert."/>
+        <text name="ads_ws_tip_fluid_level" text="Zeigt die Flüssigkeitsmenge im Verhältnis zum Gesamtvolumen des Systems. Jede Inspektion, auch die Sichtprüfung, bestätigt den genauen Füllstand zum Prüfzeitpunkt. Bei zu niedrigem Füllstand muss nachgefüllt werden."/>
+        <text name="ads_ws_tip_oil_quality_effect" text="Sinkende Qualität verringert den Schutz der Bauteile unter Last."/>
+        <text name="ads_ws_tip_coolant_quality_effect" text="Sinkende Qualität beeinträchtigt die Wärmeabfuhr und erhöht das Überhitzungsrisiko."/>
+        <text name="ads_ws_tip_oil_level_effect" text="Zu wenig Öl beeinträchtigt die Schmierung und erhöht den Verschleiß der betroffenen Baugruppen."/>
+        <text name="ads_ws_tip_coolant_level_effect" text="Zu wenig Flüssigkeit verringert die Kühlleistung und erhöht das Überhitzungsrisiko."/>
+        <text name="ads_ws_tip_fluid_reading_note" text="Angezeigt werden die zuletzt bestätigten Daten. Durch den weiteren Einsatz kann sich der tatsächliche Zustand verändert haben."/>
+        <text name="ads_ws_tip_title_top_up" text="Nachfüllen"/>
+        <text name="ads_ws_tip_title_replace_fluid" text="Flüssigkeitswechsel"/>
+        <text name="ads_ws_tip_fluid_top_up" text="Füllt frische Flüssigkeit der gewählten Qualitätsstufe bis zum Betriebsfüllstand nach. Die alte Flüssigkeit bleibt im System: Mischen kann die Qualität verbessern, ersetzt aber keinen regelmäßigen vollständigen Wechsel.&#10;Beim Mischen bestimmt die niedrigste beteiligte Qualitätsstufe die Qualität der Mischung. Der Betriebsstundenzähler seit dem letzten Wechsel wird nicht zurückgesetzt.&#10;Nachfüllen aktualisiert den bestätigten Füllstand. Die angezeigte Qualitätsbewertung bleibt bis zur nächsten Inspektion unverändert."/>
+        <text name="ads_ws_tip_fluid_replace" text="Die alte Flüssigkeit wird abgelassen und das System mit frischer Flüssigkeit der gewählten Qualitätsstufe befüllt. Betriebsfüllstand und Qualität werden wiederhergestellt, die Qualitätsstufe wird aktualisiert und der Betriebsstundenzähler seit dem letzten Wechsel zurückgesetzt.&#10;Das Wartungsergebnis bestätigt die neuen Werte für Füllstand und Qualität."/>
+        <text name="ads_ws_tip_fluid_action_note" text="Die Schaltfläche fügt die Arbeit dem Auftrag hinzu. Die Wartung erfolgt nach dem Arbeitsstart; für die Ausführung werden Materialien benötigt."/>
+        <text name="ads_ws_tip_component_repair" text="Behebt Defekte des Bauteils und reduziert angesammelte Belastung, ohne das eingebaute Teil auszutauschen. Fachgerechte Reparaturen können einen Teil seiner Restlebensdauer wiederherstellen, machen es aber nicht neu. Das Ergebnis hängt von der Werkstatt und der Qualifikation des Ausführenden ab. Stark verschlissene und nicht reparierbare Teile müssen ersetzt werden."/>
+        <text name="ads_ws_tip_component_replace" text="Entfernt das eingebaute Teil und ersetzt es durch ein Ersatzteil der gewählten Klasse. Dabei werden die Defekte des Bauteils behoben. Restlebensdauer und angesammelte Belastung hängen vom Zustand des Ersatzteils ab: Ein neues Teil beginnt ohne Verschleiß, ein gebrauchtes behält seinen Verschleiß und seine Belastung."/>
+        <text name="ads_ws_tip_component_action_note" text="Die Schaltfläche fügt die Arbeit dem Auftrag hinzu. Reparatur oder Austausch erfolgen nach dem Start der Arbeiten."/>
+        <text name="ads_ws_tip_title_component_tiers" text="Ersatzteilklasse"/>
+        <text name="ads_ws_tip_component_tiers_intro" text="Bestimmt Preis, Verschleißtempo, Belastbarkeit und die Wahrscheinlichkeit eines versteckten Defekts. Die Unterschiede zeigen sich vor allem bei schwerer Arbeit: Unter Last sammeln Teile verschiedener Klassen unterschiedlich schnell Belastung an. Wähle das Ersatzteil passend zur Einsatzintensität des Fahrzeugs."/>
+        <text name="ads_ws_tip_component_tier_used" text="Eine günstige Möglichkeit für die Instandsetzung alter Maschinen, gelegentliche Nutzung oder Übergangsreparaturen. Das Teil hat bereits Verschleiß und kann angesammelte Belastung mitbringen. Die Restlebensdauer variiert, das Risiko eines versteckten Defekts ist erhöht."/>
+        <text name="ads_ws_tip_component_tier_aftermarket" text="Ein neues Teil zum günstigen Preis für schonende Arbeit mit geringer Last. Verschleißt etwas schneller als ein Originalteil und reagiert deutlich empfindlicher auf harte Einsatzbedingungen. Versteckte Defekte treten häufiger auf als bei Originalteilen."/>
+        <text name="ads_ws_tip_component_tier_oem" text="Eine Möglichkeit für den regelmäßigen Alltagseinsatz mit wechselnder leichter und schwerer Arbeit. Übliches Verschleißtempo und normale Belastbarkeit zu einem moderaten Preis."/>
+        <text name="ads_ws_tip_component_tier_premium" text="Eine Möglichkeit für intensive Nutzung und längere Einsätze unter hoher Last. Verschleißt langsamer, sammelt weniger Belastung an und hat seltener versteckte Defekte. Kostet mehr; bei seltenem Einsatz und leichter Arbeit kann der Aufpreis unnötig sein."/>
+        <text name="ads_ws_tip_title_component_states" text="Bauteilzustand"/>
+        <text name="ads_ws_tip_component_states_intro" text="Zeigt die zuletzt bestätigten Daten des Bauteils. Der Detailgrad hängt von der Untersuchungstiefe ab. Der tatsächliche Zustand kann sich durch Nutzung verändert haben; alte Ergebnisse ersetzen keine erneute Prüfung."/>
+        <text name="ads_ws_tip_component_state_noVisibleDefects" text="Bei der Sichtprüfung wurden keine verdächtigen Anzeichen gefunden. Dies schließt versteckte Fehler nicht aus und liefert keine vollständige Bewertung von Verschleiß und angesammelter Belastung."/>
+        <text name="ads_ws_tip_component_state_normal" text="Nach den geprüften Werten ist keine Wartung nötig. Nutze das Fahrzeug weiter und prüfe den Zustand regelmäßig."/>
+        <text name="ads_ws_tip_component_state_attention" text="Es wurden deutlicher Verschleiß oder erhöhte angesammelte Belastung festgestellt. Bei Verschleiß die Restlebensdauer überwachen und einen Austausch planen; bei erhöhter Belastung wird eine vorbeugende Reparatur empfohlen."/>
+        <text name="ads_ws_tip_component_state_preventiveRepair" text="Angesammelte Belastung hat das Teil nahe an einen Ausfall gebracht. Eine Reparatur vor dem Auftreten eines Defekts wird empfohlen; ist sie nicht möglich, muss das Teil ersetzt werden."/>
+        <text name="ads_ws_tip_component_state_replacement" text="Die Restlebensdauer ist kritisch gering. Ein Austausch wird empfohlen, auch wenn noch kein offensichtlicher Defekt aufgetreten ist."/>
+        <text name="ads_ws_tip_component_state_fault" text="Die Untersuchung hat einen Defekt am Bauteil festgestellt. Reparatur oder Austausch sind nötig; die verfügbare Möglichkeit hängt vom Schaden und Zustand des Teils ab."/>
+        <text name="ads_ws_tip_component_state_defect" text="Ein versteckter Mangel wurde festgestellt, der Verschleiß und Belastungsaufbau beschleunigt. Nur ein Austausch beseitigt die Ursache; eine gewöhnliche Reparatur beseitigt den Mangel nicht."/>
+        <text name="ads_ws_tip_component_state_notInspected" text="Für eine Bewertung fehlen bestätigte Daten. Führe eine Untersuchung durch; zur Prüfung angesammelter Belastung und versteckter Mängel ist eine vollständige Diagnose nötig."/>
+        <text name="ads_ws_tip_title_component_stress" text="Angesammelte Belastung"/>
+        <text name="ads_ws_tip_component_resource" text="Die verbleibende Lebensdauer des Teils. Sie nimmt im Betrieb ab; harte Bedingungen und mangelnde Wartung beschleunigen den Verschleiß. Eine geringere Restlebensdauer bedeutet nicht sofort einen Defekt, rückt aber den Austausch näher. Fachgerechte Reparatur kann einen Teil wiederherstellen, macht das Teil jedoch nicht neu. Beim Austausch zählt der tatsächliche Zustand des eingebauten Ersatzteils."/>
+        <text name="ads_ws_tip_component_efficiency" text="Zeigt den Einfluss des Verschleißes auf die Arbeitseigenschaften des Bauteils. Dies ist weder die Restlebensdauer noch ein Prozentsatz der gesamten Fahrzeugleistung. Die Effizienz kann trotz Verschleiß hoch bleiben und sinken, sobald dessen Folgen wirksam werden. Defekte werden gesondert berücksichtigt und können den Betrieb auch bei hoher Effizienz stören."/>
+        <text name="ads_ws_tip_component_stress" text="Zeigt, wie nahe angesammelte Belastungen das Teil an einen Ausfall gebracht haben. Die Bewertung erfolgt relativ zur Restlebensdauer: Dieselbe Belastung ist für ein verschlissenes Teil gefährlicher. Ein hoher Wert spricht für eine vorbeugende Reparatur. Reparatur reduziert die Belastung; nach Austausch hängt sie vom Zustand des eingebauten Teils ab."/>
+        <text name="ads_ws_tip_component_stress_no_recovery" text="Bei den aktuellen Einstellungen baut sich die Belastung durch Stillstand allein nicht ab."/>
+        <text name="ads_ws_tip_component_measurement_depth" text="Die Sichtprüfung misst diese Werte nicht. Die Standardprüfung liefert eine ungefähre Einschätzung von Restlebensdauer und Effizienz. Die vollständige Diagnose zeigt alle drei Werte exakt."/>
+        <text name="ads_ws_tip_component_measurement_confirmation" text="Angezeigt werden die zuletzt bestätigten Werte, nicht der Zustand in Echtzeit. Eine weniger gründliche Prüfung aktualisiert keine Werte, die sie nicht messen kann. Reparatur bestätigt die Belastung; Restlebensdauer und Effizienz werden erst durch eine erneute Prüfung aktualisiert. Ein Austausch bestätigt alle drei Werte."/>
+        <text name="ads_ws_tip_component_quick_fix" text="Schwächt die Auswirkungen eines Defekts vorübergehend ab, um die Fahrt zur Werkstatt zu erleichtern. Verringert den Fortschritt des Defekts, beseitigt ihn aber nicht, stellt keine Restlebensdauer wieder her und baut keine angesammelte Belastung ab. Der Defekt kann sich im Betrieb erneut verstärken.&#10;Jeder einzelne Defekt kann nur einmal provisorisch repariert werden. Plane anschließend eine vollständige Reparatur oder einen Austausch des Bauteils."/>
+        <text name="ads_ws_tip_block_quick_fix_no_fault" text="Es liegt kein bestätigter aktiver Defekt für eine provisorische Reparatur vor. Führe eine Untersuchung durch. Verschleiß oder angesammelte Belastung allein lassen sich damit nicht beheben."/>
+        <text name="ads_ws_tip_block_quick_fix_not_allowed" text="Für dieses Bauteil ist keine provisorische Feldreparatur vorgesehen. Wähle eine vollständige Reparatur oder einen Austausch in einer geeigneten Werkstatt."/>
+        <text name="ads_ws_tip_block_quick_fix_terminal" text="Der Defekt ist so weit fortgeschritten, dass eine provisorische Reparatur nicht mehr möglich ist. Das Bauteil muss ausgetauscht werden."/>
+        <text name="ads_ws_tip_block_quick_fix_used" text="Die aktuellen Defekte dieses Bauteils wurden bereits provisorisch repariert. Eine Wiederholung ist nicht möglich; plane eine vollständige Reparatur oder einen Austausch."/>
+        <text name="ads_ws_tip_title_component_warranty" text="Bauteilgarantie"/>
+        <text name="ads_ws_tip_component_warranty" text="Für das Bauteil besteht eine Garantie, die der Händler abwickelt. Bei einem gedeckten Defekt ist die Reparatur kostenlos. Die Werks- oder Ersatzteilgarantie kann auch einen Austausch abdecken; dafür muss die von der Garantie vorgesehene Ersatzteilklasse gewählt werden."/>
+        <text name="ads_ws_tip_component_warranty_scope" text="Die Garantie auf eine frühere Reparatur deckt eine erneute Reparatur, aber keinen Teileaustausch ab. Vorbeugende Wartung und Verschleiß ohne Defekt sind allein kein Garantiefall. Ein durch vollständige Diagnose erkannter fehlerhafter Teil kann bei aktiver Deckung auf Garantie ausgetauscht werden."/>
+        <text name="ads_ws_tip_component_warranty_term" text="Die Garantie ist zeitlich und nach Betriebsstunden begrenzt. Sie endet, sobald eine der Grenzen erreicht ist."/>
+        <text name="ads_ws_tip_component_warranty_denied" text="Vor diesem Defekt hat das Bauteil durch unzureichende Wartung erhebliche Belastung angesammelt. Reparatur oder Austausch bezahlt der Eigentümer. Die Ablehnung betrifft nur diesen Defekt; andere Bauteile behalten ihre Garantie. Herstellungsfehler haben bei der Prüfung eines Garantiefalls Vorrang."/>
+        <text name="ads_ws_tip_component_radiator_purpose" text="Gibt Wärme aus dem Motorkühlmittel an die Umgebungsluft ab."/>
+        <text name="ads_ws_tip_component_radiator_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse, Wartung und Belastung ab."/>
+        <text name="ads_ws_tip_component_radiator_activity" text="aktiver Verschleiß beim Fahren mit laufendem Motor oder bei Motorarbeit unter Last. Im Stand mit laufendem Motor und geringer Last schreitet der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_radiator_passive" text="Bei den aktuellen Einstellungen tritt auf einem Stellplatz im Freien geringer passiver Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_radiator_no_passive" text="Bei den aktuellen Einstellungen hat der Kühler im Stand keinen passiven Verschleiß."/>
+        <text name="ads_ws_tip_component_radiator_factors" text="zu wenig oder schlechtes Kühlmittel, starke Vibrationen und Witterungseinflüsse beschleunigen Verschleiß und Belastungsaufbau. Kühlmittelstand prüfen und rechtzeitig wechseln."/>
+        <text name="ads_ws_tip_component_radiator_wear" text="bei starkem Verschleiß entstehen Kühlmittellecks. Der Pegel sinkt allmählich, die Kühlung nimmt ab und die Überhitzungsgefahr steigt."/>
+        <text name="ads_ws_tip_component_radiator_failure" text="die Leckage wird stärker und kann sich im weiteren Betrieb verschlimmern. Eine Untersuchung kann Kühlmittelspuren an den Lamellen zeigen. Flüssigkeitsstand prüfen und Reparatur oder Austausch des Kühlers planen."/>
+        <text name="ads_ws_tip_component_radiator_service" text="verschmutzte Lamellen verschlechtern die Kühlung zusätzlich; Staub und Pflanzenreste ausblasen. Ausblasen reinigt den Kühler; eine Leckage erfordert Reparatur oder Austausch."/>
+        <text name="ads_ws_tip_component_coolantPump_purpose" text="Lässt Kühlmittel durch Motor und Kühler zirkulieren."/>
+        <text name="ads_ws_tip_component_coolantPump_life" text="Bei den aktuellen Einstellungen etwa [b]%s Motorbetriebsstunden[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse, Wartung und Belastung ab."/>
+        <text name="ads_ws_tip_component_coolantPump_activity" text="aktiver Verschleiß tritt immer bei laufendem Motor auf, auch im Leerlauf. Im Leerlauf gibt es keinen gesonderten Modus mit geringerem Verschleiß."/>
+        <text name="ads_ws_tip_component_coolantPump_passive" text="Bei den aktuellen Einstellungen tritt auf einem Stellplatz im Freien geringer passiver Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_coolantPump_no_passive" text="Bei den aktuellen Einstellungen hat die Pumpe im Stand keinen passiven Verschleiß."/>
+        <text name="ads_ws_tip_component_coolantPump_factors" text="zu wenig oder schlechtes Kühlmittel, hohe Drehzahlen vor dem Warmlaufen und starke Vibrationen beschleunigen Verschleiß und Belastungsaufbau. Kühlmittel pflegen und hohe Drehzahlen vor dem Warmlaufen vermeiden."/>
+        <text name="ads_ws_tip_component_coolantPump_wear" text="das Pumpenlager kann zu brummen beginnen. Bei weiterem Verschleiß entstehen Kühlmittellecks. Sinkender Pegel verschlechtert die Kühlung und erhöht die Überhitzungsgefahr."/>
+        <text name="ads_ws_tip_component_coolantPump_failure" text="Leckage und Geräusch nehmen zu. Eine Untersuchung kann Kühlmittelspuren an der Kontrollbohrung der Pumpe zeigen. Flüssigkeitsstand prüfen und Reparatur oder Austausch planen."/>
+        <text name="ads_ws_tip_component_coolantPump_service" text="Nachfüllen ersetzt verlorenes Kühlmittel, beseitigt aber die Ursache nicht. Dafür ist Reparatur oder Austausch der Pumpe nötig. Gebrauchte Pumpen können nicht eingebaut werden; zum Austausch ist ein Neuteil erforderlich."/>
+        <text name="ads_ws_tip_component_thermostat_purpose" text="Regelt den Kühlmittelfluss durch den Kühler und hilft dem Motor beim Warmlaufen und Halten der Betriebstemperatur."/>
+        <text name="ads_ws_tip_component_thermostat_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse, Wartung und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_thermostat_activity" text="aktiver Verschleiß bei laufendem, warmem Motor und geöffnetem Thermostat. Während des Warmlaufens oder bei geschlossenem Thermostat schreitet der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_thermostat_passive" text="Bei den aktuellen Einstellungen tritt auf einem Stellplatz im Freien geringer passiver Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_thermostat_no_passive" text="Bei abgestelltem Motor gibt es keinen passiven Verschleiß, auch nicht auf einem Stellplatz im Freien."/>
+        <text name="ads_ws_tip_component_thermostat_factors" text="schlechte Kühlmittelqualität beschleunigt Verschleiß und Belastungsaufbau. Das Kühlmittel rechtzeitig wechseln, um seine Schutzeigenschaften zu erhalten."/>
+        <text name="ads_ws_tip_component_thermostat_wear" text="der Thermostat reagiert langsamer auf Temperaturänderungen und kann kurzzeitig klemmen. Bei starkem Verschleiß öffnet und schließt er schlechter; der Motor kann länger zum Warmlaufen brauchen oder unter Last überhitzen."/>
+        <text name="ads_ws_tip_component_thermostat_failure" text="Verzögerungen und Klemmen nehmen zu, der Öffnungsbereich wird kleiner. Bei vollständigem Ausfall bleibt der Thermostat geschlossen, behindert die Kühlerwirkung und erhöht die Überhitzungsgefahr."/>
+        <text name="ads_ws_tip_component_thermostat_service" text="auf ungewöhnlich langes Warmlaufen und schwankende Motortemperatur achten. Bei Verdacht eine Untersuchung durchführen. Der Thermostat ist nicht reparierbar und muss durch ein Neuteil ersetzt werden. Gebrauchte Thermostate können nicht eingebaut werden."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_purpose" text="Treibt den Ventilator an, der Luft durch den Kühler bewegt."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_life" text="Bei den aktuellen Einstellungen etwa [b]%s Motorbetriebsstunden[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_activity" text="aktiver Verschleiß tritt immer bei laufendem Motor auf, auch im Leerlauf. Im Leerlauf gibt es keinen gesonderten Modus mit geringerem Verschleiß."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_passive" text="Bei den aktuellen Einstellungen tritt auf einem Stellplatz im Freien geringer passiver Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_no_passive" text="Bei den aktuellen Einstellungen hat der Lüfterantrieb im Stand keinen passiven Verschleiß."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_factors" text="starke Vibrationen und hohe Lüfterdrehzahlen beschleunigen Verschleiß und Belastungsaufbau. Kühler sauber halten und Betrieb mit starken Vibrationen vermeiden."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_wear" text="der Antrieb überträgt die Drehung schlechter, der Luftstrom durch den Kühler nimmt ab und ungewöhnliche Geräusche können auftreten. Unter Last fällt es dem Motor schwerer, die normale Temperatur zu halten."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_failure" text="der Luftstrom wird schwächer, bei vollständigem Ausfall entfällt die Zwangsbelüftung. Besonders bei schwerer Arbeit mit geringer Geschwindigkeit oder im Stand steigt die Überhitzungsgefahr. Fahrtwind hilft teilweise weiter. Eine Untersuchung kann Riemenschäden oder Ölspuren am Antrieb zeigen."/>
+        <text name="ads_ws_tip_component_coolingFanDrive_service" text="ein defekter Antrieb muss repariert oder ersetzt werden. Für geeignete Fahrzeuge lässt sich unter Verbesserungen der zusätzlichen Werkstattarbeiten ein reversibler CleanFix-Lüfter einbauen. Bei laufendem Motor kann er einen Teil des Schmutzes aus Kühler und Lufteinlässen direkt aus der Kabine ausblasen."/>
+        <text name="ads_ws_tip_component_alternator_purpose" text="Versorgt elektrische Verbraucher und lädt die Batterie bei laufendem Motor."/>
+        <text name="ads_ws_tip_component_alternator_life" text="Bei den aktuellen Einstellungen etwa [b]%s Motorbetriebsstunden[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_alternator_activity" text="aktiver Verschleiß tritt immer bei laufendem Motor auf, auch im Leerlauf. Im Leerlauf gibt es keinen gesonderten Modus mit geringerem Verschleiß."/>
+        <text name="ads_ws_tip_component_alternator_passive" text="Bei den aktuellen Einstellungen tritt auf einem Stellplatz im Freien geringer passiver Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_alternator_no_passive" text="Bei den aktuellen Einstellungen hat die Lichtmaschine im Stand keinen passiven Verschleiß."/>
+        <text name="ads_ws_tip_component_alternator_factors" text="hohe elektrische Last, Motorüberhitzung, starke Vibrationen und Witterung beschleunigen Verschleiß und Belastungsaufbau. Eine tief entladene Batterie zu laden und viele Verbraucher zu betreiben belastet die Lichtmaschine besonders bei niedriger Drehzahl."/>
+        <text name="ads_ws_tip_component_alternator_wear" text="die Leistung der Lichtmaschine sinkt und Lagergeräusche können auftreten. Die Batterie lädt langsamer; bei hohem Verbrauch kann sie sich trotz laufendem Motor entladen."/>
+        <text name="ads_ws_tip_component_alternator_failure" text="die Leistung fällt weiter und das Laden wird zeitweise unterbrochen. Bei vollständigem Ausfall liefert die Lichtmaschine keinen Strom; Verbraucher nutzen die Batteriereserve. Mit sinkendem Ladezustand entstehen Probleme bei Stromversorgung und erneutem Motorstart. Niedrige Spannung kann die Batteriekontrollleuchte einschalten."/>
+        <text name="ads_ws_tip_component_alternator_service" text="unnötige Verbraucher ausschalten. Eine tief entladene Batterie möglichst vorher mit einem externen Ladegerät laden. Bei Ladeunterbrechungen eine Untersuchung durchführen: die Lichtmaschine braucht Reparatur oder Austausch; Batterieladen füllt den Energievorrat nur vorübergehend auf."/>
+        <text name="ads_ws_tip_component_starterMotor_purpose" text="Dreht den Motor beim Starten durch."/>
+        <text name="ads_ws_tip_component_starterMotor_life" text="Bei den aktuellen Einstellungen etwa [b]%s kurze Startversuche[/b] für ein neues Originalteil unter Grundbedingungen. Der Großteil der Lebensdauer wird durch Startversuche verbraucht, nicht durch Betriebsstunden des laufenden Motors."/>
+        <text name="ads_ws_tip_component_starterMotor_activity" text="Verschleißt bei jedem tatsächlichen Einschaltversuch, auch wenn der Motor nicht anspringt. Nach dem Start ist der Anlasser nicht am Motorbetrieb beteiligt."/>
+        <text name="ads_ws_tip_component_starterMotor_passive" text="Bei den aktuellen Einstellungen ist außerhalb des Startvorgangs im Freien geringer passiver Verschleiß möglich; ein Dach schützt davor."/>
+        <text name="ads_ws_tip_component_starterMotor_no_passive" text="Bei den aktuellen Einstellungen tritt außerhalb von Startversuchen kein passiver Anlasserverschleiß auf."/>
+        <text name="ads_ws_tip_component_starterMotor_factors" text="Langes Durchdrehen und wiederholte Versuche ohne ausreichende Pausen beschleunigen den Verschleiß und den Stressaufbau. Ein niedriger Batterieladestand und Motorfehler können den Start verlängern und den Anlasser zusätzlich belasten."/>
+        <text name="ads_ws_tip_component_starterMotor_wear" text="Der Start erfordert längeres Durchdrehen, und der Anlasser nimmt mehr Strom auf. Die Batterie entlädt sich schneller, weitere Versuche werden schwieriger."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Der Anlasser kann nicht einspuren: Klicken, Schleifen oder freies Drehen ohne Mitdrehen des Motors sind möglich. Ein Totalausfall verhindert den Start. Ein Anlasserfehler stoppt keinen bereits laufenden Motor."/>
+        <text name="ads_ws_tip_component_starterMotor_service" text="Vor weiteren Versuchen Batterieladung und Ursache des schwierigen Starts prüfen. Pausen einlegen, statt dauerhaft durchzudrehen. Ein defekter Anlasser muss repariert oder ersetzt werden; das Laden der Batterie behebt seine Schäden nicht."/>
+        <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Steuert den Motorbetrieb und passt ihn an die aktuellen Bedingungen und die Last an."/>
+        <text name="ads_ws_tip_component_engineControlUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Motorbetriebsstunden[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_engineControlUnit_activity" text="bei laufendem Motor, auch im Leerlauf."/>
+        <text name="ads_ws_tip_component_engineControlUnit_passive" text="Auch bei abgestelltem Motor tritt im Freien geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_engineControlUnit_no_passive" text="Bei den aktuellen Einstellungen verschleißt das Steuergerät bei abgestelltem Motor nicht."/>
+        <text name="ads_ws_tip_component_engineControlUnit_factors" text="hohe Temperaturen im Motorraum und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_engineControlUnit_wear" text="bei starkem Verschleiß können unter hoher Last kurze Motoraussetzer und Zugkraftunterbrechungen auftreten."/>
+        <text name="ads_ws_tip_component_engineControlUnit_failure" text="Aussetzer werden häufiger, die verfügbare Leistung sinkt und das Starten wird schwieriger. Die Motorwarnleuchte kann aufleuchten. Mit fortschreitendem Defekt kann der Motor ausgehen; ein Totalausfall verhindert das Starten."/>
+        <text name="ads_ws_tip_component_engineControlUnit_service" text="das Fahrzeug regelmäßig untersuchen, das Kühlsystem instand halten und den Betrieb mit starken Vibrationen vermeiden."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_purpose" text="Verbindet die elektrische Ausrüstung des Motors und überträgt Strom und Signale zwischen seinen Baugruppen."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_life" text="Bei den aktuellen Einstellungen etwa [b]%s Motorbetriebsstunden[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_activity" text="bei laufendem Motor, auch im Leerlauf."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_passive" text="Auch bei abgestelltem Motor tritt im Freien geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_no_passive" text="Bei den aktuellen Einstellungen verschleißt der Kabelbaum bei abgestelltem Motor nicht."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_factors" text="hohe Temperaturen unter der Motorhaube, starke Vibrationen und Feuchtigkeit beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_wear" text="Isolierung und Verbindungen werden mit der Zeit unzuverlässiger, wodurch das Risiko elektrischer Fehler steigt."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_failure" text="die Stromversorgung wird unterbrochen — die Beleuchtung kann flackern oder ausfallen, und das Starten wird schwieriger. Der Motor kann an Zugkraft verlieren und ausgehen. Schwere Fehler verhindern Motorbetrieb und Start."/>
+        <text name="ads_ws_tip_component_engineWiringHarness_service" text="regelmäßig untersuchen — dabei können beschädigte Isolierungen oder korrodierte Steckverbinder auffallen. Ein defekter Kabelbaum kann repariert oder ersetzt werden. Zum Austausch ist ein Neuteil erforderlich; ein gebrauchter Kabelbaum kann nicht eingebaut werden."/>
+        <text name="ads_ws_tip_component_dryClutchPack_purpose" text="Überträgt die Antriebskraft vom Motor zum Getriebe und ermöglicht ihre Trennung beim Anfahren und Schalten."/>
+        <text name="ads_ws_tip_component_dryClutchPack_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_dryClutchPack_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_dryClutchPack_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_dryClutchPack_no_passive" text="Bei den aktuellen Einstellungen verschleißt die Kupplung beim Parken mit abgestelltem Motor nicht."/>
+        <text name="ads_ws_tip_component_dryClutchPack_factors" text="anhaltende Überlastung, zu schwere Anhänger, durchdrehende Räder und untertouriges Fahren unter Last beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_dryClutchPack_wear" text="die Reibflächen nutzen sich ab, wodurch das Risiko einer rutschenden Kupplung unter Last steigt."/>
+        <text name="ads_ws_tip_component_dryClutchPack_failure" text="die Kupplung rutscht — die Motordrehzahl steigt, während Beschleunigung und Zugkraft nachlassen. Das Anfahren dauert länger und der Kraftstoffverbrauch steigt. Bei einem Totalausfall kommt die Kraftübertragung praktisch zum Erliegen, obwohl der Motor weiterläuft."/>
+        <text name="ads_ws_tip_component_dryClutchPack_service" text="Gang und Last an die Möglichkeiten des Fahrzeugs anpassen; untertouriges Fahren unter Last und langes Durchdrehen der Räder vermeiden. Bei Anzeichen einer rutschenden Kupplung eine Untersuchung durchführen. Die Kupplung kann repariert oder ersetzt werden; zum Austausch ist ein Neuteil erforderlich."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_purpose" text="Überträgt die Antriebskraft innerhalb des Powershift-Getriebes und ermöglicht Gangwechsel unter Last."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_factors" text="zu wenig oder schlechtes Getriebeöl, hohe Drehzahlen vor dem Warmlaufen, Überhitzung, anhaltende Überlastung, zu schwere Anhänger und untertouriges Fahren unter Last beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_wear" text="bei starkem Verschleiß können die Kupplungen unter Last rutschen — die Motordrehzahl steigt, während die Geschwindigkeit langsamer zunimmt und die Beschleunigung träge wird."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_failure" text="das Rutschen nimmt zu und tritt bereits bei geringerer Last auf. Das Fahrzeug fährt schlechter an und verliert Zugkraft. Bei einem Totalausfall kommt die Kraftübertragung praktisch zum Erliegen, obwohl der Motor weiterläuft."/>
+        <text name="ads_ws_tip_component_powershiftClutchPack_service" text="Ölstand und Ölzustand überwachen, das Getriebe vor schwerer Arbeit warmlaufen lassen und Überhitzung vermeiden. Bei Anzeichen von Rutschen eine Untersuchung durchführen. Das Kupplungspaket kann repariert oder ersetzt werden; zum Austausch ist ein Neuteil erforderlich."/>
+        <text name="ads_ws_tip_component_torqueConverter_purpose" text="Ermöglicht sanftes Anfahren mit Automatikgetriebe; die integrierte Überbrückungskupplung verringert Verluste während der Fahrt."/>
+        <text name="ads_ws_tip_component_torqueConverter_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_torqueConverter_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_torqueConverter_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_torqueConverter_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_torqueConverter_factors" text="zu wenig oder schlechtes Getriebeöl, hohe Drehzahlen vor dem Warmlaufen, Überhitzung, anhaltende Überlastung und zu schwere Anhänger beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_torqueConverter_wear" text="bei starkem Verschleiß kann die Überbrückungskupplung rutschen. Während der Fahrt unter Last sinkt die Zugkraft und das Getriebeöl erwärmt sich stärker."/>
+        <text name="ads_ws_tip_component_torqueConverter_failure" text="der Schlupf der Überbrückungskupplung nimmt zu, Zugkraftverluste und Ölerwärmung werden deutlicher. Bei ausgefallener Überbrückung kann das Fahrzeug weiterfahren, schwere Arbeit führt jedoch zu deutlichem Zugkraftverlust und Überhitzungsgefahr im Getriebe."/>
+        <text name="ads_ws_tip_component_torqueConverter_service" text="Ölstand und Ölzustand überwachen, das Getriebe vor schwerer Arbeit warmlaufen lassen und Überlastung vermeiden. Bei ungewöhnlicher Erwärmung und Zugkraftverlust eine Untersuchung durchführen. Der Drehmomentwandler kann repariert oder ersetzt werden."/>
+        <text name="ads_ws_tip_component_cvtVariator_purpose" text="Verändert das Übersetzungsverhältnis stufenlos und stimmt die Fahrgeschwindigkeit auf Motordrehzahl und Last ab."/>
+        <text name="ads_ws_tip_component_cvtVariator_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_cvtVariator_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_cvtVariator_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_cvtVariator_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_cvtVariator_factors" text="zu wenig oder schlechtes Getriebeöl, hohe Drehzahlen vor dem Warmlaufen, Überhitzung, anhaltende Überlastung, zu schwere Anhänger und untertouriges Fahren unter Last beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_cvtVariator_wear" text="bei starkem Verschleiß entstehen Verluste bei der Kraftübertragung — Beschleunigung und Zugkraft unter Last nehmen ab, während sich das Getriebeöl stärker erwärmt."/>
+        <text name="ads_ws_tip_component_cvtVariator_failure" text="die Zugkraftverluste nehmen zu; Geschwindigkeit unter Last aufzubauen und zu halten wird schwieriger. Die stärkere Ölerwärmung erhöht die Überhitzungsgefahr im Getriebe. Bei einem Totalausfall kommt die Kraftübertragung praktisch zum Erliegen."/>
+        <text name="ads_ws_tip_component_cvtVariator_service" text="Ölstand und Ölzustand überwachen, das Getriebe vor schwerer Arbeit warmlaufen lassen und Überlastung vermeiden. Bei Zugkraftverlust oder ungewöhnlicher Erwärmung eine Untersuchung durchführen. Der Variator kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_manualGearSet_purpose" text="Übertragen die Antriebskraft im gewählten Gang; Synchronringe unterstützen das sanfte Einlegen beim Schalten."/>
+        <text name="ads_ws_tip_component_manualGearSet_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_manualGearSet_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_manualGearSet_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_manualGearSet_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_manualGearSet_factors" text="zu wenig oder schlechtes Getriebeöl, hohe Drehzahlen vor dem Warmlaufen, Überhitzung, anhaltende Überlastung, zu schwere Anhänger und untertouriges Fahren unter Last beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_manualGearSet_wear" text="bei starkem Verschleiß lassen sich Gänge eventuell nicht beim ersten Versuch oder erst verzögert einlegen. Bei weiterem Verschleiß kann ein Gang unter Last herausspringen."/>
+        <text name="ads_ws_tip_component_manualGearSet_failure" text="fehlgeschlagene Schaltvorgänge und herausspringende Gänge werden häufiger und unterbrechen die Kraftübertragung. Bei einem Totalausfall ist kein Gangwechsel mehr möglich."/>
+        <text name="ads_ws_tip_component_manualGearSet_service" text="Ölstand und Ölzustand überwachen, das Getriebe vor schwerer Arbeit warmlaufen lassen und den Gang passend zur Last wählen. Bei erschwertem Schalten oder selbsttätigem Herausspringen eines Gangs eine Untersuchung durchführen. Die Baugruppe kann in einer Werkstatt repariert oder ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_purpose" text="Übertragen die Antriebskraft im gewählten Gang und sorgen für das passende Verhältnis von Fahrgeschwindigkeit und Zugkraft."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_factors" text="zu wenig oder schlechtes Getriebeöl, hohe Drehzahlen vor dem Warmlaufen, Überhitzung, anhaltende Überlastung, zu schwere Anhänger und untertouriges Fahren unter Last beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_wear" text="bei starkem Verschleiß kann ein mit der Geschwindigkeit zunehmendes Heulen auftreten. Die Getriebeverluste steigen — die Zugkraft sinkt und das Getriebeöl erwärmt sich stärker."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_failure" text="Heulen, Erwärmung und Zugkraftverluste nehmen zu. Einzelne Gänge lassen sich möglicherweise nicht mehr einlegen; mit fortschreitendem Defekt bleiben weniger Gänge verfügbar. Ein schwerer Ausfall kann das Fahrzeug fahrunfähig machen."/>
+        <text name="ads_ws_tip_component_powershiftGearSet_service" text="Ölstand und Ölzustand überwachen, das Getriebe vor schwerer Arbeit warmlaufen lassen und Überlastung vermeiden. Bei ungewöhnlichem Heulen oder Problemen beim Einlegen der Gänge eine Untersuchung durchführen. Die Baugruppe kann in einer Werkstatt repariert oder ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_automaticGearSet_purpose" text="Übertragen die Antriebskraft im gewählten Gang und sorgen für das passende Verhältnis von Fahrgeschwindigkeit und Zugkraft."/>
+        <text name="ads_ws_tip_component_automaticGearSet_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_automaticGearSet_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_automaticGearSet_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_automaticGearSet_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_automaticGearSet_factors" text="zu wenig oder schlechtes Getriebeöl, hohe Drehzahlen vor dem Warmlaufen, Überhitzung, anhaltende Überlastung und zu schwere Anhänger beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_automaticGearSet_wear" text="bei starkem Verschleiß kann ein mit der Geschwindigkeit zunehmendes Heulen auftreten. Die Getriebeverluste steigen — die Zugkraft sinkt und das Getriebeöl erwärmt sich stärker."/>
+        <text name="ads_ws_tip_component_automaticGearSet_failure" text="Heulen, Erwärmung und Zugkraftverluste nehmen zu. Einzelne Gänge lassen sich möglicherweise nicht mehr einlegen; mit fortschreitendem Defekt bleiben weniger Gänge verfügbar. Ein schwerer Ausfall kann das Fahrzeug fahrunfähig machen."/>
+        <text name="ads_ws_tip_component_automaticGearSet_service" text="Ölstand und Ölzustand überwachen, das Getriebe vor schwerer Arbeit warmlaufen lassen und Überlastung vermeiden. Bei ungewöhnlichem Heulen oder Problemen beim Einlegen der Gänge eine Untersuchung durchführen. Die Baugruppe kann in einer Werkstatt repariert oder ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_purpose" text="Regelt Öldruck und Ölzufuhr für das Einlegen der Gänge und den Betrieb der Getriebebaugruppen."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_factors" text="zu wenig oder schlechtes Getriebeöl, hohe Drehzahlen vor dem Warmlaufen, Überhitzung und anhaltende übermäßige Last beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear" text="bei starkem Verschleiß können Gänge verzögert und ruckartig einlegen. Öllecks entstehen."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure" text="das Einlegen dauert länger und erfolgt härter, Störungen werden häufiger. Die Öllecks verstärken sich und erhöhen das Risiko von Schäden an anderen Getriebebaugruppen."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_service" text="Ölstand und Ölzustand überwachen, das Getriebe vor schwerer Arbeit warmlaufen lassen und Überhitzung vermeiden. Bei verzögertem Einlegen, Rucken oder Zugkraftunterbrechungen eine Untersuchung durchführen. Der Ventilblock kann repariert oder ersetzt werden; Nachfüllen ersetzt das Öl, behebt aber den Defekt nicht."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_wear_cvt" text="bei starkem Verschleiß können kurze Zugkraftunterbrechungen und eine geringere erreichbare Geschwindigkeit auftreten. Öllecks entstehen."/>
+        <text name="ads_ws_tip_component_transmissionHydraulicControl_failure_cvt" text="Zugkraftunterbrechungen werden häufiger und länger, die Geschwindigkeit lässt sich schwerer halten und die Höchstgeschwindigkeit wird begrenzt. Öllecks und Überhitzungsgefahr nehmen zu."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_purpose" text="Überträgt die Antriebskraft auf die angetriebenen Räder und ermöglicht unterschiedliche Raddrehzahlen in Kurven."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_factors" text="zu wenig oder schlechtes Öl, anhaltende Überlastung, zu schwere Anhänger, durchdrehende Räder, untertouriges Fahren unter Last und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_wear" text="bei starkem Verschleiß können Heulen während der Fahrt, erhöhter Drehwiderstand und Öllecks auftreten. Beschleunigung und Zugkraft nehmen ab, das Öl erwärmt sich stärker."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_failure" text="Heulen und Öllecks nehmen zu, während der Fahrt treten Rucke und kurze Zugkraftunterbrechungen auf. Bei einem Totalausfall wird keine Antriebskraft mehr auf die angetriebenen Räder übertragen."/>
+        <text name="ads_ws_tip_component_differentialFinalDrive_service" text="Ölstand und Ölzustand überwachen, Überlastung und langes Durchdrehen der Räder vermeiden. Bei Heulen, Rucken oder Ölspuren eine Untersuchung durchführen. Die Baugruppe kann in einer Werkstatt repariert oder ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_finalReductionSet_purpose" text="Verringern die Drehzahl zusätzlich und erhöhen die Zugkraft an den angetriebenen Rädern."/>
+        <text name="ads_ws_tip_component_finalReductionSet_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_finalReductionSet_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_finalReductionSet_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_finalReductionSet_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_finalReductionSet_factors" text="zu wenig oder schlechtes Öl, Überlastung, zu schwere Anhänger, durchdrehende Räder und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_finalReductionSet_wear" text="bei starkem Verschleiß können Heulen während der Fahrt, erhöhter Drehwiderstand und Öllecks auftreten. Beschleunigung und Zugkraft nehmen ab, das Öl erwärmt sich stärker."/>
+        <text name="ads_ws_tip_component_finalReductionSet_failure" text="Heulen und Öllecks nehmen zu, die Kraftübertragung erfolgt mit Rucken. Schwere Schäden können ein Rad blockieren und die Fahrt behindern."/>
+        <text name="ads_ws_tip_component_finalReductionSet_service" text="Ölstand und Ölzustand überwachen, Überlastung und langes Durchdrehen der Räder vermeiden. Bei Heulen, Rucken oder Ölspuren eine Untersuchung durchführen. Die Baugruppe kann in einer Werkstatt repariert oder ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_ptoClutch_purpose" text="Verbindet den Motor mit dem Zapfwellenantrieb und ermöglicht das Zu- und Abschalten der Leistungsübertragung zum Gerät."/>
+        <text name="ads_ws_tip_component_ptoClutch_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_ptoClutch_activity" text="hauptsächlich bei laufender Zapfwelle. Bei ausgeschalteter Zapfwelle und laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_ptoClutch_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_ptoClutch_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_ptoClutch_factors" text="hohe Zapfwellenlast, Einschalten bei hoher Motordrehzahl, große Gelenkwellenwinkel, starke Vibrationen sowie schlechtes oder zu wenig Getriebeöl beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_ptoClutch_wear" text="bei starkem Verschleiß kann sich die Zapfwelle während der Arbeit selbst abschalten und die Gerätearbeit unterbrechen."/>
+        <text name="ads_ws_tip_component_ptoClutch_failure" text="die Zapfwelle schaltet sich häufiger ab und die Gerätearbeit wird unzuverlässig. Ein Totalausfall stoppt den Zapfwellenantrieb; das angeschlossene Gerät kann nicht mehr über die Zapfwelle betrieben werden."/>
+        <text name="ads_ws_tip_component_ptoClutch_service" text="Zapfwelle bei niedriger Drehzahl einschalten, das Gerät passend zur Fahrzeugleistung wählen und enge Kurven bei laufender Gelenkwelle vermeiden. Ölzustand überwachen. Bei selbsttätigem Abschalten eine Untersuchung durchführen. Die Zapfwellenkupplung kann repariert oder ersetzt werden; zum Austausch ist ein Neuteil erforderlich."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_purpose" text="Überträgt Drehung und Drehmoment von der Zapfwelle auf das angehängte Gerät."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="hauptsächlich bei laufender Zapfwelle. Bei ausgeschalteter Zapfwelle und laufendem Motor setzt sich der Verschleiß langsamer fort."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="hohe Zapfwellenlast, Einschalten bei hoher Drehzahl, große Gelenkwellenwinkel, starke Vibrationen, mangelnde Schmierung an Hubwerk und Gelenkwelle sowie schlechtes oder zu wenig Getriebeöl beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="bei starkem Verschleiß verschlechtert sich die Drehmomentübertragung zum Gerät."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="die Zapfwelle schaltet sich häufiger ab und die Gerätearbeit wird unzuverlässig. Ein Totalausfall stoppt den Zapfwellenantrieb; das angeschlossene Gerät kann nicht mehr über die Zapfwelle betrieben werden."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="Verbindungen an Hubwerk und Gelenkwelle rechtzeitig schmieren, große Winkel bei laufender Zapfwelle und Einschalten bei hoher Drehzahl vermeiden. Eine Untersuchung kann beschädigte Verzahnungen oder Schutzrohre zeigen. Eine defekte Welle kann repariert oder ersetzt werden."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Verlangsamen und stoppen das Fahrzeug, indem sie Bewegungsenergie in Wärme umwandeln."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_activity" text="hauptsächlich beim Bremsen. Beim Fahren ohne Bremsen und im Stand mit laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_factors" text="häufiges starkes Bremsen, besonders mit schwerem Anhänger bei hoher Geschwindigkeit, und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_wear" text="starker Verschleiß verringert die Bremswirkung und verlängert den Bremsweg."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_failure" text="die Bremswirkung nimmt weiter ab. Bei einem Totalausfall können die Betriebsbremsen das Fahrzeug nicht mehr verzögern."/>
+        <text name="ads_ws_tip_component_brakeMechanisms_service" text="regelmäßig untersuchen und auf Veränderungen beim Bremsen achten. Verzögerungen frühzeitig planen und Überlastung vermeiden. Die Bremsmechanismen können repariert oder ersetzt werden; zum Austausch ist ein Neuteil erforderlich."/>
+        <text name="ads_ws_tip_component_steeringMechanism_purpose" text="Ermöglicht das Lenken des Fahrzeugs und hilft, die gewählte Fahrtrichtung zu halten."/>
+        <text name="ads_ws_tip_component_steeringMechanism_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_steeringMechanism_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_steeringMechanism_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_steeringMechanism_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_steeringMechanism_factors" text="Lenken im Stand oder bei niedriger Geschwindigkeit, besonders auf griffigem Untergrund, starke Vibrationen und unzureichende Schmierung der Lenkgelenke beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_steeringMechanism_wear" text="bei starkem Verschleiß reagiert die Lenkung träger und erfordert mehr Korrekturen beim Manövrieren."/>
+        <text name="ads_ws_tip_component_steeringMechanism_failure" text="das Fahrzeug zieht zur Seite und die Lenkreaktion wird noch schwächer. Ein schwerer Ausfall erschwert die Kontrolle der Fahrtrichtung erheblich."/>
+        <text name="ads_ws_tip_component_steeringMechanism_service" text="die Schmierstellen des Fahrwerks rechtzeitig warten und möglichst während der Fahrt statt im Stand lenken. Bei schlechterer Lenkbarkeit eine Untersuchung durchführen — sie kann übermäßiges Gelenkspiel zeigen. Der Lenkmechanismus kann repariert oder ersetzt werden."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_purpose" text="Überträgt die Antriebskraft auf die Vorderräder und nimmt Lasten beim Fahren und Lenken auf."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_factors" text="Überlastung, schwere Anhänger, langes Durchdrehen der Räder, starke Vibrationen, Lenken im Stand und unzureichende Gelenkschmierung beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_wear" text="bei starkem Verschleiß kann ein mit der Geschwindigkeit zunehmendes Heulen auftreten. Der Fahrwiderstand steigt, Beschleunigung und Zugkraft nehmen ab."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_failure" text="Heulen und Fahrwiderstand nehmen zu, Rucke und kurze Zugkraftunterbrechungen treten auf. Schwere Schäden können ein Rad blockieren und die Fahrt behindern."/>
+        <text name="ads_ws_tip_component_frontDriveAxle_service" text="auf die Fahrwerkschmierung achten, Überlastung und langes Durchdrehen vermeiden und auf Unebenheiten langsamer fahren. Bei Heulen, Rucken oder schwergängigem Lauf eine Untersuchung durchführen. Die Achse kann in einer Werkstatt repariert oder ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_trackTensioner_purpose" text="Halten die Ketten gespannt und sorgen für ihren korrekten Lauf während der Fahrt."/>
+        <text name="ads_ws_tip_component_trackTensioner_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_trackTensioner_activity" text="hauptsächlich während der Fahrt. Im Stand bei laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_trackTensioner_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_trackTensioner_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_trackTensioner_factors" text="starke Vibrationen auf Unebenheiten und langes Durchdrehen der Ketten beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_trackTensioner_wear" text="starker Verschleiß erhöht den Fahrwiderstand; das Fahrzeug beschleunigt schlechter und bewegt sich schwerer."/>
+        <text name="ads_ws_tip_component_trackTensioner_failure" text="der Fahrwiderstand nimmt zu und Schleifgeräusche treten auf. Ein Totalausfall kann das Kettenlaufwerk blockieren und die Bewegung stark behindern."/>
+        <text name="ads_ws_tip_component_trackTensioner_service" text="auf Unebenheiten langsamer fahren und langes Durchdrehen vermeiden. Regelmäßig untersuchen — eine sichtbar durchhängende Kette kann auffallen. Spanner können in einer Werkstatt repariert oder durch Neuteile ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_harvestDrive_purpose" text="Treibt die Arbeitsmechanismen der Erntemaschine an."/>
+        <text name="ads_ws_tip_component_harvestDrive_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_harvestDrive_activity" text="hauptsächlich bei eingeschalteten Arbeitsmechanismen, auch ohne Erntegutzufuhr. Bei ausgeschalteten Mechanismen und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_harvestDrive_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_harvestDrive_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_harvestDrive_factors" text="die Arbeit mit feuchtem Erntegut, unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_harvestDrive_wear" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte — das Fahrzeug muss langsamer fahren."/>
+        <text name="ads_ws_tip_component_harvestDrive_failure" text="die Arbeitsgeschwindigkeit sinkt weiter. Ein Totalausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_harvestDrive_service" text="Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei deutlich gesunkener Arbeitsgeschwindigkeit eine Untersuchung durchführen. Der Antrieb kann repariert oder durch ein Neuteil ersetzt werden; auch eine Schnellreparatur ist vorgesehen."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_purpose" text="Trennt das Korn von der Pflanzenmasse und leitet es in den Korntank."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_activity" text="hauptsächlich bei eingeschalteten Arbeitsmechanismen, auch ohne Erntegutzufuhr. Bei ausgeschalteten Mechanismen und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_factors" text="die Arbeit mit feuchtem Erntegut, unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_wear" text="starker Verschleiß erhöht die Ernteverluste — weniger Korn gelangt in den Tank."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_failure" text="die Ernteverluste nehmen weiter zu. Ein Totalausfall stoppt Dreschen und Abscheidung und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_threshingSeparationUnit_service" text="den Zustand der Baugruppe regelmäßig prüfen und die Schmierstellen des Arbeitsaggregats rechtzeitig warten. Die Baugruppe kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_unloadingAuger_purpose" text="Fördert das Erntegut aus dem Tank in einen Anhänger oder einen anderen Aufnahmebehälter."/>
+        <text name="ads_ws_tip_component_unloadingAuger_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_unloadingAuger_activity" text="hauptsächlich bei eingeschalteter Entladung, auch wenn gerade kein Material den Aufnahmebehälter erreicht. Bei ausgeschalteter Entladung und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_unloadingAuger_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_unloadingAuger_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_unloadingAuger_factors" text="unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_unloadingAuger_wear" text="starker Verschleiß verlangsamt das Entladen, sodass das Leeren des Tanks länger dauert."/>
+        <text name="ads_ws_tip_component_unloadingAuger_failure" text="die Entladegeschwindigkeit sinkt weiter. Ein Totalausfall macht das Entladen über die Schnecke unmöglich."/>
+        <text name="ads_ws_tip_component_unloadingAuger_service" text="Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei langsamerer Entladung eine Untersuchung durchführen — sie kann Schleifspuren zwischen Schnecke und Gehäuse zeigen. Die Schnecke kann repariert oder durch ein Neuteil ersetzt werden; auch eine Schnellreparatur ist vorgesehen."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_purpose" text="Zerkleinert Pflanzenmasse vor der Übergabe an das Auswurfsystem."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_activity" text="hauptsächlich bei eingeschalteten Arbeitsmechanismen, auch ohne Erntegutzufuhr. Bei ausgeschalteten Mechanismen und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_factors" text="unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_wear" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte — das Fahrzeug muss langsamer fahren."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_failure" text="die Arbeitsgeschwindigkeit sinkt weiter. Ein Totalausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_forageChoppingUnit_service" text="Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei gesunkener Arbeitsgeschwindigkeit eine Untersuchung durchführen — sie kann beschädigte Messerschneiden zeigen. Die Baugruppe kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_purpose" text="Erzeugt einen Luftstrom und fördert das Häckselgut durch das Auswurfrohr in den Anhänger."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_activity" text="hauptsächlich bei eingeschaltetem Arbeitsantrieb, auch wenn kein Material in einen Anhänger gefördert wird. Bei ausgeschaltetem Antrieb und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_factors" text="unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_wear" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte — das Fahrzeug muss langsamer fahren."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_failure" text="die Arbeitsgeschwindigkeit bei der Ernte sinkt weiter. Ein Totalausfall verhindert den Materialauswurf und die weitere Ernte."/>
+        <text name="ads_ws_tip_component_forageDischargeUnit_service" text="Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei gesunkener Arbeitsgeschwindigkeit eine Untersuchung durchführen — sie kann Schleifspuren zwischen Gebläserad und Gehäuse zeigen. Die Baugruppe kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_purpose" text="Trennt Wurzelfrüchte von Erde und Pflanzenresten, bevor sie in den Bunker gelangen oder überladen werden."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_activity" text="hauptsächlich bei eingeschalteten Arbeitsmechanismen, auch ohne Erntegutzufuhr. Bei ausgeschalteten Mechanismen und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_factors" text="unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte — das Fahrzeug muss langsamer fahren."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure" text="die Arbeitsgeschwindigkeit sinkt weiter. Ein Totalausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_service" text="die Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei sinkender Arbeitsgeschwindigkeit eine Inspektion durchführen lassen — sie kann verbogene Stäbe oder Finger der Reinigungseinheit aufdecken. Die Einheit kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht möglich."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_wear_hopper" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte und erhöht die Ernteverluste — weniger Wurzelfrüchte gelangen in den Bunker."/>
+        <text name="ads_ws_tip_component_rootCropCleaningUnit_failure_hopper" text="die Arbeitsgeschwindigkeit sinkt weiter und die Ernteverluste steigen. Ein vollständiger Ausfall stoppt die Reinigungseinheit und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_purpose" text="Erntet Gemüse und reinigt das Erntegut, bevor es in den Bunker gelangt oder überladen wird."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_activity" text="hauptsächlich bei eingeschalteten Arbeitsmechanismen, auch ohne Erntegutzufuhr. Bei ausgeschalteten Mechanismen und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_factors" text="unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte — das Fahrzeug muss langsamer fahren."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure" text="die Arbeitsgeschwindigkeit sinkt weiter. Ein Totalausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_service" text="die Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei sinkender Arbeitsgeschwindigkeit eine Inspektion durchführen lassen. Die Einheit kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht möglich."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_wear_hopper" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte und erhöht die Ernteverluste — weniger Erntegut gelangt in den Bunker."/>
+        <text name="ads_ws_tip_component_vegetableHarvestingUnit_failure_hopper" text="die Arbeitsgeschwindigkeit sinkt weiter und die Ernteverluste steigen. Ein vollständiger Ausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_purpose" text="Schneidet und zerkleinert Zuckerrohrstängel, bevor sie dem Überladesystem zugeführt werden."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_activity" text="hauptsächlich bei eingeschalteten Arbeitsmechanismen, auch ohne Erntegutzufuhr. Bei ausgeschalteten Mechanismen und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_factors" text="unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte — das Fahrzeug muss langsamer fahren."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure" text="die Arbeitsgeschwindigkeit sinkt weiter. Ein Totalausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_service" text="Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei gesunkener Arbeitsgeschwindigkeit eine Untersuchung durchführen — sie kann beschädigte Messerschneiden zeigen. Die Baugruppe kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht vorgesehen."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_wear_hopper" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte und erhöht die Ernteverluste — weniger Erntegut gelangt in den Bunker."/>
+        <text name="ads_ws_tip_component_sugarcaneChoppingUnit_failure_hopper" text="die Arbeitsgeschwindigkeit sinkt weiter und die Ernteverluste steigen. Ein vollständiger Ausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_purpose" text="Schüttelt Beeren von den Pflanzen und führt sie dem Sammelsystem zu."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_activity" text="hauptsächlich bei eingeschalteten Arbeitsmechanismen, auch ohne Erntegutzufuhr. Bei ausgeschalteten Mechanismen und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_factors" text="unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau. Die Schmierung schützt Gelenke und Befestigungen; die flexiblen Schüttelstäbe selbst müssen nicht geschmiert werden."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte — das Fahrzeug muss langsamer fahren."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure" text="die Arbeitsgeschwindigkeit sinkt weiter. Ein Totalausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_service" text="die Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei sinkender Arbeitsgeschwindigkeit eine Inspektion durchführen lassen. Die Einheit kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht möglich."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_wear_hopper" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte und erhöht die Ernteverluste — weniger Erntegut gelangt in den Bunker."/>
+        <text name="ads_ws_tip_component_vineShakingUnit_failure_hopper" text="die Arbeitsgeschwindigkeit sinkt weiter und die Ernteverluste steigen. Ein vollständiger Ausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_purpose" text="Löst Baumwolle aus geöffneten Kapseln und führt sie dem Sammelsystem zu."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_activity" text="hauptsächlich bei eingeschalteten Arbeitsmechanismen, auch ohne Erntegutzufuhr. Bei ausgeschalteten Mechanismen und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_factors" text="unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte — das Fahrzeug muss langsamer fahren."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure" text="die Arbeitsgeschwindigkeit sinkt weiter. Ein Totalausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_service" text="die Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei sinkender Arbeitsgeschwindigkeit eine Inspektion durchführen lassen. Die Einheit kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht möglich. Eine Inspektion kann beschädigte Pflückspindeln oder Abstreifer aufdecken, doch fehlende äußere Anzeichen schließen einen inneren Defekt nicht aus."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_wear_hopper" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte und erhöht die Ernteverluste — weniger Erntegut gelangt in den Bunker."/>
+        <text name="ads_ws_tip_component_cottonPickingUnit_failure_hopper" text="die Arbeitsgeschwindigkeit sinkt weiter und die Ernteverluste steigen. Ein vollständiger Ausfall stoppt die Arbeitsmechanismen und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_purpose" text="Hebt und senkt den Bunker, um das Erntegut in einen Aufnahmebehälter zu entladen."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_activity" text="der größte Verschleiß entsteht beim Heben und Senken des Bunkers, auch wenn er leer ist. Bei stillstehendem Bunker und laufendem Motor geht der Verschleiß [b]deutlich langsamer[/b] weiter."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_factors" text="unzureichende Schmierung der Arbeitsmechanismen, zu wenig oder gealtertes Hydrauliköl und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_wear" text="starker Verschleiß verlangsamt das Heben und Senken des Bunkers, sodass das Entladen länger dauert."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_failure" text="der Bunker bewegt sich noch langsamer. Ein vollständiger Ausfall verhindert das Heben und Senken des Bunkers."/>
+        <text name="ads_ws_tip_component_hopperUnloadingMechanism_service" text="die Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei verlangsamtem Betrieb eine Inspektion durchführen lassen. Die Einheit kann repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist ebenfalls möglich. Füllstand und Zustand des Hydrauliköls überwachen."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_purpose" text="Fördert das Erntegut über ein Förderband in einen Anhänger oder einen anderen Aufnahmebehälter."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity" text="hauptsächlich bei eingeschalteter Entladung, auch wenn gerade kein Material den Aufnahmebehälter erreicht. Bei ausgeschalteter Entladung und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_factors" text="unzureichende Schmierung der Arbeitsmechanismen und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear" text="starker Verschleiß verlangsamt das Entladen, sodass das Leeren des Tanks länger dauert."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure" text="die Entladegeschwindigkeit sinkt weiter. Ein vollständiger Ausfall stoppt das Förderband und verhindert das Entladen."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_service" text="die Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei verlangsamtem Betrieb eine Inspektion durchführen lassen. Die Einheit kann repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist ebenfalls möglich."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_activity_direct" text="hauptsächlich bei eingeschalteten Arbeitsmechanismen, auch ohne Erntegutzufuhr. Bei ausgeschalteten Mechanismen und laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_wear_direct" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte — das Fahrzeug muss langsamer fahren."/>
+        <text name="ads_ws_tip_component_unloadingConveyor_failure_direct" text="die Arbeitsgeschwindigkeit bei der Ernte sinkt weiter. Ein vollständiger Ausfall stoppt das Förderband und verhindert die weitere Ernte."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_purpose" text="Verdichtet geerntete Baumwolle zu einem Modul und entlädt es aus der Maschine."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_activity" text="der größte Verschleiß entsteht bei eingeschalteten Arbeitsmechanismen sowie beim Formen oder Entladen des Moduls, auch ohne Baumwollzufuhr. Bei inaktiver Einheit und laufendem Motor geht der Verschleiß [b]deutlich langsamer[/b] weiter."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_factors" text="unzureichende Schmierung der Arbeitsmechanismen, zu wenig oder gealtertes Hydrauliköl und starke Vibrationen beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_wear" text="starker Verschleiß verringert die Arbeitsgeschwindigkeit bei der Ernte und verlangsamt das Entladen des fertigen Moduls."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_failure" text="ein Defekt der Formeinheit verringert die Arbeitsgeschwindigkeit weiter; ein vollständiger Ausfall stoppt die Modulbildung und die weitere Ernte. Ein Defekt des Entlademechanismus verlangsamt das Entladen des fertigen Moduls, ein vollständiger Ausfall verhindert es."/>
+        <text name="ads_ws_tip_component_cottonModuleHandlingUnit_service" text="die Schmierstellen des Arbeitsaggregats rechtzeitig warten. Bei sinkender Arbeitsgeschwindigkeit eine Inspektion durchführen lassen. Die Einheit kann in einer Werkstatt repariert oder durch ein Neuteil ersetzt werden; eine Schnellreparatur ist nicht möglich. Füllstand und Zustand des Hydrauliköls überwachen."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_purpose" text="Wandelt den Gasdruck in den Zylindern in eine Drehbewegung der Kurbelwelle und damit in Motorleistung um."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_activity" text="bei laufendem Motor. Im Leerlauf geht der Verschleiß langsamer weiter als unter Last."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="unzureichende Schmierung, hohe Lasten besonders vor dem Warmlaufen, untertouriges Arbeiten, ein verschmutzter Luftfilter, Ablagerungen und Überhitzung beschleunigen Ressourcenverlust und Stressaufbau."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="starker Verschleiß erhöht den Motorölverbrauch und die Abgasrauchentwicklung und verringert die Motorleistung."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="Rauch und Klopfen nehmen zu, der Kraftstoffverbrauch steigt, das Starten wird schwieriger und die Leistung setzt zeitweise aus. Ein schwerer Defekt kann den Motor vollständig stilllegen."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="Ölstand und Ölzustand überwachen, Öl und Ölfilter rechtzeitig wechseln, den Motor vor Belastung warm laufen lassen und Überhitzung vermeiden. Bei Rauch, Klopfen oder Leistungsverlust eine Diagnose mit Demontage durchführen lassen. Die Baugruppe kann repariert oder ersetzt werden; eine Schnellreparatur ist nicht möglich."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Dichtet die Brennräume ab und steuert den Lufteinlass sowie den Abgasstrom."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_activity" text="bei laufendem Motor. Im Leerlauf geht der Verschleiß langsamer weiter als unter Last."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="unzureichende Schmierung, hohe Lasten vor dem Warmlaufen, anhaltend schwere Arbeit, Ablagerungen und Überhitzung beschleunigen Ressourcenverlust und Stressaufbau."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="starker Verschleiß verursacht Ventiltriebgeräusche, erhöht Ölverbrauch und Rauchentwicklung und verringert die Motorleistung."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="Geräusche, Rauch und Kraftstoffverbrauch nehmen zu; der Motor läuft unruhig, die Leistung setzt aus und der Motor kann absterben. Ein schwerer Defekt verhindert den weiteren Motorbetrieb."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="Ölstand und Ölzustand überwachen, Öl und Ölfilter rechtzeitig wechseln, den Motor vor Belastung warm laufen lassen und Überhitzung vermeiden. Bei Rauch, Klopfen oder Leistungsverlust eine Diagnose mit Demontage durchführen lassen. Die Baugruppe kann repariert oder ersetzt werden; eine Schnellreparatur ist nicht möglich."/>
+        <text name="ads_ws_tip_component_turbocharger_purpose" text="Führt den Zylindern verdichtete Luft zu und unterstützt die Motorleistung unter Last."/>
+        <text name="ads_ws_tip_component_turbocharger_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_turbocharger_activity" text="bei laufendem Motor. Im Leerlauf geht der Verschleiß langsamer weiter als unter Last."/>
+        <text name="ads_ws_tip_component_turbocharger_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_turbocharger_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_turbocharger_factors" text="unzureichende Schmierung, hohe Lasten besonders vor dem Warmlaufen, ein verschmutzter Luftfilter, Ablagerungen und Überhitzung beschleunigen Ressourcenverlust und Stressaufbau."/>
+        <text name="ads_ws_tip_component_turbocharger_wear" text="mit zunehmendem Verschleiß wird das Turbopfeifen lauter; starker Verschleiß verringert die Leistung und erhöht Ölverbrauch und Rauchentwicklung."/>
+        <text name="ads_ws_tip_component_turbocharger_failure" text="Pfeifen und Rauch nehmen zu, Kraftstoff- und Ölverbrauch steigen und die Leistung fällt weiter ab. Der Motor kann absterben; ein schwerer Defekt verhindert seinen Betrieb."/>
+        <text name="ads_ws_tip_component_turbocharger_service" text="Motoröl, Ölfilter und Luftfilter warten, den Motor vor schwerer Arbeit warm laufen lassen und Überhitzung vermeiden. Bei stärkerem Pfeifen, Rauch oder Ölverbrauch eine Inspektion durchführen lassen. Der Turbolader kann repariert oder ersetzt werden; eine Schnellreparatur ist möglich."/>
+        <text name="ads_ws_tip_component_engineOilPump_purpose" text="Versorgt bewegliche Motorteile mit Motoröl und hält ihre Schmierung aufrecht."/>
+        <text name="ads_ws_tip_component_engineOilPump_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_engineOilPump_activity" text="bei laufendem Motor. Im Leerlauf geht der Verschleiß langsamer weiter als unter Last."/>
+        <text name="ads_ws_tip_component_engineOilPump_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_engineOilPump_factors" text="zu wenig oder gealtertes Motoröl, hohe Lasten, Betrieb vor dem Warmlaufen und Überhitzung beschleunigen Ressourcenverlust und Stressaufbau."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="starker Verschleiß verschlechtert die Motorschmierung und kann Klopfen verursachen. Die mangelnde Schmierung beschleunigt den Verschleiß anderer Bauteile."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="die Schmierung verschlechtert sich weiter, das Klopfen nimmt zu und der Motor wird heißer. Dies beschleunigt den Verschleiß anderer Bauteile; ein schwerer Ausfall verhindert den Motorbetrieb."/>
+        <text name="ads_ws_tip_component_engineOilPump_service" text="Motorölstand und Ölzustand überwachen und den Ölfilter rechtzeitig wechseln. Bei Klopfen oder Anzeichen mangelnder Schmierung eine Diagnose mit Demontage durchführen lassen: Nachfüllen behebt keine defekte Pumpe. Reparatur und Schnellreparatur sind möglich; zum Austausch wird ein Neuteil benötigt."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Erzeugt hohen Kraftstoffdruck zur Versorgung der Einspritzdüsen."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_activity" text="bei laufendem Motor. Im Leerlauf geht der Verschleiß langsamer weiter als unter Last."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_factors" text="Betrieb mit fast leerem Tank, kalter Kraftstoff, anhaltend hoher Kraftstoffbedarf und ein verschmutzter Kraftstofffilter beschleunigen Ressourcenverlust und Stressaufbau."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_wear" text="starker Verschleiß erschwert das Starten, lässt die Leerlaufdrehzahl schwanken, verringert die Leistung und kann Leistungsaussetzer unter Last verursachen."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_failure" text="Drehzahlschwankungen und Leistungsaussetzer nehmen zu, und ein metallisches Ticken ist an der Pumpe hörbar. Das Starten wird schwieriger und der Motor kann absterben. Ein schwerer Ausfall verhindert den Motorbetrieb."/>
+        <text name="ads_ws_tip_component_highPressureFuelPump_service" text="rechtzeitig tanken, den Kraftstofffilter pünktlich wechseln und den Motor vor schwerer Arbeit warm laufen lassen. Bei Startproblemen, schwankender Leerlaufdrehzahl oder Ticken eine Diagnose mit Demontage durchführen lassen. Die Pumpe kann repariert oder ersetzt werden; eine Schnellreparatur ist möglich. Tanken und Filterwechsel beheben keinen bestehenden Pumpendefekt."/>
+        <text name="ads_ws_tip_component_injectorSet_purpose" text="Spritzt Kraftstoff in die Zylinder ein und zerstäubt ihn für eine gleichmäßige Verbrennung."/>
+        <text name="ads_ws_tip_component_injectorSet_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
+        <text name="ads_ws_tip_component_injectorSet_activity" text="bei laufendem Motor. Im Leerlauf geht der Verschleiß langsamer weiter als unter Last."/>
+        <text name="ads_ws_tip_component_injectorSet_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
+        <text name="ads_ws_tip_component_injectorSet_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
+        <text name="ads_ws_tip_component_injectorSet_factors" text="Betrieb mit fast leerem Tank, kalter Kraftstoff, Ablagerungen im Motor und anhaltend hoher Kraftstoffbedarf beschleunigen Ressourcenverlust und Stressaufbau."/>
+        <text name="ads_ws_tip_component_injectorSet_wear" text="starker Verschleiß lässt die Leerlaufdrehzahl schwanken, erhöht Kraftstoffverbrauch und Rauchentwicklung und verringert die Leistung; Startprobleme und Leistungsaussetzer unter Last sind möglich."/>
+        <text name="ads_ws_tip_component_injectorSet_failure" text="unruhiger Lauf, Leistungsaussetzer und Rauch nehmen zu, der Kraftstoffverbrauch steigt und das Starten wird schwieriger. Der Motor kann absterben; ein schwerer Ausfall verhindert seinen Betrieb."/>
+        <text name="ads_ws_tip_component_injectorSet_service" text="nicht mit fast leerem Tank arbeiten, den Motor vor Belastung warm laufen lassen und langen Leerlauf vermeiden, der Ablagerungen begünstigt. Bei Rauch, unruhigem Lauf oder Startproblemen eine Diagnose mit Demontage durchführen lassen. Reparatur und Schnellreparatur sind möglich; zum Austausch wird ein neuer Düsensatz benötigt."/>
+        <text name="ads_ws_tip_component_life_warning" text="Dies ist ein Richtwert für natürlichen Verschleiß, keine garantierte Zeit bis zum Defekt. Ungünstige Bedingungen können deutlich früher zum Ausfall führen."/>
+        <text name="ads_ws_tip_component_section_purpose" text="Aufgabe"/>
+        <text name="ads_ws_tip_component_section_life" text="Lebensdauer"/>
+        <text name="ads_ws_tip_component_section_activity" text="Verschleißbedingungen"/>
+        <text name="ads_ws_tip_component_section_passive" text="Passiver Verschleiß"/>
+        <text name="ads_ws_tip_component_section_factors" text="Was Verschleiß und Ausfall beschleunigt"/>
+        <text name="ads_ws_tip_component_section_wear" text="Verschleißfolgen"/>
+        <text name="ads_ws_tip_component_section_failure" text="Bei einem Defekt"/>
+        <text name="ads_ws_tip_component_section_service" text="Wartung"/>
         <text name="ads_ws_detail_replace_fluid_description" text="Flüssigkeit wechseln und Füllstand sowie Qualität wiederherstellen"/>
         <text name="ads_ws_detail_replace_consumable_description" text="Neues Verbrauchsmaterial einbauen – 100 % Zustand"/>
         <text name="ads_ws_detail_lubricate_description" text="Schmierstand wiederherstellen und Komponentenverschleiß senken"/>
         <text name="ads_ws_detail_fluid_attention_description" text="Der Zustand der Flüssigkeit erfordert Aufmerksamkeit. Auffüllen stellt den Füllstand wieder her, ein Wechsel stellt Füllstand und Qualität wieder her."/>
         <text name="ads_ws_detail_fluid_normal_description" text="Füllstand und Qualität der Flüssigkeit liegen im normalen Betriebsbereich."/>
+        <text name="ads_ws_tip_fluid_states_intro" text="Gesamtbewertung von Flüssigkeitsstand und Qualität anhand der zuletzt bestätigten Daten. Im Betrieb wird Flüssigkeit verbraucht und verliert ihre Eigenschaften. Liegt die letzte Prüfung länger zurück, kann sich der tatsächliche Zustand verändert haben."/>
+        <text name="ads_ws_tip_fluid_state_normal" text="Laut den verfügbaren Daten erfordern weder Füllstand noch Qualität eine Wartung."/>
+        <text name="ads_ws_tip_fluid_state_attention" text="Die Qualität hat nachgelassen oder der Füllstand nähert sich der Nachfüllgrenze. Zustand überwachen und Wartung einplanen."/>
+        <text name="ads_ws_tip_fluid_state_topUp" text="Der Füllstand ist zu niedrig. Vor der Weiterarbeit nachfüllen. Nachfüllen ersetzt keinen regelmäßigen vollständigen Flüssigkeitswechsel."/>
+        <text name="ads_ws_tip_fluid_state_replace" text="Die Qualität hat die Grenze für einen notwendigen Wechsel erreicht. Flüssigkeit wechseln; Nachfüllen allein reicht nicht aus."/>
+        <text name="ads_ws_tip_fluid_state_unknown" text="Es liegen nicht genügend bestätigte Daten vor. Zur Zustandsbewertung eine Inspektion durchführen."/>
+        <text name="ads_ws_tip_fluid_states_note" text="Bei gleichzeitig schlechterem Füllstand und schlechterer Qualität wird nur eine Empfehlung angezeigt. Der Wechsel hat Vorrang — beide Werte in der aufgeklappten Zeile prüfen."/>
+        <text name="ads_ws_tip_motorOil_topUp" text="Zu wenig Öl beeinträchtigt die Motorschmierung und erhöht den Verschleiß."/>
+        <text name="ads_ws_tip_motorOil_replace" text="Das Öl schützt Motorteile unter Last weniger wirksam."/>
+        <text name="ads_ws_tip_hydraulicOil_topUp" text="Zu wenig Öl beeinträchtigt Funktion und Schmierung der Hydraulik."/>
+        <text name="ads_ws_tip_hydraulicOil_replace" text="Das Öl schützt Hydraulikteile unter Last weniger wirksam."/>
+        <text name="ads_ws_tip_transmissionOil_topUp" text="Zu wenig Öl beeinträchtigt die Getriebeschmierung und erhöht den Verschleiß."/>
+        <text name="ads_ws_tip_transmissionOil_replace" text="Das Öl schützt Getriebeteile unter Last weniger wirksam."/>
+        <text name="ads_ws_tip_coolant_topUp" text="Zu wenig Flüssigkeit verringert die Kühlleistung und erhöht das Überhitzungsrisiko."/>
+        <text name="ads_ws_tip_coolant_replace" text="Die Flüssigkeit führt Wärme schlechter ab und erhöht dadurch das Überhitzungsrisiko."/>
         <text name="ads_ws_detail_filter_attention_description" text="Der Filter ist durch Verschmutzung eingeschränkt. Ein Wechsel stellt vollen Durchfluss und Filterwirkung wieder her."/>
         <text name="ads_ws_detail_filter_normal_description" text="Der Filter bleibt betriebsfähig und sorgt für normalen Durchfluss."/>
+        <text name="ads_ws_tip_title_filter_states" text="Filterzustand"/>
+        <text name="ads_ws_tip_title_battery_states" text="Batteriezustand"/>
+        <text name="ads_ws_tip_title_battery_charge" text="Batterieladung"/>
+        <text name="ads_ws_tip_title_replace_battery" text="Batteriewechsel"/>
+        <text name="ads_ws_tip_battery_states_intro" text="Gesamtbewertung des Wechselbedarfs anhand der zuletzt bestätigten Daten. Die Batterie altert und verliert nutzbare Kapazität sowie Startleistung. Die Ladung wird getrennt bewertet: Auch eine brauchbare Batterie kann entladen sein."/>
+        <text name="ads_ws_tip_battery_state_normal" text="Laut den verfügbaren Daten ist ein Batteriewechsel derzeit nicht erforderlich."/>
+        <text name="ads_ws_tip_battery_state_attention" text="Die Batterie altert; nutzbare Kapazität und Startleistung nehmen ab. Zustand überwachen und Wechsel einplanen."/>
+        <text name="ads_ws_tip_battery_state_replace" text="Die Batterie ist stark verschlissen. Wechseln: Laden stellt die Ladung wieder her, beseitigt aber keinen Verschleiß."/>
+        <text name="ads_ws_tip_battery_state_dismantled" text="Die Batterie wurde ausgebaut. Vor dem weiteren Betrieb eine passende Batterie einbauen."/>
+        <text name="ads_ws_tip_battery_state_unknown" text="Es liegen nicht genügend bestätigte Daten vor. Zur Zustandsbewertung eine Inspektion durchführen."/>
+        <text name="ads_ws_tip_battery_condition" text="Zeigt, wie gut die Batterie ihre Betriebseigenschaften bewahrt hat. Ein höherer Wert bedeutet weniger Verschleiß.&#10;Alterung verringert nutzbare Kapazität und Startleistung. Tiefentladungen, hohe Temperaturen und Vibrationen beschleunigen dies. Laden stellt eine verschlissene Batterie nicht wieder her."/>
+        <text name="ads_ws_tip_battery_charge" text="Zeigt den verfügbaren Ladeanteil bezogen auf die derzeit nutzbare Batteriekapazität.&#10;Motorstarts und elektrische Verbraucher verbrauchen Ladung. Eine funktionierende Lichtmaschine bei laufendem Motor oder ein Ladegerät kann sie ergänzen.&#10;Eine verschlissene Batterie besitzt auch voll geladen nur begrenzte nutzbare Kapazität."/>
+        <text name="ads_ws_tip_battery_measurement" text="Sichtprüfung und Standardinspektion liefern eine ungefähre Bewertung auf der Skala. Eine vollständige Diagnose zeigt den genauen Prozentwert. Angezeigt werden die zuletzt bestätigten Daten; Zustand und Ladung können sich im Betrieb verändert haben."/>
+        <text name="ads_ws_tip_battery_replace" text="Ersetzt die eingebaute Batterie durch eine passende Batterie der gewählten Qualitätsstufe. Eine neue Batterie stellt die Betriebseigenschaften wieder her und setzt die Betriebsstunden seit dem Wechsel zurück.&#10;Bei einer Batterie aus dem Vorrat werden ihr tatsächlicher Zustand und ihre Ladung berücksichtigt.&#10;Nach Abschluss werden die bestätigten Zustands- und Ladedaten der eingebauten Batterie aktualisiert."/>
+        <text name="ads_ws_tip_title_grease_level" text="Schmierstoffvorrat"/>
+        <text name="ads_ws_tip_title_grease_action" text="Schmierung"/>
+        <text name="ads_ws_tip_grease_states_intro" text="Zeigt anhand der zuletzt bestätigten Daten, ob die Schmierstelle gewartet werden muss. Schmierstoff wird im Betrieb verbraucht, trocknet allmählich aus und kann durch Regen ausgewaschen werden. Der passende Typ erhält einen ausreichenden Vorrat länger."/>
+        <text name="ads_ws_tip_grease_state_normal" text="Laut den verfügbaren Daten ist genügend Schmierstoff vorhanden."/>
+        <text name="ads_ws_tip_grease_state_attention" text="Der Schmierstoffvorrat sinkt und nähert sich der Wartungsgrenze. Füllstand überwachen und Schmierung einplanen."/>
+        <text name="ads_ws_tip_grease_state_lubricate" text="Der Vorrat hat die notwendige Wartungsgrenze erreicht. Vor der Weiterarbeit schmieren: unzureichende Schmierung erhöht den Verschleiß der zugehörigen Teile."/>
+        <text name="ads_ws_tip_grease_state_unknown" text="Es liegen nicht genügend bestätigte Daten vor. Zur Bewertung des Vorrats eine Inspektion durchführen."/>
+        <text name="ads_ws_tip_grease_level" text="Zeigt den verbleibenden Schmierstoffvorrat. Je voller der Balken, desto mehr Schmierstoff ist in der Baugruppe vorhanden.&#10;Der Vorrat sinkt durch Betrieb, Austrocknung und Auswaschen. Der Verbrauch hängt von Typ, Belastung und Einsatzbedingungen ab.&#10;Der Prozentwert gilt für die letzte bestätigte Prüfung oder Wartung. Eine Inspektion aktualisiert die Daten."/>
+        <text name="ads_ws_tip_grease_action" text="Wartet die Schmierstelle: stellt den vollen Vorrat wieder her und setzt den gewählten Schmierstofftyp. Den für die Baugruppe empfohlenen Typ verwenden.&#10;Passender Schmierstoff hält unter den vorgesehenen Bedingungen länger. Ungeeigneter wird schneller verbraucht und erfordert häufigere Wartung.&#10;Schmierung beugt weiterem Verschleiß vor, stellt verschlissene Teile aber nicht wieder her. Die Arbeit aktualisiert den bestätigten Füllstand."/>
+        <text name="ads_ws_tip_grease_selection" text="Standardmäßig wird der für die Baugruppe empfohlene Schmierstofftyp verwendet. Vor Arbeitsbeginn den gewählten Typ im Auftrag prüfen, besonders bei eigenen Vorräten."/>
+        <text name="ads_ws_tip_title_replace_filter" text="Filterwechsel"/>
+        <text name="ads_ws_tip_filter_condition" text="Zeigt, wie frei der Filter von Verunreinigungen ist. Je voller der Balken, desto sauberer der Filter. Mit zunehmender Verschmutzung sinkt der Wert.&#10;Sichtprüfung und Standardinspektion liefern eine ungefähre Bewertung. Eine vollständige Diagnose zeigt den genauen Prozentwert."/>
+        <text name="ads_ws_tip_filter_replace" text="Ersetzt den eingebauten Filter durch einen passenden Filter der gewählten Qualitätsstufe. Ein neuer Filter stellt die normale Filterwirkung wieder her und setzt den Betriebsstundenzähler seit dem letzten Wechsel zurück.&#10;Nach Abschluss werden die bestätigten Zustandsdaten aktualisiert."/>
+        <text name="ads_ws_tip_filter_replace_used_air" text="Beim Einbau eines gebrauchten Luftfilters bleibt dessen tatsächliche Verschmutzung erhalten. Der Betriebsstundenzähler seit dem letzten Wechsel wird nicht zurückgesetzt."/>
+        <text name="ads_ws_tip_block_fluid" text="Füllstand regelmäßig prüfen. Hat die Flüssigkeit an Qualität verloren, einen vollständigen Wechsel wählen."/>
+        <text name="ads_ws_tip_block_grease" text="An dieser Stelle ist genügend Schmierstoff vorhanden. Derzeit ist keine weitere Schmierung nötig; nach sinkendem Füllstand erneut warten."/>
+        <text name="ads_ws_tip_block_self" text="Selbstwartung ist gewählt. Diese Arbeit wird von Hand ohne Auftrag ausgeführt. Geeignete Flüssigkeit oder Verbrauchsmaterial vorbereiten und die Arbeit selbst durchführen."/>
+        <text name="ads_ws_tip_block_materials" text="Die benötigte Menge der gewählten Qualitätsstufe nachfüllen. Die Arbeit kann vorab in den Auftrag aufgenommen werden, für die Ausführung werden jedoch Materialien benötigt."/>
+        <text name="ads_ws_tip_block_parts" text="Passendes Verbrauchsmaterial im zugänglichen Wartungsbereich bereitlegen. Typ, Größe und gewählte Qualitätsstufe prüfen."/>
+        <text name="ads_ws_tip_block_tools" text="Benötigte Ausrüstung bereitstellen oder eine entsprechend ausgestattete Werkstatt wählen."/>
+        <text name="ads_ws_tip_block_workshop" text="Eine Werkstatt wählen, die diese Arbeit für das Verbrauchsmaterial oder Bauteil anbietet."/>
+        <text name="ads_ws_tip_block_inspection" text="Für diese Arbeit fehlen bestätigte Verbrauchsmaterialdaten. Eine Sichtprüfung oder Standardinspektion durchführen und die Arbeit erneut wählen."/>
+        <text name="ads_ws_tip_block_closed" text="Bis zur Öffnung warten oder eine andere geöffnete Werkstatt wählen."/>
+        <text name="ads_ws_tip_block_busy" text="Den Abschluss der laufenden Arbeiten abwarten, bevor der nächste Auftrag gestartet wird."/>
+        <text name="ads_ws_tip_block_exclusive" text="Die unvereinbare Arbeit „%s“ ist bereits im Auftrag. Diese entfernen, um eine andere Arbeit zu wählen."/>
+        <text name="ads_ws_tip_block_staff" text="Geeigneten Mitarbeiter einstellen oder ausbilden oder eine andere Werkstatt aufsuchen."/>
+        <text name="ads_ws_tip_block_contract" text="Zuerst Umfang und Kosten mit dem Kunden abstimmen; bis dahin ist nur eine Inspektion möglich."/>
+        <text name="ads_ws_tip_block_sale" text="Zuerst das Fahrzeug kaufen; bis dahin ist nur eine Inspektion möglich."/>
+        <text name="ads_ws_tip_block_unavailable" text="Diese Arbeit ist für das gewählte Fahrzeug oder Verbrauchsmaterial nicht verfügbar. Wartungsbedingungen und Materialkompatibilität prüfen."/>
+        <text name="ads_ws_tip_block_component_not_repairable" text="Für dieses Bauteil ist keine Reparatur vorgesehen. Wähle einen Austausch und ein geeignetes Ersatzteil, um den Defekt zu beheben."/>
+        <text name="ads_ws_tip_block_component_worn" text="Das Teil ist stark verschlissen: Seine Restlebensdauer reicht für eine Reparatur nicht aus. Wähle den Austausch des Bauteils."/>
+        <text name="ads_ws_tip_block_component_terminal" text="Der Defekt ist so weit fortgeschritten, dass eine Reparatur nicht mehr möglich ist. Das Bauteil muss ausgetauscht werden, um die Funktion wiederherzustellen."/>
+        <text name="ads_ws_tip_block_component_no_repair" text="Es liegen keine Defekte oder bestätigten Gründe für eine vorbeugende Reparatur vor. Wenn das Fahrzeug nicht richtig funktioniert, führe eine vollständige Diagnose zur genaueren Beurteilung des Bauteils durch."/>
+        <text name="ads_ws_tip_block_component_no_used" text="Für dieses Bauteil können keine gebrauchten Ersatzteile eingebaut werden. Wähle ein neues Ersatzteil einer anderen Klasse."/>
+        <text name="ads_ws_tip_filter_states_intro" text="Gesamtbewertung des Wartungsbedarfs anhand der zuletzt bestätigten Daten. Im Betrieb sammelt der Filter Verunreinigungen. Liegt die letzte Prüfung länger zurück, kann sich sein tatsächlicher Zustand verändert haben."/>
+        <text name="ads_ws_tip_filter_state_normal" text="Laut den verfügbaren Daten ist ein Filterwechsel derzeit nicht erforderlich."/>
+        <text name="ads_ws_tip_filter_state_attention" text="Die Verschmutzung nähert sich der Wechselgrenze. Zustand überwachen und Wartung einplanen."/>
+        <text name="ads_ws_tip_filter_state_replace" text="Der Filter ist stark verschmutzt. Wechseln, um die normale Filterwirkung wiederherzustellen."/>
+        <text name="ads_ws_tip_filter_state_unknown" text="Es liegen nicht genügend bestätigte Daten vor. Zur Zustandsbewertung eine Inspektion durchführen."/>
+        <text name="ads_ws_tip_filter_state_dismantled" text="Der Filter wurde ausgebaut. Vor dem weiteren Betrieb einen passenden Filter einbauen."/>
+        <text name="ads_ws_tip_filter_effect_airFilter" text="Starke Verschmutzung begrenzt die Luftzufuhr, kann die Leistung senken und den Motorverschleiß erhöhen."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Starke Verschmutzung begrenzt die Kraftstoffzufuhr und kann die Motorleistung senken."/>
+        <text name="ads_ws_tip_filter_effect_oilFilter" text="Starke Verschmutzung beeinträchtigt die Motorölfilterung und beschleunigt den Qualitätsverlust des Öls."/>
+        <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Starke Verschmutzung beeinträchtigt die Ölfilterung der betroffenen Baugruppen und beschleunigt den Qualitätsverlust des Öls."/>
+        <text name="ads_ws_tip_filter_airFilter_cleaning" text="Der Filter kann ausgebaut und ausgeblasen werden. Ausblasen entfernt einen Teil des Schmutzes, aber keine angesammelte dauerhafte Verschmutzung und ersetzt keinen regelmäßigen Filterwechsel."/>
         <text name="ads_ws_detail_battery_attention_description" text="Der Batteriezustand ist reduziert. Ein Wechsel stellt Start- und Elektrozuverlässigkeit wieder her."/>
         <text name="ads_ws_detail_battery_normal_description" text="Batteriezustand und Elektrozuverlässigkeit sind normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Die Schmierung ist unzureichend. Der Service stellt den Schmierstand wieder her und senkt den Komponentenverschleiß."/>
@@ -560,6 +1123,7 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Die Beseitigung wurde nicht bestätigt."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Bei der letzten Inspektion wurden keine Probleme gefunden."/>
+        <text name="ads_ws_overview_no_data" text="Für dieses Fahrzeug liegen noch keine Inspektionsdaten vor."/>
         <text name="ads_ws_detail_data_as_of" text="Daten aktuell vom %s · %s bei der Prüfung · %s seither"/>
         <text name="ads_ws_detail_source_initial" text="Ausgangsdaten"/>
         <text name="ads_ws_overview_performance" text="Leistung"/>
@@ -571,6 +1135,8 @@
         <text name="ads_ws_status_overline" text="Datenstatus"/>
         <text name="ads_ws_status_outdated_title" text="Daten veraltet"/>
         <text name="ads_ws_status_outdated_description" text="Fahrzeuginspektion wiederholen"/>
+        <text name="ads_ws_status_unknown_title" text="Keine Daten"/>
+        <text name="ads_ws_status_unknown_description" text="Inspiziere das Fahrzeug, um seinen Zustand zu erfahren"/>
         <text name="ads_ws_status_success_title" text="Maschine betriebsbereit"/>
         <text name="ads_ws_status_success_description" text="Keine Wartungsempfehlungen"/>
         <text name="ads_ws_status_warning_title" text="Aufmerksamkeit erforderlich"/>
@@ -796,6 +1362,79 @@
         <text name="ads_inspection_tip_service_fluid_only" text="Bei den aktuellen Einstellungen wird ein Flüssigkeitswechsel alle [b]%s Betriebsstunden[/b] empfohlen. Bei schwerer Arbeit oder Überhitzung auch den Zustand beachten: Wartung kann früher nötig sein."/>
         <text name="ads_inspection_tip_service_unconfigured" text="Bei den aktuellen Einstellungen ist für diese Flüssigkeit kein planmäßiges Wechselintervall festgelegt. Am Zustand orientieren."/>
         <text name="ads_inspection_tip_service_note" text="Dies sind Richtwerte für die planmäßige Wartung, keine garantierte Lebensdauer: Das tatsächliche Intervall hängt von Flüssigkeitsklasse, Last, Temperatur und Fahrzeugzustand ab. Regelmäßige Sichtprüfungen vor Arbeitsbeginn stellen sicher, dass der aktuelle Zustand des Betriebsstoffs bekannt ist."/>
+        <text name="ads_inspection_tip_title_consumable_states" text="Zustand des Verbrauchsteils"/>
+        <text name="ads_inspection_tip_consumable_not_applicable" text="Dieses Fahrzeug verwendet dieses Verbrauchsteil nicht."/>
+        <text name="ads_inspection_tip_intro_airFilter_states" text="Zeigt den Verschmutzungsgrad des Filters. Ausblasen kann den Zustand verbessern, doch nicht entfernbare Verschmutzungen sammeln sich allmählich an."/>
+        <text name="ads_inspection_tip_intro_internalFilter_states" text="Die Verschmutzung eines innenliegenden Filters lässt sich bei einer normalen Sichtprüfung nicht beurteilen."/>
+        <text name="ads_inspection_tip_intro_battery_states" text="Zeigt Anzeichen der Batteriealterung. Zustand und Ladezustand sind verschieden: Eine intakte Batterie kann entladen, eine verschlissene vollständig geladen sein."/>
+        <text name="ads_inspection_tip_airFilter_info" text="Reinigt die Ansaugluft des Motors. Verschmutzt bei der Arbeit, besonders auf dem Feld und bei der Ernte. Starke Verschmutzung begrenzt die Luftzufuhr und kann Leistung verringern und Motorverschleiß erhöhen.&#10;Der Filter kann ausgebaut und ausgeblasen werden. Das entfernt einen Teil des Schmutzes, aber keine bleibenden Ablagerungen und ersetzt nicht den regelmäßigen Wechsel."/>
+        <text name="ads_inspection_tip_oilFilter_info" text="Hält Verunreinigungen im Motoröl zurück. Intensive Motorarbeit erhöht die Verschmutzung. Mit zunehmender Verstopfung gelangen mehr Verunreinigungen durch das Bypassventil, und das Öl verliert schneller an Qualität."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Hält Verunreinigungen im Kraftstoff zurück. Je mehr Kraftstoff den Filter durchströmt, desto schneller verschmutzt er. Starke Verstopfung begrenzt die Kraftstoffzufuhr und kann die Motorleistung verringern."/>
+        <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Hält Verunreinigungen und Abrieb im Öl der jeweiligen Baugruppen zurück. Intensive Arbeit beschleunigt die Verschmutzung. Mit zunehmender Verstopfung hält der Filter weniger Partikel zurück, und das Öl verliert schneller an Qualität."/>
+        <text name="ads_inspection_tip_battery_info" text="Startet den Motor und versorgt elektrische Verbraucher. Altert bei Nutzung und Lagerung. Tiefentladung, hohe Temperaturen und Vibrationen beschleunigen die Alterung.&#10;Verschleiß verringert nutzbare Kapazität und Startleistung. Laden stellt den Ladezustand wieder her, macht die Alterung aber nicht rückgängig."/>
+        <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — wirtschaftlich für Straßenarbeit und staubarme Bedingungen.&#10;Original — für gemischte Arbeit einschließlich üblicher Feldarbeiten.&#10;Premium — für intensive Arbeit bei Staub und lange Ernteeinsätze."/>
+        <text name="ads_inspection_tip_internalFilter_tiers" text="Lizard — wirtschaftlich für wenig belastete Fahrzeuge.&#10;Original — für tägliche Arbeit mit wechselnder Intensität.&#10;Premium — für lange schwere Einsätze und intensive Fahrzeugnutzung."/>
+        <text name="ads_inspection_tip_battery_tiers" text="Lizard — wirtschaftlich für ruhigen Straßeneinsatz bei mildem Klima.&#10;Original — für den Alltag unter wechselnden Bedingungen.&#10;Premium — für häufige Kaltstarts und schwere Arbeit bei Vibrationen und hohen Temperaturen."/>
+        <text name="ads_inspection_tip_intro_airFilter_tiers" text="Bestimmt, wie schnell der Filter unter verschiedenen Arbeitsbedingungen verschmutzt."/>
+        <text name="ads_inspection_tip_intro_internalFilter_tiers" text="Bestimmt die Filterstandzeit bei unterschiedlichen Belastungen."/>
+        <text name="ads_inspection_tip_intro_battery_tiers" text="Bestimmt Kapazität, Startleistung und Widerstandsfähigkeit gegenüber Einsatzbedingungen."/>
+        <text name="ads_inspection_tip_airFilter_clean" text="Der Filter ist einsatzfähig."/>
+        <text name="ads_inspection_tip_airFilter_loading" text="Die Verschmutzung begrenzt die Luftzufuhr noch nicht. Ausbau und Ausblasen werden empfohlen."/>
+        <text name="ads_inspection_tip_airFilter_restricted" text="Starke Verschmutzung beeinträchtigt die Luftzufuhr. Filter ausblasen; bessert sich der Zustand nicht, ersetzen."/>
+        <text name="ads_inspection_tip_airFilter_dismantled" text="Der Filter ist ausgebaut. Betrieb ohne Filter beschleunigt Ölverschmutzung und Ablagerungen im Motor."/>
+        <text name="ads_inspection_tip_filter_disassembly" text="Zur Zustandsprüfung muss der Filter ausgebaut werden. Diese Meldung allein bedeutet keinen Defekt. Nutze eine Werkstatt oder baue ihn selbst mit einem Schlagschrauber aus."/>
+        <text name="ads_inspection_tip_battery_serviceable" text="Die Batterie ist einsatzfähig."/>
+        <text name="ads_inspection_tip_battery_oxidation" text="Alterungserscheinungen; verfügbare Kapazität und Startleistung nehmen ab."/>
+        <text name="ads_inspection_tip_battery_corrosion" text="Deutliche Alterungserscheinungen. Einen Austausch vorbereiten."/>
+        <text name="ads_inspection_tip_battery_dismantled" text="Die Batterie ist ausgebaut. Vor dem Betrieb einbauen."/>
+        <text name="ads_inspection_tip_service_airFilter" text="Bei aktuellen Einstellungen wird ein Wechsel alle [b]%s Betriebsstunden[/b] empfohlen. Staubige Bedingungen können früheres Ausblasen und Wechseln erfordern."/>
+        <text name="ads_inspection_tip_service_oilFilter" text="Bei aktuellen Einstellungen wird ein Wechsel alle [b]%s Betriebsstunden[/b] zusammen mit dem Motoröl empfohlen."/>
+        <text name="ads_inspection_tip_service_internalFilter" text="Bei aktuellen Einstellungen wird ein Wechsel alle [b]%s Betriebsstunden[/b] empfohlen. Intensive Arbeit kann frühere Wartung erfordern."/>
+        <text name="ads_inspection_tip_service_battery" text="Austausch nach Zustand: Der Wartungsplan enthält kein festes Wechselintervall."/>
+        <text name="ads_inspection_tip_service_consumable_unconfigured" text="Bei aktuellen Einstellungen ist für dieses Verbrauchsteil kein planmäßiges Wechselintervall festgelegt. Orientiere dich am Zustand."/>
+        <text name="ads_inspection_tip_consumable_note" text="Dies sind Richtwerte für die planmäßige Wartung, keine garantierte Lebensdauer: Das tatsächliche Intervall hängt von Verbrauchsteilklasse, Last, Temperatur und Fahrzeugzustand ab. Regelmäßige Sichtprüfungen vor Arbeitsbeginn stellen sicher, dass der aktuelle Zustand des Betriebsstoffs bekannt ist."/>
+        <text name="ads_inspection_tip_internalFilter_note" text="Dies sind Richtwerte für die planmäßige Wartung, keine garantierte Lebensdauer: Das tatsächliche Intervall hängt von Verbrauchsteilklasse, Last, Temperatur und Fahrzeugzustand ab. Prüfe regelmäßig die Betriebsstunden seit dem Wechsel; zur Zustandsprüfung innenliegender Filter ist ein Ausbau erforderlich."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Zeigt die Betriebsstunden seit dem letzten erfassten Flüssigkeits- oder Betriebsstoffwechsel. Der Eintrag wird beim Wechsel normalerweise automatisch aktualisiert. Mit der Stift-Schaltfläche lässt sich der Betriebsstundenzählerstand des letzten Wechsels manuell eintragen.&#10;Der Zähler misst nicht den Zustand des Verbrauchsteils: Schwere Arbeit kann einen früheren Wechsel erfordern. Prüfe auch seinen Zustand."/>
+        <text name="ads_inspection_tip_transmissionOilFilter_info" text="Hält Verunreinigungen und Abrieb im Öl der jeweiligen Baugruppen zurück. Intensive Arbeit beschleunigt die Verschmutzung. Mit zunehmender Verstopfung hält der Filter weniger Partikel zurück, und das Öl verliert schneller an Qualität."/>
+        <text name="ads_inspection_tip_title_clogging" text="Verschmutzung"/>
+        <text name="ads_inspection_tip_external_not_applicable" text="Das Ausblasen von Kühler und Lufteinlässen ist bei diesem Fahrzeug nicht vorgesehen."/>
+        <text name="ads_inspection_tip_radiator_info" text="Führt Wärme vom Motor und den zugehörigen Kühlsystemen ab. Bei der Arbeit sammeln sich Staub und Pflanzenreste, besonders bei Trockenheit und während der Ernte. Verschmutzung verringert die Kühlung und erhöht die Überhitzungsgefahr unter Last.&#10;Der Kühler lässt sich ohne Ausbau mit einem Druckluftbläser reinigen."/>
+        <text name="ads_inspection_tip_intro_radiator_states" text="Zeigt die äußere Verschmutzung des Kühlers. Je stärker sie ist, desto schlechter wird Wärme abgeführt. Ausblasen entfernt Schmutz und stellt die Kühlleistung wieder her."/>
+        <text name="ads_inspection_tip_radiator_clean" text="Keine wesentliche Verschmutzung. Ausblasen ist noch nicht erforderlich."/>
+        <text name="ads_inspection_tip_radiator_slightly_dirty" text="Die Kühlung ist etwas schwächer. Vor längerer schwerer Arbeit wird Ausblasen empfohlen."/>
+        <text name="ads_inspection_tip_radiator_dirty" text="Die Verschmutzung beeinträchtigt die Kühlung merklich. Kühler ausblasen und Temperaturen beobachten."/>
+        <text name="ads_inspection_tip_radiator_critically_clogged" text="Starke Verschmutzung erhöht die Überhitzungsgefahr unter Last. Kühler vor weiterer schwerer Arbeit ausblasen."/>
+        <text name="ads_inspection_tip_airIntake_info" text="Versorgt den Motor mit Luft. Bei der Arbeit sammeln sich Staub und Pflanzenreste. Starke Verstopfung begrenzt die Luftzufuhr: Leistung sinkt, Kraftstoffverbrauch und Motorverschleiß steigen.&#10;Der Lufteinlass lässt sich ohne Ausbau mit einem Druckluftbläser reinigen. Das ersetzt nicht die Wartung des Luftfilters."/>
+        <text name="ads_inspection_tip_intro_airIntake_states" text="Zeigt die Verschmutzung des äußeren Lufteinlasses. Starke Verstopfung begrenzt die Motorluftzufuhr. Ausblasen entfernt Schmutz; den Luftfilter separat prüfen."/>
+        <text name="ads_inspection_tip_airIntake_slightly_dirty" text="Die Verschmutzung des Lufteinlasses begrenzt die Luftzufuhr noch nicht. Vorbeugendes Ausblasen wird empfohlen."/>
+        <text name="ads_inspection_tip_airIntake_dirty" text="Die Verschmutzung begrenzt die Luftzufuhr, senkt die Leistung und erhöht Verbrauch und Motorverschleiß. Ausblasen erforderlich."/>
+        <text name="ads_inspection_tip_airIntake_critically_clogged" text="Stark begrenzte Luftzufuhr. Lufteinlass vor weiterer Arbeit ausblasen."/>
+        <text name="ads_inspection_tip_cleanfix_install" text="Für das Ausblasen aus der Kabine kann CleanFix, ein Umkehrlüfter, eingebaut werden. In der Werkstatt unter „%s“ → „%s“ → „%s“."/>
+        <text name="ads_inspection_tip_cleanfix_use" text="Bei laufendem Motor die Ausblastaste halten — standardmäßig R. Der Lüfter entfernt einen Teil des Schmutzes aus Kühler und Lufteinlässen, reinigt aber nicht den Luftfilter. Für vollständige Reinigung einen Druckluftbläser verwenden."/>
+        <text name="ads_inspection_tip_airIntake_clean" text="Keine wesentliche Verschmutzung. Ausblasen ist noch nicht erforderlich."/>
+        <text name="ads_inspection_tip_title_grease_states" text="Schmierversorgung"/>
+        <text name="ads_inspection_tip_title_grease_types" text="Schmierfetttyp"/>
+        <text name="ads_inspection_tip_intro_grease_states" text="Zeigt, ob die Baugruppe genug Fett hat. Es wird bei der Arbeit verbraucht, trocknet bei Lagerung und kann durch Regen ausgewaschen werden. Ein passender Typ hält den Vorrat länger ausreichend."/>
+        <text name="ads_inspection_tip_grease_lubricated" text="Genug Schmierfett vorhanden."/>
+        <text name="ads_inspection_tip_grease_lubricant_low" text="Der Vorrat sinkt. Noch kein zusätzlicher Verschleiß durch Fettmangel, Nachschmieren wird aber empfohlen."/>
+        <text name="ads_inspection_tip_grease_lubrication_required" text="Fettmangel erhöht den Verschleiß betroffener Teile. Vor weiterer Arbeit nachschmieren."/>
+        <text name="ads_inspection_tip_intro_grease_types" text="Bestimmt den Fettverbrauch bei Last, hoher Drehzahl und Nässe. Wähle den Typ passend zur Baugruppe."/>
+        <text name="ads_inspection_tip_grease_name_lizard" text="Universal"/>
+        <text name="ads_inspection_tip_grease_name_original" text="Hochlast"/>
+        <text name="ads_inspection_tip_grease_name_premium" text="Lagerfett"/>
+        <text name="ads_inspection_tip_grease_type_lizard" text="Ausgewogene Wahl für verschiedene Schmierstellen."/>
+        <text name="ads_inspection_tip_grease_type_original" text="Für belastete Bolzen, Buchsen und Achsschenkel; gut gegen Auswaschen. Bei schnell drehenden Mechanismen schneller verbraucht."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Für Lager, Ketten und Gelenkwellen. Bei stark belasteten Gelenken schneller verbraucht."/>
+        <text name="ads_inspection_tip_grease_mixing" text="Neues Fett mischt sich mit dem Rest. Die Eigenschaften hängen von der Mischung ab; die Plakette zeigt den vorherrschenden Typ. Weiteres Pumpen in eine volle Schmierstelle verdrängt altes Fett."/>
+        <text name="ads_inspection_tip_grease_wear" text="Der Fetttyp beeinflusst den Verbrauch; zusätzlicher Verschleiß entsteht bei Fettmangel."/>
+        <text name="ads_inspection_tip_grease_not_applicable" text="Dieses Fahrzeug verwendet diese Schmierstelle nicht."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Schützt Lager, Ketten und bewegliche Teile des Arbeitsaggregats. Wird im Betrieb verbraucht; hohe Last und Nässe erhöhen den Verbrauch.&#10;[g=PREMIUM]Lagerfett[/g] wird für schnell bewegte Mechanismen empfohlen. [g=LIZARD]Universalfett[/g] erfordert häufigere Wartung; [g=ORIGINAL]Hochlastfett[/g] wird hier noch schneller verbraucht."/>
+        <text name="ads_inspection_tip_chassisLubrication_info" text="Schützt Achsschenkel und bewegliche Verbindungen von Vorderachse und Lenkung. Feldarbeit erhöht den Verbrauch, Nässe wäscht Fett aus.&#10;Empfohlen wird [g=ORIGINAL]MoS₂-Hochlastfett[/g] für belastete, wassergefährdete Gelenke. [g=LIZARD]Universalfett[/g] wird im Feld schneller verbraucht; [g=PREMIUM]Lagerfett[/g] passt weniger zu diesen Lasten und erfordert noch häufigeres Nachschmieren."/>
+        <text name="ads_inspection_tip_loaderLubrication_info" text="Schützt Bolzen und Buchsen von Ausleger und Arbeitsgerät. Bewegungen, schwere Lasten und Regen erhöhen den Verbrauch.&#10;Empfohlen wird [g=ORIGINAL]MoS₂-Hochlastfett[/g] für belastete Gelenke. [g=LIZARD]Universalfett[/g] erfordert häufigeres Nachschmieren; [g=PREMIUM]Lagerfett[/g] wird unter Last schneller verbraucht und passt weniger zu diesen Gelenken."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Schützt bewegliche Verbindungen von Hubwerk und Gelenkwelle. Heben, Last und Wellendrehung erhöhen den Verbrauch. Regen beschleunigt das Auswaschen.&#10;Empfohlen wird [g=LIZARD]Universalfett[/g] als ausgewogene Wahl für Hubwerk und Welle. [g=ORIGINAL]Hochlastfett[/g] hält im belasteten Hubwerk länger, wird bei Wellendrehung aber schneller verbraucht. [g=PREMIUM]Lagerfett[/g] passt zur Welle, wird in belasteten Hubwerksgelenken aber schneller verbraucht."/>
+        <text name="ads_inspection_tip_title_findings" text="Äußere Bauteilprüfung"/>
+        <text name="ads_inspection_tip_findings_none" text="Einige Bauteildefekte haben äußere Anzeichen, die bei einer einfachen Sichtprüfung erkennbar sind.&#10;Derzeit wurden keine verdächtigen Anzeichen festgestellt. Das garantiert keine Fehlerfreiheit: Manche Defekte sind äußerlich nicht erkennbar.&#10;Das Ergebnis betrifft nur Fahrzeugbauteile. Der Zustand von Verbrauchsteilen wird separat beurteilt."/>
+        <text name="ads_inspection_tip_findings_suspicious" text="Einige Bauteildefekte haben äußere Anzeichen, die bei einer einfachen Sichtprüfung erkennbar sind.&#10;Ein verdächtiges Anzeichen wurde festgestellt. Zur Klärung der Ursache und des Bauteilzustands ist eine weitere Prüfung mit Ausbau erforderlich: Nutze eine Werkstatt oder baue das Bauteil selbst mit einem Schlagschrauber aus.&#10;Eine äußere Prüfung kann weitere Defekte ohne sichtbare Anzeichen übersehen. Der Zustand von Verbrauchsteilen wird separat beurteilt."/>
         <text name="ads_inspection_tip_fluid_serviceable" text="Die Flüssigkeit ist einsatzfähig."/>
         <text name="ads_inspection_tip_fluid_near_minimum" text="Der Füllstand ist noch zulässig; Nachfüllen wird empfohlen."/>
         <text name="ads_inspection_tip_fluid_below_minimum" text="Die Schmierung ist beeinträchtigt. Vor der Arbeit nachfüllen."/>
@@ -899,6 +1538,7 @@
         <text name="ads_report_starting_failed" text="Start nicht möglich"/>
         <text name="ads_report_fluid_coolant_leak" text="Kühlmittelverlust"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Hydraulikölverbrauch"/>
+        <text name="ads_report_fluid_transmission_consumption" text="Getriebeölverbrauch"/>
         <text name="ads_report_fluid_oil_consumption" text="Motorölverbrauch"/>
         <text name="ads_report_transmission_slipping" text="Schlupf"/>
         <text name="ads_report_transmission_shifting_impaired" text="Schaltvorgänge beeinträchtigt"/>
@@ -1155,6 +1795,7 @@
         <text name="ads_oil_gun_range_warning" text="Der Schlauch ist zu kurz! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Motoröl-Fass"/>
         <text name="ads_barrel_pallet_utto_oil" text="UTTO-Öl-Fass"/>
+        <text name="ads_barrel_pallet_hydraulic_oil" text="Hydrauliköl-Fass"/>
         <text name="ads_barrel_pallet_coolant" text="Kühlmittel-Fass"/>
         <text name="ads_barrel_pallet_function" text="Betriebsflüssigkeit in 200-l-Fässern auf Palette, für den Ölausgabewagen"/>
         <text name="ads_barrel_pallet_used_oil" text="Altöl-Fass"/>
@@ -1193,6 +1834,13 @@
         <text name="ads_used_fluids_total" text="Gesamt"/>
         <text name="ads_used_fluids_income" text="Gutschrift"/>
         <text name="ads_used_fluids_expense" text="Belastung"/>
+        <text name="ads_shop_category_maintenance" text="Fahrzeugwartung"/>
+        <text name="ads_canister_motor_oil_30" text="Motoröl-Kanister (30 l)"/>
+        <text name="ads_canister_utto_oil_30" text="UTTO-Öl-Kanister (30 l)"/>
+        <text name="ads_canister_hydraulic_oil_30" text="Hydrauliköl-Kanister (30 l)"/>
+        <text name="ads_canister_coolant_30" text="Kühlmittel-Kanister (30 l)"/>
+        <text name="ads_canister_pallet_function" text="Mehrere Kanister werden fest auf einer Palette geliefert. Einzeln entnehmen."/>
+        <text name="ads_canister_function_30" text="Betriebsflüssigkeit im 30-l-Kanister"/>
         <text name="ads_canister_function" text="Betriebsflüssigkeit im 10-l-Kanister"/>
         <text name="ads_canister_motor_oil" text="Motoröl-Kanister"/>
         <text name="ads_canister_motor_oil_lizard" text="Motoröl-Kanister (Lizard)"/>
@@ -1205,9 +1853,16 @@
         <text name="ads_canister_utto_oil_lizard" text="UTTO-Öl-Kanister (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="UTTO-Öl-Kanister (Original)"/>
         <text name="ads_canister_utto_oil_premium" text="UTTO-Öl-Kanister (Premium)"/>
+        <text name="ads_canister_hydraulic_oil" text="Hydrauliköl-Kanister"/>
+        <text name="ads_canister_hydraulic_oil_lizard" text="Hydrauliköl-Kanister (Lizard)"/>
+        <text name="ads_canister_hydraulic_oil_original" text="Hydrauliköl-Kanister (Original)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="Hydrauliköl-Kanister (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO-Öl-Fass (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="UTTO-Öl-Fass (Original)"/>
         <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO-Öl-Fass (Premium)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Hydrauliköl-Fass (Lizard)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_original" text="Hydrauliköl-Fass (Original)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Hydrauliköl-Fass (Premium)"/>
         <text name="ads_canister_coolant" text="Kühlmittel-Kanister"/>
         <text name="ads_canister_coolant_lizard" text="Kühlmittel-Kanister (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Kühlmittel-Kanister (Original)"/>
@@ -1270,11 +1925,20 @@
         <text name="ads_canister_take_in_hand" text="Kanister in die Hand nehmen"/>
         <text name="ads_canister_put_down" text="Kanister abstellen"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
+        <text name="ads_activity_amount_grams" text="%d / %d g"/>
+        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_activity_source_grease_gun" text="Fettpresse: %s"/>
+        <text name="ads_activity_source_grease_gun_empty" text="Fettpresse leer"/>
+        <text name="ads_activity_source_canister" text="Kanister %.0f l"/>
+        <text name="ads_activity_source_dispenser" text="Fass %.0f l"/>
+        <text name="ads_activity_source_grams" text="%d g"/>
+        <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Dieser Kanister kann gerade nicht aufgenommen werden"/>
         <text name="ads_canister_hands_full" text="Sie tragen zu viel, um den Kanister aufzunehmen"/>
         <text name="ads_canister_pour_empty" text="Der Kanister ist leer"/>
         <text name="ads_canister_pour_no_vehicle" text="Kein Fahrzeug zum Auffüllen in Reichweite"/>
         <text name="ads_canister_pour_not_applicable" text="Diese Flüssigkeit kann diesem Fahrzeug nicht zugefügt werden"/>
+        <text name="ads_canister_pour_shared_hydraulic" text="Die Hydraulik dieser Maschine läuft mit Getriebeöl (gemeinsamer Kreislauf) – UTTO verwenden"/>
         <text name="ads_canister_pour_already_max" text="Der Füllstand ist bereits auf MAX"/>
         <text name="ads_canister_pour_reached_max" text="Der Füllstand hat MAX erreicht"/>
         <text name="ads_canister_pour_emptied" text="Der Kanister ist leer und wurde entsorgt"/>
@@ -1312,6 +1976,8 @@
         <text name="ads_part_install_cancelled" text="Einbau abgebrochen"/>
         <text name="ads_hint_top_up_motor_oil" text="Motoröl in %s auffüllen"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Getriebe- / Hydrauliköl in %s auffüllen"/>
+        <text name="ads_hint_top_up_transmission_oil" text="Getriebeöl in %s auffüllen"/>
+        <text name="ads_hint_top_up_hydraulic_oil" text="Hydrauliköl in %s auffüllen"/>
         <text name="ads_hint_top_up_coolant" text="Kühlmittel in %s auffüllen"/>
         <text name="ads_hint_install_battery" text="Batterie in %s einbauen"/>
         <text name="ads_hint_replace_battery" text="Batterie in %s wechseln"/>
@@ -1471,6 +2137,7 @@
 
         <!-- ===== WORKSHOP CORE AND ERRORS (scripts/core/workshop/) ===== -->
         <text name="ads_ws_error_vehicleForSale" text="Der Besitzer verbietet das Zerlegen und Warten dieses Fahrzeugs vor dem Kauf. Nur eine Kontrolle vor Arbeitsbeginn ist erlaubt."/>
+        <text name="ads_ws_error_contractNotAuthorized" text="Der Kunde hat die Arbeiten noch nicht freigegeben. Nur eine Inspektion ist möglich."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Dieses Fahrzeug wird bereits gewartet. Warten Sie, bis die laufenden Arbeiten abgeschlossen sind, bevor Sie einen weiteren Arbeitsauftrag starten."/>
         <text name="ads_ws_error_workshopClosed" text="Die Werkstatt ist derzeit geschlossen."/>
         <text name="ads_ws_error_insufficientFunds" text="Es ist nicht genug Geld vorhanden, um diesen Auftrag zu starten."/>
@@ -1525,6 +2192,12 @@
         <text name="ads_ws_error_dealerQueueEmpty" text="Gerade gibt es keine Warteschlange"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Dieser Anspruch wird abgelehnt: Vor dem Defekt wurde das Teil durch Öl- oder Fettmangel oder verstopfte Filter erheblich belastet. Der Eigentümer bezahlt die Reparatur. Die Garantie anderer Komponenten bleibt bestehen."/>
         <text name="ads_ws_vehicle_under_warranty" text="Unter Garantie"/>
+        <text name="ads_ws_vehicle_leased" text="Geleast"/>
+        <text name="ads_summary_tip_warranty" text="Für dieses Fahrzeug gilt die Werksgarantie. Abgedeckte Defekte werden beim Händler kostenlos behoben. Die Garantie ist durch Zeit und Betriebsstunden begrenzt und endet beim Erreichen einer dieser Grenzen."/>
+        <text name="ads_summary_tip_warranty_remaining" text="Verbleibend: %s Spielmonate / %s Betriebsstunden."/>
+        <text name="ads_summary_tip_warranty_note" text="Verbrauchsmaterialwartung und natürlicher Verschleiß allein sind nicht von der Garantie gedeckt. Ein Anspruch für einen bestimmten Defekt kann abgelehnt werden, wenn erhebliche Belastung durch mangelhafte Wartung dazu beigetragen hat. Der Schutz anderer Bauteile bleibt bestehen."/>
+        <text name="ads_summary_tip_leasing" text="Dieses Fahrzeug ist geleast. Bei der Rückgabe werden Defekte und der tatsächliche Zustand der Verbrauchsmaterialien bewertet. Natürlicher Bauteilverschleiß allein wird nicht bestraft. Reparaturkosten berücksichtigen den aktiven Garantieschutz."/>
+        <text name="ads_summary_tip_leasing_note" text="Warten Sie Verbrauchsmaterialien und beheben Sie Defekte vor der Rückgabe — ohne Wartung kann die Rückgabe teurer werden. Erhebliche Belastung durch schlechte Wartung kann auch ohne aktiven Defekt vorbeugende Reparaturen erfordern. Nachfüllen und Schmieren löschen diese Belastungshistorie nicht."/>
         <text name="ads_ws_warranty_claim_denied" text="Garantie abgelehnt"/>
         <text name="ads_ws_badge_warranty_claims_denied" text="wegen Wartungsmängeln abgelehnte Ansprüche: %d"/>
         <text name="ads_ws_warranty_line" text="Garantie"/>
@@ -1563,6 +2236,10 @@
         <text name="ads_ws_executor" text="Ausführender"/>
         <text name="ads_ws_executor_me" text="Ich"/>
         <text name="ads_ws_executor_staff" text="Personal"/>
+        <text name="ads_ws_tip_executor_intro" text="Legt fest, wer den Arbeitsauftrag in Ihrer stationären oder mobilen Werkstatt ausführt."/>
+        <text name="ads_ws_tip_executor_me" text="Sie reparieren das Fahrzeug selbst mit Werkzeugkasten und Schlagschrauber und nutzen vorbereitete Teile sowie verfügbare Ausrüstung."/>
+        <text name="ads_ws_tip_executor_staff" text="Sie beauftragen die Fachkräfte Ihrer Werkstatt. Möglichkeiten und Geschwindigkeit des Services hängen von Qualifikation, Verfügbarkeit und Ausrüstung ab."/>
+        <text name="ads_ws_tip_executor_change" text="Wählen Sie den Ausführenden vor dem Zusammenstellen des Auftrags: Beim Wechsel wird die aktuelle Arbeitsliste geleert, da verfügbare Verfahren, Teilequellen und Kosten abweichen können. Nach Auftragsbeginn ist kein Wechsel mehr möglich."/>
         <text name="ads_ws_badge_own_staff" text="Personal: %d · %s/Monat"/>
         <text name="ads_ws_badge_player_worker" text="du arbeitest selbst"/>
         <text name="ads_ws_badge_player_location_field" text="Ort: Feld"/>
@@ -1596,6 +2273,15 @@
         <text name="ads_spec_workshop_player" text="Selbst reparieren"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Diese Software oder Einstellung ist bereits installiert."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Diese Arbeit ist für dieses Fahrzeug nicht verfügbar."/>
+        <text name="ads_ws_error_additionalWorkRequires_electronicEngineControl" text="Kein elektronisches Motorsteuergerät: Ein mechanisch geregelter Motor hat keine Software, die sich umprogrammieren lässt."/>
+        <text name="ads_ws_error_additionalWorksNotOffered" text="Diese Arbeiten führen nur der Händler oder das Personal der eigenen Werkstatt aus."/>
+        <text name="ads_ws_error_additionalWorkNoEngine" text="Dieses Fahrzeug hat keinen Motor."/>
+        <text name="ads_ws_error_additionalWorkElectricDrive" text="Für Elektrofahrzeuge nicht verfügbar."/>
+        <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Der Kühler dieses Fahrzeugs setzt sich nicht mit Feldstaub zu – ein Umkehrlüfter ist nicht nötig."/>
+        <text name="ads_ws_error_additionalWorkComponentMissing" text="Dieses Fahrzeug hat kein Bauteil: %s."/>
+        <text name="ads_ws_error_additionalWorkNoPaint" text="Dieses Fahrzeug hat keine Lackierung, die behandelt oder neu lackiert werden kann."/>
+        <text name="ads_ws_error_additionalWorkNotDrivable" text="Nur für Fahrzeuge mit Fahrerplatz."/>
+        <text name="ads_ws_error_additionalWorkRequiresMod" text="Benötigt die Mod „%s“."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Nur eine Arbeit aus diesem Bereich kann zur Bestellung hinzugefügt werden."/>
 
         <!-- ===== LEASING AND USED VEHICLES (scripts/ADS_Leasing.lua|ADS_UsedVehicles.lua) ===== -->

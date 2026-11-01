@@ -20,6 +20,7 @@ local SPEC_NAME = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
 local POUR_SOUND_IDS = {
     motorOil = "tool.canister.pourOil",
     transmissionHydraulicOil = "tool.canister.pourOil",
+    hydraulicOil = "tool.canister.pourOil",
     coolant = "tool.canister.pourCoolant"
 }
 
@@ -148,13 +149,14 @@ local function updateActionHint(handTool, dt)
     local spec = getSpec(handTool)
     if not handTool:getIsHeld() then
         spec.actionHintText = nil
+        spec.actionNoticeText = nil
         return
     end
 
     spec.actionHintTimer = math.max((spec.actionHintTimer or 0) - (dt or 0), 0)
     if spec.actionHintTimer <= 0 then
         spec.actionHintTimer = ACTION_HINT_REFRESH_MS
-        spec.actionHintText, spec.actionHintIcon = ADS_OilBarrels.getGunPourHint(handTool)
+        spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText = ADS_OilBarrels.getGunPourHint(handTool)
     end
 
     handTool:raiseActive()
@@ -260,8 +262,9 @@ end
 --                  NETWORK SYNCHRONIZATION
 -- ==========================================================
 
-local CONSUMABLE_KEYS = { "motorOil", "transmissionHydraulicOil", "coolant" }
-local CONSUMABLE_KEY_BITS = 2
+-- Append-only: the index travels in the update stream.
+local CONSUMABLE_KEYS = { "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil" }
+local CONSUMABLE_KEY_BITS = 3
 
 local function getConsumableKeyIndex(key)
     for i, k in ipairs(CONSUMABLE_KEYS) do
@@ -377,6 +380,10 @@ function M:onDraw()
         return
     end
 
+    if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
+        local spec = getSpec(self)
+        ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon, ADS_Hud.COLOR_HINT_WARNING)
+    end
     if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         local spec = getSpec(self)
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,

@@ -58,6 +58,7 @@ M.MODE_PART = 5 -- part: dealer delivery or discounted collection
 M.LABEL_PREFIXES = {
     { prefix = "ADS_MOTOR_OIL_", key = "motor_oil_" },
     { prefix = "ADS_UTTO_OIL_", key = "transmission_oil_" },
+    { prefix = "ADS_HYDRAULIC_OIL_", key = "hydraulic_oil_" },
     { prefix = "ADS_COOLANT_", key = "coolant_" },
     { prefix = "ADS_USED_OIL", key = "used_oil_waste" },
     { prefix = "ADS_USED_COOLANT", key = "used_coolant_waste" }
@@ -72,7 +73,8 @@ M.GUN_FEEDBACK = {
     ALREADY_MAX = 5,
     REACHED_MAX = 6,
     ENGINE_RUNNING = 7,
-    CONTRACT_LOCKED = 8
+    CONTRACT_LOCKED = 8,
+    SHARED_HYDRAULIC = 9
 }
 
 local GUN_FEEDBACK_TEXT_KEYS = {
@@ -83,7 +85,8 @@ local GUN_FEEDBACK_TEXT_KEYS = {
     [M.GUN_FEEDBACK.ALREADY_MAX] = "ads_canister_pour_already_max",
     [M.GUN_FEEDBACK.REACHED_MAX] = "ads_canister_pour_reached_max",
     [M.GUN_FEEDBACK.ENGINE_RUNNING] = "ads_canister_pour_engine_running",
-    [M.GUN_FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized"
+    [M.GUN_FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized",
+    [M.GUN_FEEDBACK.SHARED_HYDRAULIC] = "ads_canister_pour_shared_hydraulic"
 }
 
 local DEFAULT_GUN_POUR_LITERS_PER_SECOND = 1.5
@@ -691,6 +694,8 @@ function M.getGunPourBlockReason(gun, vehicle)
         return M.GUN_FEEDBACK.ENGINE_RUNNING
     elseif reason == canisterFeedback.CONTRACT_LOCKED then
         return M.GUN_FEEDBACK.CONTRACT_LOCKED
+    elseif reason == canisterFeedback.POUR_SHARED_HYDRAULIC then
+        return M.GUN_FEEDBACK.SHARED_HYDRAULIC
     end
     return M.GUN_FEEDBACK.NOT_APPLICABLE
 end
@@ -941,14 +946,20 @@ end
 
 --- Client: bottom hint line of the held gun ("Top up ... in <vehicle>") and
 --- its icon, or nil when the pour cannot start at the vehicle under the
---- crosshair.
+--- crosshair; a wrong-oil refusal comes back as the third result.
 function M.getGunPourHint(gun)
     if not M.isGun(gun) then
         return nil
     end
 
     local vehicle = ADS_Canisters.findPourTarget(gun:getCarryingPlayer())
-    if vehicle == nil or M.getGunPourBlockReason(gun, vehicle) ~= nil then
+    local reason = vehicle ~= nil and M.getGunPourBlockReason(gun, vehicle) or nil
+    if vehicle == nil then
+        return nil
+    elseif reason == M.GUN_FEEDBACK.SHARED_HYDRAULIC then
+        local notice, icon = ADS_Canisters.getPourBlockNotice(ADS_Canisters.FEEDBACK.POUR_SHARED_HYDRAULIC)
+        return nil, icon, notice
+    elseif reason ~= nil then
         return nil
     end
 

@@ -1338,8 +1338,12 @@ local function buildConsumableDebugView(vehicle, spec)
             entries = {}
         }
 
+        -- Beside a separate hydraulic oil (section below) the UTTO serves only the transmission.
+        local hasSeparateHydraulicOil = ADS_Consumables.hasSeparateHydraulicOil ~= nil
+            and ADS_Consumables.hasSeparateHydraulicOil(vehicle)
         local transDetailTitle = string.format(
-            "TRANSMISSION/HYDRAULIC OIL [%s] | Cap: %s L | Lube: %.1f%% | Level: %.1f%% (-%.1f%%/h) | Quality: %.1f%% (-%.1f%%/h)",
+            "%s [%s] | Cap: %s L | Lube: %.1f%% | Level: %.1f%% (-%.1f%%/h) | Quality: %.1f%% (-%.1f%%/h)",
+            hasSeparateHydraulicOil and "TRANSMISSION OIL (UTTO)" or "TRANSMISSION/HYDRAULIC OIL",
             tostring(transOil.tier or "ORIGINAL"),
             formatCapacity(fluidCapacities.transmissionHydraulicOilLiters),
             lubricationLevel * 100,
@@ -1433,7 +1437,135 @@ local function buildConsumableDebugView(vehicle, spec)
                 detailLines = {
                     string.format("clogging added per h: %.1f%%", filterClogRate * 100),
                     string.format("grade: %s | tier mult: x%.2f", tostring(dbg.oilFilterTier or "ORIGINAL"), tonumber(dbg.oilFilterTierCloggingMultiplier) or 1),
-                    "Protects gearbox, clutches, and hydraulic valves from debris"
+                    hasSeparateHydraulicOil and "Protects gearbox and clutches from debris"
+                        or "Protects gearbox, clutches, and hydraulic valves from debris"
+                }
+            })
+        end
+
+        section.lineCount = 3 + #section.entries
+        table.insert(view.sections, section)
+    end
+
+    -- 2b. SEPARATE HYDRAULIC OIL (HVLP)
+    if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil")
+        and consumables.hydraulicOil ~= nil then
+
+        local hydraulicOil = consumables.hydraulicOil
+        local dbg = debugData.hydraulicConsumables or {}
+        local levelLossRate = perHourRate(dbg.levelToReducePerInterval)
+        local qualityLossRate = perHourRate(dbg.qualityToReducePerInterval)
+        local lubricationLevel = math.clamp(tonumber(spec.hydraulicLubricationLevel) or 1.0, 0, 1)
+
+        local section = {
+            id = "hydraulicOil",
+            title = "HYDRAULIC OIL",
+            resource = lubricationLevel,
+            ratePerHour = -(levelLossRate + qualityLossRate),
+            warningThreshold = warnGeneral,
+            criticalThreshold = critLube,
+            threshold = critLube,
+            entries = {}
+        }
+
+        local hydraulicDetailTitle = string.format(
+            "HYDRAULIC OIL HVLP [%s] | Cap: %s L | Lube: %.1f%% | Level: %.1f%% (-%.1f%%/h) | Quality: %.1f%% (-%.1f%%/h)",
+            tostring(hydraulicOil.tier or "ORIGINAL"),
+            formatCapacity(fluidCapacities.hydraulicOilLiters),
+            lubricationLevel * 100,
+            (tonumber(hydraulicOil.level) or 1) * 100,
+            levelLossRate * 100,
+            (tonumber(hydraulicOil.quality) or 1) * 100,
+            qualityLossRate * 100
+        )
+        local hydraulicDetailLines = {
+            string.format(
+                "loss/h: level %.1f%% | quality %.1f%% | unfiltered %.1f%% | wear multiplier x%.2f | leaks x%.2f",
+                levelLossRate * 100,
+                qualityLossRate * 100,
+                perHourRate(dbg.unfilteredQualityToReducePerInterval) * 100,
+                tonumber(dbg.wearMultiplier) or 1,
+                tonumber(dbg.hydraulicConsumptionMultiplier) or 1
+            ),
+            string.format(
+                "inputs: pressure %.2f (load %.3f from %.2f) | oil %.1f C (heat %.3f from %.0f C)",
+                tonumber(dbg.pressureRatio) or 0,
+                tonumber(dbg.loadInfluence) or 0,
+                tonumber(dbg.overloadThreshold) or 0,
+                tonumber(dbg.oilTemperature) or 0,
+                tonumber(dbg.tempInfluence) or 0,
+                tonumber(dbg.overheatThreshold) or 0
+            ),
+            string.format(
+                "filter: clogging %.1f%% | captured %.0f%% | wear particles from pressure x%.2f",
+                (tonumber(consumables.hydraulicOilFilter ~= nil and consumables.hydraulicOilFilter.clogging) or 0) * 100,
+                (tonumber(dbg.oilFilterCaptureShare) or 1) * 100,
+                tonumber(dbg.powerContaminationMultiplier) or 1
+            ),
+            string.format(
+                "viscosity grade x%.2f",
+                ADS_Consumables.getHydraulicOilViscosityMultiplier ~= nil
+                    and ADS_Consumables.getHydraulicOilViscosityMultiplier(vehicle) or 1
+            )
+        }
+        local hydraulicStressScales, hydraulicStressAging = ADS_Consumables.getOilStressProfile(vehicle, "hydraulicOil")
+        if hydraulicStressScales ~= nil then
+            hydraulicDetailLines[#hydraulicDetailLines + 1] = string.format(
+                "component stress: lift x%.2f | heat x%.2f | cold x%.2f | oil age x%.2f",
+                (tonumber(hydraulicStressScales.heavyLift) or 1) * hydraulicStressAging,
+                (tonumber(hydraulicStressScales.hydraulicOverheat) or 1) * hydraulicStressAging,
+                (tonumber(hydraulicStressScales.coldHydraulicOil) or 1) * hydraulicStressAging,
+                hydraulicStressAging
+            )
+        end
+
+        registerEntry(section, {
+            id = "hydraulicOil_level",
+            parentId = "hydraulicOil",
+            name = "Oil Level",
+            condition = math.clamp(tonumber(hydraulicOil.level) or 1.0, 0, 1),
+            ratePerHour = -levelLossRate,
+            warningThreshold = warnFluidLevel,
+            criticalThreshold = critFluidLevel,
+            threshold = critFluidLevel,
+            detailTitle = hydraulicDetailTitle,
+            detailLines = hydraulicDetailLines
+        })
+        registerEntry(section, {
+            id = "hydraulicOil_quality",
+            parentId = "hydraulicOil",
+            name = "Oil Quality",
+            condition = math.clamp(tonumber(hydraulicOil.quality) or 1.0, 0, 1),
+            ratePerHour = -qualityLossRate,
+            warningThreshold = warnFluidQuality,
+            criticalThreshold = critFluidQuality,
+            threshold = critFluidQuality,
+            detailTitle = hydraulicDetailTitle,
+            detailLines = hydraulicDetailLines
+        })
+        if consumables.hydraulicOilFilter ~= nil then
+            local filterClog = math.clamp(tonumber(consumables.hydraulicOilFilter.clogging) or 0, 0, 1)
+            local filterClogRate = perHourRate(dbg.filterCloggingToAddPerInterval)
+            registerEntry(section, {
+                id = "hydraulicOilFilter",
+                parentId = "hydraulicOilFilter",
+                name = "Oil Filter",
+                condition = 1.0 - filterClog,
+                ratePerHour = -filterClogRate,
+                warningThreshold = warnGeneral,
+                criticalThreshold = critGeneral,
+                threshold = critGeneral,
+                detailTitle = string.format(
+                    "HYDRAULIC OIL FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.1f%%/h clogging",
+                    (1.0 - filterClog) * 100,
+                    filterClog * 100,
+                    filterClogRate * 100
+                ),
+                detailLines = {
+                    string.format("clogging added per h: %.1f%%", filterClogRate * 100),
+                    string.format("grade: %s", tostring(dbg.oilFilterTier or "ORIGINAL")),
+                    "Protects the pump, valves and cylinders from debris"
                 }
             })
         end
@@ -2163,6 +2295,13 @@ local function getTemperatureStatusColor(entry)
     return {0.42, 0.76, 1.0, 1}
 end
 
+-- Every system on one row of cards (engine, transmission, separate hydraulic
+-- oil); wraps only past TEMPERATURE_CARD_MAX_COLUMNS.
+local TEMPERATURE_CARD_MAX_COLUMNS = 4
+local function getTemperatureCardColumns(entryCount)
+    return math.clamp(entryCount, 1, TEMPERATURE_CARD_MAX_COLUMNS)
+end
+
 local function buildTemperatureDebugView(vehicle, selectedId)
     local view = {entries = {}, entriesById = {}, totalHeight = 0}
     local entries = ADS_Thermal ~= nil and ADS_Thermal.getDebugDisplayEntries ~= nil
@@ -2204,11 +2343,12 @@ local function buildTemperatureDebugView(vehicle, selectedId)
     end
     view.detailLineCount = #view.detailLines
     view.title = "TEMPERATURES"
+    view.columns = getTemperatureCardColumns(#view.entries)
     return view
 end
 
 local function drawTemperatureCards(context, view)
-    local columns = 2
+    local columns = view.columns or getTemperatureCardColumns(#view.entries)
     local gapX = 0.008
     local cardWidth = (context.gridWidth - gapX) / columns
     local lineHeight = context.lineHeight
@@ -4072,7 +4212,7 @@ function M.drawActiveVehicleHUD(self)
     local totalComponentHeight = componentLayout.totalHeight + componentContentTopGap
     local totalConsumableHeight = consumableLayout.totalHeight + consumableContentTopGap
     local temperatureCardHeight = activeLineHeight * temperatureView.cardLineCount
-    local temperatureRowCount = math.ceil(#temperatureView.entries / 2)
+    local temperatureRowCount = math.ceil(#temperatureView.entries / (temperatureView.columns or 2))
     local totalTemperatureHeight = temperatureRowCount > 0
         and temperatureRowCount * (temperatureCardHeight + activeLineHeight * 0.5)
             + activeLineHeight * ((tonumber(temperatureView.detailLineCount) or 0) + 0.3)

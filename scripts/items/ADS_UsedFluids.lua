@@ -62,6 +62,7 @@ M.STREAM_ORDER = {"oil", "coolant"}
 M.STREAM_BY_CONSUMABLE = {
     motorOil = "oil",
     transmissionHydraulicOil = "oil",
+    hydraulicOil = "oil",
     coolant = "coolant"
 }
 

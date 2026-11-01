@@ -15,6 +15,9 @@
     <File fileId="10" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_lizard.dds"/>
     <File fileId="11" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_original.dds"/>
     <File fileId="12" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_premium.dds"/>
+    <File fileId="13" filename="../../images/textures/oilDispenser/labels/label_barrel_hydraulic_oil_lizard.dds"/>
+    <File fileId="14" filename="../../images/textures/oilDispenser/labels/label_barrel_hydraulic_oil_original.dds"/>
+    <File fileId="15" filename="../../images/textures/oilDispenser/labels/label_barrel_hydraulic_oil_premium.dds"/>
   </Files>
 
 
@@ -54,6 +57,17 @@
     </Material>
     <Material name="mat_hose" materialId="1" diffuseColor="0.0313726 0.0313726 0.0313726 1" specularColor="0.2 1 0">
     </Material>
+    <Material name="mat_barrel_label_hydraulic_oil_lizard" materialId="14" specularColor="0.34902 1 0">
+      <Texture fileId="13"/>
+    </Material>
+    <Material name="mat_barrel_label_hydraulic_oil_original" materialId="15" specularColor="0.34902 1 0">
+      <Texture fileId="14"/>
+    </Material>
+    <Material name="mat_barrel_label_hydraulic_oil_premium" materialId="16" specularColor="0.34902 1 0">
+      <Texture fileId="15"/>
+    </Material>
+    <Material name="mat_drum_hydraulic_oil" materialId="17" diffuseColor="0.42 0.44 0.47 1" specularColor="0.68 1 0.75">
+    </Material>
   </Materials>
 
 
@@ -76,6 +90,11 @@
         <Shape name="tr_drum_coolant" visibility="false" shapeId="3" clipDistance="300" nodeId="40" castsShadows="true" receiveShadows="true" materialIds="11"/>
         <Shape name="tr_drum_motor_oil" shapeId="3" clipDistance="300" nodeId="41" castsShadows="true" receiveShadows="true" materialIds="12"/>
         <Shape name="tr_drum_transmission_oil" visibility="false" shapeId="3" clipDistance="300" nodeId="42" castsShadows="true" receiveShadows="true" materialIds="13"/>
+        <!-- HVLP 46: ADS_HYDRAULIC_OIL_<TIER> -> label key "hydraulic_oil_<tier>", paint "hydraulic_oil". -->
+        <Shape name="tr_drum_hydraulic_oil" visibility="false" shapeId="3" clipDistance="300" nodeId="43" castsShadows="true" receiveShadows="true" materialIds="17"/>
+        <Shape name="barrel_label_hydraulic_oil_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="44" castsShadows="true" receiveShadows="true" materialIds="14"/>
+        <Shape name="barrel_label_hydraulic_oil_original" visibility="false" shapeId="2" clipDistance="60" nodeId="45" castsShadows="true" receiveShadows="true" materialIds="15"/>
+        <Shape name="barrel_label_hydraulic_oil_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="16"/>
       </TransformGroup>
     </TransformGroup>
   </Scene>

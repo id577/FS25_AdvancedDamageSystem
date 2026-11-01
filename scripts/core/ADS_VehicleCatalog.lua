@@ -35,7 +35,8 @@ local M = ADS_VehicleCatalog
 --   cooling = {thermostatType = "mechanical" | "electronic",
 --       fanDrive = "direct" | "thermostatic" | "electronic"}
 --   fluidCapacities = {motorOilLiters = number,
---       transmissionHydraulicOilLiters = number, coolantLiters = number}
+--       transmissionHydraulicOilLiters = number, coolantLiters = number,
+--       hydraulicOilLiters = number (tank of separate work hydraulics)}
 --   consumableGrades = {airFilter = "S" | "M" | "L", battery = "S" | "M" | "L"}
 --   equipment = {hasThreePointHitch = bool, hasWorkEquipment = bool,
 --       hasFrontDrivenAxle = bool}
@@ -54,7 +55,8 @@ local M = ADS_VehicleCatalog
 --       machine: pumpType = "gear" | "loadSensing", pumpFlowLpm, reliefPressureBar,
 --           ratedRpm, separateSteeringPump = bool,
 --           sharedTransmissionCircuit = bool (work hydraulics share oil with the
---           transmission; data only, not used by the simulation yet), rearLiftCapacityKg,
+--           transmission; false gives them their own oil temperature and oil;
+--           default: shared for tractors, separate for other machines), rearLiftCapacityKg,
 --           frontLiftCapacityKg, boomLiftCapacityKg (own boom/loader arm),
 --           steeringFlowLpm (steering flow at fast steering, about half lock per second)
 --       implement: strokeFlowLpm (its own folding/turnover/cylinders; on a

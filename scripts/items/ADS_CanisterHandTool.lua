@@ -171,6 +171,7 @@ end
 local POUR_SOUND_IDS = {
     motorOil = "tool.canister.pourOil",
     transmissionHydraulicOil = "tool.canister.pourOil",
+    hydraulicOil = "tool.canister.pourOil",
     coolant = "tool.canister.pourCoolant"
 }
 
@@ -222,8 +223,7 @@ local function updatePrimaryActionTarget(handTool, dt)
         spec.actionTargetTimer = ACTION_TARGET_REFRESH_MS
 
         if spec.canPour then
-            spec.actionHintText, spec.actionHintIcon = ADS_Canisters.getPourHint(handTool)
-            spec.actionNoticeText = nil
+            spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText = ADS_Canisters.getPourHint(handTool)
         else
             local vehicle = ADS_Canisters.findInstallTarget(handTool)
             if spec.installActionEventId ~= nil then

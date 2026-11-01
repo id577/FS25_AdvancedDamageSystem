@@ -15,6 +15,9 @@
     <File fileId="15" filename="../../images/textures/canister/labels/label_utto_oil_lizard.dds"/>
     <File fileId="16" filename="../../images/textures/canister/labels/label_utto_oil_original.dds"/>
     <File fileId="17" filename="../../images/textures/canister/labels/label_utto_oil_premium.dds"/>
+    <File fileId="21" filename="../../images/textures/canister/labels/label_hydraulic_oil_lizard.dds"/>
+    <File fileId="22" filename="../../images/textures/canister/labels/label_hydraulic_oil_original.dds"/>
+    <File fileId="23" filename="../../images/textures/canister/labels/label_hydraulic_oil_premium.dds"/>
   </Files>
 
 
@@ -56,6 +59,17 @@
     <Material name="mat_label_utto_premium" materialId="19" specularColor="0.45 1 0">
       <Texture fileId="17"/>
     </Material>
+    <Material name="mat_body_hydraulic_oil" materialId="20" diffuseColor="0.42 0.44 0.47 1" specularColor="0.5 1 0">
+    </Material>
+    <Material name="mat_label_hydraulic_lizard" materialId="21" specularColor="0.45 1 0">
+      <Texture fileId="21"/>
+    </Material>
+    <Material name="mat_label_hydraulic_original" materialId="22" specularColor="0.45 1 0">
+      <Texture fileId="22"/>
+    </Material>
+    <Material name="mat_label_hydraulic_premium" materialId="23" specularColor="0.45 1 0">
+      <Texture fileId="23"/>
+    </Material>
   </Materials>
 
 
@@ -81,7 +95,12 @@
               <Shape name="labelCoolantLizard" shapeId="2" visibility="false" nodeId="39" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="11"/>
               <Shape name="labelCoolantOriginal" shapeId="2" visibility="false" nodeId="40" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="12"/>
               <Shape name="labelCoolantPremium" shapeId="2" visibility="false" nodeId="41" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="13"/>
+              <Shape name="labelHydraulicLizard" shapeId="2" visibility="false" nodeId="47" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="21"/>
+              <Shape name="labelHydraulicOriginal" shapeId="2" visibility="false" nodeId="48" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="22"/>
+              <Shape name="labelHydraulicPremium" shapeId="2" visibility="false" nodeId="49" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="23"/>
             </TransformGroup>
+            <!-- Appended after "labels" so the existing i3dMappings keep their indices. -->
+            <Shape name="bodyHydraulic" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="20,10,9,7,6"/>
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>

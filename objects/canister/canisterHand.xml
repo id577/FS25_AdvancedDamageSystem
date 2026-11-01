@@ -40,6 +40,10 @@
         <i3dMapping id="labelCoolantLizard" node="0>0|0|0|3|6"/>
         <i3dMapping id="labelCoolantOriginal" node="0>0|0|0|3|7"/>
         <i3dMapping id="labelCoolantPremium" node="0>0|0|0|3|8"/>
+        <i3dMapping id="bodyHydraulic" node="0>0|0|0|4"/>
+        <i3dMapping id="labelHydraulicLizard" node="0>0|0|0|3|9"/>
+        <i3dMapping id="labelHydraulicOriginal" node="0>0|0|0|3|10"/>
+        <i3dMapping id="labelHydraulicPremium" node="0>0|0|0|3|11"/>
         <i3dMapping id="handNode" node="0>1"/>
         <i3dMapping id="firstPersonNode" node="0>2"/>
     </i3dMappings>

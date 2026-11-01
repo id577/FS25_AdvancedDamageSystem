@@ -72,6 +72,25 @@ M.FLUID_CAPACITY_LIMITS = {
     }
 }
 
+-- Separate work hydraulics (ADS_Hydraulic.hasSeparateCircuit): share of the
+-- combined transmission/hydraulic estimate that is the hydraulic tank. Trucks
+-- estimate their tipping hydraulics on their own (TRUCK_HYDRAULIC_OIL), since
+-- their transmission estimate never contained it. Catalog and vehicle XML
+-- values (hydraulicOilLiters) win.
+M.HYDRAULIC_OIL_SHARES = {
+    loader = 0.65,
+    compactLoader = 0.60,
+    skidSteer = 0.60,
+    telehandler = 0.60,
+    harvester = 0.55,
+    agricultural = 0.55,
+    tractor = 0.45,
+    heavyTractor = 0.45,
+    light = 0.45
+}
+M.TRUCK_HYDRAULIC_OIL = {BASE = 30, PER_TON = 2.0, MIN = 40, MAX = 150}
+M.HYDRAULIC_OIL_LIMITS = {10, 900}
+
 M.TRANSMISSION_CAPACITY_FACTORS = {
     manual = 0.92,
     manual_powershift = 1.00,
@@ -123,7 +142,7 @@ local FEATURE_RULES = {
     ["harvest.id"] = {values = enum("grain", "rice", "forage", "rootCrop", "vegetable", "sugarcane", "vine", "cotton", "generic")},
     ["harvest.unloading"] = {values = enum("auger", "blower", "conveyor", "tipper", "module", "none", "unknown")}
 }
-for _, key in ipairs({"motorOilLiters", "transmissionHydraulicOilLiters", "coolantLiters"}) do
+for _, key in ipairs({"motorOilLiters", "transmissionHydraulicOilLiters", "hydraulicOilLiters", "coolantLiters"}) do
     FEATURE_RULES["fluidCapacities." .. key] = {kind = "number", minimum = 0, maximum = 2000, exclusiveMinimum = true}
 end
 for _, key in ipairs(M.GRADED_CONSUMABLES) do
@@ -891,8 +910,31 @@ local function getFluidCapacityOverrides(vehicle)
         transmissionHydraulicOilLiters = finalizeOverrideCapacity(
             xmlFile:getValue(key .. "#transmissionHydraulicOil")
         ),
+        hydraulicOilLiters = finalizeOverrideCapacity(xmlFile:getValue(key .. "#hydraulicOil")),
         coolantLiters = finalizeOverrideCapacity(xmlFile:getValue(key .. "#coolant"))
     }
+end
+
+-- Tank of separate work hydraulics; 0 for a shared circuit or no hydraulics.
+-- The circuit rule of ADS_Hydraulic.hasSeparateCircuit, with the family passed
+-- in because the profile is still resolving it; the pump component is checked
+-- there at runtime, as components may not be resolved yet.
+local function calculateHydraulicOilCapacity(vehicle, family, massTons, combinedCapacity)
+    if ADS_Hydraulic == nil or ADS_Hydraulic.resolveSharedCircuit == nil
+        or AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") ~= true then
+        return 0
+    end
+    if ADS_Hydraulic.resolveSharedCircuit(vehicle, family) == true then
+        return 0
+    end
+    local liters
+    if family == "truck" then
+        local truck = M.TRUCK_HYDRAULIC_OIL
+        liters = math.clamp(truck.BASE + truck.PER_TON * massTons, truck.MIN, truck.MAX)
+    else
+        liters = combinedCapacity * (M.HYDRAULIC_OIL_SHARES[family] or M.HYDRAULIC_OIL_SHARES.agricultural)
+    end
+    return finalizeCalculatedCapacity(liters, M.HYDRAULIC_OIL_LIMITS)
 end
 
 local function calculateRawFluidCapacities(family, horsepower, massTons, transmissionType)
@@ -1200,8 +1242,10 @@ function M.registerXMLPaths(schema)
     schema:register(
         XMLValueType.FLOAT,
         key .. "#transmissionHydraulicOil",
-        "Combined transmission and hydraulic service-fill capacity in litres"
+        "Transmission service-fill capacity in litres, including shared work hydraulics"
     )
+    schema:register(XMLValueType.FLOAT, key .. "#hydraulicOil",
+        "Separate work hydraulics tank service-fill capacity in litres")
     schema:register(XMLValueType.FLOAT, key .. "#coolant", "Cooling-system capacity in litres")
     schema:register(
         XMLValueType.BOOL,
@@ -1268,15 +1312,26 @@ function M.resolveFluidCapacities(vehicle)
         coolantLiters = isElectric and 0
             or finalizeCalculatedCapacity(coolant, limits.coolant)
     }
+    calculatedCapacities.hydraulicOilLiters = calculateHydraulicOilCapacity(
+        vehicle, family, massTons, calculatedCapacities.transmissionHydraulicOilLiters)
+    -- With separate hydraulics the combined estimate splits: the rest is the
+    -- transmission UTTO. Truck estimates never contained the tipping hydraulics.
+    if calculatedCapacities.hydraulicOilLiters > 0 and family ~= "truck" then
+        calculatedCapacities.transmissionHydraulicOilLiters = finalizeCalculatedCapacity(
+            calculatedCapacities.transmissionHydraulicOilLiters - calculatedCapacities.hydraulicOilLiters,
+            {1, 2000}
+        )
+    end
 
     spec.fluidCapacities = {
         motorOilLiters = overrides.motorOilLiters or calculatedCapacities.motorOilLiters,
         transmissionHydraulicOilLiters = overrides.transmissionHydraulicOilLiters
             or calculatedCapacities.transmissionHydraulicOilLiters,
+        hydraulicOilLiters = overrides.hydraulicOilLiters or calculatedCapacities.hydraulicOilLiters,
         coolantLiters = overrides.coolantLiters or calculatedCapacities.coolantLiters
     }
     local capacitySources = {}
-    for _, key in ipairs({"motorOilLiters", "transmissionHydraulicOilLiters", "coolantLiters"}) do
+    for _, key in ipairs({"motorOilLiters", "transmissionHydraulicOilLiters", "hydraulicOilLiters", "coolantLiters"}) do
         local value, source = M.resolveFeature(vehicle, "fluidCapacities." .. key,
             spec.fluidCapacities[key], overrides[key] ~= nil and "xml" or "calculated")
         if isElectric and (key == "motorOilLiters" or key == "coolantLiters") and source:sub(1, 8) == "catalog:" then
@@ -1295,6 +1350,7 @@ function M.resolveFluidCapacities(vehicle)
         transmissionType = transmissionType,
         motorOilSource = capacitySources.motorOilLiters,
         transmissionHydraulicOilSource = capacitySources.transmissionHydraulicOilLiters,
+        hydraulicOilSource = capacitySources.hydraulicOilLiters,
         coolantSource = capacitySources.coolantLiters
     }
 
@@ -1308,6 +1364,16 @@ function M.getOwnMassTons(vehicle)
 end
 
 
+-- Fluid capacity family (light, truck, tractor, heavyTractor, harvester,
+-- compactLoader, skidSteer, telehandler, loader, agricultural); nil until
+-- the capacities are resolved.
+function M.getFluidCapacityFamily(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local profile = spec ~= nil and spec.vehicleProfile or nil
+    local calculation = profile ~= nil and profile.fluidCapacityCalculation or nil
+    return calculation ~= nil and calculation.family or nil
+end
+
 function M.getFluidCapacity(vehicle, fluidKey)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local capacities = spec ~= nil and spec.fluidCapacities or nil
@@ -1318,6 +1384,7 @@ function M.getFluidCapacity(vehicle, fluidKey)
     local aliases = {
         motorOil = "motorOilLiters",
         transmissionHydraulicOil = "transmissionHydraulicOilLiters",
+        hydraulicOil = "hydraulicOilLiters",
         coolant = "coolantLiters"
     }
     local capacityKey = aliases[fluidKey] or fluidKey
@@ -2032,6 +2099,7 @@ function M.initializeState(vehicle)
         spec.fluidCapacities = {
             motorOilLiters = 0,
             transmissionHydraulicOilLiters = 0,
+            hydraulicOilLiters = 0,
             coolantLiters = 0
         }
         spec.consumableGrades = {}

@@ -31,6 +31,23 @@
             <economy pricePerLiter="10" />
             <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
         </fillType>
+        <!-- HVLP 46 of separate work hydraulics (consumable hydraulicOil); UTTO stays the oil of the
+             transmission and of shared circuits. -->
+        <fillType name="ADS_HYDRAULIC_OIL_LIZARD" title="ADS Hydraulic Oil Lizard" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="4.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_HYDRAULIC_OIL_ORIGINAL" title="ADS Hydraulic Oil Original" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="6.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_HYDRAULIC_OIL_PREMIUM" title="ADS Hydraulic Oil Premium" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="9" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
         <fillType name="ADS_COOLANT_LIZARD" title="ADS Coolant Lizard" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
             <physics massPerLiter="1.05" maxPhysicalSurfaceAngle="0" />
             <economy pricePerLiter="3.5" />
@@ -61,7 +78,7 @@
             <economy pricePerLiter="0.05" />
             <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
         </fillType>
-        <!-- Drained service fluids in waste drums (ADS_UsedFluids), two separate streams: motor + UTTO oil
+        <!-- Drained service fluids in waste drums (ADS_UsedFluids), two separate streams: motor, UTTO and hydraulic oil
              (yellow drums) and coolant (green drums). Not consumables: no oil dispenser, canister or
              ADS_Canisters.FLUIDS entry accepts them. Prices are nominal; disposal charges and buy-back come
              from ADS_Config.USED_FLUIDS. -->

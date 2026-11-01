@@ -688,6 +688,17 @@ check(oilState.airFill < 1 and oilState.filterFill < 1 and oilState.leakageFacto
 local cavitationLoss, displacedShare = H.getCavitation(oilTractor)
 near(cavitationLoss, 1 - oilState.airFill * oilState.filterFill, 0.0001, "cavitation takes the air and filter losses")
 check(displacedShare > 0 and displacedShare <= 1, "cavitation weighs the displacement in use")
+-- Oil temperature: shared circuits use the transmission oil; a separate one its own once provided.
+oilTractor.spec_AdvancedDamageSystem.transmissionTemperature = 70
+local sharedPump = {sharedTransmissionCircuit = true}
+local separatePump = {sharedTransmissionCircuit = false}
+equal(H.getOilTemperature(oilTractor, separatePump), 70, "a separate circuit without its own model uses the transmission oil")
+oilTractor.spec_AdvancedDamageSystem.hydraulicOilTemperature = 55
+local ownTemperature, isOwn = H.getOilTemperature(oilTractor, separatePump)
+check(ownTemperature == 55 and isOwn, "a separate circuit uses its own oil temperature")
+local sharedTemperature, sharedOwn = H.getOilTemperature(oilTractor, sharedPump)
+check(sharedTemperature == 70 and not sharedOwn, "a shared circuit always uses the transmission oil")
+oilTractor.spec_AdvancedDamageSystem.hydraulicOilTemperature = nil
 
 -- Turnover and folding know their speed before the command: they take it once, at the start.
 local turnTractor = makeTractor("data/vehicles/test/turnTractor.xml", 100, 4)

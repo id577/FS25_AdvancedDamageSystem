@@ -7,6 +7,12 @@
 -- Battery condition is excluded from maintenance violations and return charges.
 -- Pre-shift inspection and loose parts share visual battery/filter condition keys.
 -- Vehicle-specific fluid/filter labels use the resolved hydraulics capability.
+-- Separate work hydraulics (ADS_Hydraulic.hasSeparateCircuit) have their own
+-- HVLP oil and filter (hydraulicOil, hydraulicOilFilter): the pump, valves and
+-- cylinders, the hydraulic leaks and the hydraulic simulation use it, the UTTO
+-- (transmissionHydraulicOil) then serves only the transmission and its failures
+-- (TRANSMISSION_OIL_CONSUMPTION_MODIFIER). getHydraulicOilKey is the single
+-- choice. Savegames from before take the hydraulic oil over from the UTTO once.
 -- Parked vehicles use the simulation's inactivity rules immediately, including
 -- its physics deadzone, before the scheduler switches to slower updates.
 -- The tutorial shares current violation rules without periodic side notices.
@@ -85,6 +91,7 @@ M.OIL_TIERS = {
 M.FLUID_KEYS = {
     motorOil = true,
     transmissionHydraulicOil = true,
+    hydraulicOil = true,
     coolant = true,
     workUnitLubrication = true,
     chassisLubrication = true,
@@ -98,6 +105,8 @@ M.REPLACEABLE_KEYS = {
     coolant = true,
     oilFilter = true,
     transmissionHydraulicOilFilter = true,
+    hydraulicOil = true,
+    hydraulicOilFilter = true,
     airFilter = true,
     fuelFilter = true,
     battery = true,
@@ -156,7 +165,9 @@ local REPLACEMENT_HOURS_KEYS = {
     "workUnitLubrication",
     "chassisLubrication",
     "loaderLubrication",
-    "hitchLubrication"
+    "hitchLubrication",
+    "hydraulicOil",
+    "hydraulicOilFilter"
 }
 
 local REPLACEMENT_HOURS_SET = {}
@@ -164,7 +175,7 @@ for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
     REPLACEMENT_HOURS_SET[consumableKey] = true
 end
 
-local MANUAL_FLUID_KEYS = {"motorOil", "transmissionHydraulicOil", "coolant"}
+local MANUAL_FLUID_KEYS = {"motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil"}
 
 M.APPLICABILITY_BY_KEY = {
     motorOil = { systemIds = { "engine" } },
@@ -173,6 +184,8 @@ M.APPLICABILITY_BY_KEY = {
     fuelFilter = { systemIds = { "engine" } },
     transmissionHydraulicOil = { systemIds = { "transmission", "hydraulics" } },
     transmissionHydraulicOilFilter = { systemIds = { "transmission", "hydraulics" } },
+    hydraulicOil = { separateHydraulicCircuit = true },
+    hydraulicOilFilter = { separateHydraulicCircuit = true },
     coolant = { systemIds = { "cooling" } },
     battery = { systemIds = { "electrical" } },
     workUnitLubrication = { capability = "workUnitLubricationEnabled" },
@@ -189,6 +202,7 @@ M.DEBUG_GROUPS = {
     {id = "engine", debugName = "ENGINE"},
     {id = "air", debugName = "AIR INTAKE"},
     {id = "transmission", debugName = "TRANSMISSION / HYDRAULICS"},
+    {id = "hydraulics", debugName = "HYDRAULICS (SEPARATE OIL)"},
     {id = "fuel", debugName = "FUEL"},
     {id = "cooling", debugName = "COOLING"},
     {id = "electrical", debugName = "ELECTRICAL"},
@@ -203,6 +217,8 @@ M.DEBUG_CATALOG = {
     {id = "airFilter", group = "air", debugName = "Air filter", stateField = "clogging", rateField = "cloggingToAddPerInterval", debugKey = "airFilter", inverted = true},
     {id = "transmissionHydraulicOil", group = "transmission", debugName = "Trans / hydr oil", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "transmissionHydraulicConsumables", metrics = {"quality"}},
     {id = "transmissionHydraulicOilFilter", group = "transmission", debugName = "Transmission oil filter", stateField = "clogging", rateField = "filterCloggingToAddPerInterval", debugKey = "transmissionHydraulicConsumables", inverted = true},
+    {id = "hydraulicOil", group = "hydraulics", debugName = "Hydraulic oil", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "hydraulicConsumables", metrics = {"quality"}},
+    {id = "hydraulicOilFilter", group = "hydraulics", debugName = "Hydraulic oil filter", stateField = "clogging", rateField = "filterCloggingToAddPerInterval", debugKey = "hydraulicConsumables", inverted = true},
     {id = "fuelFilter", group = "fuel", debugName = "Fuel filter", stateField = "clogging", rateField = "cloggingToAddPerInterval", debugKey = "fuelFilter", inverted = true},
     {id = "coolant", group = "cooling", debugName = "Coolant", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "coolant", metrics = {"quality"}},
     {id = "radiator", group = "cooling", debugName = "Radiator", stateSource = "radiatorClogging", debugKey = "radiator", inverted = true, capability = "requiresBlowOut"},
@@ -540,6 +556,8 @@ local function createConsumablesState()
         coolant = createCoolantState(),
         oilFilter = createFilterState(),
         transmissionHydraulicOilFilter = createFilterState(),
+        hydraulicOil = createOilState(),
+        hydraulicOilFilter = createFilterState(),
         airFilter = createAirFilterState(),
         fuelFilter = createFilterState(),
         battery = createBatteryState(),
@@ -645,6 +663,16 @@ local function calculateTransmissionHydraulicLubricationLevel(oilState)
     )
 end
 
+local function calculateHvlpLubricationLevel(oilState)
+    local C = ADS_Config.CONSUMABLES
+    return calculateOilLubricationLevel(
+        oilState,
+        C.HVLP_OIL_LOW_LEVEL_THRESHOLD,
+        C.HVLP_OIL_BAD_QUALITY_THRESHOLD,
+        C.HVLP_OIL_BAD_LUBRICATION_THRESHOLD
+    )
+end
+
 local function calculateMotorOilLubricationLevel(oilState)
     local C = ADS_Config.CONSUMABLES
     return calculateOilLubricationLevel(
@@ -681,6 +709,7 @@ local function updateDerivedOilState(vehicle)
     )
     spec.transmissionHydraulicLubricationLevel =
         calculateTransmissionHydraulicLubricationLevel(consumables.transmissionHydraulicOil)
+    spec.hydraulicLubricationLevel = calculateHvlpLubricationLevel(consumables.hydraulicOil)
 
     local dbg = spec.debugData ~= nil and spec.debugData.engineConsumables or nil
     if dbg ~= nil then
@@ -826,6 +855,7 @@ local function ensureDebugData(spec)
     spec.debugData.engineConsumables = spec.debugData.engineConsumables or {}
     spec.debugData.transmissionHydraulicConsumables =
         spec.debugData.transmissionHydraulicConsumables or {}
+    spec.debugData.hydraulicConsumables = spec.debugData.hydraulicConsumables or {}
     spec.debugData.airIntake = spec.debugData.airIntake or createAirIntakeDebugData()
     spec.debugData.airFilter = spec.debugData.airFilter or createAirFilterDebugData()
     spec.debugData.fuelFilter = spec.debugData.fuelFilter or createFuelFilterDebugData()
@@ -913,6 +943,11 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.oilFilter#tier", "Oil filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOilFilter#clogging", "Transmission and hydraulic oil filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.transmissionHydraulicOilFilter#tier", "Transmission and hydraulic oil filter tier")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.hydraulicOil#level", "Separate hydraulic oil level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.hydraulicOil#quality", "Separate hydraulic oil quality")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.hydraulicOil#tier", "Separate hydraulic oil tier")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.hydraulicOilFilter#clogging", "Separate hydraulic oil filter clogging level")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.hydraulicOilFilter#tier", "Separate hydraulic oil filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.airFilter#clogging", "Air filter clogging level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.airFilter#permanentClogging", "Permanent air filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.airFilter#tier", "Air filter tier")
@@ -957,6 +992,7 @@ end
 local INITIAL_FLUID_LEVEL_KEYS = {
     "motorOil",
     "transmissionHydraulicOil",
+    "hydraulicOil",
     "coolant"
 }
 
@@ -967,6 +1003,8 @@ local INITIAL_FLUID_LEVEL_KEYS = {
 local INITIAL_DAMAGE_TARGETS = {
     { key = "motorOil", field = "quality", group = "engine", tiers = "MOTOR_OIL_TIERS", tierRate = "QUALITY_DEGRADATION_MULTIPLIER", rateKey = "MOTOR_OIL_QUALITY_DEGRADATION_RATE" },
     { key = "transmissionHydraulicOil", field = "quality", group = "transmission", tiers = "HYDRAULIC_OIL_TIERS", tierRate = "QUALITY_DEGRADATION_MULTIPLIER", rateKey = "HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE" },
+    { key = "hydraulicOil", field = "quality", group = "hydraulics", tiers = "HVLP_OIL_TIERS", tierRate = "QUALITY_DEGRADATION_MULTIPLIER", rateKey = "HVLP_OIL_QUALITY_DEGRADATION_RATE" },
+    { key = "hydraulicOilFilter", field = "clogging", group = "hydraulics", tiers = "HYDRAULIC_OIL_FILTER_TIERS", tierRate = "CLOGGING_RATE_MULTIPLIER", inverted = true, rateKey = "HVLP_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE" },
     { key = "coolant", field = "quality", group = "coolant", tiers = "COOLANT_TIERS", tierRate = "QUALITY_DEGRADATION_MULTIPLIER", rateKey = "COOLANT_QUALITY_DEGRADATION_RATE" },
     { key = "oilFilter", field = "clogging", group = "engine", tiers = "OIL_FILTER_TIERS", tierRate = "CLOGGING_RATE_MULTIPLIER", inverted = true, rateKey = "MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE" },
     { key = "transmissionHydraulicOilFilter", field = "clogging", group = "transmission", tiers = "HYDRAULIC_OIL_FILTER_TIERS", tierRate = "CLOGGING_RATE_MULTIPLIER", inverted = true, rateKey = "HYDRAULIC_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE" },
@@ -1034,6 +1072,8 @@ function M.initializeState(vehicle)
     spec.radiatorFanReversal = nil
     spec.radiatorFanDustError = nil
     spec.transmissionHydraulicLubricationLevel = M.DEFAULTS.LEVEL
+    spec.hydraulicLubricationLevel = M.DEFAULTS.LEVEL
+    spec.hydraulicOilMigrationPending = nil
     spec.fieldInspection = createFieldInspectionState()
     ensureDebugData(spec)
     updateDerivedOilState(vehicle)
@@ -1272,13 +1312,42 @@ function M.normalizeState(vehicle)
         0.01,
         1
     )
+    spec.hydraulicLubricationLevel = sanitizeNumber(spec.hydraulicLubricationLevel, M.DEFAULTS.LEVEL, 0.01, 1)
     spec.fieldInspection = spec.fieldInspection or createFieldInspectionState()
     ensureDebugData(spec)
     updateDerivedOilState(vehicle)
     updateEngineAirSupplyLevel(spec)
 end
 
+-- A savegame from before the separate hydraulic oil: the UTTO the hydraulics
+-- used so far becomes the starting hydraulic oil, filter alike, so loading
+-- neither renews nor spoils it. Runs once, when the circuit is known.
+local function migrateHydraulicOil(vehicle, spec)
+    if spec.hydraulicOilMigrationPending ~= true then
+        return
+    end
+    spec.hydraulicOilMigrationPending = nil
+    if not M.isConsumableApplicable(vehicle, "hydraulicOil") then
+        return
+    end
+    local consumables = spec.consumables
+    local source, sourceFilter = consumables.transmissionHydraulicOil, consumables.transmissionHydraulicOilFilter
+    local oil, filter = consumables.hydraulicOil, consumables.hydraulicOilFilter
+    oil.level, oil.quality, oil.tier = source.level, source.quality, source.tier
+    oil.lastReplacementOperatingHours = source.lastReplacementOperatingHours
+    oil.lastReplacementDate = source.lastReplacementDate
+    oil.manualReplacementPending = false
+    filter.clogging, filter.tier = sourceFilter.clogging, sourceFilter.tier
+    filter.lastReplacementOperatingHours = sourceFilter.lastReplacementOperatingHours
+    filter.lastReplacementDate = sourceFilter.lastReplacementDate
+    filter.installed = true
+end
+
 function M.finalizeLoadedState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec ~= nil and spec.consumables ~= nil then
+        migrateHydraulicOil(vehicle, spec)
+    end
     M.normalizeState(vehicle)
 end
 
@@ -1310,7 +1379,9 @@ end
 function M.getConsumableNameKey(vehicle, consumableKey, defaultKey)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
-    if capabilities ~= nil and capabilities.hydraulicsEnabled == false then
+    -- The UTTO serves only the transmission without hydraulics or beside a
+    -- separate hydraulic oil.
+    if (capabilities ~= nil and capabilities.hydraulicsEnabled == false) or M.hasSeparateHydraulicOil(vehicle) then
         if consumableKey == "transmissionHydraulicOil" then
             return "ads_inspection_transmission_fluid"
         elseif consumableKey == "transmissionHydraulicOilFilter" then
@@ -1318,6 +1389,33 @@ function M.getConsumableNameKey(vehicle, consumableKey, defaultKey)
         end
     end
     return defaultKey
+end
+
+-- Separate work hydraulics with their own oil (ADS_Hydraulic.hasSeparateCircuit).
+function M.hasSeparateHydraulicOil(vehicle)
+    return ADS_Hydraulic ~= nil and ADS_Hydraulic.hasSeparateCircuit ~= nil
+        and ADS_Hydraulic.hasSeparateCircuit(vehicle) == true
+end
+
+-- The oil that lubricates the work hydraulics: the separate hydraulic oil or
+-- the shared UTTO. Single source for the simulation, the wear and the leaks.
+function M.getHydraulicOilKey(vehicle)
+    if M.hasSeparateHydraulicOil(vehicle) then
+        return "hydraulicOil", "hydraulicOilFilter"
+    end
+    return "transmissionHydraulicOil", "transmissionHydraulicOilFilter"
+end
+
+-- Hydraulic oil viscosity multiplier of its tier; 1 for the UTTO.
+function M.getHydraulicOilViscosityMultiplier(vehicle)
+    local oilKey = M.getHydraulicOilKey(vehicle)
+    if oilKey ~= "hydraulicOil" then
+        return 1.0
+    end
+    local oil = M.getConsumableState(vehicle, oilKey)
+    local tiers = ADS_Config.CONSUMABLES.HVLP_OIL_TIERS or {}
+    local tier = tiers[normalizeOilTier(oil ~= nil and oil.tier or nil)] or tiers.ORIGINAL or {}
+    return sanitizeNumber(tier.COLD_VISCOSITY_MULTIPLIER, 1.0, 0.1, 5.0)
 end
 
 function M.isConsumableApplicable(vehicle, consumableKey)
@@ -1328,6 +1426,9 @@ function M.isConsumableApplicable(vehicle, consumableKey)
     local rule = M.APPLICABILITY_BY_KEY[consumableKey]
     if rule == nil then
         return false
+    end
+    if rule.separateHydraulicCircuit == true then
+        return M.hasSeparateHydraulicOil(vehicle)
     end
     if rule.capability ~= nil then
         return AdvancedDamageSystem.getVehicleCapability(vehicle, rule.capability)
@@ -1435,12 +1536,31 @@ end
 --- Identify direct factors that can be attributed to unsuitable consumables.
 --- A failed pump or restricted intake with healthy consumables is not neglect.
 --- Contributions and activity are measured by the component simulation itself.
+-- Factors of a consumable in a CONDITION_MONITOR list. Beside a separate
+-- hydraulic oil the UTTO keeps only its transmission factors.
+local UTTO_KEYS = {transmissionHydraulicOil = "hydraulicOil", transmissionHydraulicOilFilter = "hydraulicOilFilter"}
+function M.getMaintenanceFactorIds(vehicle, consumableKey, factorLists)
+    local factorIds = factorLists[consumableKey] or {}
+    local hydraulicKey = UTTO_KEYS[consumableKey]
+    if hydraulicKey == nil or not M.hasSeparateHydraulicOil(vehicle) then
+        return factorIds
+    end
+    local moved = {}
+    for _, factorId in ipairs(factorLists[hydraulicKey] or {}) do moved[factorId] = true end
+    local result = {}
+    for _, factorId in ipairs(factorIds) do
+        if not moved[factorId] then result[#result + 1] = factorId end
+    end
+    return result
+end
+
 function M.getMaintenanceStressFactors(vehicle)
     local result = {}
-    for key, factors in pairs(getMaintenanceConfig().STRESS_FACTORS or {}) do
+    local factorLists = getMaintenanceConfig().STRESS_FACTORS or {}
+    for key in pairs(factorLists) do
         local condition = M.getMaintenanceCondition(vehicle, key, true)
         if condition ~= nil and condition.severity > 0 then
-            for _, factorId in ipairs(factors) do result[factorId] = true end
+            for _, factorId in ipairs(M.getMaintenanceFactorIds(vehicle, key, factorLists)) do result[factorId] = true end
         end
     end
     return result
@@ -1452,7 +1572,9 @@ local function getMaintenanceDependencies(vehicle)
     for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
         local active = ADS_Components.isComponentActive(vehicle, definition)
             or ADS_Components.isComponentIdle(vehicle, definition)
-        for consumableKey, factorIds in pairs(factors) do
+        for consumableKey in pairs(factors) do
+            local factorIds = M.isConsumableApplicable(vehicle, consumableKey)
+                and M.getMaintenanceFactorIds(vehicle, consumableKey, factors) or {}
             for _, factorId in ipairs(factorIds) do
                 if definition.wearFactors ~= nil and definition.wearFactors[factorId] ~= nil then
                     result[consumableKey] = result[consumableKey] or {}
@@ -1579,7 +1701,8 @@ local function applyAddedFluidTier(state, consumableKey, tier, previousLevel)
     if tier == nil then
         return
     end
-    if consumableKey ~= "motorOil" and consumableKey ~= "transmissionHydraulicOil" and consumableKey ~= "coolant" then
+    if consumableKey ~= "motorOil" and consumableKey ~= "transmissionHydraulicOil" and consumableKey ~= "coolant"
+        and consumableKey ~= "hydraulicOil" then
         return
     end
 
@@ -1741,7 +1864,8 @@ function M.replaceConsumable(vehicle, consumableKey, tier)
     if state.permanentClogging ~= nil then state.permanentClogging = 0.0 end
     if state.health ~= nil then state.health = 1.0 end
     if state.installed ~= nil then state.installed = true end
-    if consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant" or consumableKey == "oilFilter" or consumableKey == "transmissionHydraulicOilFilter" or consumableKey == "airFilter" or consumableKey == "fuelFilter" or consumableKey == "battery" then
+    if consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant" or consumableKey == "oilFilter" or consumableKey == "transmissionHydraulicOilFilter" or consumableKey == "airFilter" or consumableKey == "fuelFilter" or consumableKey == "battery"
+        or consumableKey == "hydraulicOil" or consumableKey == "hydraulicOilFilter" then
         state.tier = normalizeOilTier(tier)
     end
 
@@ -2144,6 +2268,9 @@ function M.restoreTransmissionHydraulicConsumables(vehicle)
     spec.consumables.transmissionHydraulicOil = createOilState()
     spec.consumables.transmissionHydraulicOilFilter = createFilterState()
     spec.transmissionHydraulicLubricationLevel = M.DEFAULTS.LEVEL
+    spec.consumables.hydraulicOil = createOilState()
+    spec.consumables.hydraulicOilFilter = createFilterState()
+    spec.hydraulicLubricationLevel = M.DEFAULTS.LEVEL
     return true
 end
 
@@ -2335,6 +2462,16 @@ function M.saveState(vehicle, xmlFile, key)
         consumablesKey .. ".transmissionHydraulicOilFilter#tier",
         consumables.transmissionHydraulicOilFilter.tier or "ORIGINAL"
     )
+    -- Only machines with separate hydraulics keep the hydraulic oil.
+    if M.isConsumableApplicable(vehicle, "hydraulicOil") then
+        local hydraulicOil, hydraulicOilFilter = consumables.hydraulicOil, consumables.hydraulicOilFilter
+        xmlFile:setValue(consumablesKey .. ".hydraulicOil#level", sanitizeNumber(hydraulicOil.level, 1.0, 0.0, 1.0))
+        xmlFile:setValue(consumablesKey .. ".hydraulicOil#quality", sanitizeNumber(hydraulicOil.quality, 1.0, 0.0, 1.0))
+        xmlFile:setValue(consumablesKey .. ".hydraulicOil#tier", hydraulicOil.tier or "ORIGINAL")
+        xmlFile:setValue(consumablesKey .. ".hydraulicOilFilter#clogging",
+            sanitizeNumber(hydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
+        xmlFile:setValue(consumablesKey .. ".hydraulicOilFilter#tier", hydraulicOilFilter.tier or "ORIGINAL")
+    end
     xmlFile:setValue(consumablesKey .. ".airFilter#clogging", sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".airFilter#permanentClogging",
         sanitizeNumber(consumables.airFilter.permanentClogging, consumables.airFilter.clogging, 0, 1))
@@ -2488,6 +2625,22 @@ function M.loadState(vehicle, xmlFile, key)
             consumables.transmissionHydraulicOilFilter.tier
         )
     )
+    local hydraulicOilLevel = xmlFile:getValue(consumablesKey .. ".hydraulicOil#level")
+    if hydraulicOilLevel ~= nil then
+        local hydraulicOil, hydraulicOilFilter = consumables.hydraulicOil, consumables.hydraulicOilFilter
+        hydraulicOil.level = sanitizeNumber(hydraulicOilLevel, 1.0, 0.0, 1.0)
+        hydraulicOil.quality = sanitizeNumber(
+            xmlFile:getValue(consumablesKey .. ".hydraulicOil#quality", hydraulicOil.quality), 1.0, 0.0, 1.0)
+        hydraulicOil.tier = normalizeOilTier(xmlFile:getValue(consumablesKey .. ".hydraulicOil#tier", hydraulicOil.tier))
+        hydraulicOilFilter.clogging = sanitizeNumber(
+            xmlFile:getValue(consumablesKey .. ".hydraulicOilFilter#clogging", hydraulicOilFilter.clogging), 0.0, 0.0, 1.0)
+        hydraulicOilFilter.tier = normalizeOilTier(
+            xmlFile:getValue(consumablesKey .. ".hydraulicOilFilter#tier", hydraulicOilFilter.tier))
+        spec.hydraulicOilMigrationPending = nil
+    else
+        -- Decided in finalizeLoadedState, once the circuit is known.
+        spec.hydraulicOilMigrationPending = true
+    end
     consumables.airFilter.clogging = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".airFilter#clogging", consumables.airFilter.clogging),
         0.0,
@@ -2622,6 +2775,12 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[coolant.tier or "ORIGINAL"] or 2)
+    local hydraulicOil, hydraulicOilFilter = consumables.hydraulicOil, consumables.hydraulicOilFilter
+    streamWriteFloat32(streamId, sanitizeNumber(hydraulicOil.level, 1.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(hydraulicOil.quality, 1.0, 0.0, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[hydraulicOil.tier or "ORIGINAL"] or 2)
+    streamWriteFloat32(streamId, sanitizeNumber(hydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[hydraulicOilFilter.tier or "ORIGINAL"] or 2)
     streamWriteBool(streamId, consumables.airFilter.installed ~= false)
     streamWriteBool(streamId, consumables.battery.installed ~= false)
     for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
@@ -2682,6 +2841,11 @@ function M.readStream(vehicle, streamId)
     consumables.coolant.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     local coolantTierIndex = streamReadUInt8(streamId)
     consumables.coolant.tier = M.OIL_TIERS[coolantTierIndex] or "ORIGINAL"
+    consumables.hydraulicOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    consumables.hydraulicOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    consumables.hydraulicOil.tier = M.OIL_TIERS[streamReadUInt8(streamId)] or "ORIGINAL"
+    consumables.hydraulicOilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    consumables.hydraulicOilFilter.tier = M.OIL_TIERS[streamReadUInt8(streamId)] or "ORIGINAL"
     consumables.airFilter.installed = streamReadBool(streamId) ~= false
     consumables.battery.installed = streamReadBool(streamId) ~= false
     for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
@@ -2765,6 +2929,11 @@ function M.initializeSyncState(vehicle)
     syncState.coolantLevel = coolant.level
     syncState.coolantQuality = coolant.quality
     syncState.coolantTier = coolant.tier or "ORIGINAL"
+    syncState.hydraulicOilLevel = consumables.hydraulicOil.level
+    syncState.hydraulicOilQuality = consumables.hydraulicOil.quality
+    syncState.hydraulicOilTier = consumables.hydraulicOil.tier or "ORIGINAL"
+    syncState.hydraulicOilFilterClogging = consumables.hydraulicOilFilter.clogging
+    syncState.hydraulicOilFilterTier = consumables.hydraulicOilFilter.tier or "ORIGINAL"
     for _, consumableKey in ipairs(MANUAL_FLUID_KEYS) do
         syncState[consumableKey .. "ManualReplacementPending"] = consumables[consumableKey].manualReplacementPending == true
     end
@@ -2910,7 +3079,16 @@ function M.markDirty(vehicle)
             coolant.quality,
             M.SYNC_EPSILON
         )
-        or syncState.coolantTier ~= coolant.tier then
+        or syncState.coolantTier ~= coolant.tier
+        or syncFloatChanged(syncState.hydraulicOilLevel, consumables.hydraulicOil.level, M.SYNC_EPSILON)
+        or syncFloatChanged(syncState.hydraulicOilQuality, consumables.hydraulicOil.quality, M.SYNC_EPSILON)
+        or syncState.hydraulicOilTier ~= consumables.hydraulicOil.tier
+        or syncFloatChanged(
+            syncState.hydraulicOilFilterClogging,
+            consumables.hydraulicOilFilter.clogging,
+            M.SYNC_EPSILON
+        )
+        or syncState.hydraulicOilFilterTier ~= consumables.hydraulicOilFilter.tier then
         return M.raiseDirty(vehicle)
     end
 
@@ -3011,6 +3189,11 @@ local OIL_STRESS_CONFIG = {
         tiers = "HYDRAULIC_OIL_TIERS",
         factors = "COMPONENT_STRESS_FACTORS",
         aging = "HYDRAULIC_OIL_STRESS_AGING"
+    },
+    hydraulicOil = {
+        tiers = "HVLP_OIL_TIERS",
+        factors = "COMPONENT_STRESS_FACTORS",
+        aging = "HVLP_OIL_STRESS_AGING"
     }
 }
 
@@ -3371,6 +3554,15 @@ end
 --                HYDRAULIC AND TRANSMISSION
 -- ==========================================================
 
+-- Extra oil loss share of a leak effect (0 = none).
+local function getLeakEffectValue(vehicle, effectId)
+    local effect = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffect ~= nil
+        and ADS_VehiclePerformance.resolveEffect(vehicle, effectId)
+        or nil
+    return sanitizeNumber(effect ~= nil and effect.value, 0, 0, 50)
+end
+
 local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, transmissionTemp, isCVT, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
     local oil = spec.consumables.transmissionHydraulicOil
@@ -3402,16 +3594,13 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     -- the oil.
     local wearMultiplier = 1 + (loadInfluence + tempInfluence) * tierStressSensitivity
 
-    local hydraulicConsumptionEffect = ADS_VehiclePerformance ~= nil
-        and ADS_VehiclePerformance.resolveEffect ~= nil
-        and ADS_VehiclePerformance.resolveEffect(vehicle, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER")
-        or nil
-    local hydraulicConsumptionMultiplier = 1 + sanitizeNumber(
-        hydraulicConsumptionEffect ~= nil and hydraulicConsumptionEffect.value,
-        0,
-        0,
-        50
-    )
+    -- Transmission leaks always lose UTTO; hydraulic leaks only while the
+    -- hydraulics share it.
+    local hydraulicConsumptionMultiplier = 1 + getLeakEffectValue(vehicle, "TRANSMISSION_OIL_CONSUMPTION_MODIFIER")
+    if not M.hasSeparateHydraulicOil(vehicle) then
+        hydraulicConsumptionMultiplier = hydraulicConsumptionMultiplier
+            + getLeakEffectValue(vehicle, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER")
+    end
 
     local levelToReduce = C.HYDRAULIC_OIL_BURN_RATE
         * tierBurnMultiplier
@@ -3514,6 +3703,113 @@ function M.updateTransmissionHydraulicConsumables(self, dt)
         AdvancedDamageSystem.hasCVTTransmission(self),
         dtMultiplier
     )
+end
+
+-- ==========================================================
+--                  SEPARATE HYDRAULIC OIL
+-- ==========================================================
+
+-- HVLP oil of separate work hydraulics, built like the UTTO update: load is
+-- the working pressure share, heat the separate oil node, wear particles
+-- follow the pressure, the filter catches them until its bypass opens.
+local function updateHydraulicOilLubState(vehicle, spec, pressureRatio, oilTemperature, dtMultiplier)
+    local C = ADS_Config.CONSUMABLES
+    local oil = spec.consumables.hydraulicOil
+    local oilFilter = spec.consumables.hydraulicOilFilter
+    spec.debugData = spec.debugData or {}
+    spec.debugData.hydraulicConsumables = spec.debugData.hydraulicConsumables or {}
+
+    local oilTierName = normalizeOilTier(oil.tier)
+    local tiersConfig = C.HVLP_OIL_TIERS or {}
+    local tierConfig = tiersConfig[oilTierName] or tiersConfig.ORIGINAL or {}
+    local overheatThreshold = sanitizeNumber(tierConfig.OVERHEAT_THRESHOLD, 75, 30, 150)
+    local overloadThreshold = sanitizeNumber(tierConfig.OVERLOAD_THRESHOLD, 0.85, 0.1, 1.0)
+    local tierBurnMultiplier = sanitizeNumber(tierConfig.BURN_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
+    local tierQualityMultiplier = sanitizeNumber(tierConfig.QUALITY_DEGRADATION_MULTIPLIER, 1.0, 0.1, 5.0)
+    local tierStressSensitivity = sanitizeNumber(tierConfig.STRESS_SENSITIVITY, 1.0, 0.0, 10.0)
+
+    local oilFilterTierName = normalizeOilTier(oilFilter.tier)
+    local filterTiersConfig = C.HYDRAULIC_OIL_FILTER_TIERS or {}
+    local filterTierConfig = filterTiersConfig[oilFilterTierName] or filterTiersConfig.ORIGINAL or {}
+    local tierCloggingMultiplier = sanitizeNumber(filterTierConfig.CLOGGING_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
+
+    pressureRatio = sanitizeNumber(pressureRatio, 0, 0, 1.2)
+    local pressureFactor = ADS_Utils.calculateQuadraticMultiplier(pressureRatio, overloadThreshold, false, 1.05)
+    local temperatureFactor = ADS_Utils.calculateQuadraticMultiplier(oilTemperature, overheatThreshold, false, 110)
+    local loadInfluence = pressureFactor * sanitizeNumber(C.HVLP_OIL_OVERLOAD_FACTOR, 0, 0)
+    local tempInfluence = temperatureFactor * sanitizeNumber(C.HVLP_OIL_OVERHEAT_FACTOR, 0, 0)
+    local wearMultiplier = 1 + (loadInfluence + tempInfluence) * tierStressSensitivity
+    local leakMultiplier = 1 + getLeakEffectValue(vehicle, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER")
+
+    local levelToReduce = sanitizeNumber(C.HVLP_OIL_BURN_RATE, 0, 0)
+        * tierBurnMultiplier * wearMultiplier * leakMultiplier * dtMultiplier
+    local baseQualityToReduce = sanitizeNumber(C.HVLP_OIL_QUALITY_DEGRADATION_RATE, 0, 0)
+        * tierQualityMultiplier * wearMultiplier * dtMultiplier
+    local contaminationConfig = C.HVLP_OIL_PRESSURE_CONTAMINATION or {}
+    local contaminationBase = sanitizeNumber(contaminationConfig.BASE, 0.25, 0)
+    local contaminationReference = sanitizeNumber(contaminationConfig.REFERENCE_PRESSURE_RATIO, 0.35, 0)
+    local pressureContaminationMultiplier = contaminationBase + contaminationReference > 0
+        and (contaminationBase + math.min(pressureRatio, 1)) / (contaminationBase + contaminationReference)
+        or 1.0
+    local generatedQualityLoss = sanitizeNumber(C.HVLP_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE, 0, 0)
+        * tierQualityMultiplier * wearMultiplier * pressureContaminationMultiplier * dtMultiplier
+    local filterCaptureShare = oilFilter.installed == false and 0 or getOilFilterCaptureShare(
+        oilFilter.clogging,
+        "HVLP_OIL_FILTER_BYPASS_CLOGGING",
+        filterTierConfig.BYPASS_FULL_OPEN_CLOGGING
+    )
+    local capturedContamination = generatedQualityLoss * filterCaptureShare
+    local filterCloggingToAdd = capturedContamination * tierCloggingMultiplier
+    local unfilteredQualityToReduce = generatedQualityLoss - capturedContamination
+    local qualityToReduce = baseQualityToReduce + unfilteredQualityToReduce
+
+    oil.level = math.max(oil.level - levelToReduce, 0.0)
+    oil.quality = math.max(oil.quality - qualityToReduce, 0.0)
+    oilFilter.clogging = math.min(oilFilter.clogging + filterCloggingToAdd, 1.0)
+
+    local levelState, qualityState
+    spec.hydraulicLubricationLevel, levelState, qualityState = calculateHvlpLubricationLevel(oil)
+
+    local dbg = spec.debugData.hydraulicConsumables
+    dbg.oilTier = oilTierName
+    dbg.oilFilterTier = oilFilterTierName
+    dbg.overheatThreshold = overheatThreshold
+    dbg.overloadThreshold = overloadThreshold
+    dbg.pressureRatio = pressureRatio
+    dbg.oilTemperature = oilTemperature
+    dbg.dtMultiplier = dtMultiplier
+    dbg.loadInfluence = loadInfluence
+    dbg.tempInfluence = tempInfluence
+    dbg.wearMultiplier = wearMultiplier
+    dbg.hydraulicConsumptionMultiplier = leakMultiplier
+    dbg.powerContaminationMultiplier = pressureContaminationMultiplier
+    dbg.oilFilterCaptureShare = filterCaptureShare
+    dbg.levelToReducePerInterval = dtMultiplier > 0 and levelToReduce / dtMultiplier or 0
+    dbg.qualityToReducePerInterval = dtMultiplier > 0 and qualityToReduce / dtMultiplier or 0
+    dbg.unfilteredQualityToReducePerInterval = dtMultiplier > 0 and unfilteredQualityToReduce / dtMultiplier or 0
+    dbg.filterCloggingToAddPerInterval = dtMultiplier > 0 and filterCloggingToAdd / dtMultiplier or 0
+    dbg.lubricationLevel = spec.hydraulicLubricationLevel
+    dbg.oilLevelState = levelState
+    dbg.oilQualityState = qualityState
+    dbg.oilLevel = oil.level
+    dbg.oilQuality = oil.quality
+    dbg.oilFilterClogging = oilFilter.clogging
+end
+
+-- The pump turns with the running engine, electric drives included.
+function M.updateHydraulicConsumables(self, dt)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil or self.getIsMotorStarted == nil or not self:getIsMotorStarted()
+        or not M.isConsumableApplicable(self, "hydraulicOil") then
+        return
+    end
+
+    local pressureRatio = ADS_Hydraulic ~= nil and ADS_Hydraulic.getWorkPressureRatio ~= nil
+        and ADS_Hydraulic.getWorkPressureRatio(self) or 0
+    local oilTemperature = spec.hydraulicOilTemperature or spec.transmissionTemperature or 0
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
+    local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
+    updateHydraulicOilLubState(self, spec, pressureRatio, oilTemperature, dtMultiplier)
 end
 
 -- ==========================================================
@@ -5181,6 +5477,7 @@ function M.updateConsumableSystems(self, dt)
 
     self:updateEngineConsumables(dt)
     self:updateTransmissionHydraulicConsumables(dt)
+    M.updateHydraulicConsumables(self, dt)
     self:updateFuelFilterConsumable(dt)
     self:updateCoolantConsumable(dt)
     self:updateLubricationPoints(dt)
@@ -5736,7 +6033,7 @@ local function getPerHourPercent(value)
 end
 
 local function buildDebugDetailLines(definition, debugData)
-    if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" then
+    if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "hydraulicOil" then
         local lines = {
             string.format(
                 "loss/h level %.3f%% | quality %.3f%% | unfiltered %.3f%% | multiplier %.3f",

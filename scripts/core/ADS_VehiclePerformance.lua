@@ -897,6 +897,9 @@ M.EffectRegistry = {
     GEAR_SHIFT_FAILURE_CHANCE = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, status = "IDLE" }),
     HYDRAULIC_HOLD_DRIFT_EFFECT = defineEffect("max", handledValueDelivery, valueModes.DIRECT_SCALE, 0, 1, { status = "IDLE", timer = 0 }),
     HYDRAULIC_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 50),
+    -- Leaks of transmission parts: the UTTO also with separate hydraulics, whose
+    -- leaks (HYDRAULIC_OIL_CONSUMPTION_MODIFIER) lose the hydraulic oil.
+    TRANSMISSION_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 50),
     -- Fraction of the hydraulic heat added by mechanical issues such as bad lubrication.
     HYDRAULIC_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     HYDRAULIC_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
@@ -1085,7 +1088,8 @@ local EFFECT_REGISTRY_NAMES = {
     "COTTON_MODULE_FORMING_FAILURE", "COTTON_MODULE_UNLOADING_FAILURE",
     false, "EXHAUST_SMOKE_EFFECT", -- retired ID 191; production exhaust remains 192
     "FUEL_PUMP_TICKING_NOISE_EFFECT", "COOLANT_PUMP_BEARING_NOISE_EFFECT",
-    "ALTERNATOR_BEARING_NOISE_EFFECT", "GEARBOX_WHINE_NOISE_EFFECT", "FINAL_DRIVE_WHINE_NOISE_EFFECT"
+    "ALTERNATOR_BEARING_NOISE_EFFECT", "GEARBOX_WHINE_NOISE_EFFECT", "FINAL_DRIVE_WHINE_NOISE_EFFECT",
+    "TRANSMISSION_OIL_CONSUMPTION_MODIFIER"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -1183,6 +1187,31 @@ local function getEngineLubricationDeficitProgress(vehicle)
         return math.clamp((threshold - lubricationLevel) / threshold, 0.0, 1.0)
     end
 
+    return 0.0
+end
+
+-- Module fields, not locals: this file's main chunk is at Lua's limit of 200
+-- local variables.
+-- Without a separate hydraulic oil the UTTO also lubricates the hydraulics.
+function M.isSharedHydraulicOil(vehicle)
+    return ADS_Consumables == nil or ADS_Consumables.hasSeparateHydraulicOil == nil
+        or not ADS_Consumables.hasSeparateHydraulicOil(vehicle)
+end
+
+function M.getSeparateHydraulicLubricationDeficitProgress(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 0.0
+    end
+    local threshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.LOW_SEPARATE_HYDRAULIC_LUBRICATION.LUBRICATION_THRESHOLD) or 0.5,
+        0.0001,
+        1.0
+    )
+    local lubricationLevel = math.clamp(tonumber(spec.hydraulicLubricationLevel) or 1.0, 0.0, 1.0)
+    if lubricationLevel < threshold then
+        return math.clamp((threshold - lubricationLevel) / threshold, 0.0, 1.0)
+    end
     return 0.0
 end
 
@@ -2318,9 +2347,11 @@ M.ConditionRegistry = {
             },
         },
         {
+            -- Separate hydraulics take these from LOW_SEPARATE_HYDRAULIC_LUBRICATION.
             id = "HYDRAULIC_SPEED_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
+            isApplicable = M.isSharedHydraulicOil,
             parameters = {
                 value = { min = -0.05, max = -1.0 },
             },
@@ -2329,6 +2360,7 @@ M.ConditionRegistry = {
             id = "HYDRAULIC_HEAT_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
+            isApplicable = M.isSharedHydraulicOil,
             parameters = {
                 value = {
                     min = 0.0,
@@ -2350,6 +2382,48 @@ M.ConditionRegistry = {
                 return getHydraulicLubricationDeficitProgress(vehicle) > 0.0
             end,
             calculateProgress = getHydraulicLubricationDeficitProgress
+        }
+    },
+
+    -- Separate work hydraulics with aged or low hydraulic oil: the pump loses
+    -- flow and the oil heats, as the hydraulic part of LOW_HYDRAULIC_LUBRICATION.
+    LOW_SEPARATE_HYDRAULIC_LUBRICATION ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "HYDRAULIC_SPEED_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.05, max = -1.0 },
+            },
+        },
+        {
+            id = "HYDRAULIC_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.HYDRAULIC.BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        },
+        indicators = createOilLevelIndicators(db.WARNING, "hydraulicOil", "HVLP_OIL_LOW_LEVEL_THRESHOLD"),
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return ADS_Consumables ~= nil
+                    and ADS_Consumables.isConsumableApplicable ~= nil
+                    and ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil")
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_SEPARATE_HYDRAULIC_LUBRICATION,
+            checkActivate = function(vehicle)
+                return M.getSeparateHydraulicLubricationDeficitProgress(vehicle) > 0.0
+            end,
+            calculateProgress = M.getSeparateHydraulicLubricationDeficitProgress
         }
     },
 
@@ -3344,7 +3418,7 @@ M.ConditionRegistry = {
             },
         },
         {
-            id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+            id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
             startProgress = 0.25,
             curve = "quadratic",
             parameters = {
@@ -3403,7 +3477,7 @@ M.ConditionRegistry = {
             }
         },
         {
-            id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+            id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
             startProgress = 0.25,
             curve = "quadratic",
             parameters = {
@@ -3562,7 +3636,7 @@ M.ConditionRegistry = {
                 }
             },
             {
-                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
                 startProgress = 0.25,
                 curve = "quadratic",
                 parameters = {
@@ -3630,7 +3704,7 @@ M.ConditionRegistry = {
                 }
             },
             {
-                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                id = "TRANSMISSION_OIL_CONSUMPTION_MODIFIER",
                 startProgress = 0.25,
                 curve = "quadratic",
                 parameters = {
@@ -5013,7 +5087,8 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     "ECU_UNDERVOLTAGE", "FUEL_SOLENOID_UNDERVOLTAGE", "TCU_UNDERVOLTAGE",
     "VALVES_UNDERVOLTAGE", "STARTER_UNDERVOLTAGE",
     -- Append only: registry ids are part of the network protocol.
-    "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP", "ANTI_THEFT_SYSTEM"
+    "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP", "ANTI_THEFT_SYSTEM",
+    "LOW_SEPARATE_HYDRAULIC_LUBRICATION"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}
