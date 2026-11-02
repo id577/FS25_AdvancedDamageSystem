@@ -13,8 +13,8 @@
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
-        <text name="ads_hud_hydraulic_flow_short" text="VAZÃO"/>
-        <text name="ads_hud_hydraulic_pressure_short" text="PRESS"/>
+        <text name="ads_hud_hydraulic_flow_short" text="CAUDAL"/>
+        <text name="ads_hud_hydraulic_pressure_short" text="PRES."/>
         <text name="ads_hud_hydraulic_unit_flow" text="l/min"/>
         <text name="ads_hud_hydraulic_unit_pressure" text="bar"/>
         <text name="ads_hud_hydraulic_unit_temperature" text="°C"/>
@@ -339,7 +339,7 @@
         <text name="ads_aiWorkerMinSpeed_label" text="Velocidade Mínima da IA"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Define a velocidade mínima do controlo de velocidade de cruzeiro que o trabalhador IA pode usar ao abrandar para evitar sobrecarga ou sobreaquecimento."/>
         <text name="ads_aiWorkerSelfService_label" text="Manutenção pelo Trabalhador IA"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="O trabalhador faz a manutenção do veículo no início e durante o trabalho: lubrifica os pontos com a massa recomendada (paga ao preço do cartucho), sopra o filtro de ar, o radiador e as entradas de ar (com o ventilador reversível, se instalado). Os veículos de contrato são mantidos gratuitamente."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="O trabalhador faz a manutenção do veículo no início e durante o trabalho: lubrifica os pontos com a massa recomendada (paga ao preço do cartucho), sopra o filtro de ar, o radiador e as entradas de ar (com a ventoinha reversível, se instalada). Os veículos de contrato são mantidos gratuitamente."/>
         <text name="ads_aiWorkerRefusal_label" text="IA Recusa Veículos mal Mantidos"/>
         <text name="ads_aiWorkerRefusal_tooltip" text="O trabalhador recusa-se a começar ou para de trabalhar se o óleo, o líquido de refrigeração, os filtros ou a massa estiverem piores que os limites da garantia, ou se faltar dinheiro para a lubrificação. Os veículos de contrato não são afetados."/>
         <text name="ads_aiWorker_refusal_message" text="%s: o veículo está em mau estado, o trabalhador não assume a responsabilidade. Faça a manutenção do veículo."/>
@@ -366,7 +366,7 @@
         <text name="ads_vehicleLifespan_tooltip" text="Define a taxa básica de consumo do recurso dos componentes. As horas indicam a vida estimada de um componente com nominalLife = 1 em operação normal sem fatores adicionais de desgaste."/>
         <text name="ads_passiveWear_tooltip" text="Ativa o desgaste passivo específico de cada componente quando o veículo não está em operação. O desgaste passivo não ocorre quando o veículo está guardado sob cobertura."/>
         <text name="ads_systemStressRate_tooltip" text="Multiplicador adicional do stress recebido pelos componentes devido a sobrecarga, sobreaquecimento, derrapagem e outros fatores severos. Não afeta o stress gerado por uma falha já ativa."/>
-        <text name="ads_batteryCapacity_tooltip" text="Ajusta a capacidade máxima utilizável da bateria. Valores próximos de 150 Ah são mais realistas, mas nesse nível você quase não encontrará problemas de descarga da bateria."/>
+        <text name="ads_batteryCapacity_tooltip" text="Ajusta a capacidade máxima utilizável da bateria. Valores próximos de 150 Ah são mais realistas, mas nesse nível quase não encontrará problemas de descarga da bateria."/>
         <text name="ads_alternatorMaxOutput_label" text="Corrente Máxima do Alternador"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Define a corrente máxima de saída do alternador. Valores mais altos permitem que o alternador recarregue a bateria mais depressa."/>
         <text name="ads_idleCurrent_label" text="Corrente em Repouso"/>
@@ -385,10 +385,10 @@
         <text name="ads_thermal_default" text="Padrão"/>
         <text name="ads_thermal_aggressive" text="Agressivo"/>
         <text name="ads_tutorialMode_label" text="Modo de Tutorial"/>
-        <text name="ads_tutorialMode_tooltip" text="Mostra dicas de tutorial durante o jogo. Esta definição aplica-se apenas a ti."/>
+        <text name="ads_tutorialMode_tooltip" text="Mostra dicas de tutorial durante o jogo. Esta definição aplica-se apenas a si."/>
         <text name="ads_tutorialResetTips_label" text="Repor Dicas"/>
         <text name="ads_tutorialResetTips_text" text="Repor dicas"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Repõe o teu histórico de dicas do tutorial e mostra as dicas novamente."/>
+        <text name="ads_tutorialResetTips_tooltip" text="Repõe o seu histórico de dicas do tutorial e mostra as dicas novamente."/>
         <text name="ads_tutorialResetConfirm_title" text="Repor dicas do tutorial?"/>
         <text name="ads_tutorialResetConfirm_message" text="Repor o histórico das dicas do tutorial e mostrar todas novamente?"/>
         <text name="ads_reinitializeVehicle_label" text="Reinicializar veículo ADS"/>
@@ -1321,7 +1321,7 @@
         <text name="ads_inspection_setup_unavailable_mobile" text="Indisponível na oficina móvel"/>
         <text name="ads_inspection_setup_unavailable" text="Indisponível nesta oficina"/>
         <text name="ads_inspection_setup_followup_title" text="SEGUIMENTO AUTOMÁTICO"/>
-        <text name="ads_inspection_setup_self_service_hint" text="Selecionaste a opção de realizar o trabalho pessoalmente. Depois de o iniciares, terás de o executar com a chave de impacto."/>
+        <text name="ads_inspection_setup_self_service_hint" text="Selecionou a opção de realizar o trabalho pessoalmente. Depois de o iniciar, terá de o executar com a chave de impacto."/>
         <text name="ads_inspection_setup_auto_repair" text="Reparar automaticamente as avarias detetadas"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Efetuar a manutenção após a inspeção"/>
         <text name="ads_inspection_setup_option_no" text="NÃO"/>
@@ -1713,7 +1713,7 @@
         <text name="ads_tutorial_hydraulic_oil_level_urgent_title" text="Nível de óleo hidráulico criticamente baixo"/>
         <text name="ads_tutorial_hydraulic_oil_level_urgent_message" text="Resta muito pouco óleo na hidráulica de trabalho separada (HVLP). Complete sem demora: a bomba aspira ar, a hidráulica fica lenta e aquece, e a bomba e os cilindros desgastam-se depressa. Use apenas óleo hidráulico — o UTTO vai para a transmissão.&#10;&#10;Mantenha R premido a olhar para o veículo para abrir a inspeção pré-operação."/>
         <text name="ads_tutorial_hydraulic_oil_level_title" text="Nível de óleo hidráulico baixo"/>
-        <text name="ads_tutorial_hydraulic_oil_level_message" text="O nível de óleo da hidráulica de trabalho separada (HVLP) está a descer. Complete-o você mesmo ou na oficina antes que a falta se torne grave: com pouco óleo a hidráulica fica lenta, aquece mais e desgasta-se mais depressa.&#10;&#10;Mantenha R premido a olhar para o veículo para abrir a inspeção pré-operação."/>
+        <text name="ads_tutorial_hydraulic_oil_level_message" text="O nível de óleo da hidráulica de trabalho separada (HVLP) está a descer. Complete-o pessoalmente ou na oficina antes que a falta se torne grave: com pouco óleo a hidráulica fica lenta, aquece mais e desgasta-se mais depressa.&#10;&#10;Mantenha R premido a olhar para o veículo para abrir a inspeção pré-operação."/>
         <text name="ads_tutorial_hydraulic_oil_quality_urgent_title" text="Qualidade do óleo hidráulico criticamente baixa"/>
         <text name="ads_tutorial_hydraulic_oil_quality_urgent_message" text="O óleo hidráulico (HVLP) perdeu a maior parte das propriedades protetoras. Evite elevações pesadas e substitua o óleo e o filtro hidráulico o mais depressa possível: óleo gasto acelera o desgaste da bomba, dos cilindros e das válvulas.&#10;&#10;Mantenha R premido a olhar para o veículo para abrir a inspeção pré-operação."/>
         <text name="ads_tutorial_hydraulic_oil_quality_title" text="A qualidade do óleo hidráulico está a diminuir"/>
@@ -1954,10 +1954,10 @@
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
         <text name="ads_activity_amount_grams" text="%d / %d g"/>
         <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
-        <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
-        <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
-        <text name="ads_activity_source_canister" text="Canister %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_grease_gun" text="Pistola de graxa: %s"/>
+        <text name="ads_activity_source_grease_gun_empty" text="Pistola de graxa vazia"/>
+        <text name="ads_activity_source_canister" text="Bidão %.0f l"/>
+        <text name="ads_activity_source_dispenser" text="Tambor %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Este bidão não pode ser apanhado de momento"/>
@@ -2053,8 +2053,8 @@
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_message" text="Impossível ligar o motor."/>
         <text name="ads_breakdowns_fuel_injector_malfunction_stage4_message" text="Impossível ligar o motor."/>
         <text name="ads_breakdowns_brake_malfunction_stage4_message" text="Falha nos travões."/>
-        <text name="ads_breakdowns_transmission_slip_stage4_message" text="Falha na caixa de câmbio."/>
-        <text name="ads_breakdowns_transmission_synchronizer_malfunction_stage4_message" text="Falha na caixa de câmbio."/>
+        <text name="ads_breakdowns_transmission_slip_stage4_message" text="Falha na caixa de velocidades."/>
+        <text name="ads_breakdowns_transmission_synchronizer_malfunction_stage4_message" text="Falha na caixa de velocidades."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage4_message" text="Falha na corrente do CVT"/>
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="Transmissão CVT fora de serviço"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Falha na válvula de controlo hidráulico"/>
@@ -2063,7 +2063,7 @@
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Deslizamento da embraiagem da TDP"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Falha no rolamento"/>
         <text name="ads_breakdowns_steering_linkage_wear_stage4_message" text="Falha na direção"/>
-        <text name="ads_breakdowns_track_tensioner_malfunction_stage4_message" text="Falha no tensionador da esteira"/>
+        <text name="ads_breakdowns_track_tensioner_malfunction_stage4_message" text="Falha no tensor da lagarta"/>
         <text name="ads_breakdowns_fuel_filter_clogging_stage4_message" text="Filtro de combustível entupido"/>
         <text name="ads_breakdowns_fuel_line_air_leak_stage4_message" text="Entrada de ar na linha de combustível"/>
         <text name="ads_breakdowns_harvest_processing_system_wear_stage4_message" text="Eficiência de processamento de colheita reduzida a um nível crítico"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_ws_tip_executor_staff" text="entrega os trabalhos aos especialistas da oficina. As possibilidades e a rapidez do serviço dependem das suas qualificações, disponibilidade e equipamento."/>
         <text name="ads_ws_tip_executor_change" text="Escolha o executante antes de preparar a ordem: ao mudar, a lista de trabalhos é limpa, pois os procedimentos disponíveis, as fontes de peças e os custos podem diferir. O executante não pode ser alterado depois de a ordem começar."/>
         <text name="ads_ws_badge_own_staff" text="pessoal: %d · %s/mês"/>
-        <text name="ads_ws_badge_player_worker" text="você faz o trabalho"/>
+        <text name="ads_ws_badge_player_worker" text="o trabalho é feito por si"/>
         <text name="ads_ws_badge_player_location_field" text="local: campo"/>
         <text name="ads_ws_badge_player_location_workshop" text="local: oficina própria"/>
         <text name="ads_ws_badge_player_location_mobile" text="local: oficina móvel própria"/>
@@ -2292,9 +2292,9 @@
         <text name="ads_ws_error_stateDataTooLarge" text="Os dados de estado da oficina são demasiado grandes."/>
         <text name="ads_ws_error_unknownStateModule" text="Este módulo de estado da oficina não está registado."/>
         <text name="ads_ws_error_serverOnly" text="Esta ação só pode ser executada no servidor."/>
-        <text name="ads_spec_workshop_dealer" text="Concessionária"/>
-        <text name="ads_spec_workshop_own" text="Privado"/>
-        <text name="ads_spec_workshop_own_mobile" text="Móvel privado"/>
+        <text name="ads_spec_workshop_dealer" text="Concessionário"/>
+        <text name="ads_spec_workshop_own" text="Própria"/>
+        <text name="ads_spec_workshop_own_mobile" text="Móvel própria"/>
         <text name="ads_spec_workshop_mobile" text="Móvel"/>
         <text name="ads_inspection_call_mobile_service" text="Chamar serviço móvel"/>
         <text name="ads_spec_workshop_player" text="Por conta própria"/>
