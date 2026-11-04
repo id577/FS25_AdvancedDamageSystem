@@ -5,15 +5,16 @@
 -- Data entries only; the format is documented in ADS_VehicleCatalog.lua.
 -- Wood chippers, tractor winches and timber crane trailers: motorFlowLpm is the chipper infeed drive that runs
 -- while the machine is turned on, strokeFlowLpm the crane, slewing and bunk cylinders, liftCapacityKg the
--- crane lift at full reach. Manufacturers publish no flows, so every value is a Claude estimate by machine class.
+-- crane lift at full reach. Flow, pressure and capacity figures remain model estimates by machine class.
 local vehicles = ADS_VehicleCatalog.vehicles
 
--- Jenz HEM 922 DQ Cobra Hybrid chipper: infeed rollers + knuckle crane.
+-- Jenz HEM 922 DQ Cobra Hybrid chipper: infeed rollers + knuckle crane. Estimate motor working pressure at
+-- 160 bar (24 kW at 90 l/min), leaving room for the LS margin below the fallback 200 bar pump relief.
 vehicles["basegame:data/vehicles/jenz/cobraHybrid/cobraHybrid.xml"] = {
     features = {
-        hydraulics = {motorFlowLpm = 90, motorPressureBar = 200, strokeFlowLpm = 60}
+        hydraulics = {motorFlowLpm = 90, motorPressureBar = 160, strokeFlowLpm = 60}
     },
-    references = {"Claude estimate: machine class"}
+    references = {"JENZ Cobra: Smart Hydraulic controls infeed; hydraulic material discharge (https://www.jenz.de/en/products/chipper/self-propelled/cobra)", "Review estimate: motor working pressure 160 bar, 24 kW at 90 l/min, with LS pressure margin below 200 bar relief; not an OEM pressure specification", "Claude estimate: motorFlowLpm 90 and strokeFlowLpm 60 retained"}
 }
 
 -- Heizomat HM 10-500 KF PTO chipper: infeed + crane.

@@ -519,6 +519,9 @@ function M:initializeSettingsPageControls(targetPage)
 
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_gameplay"))
 
+    -- Smoke controls are suspended while the exhaust presets are being tuned.
+    -- Keep callbacks and saved/networked settings for compatibility.
+    --[[
     page.ads_exhaustSmoke = M:addBinaryOption(
         page,
         "onExhaustSmokeChanged",
@@ -531,6 +534,7 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_smokeSettings_open"),
         g_i18n:getText("ads_smokeSettings_tooltip")
     )
+    ]]
     page.ads_usedFluids = M:addBinaryOption(
         page,
         "onUsedFluidsChanged",

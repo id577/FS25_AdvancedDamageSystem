@@ -2059,6 +2059,7 @@
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="CVT 변속기 고장"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="CVT 유압 제어 고장"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="유압 고장"/>
+        <text name="ads_breakdowns_hydraulic_hose_burst_message" text="유압 호스 파열"/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="유압 실린더 누설 치명적"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="PTO 고장"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="휠 베어링 고착"/>
@@ -2076,6 +2077,8 @@
         <text name="ads_breakdown_at_progress_message" text="진행 중"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="엔진 배선 하니스: 커넥터 부식 또는 절연 손상이 감지되었습니다."/>
         <text name="ads_inspection_finding_coolant_pump" text="냉각수 펌프: 배출구에서 냉각수 잔여물이 감지되었습니다."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="유압 호스: 피팅과 커플러에 오일 막이 있습니다."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="유압 호스: 외피 균열, 호스에서 오일이 떨어집니다."/>
         <text name="ads_inspection_finding_turbocharger" text="터보차저: 흡기 연결부에서 오일 침투가 감지되었습니다."/>
         <text name="ads_inspection_finding_differential_final_drive" text="디퍼런셜: 차축 씰에서 오일 침투가 감지되었습니다."/>
         <text name="ads_inspection_finding_final_reduction_set" text="최종 감속기: 허브 씰에서 오일 침투가 감지되었습니다."/>
@@ -2118,6 +2121,7 @@
         <text name="ads_component_pto_drive_shaft" text="PTO 드라이브 샤프트"/>
         <text name="ads_component_main_hydraulic_pump" text="주 유압 펌프"/>
         <text name="ads_component_hydraulic_valve_block" text="유압 밸브 블록"/>
+        <text name="ads_component_hydraulic_hoses" text="유압 호스"/>
         <text name="ads_component_hitch_lift_cylinders" text="링크 승강 실린더"/>
         <text name="ads_component_three_point_hitch" text="3점 링크"/>
         <text name="ads_component_brake_mechanisms" text="제동 장치"/>

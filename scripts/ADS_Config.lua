@@ -1157,6 +1157,16 @@ ADS_Config = {
             LIFESPAN = 3.5,
             SIZE = 1.2,
             RATE = 1.0,
+            -- Normal diesel exhaust replaces native smoke when no wear,
+            -- warm-up or debug source is active. Keep its complete preset
+            -- independent of the legacy user settings above.
+            BASELINE = {
+                INTENSITY = 0.2,
+                LIFESPAN = 1.0,
+                SIZE = 1.0,
+                RATE = 0.5,
+                PROFILE = 3
+            },
             TUNING = {
                 LIFESPAN = { min = 1.0, max = 6.0, step = 0.1 },
                 SIZE = { min = 0.5, max = 2.0, step = 0.1 },
@@ -1198,7 +1208,7 @@ ADS_Config = {
             DEMAND_PULSE_DEPTH = 0.35,
             BIRTH_TIME_ITERATIONS = 9,
             EXIT_SPEED_MPS = 2.7,
-            THROTTLE_SPEED_GAIN = 1.5,
+            THROTTLE_SPEED_GAIN = 1.2,
             -- Hold the launch direction before drag takes over. Birth-time
             -- variation lets stronger puffs overtake slower, rolling ones.
             JET_HOLD_SECONDS = 0.011667,
@@ -3325,6 +3335,34 @@ ADS_Config = {
             -- Always give control back before another jam can be sampled.
             RECOVERY_MS = 1000
         },
+        -- High-pressure hoses and quick couplers of the machine (component
+        -- hydraulicHoses). Rubber ages with time even when parked (PASSIVE_WEAR);
+        -- pressure peaks, shocks, chafing, hot and frozen oil crack it. Wear makes
+        -- the fittings weep; the failure is a growing leak and finally a burst that
+        -- sprays the oil of the work hydraulics out while the pump runs
+        -- (BURST_LOSS_PER_SECOND of the tank per second, nothing with the engine off).
+        HOSES = {
+            IDLE_WEAR = 0.15,
+            PASSIVE_WEAR = 0.12,
+            NOMINAL_LIFE = 0.65,
+            STRESS_MULTIPLIER = 10.0,
+            WEAR_FACTORS = {
+                heavyLift = 1.20,
+                hydraulicShock = 6.00,
+                vibration = 8.00,
+                hydraulicOverheat = 30.00,
+                coldHydraulicOil = 25.00,
+                weatherExposure = 3.00
+            },
+            WEAR_LEAK = {START_PROGRESS = 0.55, MIN_VALUE = 0.50, MAX_VALUE = 3.00},
+            FAILURE_LEAK = {MIN_VALUE = 3.00, MAX_VALUE = 25.00},
+            FAILURE_SPEED = {START_PROGRESS = 0.35, MIN_VALUE = -0.10, MAX_VALUE = -0.35},
+            BURST_LOSS_PER_SECOND = 0.014,
+            REPAIR_HOURS = 1.0,
+            REPLACEMENT_HOURS = 3.0,
+            PRICE_RATIO = 0.008,
+            DIAGNOSTIC_DIFFICULTY = 0.25
+        },
         VALVE_BLOCK = {
             WEAR_SPEED_START_PROGRESS = 0.70,
             WEAR_SPEED_MAX_MODIFIER = -0.15,
@@ -3818,7 +3856,8 @@ ADS_Config = {
             oilFilter = "S",
             fuelFilter = "S",
             transmissionHydraulicOilFilter = "M",
-            hydraulicOilFilter = "M"
+            hydraulicOilFilter = "M",
+            hydraulicHoses = "M"
         },
         -- Consumables sold boxed like parts (the inspection replaces the
         -- other ones in place), in parts menu order, with their item name.

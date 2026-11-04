@@ -11,21 +11,22 @@ local vehicles = ADS_VehicleCatalog.vehicles
 
 -- Amazone ZG-TS 10001: native XML has a PTO input, supporting Hybrid supply with its own auxiliary pump. Hybrid
 -- requires max 60 l/min without, 85 with steering; Hydro-only figures 105/130 do not fit this assumption. Keep a 60/25
--- l/min drive/axle model budget, not an OEM per-function split.
+-- l/min drive/axle model budget, not an OEM per-function split. Required supply pressure is 150 bar;
+-- the 210 bar maximum is not the motor working pressure.
 vehicles["basegame:data/vehicles/amazone/zgts10001/zgts10001.xml"] = {
     features = {
-        hydraulics = {motorFlowLpm = 60, motorPressureBar = 200, strokeFlowLpm = 25}
+        hydraulics = {motorFlowLpm = 60, motorPressureBar = 150, strokeFlowLpm = 25}
     },
-    references = {"Amazone ZG-TS: Hybrid max tractor oil requirement 60/85 l/min without/with steering; Hydro 105/130 l/min (https://downloadcenter.amazone.de/file/view/255282)", "FS25 zgts10001.xml: input PTO present; Hybrid configuration inferred", "Review estimate: 60/25 l/min allocation to motor/axle; motor pressure 200 bar"}
+    references = {"Amazone ZG-TS: Hybrid max tractor oil requirement 60/85 l/min without/with steering; Hydro 105/130 l/min (https://downloadcenter.amazone.de/file/view/255282)", "Amazone ZG-TS operating manual BAG0147.14, section 4.12: required tractor supply at 150 bar; maximum operating pressure 210 bar (https://downloadcenter.amazone.de/file/view/463070)", "FS25 zgts10001.xml: input PTO present; Hybrid configuration inferred", "Review estimate: 60/25 l/min allocation to motor/axle"}
 }
 
--- Amazone ZA-TS 3200 Hydro: 70 l/min hydraulic supply. Native XML has hydraulic connections and no input PTO,
--- consistent with Hydro; pressure 200 bar remains estimated.
+-- Amazone ZA-TS 3200 Hydro: required tractor supply 70 l/min at 160 bar. Native XML has hydraulic connections
+-- and no input PTO, consistent with Hydro; the 210 bar maximum is not the required working pressure.
 vehicles["basegame:data/vehicles/amazone/zats3200/zats3200.xml"] = {
     features = {
-        hydraulics = {motorFlowLpm = 70, motorPressureBar = 200}
+        hydraulics = {motorFlowLpm = 70, motorPressureBar = 160}
     },
-    references = {"Amazone ZA-TS Hydro: hydraulic supply oil capacity 70 l/min (https://downloadcenter.amazone.de/file/view/printnumber/p0219/language/en-gb/doctype/leaflet)", "Claude estimate: motorPressureBar"}
+    references = {"Amazone ZA-TS operating manual BAG0088.26, section 4.12: required supply at least 70 l/min at 160 bar; maximum operating pressure 210 bar (https://downloadcenter.amazone.de/file/view/484638)"}
 }
 
 -- Bredal K105 single-axle base spreader: PTO-driven discs and landwheel-driven metering belt, not hydraulic disc
@@ -38,13 +39,13 @@ vehicles["basegame:data/vehicles/bredal/k105/k105.xml"] = {
     references = {"Bredal K-series brochure: base single-axle landwheel metering, PTO/V-belt disc drive; hydraulic discs optional at 130 l/min (https://bredal.com.pl/wp-content/uploads/2025/02/K_Series_EN.pdf)", "FS25 k105.xml: single axle and input PTO; standard drive configuration assumed", "Review estimate: strokeFlowLpm for cover and support cylinders"}
 }
 
--- Bredal SG2000: manufacturer specifies approximately 30 l/min tractor oil supply; 190 bar remains an estimated motor
--- working pressure.
+-- Bredal SG2000: manufacturer specifies approximately 30 l/min tractor oil supply. Motor working pressure is
+-- estimated at 150 bar, matching the ZG-TS spreader drive proxy without holding a 190 bar system at relief.
 vehicles["basegame:data/vehicles/bredal/sg/sg.xml"] = {
     features = {
-        hydraulics = {motorFlowLpm = 30, motorPressureBar = 190}
+        hydraulics = {motorFlowLpm = 30, motorPressureBar = 150}
     },
-    references = {"Bredal SG-series brochure: SG and SGS require approx. 30 l/min (https://ysm.dk/wp-content/uploads/Bredal_SG_Serie_brochure.pdf)", "Claude estimate: motorPressureBar"}
+    references = {"Bredal SG-series brochure: SG and SGS require approx. 30 l/min (https://ysm.dk/wp-content/uploads/Bredal_SG_Serie_brochure.pdf)", "Review estimate: motorPressureBar 150, spreader-drive proxy as for Amazone ZG-TS; not an OEM pressure specification"}
 }
 
 -- Amazone UX 5201 Super: Profi hydraulics 25 l/min plus AutoTrail steering 10 l/min. Base spray-liquid pump is
@@ -84,12 +85,13 @@ vehicles["basegame:data/vehicles/hardi/mercury4000L/mercury4000L.xml"] = {
 }
 
 -- Samson US 235 Dynamic: hydraulic demand represents the floor-chain feed only; beaters and spreading discs have a
--- mechanical PTO driveline. Flow 60 l/min, pressure 190 bar and cylinders 25 l/min remain estimates.
+-- mechanical PTO driveline. Flow 60 l/min, pressure 150 bar and cylinders 25 l/min remain estimates. Use the same
+-- floor-drive pressure proxy as Brantner TA 12050 and Farmtech Variofex, below the tractor's relief setting.
 vehicles["basegame:data/vehicles/samsonAgro/us235/us235.xml"] = {
     features = {
-        hydraulics = {motorFlowLpm = 60, motorPressureBar = 190, strokeFlowLpm = 25}
+        hydraulics = {motorFlowLpm = 60, motorPressureBar = 150, strokeFlowLpm = 25}
     },
-    references = {"Samson US brochure: mechanical beater/spreader transmission and floor-chain system (https://www.samson-agro.com/wp-content/uploads/2024/07/samson-us_fr.pdf)", "Review estimate: motorFlowLpm 60 and motorPressureBar 190 for floor feed only, not PTO beaters; strokeFlowLpm 25"}
+    references = {"Samson US brochure: mechanical beater/spreader transmission and floor-chain system (https://www.samson-agro.com/wp-content/uploads/2024/07/samson-us_fr.pdf)", "Review estimate: motorFlowLpm 60 and motorPressureBar 150 for floor feed only, not PTO beaters; pressure proxy as for Brantner TA 12050 and Farmtech Variofex, not an OEM specification; strokeFlowLpm 25"}
 }
 
 -- Samson PG II 28 Genesis slurry tanker: axle, tailgate and boom circuits, ~40 l/min.

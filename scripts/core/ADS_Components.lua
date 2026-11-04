@@ -837,6 +837,7 @@ M.APPLICABILITY_RULES = {
 
 local workEquipmentConfig = ADS_Config.COMPONENTS.WORK_EQUIPMENT
 local workEquipmentCylinderWear = workEquipmentConfig.HYDRAULIC_CYLINDERS.WEAR_EFFECTS
+local hosesConfig = ADS_Config.HYDRAULICS.HOSES
 local workEquipmentPinsWear = workEquipmentConfig.PINS_BUSHINGS.WEAR_EFFECTS
 local trackTensionerConfig = ADS_Config.COMPONENTS.TRACK_TENSIONER
 local trackTensionerWear = trackTensionerConfig.WEAR_EFFECTS
@@ -2554,6 +2555,48 @@ M.REGISTRY = {
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
+                    }
+                }
+            }),
+            -- Machine hoses and quick couplers (ADS_Config.HYDRAULICS.HOSES). Their
+            -- leaks lose the oil of the work hydraulics (UTTO or separate HVLP).
+            component({
+                id = "hydraulicHoses",
+                name = "ads_component_hydraulic_hoses",
+                activityMode = M.ACTIVITY_MODES.HYDRAULICS_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = hosesConfig.IDLE_WEAR,
+                passiveWear = hosesConfig.PASSIVE_WEAR,
+                nominalLife = hosesConfig.NOMINAL_LIFE,
+                stressMultiplier = hosesConfig.STRESS_MULTIPLIER,
+                wearFactors = hosesConfig.WEAR_FACTORS,
+                wearEffects = {
+                    {
+                        id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                        startProgress = hosesConfig.WEAR_LEAK.START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = hosesConfig.WEAR_LEAK.MIN_VALUE, max = hosesConfig.WEAR_LEAK.MAX_VALUE }
+                        }
+                    }
+                },
+                failureModes = { "HYDRAULIC_HOSE_FAILURE" },
+                workshop = {
+                    -- Tools the work physically needs (F1; hand tools everywhere).
+                    requires = {repair = {}, replacement = {}},
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    diagnosticDifficulty = hosesConfig.DIAGNOSTIC_DIFFICULTY,
+                    laborHours = {
+                        repair = hosesConfig.REPAIR_HOURS,
+                        replacement = hosesConfig.REPLACEMENT_HOURS
+                    },
+                    priceRatio = hosesConfig.PRICE_RATIO,
+                    usedPartAllowed = false,
+                    serviceClass = "field",
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
                     }
                 }
             })
@@ -4399,6 +4442,27 @@ end
 
 function M.getComponentDefinition(componentId)
     return M.COMPONENTS_BY_ID[componentId]
+end
+
+-- Nominal life excludes operating conditions, part quality and vehicle reliability.
+-- Keep event-based parts in cycles rather than inferring hours from typical use.
+function M.getComponentNominalLifeHours(componentId)
+    local definition = M.getComponentDefinition(componentId)
+    if definition == nil or definition.wearBehavior ~= M.WEAR_BEHAVIORS.TIME then
+        return nil
+    end
+    local _, vehicleLifespan = getLifespanConfig()
+    return vehicleLifespan * math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
+end
+
+function M.getComponentNominalLifeCycles(componentId)
+    local definition = M.getComponentDefinition(componentId)
+    if definition == nil or definition.wearBehavior ~= M.WEAR_BEHAVIORS.EVENT then
+        return nil
+    end
+    local _, _, lifespanScale = getLifespanConfig()
+    local referenceEvents = math.max(tonumber(definition.referenceEvents) or 1, 1)
+    return referenceEvents * math.max(tonumber(definition.nominalLife) or 1.0, 0.000001) / lifespanScale
 end
 
 function M.getComponentState(vehicle, componentId)

@@ -2059,6 +2059,7 @@
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="Відмова трансмісії варіатора"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Відмова гідроуправління варіатора"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="Відмова гідравліки"/>
+        <text name="ads_breakdowns_hydraulic_hose_burst_message" text="Розрив гідравлічного шланга"/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Критичний витік гідроциліндра"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Відмова ВВП"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Підшипник колеса заклинив"/>
@@ -2076,6 +2077,8 @@
         <text name="ads_breakdown_at_progress_message" text="триває"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Коса електропроводки двигуна: виявлено корозію з'єднувачів або пошкодження ізоляції."/>
         <text name="ads_inspection_finding_coolant_pump" text="Водяний насос: виявлено сліди антифризу біля контрольного отвору."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Гідравлічні шланги: масляний наліт на фітингах і муфтах."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Гідравлічні шланги: розтріскане обплетення, зі шланга капає олива."/>
         <text name="ads_inspection_finding_turbocharger" text="Турбокомпресор: виявлено сліди оливи біля впускного з'єднання."/>
         <text name="ads_inspection_finding_differential_final_drive" text="Диференціал: виявлено сліди оливи біля ущільнювача моста."/>
         <text name="ads_inspection_finding_final_reduction_set" text="Головна передача: виявлено сліди оливи біля ущільнювача маточини."/>
@@ -2118,6 +2121,7 @@
         <text name="ads_component_pto_drive_shaft" text="Карданний вал ВВП"/>
         <text name="ads_component_main_hydraulic_pump" text="Основний гідравлічний насос"/>
         <text name="ads_component_hydraulic_valve_block" text="Розподільник гідравліки"/>
+        <text name="ads_component_hydraulic_hoses" text="Гідравлічні шланги"/>
         <text name="ads_component_hitch_lift_cylinders" text="Циліндри підйому навіски"/>
         <text name="ads_component_three_point_hitch" text="Трьохточкова навіска"/>
         <text name="ads_component_brake_mechanisms" text="Гальмівні механізми"/>

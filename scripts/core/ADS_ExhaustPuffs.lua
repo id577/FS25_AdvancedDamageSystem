@@ -35,6 +35,8 @@
 -- Automatic sources share the global lifespan, size and rate controls. Their
 -- color and severity stay source-specific; explicit debug metadata can override
 -- geometry for console experiments. Existing puffs finish with their birth data.
+-- Without an explicit source, the normal effect lifecycle supplies the full
+-- base preset, replacing native diesel exhaust even after the engine warms up.
 -- Fan dust reuses the renderer pool, analytical pose and outlet-motion reader
 -- through a separate configured layer; it never changes the exhaust controls.
 ADS_ExhaustPuffs = ADS_ExhaustPuffs or {}

@@ -310,7 +310,8 @@ for _, role in ipairs({
     equal(page.settingsSliderBox.visible, true, name .. " sees scrolling")
     equal(page.noPermissionText.visible, false, name .. " no permission overlay hidden")
     equal(page.ads_tutorialMode.checked, true, name .. " retains preference on opening")
-    equal(page.ads_exhaustSmoke.checked, true, name .. " shows enabled smoke default")
+    equal(page.ads_exhaustSmoke, nil, name .. " hides the suspended smoke toggle")
+    equal(page.ads_smokeSettings, nil, name .. " hides the suspended smoke editor")
     equal(sectionTitles[1], "ads_settings_section_gameplay", "gameplay is the first named section")
     for key in pairs(personalControls) do
         equal(page[key].visible, true, name .. " personal control visible: " .. key)

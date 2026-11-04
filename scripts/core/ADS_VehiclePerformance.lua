@@ -23,6 +23,8 @@ local modDirectory = g_currentModDirectory or ""
 -- tools powered without a shaft are not disabled by the tractor's PTO faults.
 -- ENGINE_WARMUP is a general dynamic condition driven by engine temperature;
 -- its effect list currently supplies automatic white exhaust during warm-up.
+-- With no smoke contribution, motorized vehicles resolve the configured base
+-- preset. The renderer keeps the shared diesel gate; no base state is saved.
 -- Cylinder/piston, cylinder-head, turbo and injector failures carry explicit
 -- smoke profiles starting at 0.1, with maxima above their own wear smoke.
 -- Passive boom leakage suppresses actuator-activity signals while native
@@ -900,6 +902,9 @@ M.EffectRegistry = {
     -- Leaks of transmission parts: the UTTO also with separate hydraulics, whose
     -- leaks (HYDRAULIC_OIL_CONSUMPTION_MODIFIER) lose the hydraulic oil.
     TRANSMISSION_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 50),
+    -- Burst hose: share of the work hydraulics' oil tank lost per second while the
+    -- pump runs (ADS_Consumables.applyHydraulicBurstLoss).
+    HYDRAULIC_OIL_BURST_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     -- Fraction of the hydraulic heat added by mechanical issues such as bad lubrication.
     HYDRAULIC_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     HYDRAULIC_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
@@ -1089,7 +1094,7 @@ local EFFECT_REGISTRY_NAMES = {
     false, "EXHAUST_SMOKE_EFFECT", -- retired ID 191; production exhaust remains 192
     "FUEL_PUMP_TICKING_NOISE_EFFECT", "COOLANT_PUMP_BEARING_NOISE_EFFECT",
     "ALTERNATOR_BEARING_NOISE_EFFECT", "GEARBOX_WHINE_NOISE_EFFECT", "FINAL_DRIVE_WHINE_NOISE_EFFECT",
-    "TRANSMISSION_OIL_CONSUMPTION_MODIFIER"
+    "TRANSMISSION_OIL_CONSUMPTION_MODIFIER", "HYDRAULIC_OIL_BURST_LOSS"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -3868,6 +3873,65 @@ MAIN_HYDRAULIC_PUMP_FAILURE = {
         inspection = {}
     },
 
+    -- Hose: weeping, then a growing leak with pressure loss, finally a burst
+    -- that sprays the oil out while the pump runs (ADS_Config.HYDRAULICS.HOSES).
+    HYDRAULIC_HOSE_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.HOSES.FAILURE_LEAK.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.HOSES.FAILURE_LEAK.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = ADS_Config.HYDRAULICS.HOSES.FAILURE_SPEED.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.HOSES.FAILURE_SPEED.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.HOSES.FAILURE_SPEED.MAX_VALUE }
+                }
+            },
+            {
+                -- Burst: the work hydraulics stop and the oil sprays out while the pump runs.
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -1.0, max = -1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_hose_burst_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_BURST_LOSS",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.HOSES.BURST_LOSS_PER_SECOND,
+                        max = ADS_Config.HYDRAULICS.HOSES.BURST_LOSS_PER_SECOND }
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.40 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 1.00 }
+        },
+        inspection = {
+            { startProgress = 0.00, additional = "ads_inspection_finding_hydraulic_hoses_weeping" },
+            { startProgress = 0.35, additional = "ads_inspection_finding_hydraulic_hoses_damaged" }
+        }
+    },
+
 HITCH_LIFT_CYLINDERS_FAILURE = {
         description = "ads_log_repair_desc_generic",
         effects = {
@@ -4931,6 +4995,7 @@ local COMPONENT_FAILURE_IDS = {
     PTO_DRIVE_SHAFT_FAILURE = "ptoDriveShaft",
     MAIN_HYDRAULIC_PUMP_FAILURE = "mainHydraulicPump",
     HYDRAULIC_VALVE_BLOCK_FAILURE = "hydraulicValveBlock",
+    HYDRAULIC_HOSE_FAILURE = "hydraulicHoses",
     HITCH_LIFT_CYLINDERS_FAILURE = "hitchLiftCylinders",
     WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE = "workEquipmentHydraulicCylinders",
     WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE = "workEquipmentPinsBushings",
@@ -5074,7 +5139,8 @@ local BREAKDOWN_REGISTRY_NAMES = {
     "FORAGE_CHOPPING_UNIT_FAILURE", "FORAGE_DISCHARGE_UNIT_FAILURE",
     "ROOT_CROP_CLEANING_UNIT_FAILURE", "VEGETABLE_HARVESTING_UNIT_FAILURE", "UNLOADING_CONVEYOR_FAILURE",
     "SUGARCANE_CHOPPING_UNIT_FAILURE", "VINE_SHAKING_UNIT_FAILURE", "HOPPER_UNLOADING_MECHANISM_FAILURE", "COTTON_PICKING_UNIT_FAILURE", "COTTON_PICKING_INTERNAL_FAILURE",
-    "COTTON_MODULE_HANDLING_UNIT_FAILURE", "COTTON_MODULE_UNLOADING_MECHANISM_FAILURE"
+    "COTTON_MODULE_HANDLING_UNIT_FAILURE", "COTTON_MODULE_UNLOADING_MECHANISM_FAILURE",
+    "HYDRAULIC_HOSE_FAILURE"
 }
 
 local RUNTIME_STATE_REGISTRY_NAMES = {
@@ -6058,6 +6124,26 @@ local function calculateResolvedEffect(vehicle, effectId)
             sources = { { kind = "debug" } },
             winnerContributionIndex = 1
         })
+    end
+
+    -- Normal exhaust is a fallback, not a minimum severity: even a weak
+    -- fault/debug source keeps its own complete parameters and color. It uses
+    -- the regular effect lifecycle, so repairs return to ADS rather than native
+    -- exhaust. Fuel eligibility stays in the renderer, including late consumers.
+    if effectId == "EXHAUST_SMOKE_EFFECT" and vehicle.spec_motorized ~= nil
+        and aggregatedEffects[effectId] == nil then
+        local baseline = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.BASELINE
+        local candidate = createCalculatedEffect(vehicle, {
+            id = effectId,
+            parameters = {
+                value = baseline.INTENSITY,
+                lifespan = baseline.LIFESPAN,
+                size = baseline.SIZE,
+                rate = baseline.RATE
+            },
+            metadata = {profile = baseline.PROFILE}
+        }, 1, {kind = "baseline"})
+        if candidate ~= nil then aggregateEffect(aggregatedEffects, candidate) end
     end
 
     local effect = aggregatedEffects[effectId]

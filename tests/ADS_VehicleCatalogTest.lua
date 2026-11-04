@@ -1,4 +1,4 @@
--- Construction catalog precedence, identity, hardware constraints and lifecycle.
+-- Construction catalog precedence, identity, hydraulic working pressures, hardware constraints and lifecycle.
 -- Run: python tests/run_tests.py ADS_VehicleCatalogTest.lua
 local checks = 0
 local function equal(actual, expected, label)
@@ -64,11 +64,42 @@ end
 
 -- Bundled product entries declare hydraulic data only, so construction
 -- defaults of real machines are still unchanged by the catalog.
+local reviewedMotorDrives = {
+    ["basegame:data/vehicles/amazone/zats3200/zats3200.xml"] = true,
+    ["basegame:data/vehicles/amazone/zgts10001/zgts10001.xml"] = true,
+    ["basegame:data/vehicles/bredal/sg/sg.xml"] = true,
+    ["basegame:data/vehicles/samsonAgro/us235/us235.xml"] = true,
+    ["basegame:data/vehicles/jenz/cobraHybrid/cobraHybrid.xml"] = true
+}
 for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
     for group in pairs(entry.features or {}) do
         equal(group, "hydraulics", "bundled entry declares hydraulics only: " .. identity)
     end
     equal(entry.variants, nil, "bundled entry has no variants: " .. identity)
+
+    -- These reviewed drives must not stall an adequately supplied 190/200 bar
+    -- circuit just because catalog working pressure was set to pump relief.
+    local hydraulics = entry.features ~= nil and entry.features.hydraulics or nil
+    if reviewedMotorDrives[identity] then
+        for _, pumpType in ipairs({"gear", "loadSensing"}) do
+            local object = {configFileName = identity:gsub("^basegame:", ""),
+                getIsTurnedOn = function() return true end}
+            local pump = {type = pumpType, maxFlow = 400, ratedRpm = 2200,
+                relief = hydraulics.reliefPressureBar or ADS_Config.HYDRAULICS.SIMULATION.RELIEF_PRESSURE_BAR[pumpType],
+                separateSteeringPump = true}
+            local context = {vehicle = {}, pump = pump, cache = {}, consumers = {},
+                spec = {implements = {{name = identity}}, implementObjects = {object}}}
+            ADS_Hydraulic.collectConsumers(context)
+            equal(#context.consumers, 1, "one catalog motor collected: " .. identity)
+            local consumer = context.consumers[1]
+            equal(consumer.required, hydraulics.motorPressureBar, "working pressure is not clamped: " .. identity)
+            local state = ADS_Hydraulic.solve(pump, context.consumers,
+                {rpm = 2200, oilTemperature = 50, pumpWear = 0, oilLevel = 1, oilQuality = 1, filterClogging = 0})
+            equal(consumer.isStalled, false, "catalog motor runs on " .. pumpType .. ": " .. identity)
+            equal(consumer.delivered, consumer.demand, "adequate flow reaches the motor: " .. identity)
+            equal(state.isReliefOpen, false, "working motor does not hold relief open: " .. identity)
+        end
+    end
 end
 equal(ADS_VehicleCatalog.vehicles[key], nil, "fixture is not a product entry")
 equal(M.getCatalogKey({configFileName = "$data/vehicles/test/fixture.xml"}), key, "data token")

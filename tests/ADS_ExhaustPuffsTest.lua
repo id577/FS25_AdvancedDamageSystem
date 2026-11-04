@@ -932,6 +932,83 @@ local function warmVehicle(client)
     subject.spec_AdvancedDamageSystem.adsDirtyFlag_breakdowns = 1
     return subject
 end
+
+-- The base preset is derived presentation, not a saved debug effect or a
+-- severity floor. It must match the selected console preset exactly.
+local function checkBaseline(subject, message)
+    local resolved = V.resolveEffect(subject, name)
+    check(resolved ~= nil and resolved.sources[1].kind == "baseline", message .. " resolves the base source")
+    near(resolved.value, 0.2, 0, message .. " intensity")
+    near(resolved.metadata.lifespan, 1, 0, message .. " lifespan")
+    near(resolved.metadata.size, 1, 0, message .. " size")
+    near(resolved.metadata.rate, 0.5, 0, message .. " rate")
+    check(resolved.metadata.profile == 3, message .. " white profile")
+end
+do
+    local subject = warmVehicle(true)
+    subject.running = false
+    subject.spec_AdvancedDamageSystem.rawEngineTemperature = 80
+    checkBaseline(subject, "healthy warm engine")
+    local previousLoads = loads
+    V.reconcileEffectLifecycle(subject)
+    drive(subject, 200, 10)
+    check(loads == previousLoads, "stopped base exhaust allocates no renderer slots")
+    subject.running = true
+    local beforeBirths = births
+    drive(subject, 1000, 10)
+    local baseState = subject.spec_AdvancedDamageSystem.exhaustSmoke
+    check(#baseState.active > 0 and baseState.stockSuppressed and not nodes[30].visible,
+        "a healthy diesel replaces native exhaust without a breakdown or debug command")
+    near(births - beforeBirths, cfg.IDLE_RATE * 0.5, 2, "base exhaust uses half the preset emission rate")
+    near(baseState.lifespanMs, 1000, 0, "base puffs live one second")
+    near(baseState.size, 1, 0, "base puffs use unit size")
+    near(baseState.opacityScale, 0.0875, 1e-9, "base intensity uses the same calibrated opacity as the console")
+    check(next(subject.spec_AdvancedDamageSystem.debugEffects) == nil
+        and next(subject.spec_AdvancedDamageSystem.activeBreakdowns) == nil,
+        "normal exhaust creates no persistent condition or debug state")
+    local savedLifespan, savedSize, savedRate = cfg.LIFESPAN, cfg.SIZE, cfg.RATE
+    cfg.LIFESPAN, cfg.SIZE, cfg.RATE = 6, 2, 2
+    V.invalidateResolvedEffects(subject)
+    checkBaseline(subject, "legacy smoke settings")
+    cfg.LIFESPAN, cfg.SIZE, cfg.RATE = savedLifespan, savedSize, savedRate
+    check(V.setDebugEffect(subject, name, {value=0.1, lifespan=2, size=0.7, rate=0.8, profile=2}),
+        "a weaker explicit preset can replace the base")
+    drive(subject, 100, 10)
+    check(baseState.profile.NAME == "blue" and baseState.lifespanMs == 2000
+        and baseState.size == 0.7 and baseState.rate == 0.8,
+        "explicit smoke keeps its complete preset instead of inheriting base geometry")
+    near(V.resolveEffect(subject, name).value, 0.1, 0, "the base is not a minimum intensity")
+    V.removeDebugEffect(subject, name)
+    drive(subject, 100, 10)
+    checkBaseline(subject, "removing a debug preset")
+    check(subject.spec_AdvancedDamageSystem.exhaustSmoke == baseState and baseState.stockSuppressed,
+        "returning to the base reuses the pool and keeps native smoke hidden")
+    subject.running = false
+    beforeBirths = births
+    drive(subject, 2200, 100)
+    check(births == beforeBirths and #baseState.active == 0 and not baseState.stockSuppressed,
+        "stopping the engine stops base emission and lets existing puffs expire")
+    P.release(subject)
+
+    subject = warmVehicle(true)
+    subject.isServer = false
+    V.reconcileEffectLifecycle(subject)
+    drive(subject, 200, 10)
+    checkBaseline(subject, "healthy connected client")
+    check(#subject.spec_AdvancedDamageSystem.exhaustSmoke.active > 0,
+        "a client derives base exhaust without waiting for a breakdown packet")
+    P.release(subject)
+
+    subject = warmVehicle(false)
+    V.reconcileEffectLifecycle(subject)
+    checkBaseline(subject, "healthy dedicated server")
+    check(subject.spec_AdvancedDamageSystem.exhaustSmoke == nil,
+        "base exhaust creates no dedicated-server renderers")
+    subject.excluded = true
+    check(V.resolveEffect(subject, name) == nil, "excluded vehicles receive no base effect")
+    check(loads == releases, "base lifecycle releases every renderer resource")
+end
+
 v = warmVehicle(true)
 v.running = false
 v.spec_AdvancedDamageSystem.rawEngineTemperature = 0
@@ -960,16 +1037,17 @@ V.syncRuntimeStates(v, 100)
 near(V.resolveEffect(v, automaticName).value, 0.2032, 1e-9, "small temperature changes invalidate the resolved cache")
 v.spec_AdvancedDamageSystem.rawEngineTemperature = 50
 V.syncRuntimeStates(v, 100)
-check(not V.hasBreakdown(v, "ENGINE_WARMUP") and V.resolveEffect(v, automaticName) == nil,
-    "warm-up state and its effects disappear at fifty degrees")
-check(warmState.draining and #warmState.active > 0, "remaining puffs dissipate after warm-up")
+check(not V.hasBreakdown(v, "ENGINE_WARMUP"), "warm-up state disappears at fifty degrees")
+check(not warmState.draining and #warmState.active > 0, "finishing warm-up retains the base renderer and old puffs")
+checkBaseline(v, "finished warm-up")
 local birthsAfterWarmup = births
 drive(v, 200, 10)
-check(births == birthsAfterWarmup and nodes[30].visible, "warm engine restores stock exhaust without new custom births")
+check(births > birthsAfterWarmup and not nodes[30].visible, "warm engine emits base smoke instead of restoring native exhaust")
 drive(v, 4000, 100)
-check(v.spec_AdvancedDamageSystem.exhaustSmoke == nil, "finished warm-up releases its renderer")
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == warmState and warmState.lifespanMs == 1000,
+    "warm engine keeps the same pool with base puff lifetime")
 
-for _, sample in ipairs({{-15, 0.5}, {0, 0.5}, {10, 0.42}, {25, 0.3}, {49, 0.108}, {50, 0}, {70, 0}, {-99, 0}}) do
+for _, sample in ipairs({{-15, 0.5}, {0, 0.5}, {10, 0.42}, {25, 0.3}, {49, 0.108}, {50, 0.2}, {70, 0.2}, {-99, 0.2}}) do
     v.spec_AdvancedDamageSystem.rawEngineTemperature = sample[1]
     V.syncRuntimeStates(v, 100)
     local resolved = V.resolveEffect(v, automaticName)
@@ -1008,7 +1086,10 @@ check(v.spec_AdvancedDamageSystem.exhaustSmoke == warmState and warmState.profil
     "finishing warm-up does not interrupt a manual trial")
 V.removeDebugEffect(v, name)
 drive(v, 4000, 100)
-check(v.spec_AdvancedDamageSystem.exhaustSmoke == nil, "removing the final contributor releases the pool")
+checkBaseline(v, "removing the final contributor")
+check(v.spec_AdvancedDamageSystem.exhaustSmoke == warmState and warmState.stockSuppressed,
+    "removing the final contributor returns to the base without restoring native smoke")
+P.release(v)
 
 v = warmVehicle(false)
 v.spec_AdvancedDamageSystem.rawEngineTemperature = 25
@@ -1046,12 +1127,12 @@ check(remote.spec_AdvancedDamageSystem.exhaustSmoke == nil, "vehicle reinitializ
 
 -- Motorized loads its native exhaust asynchronously, after ADS onPostLoad can
 -- already restore an active effect. Replay that order with actual serializers.
-for _, source in ipairs({"manual", "ENGINE_WARMUP", "CYLINDER_PISTON_CRANKTRAIN_FAILURE", "CYLINDER_HEAD_VALVE_TRAIN_FAILURE", "TURBOCHARGER_FAILURE", "INJECTOR_SET_FAILURE"}) do
+for _, source in ipairs({"baseline", "manual", "ENGINE_WARMUP", "CYLINDER_PISTON_CRANKTRAIN_FAILURE", "CYLINDER_HEAD_VALVE_TRAIN_FAILURE", "TURBOCHARGER_FAILURE", "INJECTOR_SET_FAILURE"}) do
     for _, initial in ipairs({"missing", "empty", "pendingNode"}) do
         local savedVehicle = warmVehicle(false)
         if source == "manual" then
             V.setDebugEffect(savedVehicle, name, {value=0.5, lifespan=3.5, size=1.5, rate=1, profile=2})
-        else
+        elseif source ~= "baseline" then
             savedVehicle.spec_AdvancedDamageSystem.activeBreakdowns[source] = {breakdownProgress=0.5}
         end
         V.saveState(savedVehicle, xml, "vehicle")
@@ -1086,7 +1167,7 @@ for _, source in ipairs({"manual", "ENGINE_WARMUP", "CYLINDER_PISTON_CRANKTRAIN_
         check(resumed ~= nil and #resumed.outlets == 1 and #resumed.active > 0 and births > beforeBirths,
             source .. " resumes after delayed " .. initial .. " exhaust initialization")
         check(not nodes[30].visible, "resumed effect owns stock exhaust visibility")
-        local expectedProfile = (source == "ENGINE_WARMUP" or source == "INJECTOR_SET_FAILURE") and "white" or "blue"
+        local expectedProfile = (source == "baseline" or source == "ENGINE_WARMUP" or source == "INJECTOR_SET_FAILURE") and "white" or "blue"
         check(resumed.profile.NAME == expectedProfile, "save restoration preserves the selected smoke profile")
         drive(loaded, 300, 10)
         check(#resumed.outlets == 1, "retrying cannot duplicate exhaust outlets")

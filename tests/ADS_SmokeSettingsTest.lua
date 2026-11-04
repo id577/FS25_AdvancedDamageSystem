@@ -142,4 +142,22 @@ ADS_SettingsSyncEvent.applyConfigValues(received)
 equal(config.LIFESPAN, 1, "network apply clamps lifespan")
 equal(config.SIZE, 1.2, "network apply rejects NaN size")
 equal(config.RATE, 2, "network apply clamps rate")
+
+-- The retained dialog and settings protocol remain compatible, but neither
+-- smoke control is constructed on the settings page during preset tuning.
+ADS_SettingsPage.addBinaryOption = function() return {} end
+ADS_SettingsPage.addMultiTextOption = function() return {} end
+ADS_SettingsPage.addButtonOption = function() return {} end
+ADS_SettingsPage.addSectionHeader = function() end
+local page = {
+    getDescendantById = function() return nil end,
+    settingsLayout = {
+        getDescendantById = function() return nil end,
+        invalidateLayout = function() end
+    }
+}
+ADS_SettingsPage:initializeSettingsPageControls(page)
+equal(page.ads_exhaustSmoke, nil, "settings page omits the suspended smoke toggle")
+equal(page.ads_smokeSettings, nil, "settings page omits the suspended smoke editor")
+equal(type(page.ads_usedFluids), "table", "neighboring gameplay settings are still constructed")
 print(string.format("ADS_SmokeSettingsTest: %d checks passed", checks))

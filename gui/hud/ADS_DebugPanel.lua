@@ -56,6 +56,7 @@ M.COMPONENT_SHORT_NAMES = {
     ptoDriveShaft = "PTO Shaft",
     mainHydraulicPump = "Hydr. Pump",
     hydraulicValveBlock = "Valve Block",
+    hydraulicHoses = "Hoses",
     hitchLiftCylinders = "Lift Cyl.",
     threePointHitch = "3-Point Hitch",
     brakeMechanisms = "Brakes",

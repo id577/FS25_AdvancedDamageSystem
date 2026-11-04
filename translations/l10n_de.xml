@@ -2059,6 +2059,7 @@
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="CVT-Getriebe ausgefallen"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Ausfall des Hydraulikregelventils"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="Hydraulikausfall"/>
+        <text name="ads_breakdowns_hydraulic_hose_burst_message" text="Hydraulikschlauch geplatzt"/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Ausfall des Hydraulikzylinders"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Schlupf der Zapfwellenkupplung"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Lagerschaden"/>
@@ -2076,6 +2077,8 @@
         <text name="ads_breakdown_at_progress_message" text="in Arbeit"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Motor-Kabelbaum: Korrosion an Steckern oder Isolationsschaden festgestellt."/>
         <text name="ads_inspection_finding_coolant_pump" text="Kühlmittelpumpe: Kühlmittelrückstände am Kontrollaustritt festgestellt."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Hydraulikschläuche: Ölfilm an Verschraubungen und Kupplungen."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Hydraulikschläuche: rissige Außenschicht, Öl tropft aus einem Schlauch."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbolader: Ölsickerstelle am Ansaugstutzen festgestellt."/>
         <text name="ads_inspection_finding_differential_final_drive" text="Differenzial: Ölsickerstelle an einer Achsdichtung festgestellt."/>
         <text name="ads_inspection_finding_final_reduction_set" text="Endantrieb: Ölsickerstelle an einer Nabdichtung festgestellt."/>
@@ -2118,6 +2121,7 @@
         <text name="ads_component_pto_drive_shaft" text="Zapfwellenkardanwelle"/>
         <text name="ads_component_main_hydraulic_pump" text="Haupt-Hydraulikpumpe"/>
         <text name="ads_component_hydraulic_valve_block" text="Hydraulik-Steuerblock"/>
+        <text name="ads_component_hydraulic_hoses" text="Hydraulikschläuche"/>
         <text name="ads_component_hitch_lift_cylinders" text="Hubzylinder der Aufnahme"/>
         <text name="ads_component_three_point_hitch" text="Dreipunktaufhängung"/>
         <text name="ads_component_brake_mechanisms" text="Bremsmechanismen"/>

@@ -5470,6 +5470,21 @@ end
 --                         UPDATE
 -- ==========================================================
 
+-- A burst hose (HYDRAULIC_OIL_BURST_LOSS) sprays the oil of the work
+-- hydraulics out while the pump runs; with the engine off nothing is lost.
+function M.applyHydraulicBurstLoss(vehicle, dt)
+    local effect = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.resolveEffect ~= nil
+        and ADS_VehiclePerformance.resolveEffect(vehicle, "HYDRAULIC_OIL_BURST_LOSS") or nil
+    local rate = sanitizeNumber(effect ~= nil and effect.value, 0, 0, 1)
+    if rate <= 0 or vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
+        return
+    end
+    local oil = M.getConsumableState(vehicle, (M.getHydraulicOilKey(vehicle)))
+    if oil ~= nil then
+        oil.level = math.max(sanitizeNumber(oil.level, 1.0, 0.0, 1.0) - rate * (tonumber(dt) or 0) / 1000, 0)
+    end
+end
+
 function M.updateConsumableSystems(self, dt)
     if self:getIsOperating() and self.propertyState ~= 4 then
         self:updateRadiatorClogging(dt)
@@ -5478,6 +5493,7 @@ function M.updateConsumableSystems(self, dt)
     self:updateEngineConsumables(dt)
     self:updateTransmissionHydraulicConsumables(dt)
     M.updateHydraulicConsumables(self, dt)
+    M.applyHydraulicBurstLoss(self, dt)
     self:updateFuelFilterConsumable(dt)
     self:updateCoolantConsumable(dt)
     self:updateLubricationPoints(dt)

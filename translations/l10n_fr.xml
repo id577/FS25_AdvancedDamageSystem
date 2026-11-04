@@ -2059,6 +2059,7 @@
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="Transmission CVT hors service"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Défaillance du distributeur hydraulique"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="Défaillance hydraulique."/>
+        <text name="ads_breakdowns_hydraulic_hose_burst_message" text="Éclatement d&apos;un flexible hydraulique"/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Défaillance du vérin hydraulique"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Patinage de l’embrayage de PDF"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Défaillance de roulement"/>
@@ -2076,6 +2077,8 @@
         <text name="ads_breakdown_at_progress_message" text="en cours"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Faisceau de câbles moteur : corrosion des connecteurs ou dommage à l&apos;isolant détecté."/>
         <text name="ads_inspection_finding_coolant_pump" text="Pompe de refroidissement : résidus de liquide détectés à l&apos;orifice de suintement."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Flexibles hydrauliques : film d&apos;huile sur les raccords et coupleurs."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Flexibles hydrauliques : gaine fissurée, de l&apos;huile goutte d&apos;un flexible."/>
         <text name="ads_inspection_finding_turbocharger" text="Turbocompresseur : suintement d&apos;huile détecté à la liaison d&apos;admission."/>
         <text name="ads_inspection_finding_differential_final_drive" text="Différentiel : suintement d&apos;huile détecté au joint d&apos;essieu."/>
         <text name="ads_inspection_finding_final_reduction_set" text="Réducteur final : suintement d&apos;huile détecté au joint de moyeu."/>
@@ -2118,6 +2121,7 @@
         <text name="ads_component_pto_drive_shaft" text="Cardan de la prise de force"/>
         <text name="ads_component_main_hydraulic_pump" text="Pompe hydraulique principale"/>
         <text name="ads_component_hydraulic_valve_block" text="Bloc de distributeurs hydrauliques"/>
+        <text name="ads_component_hydraulic_hoses" text="Flexibles hydrauliques"/>
         <text name="ads_component_hitch_lift_cylinders" text="Vérins de levage de l&apos;attelage"/>
         <text name="ads_component_three_point_hitch" text="Attelage trois points"/>
         <text name="ads_component_brake_mechanisms" text="Mécanismes de frein"/>

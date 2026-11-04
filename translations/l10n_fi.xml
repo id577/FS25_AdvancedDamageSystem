@@ -2059,6 +2059,7 @@
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="CVT-vaihteiston vaurio"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="CVT-hydrauliohjauksen vaurio"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="Hydraulivaurio"/>
+        <text name="ads_breakdowns_hydraulic_hose_burst_message" text="Hydrauliletku haljennut"/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Hydraulisylinterin vuoto kriittistä"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Voimanoton vaurio"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Pyörän laakeri jumiutunut"/>
@@ -2076,6 +2077,8 @@
         <text name="ads_breakdown_at_progress_message" text="käynnissä"/>
         <text name="ads_inspection_finding_engine_wiring_harness" text="Moottorin kaapelisarja: liittimien syöpymää tai eristysvaurio havaittu."/>
         <text name="ads_inspection_finding_coolant_pump" text="Jäähdytysnestepumppu: jäähdytysnesteen jälkiä vuotokohdasta havaittu."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_weeping" text="Hydrauliletkut: öljykalvo liittimissä ja pikaliittimissä."/>
+        <text name="ads_inspection_finding_hydraulic_hoses_damaged" text="Hydrauliletkut: haljennut ulkokerros, letkusta tippuu öljyä."/>
         <text name="ads_inspection_finding_turbocharger" text="Turboahdin: öljyvuoto imuyhteydestä havaittu."/>
         <text name="ads_inspection_finding_differential_final_drive" text="Tasauspyörästö: öljyvuoto akselitiivisteestä havaittu."/>
         <text name="ads_inspection_finding_final_reduction_set" text="Loppuvälitys: öljyvuoto napatiivisteestä havaittu."/>
@@ -2118,6 +2121,7 @@
         <text name="ads_component_pto_drive_shaft" text="Voimanottoakseli"/>
         <text name="ads_component_main_hydraulic_pump" text="Päähydraulipumppu"/>
         <text name="ads_component_hydraulic_valve_block" text="Hydrauliventtiililohko"/>
+        <text name="ads_component_hydraulic_hoses" text="Hydrauliletkut"/>
         <text name="ads_component_hitch_lift_cylinders" text="Kiinnityksen nostosylinterit"/>
         <text name="ads_component_three_point_hitch" text="Kolmipistekiinnitys"/>
         <text name="ads_component_brake_mechanisms" text="Jarrumekanismit"/>
