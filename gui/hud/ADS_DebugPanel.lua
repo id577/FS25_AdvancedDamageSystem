@@ -3033,31 +3033,65 @@ local function buildHydraulicsDebugView(vehicle)
     local function dataRow(first, second)
         rows[#rows + 1] = {kind = "data", entries = {first, second}}
     end
+    -- Entries two per row; an odd last one gets a row alone.
+    local function pairedRows(entries, addRow)
+        for index = 1, #entries, 2 do addRow(entries[index], entries[index + 1]) end
+    end
     local function yesNo(isFirst, firstKey, secondKey)
         return text(isFirst and firstKey or secondKey)
     end
+    -- Only what this machine has: a hitch side the simulation can lift with (or
+    -- lifts with now), its own boom.
+    local ownHitches = ADS_Hydraulic.getOwnHitches(vehicle)
+    local hitches = {front = ownHitches.front, rear = ownHitches.rear}
+    for _, consumer in ipairs(state.consumers) do
+        if consumer.carrier ~= nil then hitches[consumer.carrier] = true end
+    end
+    local hasOwnBoom = ADS_Hydraulic.hasOwnBoom(vehicle)
 
     header(text("sec_base"), HYDRAULIC_COLORS.baseHeader)
     dataRow(data(text("pump"), text("type_" .. pump.type), sources.type),
         data(text("flow"), string.format(text("fmt_flow"), pump.maxFlow), sources.maxFlow))
     dataRow(data(text("relief_setting"), string.format(text("fmt_bar"), pump.relief), sources.relief),
         data(text("rated_rpm"), string.format(text("fmt_rpm"), pump.ratedRpm), sources.ratedRpm))
-    dataRow(data(text("steering"), yesNo(pump.separateSteeringPump == true, "steering_separate", "steering_main"),
-            sources.separateSteeringPump),
+    local steeringData = pump.powerSteering == false
+        and data(text("steering"), text("steering_none"), sources.powerSteering)
+        or data(text("steering"), yesNo(pump.separateSteeringPump == true, "steering_separate", "steering_main"),
+            sources.separateSteeringPump)
+    dataRow(steeringData,
         data(text("circuit"), yesNo(pump.sharedTransmissionCircuit == true, "circuit_shared", "circuit_separate"),
             sources.sharedTransmissionCircuit))
-    dataRow(data(text("lift_rear"), string.format(text("fmt_kg"), pump.rearLift), sources.rearLift),
-        data(text("lift_front"), string.format(text("fmt_kg"), pump.frontLift), sources.frontLift))
-    dataRow(data(text("lift_boom"), string.format(text("fmt_kg"), pump.boomLift), sources.boomLift),
-        data(text("boom_flow"), string.format(text("fmt_flow"), pump.boomFlow), sources.boomFlow))
+    local capacities = {}
+    if hitches.rear then
+        capacities[#capacities + 1] = data(text("lift_rear"), string.format(text("fmt_kg"), pump.rearLift),
+            sources.rearLift)
+    end
+    if hitches.front then
+        capacities[#capacities + 1] = data(text("lift_front"), string.format(text("fmt_kg"), pump.frontLift),
+            sources.frontLift)
+    end
+    if hasOwnBoom then
+        capacities[#capacities + 1] = data(text("lift_boom"), string.format(text("fmt_kg"), pump.boomLift),
+            sources.boomLift)
+        capacities[#capacities + 1] = data(text("boom_flow"), string.format(text("fmt_flow"), pump.boomFlow),
+            sources.boomFlow)
+    end
+    pairedRows(capacities, dataRow)
 
     header(text("sec_live"), HYDRAULIC_COLORS.liveHeader)
-    metrics(text("oil"), string.format(text("oil_format"), state.oilTemperature, state.viscosityRatio, (state.suctionFill or 1) * 100),
+    metrics(text("oil"), string.format(text("oil_format"), state.oilTemperature, state.viscosityRatio),
         text("efficiency"), string.format(text("efficiency_format"), state.volumetricEfficiency * 100, state.pumpWear * 100))
-    -- Shared oil condition and what each suction loss leaves of the pump fill.
+    -- Shared oil condition, and the pump fill with only the suction losses that take from it.
+    local fill = string.format(text("fill_format"), (state.suctionFill or 1) * 100)
+    local losses = {}
+    for _, loss in ipairs({{"fill_cold", state.coldFill}, {"fill_air", state.airFill},
+        {"fill_filter", state.filterFill}}) do
+        if (loss[2] or 1) < 0.995 then losses[#losses + 1] = string.format(text(loss[1]), loss[2]) end
+    end
+    if #losses > 0 then fill = fill .. " (" .. table.concat(losses, " | ") .. ")" end
     metrics(text("oil_state"), string.format(text("oil_state_format"), (state.oilLevel or 1) * 100,
             (state.oilQuality or 1) * 100, (state.filterClogging or 0) * 100),
-        text("fill"), string.format(text("fill_format"), state.coldFill or 1, state.airFill or 1, state.filterFill or 1))
+        text("fill"), fill)
     metrics(text("power"), string.format(text("power_format"), state.inputPowerKw, state.heatPowerKw),
         text("relief"), state.isReliefOpen
             and string.format(text("relief_open"), state.reliefSeconds, state.reliefFlow) or text("relief_closed"))
@@ -3075,7 +3109,12 @@ local function buildHydraulicsDebugView(vehicle)
         return string.format(text("load_format"), entry.loadKg, entry.capacityKg,
             entry.capacityKg > 0 and entry.loadKg / entry.capacityKg * 100 or 0)
     end
-    metrics(text("load_rear"), loadText(hitchLoad.rear), text("load_front"), loadText(hitchLoad.front))
+    local loads = {}
+    if hitches.rear then loads[#loads + 1] = {text("load_rear"), loadText(hitchLoad.rear)} end
+    if hitches.front then loads[#loads + 1] = {text("load_front"), loadText(hitchLoad.front)} end
+    pairedRows(loads, function(first, second)
+        metrics(first[1], first[2], second ~= nil and second[1] or nil, second ~= nil and second[2] or nil)
+    end)
     -- Boom or loader arm: what it holds (tools, bucket and its contents) against its
     -- capacity. The moving arm is shown first; an idle arm appears while it is known.
     local boom
@@ -3086,18 +3125,27 @@ local function buildHydraulicsDebugView(vehicle)
             if better then boom = consumer end
         end
     end
-    metrics(text("load_boom"), boom ~= nil and string.format(text("load_boom_format"), tostring(boom.name),
-        boom.loadKg, boom.capacityKg or 0, (boom.capacityKg or 0) > 0 and boom.loadKg / boom.capacityKg * 100 or 0)
-        or "--")
-    -- Steering: flow at fast steering, the pressure the wheels need now, and how fast they may follow.
+    -- A machine without its own boom shows the row only while it carries a loader arm.
+    if boom ~= nil or hasOwnBoom then
+        metrics(text("load_boom"), boom ~= nil and string.format(text("load_boom_format"), tostring(boom.name),
+            boom.loadKg, boom.capacityKg or 0, (boom.capacityKg or 0) > 0 and boom.loadKg / boom.capacityKg * 100 or 0)
+            or "--")
+    end
+    -- Steering: flow at fast steering and the pressure the wheels need now; then the
+    -- steered axle load behind that pressure and how fast the wheels may follow.
     local steering = state.steering or {}
     local fullRate = math.max(ADS_Config.HYDRAULICS.SIMULATION.STEERING.FULL_RATE, 0.001)
     local steerSpeed = text("steer_free")
-    if steering.mode == "limited" or steering.mode == "stalled" or steering.mode == "manual" then
+    if steering.mode == "limited" or steering.mode == "stalled" or steering.mode == "manual"
+        or steering.mode == "mechanical" then
         steerSpeed = string.format(text("steer_" .. steering.mode), (steering.maxRate or 0) / fullRate * 100)
     end
-    metrics(text("steer"), string.format(text("steer_format"), steering.fullFlow or 0, steering.pressure or 0,
-        steering.relief or 0, steering.axleKg or 0, steering.ratedKg or 0), text("steer_speed"), steerSpeed)
+    -- Without power steering the driver's effort replaces flow and pressure.
+    local steerValue = steering.isMechanical
+        and string.format(text("steer_none_format"), (steering.effort or 0) * 100)
+        or string.format(text("steer_format"), steering.fullFlow or 0, steering.pressure or 0, steering.relief or 0)
+    metrics(text("steer"), steerValue, text("steer_speed"), steerSpeed)
+    metrics(text("steer_axle"), loadText({loadKg = steering.axleKg or 0, capacityKg = steering.ratedKg or 0}))
 
     -- Pump output and demand share one l/min scale (0..max(nominal flow, demand)): the demand bar's tick shows
     -- the flow available right now, the output bar's tick the nominal flow.
@@ -3122,10 +3170,9 @@ local function buildHydraulicsDebugView(vehicle)
     for _, consumer in ipairs(state.consumers) do
         local line = string.format(text("consumer_format"), tostring(consumer.name),
             text("fn_" .. consumer.functionId), text("dir_" .. consumer.direction),
-            consumer.delivered, consumer.potentialDemand or consumer.demand, consumer.required,
-            tostring(consumer.flowSource))
+            consumer.delivered, consumer.potentialDemand or consumer.demand, consumer.required)
         if consumer.isStalled then line = text("stalled") .. " " .. line end
-        rows[#rows + 1] = {kind = "consumer", text = line,
+        rows[#rows + 1] = {kind = "consumer", text = line, source = consumer.flowSource,
             color = consumer.isStalled and {1.0, 0.45, 0.40, 1} or HYDRAULIC_COLORS.value}
     end
     note(text("note"))
@@ -3183,14 +3230,21 @@ local function drawHydraulicsSection(context, view)
                 end
             end
         elseif row.kind == "metrics" then
+            -- A single entry takes the whole row.
+            local valueWidth = #row.entries == 1 and width * 0.83 or width * 0.33
             for column, entry in ipairs(row.entries) do
                 local columnX = context.x + (column - 1) * width * 0.5
                 fittedText(columnX, y, width * 0.15, entry.label, mutedColor, false)
                 local valueColor = entry.active == true and {1.0, 0.45, 0.40, 1} or HYDRAULIC_COLORS.value
-                fittedText(columnX + width * 0.16, y, width * 0.33, entry.value, valueColor, false)
+                fittedText(columnX + width * 0.16, y, valueWidth, entry.value, valueColor, false)
             end
         elseif row.kind == "consumer" then
-            fittedText(context.x, y, width, row.text, row.color, false, textSize * 0.95)
+            -- Flow source tag (EST/CAT/XML/CON) at the right, as in the base data.
+            local tag = HYDRAULIC_SOURCE_TAGS[row.source]
+            fittedText(context.x, y, tag ~= nil and width * 0.92 or width, row.text, row.color, false, textSize * 0.95)
+            if tag ~= nil then
+                fittedText(context.x + width * 0.93, y, width * 0.07, tag.text, tag.color, false, textSize * 0.8)
+            end
         else
             fittedText(context.x, y, width, row.text, row.color or mutedColor, false, textSize * 0.85)
         end

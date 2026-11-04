@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="Balken: 0-150%, Markierung: 100%. Extern = Zapfwelle + Antriebsverluste."/>
         <text name="ads_debug_dt_power_note" text="Die tatsächliche Leistung nutzt die physische Drehzahl; der Zapfwellenbedarf nutzt die Nenndrehzahl jedes Verbrauchers, ohne virtuelle Skalierung."/>
         <text name="ads_debug_hy_pump" text="Pumpe"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="Zahnrad, Open Center"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Daten"/>
-        <text name="ads_debug_hy_data_format" text="Förderung %s | Ventil %s"/>
         <text name="ads_debug_hy_oil" text="Öl"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | Viskosität x%.2f | Pumpenfüllung %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | Viskosität x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="Öl: Stand / Qualität / Filter"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% verstopft"/>
         <text name="ads_debug_hy_fill" text="Pumpenfüllung"/>
-        <text name="ads_debug_hy_fill_format" text="kalt x%.2f | Luft x%.2f | Filter x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="kalt x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="Luft x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="Filter x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Wirkungsgrad / Verschleiß"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Verfügbarer Strom"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | Drehzahl %.0f%%"/>
         <text name="ads_debug_hy_power" text="Leistung / Wärme"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Druckbegrenzung"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="Last am Ausleger"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Lenkung"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar | Achse %.0f / %.0f kg"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_none_format" text="von Hand | Kraft %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="Lenkgeschwindigkeit"/>
+        <text name="ads_debug_hy_steer_axle" text="Lenkachse"/>
         <text name="ads_debug_hy_steer_free" text="voll"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (wenig Fluss)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (Lenkventil)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (manuell, Motor aus)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (schwere Lenkung)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Druck"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Bedarf / Förderung"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Keine aktiven Verbraucher."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar"/>
         <text name="ads_debug_hy_fn_lift" text="Heben"/>
         <text name="ads_debug_hy_fn_fold" text="Klappen"/>
         <text name="ads_debug_hy_fn_plowRotation" text="Wenden"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="BLOCKIERT"/>
         <text name="ads_debug_hy_engine_off" text="Motor aus: keine Förderung."/>
         <text name="ads_debug_hy_unavailable" text="Keine Hydraulikpumpe oder Simulation aus."/>
-        <text name="ads_debug_hy_note" text="Die Simulation steuert Funktionsgeschwindigkeit und Ölerwärmung; den Verschleiß beeinflusst sie noch nicht."/>
+        <text name="ads_debug_hy_note" text="Die Simulation bestimmt Funktionsgeschwindigkeit und Ölerwärmung; Arbeitsdruck, gehaltene Last, kaltes Öl und Kavitation bestimmen den Hydraulikverschleiß."/>
         <text name="ads_debug_hy_sec_base" text="BASISDATEN"/>
         <text name="ads_debug_hy_sec_live" text="BETRIEB"/>
         <text name="ads_debug_hy_sec_consumers" text="VERBRAUCHER"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="Lenkung"/>
         <text name="ads_debug_hy_steering_separate" text="eigene Pumpe"/>
         <text name="ads_debug_hy_steering_main" text="Hauptpumpe"/>
+        <text name="ads_debug_hy_steering_none" text="ohne Servolenkung"/>
         <text name="ads_debug_hy_circuit" text="Kreislauf"/>
         <text name="ads_debug_hy_circuit_shared" text="mit Getriebe"/>
         <text name="ads_debug_hy_circuit_separate" text="getrennt"/>

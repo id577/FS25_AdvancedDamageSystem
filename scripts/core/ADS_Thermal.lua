@@ -2069,7 +2069,9 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted, separate)
     local isSimulated = simulation ~= nil and simulation.isRunning == true
 
     local steerState = spec.chassisSteerState or {}
-    if not isSimulated and steerState.isMoving == true then
+    -- Steering without power assistance takes no oil and makes no heat.
+    if not isSimulated and steerState.isMoving == true
+        and (ADS_Hydraulic == nil or ADS_Hydraulic.resolvePowerSteering(vehicle) ~= false) then
         steeringHeat = C.STEERING_HEAT
     end
 

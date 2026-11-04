@@ -977,9 +977,10 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
     local pump, sources = state.pump, state.pump.sources
     local key, catalog = getHydraulicCatalogStatus(vehicle)
     print(string.format("ADS Hydraulic sim: %s | %s (%s)", vehicle:getFullName(), key, catalog))
-    print(string.format("pump: %s (%s) | %.0f l/min (%s) | relief %.0f bar (%s) | rated %.0f rpm (%s) | separate steering %s (%s)",
+    print(string.format("pump: %s (%s) | %.0f l/min (%s) | relief %.0f bar (%s) | rated %.0f rpm (%s) | separate steering %s (%s) | power steering %s (%s)",
         pump.type, sources.type, pump.maxFlow, sources.maxFlow, pump.relief, sources.relief,
-        pump.ratedRpm, sources.ratedRpm, tostring(pump.separateSteeringPump), sources.separateSteeringPump))
+        pump.ratedRpm, sources.ratedRpm, tostring(pump.separateSteeringPump), sources.separateSteeringPump,
+        tostring(pump.powerSteering), sources.powerSteering))
     print(string.format("lift: rear %.0f kg (%s) | front %.0f kg (%s) | boom %.0f kg (%s), %.0f l/min (%s)",
         pump.rearLift, sources.rearLift, pump.frontLift, sources.frontLift,
         pump.boomLift, sources.boomLift, pump.boomFlow, sources.boomFlow))

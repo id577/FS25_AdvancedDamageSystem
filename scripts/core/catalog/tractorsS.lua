@@ -621,15 +621,18 @@ vehicles["FS25_varioForestEdition:xml/vario200.xml"] = {
 }
 
 -- Fiat-Allis AD9 1980s agricultural dozer: fixed-pump working circuit, not a load-sensing upgrade at 120 hp.
+-- Crawler steered by steering clutches and brakes: no hydrostatic steering, no steering oil from the work pump.
 vehicles["FS25_FiatAllisAD9:fiatAllisAD9.xml"] = {
     features = {
         hydraulics = {
-            pumpType = "gear", pumpFlowLpm = 60, reliefPressureBar = 180
+            pumpType = "gear", pumpFlowLpm = 60, reliefPressureBar = 180,
+            powerSteering = false
         }
     },
     references = {
         "ModHub 316440 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=316440&title=fs2025",
         "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
-        "Estimate: gear 60 l/min, 180 bar by contemporary 100-160 hp mechanical machinery. Exact AD9 factory pump data and oil separation unconfirmed; unspecified circuit/lift fields retain ADS fallback."
+        "Estimate: gear 60 l/min, 180 bar by contemporary 100-160 hp mechanical machinery. Exact AD9 factory pump data and oil separation unconfirmed; unspecified circuit/lift fields retain ADS fallback.",
+        "Steering: crawler dozer with clutch-and-brake steering (kingmods.net/en/fs25/mods/66267); powerSteering = false describes the absence of hydrostatic wheel steering."
     }
 }

@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="Sávok: 0-150%, jelölés: 100%. Külső = TLT + hajtáslánc-veszteségek."/>
         <text name="ads_debug_dt_power_note" text="A tényleges teljesítmény a fizikai fordulatszámot használja; a TLT-igény az egyes fogyasztók névleges fordulatszámát használja, virtuális skálázás nélkül."/>
         <text name="ads_debug_hy_pump" text="Szivattyú"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="fogaskerekes, nyitott központ"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Adatok"/>
-        <text name="ads_debug_hy_data_format" text="szállítás %s | szelep %s"/>
         <text name="ads_debug_hy_oil" text="Olaj"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | viszkozitás x%.2f | szivattyútöltés %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viszkozitás x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="Olaj: szint / minőség / szűrő"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% eltömődve"/>
         <text name="ads_debug_hy_fill" text="Szivattyútöltés"/>
-        <text name="ads_debug_hy_fill_format" text="hideg x%.2f | levegő x%.2f | szűrő x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="hideg x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="levegő x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="szűrő x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Hatásfok / kopás"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Elérhető szállítás"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/perc | fordulat %.0f%%"/>
         <text name="ads_debug_hy_power" text="Teljesítmény / hő"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Nyomáshatároló"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="Gém terhelés"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Kormányzás"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/perc max | %.0f / %.0f bar | tengely %.0f / %.0f kg"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/perc max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_none_format" text="kézzel | erő %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="Kormányzási sebesség"/>
+        <text name="ads_debug_hy_steer_axle" text="Kormányzott tengely"/>
         <text name="ads_debug_hy_steer_free" text="teljes"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (kevés áram)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (kormányszelep)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (kézi, motor leállítva)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (nehéz kormány)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Nyomás"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Igény / szállítás"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/perc"/>
         <text name="ads_debug_hy_no_consumers" text="Nincs aktív fogyasztó."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/perc | %.0f bar | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/perc | %.0f bar"/>
         <text name="ads_debug_hy_fn_lift" text="emelő"/>
         <text name="ads_debug_hy_fn_fold" text="összecsukás"/>
         <text name="ads_debug_hy_fn_plowRotation" text="forgatás"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="ELAKADT"/>
         <text name="ads_debug_hy_engine_off" text="Motor leállítva: nincs szállítás."/>
         <text name="ads_debug_hy_unavailable" text="Nincs hidraulikaszivattyú vagy a szimuláció ki van kapcsolva."/>
-        <text name="ads_debug_hy_note" text="A szimuláció a funkciók sebességét és az olaj melegedését vezérli; a kopást még nem befolyásolja."/>
+        <text name="ads_debug_hy_note" text="A szimuláció a funkciók sebességét és az olaj melegedését vezérli; a munkanyomás, a tartott teher, a hideg olaj és a kavitáció koptatja a hidraulikát."/>
         <text name="ads_debug_hy_sec_base" text="ALAPADATOK"/>
         <text name="ads_debug_hy_sec_live" text="MŰKÖDÉS"/>
         <text name="ads_debug_hy_sec_consumers" text="FOGYASZTÓK"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="Kormány"/>
         <text name="ads_debug_hy_steering_separate" text="saját szivattyú"/>
         <text name="ads_debug_hy_steering_main" text="főszivattyú"/>
+        <text name="ads_debug_hy_steering_none" text="szervó nélkül"/>
         <text name="ads_debug_hy_circuit" text="Kör"/>
         <text name="ads_debug_hy_circuit_shared" text="hajtóművel közös"/>
         <text name="ads_debug_hy_circuit_separate" text="külön"/>

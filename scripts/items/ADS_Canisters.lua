@@ -1062,6 +1062,7 @@ local PRELOAD_I3D_FILES = {
     "objects/canister/canister30UttoHand.i3d",
     "objects/canister/canister30HydraulicHand.i3d",
     "objects/canister/canister30CoolantHand.i3d",
+    "effects/canister/pourStream.i3d",
     "objects/greaseGun/greaseGun.i3d"
 }
 local preloadRequestIds = nil

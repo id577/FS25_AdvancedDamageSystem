@@ -47,6 +47,10 @@
 -- flow is short the wheels follow the input at the speed the oil allows, not
 -- below a hand-pumped minimum; a load above the steering relief spills over
 -- it and the wheels barely move; with the engine off steering is manual.
+-- A machine without power steering (powerSteering = false; old machines by
+-- year without data) takes no steering oil: the driver's effort through the
+-- steering box sets the wheel speed from the same axle load, engine or not;
+-- a crawler steered by clutches and brakes is not limited at all.
 -- The input is limited on the server in the physics update (filterSteeringInput).
 --
 -- Heat: pump losses are the hydraulic power that does no work (excess flow of
@@ -244,6 +248,27 @@ end
 --                       PUMP DATA
 -- ----------------------------------------------------------
 
+-- Power steering without data: none on machines built before power steering
+-- spread, nor on low-power machines for some years after. An unknown year
+-- (profile default) counts as a modern machine.
+function M.getPowerSteeringEstimate(vehicle)
+    local C = config().STEERING
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local year = number(spec ~= nil and spec.year, 2000)
+    if year < C.POWER_STEERING_FROM_YEAR then return false end
+    if year < C.LOW_POWER_STEERING_FROM_YEAR then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local horsepower = motor ~= nil and number(motor.peakMotorPower, 0, 0) * 1.36 or 0
+        if horsepower > 0 and horsepower < C.LOW_POWER_MAX_HP then return false end
+    end
+    return true
+end
+
+-- Whether the steering is power assisted (data first, then the estimate), and the source.
+function M.resolvePowerSteering(vehicle)
+    return resolve(vehicle, "powerSteering", M.getPowerSteeringEstimate(vehicle))
+end
+
 function M.resolvePump(vehicle)
     local C = config()
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
@@ -261,6 +286,7 @@ function M.resolvePump(vehicle)
     pump.ratedRpm, sources.ratedRpm = resolve(vehicle, "ratedRpm",
         motor ~= nil and number(motor.maxRpm, 2200, 1) or 2200)
     pump.separateSteeringPump, sources.separateSteeringPump = resolve(vehicle, "separateSteeringPump", false)
+    pump.powerSteering, sources.powerSteering = M.resolvePowerSteering(vehicle)
     -- Selects the oil temperature (getOilTemperature) and the consumable.
     pump.sharedTransmissionCircuit, sources.sharedTransmissionCircuit = M.resolveSharedCircuit(vehicle)
     pump.rearLift, sources.rearLift = resolve(vehicle, "rearLiftCapacityKg", massKg * capacity.REAR)
@@ -398,6 +424,23 @@ local function hasOwnBoom(vehicle)
         if scope == "workEquipment" then return true end
     end
     return false
+end
+M.hasOwnBoom = hasOwnBoom
+
+-- The machine's own lowerable hitches by side ({front = bool, rear = bool}):
+-- the joints a hitch lift consumer can come from. Joints never change after
+-- loading, so the answer is kept on the vehicle.
+function M.getOwnHitches(vehicle)
+    if vehicle.adsOwnHitches ~= nil then return vehicle.adsOwnHitches end
+    local hitches = {front = false, rear = false}
+    local spec = vehicle.spec_attacherJoints
+    for _, jointDesc in ipairs(spec ~= nil and spec.attacherJoints or {}) do
+        if jointDesc.allowsLowering ~= false and not isArmJoint(jointDesc, nil) then
+            hitches[isFrontJoint(vehicle, jointDesc) and "front" or "rear"] = true
+        end
+    end
+    vehicle.adsOwnHitches = hitches
+    return hitches
 end
 
 local function newConsumer(name, functionId, direction)
@@ -846,6 +889,15 @@ local function addSteeringConsumer(context)
     local relief = math.min(C.RELIEF_BAR, pump.relief)
     context.steering = {fullFlow = pump.steeringFlow, pressure = pressure, relief = relief, rate = rate,
         axleKg = axleKg, ratedKg = ratedKg}
+    if pump.powerSteering == false then
+        -- By hand: no oil; the effort limits wheels that steer, not crawler tracks.
+        local steering = context.steering
+        steering.isMechanical, steering.fullFlow = true, 0
+        steering.effort = pressure / math.max(C.RATED_PRESSURE_BAR, 1)
+        steering.steersWheels = AdvancedDamageSystem.getVehicleCapability(vehicle, "hasWheels") == true
+            and AdvancedDamageSystem.getVehicleCapability(vehicle, "hasCrawlerTracks") ~= true
+        return
+    end
     if pump.separateSteeringPump == true or rate <= C.RATE_DEADZONE then return end
     local consumer = newConsumer(vehicle.getName ~= nil and vehicle:getName() or "",
         M.FUNCTIONS.STEERING, M.DIRECTIONS.NEUTRAL)
@@ -877,6 +929,14 @@ end
 -- Steering speed limit (axis units / s) after the circuit solution, nil = free.
 local function getSteeringLimit(steering, isRunning)
     local C = config().STEERING
+    if steering ~= nil and steering.isMechanical then
+        -- The steering box: the driver's effort, not the engine, sets the pace.
+        if steering.steersWheels ~= true then return nil, "free" end
+        local effort = number(steering.effort, 0, 0)
+        local ratio = effort > 0 and C.MECHANICAL_FREE_EFFORT / effort or 1
+        if ratio >= 1 then return nil, "free" end
+        return C.FULL_RATE * math.max(ratio, C.MECHANICAL_MIN_RATE_RATIO), "mechanical"
+    end
     if not isRunning then return C.FULL_RATE * C.MANUAL_RATE_RATIO, "manual" end
     local consumer = steering ~= nil and steering.consumer or nil
     if consumer == nil then return nil, "free" end
@@ -1417,7 +1477,12 @@ function M.update(vehicle, dt)
     local isRunning = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
     local context = {vehicle = vehicle, spec = spec, pump = pump, cache = cache, consumers = {},
         steeringRate = takeSteeringRate(spec)}
-    if isRunning then M.collectConsumers(context) end
+    if isRunning then
+        M.collectConsumers(context)
+    elseif pump.powerSteering == false then
+        -- Steering by hand does not depend on the engine.
+        addSteeringConsumer(context)
+    end
 
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
     local rpm = isRunning and motor ~= nil and motor.getLastModulatedMotorRpm ~= nil

@@ -13,6 +13,9 @@ local M = ADS_OilGunHandTool
 -- Clients smoothly lower the nozzle into a pour pose and add a small pump
 -- pulse while the server reports a pour. The pose is visual only: the trolley,
 -- fluid transfer, saved state and network protocol are unchanged.
+-- Once the nozzle is lowered, liquid leaves pourSpout along the nozzle in a
+-- short arc and falls down: the stream shared with the canisters
+-- (adsCanisterHandTool, POUR STREAM).
 -- While held, a client-only rubber hose follows the pump outlet and the
 -- animated gun inlet through ADS_Cables. Returning the gun removes the hose.
 -- Automatic take-up keeps a shallow arc; the fitting nodes define its exits.
@@ -124,7 +127,12 @@ end
 -- ----------------------------------------------------------
 
 local function resetPourAnimation(handTool)
-    local animation = getSpec(handTool).pourAnimation
+    local spec = getSpec(handTool)
+    if spec.pourStream ~= nil then
+        adsCanisterHandTool.resetPourStream(spec.pourStream)
+    end
+
+    local animation = spec.pourAnimation
     if animation == nil or animation.progress == 0 then
         return
     end
@@ -181,6 +189,24 @@ local function updatePourAnimation(handTool, dt)
     setTranslation(animation.node, animation.x, animation.y + lift, animation.z + reach + pulse)
     if not spec.isPouring then
         -- A remote gun must finish returning even after its sound loop stops.
+        handTool:raiseActive()
+    end
+end
+
+-- Liquid leaves the nozzle once the pour pose is mostly reached and drains
+-- away after the pour stops.
+local function updatePourStream(handTool, dt)
+    local spec = getSpec(handTool)
+    if spec.pourStream == nil or spec.pourAnimation == nil then
+        return
+    end
+
+    local config = ADS_Config.HAND_TOOLS.OIL_GUN_POUR_EFFECT
+    local key = spec.pourConsumableKey or spec.pourStream.activeKey
+    local isFlowing = spec.isPouring and handTool:getIsHeld()
+        and spec.pourAnimation.progress >= config.STREAM_START_PROGRESS
+    if adsCanisterHandTool.updatePourStream(spec.pourStream, isFlowing, key, config.STREAM_RADIUS[key or ""],
+        config.EXIT_SPEED, dt) then
         handTool:raiseActive()
     end
 end
@@ -297,6 +323,13 @@ function M:onLoad(xmlFile, baseDirectory)
         end
     end
 
+    spec.pourStream = nil
+    if spec.pourAnimation ~= nil and self.i3dMappings.pourSpout ~= nil and adsCanisterHandTool ~= nil
+        and adsCanisterHandTool.createPourStream ~= nil then
+        spec.pourStream = adsCanisterHandTool.createPourStream(
+            I3DUtil.indexToObject(self.components, "pourSpout", self.i3dMappings))
+    end
+
     if ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
         -- The gun pours like a canister (same fluid sounds) but also runs the
         -- dispenser pump loop, so it loads both tool kinds.
@@ -316,6 +349,10 @@ function M:onDelete()
     if self.isServer then ADS_OilBarrels.stopGunPourServer(self, nil) end
     spec.isPouring = false
     resetPourAnimation(self)
+    if spec.pourStream ~= nil then
+        adsCanisterHandTool.deletePourStream(spec.pourStream)
+        spec.pourStream = nil
+    end
     updatePourSound(self)
     if ADS_Audio ~= nil and ADS_Audio.releaseToolSamples ~= nil then
         ADS_Audio.releaseToolSamples(self)
@@ -457,6 +494,7 @@ function M:onUpdate(dt)
 
     updatePourSound(self)
     updatePourAnimation(self, dt)
+    updatePourStream(self, dt)
     updateHose(self)
     if spec.isPouring then
         -- Keep the looped pour sample maintained every frame while it runs.

@@ -165,13 +165,15 @@ end
 -- and its lifting gear; implement fields describe that implement's consumers.
 FEATURE_RULES["hydraulics.pumpType"] = {values = enum("gear", "loadSensing")}
 FEATURE_RULES["hydraulics.separateSteeringPump"] = {kind = "boolean"}
+FEATURE_RULES["hydraulics.powerSteering"] = {kind = "boolean"}
 FEATURE_RULES["hydraulics.sharedTransmissionCircuit"] = {kind = "boolean"}
 for _, key in ipairs({"pumpFlowLpm", "reliefPressureBar", "ratedRpm", "rearLiftCapacityKg", "frontLiftCapacityKg",
     "boomLiftCapacityKg", "liftCapacityKg", "strokeFlowLpm", "motorFlowLpm", "motorPressureBar", "steeringFlowLpm"}) do
     FEATURE_RULES["hydraulics." .. key] = {kind = "number", minimum = 0, maximum = 100000, exclusiveMinimum = true}
 end
 M.HYDRAULIC_FIELDS = {
-    pumpType = "string", separateSteeringPump = "boolean", sharedTransmissionCircuit = "boolean", pumpFlowLpm = "number", reliefPressureBar = "number",
+    pumpType = "string", separateSteeringPump = "boolean", powerSteering = "boolean",
+    sharedTransmissionCircuit = "boolean", pumpFlowLpm = "number", reliefPressureBar = "number",
     ratedRpm = "number", rearLiftCapacityKg = "number", frontLiftCapacityKg = "number",
     boomLiftCapacityKg = "number", liftCapacityKg = "number", strokeFlowLpm = "number",
     motorFlowLpm = "number", motorPressureBar = "number", steeringFlowLpm = "number"

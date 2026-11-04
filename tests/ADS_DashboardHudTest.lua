@@ -13,7 +13,7 @@ InputHelpDisplay = {drawInputHelpElement = function() end}
 Utils = {appendedFunction = function(first) return first end, overwrittenFunction = function(first) return first end}
 RenderText = {ALIGN_LEFT = 0, ALIGN_CENTER = 1, ALIGN_RIGHT = 2, VERTICAL_ALIGN_BOTTOM = 0,
     VERTICAL_ALIGN_TOP = 1, VERTICAL_ALIGN_MIDDLE = 2}
-local draws, texts, captions, currentColor, widthChecks = {}, {}, {}, {}, 0
+local draws, texts, captions, maxTexts, currentColor, widthChecks = {}, {}, {}, {}, {}, 0
 local currentBold = false
 local currentAlignment, separatorDraws = RenderText.ALIGN_LEFT, {}
 local dotDraws = {}
@@ -94,12 +94,12 @@ local meter = g_currentMission.hud.speedMeter
 function meter:scalePixelValuesToScreenVector(x, y) return hud:scalePixelValuesToScreenVector(x, y) end
 function meter:scalePixelToScreenWidth(value) return hud:scalePixelToScreenWidth(value) end
 local function draw()
-    draws, texts, captions, dotDraws = {}, {}, {}, {}
+    draws, texts, captions, maxTexts, dotDraws = {}, {}, {}, {}, {}
     hud:drawDashboard()
     local allTexts = texts
     texts = {}
     for _, text in ipairs(allTexts) do
-        local target = text.bold and texts or captions
+        local target = text.bold and texts or (text.text:sub(1, 3) == " / " and maxTexts or captions)
         target[#target + 1] = text
     end
     for _, tier in ipairs({texts, captions}) do
@@ -107,7 +107,8 @@ local function draw()
     end
     assert(#captions == #texts, "only displayed readings have captions")
 end
-local expected = {"47%", "91°C", "76°C", "14.1V", "40°C", "60.0", "140"}
+-- Flow keeps its tenth only below 10 l/min, where the "/max" suffix leaves room.
+local expected = {"47%", "91°C", "76°C", "14.1V", "40°C", "60", "140"}
 local expectedCaptions = {"load", "celsius", "celsius", "volts", "celsius", "litres/min", "bars"}
 local function wasRendered(overlay)
     for _, drawn in ipairs(draws) do if drawn == overlay then return true end end
@@ -163,7 +164,7 @@ for _, factor in ipairs({0.75, 1, 1.5}) do
         assert(math.abs(visibleCenterY - (upperLine.y + lowerLine.y) * 0.5) <= 0.5 / 1080,
             "visible icon artwork is centred between the two rules")
         local visibleWidth, visibleHeight = bounds[3] / 72 * indicator.icon.width, bounds[4] / 72 * indicator.icon.height
-        local glyphSize = indicator.ring and 11 or 18
+        local glyphSize = indicator.ring and 9 or 18
         assert(math.abs(math.max(visibleWidth * 1920, visibleHeight * 1080) - glyphSize * scale) < 0.000001,
             "only the two glyphs inside rings are reduced, retaining their aspect ratios")
         assert(getTextWidth(text.size, text.text) <= indicator.textWidth + 0.000001, "long values fit the cell")
@@ -186,6 +187,19 @@ for _, factor in ipairs({0.75, 1, 1.5}) do
         local lowerMargin = visibleBottom - lowerLine.y
         assert(math.abs(upperMargin - lowerMargin) <= 1 / 1080, "icon margins above and below are equal")
     end
+    assert(#maxTexts == 2 and maxTexts[1].text == " / 120" and maxTexts[2].text == " / 210",
+        "flow and pressure append their nominal maximum")
+    for index, name in ipairs({"hydraulicFlow", "hydraulicPressure"}) do
+        local indicator, value, suffix = hud.hydraulicIndicators[name], texts[5 + index], maxTexts[index]
+        assert(suffix.size < value.size and suffix.size <= hud:scalePixelToScreenHeight(7.5) + 0.000001
+            and suffix.color[4] == 0.5, "the maximum is smaller and grey")
+        assert(suffix.size >= hud:scalePixelToScreenHeight(5.5) - 0.000001, "the maximum stays legible")
+        assert(math.abs(suffix.x - value.x - getTextWidth(value.size, value.text)) < 0.000001,
+            "the maximum follows the value directly")
+        assert(math.abs(suffix.y - (value.y - value.size * 0.5)) < 0.000001, "both texts share the bottom line")
+        assert(suffix.x + getTextWidth(suffix.size, suffix.text) <= value.x + indicator.textWidth + 0.000001,
+            "value and maximum fit the cell together")
+    end
     local rings = 0
     for _, indicator in pairs(hud.indicators) do if indicator.ring then rings = rings + 1 end end
     for _, indicator in pairs(hud.hydraulicIndicators) do if indicator.ring then rings = rings + 1 end end
@@ -195,6 +209,11 @@ for _, factor in ipairs({0.75, 1, 1.5}) do
         assert(wasRendered(indicator.ring) and wasRendered(indicator.ringFill), "live hydraulic readings render their rings")
     end
 end
+assert(math.abs(texts[1].size - hud:scalePixelToScreenHeight(10.5)) < 0.000001,
+    "the maximum suffix does not shrink the shared value size for ordinary readings")
+sampleFlow = 8.5; draw()
+assert(texts[6].text == "8.5" and maxTexts[1].text == " / 120", "small flows keep their tenth beside the maximum")
+sampleFlow = 60; draw()
 local checks, resolutions = widthChecks, pumpResolutions
 draw()
 assert(widthChecks == checks and pumpResolutions == resolutions, "unchanged frames reuse text fitting and pump scales")
@@ -224,7 +243,7 @@ for _, ratio in ipairs({0.8501, 0.99, 0.999}) do checkRingColours(ratio, ADS_Veh
 for _, ratio in ipairs({1, 1.2}) do checkRingColours(ratio, ADS_VehiclePerformance.COLORS.CRITICAL) end
 sampleFlow, samplePressure = 60, 140
 sampleFlow, samplePressure = 6553.5, 65535; draw()
-assert(texts[6].text == "6553.5" and texts[7].text == "65535", "hydraulic values have no inline unit suffix")
+assert(texts[6].text == "6554" and texts[7].text == "65535", "hydraulic values have no inline unit suffix")
 for i, name in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
     local indicator = hud.indicators[name] or hud.hydraulicIndicators[name]
     assert(getTextWidth(texts[i].size, texts[i].text) <= indicator.textWidth + 0.000001,
@@ -282,6 +301,27 @@ local function checkIconColours(expected)
     end
 end
 checkIconColours(ADS_Hud.DASHBOARD_ARC.inactiveColor)
+-- Each arc segment follows its cell's lamp; only lit cells glow.
+local function checkSegments(litColor, litSlots)
+    for slotIndex, cell in ipairs(hud.dashboardSegments) do
+        assert(wasRendered(cell.segment), "every cell draws its arc segment")
+        local expectedColor = litSlots[slotIndex] and litColor or ADS_Hud.SPEEDMETER_EXTENSION.lineColor
+        for channel = 1, 4 do
+            assert(cell.segment.color[channel] == expectedColor[channel], "segment colour follows its lamp")
+        end
+        assert(wasRendered(cell.glow) == (litSlots[slotIndex] == true), "only lit segments glow")
+    end
+end
+assert(#hud.dashboardSegments == 7, "one arc segment per cell")
+checkSegments(nil, {})
+assert(not wasRendered(hud.dashboardHalo), "unlit cells have no icon halo")
+motorState = 3; draw()
+checkSegments(ADS_VehiclePerformance.COLORS.WARNING, {true, true, true, true, true, true, true})
+assert(wasRendered(hud.dashboardHalo), "lit icons get a halo")
+motorState = 4
+hot = true; draw()
+checkSegments(ADS_Hud.COLOR_HINT_WARNING, {[5] = true})
+hot = false
 for _, state in ipairs({1, 2, 3, 4}) do
     motorState = state; draw()
     checkIconColours((state == 2 or state == 3) and ADS_VehiclePerformance.COLORS.WARNING

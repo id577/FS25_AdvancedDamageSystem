@@ -31,6 +31,7 @@
         <i3dMapping id="labelHydraulicLizard" node="0>0|0|0|0|1"/>
         <i3dMapping id="labelHydraulicOriginal" node="0>0|0|0|0|2"/>
         <i3dMapping id="labelHydraulicPremium" node="0>0|0|0|0|3"/>
+        <i3dMapping id="pourSpout" node="0>0|0|0|1"/>
         <i3dMapping id="handNode" node="0>1"/>
         <i3dMapping id="firstPersonNode" node="0>2"/>
     </i3dMappings>

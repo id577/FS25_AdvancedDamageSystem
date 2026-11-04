@@ -42,6 +42,7 @@
         <i3dMapping id="gun_label" node="0>1|0|0|3"/>
         <i3dMapping id="gun_radiator" node="0>1|0|0|4"/>
         <i3dMapping id="hoseEnd" node="0>1|0|0|5"/>
+        <i3dMapping id="pourSpout" node="0>1|0|0|6"/>
         <i3dMapping id="handNode" node="0>2"/>
         <i3dMapping id="holderNode" node="0>3"/>
         <i3dMapping id="leftHandRef" node="0>4"/>

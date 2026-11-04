@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="Barras: 0-150%, marca: 100%. Externa = TDF + perdas na transmissão."/>
         <text name="ads_debug_dt_power_note" text="A potência real usa a RPM física; a necessidade da TDF usa a RPM nominal de cada consumidor, sem ajuste virtual."/>
         <text name="ads_debug_hy_pump" text="Bomba"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="de engrenagens, centro aberto"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Dados"/>
-        <text name="ads_debug_hy_data_format" text="caudal %s | válvula %s"/>
         <text name="ads_debug_hy_oil" text="Óleo"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosidade x%.2f | enchimento bomba %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosidade x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="Óleo: nível / qualidade / filtro"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% colmatado"/>
         <text name="ads_debug_hy_fill" text="Enchimento bomba"/>
-        <text name="ads_debug_hy_fill_format" text="frio x%.2f | ar x%.2f | filtro x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="frio x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="ar x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="filtro x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendimento / desgaste"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Caudal disponível"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | rpm %.0f%%"/>
         <text name="ads_debug_hy_power" text="Potência / calor"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Válvula de alívio"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="Carga na lança"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Direção"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min máx | %.0f / %.0f bar | eixo %.0f / %.0f kg"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min máx | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_none_format" text="manual | esforço %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="Velocidade da direção"/>
+        <text name="ads_debug_hy_steer_axle" text="Eixo direç."/>
         <text name="ads_debug_hy_steer_free" text="plena"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (pouco caudal)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (válvula da direção)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (manual, motor desligado)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (direção pesada)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Pressão"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Procura / caudal"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Sem consumidores ativos."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar"/>
         <text name="ads_debug_hy_fn_lift" text="elevador"/>
         <text name="ads_debug_hy_fn_fold" text="dobragem"/>
         <text name="ads_debug_hy_fn_plowRotation" text="viragem"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="BLOQUEIO"/>
         <text name="ads_debug_hy_engine_off" text="Motor desligado: sem caudal."/>
         <text name="ads_debug_hy_unavailable" text="Sem bomba hidráulica ou simulação desativada."/>
-        <text name="ads_debug_hy_note" text="A simulação controla a velocidade das funções e o aquecimento do óleo; ainda não afeta o desgaste."/>
+        <text name="ads_debug_hy_note" text="A simulação controla a velocidade das funções e o aquecimento do óleo; pressão de trabalho, carga sustentada, óleo frio e cavitação desgastam a hidráulica."/>
         <text name="ads_debug_hy_sec_base" text="DADOS BASE"/>
         <text name="ads_debug_hy_sec_live" text="FUNCIONAMENTO"/>
         <text name="ads_debug_hy_sec_consumers" text="CONSUMIDORES"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="Direção"/>
         <text name="ads_debug_hy_steering_separate" text="bomba própria"/>
         <text name="ads_debug_hy_steering_main" text="bomba principal"/>
+        <text name="ads_debug_hy_steering_none" text="sem direção assistida"/>
         <text name="ads_debug_hy_circuit" text="Circuito"/>
         <text name="ads_debug_hy_circuit_shared" text="com transmissão"/>
         <text name="ads_debug_hy_circuit_separate" text="separado"/>

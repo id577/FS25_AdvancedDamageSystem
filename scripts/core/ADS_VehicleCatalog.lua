@@ -54,6 +54,9 @@ local M = ADS_VehicleCatalog
 --   hydraulics (ADS_Hydraulic; machines and implements alike):
 --       machine: pumpType = "gear" | "loadSensing", pumpFlowLpm, reliefPressureBar,
 --           ratedRpm, separateSteeringPump = bool,
+--           powerSteering = bool (false: steering by hand through the steering box, or
+--           by clutches and brakes on a crawler; no steering oil from any pump;
+--           default from the year of manufacture),
 --           sharedTransmissionCircuit = bool (work hydraulics share oil with the
 --           transmission; false gives them their own oil temperature and oil;
 --           default: shared for tractors, separate for other machines), rearLiftCapacityKg,

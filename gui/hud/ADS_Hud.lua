@@ -27,6 +27,20 @@ ADS_Hud.NOTIFICATION_GAMEPAD_CLOSE_BUTTON = 1
 -- masks: panel (left half) and arc (right half), coloured here.
 ADS_Hud.SPEEDMETER_EXTENSION = {
     texture = "images/textures/ui/speedMeterExtension.dds",
+    -- Same masks with the arc as thicker segments (same inner edge, growing
+    -- outward), one per cell, split by gaps at the separator heights.
+    -- Visual trial: false restores the continuous arc.
+    segmentedLine = true,
+    segmentedTexture = "images/textures/ui/speedMeterExtensionSegmented.dds",
+    -- Segmented arc only: each segment takes its cell's lamp colour. A lit
+    -- segment also casts a glow into its cell (baked fall-off, cropped per
+    -- cell like the segments) and a soft halo behind the cell's icon.
+    glowTexture = "images/textures/ui/dashboardGlow.dds",
+    glowTextureSize = {256, 512},
+    haloTexture = "images/textures/ui/dashboardHalo.dds",
+    glowAlpha = 0.35,
+    haloSize = 30,
+    haloAlpha = 0.3,
     textureSize = {512, 512},
     panelUVs = {0, 0, 256, 512},
     lineUVs = {256, 0, 256, 512},
@@ -55,7 +69,7 @@ ADS_Hud.DASHBOARD_ARC = {
         hydraulicTemperature = {8, 3, 56, 67}, hydraulicFlow = {7, 7, 60, 59},
         hydraulicPressure = {7, 7, 59, 59}
     },
-    ringIconSize = 11,
+    ringIconSize = 9,       -- fits inside the thicker ring stroke
     ringSize = 18,
     textGap = 6,
     textSize = 10.5,
@@ -82,8 +96,20 @@ ADS_Hud.DASHBOARD_ARC = {
     emptySlotDotColor = {1, 1, 1, 0.3},
     -- Band separators stop short of the grey arc and of the gauge disc.
     separatorInset = 5,
-    separatorColor = {1, 1, 1, 0.1}
+    separatorColor = {1, 1, 1, 0.1},
+    -- Flow and pressure append their nominal maximum as a smaller grey
+    -- "/max" after the value, like the service interval readout. The suffix
+    -- shrinks first to fit the cell; the shared value size reserves room
+    -- for the smallest suffix, so it only shrinks for extreme readings.
+    maxTextSize = 7.5,
+    minMaxTextSize = 5.5,
+    maxTextColor = {1, 1, 1, 0.5}
 }
+
+ADS_Hud.DASHBOARD_ARC.slotOf = {}
+for slotIndex, indicatorId in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
+    ADS_Hud.DASHBOARD_ARC.slotOf[indicatorId] = slotIndex
+end
 
 -- Baked ring frames share the dashboard atlas; drawing a ring takes at most
 -- two overlays, with no per-frame polygon generation. Keep this geometry in
@@ -165,6 +191,12 @@ local function getDashboardSeparatorY(lineIndex)
     return halfHeight - lineIndex * halfHeight * 2 / #ADS_Hud.DASHBOARD_ARC.order
 end
 
+-- Left end of a rule, short of the arc's inner edge.
+local function getDashboardSeparatorLeftX(y)
+    return -math.sqrt(math.max(ADS_Hud.SPEEDMETER_EXTENSION.lineRadius ^ 2 - y ^ 2, 0))
+        + ADS_Hud.DASHBOARD_ARC.separatorInset
+end
+
 local function getDashboardSeparatorBounds(y)
     local extension = ADS_Hud.SPEEDMETER_EXTENSION
     local arc = ADS_Hud.DASHBOARD_ARC
@@ -174,18 +206,28 @@ local function getDashboardSeparatorBounds(y)
     -- Keep a caption above the rule clear of the gauge as it curves inward.
     -- Apply the same clearance above and below the centre for balanced edges.
     local innerY = math.max(math.abs(y) - captionTopOffset, 0)
-    local leftX = -math.sqrt(math.max(extension.lineRadius ^ 2 - y ^ 2, 0)) + arc.separatorInset
+    local leftX = getDashboardSeparatorLeftX(y)
     local rightX = -math.sqrt(math.max(extension.gaugeRadius ^ 2 - innerY ^ 2, 0)) - arc.separatorInset
     local adjacentY = math.abs(getDashboardSeparatorY(1))
     if math.abs(y) > adjacentY then
         -- Cap the outer rules to their adjacent interior rule's length,
         -- keeping their left ends inside the curved panel boundary.
         local adjacentInnerY = math.max(adjacentY - captionTopOffset, 0)
-        local adjacentWidth = math.sqrt(math.max(extension.lineRadius ^ 2 - adjacentY ^ 2, 0))
-            - math.sqrt(math.max(extension.gaugeRadius ^ 2 - adjacentInnerY ^ 2, 0)) - 2 * arc.separatorInset
+        local adjacentWidth = -math.sqrt(math.max(extension.gaugeRadius ^ 2 - adjacentInnerY ^ 2, 0))
+            - arc.separatorInset - getDashboardSeparatorLeftX(adjacentY)
         rightX = math.min(rightX, leftX + adjacentWidth)
     end
     return leftX, rightX
+end
+
+-- Texture rows of one cell's band in the extension-sized masks
+-- ({x, y, width, height}, y from the top), cut at its two separators.
+local function getDashboardBandUVs(slotIndex, offsetX, textureHeight)
+    local extension = ADS_Hud.SPEEDMETER_EXTENSION
+    local toRow = textureHeight / (extension.halfHeight * 2)
+    local topRow = (extension.halfHeight - getDashboardSeparatorY(slotIndex - 1)) * toRow
+    local bottomRow = (extension.halfHeight - getDashboardSeparatorY(slotIndex)) * toRow
+    return {offsetX, topRow, 256, bottomRow - topRow}
 end
 
 -- Vertical centre of a band, from the top of the framed grid down.
@@ -212,9 +254,24 @@ function ADS_Hud:new()
     self.speedMeterExtensionPanel = Overlay.new(extensionTexture, 0, 0, 0, 0)
     self.speedMeterExtensionPanel:setUVs(GuiUtils.getUVs(extension.panelUVs, extension.textureSize))
     self.speedMeterExtensionPanel:setColor(unpack(extension.panelColor))
-    self.speedMeterExtensionLine = Overlay.new(extensionTexture, 0, 0, 0, 0)
+    local lineTexture = extension.segmentedLine and self.modDirectory .. extension.segmentedTexture or extensionTexture
+    self.speedMeterExtensionLine = Overlay.new(lineTexture, 0, 0, 0, 0)
     self.speedMeterExtensionLine:setUVs(GuiUtils.getUVs(extension.lineUVs, extension.textureSize))
     self.speedMeterExtensionLine:setColor(unpack(extension.lineColor))
+    if extension.segmentedLine then
+        -- One cropped segment and glow per cell, drawn with the cell's lamp.
+        self.dashboardSegments = {}
+        for slotIndex = 1, #ADS_Hud.DASHBOARD_ARC.order do
+            local segment = Overlay.new(lineTexture, 0, 0, 0, 0)
+            segment:setUVs(GuiUtils.getUVs(getDashboardBandUVs(slotIndex, extension.lineUVs[1],
+                extension.textureSize[2]), extension.textureSize))
+            local glow = Overlay.new(self.modDirectory .. extension.glowTexture, 0, 0, 0, 0)
+            glow:setUVs(GuiUtils.getUVs(getDashboardBandUVs(slotIndex, 0, extension.glowTextureSize[2]),
+                extension.glowTextureSize))
+            self.dashboardSegments[slotIndex] = {segment = segment, glow = glow}
+        end
+        self.dashboardHalo = Overlay.new(self.modDirectory .. extension.haloTexture, 0, 0, 0, 0)
+    end
     -- Vanilla filled circle (the selected gear marker), used as the empty-slot dot.
     self.emptySlotDot = g_overlayManager:createOverlay("gui.gearBg", 0, 0, 0, 0)
 
@@ -1768,9 +1825,24 @@ function ADS_Hud:storeScaledValues()
             indicator.ring:setDimension(self:scalePixelValuesToScreenVector(ringOverlaySize, ringOverlaySize))
             indicator.ringFill:setDimension(self:scalePixelValuesToScreenVector(ringOverlaySize, ringOverlaySize))
         end
+        local haloHalf = ADS_Hud.SPEEDMETER_EXTENSION.haloSize * 0.5
+        indicator.haloOffsetX, indicator.haloOffsetY = self:scalePixelValuesToScreenVector(
+            iconCenterX - haloHalf, iconCenterY - haloHalf)
+        local cell = self.dashboardSegments ~= nil and self.dashboardSegments[slotIndex] or nil
+        if cell ~= nil then
+            local bandTopY = getDashboardSeparatorY(slotIndex - 1)
+            cell.offsetX, cell.offsetY = self:scalePixelValuesToScreenVector(-extension.outerRadius, bandBottomY)
+            local width, height = self:scalePixelValuesToScreenVector(extension.outerRadius, bandTopY - bandBottomY)
+            cell.segment:setDimension(width, height)
+            cell.glow:setDimension(width, height)
+        end
         local dotHalf = arc.emptySlotDotSize * 0.5
         indicator.emptyDotOffsetX, indicator.emptyDotOffsetY = self:scalePixelValuesToScreenVector(
             getDashboardCellCenterX(slotIndex) - dotHalf, iconCenterY - dotHalf)
+    end
+    if self.dashboardHalo ~= nil then
+        local haloSize = ADS_Hud.SPEEDMETER_EXTENSION.haloSize
+        self.dashboardHalo:setDimension(self:scalePixelValuesToScreenVector(haloSize, haloSize))
     end
     if self.emptySlotDot ~= nil then
         self.emptySlotDot:setDimension(self:scalePixelValuesToScreenVector(arc.emptySlotDotSize, arc.emptySlotDotSize))
@@ -1928,6 +2000,56 @@ local function getDashboardTextSize(indicator, text, size, width, cacheKey)
     return geometry.fittedSize
 end
 
+-- Width the "/max" suffix needs at its smallest size, kept out of the
+-- shared value-size fit so the maximum never forces the value off the cell.
+function ADS_Hud:getDashboardMaxReserve(indicator, maxText)
+    local size = self:scalePixelToScreenHeight(ADS_Hud.DASHBOARD_ARC.minMaxTextSize)
+    local reserve = indicator.maxReserve
+    if reserve == nil or reserve.text ~= maxText or reserve.size ~= size then
+        setTextBold(false)
+        reserve = {text = maxText, size = size, width = getTextWidth(size, maxText)}
+        setTextBold(true)
+        indicator.maxReserve = reserve
+    end
+    return reserve.width
+end
+
+-- Value in the shared bold size followed by a smaller grey " / max" whose
+-- bottom meets the bottom of the value's text box. Re-measured only on text changes.
+function ADS_Hud:drawDashboardFraction(indicator, posX, posY, valueSize, reading)
+    local arc = ADS_Hud.DASHBOARD_ARC
+    local width = indicator.textWidth
+    local geometry = indicator.fractionGeometry
+    if geometry == nil or geometry.text ~= reading.text or geometry.maxText ~= reading.maxText
+        or geometry.valueSize ~= valueSize or geometry.width ~= width then
+        local maxSize = self:scalePixelToScreenHeight(arc.maxTextSize)
+        local minSize = self:scalePixelToScreenHeight(arc.minMaxTextSize)
+        setTextBold(true)
+        local mainWidth = getTextWidth(valueSize, reading.text)
+        setTextBold(false)
+        local suffixWidth = getTextWidth(maxSize, reading.maxText)
+        setTextBold(true)
+        -- The shared value size already reserves the smallest suffix width.
+        local suffixSize = maxSize
+        if mainWidth + suffixWidth > width then
+            suffixSize = math.max(maxSize * (width - mainWidth) / math.max(suffixWidth, 0.000001), minSize)
+        end
+        geometry = {text = reading.text, maxText = reading.maxText, valueSize = valueSize, width = width,
+            mainSize = valueSize, suffixSize = suffixSize, mainWidth = mainWidth}
+        indicator.fractionGeometry = geometry
+    end
+
+    local x, y = posX + indicator.textOffsetX, posY + indicator.textOffsetY
+    setTextColor(unpack(reading.color))
+    renderText(x, y, geometry.mainSize, reading.text)
+    setTextBold(false)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextColor(unpack(arc.maxTextColor))
+    renderText(x + geometry.mainWidth, y - geometry.mainSize * 0.5, geometry.suffixSize, reading.maxText)
+    setTextBold(true)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+end
+
 function ADS_Hud:drawDashboardCaptions(posX, posY, tempSign, readings)
     if self.indicatorCaptionTextSize == nil then return end
     local arc = ADS_Hud.DASHBOARD_ARC
@@ -1946,6 +2068,35 @@ function ADS_Hud:drawDashboardCaptions(posX, posY, tempSign, readings)
                 self.indicatorCaptionTextSize, text)
         end
     end
+end
+
+-- Arc segment of one cell in its lamp colour, with the glow and the icon
+-- halo while lit. Drawn just before the cell's icon so both glows stay under
+-- it. A nil or unlit colour leaves the plain grey segment.
+function ADS_Hud:drawDashboardCellAccent(indicatorId, color, posX, posY, accented)
+    local slotIndex = ADS_Hud.DASHBOARD_ARC.slotOf[indicatorId]
+    local cell = slotIndex ~= nil and self.dashboardSegments ~= nil and self.dashboardSegments[slotIndex] or nil
+    if cell == nil then return end
+    accented[slotIndex] = true
+
+    local extension = ADS_Hud.SPEEDMETER_EXTENSION
+    local isLit = color ~= nil and color ~= ADS_Hud.DASHBOARD_ARC.inactiveColor
+    local x, y = posX + cell.offsetX, posY + cell.offsetY
+    if isLit then
+        local alpha = color[4] or 1
+        cell.glow:setPosition(x, y)
+        cell.glow:setColor(color[1], color[2], color[3], alpha * extension.glowAlpha)
+        cell.glow:render()
+        local indicator = self.indicators[indicatorId] or self.hydraulicIndicators[indicatorId]
+        if indicator.haloOffsetX ~= nil then
+            self.dashboardHalo:setPosition(posX + indicator.haloOffsetX, posY + indicator.haloOffsetY)
+            self.dashboardHalo:setColor(color[1], color[2], color[3], alpha * extension.haloAlpha)
+            self.dashboardHalo:render()
+        end
+    end
+    cell.segment:setPosition(x, y)
+    cell.segment:setColor(unpack(isLit and color or extension.lineColor))
+    cell.segment:render()
 end
 
 function ADS_Hud:drawDashboard()
@@ -2051,6 +2202,10 @@ function ADS_Hud:drawDashboard()
     local isServiceLit = false
     local sharedIndicator, sharedColor, sharedPriority = nil, nil, 0
     local sharedPriorities = {oil = 3, brakes = 2, warning = 1}
+    -- Reused per frame: which cells already drew their arc segment.
+    local accented = self.dashboardAccented or {}
+    self.dashboardAccented = accented
+    for slotIndex in pairs(accented) do accented[slotIndex] = nil end
 
     for hudIndicatorId, hudIndicatorData in pairs(self.indicators) do
         local icon = hudIndicatorData.icon
@@ -2094,6 +2249,10 @@ function ADS_Hud:drawDashboard()
                 end
             end
         elseif not hidesServiceLamp then
+            if ADS_Hud.DASHBOARD_ARC.slotOf[hudIndicatorId] ~= nil then
+                local isIconShown = isIndicatorVisible or isReadingVisible[hudIndicatorId] == true
+                self:drawDashboardCellAccent(hudIndicatorId, isIconShown and displayColor or nil, posX, posY, accented)
+            end
             icon:setColor(unpack(displayColor))
             icon:render()
         end
@@ -2179,8 +2338,10 @@ function ADS_Hud:drawDashboard()
         local hydraulicValues = {
             {name = "hydraulicTemperature", value = temperature, decimals = 0, unit = tempSign, warning = hot},
             {name = "hydraulicFlow", value = flow, decimals = 1, unit = "", warning = highFlow,
+                maxValue = pump ~= nil and pump.maxFlow > 0 and pump.maxFlow or nil,
                 progress = pump ~= nil and pump.maxFlow > 0 and flow ~= nil and flow / pump.maxFlow or nil},
             {name = "hydraulicPressure", value = pressure, decimals = 0, unit = "", warning = highPressure,
+                maxValue = pump ~= nil and pump.relief > 0 and pump.relief or nil,
                 progress = pump ~= nil and pump.relief > 0 and pressure ~= nil and pressure / pump.relief or nil}
         }
         for _, reading in ipairs(hydraulicValues) do
@@ -2193,13 +2354,22 @@ function ADS_Hud:drawDashboard()
                 indicator.icon:setPosition(posX + indicator.offsetX, posY + indicator.offsetY)
                 local iconColor = isStarting and colors.WARNING
                     or (reading.warning and ADS_Hud.COLOR_HINT_WARNING or ADS_Hud.DASHBOARD_ARC.inactiveColor)
+                self:drawDashboardCellAccent(reading.name, iconColor, posX, posY, accented)
                 indicator.icon:setColor(unpack(iconColor))
                 indicator.icon:render()
             elseif self.emptySlotDot ~= nil then
+                self:drawDashboardCellAccent(reading.name, nil, posX, posY, accented)
                 self.emptySlotDot:setPosition(posX + indicator.emptyDotOffsetX, posY + indicator.emptyDotOffsetY)
                 self.emptySlotDot:setColor(unpack(ADS_Hud.DASHBOARD_ARC.emptySlotDotColor))
                 self.emptySlotDot:render()
             end
+        end
+    end
+
+    -- Cells without a drawn instrument (no hydraulic module) keep a grey segment.
+    for slotIndex, indicatorId in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
+        if not accented[slotIndex] then
+            self:drawDashboardCellAccent(indicatorId, nil, posX, posY, accented)
         end
     end
 
@@ -2209,17 +2379,30 @@ function ADS_Hud:drawDashboard()
     local valueSize = self.indicatorValueTextSize
     for _, reading in ipairs(valueTexts) do
         if isReadingVisible[reading.indicator.name] == true and reading.value ~= nil then
-            reading.text = g_i18n:formatNumber(reading.value, reading.decimals) .. reading.unit
+            local decimals = reading.decimals
+            local width = reading.indicator.textWidth
+            if reading.maxValue ~= nil then
+                reading.maxText = " / " .. g_i18n:formatNumber(reading.maxValue, 0)
+                -- The narrow cell cannot hold a tenth beside the maximum;
+                -- keep it only for small flows, where it still matters.
+                if math.abs(reading.value) >= 10 then decimals = 0 end
+                width = width - self:getDashboardMaxReserve(reading.indicator, reading.maxText)
+            end
+            reading.text = g_i18n:formatNumber(reading.value, decimals) .. reading.unit
             valueSize = math.min(valueSize, getDashboardTextSize(reading.indicator, reading.text,
-                self.indicatorValueTextSize, reading.indicator.textWidth, "textGeometry"))
+                self.indicatorValueTextSize, width, "textGeometry"))
         end
     end
     for _, valueText in ipairs(valueTexts) do
         local indicator = valueText.indicator
         if valueText.text ~= nil then
             self:drawDashboardRing(indicator, posX, posY, valueText.progress)
-            setTextColor(unpack(valueText.color))
-            renderText(posX + indicator.textOffsetX, posY + indicator.textOffsetY, valueSize, valueText.text)
+            if valueText.maxText ~= nil then
+                self:drawDashboardFraction(indicator, posX, posY, valueSize, valueText)
+            else
+                setTextColor(unpack(valueText.color))
+                renderText(posX + indicator.textOffsetX, posY + indicator.textOffsetY, valueSize, valueText.text)
+            end
         end
     end
     self:drawDashboardCaptions(posX, posY, tempSign, valueTexts)
@@ -2303,9 +2486,12 @@ function ADS_Hud:drawSpeedMeterExtension(speedMeter)
 
     local x, y, width, height = getSpeedMeterExtensionRect(speedMeter)
     for _, overlay in ipairs({self.speedMeterExtensionPanel, self.speedMeterExtensionLine}) do
-        overlay:setPosition(x, y)
-        overlay:setDimension(width, height)
-        overlay:render()
+        -- The segmented arc is drawn per cell by drawDashboard, in lamp colours.
+        if overlay ~= self.speedMeterExtensionLine or self.dashboardSegments == nil then
+            overlay:setPosition(x, y)
+            overlay:setDimension(width, height)
+            overlay:render()
+        end
     end
 
     renderOpacityBoostPasses(self.speedMeterExtensionPanel, Overlay.render)

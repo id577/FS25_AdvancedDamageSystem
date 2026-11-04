@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="Balken: 0-150%, streepje: 100%. Extern = aftakas + verliezen aandrijflijn."/>
         <text name="ads_debug_dt_power_note" text="Werkelijk vermogen gebruikt het fysieke toerental; de vraag van de aftakas gebruikt het nominale toerental van elke verbruiker, zonder virtuele schaling."/>
         <text name="ads_debug_hy_pump" text="Pomp"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="tandwiel, open center"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Gegevens"/>
-        <text name="ads_debug_hy_data_format" text="debiet %s | klep %s"/>
         <text name="ads_debug_hy_oil" text="Olie"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscositeit x%.2f | pompvulling %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscositeit x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="Olie: peil / kwaliteit / filter"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% verstopt"/>
         <text name="ads_debug_hy_fill" text="Pompvulling"/>
-        <text name="ads_debug_hy_fill_format" text="koud x%.2f | lucht x%.2f | filter x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="koud x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="lucht x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="filter x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Rendement / slijtage"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Beschikbaar debiet"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | toeren %.0f%%"/>
         <text name="ads_debug_hy_power" text="Vermogen / warmte"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Overdrukventiel"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="Last op de giek"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Besturing"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar | as %.0f / %.0f kg"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_none_format" text="met de hand | kracht %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="Stuursnelheid"/>
+        <text name="ads_debug_hy_steer_axle" text="Stuuras"/>
         <text name="ads_debug_hy_steer_free" text="vol"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (weinig doorstroming)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (stuurventiel)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (handmatig, motor uit)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (zware besturing)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Druk"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Vraag / debiet"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Geen actieve verbruikers."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar"/>
         <text name="ads_debug_hy_fn_lift" text="hef"/>
         <text name="ads_debug_hy_fn_fold" text="klappen"/>
         <text name="ads_debug_hy_fn_plowRotation" text="wenden"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="VAST"/>
         <text name="ads_debug_hy_engine_off" text="Motor uit: geen debiet."/>
         <text name="ads_debug_hy_unavailable" text="Geen hydraulische pomp of simulatie uit."/>
-        <text name="ads_debug_hy_note" text="De simulatie stuurt de snelheid van functies en de olieverwarming; slijtage nog niet."/>
+        <text name="ads_debug_hy_note" text="De simulatie stuurt de snelheid van functies en de olieverwarming; werkdruk, gedragen last, koude olie en cavitatie bepalen de hydrauliekslijtage."/>
         <text name="ads_debug_hy_sec_base" text="BASISGEGEVENS"/>
         <text name="ads_debug_hy_sec_live" text="WERKING"/>
         <text name="ads_debug_hy_sec_consumers" text="VERBRUIKERS"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="Besturing"/>
         <text name="ads_debug_hy_steering_separate" text="eigen pomp"/>
         <text name="ads_debug_hy_steering_main" text="hoofdpomp"/>
+        <text name="ads_debug_hy_steering_none" text="zonder stuurbekrachtiging"/>
         <text name="ads_debug_hy_circuit" text="Circuit"/>
         <text name="ads_debug_hy_circuit_shared" text="met transmissie"/>
         <text name="ads_debug_hy_circuit_separate" text="apart"/>

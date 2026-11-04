@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="Paski: 0-150%, znacznik: 100%. Zewnętrzna = WOM + straty układu napędowego."/>
         <text name="ads_debug_dt_power_note" text="Rzeczywista moc korzysta z fizycznych obrotów; zapotrzebowanie WOM korzysta z obrotów znamionowych każdego odbiornika, bez wirtualnego skalowania."/>
         <text name="ads_debug_hy_pump" text="Pompa"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="zębata, otwarty środek"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Dane"/>
-        <text name="ads_debug_hy_data_format" text="wydatek %s | zawór %s"/>
         <text name="ads_debug_hy_oil" text="Olej"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | lepkość x%.2f | napełnienie pompy %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | lepkość x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="Olej: poziom / jakość / filtr"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | zapchany %.0f%%"/>
         <text name="ads_debug_hy_fill" text="Napełnienie pompy"/>
-        <text name="ads_debug_hy_fill_format" text="zimno x%.2f | powietrze x%.2f | filtr x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="zimno x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="powietrze x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="filtr x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Sprawność / zużycie"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Dostępny wydatek"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | obroty %.0f%%"/>
         <text name="ads_debug_hy_power" text="Moc / ciepło"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Zawór przelewowy"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="Obciążenie wysięgnika"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Układ kierowniczy"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar | oś %.0f / %.0f kg"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_none_format" text="ręcznie | siła %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="Szybkość skrętu"/>
+        <text name="ads_debug_hy_steer_axle" text="Oś skrętna"/>
         <text name="ads_debug_hy_steer_free" text="pełna"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (mały przepływ)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (zawór układu kier.)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (ręcznie, silnik wyłączony)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (ciężka kierownica)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Ciśnienie"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Zapotrzebowanie / wydatek"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Brak aktywnych odbiorników."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar"/>
         <text name="ads_debug_hy_fn_lift" text="podnośnik"/>
         <text name="ads_debug_hy_fn_fold" text="składanie"/>
         <text name="ads_debug_hy_fn_plowRotation" text="obrót"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="BLOKADA"/>
         <text name="ads_debug_hy_engine_off" text="Silnik wyłączony: brak przepływu."/>
         <text name="ads_debug_hy_unavailable" text="Brak pompy hydraulicznej lub symulacja wyłączona."/>
-        <text name="ads_debug_hy_note" text="Symulacja steruje prędkością funkcji i nagrzewaniem oleju; na zużycie jeszcze nie wpływa."/>
+        <text name="ads_debug_hy_note" text="Symulacja steruje prędkością funkcji i nagrzewaniem oleju; ciśnienie robocze, utrzymywany ładunek, zimny olej i kawitacja zużywają hydraulikę."/>
         <text name="ads_debug_hy_sec_base" text="DANE PODSTAWOWE"/>
         <text name="ads_debug_hy_sec_live" text="PRACA"/>
         <text name="ads_debug_hy_sec_consumers" text="ODBIORNIKI"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="Układ kierowniczy"/>
         <text name="ads_debug_hy_steering_separate" text="własna pompa"/>
         <text name="ads_debug_hy_steering_main" text="pompa główna"/>
+        <text name="ads_debug_hy_steering_none" text="bez wspomagania"/>
         <text name="ads_debug_hy_circuit" text="Obieg"/>
         <text name="ads_debug_hy_circuit_shared" text="ze skrzynią"/>
         <text name="ads_debug_hy_circuit_separate" text="oddzielny"/>

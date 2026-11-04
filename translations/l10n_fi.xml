@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="Palkit: 0-150%, merkki: 100%. Ulkoinen = voimanotto + voimansiirron häviöt."/>
         <text name="ads_debug_dt_power_note" text="Todellinen teho käyttää fyysisiä kierroksia; voimanoton tarve käyttää kunkin kuluttajan nimelliskierroksia ilman virtuaalista skaalausta."/>
         <text name="ads_debug_hy_pump" text="Pumppu"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="hammaspyörä, avoin keskiö"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Tiedot"/>
-        <text name="ads_debug_hy_data_format" text="tuotto %s | venttiili %s"/>
         <text name="ads_debug_hy_oil" text="Öljy"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | viskositeetti x%.2f | pumpun täyttö %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viskositeetti x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="Öljy: taso / laatu / suodatin"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% tukossa"/>
         <text name="ads_debug_hy_fill" text="Pumpun täyttö"/>
-        <text name="ads_debug_hy_fill_format" text="kylmä x%.2f | ilma x%.2f | suodatin x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="kylmä x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="ilma x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="suodatin x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Hyötysuhde / kuluma"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Käytettävä tuotto"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | kierrokset %.0f%%"/>
         <text name="ads_debug_hy_power" text="Teho / lämpö"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Varoventtiili"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="Puomin kuorma"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Ohjaus"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar | akseli %.0f / %.0f kg"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min maks | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_none_format" text="käsin | voima %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="Ohjausnopeus"/>
+        <text name="ads_debug_hy_steer_axle" text="Ohjausakseli"/>
         <text name="ads_debug_hy_steer_free" text="täysi"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (vähän virtausta)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (ohjauksen varoventtiili)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (käsin, moottori sammutettu)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (raskas ohjaus)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Paine"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Tarve / tuotto"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="Ei aktiivisia kuluttajia."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar"/>
         <text name="ads_debug_hy_fn_lift" text="nostolaite"/>
         <text name="ads_debug_hy_fn_fold" text="taitto"/>
         <text name="ads_debug_hy_fn_plowRotation" text="kääntö"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="JUMISSA"/>
         <text name="ads_debug_hy_engine_off" text="Moottori sammutettu: ei tuottoa."/>
         <text name="ads_debug_hy_unavailable" text="Ei hydraulipumppua tai simulaatio pois päältä."/>
-        <text name="ads_debug_hy_note" text="Simulaatio ohjaa toimintojen nopeutta ja öljyn lämpenemistä; kulumiseen se ei vielä vaikuta."/>
+        <text name="ads_debug_hy_note" text="Simulaatio ohjaa toimintojen nopeutta ja öljyn lämpenemistä; työpaine, kannateltu kuorma, kylmä öljy ja kavitaatio kuluttavat hydrauliikkaa."/>
         <text name="ads_debug_hy_sec_base" text="PERUSTIEDOT"/>
         <text name="ads_debug_hy_sec_live" text="TOIMINTA"/>
         <text name="ads_debug_hy_sec_consumers" text="KULUTTAJAT"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="Ohjaus"/>
         <text name="ads_debug_hy_steering_separate" text="oma pumppu"/>
         <text name="ads_debug_hy_steering_main" text="pääpumppu"/>
+        <text name="ads_debug_hy_steering_none" text="ei ohjaustehostinta"/>
         <text name="ads_debug_hy_circuit" text="Piiri"/>
         <text name="ads_debug_hy_circuit_shared" text="vaihteiston kanssa"/>
         <text name="ads_debug_hy_circuit_separate" text="erillinen"/>

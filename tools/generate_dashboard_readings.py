@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ATLAS = ROOT / "images/icons/hud/ads_dashboardHud.dds"
 SCALE = 4
 RING_X, RING_Y, TILE, COLUMNS, STEPS = 576, 896, 32, 14, 48
+RING_WIDTH = 4  # stroke in tile pixels, drawn inward from the 28 px outer circle
 
 
 def icon(kind):
@@ -67,9 +68,9 @@ def ring(frame):
     draw = ImageDraw.Draw(image)
     box = tuple(v * SCALE for v in (2, 2, 30, 30))
     if frame == 0:
-        draw.ellipse(box, outline="white", width=2 * SCALE)
+        draw.ellipse(box, outline="white", width=RING_WIDTH * SCALE)
     else:
-        draw.arc(box, -90, -90 + 360 * frame / STEPS, fill="white", width=2 * SCALE)
+        draw.arc(box, -90, -90 + 360 * frame / STEPS, fill="white", width=RING_WIDTH * SCALE)
     return image.resize((TILE, TILE), Image.Resampling.LANCZOS)
 
 

@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="Çubuklar: 0-150%, işaret: 100%. Harici = PTO + aktarma organı kayıpları."/>
         <text name="ads_debug_dt_power_note" text="Gerçek güç fiziksel devri kullanır; PTO ihtiyacı, sanal ölçekleme olmadan her tüketicinin nominal devrini kullanır."/>
         <text name="ads_debug_hy_pump" text="Pompa"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="dişli, açık merkez"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Veri"/>
-        <text name="ads_debug_hy_data_format" text="debi %s | valf %s"/>
         <text name="ads_debug_hy_oil" text="Yağ"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | viskozite x%.2f | pompa dolumu %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viskozite x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="Yağ: seviye / kalite / filtre"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% tıkalı"/>
         <text name="ads_debug_hy_fill" text="Pompa dolumu"/>
-        <text name="ads_debug_hy_fill_format" text="soğuk x%.2f | hava x%.2f | filtre x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="soğuk x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="hava x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="filtre x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Verim / aşınma"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Kullanılabilir debi"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/dk | devir %.0f%%"/>
         <text name="ads_debug_hy_power" text="Güç / ısı"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Emniyet valfi"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="Bom yükü"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Direksiyon"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/dk maks | %.0f / %.0f bar | aks %.0f / %.0f kg"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/dk maks | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_none_format" text="elle | kuvvet %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="Direksiyon hızı"/>
+        <text name="ads_debug_hy_steer_axle" text="Direksiyon aksı"/>
         <text name="ads_debug_hy_steer_free" text="tam"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (düşük debi)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (direksiyon valfi)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (manuel, motor kapalı)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (ağır direksiyon)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Basınç"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Talep / debi"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/dk"/>
         <text name="ads_debug_hy_no_consumers" text="Aktif tüketici yok."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/dk | %.0f bar | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/dk | %.0f bar"/>
         <text name="ads_debug_hy_fn_lift" text="kaldırıcı"/>
         <text name="ads_debug_hy_fn_fold" text="katlama"/>
         <text name="ads_debug_hy_fn_plowRotation" text="döndürme"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="KİLİTLİ"/>
         <text name="ads_debug_hy_engine_off" text="Motor kapalı: debi yok."/>
         <text name="ads_debug_hy_unavailable" text="Hidrolik pompa yok veya simülasyon kapalı."/>
-        <text name="ads_debug_hy_note" text="Simülasyon fonksiyon hızlarını ve yağ ısınmasını yönetir; aşınmayı henüz etkilemez."/>
+        <text name="ads_debug_hy_note" text="Simülasyon fonksiyon hızlarını ve yağ ısınmasını yönetir; çalışma basıncı, tutulan yük, soğuk yağ ve kavitasyon hidroliği aşındırır."/>
         <text name="ads_debug_hy_sec_base" text="TEMEL VERİ"/>
         <text name="ads_debug_hy_sec_live" text="ÇALIŞMA"/>
         <text name="ads_debug_hy_sec_consumers" text="TÜKETİCİLER"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="Direksiyon"/>
         <text name="ads_debug_hy_steering_separate" text="kendi pompası"/>
         <text name="ads_debug_hy_steering_main" text="ana pompa"/>
+        <text name="ads_debug_hy_steering_none" text="hidrolik destek yok"/>
         <text name="ads_debug_hy_circuit" text="Devre"/>
         <text name="ads_debug_hy_circuit_shared" text="şanzımanla ortak"/>
         <text name="ads_debug_hy_circuit_separate" text="ayrı"/>

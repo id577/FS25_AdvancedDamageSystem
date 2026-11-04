@@ -101,6 +101,9 @@
             </TransformGroup>
             <!-- Appended after "labels" so the existing i3dMappings keep their indices. -->
             <Shape name="bodyHydraulic" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="20,10,9,7,6"/>
+            <!-- Top centre of the cap (material slot 1 of the body mesh), tilts with the canister.
+                 +Z along the neck: the pour stream (effects/canister/pourStream.i3d) leaves here. -->
+            <TransformGroup name="pourSpout" translation="0 0.4763 0.1166" rotation="-90 0 0" nodeId="50"/>
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>

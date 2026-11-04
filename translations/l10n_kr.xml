@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="막대: 0-150%, 눈금: 100%. 외부 = PTO + 구동계 손실."/>
         <text name="ads_debug_dt_power_note" text="실제 출력은 물리 RPM을 사용하며, PTO 요구 출력은 가상 배율 없이 각 소비 장치의 정격 RPM을 사용합니다."/>
         <text name="ads_debug_hy_pump" text="펌프"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="기어식, 오픈 센터"/>
         <text name="ads_debug_hy_type_loadSensing" text="로드 센싱"/>
-        <text name="ads_debug_hy_data" text="데이터"/>
-        <text name="ads_debug_hy_data_format" text="유량 %s | 릴리프 %s"/>
         <text name="ads_debug_hy_oil" text="오일"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | 점도 x%.2f | 펌프 충진 %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | 점도 x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="오일: 레벨 / 품질 / 필터"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% 막힘"/>
         <text name="ads_debug_hy_fill" text="펌프 충진"/>
-        <text name="ads_debug_hy_fill_format" text="저온 x%.2f | 공기 x%.2f | 필터 x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="저온 x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="공기 x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="필터 x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="효율 / 마모"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="가용 유량"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | RPM %.0f%%"/>
         <text name="ads_debug_hy_power" text="동력 / 발열"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="릴리프 밸브"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="붐 하중"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="조향"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min 최대 | %.0f / %.0f bar | 앞차축 %.0f / %.0f kg"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min 최대 | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_none_format" text="수동 | 조작력 %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="조향 속도"/>
+        <text name="ads_debug_hy_steer_axle" text="조향 차축"/>
         <text name="ads_debug_hy_steer_free" text="최대"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (유량 부족)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (조향 릴리프)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (수동, 엔진 정지)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (무거운 조향)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="압력"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="요구 / 공급"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="작동 중인 소비 장치가 없습니다."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar"/>
         <text name="ads_debug_hy_fn_lift" text="히치"/>
         <text name="ads_debug_hy_fn_fold" text="접이"/>
         <text name="ads_debug_hy_fn_plowRotation" text="반전"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="정지"/>
         <text name="ads_debug_hy_engine_off" text="엔진 꺼짐: 펌프 유량 없음."/>
         <text name="ads_debug_hy_unavailable" text="유압 펌프가 없거나 시뮬레이션이 꺼져 있습니다."/>
-        <text name="ads_debug_hy_note" text="시뮬레이션이 기능 속도와 오일 가열을 결정합니다. 마모에는 아직 영향을 주지 않습니다."/>
+        <text name="ads_debug_hy_note" text="시뮬레이션이 기능 속도와 오일 가열을 결정합니다. 작동 압력, 유지 하중, 차가운 오일, 캐비테이션이 유압 마모를 일으킵니다."/>
         <text name="ads_debug_hy_sec_base" text="기본 데이터"/>
         <text name="ads_debug_hy_sec_live" text="작동"/>
         <text name="ads_debug_hy_sec_consumers" text="소비 장치"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="조향"/>
         <text name="ads_debug_hy_steering_separate" text="전용 펌프"/>
         <text name="ads_debug_hy_steering_main" text="메인 펌프"/>
+        <text name="ads_debug_hy_steering_none" text="파워 스티어링 없음"/>
         <text name="ads_debug_hy_circuit" text="회로"/>
         <text name="ads_debug_hy_circuit_shared" text="변속기 공용"/>
         <text name="ads_debug_hy_circuit_separate" text="분리"/>

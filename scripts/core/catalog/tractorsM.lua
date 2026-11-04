@@ -2555,17 +2555,20 @@ vehicles["FS25_Massey_ferguson_200:SeriesMF.xml"] = {
 }
 
 -- New Holland/Fiat 180-55 crawler: older mechanical field crawler, not modern high-flow LS.
+-- Crawler steered by steering clutches and brakes: no hydrostatic steering, no steering oil from the work pump.
 vehicles["FS25_NewHolland180_55:newHolland180.xml"] = {
     features = {
         hydraulics = {
-            pumpType = "gear", pumpFlowLpm = 60, reliefPressureBar = 180
+            pumpType = "gear", pumpFlowLpm = 60, reliefPressureBar = 180,
+            powerSteering = false
         }
     },
     references = {
         "ModHub 348396 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=348396&title=fs2025",
         "https://unearthag.com/wp-content/uploads/2024/08/VALTRA_8050_8150_8400_8450_8550_8750.pdf",
         "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
-        "Estimate: gear 60 l/min, 180 bar by same-era 160-180 hp mechanical agricultural tractors; exact crawler pump specification unconfirmed."
+        "Estimate: gear 60 l/min, 180 bar by same-era 160-180 hp mechanical agricultural tractors; exact crawler pump specification unconfirmed.",
+        "Steering: Fiat/New Holland 55-series field crawler with clutch-and-brake steering; Claude estimate, factory steering data unconfirmed."
     }
 }
 

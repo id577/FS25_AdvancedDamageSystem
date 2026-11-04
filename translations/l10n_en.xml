@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="Bars: 0-150%, tick: 100%. External = PTO + drivetrain losses."/>
         <text name="ads_debug_dt_power_note" text="Actual power uses physical RPM; PTO demand uses each consumer's nominal RPM, without virtual scaling."/>
         <text name="ads_debug_hy_pump" text="Pump"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="gear, open centre"/>
         <text name="ads_debug_hy_type_loadSensing" text="load sensing"/>
-        <text name="ads_debug_hy_data" text="Data"/>
-        <text name="ads_debug_hy_data_format" text="flow %s | relief %s"/>
         <text name="ads_debug_hy_oil" text="Oil"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosity x%.2f | pump fill %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | viscosity x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="Oil level / quality / filter"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | %.0f%% clogged"/>
         <text name="ads_debug_hy_fill" text="Pump fill"/>
-        <text name="ads_debug_hy_fill_format" text="cold x%.2f | air x%.2f | filter x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="cold x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="air x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="filter x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="Efficiency / wear"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Available flow"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f l/min | rpm %.0f%%"/>
         <text name="ads_debug_hy_power" text="Power / heat"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f kW"/>
         <text name="ads_debug_hy_relief" text="Relief valve"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="Boom load"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Steering"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar | axle %.0f / %.0f kg"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f l/min max | %.0f / %.0f bar"/>
+        <text name="ads_debug_hy_steer_none_format" text="by hand | effort %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="Steering speed"/>
+        <text name="ads_debug_hy_steer_axle" text="Steer axle"/>
         <text name="ads_debug_hy_steer_free" text="full"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (low flow)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (steering relief)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (manual, engine off)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (heavy steering)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f kg (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Pressure"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f bar"/>
-        <text name="ads_debug_hy_demand" text="Demand / supply"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f l/min"/>
         <text name="ads_debug_hy_no_consumers" text="No active consumers."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f l/min | %.0f bar"/>
         <text name="ads_debug_hy_fn_lift" text="lift"/>
         <text name="ads_debug_hy_fn_fold" text="folding"/>
         <text name="ads_debug_hy_fn_plowRotation" text="turnover"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="STALL"/>
         <text name="ads_debug_hy_engine_off" text="Engine off: no pump flow."/>
         <text name="ads_debug_hy_unavailable" text="No hydraulic pump or simulation disabled."/>
-        <text name="ads_debug_hy_note" text="Simulation drives function speeds and oil heat; wear is not affected yet."/>
+        <text name="ads_debug_hy_note" text="The simulation sets function speeds and oil heat; working pressure, held load, cold oil and cavitation drive hydraulic wear."/>
         <text name="ads_debug_hy_sec_base" text="BASE DATA"/>
         <text name="ads_debug_hy_sec_live" text="OPERATION"/>
         <text name="ads_debug_hy_sec_consumers" text="CONSUMERS"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="Steering"/>
         <text name="ads_debug_hy_steering_separate" text="own pump"/>
         <text name="ads_debug_hy_steering_main" text="main pump"/>
+        <text name="ads_debug_hy_steering_none" text="no power steering"/>
         <text name="ads_debug_hy_circuit" text="Circuit"/>
         <text name="ads_debug_hy_circuit_shared" text="with trans."/>
         <text name="ads_debug_hy_circuit_separate" text="separate"/>

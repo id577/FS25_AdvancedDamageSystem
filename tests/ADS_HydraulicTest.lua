@@ -33,6 +33,8 @@ g_i18n = {getText = function(_, key) return assert(translations[key], "missing l
 
 local pumpResource = 1
 AdvancedDamageSystem = {getVehicleCapability = function(vehicle, name)
+    if name == "hasWheels" then return vehicle.hasCrawlerTracks ~= true end
+    if name == "hasCrawlerTracks" then return vehicle.hasCrawlerTracks == true end
     return name == "hydraulicsEnabled" and vehicle.hydraulicsEnabled ~= false
 end}
 ADS_Components = {
@@ -334,6 +336,40 @@ equal(buildView(client).lineCount, 1, "client shows the server-only note")
 equal(buildView(makeTractor("data/vehicles/test/none.xml", 100, 4)).lineCount, 1,
     "vehicle without state shows a note")
 
+-- Only rows for what the machine has: hitch sides, its own boom.
+local function viewLabels(target)
+    local labels, consumerRows = {}, {}
+    for _, row in ipairs(buildView(target).rows) do
+        for _, entry in ipairs(row.entries or {}) do labels[entry.label] = entry.value end
+        if row.kind == "consumer" then consumerRows[#consumerRows + 1] = row end
+    end
+    return labels, consumerRows
+end
+local function label(key) return g_i18n:getText("ads_debug_hy_" .. key) end
+local labels, consumerRows = viewLabels(rex)
+check(labels[label("lift_rear")] ~= nil and labels[label("load_rear")] ~= nil, "rear hitch rows while it lifts")
+check(labels[label("lift_boom")] == nil and labels[label("boom_flow")] == nil and labels[label("load_boom")] == nil,
+    "a tractor without its own boom or loader shows no boom rows")
+check(labels[label("steer_axle")] ~= nil, "steered axle load has its own row")
+check(#consumerRows > 0 and consumerRows[1].source ~= nil and not consumerRows[1].text:find("estimate", 1, true),
+    "consumer flow source is a tag, not text")
+local originalLocalToLocal = localToLocal
+localToLocal = function(node) return 0, 0, node.z end
+local frontOnly = makeTractor("data/vehicles/test/front.xml", 100, 4)
+frontOnly.spec_attacherJoints = {attacherJoints = {{jointTransform = {z = 2}, allowsLowering = true},
+    {jointTransform = {z = -2}, allowsLowering = false}}}
+H.update(frontOnly, 200)
+labels = viewLabels(frontOnly)
+check(labels[label("lift_front")] ~= nil and labels[label("load_front")] ~= nil, "front hitch rows from the joints")
+check(labels[label("lift_rear")] == nil and labels[label("load_rear")] == nil, "a fixed rear hitch shows no lift rows")
+local originalHasOwnBoom = H.hasOwnBoom
+H.hasOwnBoom = function() return true end
+labels = viewLabels(frontOnly)
+check(labels[label("lift_boom")] ~= nil and labels[label("boom_flow")] ~= nil and labels[label("load_boom")] == "--",
+    "a machine with its own boom shows its capacity, flow and load")
+H.hasOwnBoom, localToLocal = originalHasOwnBoom, originalLocalToLocal
+check(not g_i18n:getText("ads_debug_hy_note"):find("not affected", 1, true), "the note no longer denies wear")
+
 -- ----------------------------------------------------------
 --                   CONSOLE COMMAND
 -- ----------------------------------------------------------
@@ -539,6 +575,62 @@ steerTractor.motorStarted = false
 H.update(steerTractor, 200)
 equal(H.getState(steerTractor).steering.mode, "manual", "engine off steers by hand")
 equal(steerSpec.hydraulicSteering.maxRate, SC.FULL_RATE * SC.MANUAL_RATE_RATIO, "manual limit reaches the input filter")
+steerTractor.motorStarted = true
+
+-- No power steering: the year estimate, then steering by hand through the box.
+local oldTractor = makeTractor("data/vehicles/test/old.xml", 100, 6)
+check(H.resolvePowerSteering(oldTractor) == true, "an unknown year counts as power steering")
+oldTractor.spec_AdvancedDamageSystem.year = SC.POWER_STEERING_FROM_YEAR - 1
+local value, source = H.resolvePowerSteering(oldTractor)
+check(value == false and source == "estimate", "built before power steering spread: none")
+oldTractor.spec_AdvancedDamageSystem.year = SC.LOW_POWER_STEERING_FROM_YEAR - 1
+equal(H.getPowerSteeringEstimate(oldTractor), true, "a strong machine of the transition years has power steering")
+equal(H.getPowerSteeringEstimate(makeTractor("data/vehicles/test/small.xml", SC.LOW_POWER_MAX_HP - 10, 2)), true,
+    "a small machine of unknown year has power steering")
+local small = makeTractor("data/vehicles/test/small.xml", SC.LOW_POWER_MAX_HP - 10, 2)
+small.spec_AdvancedDamageSystem.year = SC.LOW_POWER_STEERING_FROM_YEAR - 1
+equal(H.getPowerSteeringEstimate(small), false, "a small machine of the transition years steers by hand")
+H.setOverride(oldTractor, "powerSteering", true)
+equal(H.resolvePowerSteering(oldTractor), true, "data overrides the year estimate")
+H.setOverride(oldTractor, "powerSteering", false)
+oldTractor.spec_AdvancedDamageSystem.year = nil
+oldTractor.getLastSpeed = function() return 0 end
+for _ = 1, 12 do H.filterSteeringInput(oldTractor, 1, 16) end
+H.update(oldTractor, 200)
+local manualState = H.getState(oldTractor)
+for _, entry in ipairs(manualState.consumers) do
+    check(entry.functionId ~= "steering", "steering by hand takes no oil")
+end
+equal(manualState.steering.mode, "mechanical", "a standstill turn by hand is slow")
+near(manualState.steering.maxRate, SC.FULL_RATE * math.max(SC.MECHANICAL_FREE_EFFORT / manualState.steering.effort,
+    SC.MECHANICAL_MIN_RATE_RATIO), 0.0001, "hand steering speed follows the effort")
+oldTractor.getLastSpeed = function() return SC.FULL_SPEED_KPH end
+H.update(oldTractor, 200)
+equal(H.getState(oldTractor).steering.mode, "free", "moving, the wheels turn by hand at full speed")
+oldTractor.getLastSpeed = function() return 0 end
+oldTractor.motorStarted = false
+H.update(oldTractor, 200)
+equal(H.getState(oldTractor).steering.mode, "mechanical", "hand steering does not depend on the engine")
+oldTractor.motorStarted = true
+oldTractor.hasCrawlerTracks = true
+H.update(oldTractor, 200)
+equal(H.getState(oldTractor).steering.mode, "free", "a clutch-and-brake crawler is not limited")
+check(H.getState(oldTractor).steering.isMechanical, "the crawler still takes no steering oil")
+oldTractor.hasCrawlerTracks = nil
+H.update(oldTractor, 200)
+local shown = {}
+for _, row in ipairs(buildView(oldTractor).rows) do
+    for _, entry in ipairs(row.entries or {}) do shown[tostring(entry.value)] = entry.label end
+end
+check(shown[label("steering_none")] ~= nil, "debug shows the missing power steering")
+check(shown[string.format(label("steer_none_format"), H.getState(oldTractor).steering.effort * 100)] ~= nil,
+    "debug shows the hand effort")
+check(shown[string.format(label("steer_mechanical"), H.getState(oldTractor).steering.maxRate / SC.FULL_RATE * 100)]
+    ~= nil, "debug shows the slowed wheels")
+-- Catalog: clutch-and-brake crawlers have no power steering.
+for _, key in ipairs({"FS25_FiatAllisAD9:fiatAllisAD9.xml", "FS25_NewHolland180_55:newHolland180.xml"}) do
+    equal(ADS_VehicleCatalog.vehicles[key].features.hydraulics.powerSteering, false, key .. " steers without power")
+end
 
 -- Overloaded front loader arm: no movement while the lifting command is held,
 -- the opposite command (lowering) releases it.

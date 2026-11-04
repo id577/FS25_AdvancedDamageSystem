@@ -39,6 +39,9 @@
             <Shape name="gun_label" shapeId="4" clipDistance="50" nodeId="18" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="4"/>
             <Shape name="gun_radiator" shapeId="5" clipDistance="50" nodeId="19" castsShadows="false" receiveShadows="true" materialIds="5"/>
             <TransformGroup name="hoseEnd" translation="0.0004 -0.0783 -0.2259" rotation="136.7 0 0" nodeId="26"/>
+            <!-- Outlet of the nozzle tip, +Z along the nozzle (35 degrees down); the pour
+                 stream (effects/canister/pourStream.i3d) leaves here in that direction. -->
+            <TransformGroup name="pourSpout" translation="0 0.026 0.2275" rotation="35 0 0" nodeId="27"/>
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>

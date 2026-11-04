@@ -9,6 +9,8 @@
         <TransformGroup name="pourPivot" translation="0 0.55 -0.05" nodeId="3">
           <TransformGroup name="pourVisuals" translation="0 -0.55 0.05" nodeId="4">
             <ReferenceNode name="canisterVisual" rotation="0 180 0" referenceId="1" referenceRuntimeLoaded="true" nodeId="5"/>
+            <!-- Top centre of the "cap" node, +Z along the neck; the pour stream leaves here. -->
+            <TransformGroup name="pourSpout" translation="0 0.5923 0.1398" rotation="-90 0 0" nodeId="8"/>
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>

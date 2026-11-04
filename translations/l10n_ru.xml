@@ -90,21 +90,19 @@
         <text name="ads_debug_dt_external_note" text="Бары: 0-150%, отметка: 100%. Внешний отбор = ВОМ + потери трансмиссии."/>
         <text name="ads_debug_dt_power_note" text="Факт. мощность по физич. оборотам; запрос ВОМ по заданным оборотам каждого потребителя, без виртуального множителя."/>
         <text name="ads_debug_hy_pump" text="Насос"/>
-        <text name="ads_debug_hy_pump_format" text="%s | %.0f l/min @ %.0f rpm"/>
         <text name="ads_debug_hy_type_gear" text="шестерённый, открытый центр"/>
         <text name="ads_debug_hy_type_loadSensing" text="Load Sensing"/>
-        <text name="ads_debug_hy_data" text="Данные"/>
-        <text name="ads_debug_hy_data_format" text="подача %s | клапан %s"/>
         <text name="ads_debug_hy_oil" text="Масло"/>
-        <text name="ads_debug_hy_oil_format" text="%.0f °C | вязкость x%.2f | заполнение насоса %.0f%%"/>
+        <text name="ads_debug_hy_oil_format" text="%.0f °C | вязкость x%.2f"/>
         <text name="ads_debug_hy_oil_state" text="Масло: уровень / качество / фильтр"/>
         <text name="ads_debug_hy_oil_state_format" text="%.0f%% | %.0f%% | забит на %.0f%%"/>
         <text name="ads_debug_hy_fill" text="Заполнение насоса"/>
-        <text name="ads_debug_hy_fill_format" text="холод x%.2f | воздух x%.2f | фильтр x%.2f"/>
+        <text name="ads_debug_hy_fill_format" text="%.0f%%"/>
+        <text name="ads_debug_hy_fill_cold" text="холод x%.2f"/>
+        <text name="ads_debug_hy_fill_air" text="воздух x%.2f"/>
+        <text name="ads_debug_hy_fill_filter" text="фильтр x%.2f"/>
         <text name="ads_debug_hy_efficiency" text="КПД / износ"/>
         <text name="ads_debug_hy_efficiency_format" text="%.0f%% | %.0f%%"/>
-        <text name="ads_debug_hy_supply" text="Доступная подача"/>
-        <text name="ads_debug_hy_supply_format" text="%.0f л/мин | обороты %.0f%%"/>
         <text name="ads_debug_hy_power" text="Мощность / тепло"/>
         <text name="ads_debug_hy_power_format" text="%.1f / %.1f кВт"/>
         <text name="ads_debug_hy_relief" text="Предохр. клапан"/>
@@ -115,19 +113,21 @@
         <text name="ads_debug_hy_load_boom" text="Вес на стреле"/>
         <text name="ads_debug_hy_load_boom_format" text="%s: %.0f / %.0f кг (%.0f%%)"/>
         <text name="ads_debug_hy_steer" text="Руль"/>
-        <text name="ads_debug_hy_steer_format" text="%.0f л/мин макс | %.0f / %.0f бар | ось %.0f / %.0f кг"/>
+        <text name="ads_debug_hy_steer_format" text="%.0f л/мин макс | %.0f / %.0f бар"/>
+        <text name="ads_debug_hy_steer_none_format" text="вручную | усилие %.0f%%"/>
         <text name="ads_debug_hy_steer_speed" text="Скорость руля"/>
+        <text name="ads_debug_hy_steer_axle" text="Ось руля"/>
         <text name="ads_debug_hy_steer_free" text="полная"/>
         <text name="ads_debug_hy_steer_limited" text="%.0f%% (мало потока)"/>
         <text name="ads_debug_hy_steer_stalled" text="%.0f%% (клапан руля)"/>
         <text name="ads_debug_hy_steer_manual" text="%.0f%% (вручную, мотор заглушен)"/>
+        <text name="ads_debug_hy_steer_mechanical" text="%.0f%% (тяжёлый руль)"/>
         <text name="ads_debug_hy_load_format" text="%.0f / %.0f кг (%.0f%%)"/>
         <text name="ads_debug_hy_pressure" text="Давление"/>
         <text name="ads_debug_hy_pressure_format" text="%.0f / %.0f бар"/>
-        <text name="ads_debug_hy_demand" text="Спрос / подача"/>
         <text name="ads_debug_hy_demand_format" text="%.0f / %.0f л/мин"/>
         <text name="ads_debug_hy_no_consumers" text="Нет активных потребителей."/>
-        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f л/мин | %.0f бар | %s"/>
+        <text name="ads_debug_hy_consumer_format" text="%s | %s %s | %.0f / %.0f л/мин | %.0f бар"/>
         <text name="ads_debug_hy_fn_lift" text="навеска"/>
         <text name="ads_debug_hy_fn_fold" text="складывание"/>
         <text name="ads_debug_hy_fn_plowRotation" text="оборот"/>
@@ -142,7 +142,7 @@
         <text name="ads_debug_hy_stalled" text="СТОП"/>
         <text name="ads_debug_hy_engine_off" text="Двигатель заглушен: насос не подаёт."/>
         <text name="ads_debug_hy_unavailable" text="Нет гидронасоса или симуляция выключена."/>
-        <text name="ads_debug_hy_note" text="Симуляция управляет скоростью функций и нагревом масла; на износ пока не влияет."/>
+        <text name="ads_debug_hy_note" text="Симуляция задаёт скорость функций и нагрев масла; рабочее давление, удерживаемый груз, холодное масло и кавитация определяют износ гидравлики."/>
         <text name="ads_debug_hy_sec_base" text="БАЗОВЫЕ ДАННЫЕ"/>
         <text name="ads_debug_hy_sec_live" text="РАБОТА"/>
         <text name="ads_debug_hy_sec_consumers" text="ПОТРЕБИТЕЛИ"/>
@@ -152,6 +152,7 @@
         <text name="ads_debug_hy_steering" text="Рулевое"/>
         <text name="ads_debug_hy_steering_separate" text="свой насос"/>
         <text name="ads_debug_hy_steering_main" text="общий насос"/>
+        <text name="ads_debug_hy_steering_none" text="без усилителя"/>
         <text name="ads_debug_hy_circuit" text="Контур"/>
         <text name="ads_debug_hy_circuit_shared" text="с трансмиссией"/>
         <text name="ads_debug_hy_circuit_separate" text="раздельный"/>

@@ -31,6 +31,7 @@
         <i3dMapping id="labelCoolantLizard" node="0>0|0|0|0|1"/>
         <i3dMapping id="labelCoolantOriginal" node="0>0|0|0|0|2"/>
         <i3dMapping id="labelCoolantPremium" node="0>0|0|0|0|3"/>
+        <i3dMapping id="pourSpout" node="0>0|0|0|1"/>
         <i3dMapping id="handNode" node="0>1"/>
         <i3dMapping id="firstPersonNode" node="0>2"/>
     </i3dMappings>

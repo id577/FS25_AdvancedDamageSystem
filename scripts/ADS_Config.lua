@@ -3478,7 +3478,22 @@ ADS_Config = {
                 -- unit by hand when flow is short or the engine is off; against the relief
                 -- the wheels barely move.
                 MANUAL_RATE_RATIO = 0.20,
-                STALL_RATE_RATIO = 0.10
+                STALL_RATE_RATIO = 0.10,
+                -- No power steering (hydraulics.powerSteering = false): the driver turns
+                -- the wheels through the steering box alone. No oil, no engine needed;
+                -- effort is the steering pressure / RATED_PRESSURE_BAR (same axle load,
+                -- standstill and articulation rules). Up to MECHANICAL_FREE_EFFORT the
+                -- wheels follow at full speed, above it as much slower as the effort is
+                -- higher, never below MECHANICAL_MIN_RATE_RATIO.
+                MECHANICAL_FREE_EFFORT = 0.30,
+                MECHANICAL_MIN_RATE_RATIO = 0.25,
+                -- Without data: no power steering on machines built before
+                -- POWER_STEERING_FROM_YEAR, nor below LOW_POWER_MAX_HP before
+                -- LOW_POWER_STEERING_FROM_YEAR (small tractors kept manual steering
+                -- longer). An unknown year counts as a modern machine.
+                POWER_STEERING_FROM_YEAR = 1965,
+                LOW_POWER_STEERING_FROM_YEAR = 1975,
+                LOW_POWER_MAX_HP = 70
             },
             -- Pressure of loads that are not weighed, as a share of the relief pressure.
             FUNCTION_PRESSURE_RATIO = { fold = 0.5, plowRotation = 0.7, neutral = 0.45, motor = 0.55 },
@@ -3982,6 +3997,48 @@ ADS_Config = {
             RETURN_DURATION_MS = 450
         },
 
+        -- Liquid stream of a pouring canister or oil gun (clients only,
+        -- visual). It leaves the spout along its direction (horizontally for
+        -- a tool with LEVEL_EXIT) at the tool's EXIT_SPEED and bends down in a
+        -- ballistic arc, drawn with equal turns at every joint (at most
+        -- ARC_MAX_TIME s of flight), then drops vertically to the first
+        -- surface below, probed every RAYCAST_INTERVAL_MS and limited to
+        -- MIN_LENGTH..MAX_LENGTH (m). It reaches down and drains away at
+        -- FALL_SPEED (m/s), narrows by TAPER over its first TAPER_LENGTH (m)
+        -- and pulses by WOBBLE at WOBBLE_HZ. Radius per fluid: below.
+        POUR_STREAM = {
+            FILENAME = "effects/canister/pourStream.i3d",
+            MIN_LENGTH = 0.05,
+            MAX_LENGTH = 1.6,
+            FALL_SPEED = 3.5,
+            RAYCAST_INTERVAL_MS = 100,
+            WOBBLE = 0.12,
+            WOBBLE_HZ = 7,
+            ARC_MAX_TIME = 0.4,
+            TAPER = 0.3,
+            TAPER_LENGTH = 0.6
+        },
+
+        -- Held canister: the cap comes off once the tilt passes
+        -- CAP_OFF_PROGRESS (share of the pour pose, 0..1) and is back on when
+        -- the canister is upright again; liquid flows while the server reports
+        -- a pour and the tilt has passed STREAM_START_PROGRESS. Outflow speed
+        -- (m/s), level outflow (LEVEL_EXIT: the arc does not follow the
+        -- camera pitch of the held pose) and stream radius per fluid at the
+        -- spout (m).
+        CANISTER_POUR_EFFECT = {
+            CAP_OFF_PROGRESS = 0.15,
+            STREAM_START_PROGRESS = 0.8,
+            EXIT_SPEED = 0.4,
+            LEVEL_EXIT = true,
+            STREAM_RADIUS = {
+                motorOil = 0.009,
+                transmissionHydraulicOil = 0.012,
+                hydraulicOil = 0.012,
+                coolant = 0.012
+            }
+        },
+
         -- Installing a carried part (battery, air filter) takes this long (ms).
         PART_INSTALL_DURATION_MS = 6000,
 
@@ -4004,6 +4061,20 @@ ADS_Config = {
             REACH_METERS = 0.04,
             PULSE_FREQUENCY_HZ = 4,
             PULSE_METERS = 0.001
+        },
+        -- Oil gun stream (see POUR_STREAM): liquid leaves the nozzle while the
+        -- server reports a pour and the pour pose has passed
+        -- STREAM_START_PROGRESS (0..1); outflow speed (m/s) and radius per
+        -- fluid at the nozzle (m), slightly inside the 7 mm nozzle tip.
+        OIL_GUN_POUR_EFFECT = {
+            STREAM_START_PROGRESS = 0.6,
+            EXIT_SPEED = 1.0,
+            STREAM_RADIUS = {
+                motorOil = 0.0045,
+                transmissionHydraulicOil = 0.0045,
+                hydraulicOil = 0.0045,
+                coolant = 0.0045
+            }
         },
         -- Client-only delivery hose; automatically pays out and retracts.
         -- Its visible length does not change the vanilla tether's reach.
