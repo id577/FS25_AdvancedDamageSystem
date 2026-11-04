@@ -275,3 +275,361 @@ vehicles["basegame:data/vehicles/claas/arion550/arion550.xml"] = {
     },
     references = {"tractordata.com: Claas Arion 550", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
 }
+
+-- ==========================================================
+--                    MODHUB MEDIUM TRACTOR SECTION
+-- ==========================================================
+
+-- Verified ZIP/XML identities from the ModHub medium-tractor listing.
+-- Packs are filed by each vehicle XML shop category. Unknown fields retain
+-- ADS fallback. Explicitly marked estimates use generation/architecture peers;
+-- engine tuning alone does not imply a different hydraulic pump.
+
+-- Fendt 500 Vario: Profi standard 110 l/min, 200 bar; 158 l/min is optional. Separate work oil.
+vehicles["FS25_Fendt500VarioGen3:vario500.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200,
+            sharedTransmissionCircuit = false
+        }
+    },
+    references = {
+        "ModHub 317547 v1.0.0.2; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=317547&title=fs2025",
+        "https://www.fendt.com/au/geneva-assets/article/125539/699832-fendt500vario-2101-en.pdf",
+        "Equipment assumption: Profi 110 l/min where the XML does not expose Power/Profi hydraulic selection. Power baseline would be 75 l/min."
+    }
+}
+
+-- Fendt 500 Vario: Profi standard 110 l/min, 200 bar; 158 l/min is optional. Separate work oil.
+vehicles["FS25_FendtVarioEvolution:xml/vario500_DS.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200,
+            sharedTransmissionCircuit = false
+        }
+    },
+    references = {
+        "ModHub 310148 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=310148&title=fs2025",
+        "https://www.fendt.com/au/geneva-assets/article/125539/699832-fendt500vario-2101-en.pdf",
+        "Equipment assumption: Profi 110 l/min where the XML does not expose Power/Profi hydraulic selection. Power baseline would be 75 l/min."
+    }
+}
+
+-- Fendt 500 Vario: Profi standard 110 l/min, 200 bar; 158 l/min is optional. Separate work oil.
+vehicles["FS25_FendtVarioEvolution:xml/vario500_2_DS.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200,
+            sharedTransmissionCircuit = false
+        }
+    },
+    references = {
+        "ModHub 310148 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=310148&title=fs2025",
+        "https://www.fendt.com/au/geneva-assets/article/125539/699832-fendt500vario-2101-en.pdf",
+        "Equipment assumption: Profi 110 l/min where the XML does not expose Power/Profi hydraulic selection. Power baseline would be 75 l/min."
+    }
+}
+
+-- John Deere 40 Series: constant-pressure closed centre; ADS loadSensing is the available variable-pump
+-- approximation.
+vehicles["FS25_John_Deere_40_Series:JD_4040.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 76, reliefPressureBar = 152
+        }
+    },
+    references = {
+        "ModHub 334178 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=334178&title=fs2025",
+        "https://ihsg.acepumps.com/johnDeere/4640",
+        "https://ihsg.acepumps.com/johnDeere/4840",
+        "Model estimate: effective 76 l/min from ACE maximum tractor supply 20 US gpm, 152 bar from 2200 psi. Smaller 4040/4240/4440 use this same conservative family approximation; exact pump options unconfirmed."
+    }
+}
+
+-- John Deere 40 Series: constant-pressure closed centre; ADS loadSensing is the available variable-pump
+-- approximation.
+vehicles["FS25_John_Deere_40_Series:JD_4040_2WD.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 76, reliefPressureBar = 152
+        }
+    },
+    references = {
+        "ModHub 334178 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=334178&title=fs2025",
+        "https://ihsg.acepumps.com/johnDeere/4640",
+        "https://ihsg.acepumps.com/johnDeere/4840",
+        "Model estimate: effective 76 l/min from ACE maximum tractor supply 20 US gpm, 152 bar from 2200 psi. Smaller 4040/4240/4440 use this same conservative family approximation; exact pump options unconfirmed."
+    }
+}
+
+-- John Deere 40 Series: constant-pressure closed centre; ADS loadSensing is the available variable-pump
+-- approximation.
+vehicles["FS25_John_Deere_40_Series:JD_4040B.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 76, reliefPressureBar = 152
+        }
+    },
+    references = {
+        "ModHub 334178 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=334178&title=fs2025",
+        "https://ihsg.acepumps.com/johnDeere/4640",
+        "https://ihsg.acepumps.com/johnDeere/4840",
+        "Model estimate: effective 76 l/min from ACE maximum tractor supply 20 US gpm, 152 bar from 2200 psi. Smaller 4040/4240/4440 use this same conservative family approximation; exact pump options unconfirmed."
+    }
+}
+
+-- John Deere 40 Series: constant-pressure closed centre; ADS loadSensing is the available variable-pump
+-- approximation.
+vehicles["FS25_John_Deere_40_Series:JD_4040_2WDB.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 76, reliefPressureBar = 152
+        }
+    },
+    references = {
+        "ModHub 334178 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=334178&title=fs2025",
+        "https://ihsg.acepumps.com/johnDeere/4640",
+        "https://ihsg.acepumps.com/johnDeere/4840",
+        "Model estimate: effective 76 l/min from ACE maximum tractor supply 20 US gpm, 152 bar from 2200 psi. Smaller 4040/4240/4440 use this same conservative family approximation; exact pump options unconfirmed."
+    }
+}
+
+-- John Deere 6010: pressure/flow compensated variable hydraulics, including sub-120 hp models; no switch to
+-- gear at the horsepower threshold.
+vehicles["FS25_JohnDeere6010:johndeere60104cyl.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 60, reliefPressureBar = 200
+        }
+    },
+    references = {
+        "ModHub 329269 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=329269&title=fs2025",
+        "https://qualityservicemanual.com/sites/default/files/PC4962%20-%20John%20Deere%206000%2C%206010%2C%206020%20Series%20Tractors%20Maintenance%20Parts%20Catalog%20%28p2-p13%29.pdf",
+        "Estimate: 60 l/min standard variable-pump package, 200 bar; the 96 l/min option is not inferred from tuning. Parts catalogue identifies alternative 25/41 cc pumps but does not establish the fitted option."
+    }
+}
+
+-- John Deere 6030 Comfort/Standard: fixed-flow 65/80 l/min pressure-compensated hydraulics, not the Premium
+-- variable PFC pump.
+vehicles["FS25_JohnDeere6030comfort:johndeere6030comfort4cyl.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "gear", pumpFlowLpm = 65, reliefPressureBar = 200
+        }
+    },
+    references = {
+        "ModHub 325097 v1.2.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=325097&title=fs2025",
+        "https://www.jt-liftutleie.no/getfile.php/45/johndeerebrosjyre.pdf",
+        "https://ihsg.acepumps.com/johnDeere/6930",
+        "Model approximation: factory constant-flow pump with PC valving represented by ADS gear; 6830/6930 standard 80 l/min, smaller standard package 65 l/min. Optional PFC not inferred from horsepower."
+    }
+}
+
+-- John Deere 6030/7030 Premium: factory pressure-and-flow compensated 110 l/min, 200 bar, including 100 hp
+-- models.
+vehicles["FS25_JohnDeere6030premium4cyl:johndeere6030Premium4cyl.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200
+        }
+    },
+    references = {
+        "ModHub 327999 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=327999&title=fs2025",
+        "https://www.jt-liftutleie.no/getfile.php/45/johndeerebrosjyre.pdf",
+        "https://jcsaramago.com/media/catalogs/jd_serie_30_gama_completa.pdf"
+    }
+}
+
+-- Deutz-Fahr 6C RVshift: standard 90 l/min gear hydraulics, not an automatic LS pump above 120 hp.
+vehicles["FS25_DeutzFahrPack:series6C.xml"] = {
+    features = {
+        hydraulics = {
+            rearLiftCapacityKg = 5000, sharedTransmissionCircuit = true, pumpFlowLpm = 90,
+            separateSteeringPump = true, pumpType = "gear", frontLiftCapacityKg = 3000
+        }
+    },
+    references = {
+        "ModHub 335594 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=335594&title=fs2025",
+        "Deutz-Fahr Series 6C brochure, hydraulics and linkage: https://www.deutz-fahr.com/media/308.8905.3.4-1_Serie_6_C_EN.pdf",
+        "Deutz-Fahr Series 6C RVshift technical data: https://www.deutz-fahr.com/media/308.8919.3.4-0_Serie_6C_FARMotion_LRC_EN_JB7RHyK.pdf",
+        "Review estimate: sharedTransmissionCircuit true for the conventional RVshift tractor; dedicated clean-oil reservoir not established"
+    }
+}
+
+-- Same Virtus RVshift: standard 90 l/min gear pump (LS 120 optional).
+vehicles["FS25_sameFortisVirtus:Virtus.xml"] = {
+    features = {
+        hydraulics = {
+            reliefPressureBar = 200, sharedTransmissionCircuit = true, pumpFlowLpm = 90,
+            separateSteeringPump = true, pumpType = "gear", rearLiftCapacityKg = 5000
+        }
+    },
+    references = {
+        "ModHub 329609 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=329609&title=fs2025",
+        "Konedata: Same Virtus 115-135 (2022)",
+        "FS25 same/virtus135RVShift/virtus135RVShift.xml: parentFile deutzFahr/series6C/series6C.xml",
+        "Claude estimate: separateSteeringPump",
+        "Review estimate: sharedTransmissionCircuit true, matching the Deutz-Fahr 6C RVshift analog; reservoir separation unverified"
+    }
+}
+
+-- International 2+2 3x88/6x88: PFC, effective 68 l/min supply at 183 bar; later Super 70 uses a larger pump.
+vehicles["FS25_International_2Plus2Series:IH_EYM_3x88.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 68, reliefPressureBar = 183
+        }
+    },
+    references = {
+        "ModHub 335746 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=335746&title=fs2025",
+        "https://ihsg.acepumps.com/internationalHarvester/3388",
+        "https://ihsg.acepumps.com/internationalHarvester/6388",
+        "https://ihsg.acepumps.com/internationalHarvester/7488",
+        "Model estimate: effective 68/98 l/min from ACE 18/26 US gpm, 183 bar from 2650 psi; nominal displacement flow is not independently confirmed."
+    }
+}
+
+-- International 2+2 3x88/6x88: PFC, effective 68 l/min supply at 183 bar; later Super 70 uses a larger pump.
+vehicles["FS25_International_2Plus2Series:IH_EYM_6x88.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 68, reliefPressureBar = 183
+        }
+    },
+    references = {
+        "ModHub 335746 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=335746&title=fs2025",
+        "https://ihsg.acepumps.com/internationalHarvester/3388",
+        "https://ihsg.acepumps.com/internationalHarvester/6388",
+        "https://ihsg.acepumps.com/internationalHarvester/7488",
+        "Model estimate: effective 68/98 l/min from ACE 18/26 US gpm, 183 bar from 2650 psi; nominal displacement flow is not independently confirmed."
+    }
+}
+
+-- New Holland TM120-155: standard CCLS effective supply about 106 l/min at 190 bar.
+vehicles["FS25_NewHollandTM_series:tm_series.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 106, reliefPressureBar = 190
+        }
+    },
+    references = {
+        "ModHub 351137 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=351137&title=fs2025",
+        "https://ihsg.acepumps.com/newHolland/tm155",
+        "Model estimate: 106 l/min from ACE tractor maximum 28 US gpm, 190 bar from 2750 psi."
+    }
+}
+
+-- New Holland T6.140/T6.160 Auto Command: standard 125 l/min CCLS; this is the original four-cylinder Auto
+-- Command generation.
+vehicles["FS25_NewHollandT6000:newHollandT6.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 125
+        }
+    },
+    references = {
+        "ModHub 331469 v1.0.0.2; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=331469&title=fs2025",
+        "https://media.cnh.com/emea/new-holland/new-holland-launches-t6-auto-command---enhanced-efficiency-and-productivity-in-a-compact-format/s/d98b7b4d-eec3-4f1c-bc07-482c73bcd06c"
+    }
+}
+
+-- International/Case IH 1255/1455 XL: 1980s mechanical tractor; keep the fixed-pump class even above 120 hp.
+vehicles["FS25_CaseIH1455XL2ndGen:xml/caseIH1455.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "gear", pumpFlowLpm = 50, reliefPressureBar = 180
+        }
+    },
+    references = {
+        "ModHub 308068 v1.0.0.4; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=308068&title=fs2025",
+        "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
+        "Estimate: gear 50 l/min, 180 bar for this 125-145 hp mechanical family, below the contemporary Fendt combined tandem 72 l/min. Exact year-specific 1255/1455 pump output unconfirmed."
+    }
+}
+
+-- International/Case IH 1255/1455 XL: 1980s mechanical tractor; keep the fixed-pump class even above 120 hp.
+vehicles["FS25_International1455XL:xml/caseIH1455.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "gear", pumpFlowLpm = 50, reliefPressureBar = 180
+        }
+    },
+    references = {
+        "ModHub 307961 v1.0.0.4; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=307961&title=fs2025",
+        "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
+        "Estimate: gear 50 l/min, 180 bar for this 125-145 hp mechanical family, below the contemporary Fendt combined tandem 72 l/min. Exact year-specific 1255/1455 pump output unconfirmed."
+    }
+}
+
+-- Valtra G Active/Versu: standard 110 l/min LS even on G105. G powershift shares transmission oil; CVT has a
+-- separate supply.
+vehicles["FS25_ValtraPackage:vehicles/gSeries/gSeries.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 110, ratedRpm = 2200, sharedTransmissionCircuit = true
+        }
+    },
+    references = {
+        "ModHub 362847 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=362847&title=fs2025",
+        "https://www.valtra.nl/content/dam/Brands/Valtra/en/Products/Brochures/2025/Valtra-g5-series-brochure-en-screen.pdf"
+    }
+}
+
+-- Valtra G Active/Versu: standard 110 l/min LS even on G105. G powershift shares transmission oil; CVT has a
+-- separate supply.
+vehicles["FS25_ValtraPackage:vehicles/gSeries/g2B5Series.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 110, ratedRpm = 2200, sharedTransmissionCircuit = false
+        }
+    },
+    references = {
+        "ModHub 362847 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=362847&title=fs2025",
+        "https://www.valtra.nl/content/dam/Brands/Valtra/en/Products/Brochures/2025/Valtra-g5-series-brochure-en-screen.pdf"
+    }
+}
+
+-- Valtra N5 Active/Versu/Direct: standard 115 l/min LS (160/200 optional), separate transmission and
+-- hydraulic oils.
+vehicles["FS25_ValtraPackage:vehicles/nSeries/nSeries.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 115, ratedRpm = 2200, sharedTransmissionCircuit = false
+        }
+    },
+    references = {
+        "ModHub 362847 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=362847&title=fs2025",
+        "https://www.valtra.co.uk/content/dam/Brands/Valtra/en/Products/Brochures/2021/Valtra-n5-series-tractor-brochure-en-screen-2021.pdf"
+    }
+}
+
+-- Fendt 207-211 V Vario in the forest pack: retain the narrow-tractor hydraulic family; tuning does not
+-- increase the gear pump.
+vehicles["FS25_varioForestEdition:xml/vario200.xml"] = {
+    features = {
+        hydraulics = {
+            rearLiftCapacityKg = 2828, sharedTransmissionCircuit = false, pumpFlowLpm = 75,
+            separateSteeringPump = true, pumpType = "gear", frontLiftCapacityKg = 2426
+        }
+    },
+    references = {
+        "ModHub 317744 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=317744&title=fs2025",
+        "Fendt 200 V/F/P Vario technical data (lift values converted from daN)",
+        "Fendt 200 V/F/P separate transmission/hydraulic oil: https://www.fendt.com/us/products/tractors/fendt-200-vfp-vario",
+        "Claude estimate: separateSteeringPump"
+    }
+}
+
+-- Fiat-Allis AD9 1980s agricultural dozer: fixed-pump working circuit, not a load-sensing upgrade at 120 hp.
+vehicles["FS25_FiatAllisAD9:fiatAllisAD9.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "gear", pumpFlowLpm = 60, reliefPressureBar = 180
+        }
+    },
+    references = {
+        "ModHub 316440 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=316440&title=fs2025",
+        "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
+        "Estimate: gear 60 l/min, 180 bar by contemporary 100-160 hp mechanical machinery. Exact AD9 factory pump data and oil separation unconfirmed; unspecified circuit/lift fields retain ADS fallback."
+    }
+}

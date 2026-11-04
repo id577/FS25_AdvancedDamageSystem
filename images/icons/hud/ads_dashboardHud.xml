@@ -16,5 +16,9 @@
       <slice id="reliability" uvs="103px 885px 72px 72px" />
       <slice id="maintainability" uvs="215px 890px 72px 72px" />
       <slice id="fanReversal" uvs="943px 0px 60px 60px" />
+      <slice id="hydraulicTemperature" uvs="320px 896px 72px 72px" />
+      <slice id="hydraulicFlow" uvs="400px 896px 72px 72px" />
+      <slice id="hydraulicPressure" uvs="480px 896px 72px 72px" />
+      <slice id="readingRing" uvs="576px 896px 32px 32px" />
    </slices>
 </texture>

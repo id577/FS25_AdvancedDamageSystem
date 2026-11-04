@@ -3423,6 +3423,7 @@ ADS_Config = {
             ENABLED = true,
             -- HUD colour only: load-sensing delivery / nominal pump flow, and
             -- current outlet pressure / relief setting. Strictly above this share.
+            -- Ring fills use the same share for all pumps; full-scale rings are red.
             READINGS_WARNING_RATIO = 0.85,
             -- Fallback pump when neither the catalog nor the vehicle XML declares one.
             LOAD_SENSING_MIN_HP = 120,
@@ -4338,8 +4339,8 @@ ADS_Config.HUD = {
     -- step draws all background layers once more, the fraction a partial pass.
     BACKGROUND_OPACITY_BOOST = 0.5,
     HIDE_ENGINE_LOAD = false,
-    -- While a lamp with a reading is unlit, the reading alone fills its cell
-    -- in a larger size; the lamp returns to its place as soon as it lights up.
+    -- Legacy profile field retained for compatibility. The inline dashboard
+    -- always keeps the icon beside its reading; this preference is unused.
     READINGS_REPLACE_UNLIT_LAMPS = false
 }
 ADS_Config.HUD_DEFAULTS = {}

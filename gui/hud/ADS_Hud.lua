@@ -30,56 +30,66 @@ ADS_Hud.SPEEDMETER_EXTENSION = {
     textureSize = {512, 512},
     panelUVs = {0, 0, 256, 512},
     lineUVs = {256, 0, 256, 512},
-    outerRadius = 157,
+    outerRadius = 188,
     halfHeight = 116,
-    lineRadius = 148,       -- grey arc baked into the texture
+    lineRadius = 179,       -- grey arc baked into the texture
     gaugeRadius = 117,      -- edge of the vanilla gauge disc and its fill
     -- Matches the lighter vanilla panel fill around the gauge disc.
     panelColor = {0, 0, 0, 0.58},
     lineColor = {0.2, 0.2, 0.2, 0.85}
 }
 
--- Warning lamps on the speedometer extension (vanilla HUD pixels). The panel
--- height is split into equal horizontal bands, one per lamp, separated by thin
--- lines. Each cell lies between the grey arc and the gauge disc; a lamp and,
--- for lamps listed in withReading, its value (load, temperatures, voltage)
--- under it are centred in the cell as one block. Icon and text are each
--- centred horizontally at their own height, so they follow the curved cell.
+-- Seven instrument cells follow the existing arc and separators. Icons stay
+-- left of their readings; small unit captions sit above the lower separator.
+-- Each text tier shares one size across all seven cells. Flow and pressure
+-- have rings with the same visible diameter as the other instrument icons.
+-- Dimensions are vanilla HUD pixels, independent of screen aspect and scale.
 ADS_Hud.DASHBOARD_ARC = {
-    iconSize = 18,
-    -- The oil can is wide and flat inside its square slice.
-    iconSizeOverrides = {oil = 24, engine = 16.5},
-    textGap = 1,
-    textSize = 8,
-    -- The text box has empty space above the glyphs; readings are drawn this
-    -- much higher than the layout gap so they sit visually close to the lamp.
-    readingRaise = 1.5,
-    -- Per-lamp fine tuning in vanilla HUD pixels, {x, y}: +x right, +y up.
-    iconNudge = {
-        brakes = {-6.2, -4.4}, engine = {-0.9, 0.9}, coolant = {0, 1.4}, warning = {0, 0.8},
-        transmission = {0, 0}, battery = {0, 0}, oil = {-5.5, 3.7}
+    iconSize = 20,
+    iconGlyphSize = 18,
+    -- Visible alpha bounds inside each 72 px atlas slice, {x, y, w, h}.
+    -- Size and align the artwork, not its uneven transparent margins.
+    iconBounds = {
+        engine = {0, 11, 72, 50}, coolant = {8, 10, 56, 53},
+        transmission = {7, 7, 58, 58}, battery = {7, 14, 58, 39},
+        hydraulicTemperature = {8, 3, 56, 67}, hydraulicFlow = {7, 7, 60, 59},
+        hydraulicPressure = {7, 7, 59, 59}
     },
-    readingNudge = {
-        engine = {0, 1.5}, coolant = {0, 1.5}, transmission = {0, 0}, battery = {-2.3, 2.2}
+    ringIconSize = 11,
+    ringSize = 18,
+    textGap = 6,
+    textSize = 10.5,
+    captionSize = 7.5,
+    captionGap = 1,
+    captionRightInset = 2,
+    verticalInset = 6,
+    captionColor = {1, 1, 1, 0.35},
+    -- Instrument captions deliberately stay in English in every game language.
+    captionTexts = {
+        engine = "load", coolant = "celsius",
+        transmission = "celsius", battery = "volts",
+        hydraulicTemperature = "celsius", hydraulicFlow = "litres/min",
+        hydraulicPressure = "bars"
     },
-    -- Unlit lamps: the shared DEFAULT colour is nearly invisible on the panel.
+    cellInset = 3,
     inactiveColor = {1, 1, 1, 0.18},
-    order = {"brakes", "engine", "coolant", "warning", "transmission", "battery", "oil"},
-    withReading = {engine = true, coolant = true, transmission = true, battery = true},
-    -- With ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS an unlit lamp gives its
-    -- cell to the reading: larger, centred in the cell, no icon.
-    compactTextSize = 10.5,
-    compactReadingNudge = {
-        engine = {0, 0}, coolant = {0, 0}, transmission = {0, 0}, battery = {0, 0}
-    },
-    -- A lamp the vehicle does not have (too old, electric, manual gearbox)
-    -- leaves a dot in the centre of its cell.
+    order = {"engine", "coolant", "transmission", "battery", "hydraulicTemperature", "hydraulicFlow", "hydraulicPressure"},
+    withReading = {engine = true, coolant = true, transmission = true, battery = true,
+        hydraulicTemperature = true, hydraulicFlow = true, hydraulicPressure = true},
+    withRing = {hydraulicFlow = true, hydraulicPressure = true},
+    ringTrackColor = {1, 1, 1, 0.18},
     emptySlotDotSize = 4,
     emptySlotDotColor = {1, 1, 1, 0.3},
     -- Band separators stop short of the grey arc and of the gauge disc.
     separatorInset = 5,
     separatorColor = {1, 1, 1, 0.1}
 }
+
+-- Baked ring frames share the dashboard atlas; drawing a ring takes at most
+-- two overlays, with no per-frame polygon generation. Keep this geometry in
+-- sync with tools/generate_dashboard_readings.py.
+ADS_Hud.DASHBOARD_RING = {x = 576, y = 896, tileSize = 32, columns = 14, steps = 48,
+    bounds = {2, 2, 29, 29}}
 
 -- While the SERVICE lamp is lit, keep the compact stacked fraction above it:
 -- hours since the last service over a short rule, the interval under it
@@ -129,12 +139,8 @@ ADS_Hud.FUEL_READINGS_LAYOUT = {
     separatorColor = ADS_Hud.COLOR_GAME_GREEN
 }
 
--- Column centres, anchored to the live fuel icon: fuel, consumption, hydraulics,
--- gears, with extra clearance before gears. The panel grows to fit this grid.
-ADS_Hud.HYDRAULIC_READINGS_LAYOUT = {columnPitch = 38 * 2 / 3, gearGap = 5}
-
--- Whether a lamp shows its reading under it. The engine load can be switched
--- off by the player (ADS_Config.HUD); the lamp then centres in its cell.
+-- Whether a lamp shows its reading beside it. The engine load can be switched
+-- off by the player (ADS_Config.HUD); its icon keeps the same position.
 function ADS_Hud.getIndicatorHasReading(indicatorId)
     if ADS_Hud.DASHBOARD_ARC.withReading[indicatorId] ~= true then
         return false
@@ -147,31 +153,52 @@ function ADS_Hud.getIndicatorHasReading(indicatorId)
     return true
 end
 
--- Whether the reading takes the place of its lamp this frame: only while the
--- lamp is unlit, so a lit lamp always shows in its usual layout.
+-- Retained for callers of the previous layout. Instrument icons now always
+-- stay beside their readings, including while their warning lamp is unlit.
 function ADS_Hud.getIndicatorShowsCompactReading(indicatorId, isReadingVisible, isLampLit)
-    if ADS_Config.HUD == nil or ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS ~= true then
-        return false
-    end
-
-    return isReadingVisible == true and not isLampLit and ADS_Hud.getIndicatorHasReading(indicatorId)
+    return false
 end
 
--- Vertical centre of a lamp band, from the top of the panel down.
-local function getDashboardSlotCenterY(slotIndex)
-    local arc = ADS_Hud.DASHBOARD_ARC
-    local halfHeight = ADS_Hud.SPEEDMETER_EXTENSION.halfHeight
-    local bandHeight = halfHeight * 2 / #arc.order
-    return halfHeight - (slotIndex - 0.5) * bandHeight
+-- One grid owns all eight rules, including the top and bottom boundaries.
+local function getDashboardSeparatorY(lineIndex)
+    local halfHeight = ADS_Hud.SPEEDMETER_EXTENSION.halfHeight - ADS_Hud.DASHBOARD_ARC.verticalInset
+    return halfHeight - lineIndex * halfHeight * 2 / #ADS_Hud.DASHBOARD_ARC.order
 end
 
--- Horizontal centre of a lamp cell at height y: midway between the grey arc
--- and the gauge disc.
-local function getDashboardCellCenterX(y)
+local function getDashboardSeparatorBounds(y)
     local extension = ADS_Hud.SPEEDMETER_EXTENSION
-    local outerX = math.sqrt(math.max(extension.lineRadius ^ 2 - y ^ 2, 0))
-    local innerX = math.sqrt(math.max(extension.gaugeRadius ^ 2 - y ^ 2, 0))
-    return -(outerX + innerX) * 0.5
+    local arc = ADS_Hud.DASHBOARD_ARC
+    local bandHeight = (extension.halfHeight - arc.verticalInset) * 2 / #arc.order
+    local bodyHeight = math.max(arc.iconGlyphSize, arc.textSize)
+    local captionTopOffset = (bandHeight - bodyHeight - arc.captionGap + arc.captionSize) * 0.5
+    -- Keep a caption above the rule clear of the gauge as it curves inward.
+    -- Apply the same clearance above and below the centre for balanced edges.
+    local innerY = math.max(math.abs(y) - captionTopOffset, 0)
+    local leftX = -math.sqrt(math.max(extension.lineRadius ^ 2 - y ^ 2, 0)) + arc.separatorInset
+    local rightX = -math.sqrt(math.max(extension.gaugeRadius ^ 2 - innerY ^ 2, 0)) - arc.separatorInset
+    local adjacentY = math.abs(getDashboardSeparatorY(1))
+    if math.abs(y) > adjacentY then
+        -- Cap the outer rules to their adjacent interior rule's length,
+        -- keeping their left ends inside the curved panel boundary.
+        local adjacentInnerY = math.max(adjacentY - captionTopOffset, 0)
+        local adjacentWidth = math.sqrt(math.max(extension.lineRadius ^ 2 - adjacentY ^ 2, 0))
+            - math.sqrt(math.max(extension.gaugeRadius ^ 2 - adjacentInnerY ^ 2, 0)) - 2 * arc.separatorInset
+        rightX = math.min(rightX, leftX + adjacentWidth)
+    end
+    return leftX, rightX
+end
+
+-- Vertical centre of a band, from the top of the framed grid down.
+local function getDashboardSlotCenterY(slotIndex)
+    return (getDashboardSeparatorY(slotIndex - 1) + getDashboardSeparatorY(slotIndex)) * 0.5
+end
+
+-- Centre the placeholder in the visible framed cell, including shortened
+-- outer rules, rather than in the wider untrimmed circle-to-circle band.
+local function getDashboardCellCenterX(slotIndex)
+    local upperLeft, upperRight = getDashboardSeparatorBounds(getDashboardSeparatorY(slotIndex - 1))
+    local lowerLeft, lowerRight = getDashboardSeparatorBounds(getDashboardSeparatorY(slotIndex))
+    return (upperLeft + upperRight + lowerLeft + lowerRight) * 0.25
 end
 
 function ADS_Hud:new()
@@ -191,7 +218,6 @@ function ADS_Hud:new()
     -- Vanilla filled circle (the selected gear marker), used as the empty-slot dot.
     self.emptySlotDot = g_overlayManager:createOverlay("gui.gearBg", 0, 0, 0, 0)
 
-    self.hydraulicReadingsIcon = Overlay.new(self.modDirectory .. "images/icons/hud/hud_hydraulics.dds", 0, 0, 0, 0)
     self.fuelReadingsIcon = Overlay.new(self.modDirectory .. "images/icons/hud/hud_fuel_consumption.dds", 0, 0, 0, 0)
     self.transmissionReadingsIcon = Overlay.new(self.modDirectory .. "images/icons/hud/hud_transmission.dds", 0, 0, 0, 0)
     self.fuelLevelIcon = Overlay.new(self.modDirectory .. "images/icons/hud/hud_fuel_level.dds", 0, 0, 0, 0)
@@ -242,6 +268,25 @@ function ADS_Hud:new()
             year = 1950
         }
     }
+
+    self.hydraulicIndicators = {}
+    for _, name in ipairs({"hydraulicTemperature", "hydraulicFlow", "hydraulicPressure"}) do
+        self.hydraulicIndicators[name] = {name = name,
+            icon = g_overlayManager:createOverlay("ads_DashboardHud." .. name, 0, 0, 0, 0)}
+    end
+    self.dashboardRingUVs = {}
+    local ring = ADS_Hud.DASHBOARD_RING
+    for frame = 0, ring.steps do
+        self.dashboardRingUVs[frame] = GuiUtils.getUVs({
+            ring.x + frame % ring.columns * ring.tileSize,
+            ring.y + math.floor(frame / ring.columns) * ring.tileSize,
+            ring.tileSize, ring.tileSize}, {1024, 1024})
+    end
+    for name in pairs(ADS_Hud.DASHBOARD_ARC.withRing) do
+        local indicator = self.indicators[name] or self.hydraulicIndicators[name]
+        indicator.ring = g_overlayManager:createOverlay("ads_DashboardHud.readingRing", 0, 0, 0, 0)
+        indicator.ringFill = g_overlayManager:createOverlay("ads_DashboardHud.readingRing", 0, 0, 0, 0)
+    end
 
     -- Reversible fan cycle lamp, drawn in the general warning lamp's slot.
     self.fanReversalIcon = g_overlayManager:createOverlay("ads_DashboardHud.fanReversal", 0, 0, 0, 0)
@@ -1669,40 +1714,63 @@ end
 
 function ADS_Hud:storeScaledValues()
     local arc = ADS_Hud.DASHBOARD_ARC
-    local readingHeight = arc.textGap + arc.textSize
 
     for slotIndex, indicatorId in ipairs(arc.order) do
-        local indicator = self.indicators[indicatorId]
-        local iconSize = arc.iconSizeOverrides[indicatorId] or arc.iconSize
-        local halfSize = iconSize * 0.5
+        local indicator = self.indicators[indicatorId] or self.hydraulicIndicators[indicatorId]
+        local iconSlotSize = arc.iconSize
+        local glyphSize = arc.withRing[indicatorId] and arc.ringIconSize or arc.iconGlyphSize
+        local bounds = arc.iconBounds[indicatorId]
+        local glyphScale = glyphSize / math.max(bounds[3], bounds[4])
+        local iconSize = 72 * glyphScale
         local iconWidth, iconHeight = self:scalePixelValuesToScreenVector(iconSize, iconSize)
-        local centerY = getDashboardSlotCenterY(slotIndex)
-        if ADS_Hud.getIndicatorHasReading(indicatorId) then
-            centerY = centerY + readingHeight * 0.5
-        end
-        local centerX = getDashboardCellCenterX(centerY)
-
-        local textTopY = centerY - halfSize - arc.textGap + arc.readingRaise
-        local textX = getDashboardCellCenterX(textTopY - arc.textSize * 0.5)
-
-        local iconNudge = arc.iconNudge[indicatorId] or {0, 0}
-        local readingNudge = arc.readingNudge[indicatorId] or {0, 0}
-
+        local bandBottomY = getDashboardSeparatorY(slotIndex)
+        local bandHeight = getDashboardSeparatorY(slotIndex - 1) - bandBottomY
+        local bodyHeight = math.max(arc.withRing[indicatorId] and arc.ringSize or glyphSize, arc.textSize)
+        local contentHeight = bodyHeight + arc.captionGap + arc.captionSize
+        local captionBottomY = bandBottomY + (bandHeight - contentHeight) * 0.5
+        local iconCenterY = getDashboardSlotCenterY(slotIndex)
+        local centerY = iconCenterY + (arc.captionSize + arc.captionGap) * 0.5
+        -- Keep the icon's outer corners and the reading's inner corners
+        -- clear of the curved edges, using each element's own height.
+        local extentY = math.abs(iconCenterY) + iconSlotSize * 0.5
+        local innerY = math.max(math.abs(centerY) - arc.textSize * 0.5, 0)
+        local extension = ADS_Hud.SPEEDMETER_EXTENSION
+        local leftX = -math.sqrt(math.max(extension.lineRadius ^ 2 - extentY ^ 2, 0)) + arc.cellInset
+        local rightX = -math.sqrt(math.max(extension.gaugeRadius ^ 2 - innerY ^ 2, 0)) - arc.cellInset
+        local iconRightX = leftX + iconSlotSize
+        local iconCenterX = iconRightX - arc.iconGlyphSize * 0.5
+        local glyphRightX = arc.withRing[indicatorId] and iconCenterX + bounds[3] * glyphScale * 0.5 or iconRightX
         indicator.offsetX, indicator.offsetY = self:scalePixelValuesToScreenVector(
-            centerX - halfSize + iconNudge[1], centerY - halfSize + iconNudge[2])
+            glyphRightX - (bounds[1] + bounds[3]) * glyphScale,
+            iconCenterY - (72 - bounds[2] - bounds[4] * 0.5) * glyphScale)
         indicator.textOffsetX, indicator.textOffsetY = self:scalePixelValuesToScreenVector(
-            textX + readingNudge[1], textTopY + readingNudge[2])
+            iconRightX + arc.textGap, centerY)
+        indicator.textWidth = self:scalePixelToScreenWidth(rightX - iconRightX - arc.textGap)
+        indicator.textGeometry = nil
+        local captionTopY = captionBottomY + arc.captionSize
+        local outerY = math.max(math.abs(captionBottomY), math.abs(captionTopY))
+        local lineLeftX, lineRightX = getDashboardSeparatorBounds(bandBottomY)
+        local captionLeftX = math.max(lineLeftX + arc.captionRightInset,
+            -math.sqrt(math.max(extension.lineRadius ^ 2 - outerY ^ 2, 0)) + arc.cellInset)
+        local captionRightX = lineRightX - arc.captionRightInset
+        indicator.captionOffsetX, indicator.captionOffsetY = self:scalePixelValuesToScreenVector(
+            captionRightX, captionBottomY)
+        indicator.captionWidth = self:scalePixelToScreenWidth(captionRightX - captionLeftX)
         indicator.icon:setDimension(iconWidth, iconHeight)
-
-        local cellCenterY = getDashboardSlotCenterY(slotIndex)
-        local cellCenterX = getDashboardCellCenterX(cellCenterY)
+        if indicator.ring ~= nil then
+            local ring = ADS_Hud.DASHBOARD_RING
+            local ringBounds = ring.bounds
+            local ringScale = arc.ringSize / math.max(ringBounds[3], ringBounds[4])
+            local ringOverlaySize = ring.tileSize * ringScale
+            indicator.ringOffsetX, indicator.ringOffsetY = self:scalePixelValuesToScreenVector(
+                iconCenterX - (ringBounds[1] + ringBounds[3] * 0.5) * ringScale,
+                iconCenterY - (ring.tileSize - ringBounds[2] - ringBounds[4] * 0.5) * ringScale)
+            indicator.ring:setDimension(self:scalePixelValuesToScreenVector(ringOverlaySize, ringOverlaySize))
+            indicator.ringFill:setDimension(self:scalePixelValuesToScreenVector(ringOverlaySize, ringOverlaySize))
+        end
         local dotHalf = arc.emptySlotDotSize * 0.5
         indicator.emptyDotOffsetX, indicator.emptyDotOffsetY = self:scalePixelValuesToScreenVector(
-            cellCenterX - dotHalf, cellCenterY - dotHalf)
-
-        local compactNudge = arc.compactReadingNudge[indicatorId] or {0, 0}
-        indicator.compactTextOffsetX, indicator.compactTextOffsetY = self:scalePixelValuesToScreenVector(
-            cellCenterX + compactNudge[1], cellCenterY + compactNudge[2])
+            getDashboardCellCenterX(slotIndex) - dotHalf, iconCenterY - dotHalf)
     end
     if self.emptySlotDot ~= nil then
         self.emptySlotDot:setDimension(self:scalePixelValuesToScreenVector(arc.emptySlotDotSize, arc.emptySlotDotSize))
@@ -1711,7 +1779,14 @@ function ADS_Hud:storeScaledValues()
         self.fanReversalIcon:setDimension(self:scalePixelValuesToScreenVector(arc.iconSize, arc.iconSize))
     end
     self.indicatorValueTextSize = self:scalePixelToScreenHeight(arc.textSize)
-    self.indicatorCompactTextSize = self:scalePixelToScreenHeight(arc.compactTextSize)
+    self.indicatorCaptionTextSize = self:scalePixelToScreenHeight(arc.captionSize)
+    -- Value-less warnings share the former gear-header area. Their actual
+    -- position follows the native gear icon when that overlay is available.
+    for _, name in ipairs({"brakes", "warning", "oil"}) do
+        local indicator = self.indicators[name]
+        indicator.offsetX, indicator.offsetY = self:scalePixelValuesToScreenVector(112, 80)
+        indicator.icon:setDimension(self:scalePixelValuesToScreenVector(arc.iconSize, arc.iconSize))
+    end
 
     -- The service reminder stays inside the gauge, in the free space between
     -- the scale numbers and the speed readout, keeping the 3:1 slice aspect.
@@ -1813,6 +1888,66 @@ function ADS_Hud:drawServiceIntervalReadout(centerX, centerY, elapsedHours, inte
     setTextColor(1, 1, 1, 1)
 end
 
+function ADS_Hud:drawDashboardRing(indicator, posX, posY, progress)
+    if indicator.ring == nil or progress == nil then return end
+    local x, y = posX + indicator.ringOffsetX, posY + indicator.ringOffsetY
+    indicator.ring:setPosition(x, y)
+    indicator.ring:setColor(unpack(ADS_Hud.DASHBOARD_ARC.ringTrackColor))
+    indicator.ring:render()
+    local steps = ADS_Hud.DASHBOARD_RING.steps
+    -- Reserve the completely filled frame for actual full scale, rather than
+    -- rounding a still-orange 99% reading to a full-looking ring.
+    local frame = progress >= 1 and steps
+        or math.min(math.floor(math.clamp(progress, 0, 1) * steps + 0.5), steps - 1)
+    if frame > 0 then
+        local colors = ADS_VehiclePerformance.COLORS
+        local warningRatio = ADS_Config.HYDRAULICS.SIMULATION.READINGS_WARNING_RATIO
+        local color = HUD ~= nil and HUD.COLOR ~= nil and HUD.COLOR.ACTIVE or ADS_Hud.COLOR_GAME_GREEN
+        if progress >= 1 then color = colors.CRITICAL
+        elseif progress > warningRatio then color = colors.WARNING end
+        if indicator.ringFrame ~= frame then
+            indicator.ringFill:setUVs(self.dashboardRingUVs[frame])
+            indicator.ringFrame = frame
+        end
+        indicator.ringFill:setPosition(x, y)
+        indicator.ringFill:setColor(unpack(color))
+        indicator.ringFill:render()
+    end
+end
+
+local function getDashboardTextSize(indicator, text, size, width, cacheKey)
+    local geometry = indicator[cacheKey]
+    if geometry == nil or geometry.text ~= text or geometry.size ~= size or geometry.width ~= width then
+        local fittedSize = size
+        if width ~= nil then
+            fittedSize = size * math.min(1, width / math.max(getTextWidth(size, text), 0.000001))
+        end
+        geometry = {text = text, size = size, width = width, fittedSize = fittedSize}
+        indicator[cacheKey] = geometry
+    end
+    return geometry.fittedSize
+end
+
+function ADS_Hud:drawDashboardCaptions(posX, posY, tempSign, readings)
+    if self.indicatorCaptionTextSize == nil then return end
+    local arc = ADS_Hud.DASHBOARD_ARC
+    setTextBold(false)
+    setTextAlignment(RenderText.ALIGN_RIGHT)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextColor(unpack(arc.captionColor))
+    for _, reading in ipairs(readings) do
+        -- The value pass already resolved sensor availability and preferences.
+        -- A printed zero is a reading; only missing text leaves a bare dot.
+        if reading.text ~= nil then
+            local indicator = reading.indicator
+            local text = arc.captionTexts[indicator.name]
+            if text == "celsius" and tempSign == "°F" then text = "fahrenheit" end
+            renderText(posX + indicator.captionOffsetX, posY + indicator.captionOffsetY,
+                self.indicatorCaptionTextSize, text)
+        end
+    end
+end
+
 function ADS_Hud:drawDashboard()
     if self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystem == nil or self.vehicle:getIsADSExcluded() then
         return
@@ -1821,6 +1956,8 @@ function ADS_Hud:drawDashboard()
     local vehicle = self.vehicle
     local spec = vehicle.spec_AdvancedDamageSystem
     local colors = ADS_VehiclePerformance.COLORS
+    local motorState = vehicle:getMotorState()
+    local isStarting = motorState == 2 or motorState == 3
     local activeIndicators = spec.activeIndicators
     local hoursSinceMaintenance = vehicle:getServiceIntervalElapsedHours() or 0
     local maintenanceInterval = vehicle:getServiceInterval() or 0
@@ -1828,7 +1965,7 @@ function ADS_Hud:drawDashboard()
     local function calculateIndicatorTargetColor(hudIndicatorId, mutateActiveState)
         local targetColor = colors.DEFAULT
 
-        if vehicle:getMotorState() ~= 1 then
+        if motorState ~= 1 then
             local activeData = activeIndicators[hudIndicatorId]
             if activeData then
                 local isActive = activeData.isActive
@@ -1875,8 +2012,7 @@ function ADS_Hud:drawDashboard()
             end
 
             -- SERVICE reports actual maintenance needs, not the ignition lamp check.
-            if hudIndicatorId ~= self.indicators.service.name
-                and (vehicle:getMotorState() == 2 or vehicle:getMotorState() == 3) then
+            if hudIndicatorId ~= self.indicators.service.name and isStarting then
                 targetColor = colors.WARNING
             end
         else
@@ -1899,7 +2035,8 @@ function ADS_Hud:drawDashboard()
     local posX = speedBgX + g_currentMission.hud.speedMeter.speedGaugeCenterOffsetX
     local posY = speedBgY + g_currentMission.hud.speedMeter.speedGaugeCenterOffsetY
 
-    -- Readings drawn this frame. Electric vehicles have none. Engine load and
+    -- Combustion readings drawn this frame. Electric vehicles have none of
+    -- these; their hydraulic instruments remain independent. Engine load and
     -- transmission temperature go with their lamps; coolant and battery
     -- readings stay even when the lamp is too new for the vehicle.
     local isReadingVisible = {}
@@ -1909,10 +2046,11 @@ function ADS_Hud:drawDashboard()
         isReadingVisible.battery = true
         isReadingVisible.transmission = hasTransmissionLamp
     end
-    local showsCompactReading = {}
     local hasServiceInterval = maintenanceInterval > 0 and self.indicators.service.year < spec.year
     local fanReversalColor = self:updateFanReversalLamp(vehicle)
     local isServiceLit = false
+    local sharedIndicator, sharedColor, sharedPriority = nil, nil, 0
+    local sharedPriorities = {oil = 3, brakes = 2, warning = 1}
 
     for hudIndicatorId, hudIndicatorData in pairs(self.indicators) do
         local icon = hudIndicatorData.icon
@@ -1926,7 +2064,7 @@ function ADS_Hud:drawDashboard()
         end
 
         icon:setPosition(posX + hudIndicatorData.offsetX, posY + hudIndicatorData.offsetY)
-        icon:setVisible(isIndicatorVisible)
+        icon:setVisible(isIndicatorVisible or isReadingVisible[hudIndicatorId] == true)
 
         local isAudibleIndicator = hudIndicatorId ~= self.indicators.service.name
             and targetColor ~= colors.DEFAULT
@@ -1935,15 +2073,8 @@ function ADS_Hud:drawDashboard()
         self:syncIndicatorActivation(hudIndicatorId, shouldActivateIndicator, targetColor)
 
         local displayColor = self:applyIndicatorBlink(hudIndicatorId, targetColor)
-        if displayColor == colors.DEFAULT then
-            displayColor = ADS_Hud.DASHBOARD_ARC.inactiveColor
-        end
-
-        -- Decided by the target colour, not the blinking display colour, so
-        -- the layout does not jump during the activation blink.
-        local isCompact = ADS_Hud.getIndicatorShowsCompactReading(
-            hudIndicatorId, isReadingVisible[hudIndicatorId], targetColor ~= colors.DEFAULT)
-        showsCompactReading[hudIndicatorId] = isCompact
+        local isBlinkOff = displayColor == colors.DEFAULT and targetColor ~= colors.DEFAULT
+        if displayColor == colors.DEFAULT then displayColor = ADS_Hud.DASHBOARD_ARC.inactiveColor end
 
         local hidesServiceLamp = false
         if hudIndicatorId == self.indicators.service.name then
@@ -1951,23 +2082,45 @@ function ADS_Hud:drawDashboard()
             hidesServiceLamp = hasServiceInterval and not isServiceLit
         end
 
-        -- A running fan cycle owns the warning slot, even on vehicles too old
-        -- for the warning lamp: the reversible fan brings its own lamp.
-        local showsFanReversal = fanReversalColor ~= nil and hudIndicatorId == self.indicators.warning.name
-        if showsFanReversal then
-            self.fanReversalIcon:setPosition(posX + hudIndicatorData.offsetX, posY + hudIndicatorData.offsetY)
-            self.fanReversalIcon:setColor(unpack(fanReversalColor))
-            self.fanReversalIcon:render()
-        elseif not isCompact and not hidesServiceLamp then
+        if sharedPriorities[hudIndicatorId] ~= nil then
+            -- Keep evaluating every lamp (and its sound), even when another
+            -- warning owns the shared visual slot. Severity wins, then a
+            -- stable tie-break: oil, brakes, general warning.
+            local priority = (targetColor == colors.CRITICAL and 20 or 10) + sharedPriorities[hudIndicatorId]
+            if isIndicatorVisible and isAudibleIndicator and priority > sharedPriority then
+                sharedIndicator, sharedColor, sharedPriority = hudIndicatorData, displayColor, priority
+                if isBlinkOff then
+                    sharedColor = ADS_Hud.DASHBOARD_ARC.inactiveColor
+                end
+            end
+        elseif not hidesServiceLamp then
             icon:setColor(unpack(displayColor))
             icon:render()
         end
 
-        if not showsFanReversal and not isIndicatorVisible and not isCompact and hudIndicatorData.emptyDotOffsetX ~= nil and self.emptySlotDot ~= nil then
+        if not isIndicatorVisible and isReadingVisible[hudIndicatorId] ~= true
+            and hudIndicatorData.emptyDotOffsetX ~= nil and self.emptySlotDot ~= nil then
             self.emptySlotDot:setPosition(posX + hudIndicatorData.emptyDotOffsetX, posY + hudIndicatorData.emptyDotOffsetY)
             self.emptySlotDot:setColor(unpack(ADS_Hud.DASHBOARD_ARC.emptySlotDotColor))
             self.emptySlotDot:render()
         end
+    end
+
+    local sharedIcon = sharedIndicator ~= nil and sharedIndicator.icon or nil
+    if sharedIcon == nil and fanReversalColor ~= nil then
+        sharedIcon, sharedColor = self.fanReversalIcon, fanReversalColor
+    end
+    if sharedIcon ~= nil then
+        local meter = g_currentMission.hud.speedMeter
+        local x, y = posX + self.indicators.warning.offsetX, posY + self.indicators.warning.offsetY
+        if meter.gearIcon ~= nil then
+            local gearX, gearY = meter.gearIcon:getPosition()
+            x = gearX + (meter.gearIcon.width - sharedIcon.width) * 0.5
+            y = gearY + (meter.gearIcon.height - sharedIcon.height) * 0.5
+        end
+        sharedIcon:setPosition(x, y)
+        sharedIcon:setColor(unpack(sharedColor))
+        sharedIcon:render()
     end
 
     if hasServiceInterval then
@@ -1978,19 +2131,14 @@ function ADS_Hud:drawDashboard()
         end
     end
 
-    if isElectric then
-        return
-    end
-
     local engineTemp, transTemp, systemVoltageV = spec.engineTemperature, spec.transmissionTemperature, spec.systemVoltageV
     local motorLoad = math.min(spec.dynamicMotorLoad or 0, 1)
 
     local tempSign = "°C"
-    local voltageSing = "V"
 
     if g_gameSettings:getValue(GameSettings.SETTING.USE_FAHRENHEIT) then
-        engineTemp = engineTemp * 1.8 + 32
-        transTemp = transTemp * 1.8 + 32
+        engineTemp = engineTemp ~= nil and engineTemp * 1.8 + 32 or nil
+        transTemp = transTemp ~= nil and transTemp * 1.8 + 32 or nil
         tempSign = "°F"
     end
 
@@ -2000,7 +2148,7 @@ function ADS_Hud:drawDashboard()
 
     local white = {1, 1, 1, 1}
     local batteryVoltageTextColor = white
-    if systemVoltageV < 12 then
+    if systemVoltageV ~= nil and systemVoltageV < 12 then
         batteryVoltageTextColor = colors.WARNING
     end
 
@@ -2010,28 +2158,71 @@ function ADS_Hud:drawDashboard()
     end
 
     local valueTexts = {
-        { indicator = self.indicators.engine, text = string.format("%.0f%%", math.max(motorLoad * 100, 0)), color = motorLoadTextColor },
-        { indicator = self.indicators.coolant, text = string.format("%.0f%s", engineTemp, tempSign), color = white },
-        { indicator = self.indicators.battery, text = string.format("%.1f%s", displaySystemVoltageV, voltageSing), color = batteryVoltageTextColor },
-        { indicator = self.indicators.transmission, text = string.format("%.0f%s", transTemp, tempSign), color = white }
+        { indicator = self.indicators.engine, value = math.max(motorLoad * 100, 0), decimals = 0, unit = "%", color = motorLoadTextColor,
+            progress = motorLoad },
+        { indicator = self.indicators.coolant, value = engineTemp, decimals = 0, unit = tempSign, color = white },
+        { indicator = self.indicators.transmission, value = transTemp, decimals = 0, unit = tempSign, color = white },
+        { indicator = self.indicators.battery, value = displaySystemVoltageV, decimals = 1, unit = "V", color = batteryVoltageTextColor }
     }
 
-    setTextAlignment(RenderText.ALIGN_CENTER)
-    setTextBold(true)
-    for _, valueText in ipairs(valueTexts) do
-        local indicator = valueText.indicator
-        if isReadingVisible[indicator.name] == true then
-            setTextColor(unpack(valueText.color))
-            if showsCompactReading[indicator.name] then
-                setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
-                renderText(posX + indicator.compactTextOffsetX, posY + indicator.compactTextOffsetY,
-                    self.indicatorCompactTextSize, valueText.text)
-            else
-                setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_TOP)
-                renderText(posX + indicator.textOffsetX, posY + indicator.textOffsetY, self.indicatorValueTextSize, valueText.text)
+    if ADS_Hydraulic ~= nil and self.hydraulicIndicators ~= nil then
+        local temperature, flow, pressure, hot, highFlow, highPressure = ADS_Hydraulic.getReadings(vehicle)
+        local readings = spec.hydraulicReadings
+        -- Resolve nominal scales only when a new instrument sample arrives,
+        -- not every render frame. Use the hydraulic owner's pump resolver.
+        if readings ~= nil and (self.dashboardPumpVehicle ~= vehicle or self.dashboardPumpSample ~= readings) then
+            self.dashboardPumpVehicle, self.dashboardPumpSample = vehicle, readings
+            self.dashboardPump = ADS_Hydraulic.resolvePump(vehicle)
+        end
+        local pump = readings ~= nil and self.dashboardPump or nil
+        if tempSign == "°F" and temperature ~= nil then temperature = temperature * 1.8 + 32 end
+        local hydraulicValues = {
+            {name = "hydraulicTemperature", value = temperature, decimals = 0, unit = tempSign, warning = hot},
+            {name = "hydraulicFlow", value = flow, decimals = 1, unit = "", warning = highFlow,
+                progress = pump ~= nil and pump.maxFlow > 0 and flow ~= nil and flow / pump.maxFlow or nil},
+            {name = "hydraulicPressure", value = pressure, decimals = 0, unit = "", warning = highPressure,
+                progress = pump ~= nil and pump.relief > 0 and pressure ~= nil and pressure / pump.relief or nil}
+        }
+        for _, reading in ipairs(hydraulicValues) do
+            local indicator = self.hydraulicIndicators[reading.name]
+            reading.indicator = indicator
+            reading.color = reading.warning and ADS_Hud.COLOR_HINT_WARNING or white
+            valueTexts[#valueTexts + 1] = reading
+            isReadingVisible[reading.name] = reading.value ~= nil
+            if reading.value ~= nil then
+                indicator.icon:setPosition(posX + indicator.offsetX, posY + indicator.offsetY)
+                local iconColor = isStarting and colors.WARNING
+                    or (reading.warning and ADS_Hud.COLOR_HINT_WARNING or ADS_Hud.DASHBOARD_ARC.inactiveColor)
+                indicator.icon:setColor(unpack(iconColor))
+                indicator.icon:render()
+            elseif self.emptySlotDot ~= nil then
+                self.emptySlotDot:setPosition(posX + indicator.emptyDotOffsetX, posY + indicator.emptyDotOffsetY)
+                self.emptySlotDot:setColor(unpack(ADS_Hud.DASHBOARD_ARC.emptySlotDotColor))
+                self.emptySlotDot:render()
             end
         end
     end
+
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+    setTextBold(true)
+    local valueSize = self.indicatorValueTextSize
+    for _, reading in ipairs(valueTexts) do
+        if isReadingVisible[reading.indicator.name] == true and reading.value ~= nil then
+            reading.text = g_i18n:formatNumber(reading.value, reading.decimals) .. reading.unit
+            valueSize = math.min(valueSize, getDashboardTextSize(reading.indicator, reading.text,
+                self.indicatorValueTextSize, reading.indicator.textWidth, "textGeometry"))
+        end
+    end
+    for _, valueText in ipairs(valueTexts) do
+        local indicator = valueText.indicator
+        if valueText.text ~= nil then
+            self:drawDashboardRing(indicator, posX, posY, valueText.progress)
+            setTextColor(unpack(valueText.color))
+            renderText(posX + indicator.textOffsetX, posY + indicator.textOffsetY, valueSize, valueText.text)
+        end
+    end
+    self:drawDashboardCaptions(posX, posY, tempSign, valueTexts)
 
     setTextColor(1, 1, 1, 1)
     setTextAlignment(RenderText.ALIGN_LEFT)
@@ -2045,7 +2236,7 @@ end
 
 -- The vanilla panel is widened to the left for ADS vehicles: a darker band
 -- with a thin arc along its edge, drawn under the vanilla gauge disc. The arc
--- follows speedBg, including its shift when the hydraulic column is visible.
+-- follows the live speedBg anchor and the player's HUD scale.
 
 local function getIsSpeedMeterExtended(vehicle)
     return vehicle ~= nil
@@ -2122,9 +2313,8 @@ function ADS_Hud:drawSpeedMeterExtension(speedMeter)
     self:drawDashboardSeparators(speedMeter)
 end
 
--- Thin horizontal lines between the lamp bands.
+-- Thin horizontal rules frame the seven cells, including both outer edges.
 function ADS_Hud:drawDashboardSeparators(speedMeter)
-    local extension = ADS_Hud.SPEEDMETER_EXTENSION
     local arc = ADS_Hud.DASHBOARD_ARC
     local speedBg = speedMeter.speedBg
     local centerX = speedBg.x + speedMeter.speedGaugeCenterOffsetX
@@ -2132,10 +2322,9 @@ function ADS_Hud:drawDashboardSeparators(speedMeter)
     local color = arc.separatorColor
     local lineHeight = 1 / g_screenHeight
 
-    for slotIndex = 1, #arc.order - 1 do
-        local lineY = (getDashboardSlotCenterY(slotIndex) + getDashboardSlotCenterY(slotIndex + 1)) * 0.5
-        local leftX = -math.sqrt(math.max(extension.lineRadius ^ 2 - lineY ^ 2, 0)) + arc.separatorInset
-        local rightX = -math.sqrt(math.max(extension.gaugeRadius ^ 2 - lineY ^ 2, 0)) - arc.separatorInset
+    for lineIndex = 0, #arc.order do
+        local lineY = getDashboardSeparatorY(lineIndex)
+        local leftX, rightX = getDashboardSeparatorBounds(lineY)
 
         if rightX > leftX then
             local screenLeft, screenY = speedMeter:scalePixelValuesToScreenVector(leftX, lineY)
@@ -2193,11 +2382,7 @@ end
 
 local function getReadingsGeometry(hud, speedMeter, rows, height, cacheKey)
     local layout = ADS_Hud.FUEL_READINGS_LAYOUT
-    local columnWidth = layout.width
-    if speedMeter.adsHydraulicReadingsActive then
-        columnWidth = math.min(columnWidth, ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch - 2)
-    end
-    local width = speedMeter:scalePixelToScreenWidth(columnWidth)
+    local width = speedMeter:scalePixelToScreenWidth(layout.width)
     local labelSize = speedMeter:scalePixelToScreenHeight(layout.labelSize)
     local valueSize = speedMeter:scalePixelToScreenHeight(layout.valueSize)
     local unitSize = speedMeter:scalePixelToScreenHeight(layout.unitSize)
@@ -2265,17 +2450,6 @@ local function drawReadingsIcon(speedMeter, icon, centerX, iconCenterY)
     end
 end
 
-local function getReadingsColumnCenter(speedMeter, index, fallback)
-    if speedMeter.adsHydraulicReadingsActive and speedMeter.fuelIcon ~= nil then
-        local fuelIcon = speedMeter.fuelIcon
-        local x = fuelIcon:getPosition()
-        local pitch = speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch)
-        local extraGap = index == 3 and speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.gearGap) or 0
-        return x + fuelIcon.width * 0.5 - index * pitch - extraGap
-    end
-    return fallback
-end
-
 local function drawReadings(hud, speedMeter, centerX, baseY, height, rows, cacheKey, icon, iconCenterY)
     local layout = ADS_Hud.FUEL_READINGS_LAYOUT
     drawReadingsIcon(speedMeter, icon, centerX, iconCenterY)
@@ -2325,28 +2499,12 @@ function ADS_Hud:drawFuelReadings(speedMeter, centerX, baseY, height, iconCenter
         {"ads_hud_fuel_hectare_short", readings.perHectare, "ads_hud_fuel_unit_hectare"}
     }
     centerX = centerX + speedMeter:scalePixelToScreenWidth(ADS_Hud.FUEL_READINGS_LAYOUT.offsetX)
-    centerX = getReadingsColumnCenter(speedMeter, 1, centerX)
     drawReadings(self, speedMeter, centerX, baseY, height, rows, "fuelReadingsGeometry", self.fuelReadingsIcon, iconCenterY)
-end
-
-function ADS_Hud:drawHydraulicReadings(speedMeter, centerX, baseY, height, iconCenterY)
-    local temperature, flow, pressure, temperatureWarning, flowWarning, pressureWarning = ADS_Hydraulic.getReadings(speedMeter.vehicle)
-    local rows = {
-        {"ads_hud_hydraulic_temperature_short", temperature, "ads_hud_hydraulic_unit_temperature", 0},
-        {"ads_hud_hydraulic_flow_short", flow, "ads_hud_hydraulic_unit_flow"},
-        {"ads_hud_hydraulic_pressure_short", pressure, "ads_hud_hydraulic_unit_pressure", 0}
-    }
-    rows[1].isWarning, rows[2].isWarning, rows[3].isWarning = temperatureWarning, flowWarning, pressureWarning
-    local offset = ADS_Hud.FUEL_READINGS_LAYOUT.offsetX - ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch
-    centerX = centerX + speedMeter:scalePixelToScreenWidth(offset)
-    centerX = getReadingsColumnCenter(speedMeter, 2, centerX)
-    drawReadings(self, speedMeter, centerX, baseY, height, rows, "hydraulicReadingsGeometry", self.hydraulicReadingsIcon, iconCenterY)
 end
 
 local function renderRepairIconWithFuelReadings(icon, ...)
     local speedMeter = icon.adsFuelSpeedMeter
-    if not speedMeter.adsFuelReadingsActive and not speedMeter.adsDamageSelectionEnabled
-        and not speedMeter.adsHydraulicReadingsActive then
+    if not speedMeter.adsFuelReadingsActive and not speedMeter.adsDamageSelectionEnabled then
         return icon.adsFuelOriginalRender(icon, ...)
     end
 
@@ -2369,9 +2527,6 @@ local function renderRepairIconWithFuelReadings(icon, ...)
         height = speedMeter.barMaxScaleWidth * rotationScale + 2 * speedMeter:scalePixelToScreenHeight(layout.barEndSize)
     end
     local centerX = iconX + icon.width * 0.5
-    if speedMeter.adsHydraulicReadingsActive then
-        ADS_Main.hud:drawHydraulicReadings(speedMeter, centerX, baseY, height, iconCenterY)
-    end
     if speedMeter.adsFuelReadingsActive then
         ADS_Main.hud:drawFuelReadings(speedMeter, centerX, baseY, height, iconCenterY)
     else
@@ -2419,7 +2574,8 @@ local function renderReadingsHeaderIcon(icon, ...)
         local x, y = icon:getPosition()
         local centerX = x + icon.width * 0.5
         if icon.adsHeaderIconName == "transmissionReadingsIcon" then
-            centerX = getReadingsColumnCenter(speedMeter, 3, centerX)
+            -- The gear header is now the shared slot for active warnings.
+            return
         end
         drawReadingsIcon(speedMeter, replacement, centerX, y + icon.height * 0.5)
         return
@@ -2506,99 +2662,24 @@ end
 
 local originalSpeedMeterDisplayDraw = SpeedMeterDisplay.draw
 
-local function getHydraulicPanelWidth(speedMeter)
-    local pitch = speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.columnPitch)
-    local extraGap = speedMeter:scalePixelToScreenWidth(ADS_Hud.HYDRAULIC_READINGS_LAYOUT.gearGap)
-    if speedMeter.repairOffsetX == nil or speedMeter.fuelIconOffsetX == nil
-        or speedMeter.gearOffsetX == nil or speedMeter.fuelIcon == nil then
-        return pitch + extraGap
-    end
-    -- Native gear text is centred on its section, whereas the fuel icon has
-    -- its own offset. Account for that existing span before adding a column.
-    local nativeSpan = -speedMeter.repairOffsetX - speedMeter.gearOffsetX
-        + speedMeter.fuelIconOffsetX + speedMeter.fuelIcon.width * 0.5
-    return 3 * pitch + extraGap - nativeSpan
-end
-
-local function positionDefGaugeWarning(overlay, x, y, ...)
-    local speedMeter = overlay.adsHydraulicSpeedMeter
-    if speedMeter.adsHydraulicReadingsActive then
-        x = x - speedMeter.adsHydraulicPanelWidth
-    end
-    return overlay.adsHydraulicOriginalSetPosition(overlay, x, y, ...)
-end
-
-local function updateDefHudAnchors(speedMeter)
-    -- DEF Mod Pack's standalone designs sit left of the gauge at the factory
-    -- -450 px anchor. Move that anchor with the gauge, but respect dragged HUDs.
-    -- The right-side ExtraBar uses its own anchor and needs no adjustment.
-    local current = speedMeter.customImageOffsetX
-    if current ~= nil then
-        local previous = speedMeter.adsDefAnchor
-        local base = previous ~= nil and math.abs(current - previous.target) < 0.000001
-            and previous.base or current
-        local target = base
-        if speedMeter.adsHydraulicReadingsActive
-            and math.abs(base - speedMeter:scalePixelToScreenWidth(-450)) < 0.000001 then
-            target = base - speedMeter.adsHydraulicPanelWidth
-        end
-        speedMeter.customImageOffsetX = target
-        if previous == nil or previous.base ~= base or previous.target ~= target then
-            speedMeter.adsDefAnchor = {base = base, target = target}
-        end
-    end
-    -- Its empty-DEF warning is painted over the gauge, rather than the DEF
-    -- column. Hook positioning so this also works when DEF appends after ADS.
-    local warning = speedMeter.warningExtraImage
-    if warning ~= nil and warning.adsHydraulicOriginalSetPosition == nil then
-        warning.adsHydraulicSpeedMeter = speedMeter
-        warning.adsHydraulicOriginalSetPosition = warning.setPosition
-        warning.setPosition = positionDefGaugeWarning
-    end
-end
-
-local function drawSpeedMeterWithReadings(speedMeter, ...)
-    speedMeter.adsHydraulicPanelWidth = speedMeter.adsHydraulicReadingsActive and getHydraulicPanelWidth(speedMeter) or 0
-    updateDefHudAnchors(speedMeter)
-    if not speedMeter.adsHydraulicReadingsActive then
-        return originalSpeedMeterDisplayDraw(speedMeter, ...)
-    end
-    local width = speedMeter.adsHydraulicPanelWidth
-    local repairWidth, gearOffset = speedMeter.repairBarScaleWidth, speedMeter.gearOffsetX
-    speedMeter.repairBarScaleWidth = repairWidth + width
-    speedMeter.gearOffsetX = gearOffset - width
-    local result = originalSpeedMeterDisplayDraw(speedMeter, ...)
-    -- Never accumulate offsets or leave another mod's appended draw with
-    -- modified native settings. DEF's own right-side bar keeps its anchor.
-    speedMeter.repairBarScaleWidth, speedMeter.gearOffsetX = repairWidth, gearOffset
-    return result
-end
-
 SpeedMeterDisplay.draw = function(self, ...)
     installSpeedMeterExtension(self)
     installFuelReadings(self)
     self.adsFuelReadingsActive = false
     self.adsFuelDamageX = nil
     self.adsFuelDamageY = nil
-    self.adsHydraulicReadingsActive = false
     self.adsDamageSelectionEnabled = g_modIsLoaded ~= nil and g_modIsLoaded.FS25_DamageBarSelection == true
 
     local vehicle = self.vehicle
     if vehicle == nil or not self.isVehicleDrawSafe or vehicle.rootVehicle == nil then
-        return drawSpeedMeterWithReadings(self, ...)
+        return originalSpeedMeterDisplayDraw(self, ...)
     end
-
-    self.adsHydraulicReadingsActive = getIsSpeedMeterExtended(vehicle)
-        and ADS_Main ~= nil and ADS_Main.hud ~= nil and ADS_Hydraulic ~= nil
-        and vehicle.spec_AdvancedDamageSystem.hydraulicReadings ~= nil
-        and self.repairIcon ~= nil and self.bar ~= nil
-        and self.repairBarScaleWidth ~= nil and self.gearOffsetX ~= nil
 
     local selectedTool = self.adsDamageSelectionEnabled and getSelectedDamageVehicle(vehicle) or nil
     local columnVehicle = self.adsDamageSelectionEnabled and (selectedTool or vehicle) or vehicle
     if getIsSpeedMeterExtended(columnVehicle) and ADS_Main ~= nil and ADS_Main.hud ~= nil then
         self.adsFuelReadingsActive = self.repairIcon ~= nil and self.bar ~= nil
-        local result = drawSpeedMeterWithReadings(self, ...)
+        local result = originalSpeedMeterDisplayDraw(self, ...)
         finishDamageColumnDraw(self)
         return result
     end
@@ -2655,7 +2736,7 @@ SpeedMeterDisplay.draw = function(self, ...)
         end
     end
 
-    local result = drawSpeedMeterWithReadings(self, ...)
+    local result = originalSpeedMeterDisplayDraw(self, ...)
 
     if useCustomValue then
         for vehicleInstance, originalMethod in pairs(originalGetDamageMethods) do

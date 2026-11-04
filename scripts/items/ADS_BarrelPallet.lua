@@ -52,6 +52,20 @@ end
 function ADS_BarrelPallet.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMeshNodes", ADS_BarrelPallet.getMeshNodes)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", ADS_BarrelPallet.getCanBePickedUp)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getFillUnitCapacity", ADS_BarrelPallet.getFillUnitCapacity)
+end
+
+--- The shop (MultipleItemPurchase) shows the summed capacity of its preview
+--- cargo. A pallet has room for all drum places (2 or 4), so the shop showed
+--- 400 l for 1 drum and 800 l for 3. The shop preview of a fresh pallet reports
+--- the bought drums only; placed pallets keep the full capacity.
+function ADS_BarrelPallet.getFillUnitCapacity(self, superFunc, fillUnitIndex)
+    local spec = self[SPEC]
+    if fillUnitIndex == 1 and spec ~= nil and spec.isPurchased and spec.count ~= nil
+        and self.propertyState == VehiclePropertyState.SHOP_CONFIG then
+        return spec.count * spec.litersPerBarrel
+    end
+    return superFunc(self, fillUnitIndex)
 end
 
 --- Keep vanilla access checks and apply the waste pallet's lower lifting limit.
@@ -92,7 +106,9 @@ function ADS_BarrelPallet:onLoad(savegame)
     local fillUnit = self.spec_fillUnit ~= nil and self.spec_fillUnit.fillUnits[1] or nil
     if fillUnit ~= nil then
         fillUnit.capacity = math.max(#spec.barrels, 1) * spec.litersPerBarrel
-        if fillUnit.startFillLevel ~= nil then
+        -- fresh fluid pallets arrive full; used fluid pallets start empty
+        spec.isPurchased = fillUnit.startFillLevel ~= nil
+        if spec.isPurchased then
             fillUnit.startFillLevel = spec.count * spec.litersPerBarrel
         end
     end

@@ -872,12 +872,6 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_hudHideEngineLoad_label"),
         g_i18n:getText("ads_hudHideEngineLoad_tooltip")
     )
-    page.ads_hudReadingsReplaceUnlitLamps = M:addBinaryOption(
-        page,
-        "onHudReadingsReplaceUnlitLampsChanged",
-        g_i18n:getText("ads_hudReadingsReplaceUnlitLamps_label"),
-        g_i18n:getText("ads_hudReadingsReplaceUnlitLamps_tooltip")
-    )
 
     deleteElementById(page, "subTitlePrefab")
     deleteElementById(page, "binaryPrefab")
@@ -1018,7 +1012,6 @@ function M:updateADSSettings(currentPage)
     end
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
     currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
-    currentPage.ads_hudReadingsReplaceUnlitLamps:setIsChecked(ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS == true, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
@@ -1425,10 +1418,6 @@ end
 
 function M:onHudHideEngineLoadChanged(state)
     applyHudPreferences({ HIDE_ENGINE_LOAD = (state == BinaryOptionElement.STATE_RIGHT) })
-end
-
-function M:onHudReadingsReplaceUnlitLampsChanged(state)
-    applyHudPreferences({ READINGS_REPLACE_UNLIT_LAMPS = (state == BinaryOptionElement.STATE_RIGHT) })
 end
 
 -- ==========================================================

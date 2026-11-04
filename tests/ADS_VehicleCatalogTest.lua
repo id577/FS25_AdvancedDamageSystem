@@ -75,7 +75,11 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
     for group in pairs(entry.features or {}) do
         equal(group, "hydraulics", "bundled entry declares hydraulics only: " .. identity)
     end
-    equal(entry.variants, nil, "bundled entry has no variants: " .. identity)
+    for _, variant in ipairs(entry.variants or {}) do
+        for group in pairs(variant.features or {}) do
+            equal(group, "hydraulics", "bundled variant declares hydraulics only: " .. identity)
+        end
+    end
 
     -- These reviewed drives must not stall an adequately supplied 190/200 bar
     -- circuit just because catalog working pressure was set to pump relief.
@@ -100,6 +104,123 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             equal(state.isReliefOpen, false, "working motor does not hold relief open: " .. identity)
         end
     end
+end
+
+-- Real ModHub identities must resolve independently of the local installation,
+-- and model/transmission choices must not silently reuse another generation's pump.
+do
+    local function modObject(identity, motorIndex)
+        return {configFileName = "C:/Mods/" .. identity:gsub(":", "/"),
+            configurations = motorIndex ~= nil and {motor = motorIndex} or {}}
+    end
+    local function data(identity, field, motorIndex)
+        return ADS_Hydraulic.getDataValue(modObject(identity, motorIndex), field)
+    end
+    local fendt1000 = "FS25_Fendt1000VarioSeries:i3d/vario1000Gen3.xml"
+    local fendt1000New = "FS25_Fendt1000VarioSeries:i3d/vario1000Gen4.xml"
+    equal(data(fendt1000, "pumpFlowLpm"), 165, "ModHub Fendt Gen3 stock pump")
+    equal(data(fendt1000New, "pumpFlowLpm"), 220, "same ZIP Gen4 has its own pump")
+    equal(data(fendt1000, "ratedRpm"), 1700, "low-speed engine pump rating")
+    equal(data("FS25_OtherPack:i3d/vario1000Gen4.xml", "pumpFlowLpm"), nil,
+        "same XML path in another mod is not a match")
+    equal(data("FS25_Fendt1000VarioSeries:vario1000Gen4.xml", "pumpFlowLpm"), nil,
+        "basename without the verified subdirectory is not a match")
+    local packed = {configFileName = "D:/DownloadedMods/series9S.xml", baseDirectory = "D:/DownloadedMods/",
+        customEnvironment = "FS25_masseyFergusonSeries9S"}
+    local flow, flowSource = ADS_Hydraulic.getDataValue(packed, "pumpFlowLpm")
+    equal(flow, 270, "ModHub XML identity through custom environment")
+    equal(flowSource, "catalog:vehicle", "ModHub pump provenance")
+    equal(ADS_Hydraulic.getDataValue(packed, "ratedRpm"), 1850, "MF ECO pump operating point")
+    equal(ADS_Hydraulic.getDataValue(packed, "sharedTransmissionCircuit"), false, "MF separate work oil")
+
+    local old8R = "FS25_JD_8R_2010_crossplay:series8R.xml"
+    equal(data(old8R, "pumpFlowLpm", 1), 166.6, "8225R stock 63 cc pump")
+    equal(data(old8R, "pumpFlowLpm", 10), 227.1, "8295R stock 85 cc pump")
+    equal(data(old8R, "rearLiftCapacityKg", 1), 5625, "8225R standard hitch")
+    equal(data(old8R, "rearLiftCapacityKg", 10), 6895, "8295R standard hitch")
+    equal(data(old8R, "pumpFlowLpm"), nil, "absent model does not select the first pump")
+    equal(data("FS25_John_Deere_8R540HighHorsepower:johnDeere_8R540.xml", "pumpFlowLpm"), 209,
+        "high horsepower 8R does not inherit 8R 410 pump")
+    equal(data("FS25_John_Deere_8R540HighHorsepower:johnDeere_8R540.xml", "separateSteeringPump"), true,
+        "high horsepower 8R dedicated steering supply")
+
+    local steiger = "FS25_CaseIH_Steiger_Series_2025:steigerSmall.xml"
+    equal(data(steiger, "pumpFlowLpm", 1), 159, "Steiger PowerDrive standard pump")
+    equal(data(steiger, "pumpFlowLpm", 2), 216, "Steiger CVT standard pump")
+    equal(data(steiger, "pumpFlowLpm"), nil, "missing transmission selector retains fallback")
+    equal(data(steiger, "reliefPressureBar"), 210, "shared pressure independent of transmission")
+    local quadtrac = "FS25_CaseIH_Steiger_Series_2025:quadtracLarge.xml"
+    equal(data(quadtrac, "pumpFlowLpm", 1), 216, "confirmed Quadtrac 715 pump")
+    equal(data(quadtrac, "pumpFlowLpm", 2), nil, "unconfirmed Quadtrac 785 retains flow fallback")
+
+    equal(data("FS25_Claas_Axion_900:w1800/w1800.xml", "pumpFlowLpm"), nil,
+        "bundled weight does not inherit the tractor pump")
+    equal(data("FS25_4WD_Series:4WD.xml", "reliefPressureBar"), nil,
+        "conflicting manufacturer pressure units retain fallback")
+    equal(data("FS25_Ruslan:Ruslan.xml", "pumpFlowLpm"), nil, "unknown Ruslan pump remains unknown")
+    equal(data("FS25_Ruslan:Ruslan.xml", "rearLiftCapacityKg"), 7000, "confirmed Ruslan hitch still applies")
+
+    local old700 = "FS25_Fendt700VarioSeries:i3d/vario700Gen6.xml"
+    local new700 = "FS25_Fendt700VarioSeries:i3d/vario700Gen7.xml"
+    equal(data(old700, "pumpFlowLpm"), 109, "European Gen6 standard, not optional 152 l/min")
+    equal(data(new700, "pumpFlowLpm"), 165, "same medium pack selects Gen7 hydraulics by XML")
+    equal(data(new700, "ratedRpm"), 1700, "Gen7 low-speed engine pump rating")
+    equal(data(old700, "sharedTransmissionCircuit"), false, "Gen6 has separate working oil")
+    local comfort = "FS25_JohnDeere6030comfort:johndeere6030comfort.xml"
+    local premium = "FS25_JohnDeere6030premium4cyl:johndeere6030Premium4cyl.xml"
+    equal(data(comfort, "pumpType", 1), "gear", "Comfort constant-flow PC is not a Premium variable pump")
+    equal(data(comfort, "pumpFlowLpm", 1), 65, "smaller Comfort standard supply")
+    equal(data(comfort, "pumpFlowLpm", 7), 80, "6930 Comfort has its own standard flow")
+    equal(data(premium, "pumpType", 1), "loadSensing", "100 hp Premium keeps its PFC pump")
+    equal(data(premium, "pumpFlowLpm", 1), 110, "Premium PFC flow does not follow horsepower")
+    equal(data("FS25_Fendt_Favorit600_LS_LSA:xml/FendtFavorit600.xml", "pumpType"), "gear",
+        "Favorit LS model suffix is not evidence of load sensing")
+    equal(data("FS25_JD4755:JD_4755_2WD.xml", "pumpFlowLpm"), 114,
+        "local parent-derived 2WD store item has an explicit identity")
+    local pumaEP = "FS25_FD_Puma_CVX_EP:xml/puma_oldTop.xml"
+    equal(data(pumaEP, "pumpFlowLpm", 1), 113, "Puma 170 PowerShift standard package")
+    equal(data(pumaEP, "pumpFlowLpm", 6), 120, "Puma 185 PowerShift standard package")
+    equal(data(pumaEP, "pumpFlowLpm", 4), 150, "Puma EP CVX has the European CVX pump")
+    equal(data(pumaEP, "pumpFlowLpm"), nil, "unknown transmission does not select a pump package")
+    local tractionKing = "FS25_Case_IH_Traction_King_Series:TractionKing.xml"
+    equal(data(tractionKing, "pumpType", 1), "loadSensing", "4490 PFC circuit")
+    equal(data(tractionKing, "pumpType", 2), "gear", "2470 fixed-pump circuit in the same XML")
+    equal(data(tractionKing, "pumpType"), nil, "missing King model keeps fallback")
+    equal(data("FS25_ValtraPackage:vehicles/gSeries/gSeries.xml", "sharedTransmissionCircuit"), true,
+        "G powershift common oil")
+    equal(data("FS25_ValtraPackage:vehicles/gSeries/g2B5Series.xml", "sharedTransmissionCircuit"), false,
+        "G CVT separate working oil")
+    equal(data("FS25_valtraQSeries:qSeries.xml", "ratedRpm"), 1950, "Q standard pump is not the ECO option")
+    equal(data("FS25_valtraQSeries:qSeries.xml", "sharedTransmissionCircuit"), false, "Q separate work circuit")
+    equal(data("FS25_masseyFergusonSeries8S:series8S.xml", "pumpFlowLpm"), 205,
+        "8S Dyna-VT does not inherit the 150 l/min powershift standard")
+    equal(data("FS25_KubotaSeriesM7JT:seriesM7.xml", "pumpType"), "loadSensing",
+        "M7 KVT does not inherit Standard open-centre equipment")
+    equal(data("FS25_StaraMax105_150:xml/stMax105.xml", "pumpFlowLpm"), nil,
+        "plausible unknown ST MAX 105 retains its normal heuristic")
+
+    local function pump(identity, horsepower, massKg)
+        local object = modObject(identity, 1)
+        object.type = {name = "tractor"}
+        object.getMotor = function() return {peakMotorPower = horsepower / 1.36, maxRpm = 2200} end
+        object.getTotalMass = function() return massKg / 1000 end
+        return ADS_Hydraulic.resolvePump(object)
+    end
+    local schlueter = pump("FS25_Schlueter_2500_VL:schlueter2500VL.xml", 240.7, 9700)
+    equal(schlueter.type, "gear", "old high-power tractor bypasses the 120 hp LS heuristic")
+    equal(schlueter.maxFlow, 60, "Schlueter generation estimate replaces inflated 157 l/min")
+    local malformedValtra = pump("FS25_valtraSeries8x50:series8x50.xml", 278897, 3895)
+    equal(malformedValtra.maxFlow, 73, "malformed third-party torque curve cannot inflate the hydraulic pump")
+    equal(malformedValtra.rearLift, 5600, "8050 model-specific hitch overrides light XML component mass")
+    local mf200 = pump("FS25_Massey_ferguson_200:SeriesMF.xml", 75.9, 6000)
+    equal(mf200.rearLift, 2500, "utility hitch estimate does not inherit inflated XML mass")
+    local tunedMF200 = pump("FS25_Massey_ferguson_200:SeriesMF.xml", 300, 6000)
+    equal(tunedMF200.maxFlow, mf200.maxFlow, "engine tuning does not install a different pump")
+    equal(tunedMF200.type, mf200.type, "engine tuning does not change pump architecture")
+    local unknown = pump("FS25_UnlistedTractor:schlueter2500VL.xml", 240, 9700)
+    equal(unknown.type, "loadSensing", "unknown mod keeps ordinary ADS pump type fallback")
+    equal(math.abs(unknown.maxFlow - 157) < 0.000001, true, "unknown mod keeps ordinary ADS power-scaled flow")
+    equal(unknown.sources.maxFlow, "estimate", "unlisted same basename does not inherit curated data")
 end
 equal(ADS_VehicleCatalog.vehicles[key], nil, "fixture is not a product entry")
 equal(M.getCatalogKey({configFileName = "$data/vehicles/test/fixture.xml"}), key, "data token")

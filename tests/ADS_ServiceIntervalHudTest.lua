@@ -12,6 +12,8 @@ Utils = {appendedFunction = function(first) return first end,
     overwrittenFunction = function(first) return first end}
 RenderText = {ALIGN_LEFT = 0, ALIGN_CENTER = 1, VERTICAL_ALIGN_BOTTOM = 0, VERTICAL_ALIGN_TOP = 1}
 g_screenHeight = 1000
+GameSettings = {SETTING = {USE_FAHRENHEIT = 1}}
+g_gameSettings = {getValue = function() return false end}
 local texts, bars, color, bold, measurements = {}, {}, {}, false, 0
 function setTextAlignment() end
 function setTextVerticalAlignment() end

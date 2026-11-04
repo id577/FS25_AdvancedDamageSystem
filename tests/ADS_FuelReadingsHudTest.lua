@@ -150,74 +150,30 @@ for _, excluded in ipairs({false, true}) do
 end
 print("ADS fuel HUD tests passed")
 
--- The driver's hydraulic column is independent of the selected damage column.
-texts.ads_hud_hydraulic_temperature_short = "TEMP"
-texts.ads_hud_hydraulic_flow_short = "FLOW"
-texts.ads_hud_hydraulic_pressure_short = "PRESS"
-texts.ads_hud_hydraulic_unit_temperature = "C"
-texts.ads_hud_hydraulic_unit_flow = "l/min"
-texts.ads_hud_hydraulic_unit_pressure = "bar"
-ADS_Hydraulic = {getReadings = function() return -12, 152.4, 210 end}
+-- Moving hydraulics into the arc must leave fuel/DEF and native anchors alone.
+ADS_Hydraulic = {getReadings = function() error("No right-side hydraulic column") end}
 vehicle.excluded = false
 vehicle.spec_AdvancedDamageSystem = {fuelReadings = {}, hydraulicReadings = {}}
 meter.repairBarScaleWidth, meter.gearOffsetX = 0.021, -0.030
 meter.scalePixelToScreenWidth = function(_, value) return value / 1000 end
 meter.customImageOffsetX = -0.450
 meter.warningExtraImage = overlay()
-local columnPitch = 38 * 2 / 3 / 1000
-local panelShift = columnPitch + 5 / 1000
 for _, defBefore in ipairs({true, false}) do
     meter.defBefore = defBefore
     textDraws, separatorDraws, barDraws = {}, {}, {}
     meter:draw()
-    assert(#textDraws == 18 and #separatorDraws == 4, "both columns show three readings")
-    assert(textDraws[1].text == "TEMP" and textDraws[4].text == "FLOW"
-        and textDraws[7].text == "PRESS", "hydraulic labels have a stable order")
-    assert(textDraws[3].text == "-12" and textDraws[6].text == "152,4"
-        and textDraws[9].text == "210", "hydraulic values use localized formatting")
-    assert(math.abs(textDraws[10].x - textDraws[1].x - columnPitch) < 0.000001,
-        "hydraulics sit to the left of consumption with enough clearance")
-    assert(math.abs(meter.drawRepairWidth - 0.021 - panelShift) < 0.000001
-        and math.abs(meter.drawGearOffset + 0.030 + panelShift) < 0.000001,
-        "background and gears include the extra 5 px gap before hydraulics")
+    assert(#textDraws == 9 and #separatorDraws == 2, "only fuel readings remain on the right")
+    assert(meter.drawRepairWidth == 0.021 and meter.drawGearOffset == -0.030,
+        "moving hydraulics left restores native right-side geometry")
     assert(meter.repairBarScaleWidth == 0.021 and meter.gearOffsetX == -0.030,
-        "native settings are restored without accumulating offsets")
-    assert(#barDraws == 2, "fuel and DEF survive both render orders with hydraulics")
-    assert(math.abs(meter.customImageOffsetX + 0.450 + panelShift) < 0.000001
-        and math.abs(meter.warningExtraImage.x - 0.7 + panelShift) < 0.000001,
-        "standalone DEF designs and gauge warning follow the expanded gauge")
+        "native settings remain unchanged across draws")
+    assert(#barDraws == 2, "fuel and DEF survive both render orders")
+    assert(meter.customImageOffsetX == -0.450 and meter.warningExtraImage.x == 0.7,
+        "DEF anchors keep their native positions")
 end
-meter.customImageOffsetX = -0.550
-meter:draw()
-assert(meter.customImageOffsetX == -0.550, "dragged DEF position remains user-controlled")
-meter.customImageOffsetX = -0.450
-meter:draw()
 vehicle.spec_AdvancedDamageSystem.hydraulicReadings = nil
 textDraws = {}
 meter:draw()
 assert(#textDraws == 9 and meter.drawRepairWidth == 0.021 and meter.drawGearOffset == -0.030,
-    "switching to a vehicle without hydraulics restores native width")
-assert(meter.customImageOffsetX == -0.450 and meter.warningExtraImage.x == 0.7,
-    "DEF anchors return to native positions without the hydraulic column")
-print("ADS hydraulic HUD layout tests passed")
-
-local hot, highFlow, highPressure = true, false, true
-ADS_Hydraulic.getReadings = function() return -12, 152.4, 210, hot, highFlow, highPressure end
-vehicle.spec_AdvancedDamageSystem.hydraulicReadings = {}
-local function checkWarningColours()
-    textDraws = {}
-    meter:draw()
-    for index, warning in ipairs({hot, highFlow, highPressure}) do
-        local color = textDraws[index * 3].color
-        local expected = warning and ADS_Hud.COLOR_HINT_WARNING or {1, 1, 1, 1}
-        for channel = 1, 4 do assert(color[channel] == expected[channel], "only high hydraulic values turn orange") end
-        assert(textDraws[(index - 1) * 3 + 1].color[4] == 0.5, "labels remain muted")
-        assert(textDraws[9 + index * 3].color[2] == 1, "consumption values retain their original colour")
-    end
-end
-checkWarningColours()
-local beforeColourChange = measuredHeights
-hot, highFlow, highPressure = false, true, false
-checkWarningColours()
-assert(measuredHeights == beforeColourChange, "warning colour updates without invalidating unchanged text geometry")
-print("ADS hydraulic HUD warning colours passed")
+    "hydraulic availability no longer changes the right-side panel")
+print("ADS fuel/DEF layout without the hydraulic column passed")
