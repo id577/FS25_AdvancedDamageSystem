@@ -107,8 +107,9 @@ local function checkSelection(item, showFuel)
         assert(drawnTexts[3] == "2.4" and drawnTexts[6] == "12.8",
             "selected ADS implement uses the driver's consumption")
     else
-        assert(#drawnBars == 5 and #drawnTexts == 0 and drawnRepairIcons == 1,
-            "non-ADS/excluded selection restores repair icon and bar")
+        local expectedIcons = driver.excluded and 1 or 0
+        assert(#drawnBars == 5 and #drawnTexts == 0 and drawnRepairIcons == expectedIcons,
+            "non-ADS/excluded tool retains its damage bar under the driver's status panel")
         local last = drawnBars[#drawnBars]
         assert(math.abs(last.x - 0.856) < 0.000001 and math.abs(last.y - 0.047) < 0.000001,
             "DamageBarSelection's appended paint stays in repair slot, never DEF")

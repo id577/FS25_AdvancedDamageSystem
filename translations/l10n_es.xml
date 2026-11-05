@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Mantenimiento Previo al Turno"/>
         <text name="ads_settings_section_other" text="Otros"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacidad del Fondo del Velocímetro"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Cuán sólido es el fondo del velocímetro en los vehículos con ADS. El 58 % es el aspecto original. Ajuste personal, no afecta a otros jugadores."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacidad del fondo de los indicadores"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Opacidad del fondo detrás de los indicadores del velocímetro en los vehículos con ADS. Solo se aplica al área de los indicadores. Ajuste personal, no afecta a otros jugadores."/>
         <text name="ads_hudHideEngineLoad_label" text="Ocultar Carga del Motor"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Oculta la lectura de carga del motor bajo el testigo del motor en el velocímetro. Ajuste personal."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Lecturas en Lugar de Testigos Apagados"/>

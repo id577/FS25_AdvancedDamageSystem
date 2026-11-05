@@ -26,13 +26,14 @@ function renderText(x, y, size, text)
     texts[#texts + 1] = {x = x, y = y, size = size, text = text, color = currentColor,
         bold = currentBold, alignment = currentAlignment}
 end
-function drawFilledRect(x, y, width, height)
-    separatorDraws[#separatorDraws + 1] = {x = x, y = y, width = width, height = height}
-end
+function drawFilledRect() end
 local function overlay(name)
-    return {name = name, width = 0, height = 0, visible = true,
+    return {name = name, width = 0, height = 0, visible = true, a = 1, color = {1, 1, 1, 1},
         setUVs = function(self, uvs) self.uvs = uvs end,
-        setColor = function(self, ...) self.color = {...} end,
+        setColor = function(self, r, g, b, a)
+            self.color = {r or self.color[1], g or self.color[2], b or self.color[3], a or self.a}
+            self.a = a or self.a
+        end,
         setVisible = function(self, value) self.visible = value end,
         setPosition = function(self, x, y) self.x, self.y = x, y end,
         getPosition = function(self) return self.x, self.y end,
@@ -40,6 +41,10 @@ local function overlay(name)
         render = function(self)
             if self.visible then
                 draws[#draws + 1] = self
+                if self.name:find("dashboardSeparator.dds", 1, true) then
+                    separatorDraws[#separatorDraws + 1] = {x = self.x,
+                        y = self.y + self.height * 4 / 6, width = self.width, height = 1 / g_screenHeight}
+                end
                 if self.name == "gui.gearBg" then
                     dotDraws[#dotDraws + 1] = {x = self.x, y = self.y, width = self.width, height = self.height}
                 end
@@ -47,6 +52,7 @@ local function overlay(name)
         end}
 end
 Overlay = {new = function(name) return overlay(name) end}
+Overlay.render = overlay("").render
 g_overlayManager = {addTextureConfigFile = function() end, createOverlay = function(_, name) return overlay(name) end}
 GuiUtils = {getUVs = function(uvs) return uvs end}
 ADS_DebugPanel = {initialize = function() end}
@@ -87,20 +93,37 @@ local vehicle = {spec_AdvancedDamageSystem = spec, getIsADSExcluded = function()
 hud.vehicle = vehicle
 local gear = overlay("gearHeader")
 gear:setPosition(0.8, 0.2); gear:setDimension(0.02, 0.03)
-g_currentMission = {hud = {speedMeter = {gearIcon = gear, speedBg = {x = 0.5, y = 0.1,
-    getPosition = function(self) return self.x, self.y end},
+local background = overlay("speedBg")
+background:setPosition(0.5, 0.1)
+background:setColor(0, 0, 0, 0.58)
+g_currentMission = {hud = {speedMeter = {gearIcon = gear, speedBg = background,
     speedGaugeCenterOffsetX = 0.1, speedGaugeCenterOffsetY = 0.15}}}
 local meter = g_currentMission.hud.speedMeter
+meter.vehicle = vehicle
+meter.repairIcon, meter.fuelIcon = overlay("repairHeader"), overlay("fuelHeader")
+meter.repairIcon:setPosition(0.83, 0.2); meter.repairIcon:setDimension(0.02, 0.03)
+meter.fuelIcon:setPosition(0.86, 0.2); meter.fuelIcon:setDimension(0.02, 0.03)
 function meter:scalePixelValuesToScreenVector(x, y) return hud:scalePixelValuesToScreenVector(x, y) end
 function meter:scalePixelToScreenWidth(value) return hud:scalePixelToScreenWidth(value) end
+local statusText
 local function draw()
     draws, texts, captions, maxTexts, dotDraws = {}, {}, {}, {}, {}
+    statusText = nil
     hud:drawDashboard()
     local allTexts = texts
     texts = {}
     for _, text in ipairs(allTexts) do
-        local target = text.bold and texts or (text.text:sub(1, 3) == " / " and maxTexts or captions)
-        target[#target + 1] = text
+        local isStatus = false
+        for _, label in pairs(ADS_Hud.DASHBOARD_STATUS.labels) do
+            if text.text == label then isStatus = true; break end
+        end
+        if isStatus then
+            assert(statusText == nil, "exactly one status label")
+            statusText = text
+        else
+            local target = text.bold and texts or (text.text:sub(1, 3) == " / " and maxTexts or captions)
+            target[#target + 1] = text
+        end
     end
     for _, tier in ipairs({texts, captions}) do
         for i = 2, #tier do assert(tier[i].size == tier[1].size, "all text in a tier uses the same size") end
@@ -120,6 +143,26 @@ for _, factor in ipairs({0.75, 1, 1.5}) do
     separatorDraws = {}
     hud:drawDashboardSeparators(meter)
     assert(#separatorDraws == 8, "seven cells are framed by six interior rules and two outer rules")
+    for i, rule in ipairs(separatorDraws) do
+        local x = (rule.x + rule.width - 0.6) * 1920 / scale
+        local y = (rule.y - 0.25) * 1080 / scale
+        local innerY = math.max(math.abs(y) - ADS_Hud.DASHBOARD_ARC.separatorBelow, 0)
+        assert(math.sqrt(x * x + innerY * innerY) >= ADS_Hud.DASHBOARD_ARC.separatorInnerRadius,
+            "every rule and its full shadow quad stay outside the dial gradient")
+        local leftX = (rule.x - 0.6) * 1920 / scale
+        assert(math.abs(math.sqrt(leftX * leftX + y * y) - ADS_Hud.DASHBOARD_ARC.separatorOuterRadius)
+            <= 1 / scale,
+            "the fading left end meets the inner edge of the segmented arc")
+    end
+    draws = {}
+    hud:drawSpeedMeterDepth(meter)
+    assert(wasRendered(hud.speedMeterDepth), "depth material is drawn for ADS vehicles")
+    assert(math.abs(hud.speedMeterDepth.x + hud:scalePixelToScreenWidth(188) - 0.6) < 0.000001
+        and math.abs(hud.speedMeterDepth.y + hud:scalePixelToScreenHeight(116) - 0.25) < 0.000001,
+        "depth follows the live dial centre and HUD scale")
+    assert(math.abs(hud.speedMeterDepth.width - hud:scalePixelToScreenWidth(188 + 128)) < 0.000001
+        and math.abs(hud.speedMeterDepth.height - hud:scalePixelToScreenHeight(232)) < 0.000001,
+        "material covers the crescent and both sides of the dial surround")
     local topLine, bottomLine = separatorDraws[1], separatorDraws[8]
     assert(math.abs(topLine.width - bottomLine.width) < 0.000001, "top and bottom rules have balanced widths")
     assert(math.abs(topLine.width - separatorDraws[2].width) < 0.000001
@@ -131,6 +174,28 @@ for _, factor in ipairs({0.75, 1, 1.5}) do
             "all seven cell heights match after pixel snapping")
     end
     draw()
+    assert(wasRendered(hud.dashboardStatusPanel) and statusText.text == "GENERAL", "default status panel is always visible")
+    local backgroundIndex, iconIndex, borderIndex
+    for index, overlay in ipairs(draws) do
+        if overlay == hud.dashboardStatusPanel then backgroundIndex = index end
+        if overlay == hud.indicators.warning.icon then iconIndex = index end
+        if overlay == hud.dashboardStatusBorder then borderIndex = index end
+    end
+    assert(borderIndex ~= nil and borderIndex > backgroundIndex and borderIndex > iconIndex,
+        "the complete status contour is drawn after its fill and icon")
+    assert(hud.dashboardStatusBorder.x == hud.dashboardStatusPanel.x
+        and hud.dashboardStatusBorder.y == hud.dashboardStatusPanel.y
+        and hud.dashboardStatusBorder.width == hud.dashboardStatusPanel.width
+        and hud.dashboardStatusBorder.height == hud.dashboardStatusPanel.height,
+        "all four contour edges use the same unclipped panel rectangle")
+    assert(math.abs(hud.dashboardStatusPanel.x - gear.x) < 0.000001
+        and math.abs(hud.dashboardStatusPanel.width - (meter.fuelIcon.x + meter.fuelIcon.width - gear.x)) < 0.000001,
+        "status panel spans all three live header icons")
+    assert(statusText.x > hud.indicators.warning.icon.x + hud.indicators.warning.icon.width,
+        "horizontal panel places the label after its icon")
+    assert(statusText.x + getTextWidth(statusText.size, statusText.text)
+        <= hud.dashboardStatusPanel.x + hud.dashboardStatusPanel.width,
+        "status text fits the header span at every HUD scale")
     assert(#texts == 7, "seven telemetry readings, no separate warning cells")
     assert(#captions == 7, "each cell has a unit caption")
     local previousY
@@ -176,8 +241,8 @@ for _, factor in ipairs({0.75, 1, 1.5}) do
         assert(getTextWidth(caption.size, caption.text) <= indicator.captionWidth + 0.000001,
             "English captions fit inside the curved cell")
         assert(caption.alignment == RenderText.ALIGN_RIGHT, "captions align by their right edge")
-        assert(math.abs(lowerLine.x + lowerLine.width - caption.x - hud:scalePixelToScreenWidth(2)) < 0.000001,
-            "captions end 2 px before their actual lower separator ends")
+        assert(caption.x <= lowerLine.x + lowerLine.width + hud:scalePixelToScreenWidth(1),
+            "captions retain their reserved space below the fading rules")
         assert(caption.y > lowerLine.y + lowerLine.height, "caption sits above the cell's lower rule")
         assert(caption.y + caption.size < text.y - text.size * 0.5, "caption stays below its value")
         local visibleBottom = indicator.icon.y + (72 - bounds[2] - bounds[4]) / 72 * indicator.icon.height
@@ -238,9 +303,9 @@ local function checkRingColours(ratio, expectedColor)
     end
     assert(texts[6].color[2] == 1 and texts[7].color[2] == 1, "new ring colours do not change numeric warning rules")
 end
-for _, ratio in ipairs({-0.1, 0, 0.5, 0.85}) do checkRingColours(ratio, HUD.COLOR.ACTIVE) end
-for _, ratio in ipairs({0.8501, 0.99, 0.999}) do checkRingColours(ratio, ADS_VehiclePerformance.COLORS.WARNING) end
-for _, ratio in ipairs({1, 1.2}) do checkRingColours(ratio, ADS_VehiclePerformance.COLORS.CRITICAL) end
+for _, ratio in ipairs({-0.1, 0, 0.5, 0.85}) do checkRingColours(ratio, ADS_Hud.DASHBOARD_ARC.ringColors.normal) end
+for _, ratio in ipairs({0.8501, 0.99, 0.999}) do checkRingColours(ratio, ADS_Hud.DASHBOARD_ARC.ringColors.warning) end
+for _, ratio in ipairs({1, 1.2}) do checkRingColours(ratio, ADS_Hud.DASHBOARD_ARC.ringColors.critical) end
 sampleFlow, samplePressure = 60, 140
 sampleFlow, samplePressure = 6553.5, 65535; draw()
 assert(texts[6].text == "6554" and texts[7].text == "65535", "hydraulic values have no inline unit suffix")
@@ -315,6 +380,48 @@ end
 assert(#hud.dashboardSegments == 7, "one arc segment per cell")
 checkSegments(nil, {})
 assert(not wasRendered(hud.dashboardHalo), "unlit cells have no icon halo")
+-- Exercise the actual background hook with the opacity boost: the layer is
+-- drawn once with the alpha of the former stacked passes, shading lands on top
+-- of it exactly once and never becomes a solid backplate.
+ADS_Main = {hud = hud}
+meter.bar = overlay("bar")
+SpeedMeterDisplay.draw(meter)
+draws = {}
+gear:render(); meter.repairIcon:render(); meter.fuelIcon:render()
+assert(#draws == 0, "status panel replaces all three header icons without rendering duplicates")
+local savedBoost = ADS_Config.HUD.BACKGROUND_OPACITY_BOOST
+local speedBg = meter.speedBg
+local savedAlpha = speedBg.a
+local originalBgRender = speedBg.adsOriginalRender
+local renderedAlpha = nil
+speedBg.adsOriginalRender = function(self, ...)
+    renderedAlpha = self.a
+    return originalBgRender(self, ...)
+end
+speedBg:setColor(nil, nil, nil, 0.5)
+-- 2.5 = two full passes plus a half pass over the base draw.
+for boost, expectedAlpha in pairs({[0] = 0.5, [2.5] = 1 - 0.5 ^ 3 * (1 - 0.5 * 0.5)}) do
+    ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = boost
+    draws = {}
+    speedBg:render()
+    local materialCount, backgroundCount = 0, 0
+    for _, rendered in ipairs(draws) do
+        if rendered == hud.speedMeterDepth then materialCount = materialCount + 1 end
+        if rendered == speedBg then
+            assert(materialCount == 0, "the background precedes the depth material")
+            backgroundCount = backgroundCount + 1
+        end
+    end
+    assert(backgroundCount == 1, "the background is drawn once; the boost raises its alpha")
+    assert(math.abs(renderedAlpha - expectedAlpha) < 0.000001, "boosted alpha matches the stacked passes")
+    assert(speedBg.a == 0.5, "the layer keeps its own alpha after drawing")
+    assert(materialCount == 1 and draws[#draws] == hud.speedMeterDepth,
+        "the depth material is drawn once after the background")
+end
+speedBg.adsOriginalRender = originalBgRender
+speedBg:setColor(nil, nil, nil, savedAlpha)
+ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = savedBoost
+draw()
 motorState = 3; draw()
 checkSegments(ADS_VehiclePerformance.COLORS.WARNING, {true, true, true, true, true, true, true})
 assert(wasRendered(hud.dashboardHalo), "lit icons get a halo")
@@ -327,6 +434,27 @@ for _, state in ipairs({1, 2, 3, 4}) do
     checkIconColours((state == 2 or state == 3) and ADS_VehiclePerformance.COLORS.WARNING
         or ADS_Hud.DASHBOARD_ARC.inactiveColor)
 end
+-- The lamp test selects GENERAL and sweeps only the ring graphics; numeric
+-- telemetry and its warning rules remain the real sensor values.
+g_time, motorState = 10000, 2; draw()
+assert(statusText.text == "GENERAL" and wasRendered(hud.indicators.warning.icon), "startup tests GENERAL instead of oil")
+assert(hud.dashboardStartupProgress == 0, "startup begins with empty rings")
+g_time, motorState = 10000 + ADS_Hud.DASHBOARD_ARC.startupSweepDuration * 0.5, 3; draw()
+assert(math.abs(hud.dashboardStartupProgress - 0.5) < 0.000001, "startup sweep reaches half scale at half its duration")
+for _, id in ipairs({"hydraulicFlow", "hydraulicPressure"}) do
+    local indicator = hud.hydraulicIndicators[id]
+    assert(indicator.ringFrame == 24 and wasRendered(indicator.ringFill), "both test rings sweep together")
+    assert(indicator.ringFill.color[2] == ADS_VehiclePerformance.COLORS.WARNING[2], "test uses the ignition lamp colour")
+end
+g_time = 10000 + math.ceil(ADS_Hud.DASHBOARD_ARC.startupSweepDuration); draw()
+assert(hud.dashboardStartupProgress == 1 and hud.hydraulicIndicators.hydraulicFlow.ringFrame == 48,
+    "startup fills the rings in the configured test duration")
+motorState = 4; draw()
+assert(hud.dashboardStartupProgress == nil and hud.hydraulicIndicators.hydraulicPressure.ringFrame == 32,
+    "running engine restores actual pressure and discards the test timer")
+g_time, motorState = 14000, 2; draw()
+assert(hud.dashboardStartupProgress == 0, "a repeated start restarts the sweep")
+motorState, g_time = 4, nil; draw()
 spec.engineTemperature = 20; draw()
 assert(hud.indicators.coolant.icon.color[3] == ADS_VehiclePerformance.COLORS.COOL[3],
     "cold-engine indication keeps its existing colour")
@@ -378,7 +506,47 @@ assert(count == 1 and shown == hud.indicators.oil.icon, "equal warnings share on
 assert(activations.oil and activations.brakes and activations.warning, "hidden warnings still activate their sound state")
 spec.activeIndicators.warning.color = C.CRITICAL; draw()
 count, shown = sharedDrawCount()
-assert(count == 1 and shown == hud.indicators.warning.icon, "critical signal wins the shared slot")
+assert(count == 1 and shown == hud.indicators.oil.icon and statusText.text == "OIL",
+    "fixed indication priority keeps oil ahead of a critical general warning")
+local originalBlink = hud.applyIndicatorBlink
+hud.applyIndicatorBlink = function() return C.DEFAULT end
+draw()
+assert(statusText.text == "OIL", "dark blink phase keeps the selected indication and its label")
+hud.applyIndicatorBlink = originalBlink
+for _, id in ipairs({"oil", "brakes", "warning"}) do
+    spec.activeIndicators[id] = nil
+    draw()
+    local expected = id == "oil" and "BRAKES" or "GENERAL"
+    assert(statusText.text == expected, "status panel falls through its fixed priority order")
+end
+for channel = 1, 4 do
+    assert(statusText.color[channel] == ADS_Hud.DASHBOARD_STATUS.inactiveColor[channel],
+        "normal state is a grey GENERAL indicator")
+end
+assert(not wasRendered(hud.dashboardStatusGlow) and not wasRendered(hud.dashboardStatusHalo),
+    "inactive GENERAL has no warning glow")
+spec.activeIndicators.service = {color = C.WARNING, switchOn = function() return true end, switchOff = function() return false end}
+draw()
+assert(statusText.text == "SERVICE" and wasRendered(hud.indicators.service.icon),
+    "service has a triangle icon and label in the status panel")
+assert(hud.indicators.service.icon.name == hud.indicators.warning.icon.name, "service uses the general warning glyph")
+spec.activeIndicators.warning = {color = C.WARNING, switchOn = function() return true end, switchOff = function() return false end}
+draw()
+assert(statusText.text == "GENERAL", "general warning precedes service")
+local originalFanLamp = hud.updateFanReversalLamp
+hud.updateFanReversalLamp = function() return C.COOL end
+spec.activeIndicators.oil = {color = C.CRITICAL, switchOn = function() return true end, switchOff = function() return false end}
+draw()
+assert(statusText.text == "FAN REVERSE" and wasRendered(hud.fanReversalIcon), "fan reversal has the highest display priority")
+assert(wasRendered(hud.dashboardStatusGlow) and wasRendered(hud.dashboardStatusHalo), "active status lights its frame and icon halo")
+for channel = 1, 4 do
+    assert(hud.dashboardStatusPanel.color[channel] == C.COOL[channel], "frame tint matches the selected icon")
+end
+assert(activations.oil and activations.warning, "fan priority preserves hidden warning sounds")
+hud.updateFanReversalLamp = originalFanLamp
 vehicle.getIsADSExcluded = function() return true end; draw()
+hud:drawSpeedMeterDepth(meter)
 assert(#texts == 0 and #draws == 0, "excluded vehicles retain their native HUD")
+gear:render(); meter.repairIcon:render(); meter.fuelIcon:render()
+assert(#draws == 3, "excluded vehicle restores all native header icons")
 print("ADS dashboard layout, inline readings, units, visibility and shared warnings passed")

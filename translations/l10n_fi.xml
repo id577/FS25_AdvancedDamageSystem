@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Vuoron Aloitushuolto"/>
         <text name="ads_settings_section_other" text="Muut"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Nopeusmittarin Taustan Peitto"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Kuinka peittävä nopeusmittarin tausta on ADS-ajoneuvoilla. 58 % on pelin alkuperäinen ilme. Henkilökohtainen asetus, ei vaikuta muihin pelaajiin."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Ilmaisinalueen taustan peittävyys"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="ADS-ajoneuvojen nopeusmittarin ilmaisimien taustan peittävyys. Koskee vain ilmaisinaluetta. Henkilökohtainen asetus, ei vaikuta muihin pelaajiin."/>
         <text name="ads_hudHideEngineLoad_label" text="Piilota Moottorin Kuormitus"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Piilottaa moottorin kuormitusluvun moottorin merkkivalon alta nopeusmittarissa. Henkilökohtainen asetus."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Lukemat Sammuneiden Merkkivalojen tilalla"/>

@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Wartung vor Schichtbeginn"/>
         <text name="ads_settings_section_other" text="Sonstiges"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Deckkraft Des Tachohintergrunds"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Wie deckend der Tachohintergrund bei Fahrzeugen mit ADS ist. 58% entspricht dem Originalspiel. Persönliche Einstellung, wirkt sich nicht auf andere Spieler aus."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Deckkraft des Anzeigebereichs"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Deckkraft des Hintergrunds hinter den Anzeigen im Tacho bei Fahrzeugen mit ADS. Gilt nur für den Anzeigebereich. Persönliche Einstellung, wirkt sich nicht auf andere Spieler aus."/>
         <text name="ads_hudHideEngineLoad_label" text="Motorlast Ausblenden"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Blendet die Motorlastanzeige unter der Motorleuchte am Tacho aus. Persönliche Einstellung."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Werte statt Erloschener Leuchten"/>

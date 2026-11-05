@@ -287,9 +287,8 @@ local function checkMovement(expected, label)
     sampleImplements(tractor)
     equal(spec.isImplementOperating, expected, label .. " activity")
     equal(spec.implements[2].isCylinderedMoving, expected, label .. " cylinder snapshot")
-    local _, _, _, heat = getHydraulicHeat(tractor, spec, true)
-    equal(heat, expected and ADS_Config.THERMAL.HYDRAULIC.MOVEMENT_HEAT_MIN or 0,
-        label .. " movement heat")
+    local heat = getHydraulicHeat(tractor, spec, true)
+    equal(heat, 0, label .. " no estimated heat without the simulation")
 end
 sprayer.spec_cylindered.movingToolNeedsSound = true
 drawbar.isDirty = true
@@ -404,8 +403,8 @@ sprayer.spec_foldable.foldAnimTime = 0.1
 SpecializationUtil.raiseEvent(sprayer, "onFoldTimeChanged", 0.1)
 sampleImplements(tractor)
 equal(spec.isImplementOperating, true, "folding activity retained")
-local _, _, _, foldHeat = getHydraulicHeat(tractor, spec, true)
-equal(foldHeat, ADS_Config.THERMAL.HYDRAULIC.MOVEMENT_HEAT_MIN, "folding heat retained")
+local foldHeat = getHydraulicHeat(tractor, spec, true)
+equal(foldHeat, 0, "folding adds no estimated heat without the simulation")
 sprayer.spec_foldable.foldMoveDirection = 0
 
 local secondArm = makeTool()

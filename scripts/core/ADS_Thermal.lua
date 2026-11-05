@@ -648,6 +648,9 @@ local function getEnvironmentTemperature()
     return temperature
 end
 
+-- Current air temperature, also read by the warm-up exhaust state.
+M.getEnvironmentTemperature = getEnvironmentTemperature
+
 function M.finalizeLoadedState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     M.normalizeState(vehicle)
@@ -899,10 +902,6 @@ function M.getHydraulicOilDebugEntry(vehicle, spec)
     if simulation ~= nil then
         table.insert(heatSources, {label = "pump losses", value = math.max(tonumber(dbg.pumpLossHeat) or 0, 0), minimum = 0, maximum = heatMaximum})
         table.insert(heatSources, {label = "valve (relief/lowering)", value = math.max(tonumber(dbg.valveHeat) or 0, 0), minimum = 0, maximum = heatMaximum})
-    else
-        table.insert(heatSources, {label = "steering (est.)", value = math.max(tonumber(dbg.steeringHeat) or 0, 0), minimum = 0, maximum = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0.1, 0.001)})
-        table.insert(heatSources, {label = "hold (est.)", value = math.max(tonumber(dbg.holdHeat) or 0, 0), minimum = 0, maximum = math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0.25, 0.001)})
-        table.insert(heatSources, {label = "work (est.)", value = math.max(tonumber(dbg.movementHeat) or 0, 0), minimum = 0, maximum = math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0.75, 0.001)})
     end
     table.insert(heatSources, {label = "engine nearby", value = math.max(tonumber(dbg.engineHeat) or 0, 0), minimum = 0, maximum = math.max((tonumber(C.ENGINE_COUPLING) or 0) * 100, 0.001)})
     table.insert(heatSources, {label = "bad oil", value = math.max(tonumber(dbg.lubricationExtraHeat) or 0, 0), minimum = 0, maximum = math.max(heatMaximum * (tonumber(hydraulicConfig.BAD_LUBRICATION_EXTRA_HEAT) or 0.35), 0.001)})
@@ -927,13 +926,11 @@ function M.getHydraulicOilDebugEntry(vehicle, spec)
         },
         {
             string.format(
-                "heat %.3f = idle %.3f + pump %.3f + valve %.3f + estimate %.3f + engine %.3f + bad oil %.3f | cooling %.3f = cooler %.3f + convection %.3f | oil mass x%.2f",
+                "heat %.3f = idle %.3f + pump %.3f + valve %.3f + engine %.3f + bad oil %.3f | cooling %.3f = cooler %.3f + convection %.3f | oil mass x%.2f",
                 tonumber(dbg.totalHeat) or 0,
                 tonumber(dbg.idleHeat) or 0,
                 tonumber(dbg.pumpLossHeat) or 0,
                 tonumber(dbg.valveHeat) or 0,
-                (tonumber(dbg.steeringHeat) or 0) + (tonumber(dbg.holdHeat) or 0)
-                    + (simulation ~= nil and 0 or (tonumber(dbg.movementHeat) or 0)),
                 tonumber(dbg.engineHeat) or 0,
                 tonumber(dbg.lubricationExtraHeat) or 0,
                 tonumber(dbg.totalCooling) or 0,
@@ -1142,12 +1139,7 @@ function M.getDebugDisplayEntries(vehicle)
             * math.max(tonumber(transmissionConfig.FAILURE_CLUTCH_SLIP_HEAT_MULTIPLIER) or 2, 1)
             * math.max(tonumber(ADS_Config.THERMAL.WARMING_BOOST_POWER) or 1, 1)
         local hydraulicConfig = ADS_Config.THERMAL.HYDRAULIC
-        local hydraulicPotentialHeat = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0, 0)
-            + math.max(
-                math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0, 0),
-                math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0, 0),
-                math.max(tonumber(hydraulicConfig.MAX_HEAT) or 0, 0)
-            )
+        local hydraulicPotentialHeat = math.max(tonumber(hydraulicConfig.MAX_HEAT) or 0, 0)
         local lubricationPotentialHeat = transmissionPotentialHeat
                 * math.max(getTransmissionBadLubricationExtraHeat(transmissionType), 0)
             + hydraulicPotentialHeat
@@ -1205,13 +1197,9 @@ function M.getDebugDisplayEntries(vehicle)
             -- nothing: the hydraulic heat goes to the hydraulic oil node
         elseif hydraulicSimulation ~= nil then
             -- Simulated: steady pump losses and the valve burst (relief spill, throttled lowering).
-            local hydraulicHeatMaximum = math.max(tonumber(hydraulicConfig.MAX_HEAT) or 2.5, 0.001)
+            local hydraulicHeatMaximum = math.max(tonumber(hydraulicConfig.MAX_HEAT) or 1.8, 0.001)
             table.insert(heatSources, {label = "pump losses", value = math.max(tonumber(transmissionDebug.hydraulicPumpLossHeat) or 0, 0), minimum = 0, maximum = hydraulicHeatMaximum})
             table.insert(heatSources, {label = "valve (relief/lowering)", value = math.max(tonumber(transmissionDebug.hydraulicValveHeat) or 0, 0), minimum = 0, maximum = hydraulicHeatMaximum})
-        else
-            table.insert(heatSources, {label = "steering (est.)", value = hydraulicSteeringHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0.1, 0.001)})
-            table.insert(heatSources, {label = "hold (est.)", value = hydraulicHoldHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0.25, 0.001)})
-            table.insert(heatSources, {label = "work (est.)", value = hydraulicMovementHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0.75, 0.001)})
         end
         if not separateHydraulics then
             table.insert(heatSources, {label = "bad oil", value = hydraulicLubricationHeat, minimum = 0, maximum = math.max(hydraulicPotentialHeat * badOilConfig, 0.001)})
@@ -2063,35 +2051,12 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted, separate)
             lubricationExtraHeat
     end
 
-    -- The hydraulic simulation (server) supplies the real pump heat; without its
-    -- state (simulation off) the mass-based estimate below stays in charge.
+    -- The hydraulic simulation (server) supplies the pump and valve heat, with
+    -- low and aged oil already in it (air in the pump, internal leakage). The
+    -- steering, hold and movement slots stay for the debug layout; without the
+    -- simulation the hydraulics add no heat.
     local simulation = ADS_Hydraulic ~= nil and ADS_Hydraulic.getState(vehicle) or nil
     local isSimulated = simulation ~= nil and simulation.isRunning == true
-
-    local steerState = spec.chassisSteerState or {}
-    -- Steering without power assistance takes no oil and makes no heat.
-    if not isSimulated and steerState.isMoving == true
-        and (ADS_Hydraulic == nil or ADS_Hydraulic.resolvePowerSteering(vehicle) ~= false) then
-        steeringHeat = C.STEERING_HEAT
-    end
-
-    local vehicleMass = vehicle.getTotalMass ~= nil and (vehicle:getTotalMass(true) or 0) or 0
-    local heavyLiftConfig = ADS_Config.FACTORS.HEAVY_LIFT
-    local heavyMassRatioThreshold = sanitizeNumber(heavyLiftConfig.MASS_RATIO_THRESHOLD, 0.6, 0, 1000)
-    local fullEffectMassRatio = math.max(
-        sanitizeNumber(C.HEAVY_MASS_RATIO_FULL_EFFECT, 1.0, 0, 1000),
-        heavyMassRatioThreshold + 0.001
-    )
-
-    local function getMassScaledHeat(massRatio, minHeat, maxHeat)
-        local massFactor = ADS_Utils.calculateQuadraticMultiplier(
-            massRatio,
-            heavyMassRatioThreshold,
-            false,
-            fullEffectMassRatio
-        )
-        return minHeat + (maxHeat - minHeat) * math.clamp(massFactor, 0, 1)
-    end
 
     if isSimulated then
         local pumpLossHeat, valveHeat
@@ -2102,19 +2067,11 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted, separate)
         if dbg ~= nil then
             dbg.hydraulicPumpLossHeat, dbg.hydraulicValveHeat = pumpLossHeat, valveHeat
         end
-    elseif spec.isImplementOperating == true then
-        movementMassRatio = vehicleMass > 0
-            and math.max(sanitizeNumber(spec.operatingMass, 0, 0) / vehicleMass, 0)
-            or 0
-        movementHeat = getMassScaledHeat(movementMassRatio, C.MOVEMENT_HEAT_MIN, C.MOVEMENT_HEAT_MAX)
-    elseif spec.isImplementLifted == true then
-        holdMassRatio = vehicleMass > 0
-            and math.max(sanitizeNumber(spec.liftedMass, 0, 0) / vehicleMass, 0)
-            or 0
-        holdHeat = getMassScaledHeat(holdMassRatio, C.HOLD_HEAT_MIN, C.HOLD_HEAT_MAX)
     end
 
     local heat = steeringHeat + holdHeat + movementHeat
+    -- The factor is returned for the separate oil's idle circulation; the
+    -- simulated work heat already contains the bad oil.
     local hydraulicHeatModifierEffect = ADS_VehiclePerformance.resolveEffect(
         vehicle,
         "HYDRAULIC_HEAT_MODIFIER"
@@ -2125,11 +2082,6 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted, separate)
         0.0,
         1.0
     )
-    if heat > 0 and lubricationHeatFactor > 0 then
-        lubricationExtraHeat = heat * lubricationHeatFactor
-        heat = heat + lubricationExtraHeat
-    end
-
     return heat,
         steeringHeat,
         holdHeat,

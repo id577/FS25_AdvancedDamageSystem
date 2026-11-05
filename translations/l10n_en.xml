@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Pre-Shift Maintenance"/>
         <text name="ads_settings_section_other" text="Other"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Speedometer Background Opacity"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="How solid the speedometer background is for vehicles with ADS. 58% is the vanilla look. Personal setting, it does not affect other players."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Indicator Area Background Opacity"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Opacity of the background behind the indicators in the speedometer for vehicles with ADS. Applies only to the indicator area. Personal setting, it does not affect other players."/>
         <text name="ads_hudHideEngineLoad_label" text="Hide Engine Load"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Hides the engine load reading under the engine lamp on the speedometer. Personal setting."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Readings instead of Unlit Lamps"/>

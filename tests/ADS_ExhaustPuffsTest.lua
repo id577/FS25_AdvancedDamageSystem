@@ -149,7 +149,12 @@ local function vehicle(client)
         getFullName = function() return "Analytical exhaust test" end
     }
 end
-local effect = { value = 1, metadata = {} }
+-- Intensity 0.5 is the unit amount: preset rate and 1.15x size.
+local effect = { value = 0.5, metadata = {} }
+-- A mocked source without its own lifespan uses the preset default; keep the
+-- long reference lifetime that the motion and pool checks below assume.
+local savedPresetLifespan = cfg.PRESET_LIFESPAN
+cfg.PRESET_LIFESPAN = cfg.LIFESPAN
 local actualResolve = V.resolveEffect
 V.resolveEffect = function(_, id)
     check(id == name, "renderer resolves the sole production exhaust effect")
@@ -182,8 +187,11 @@ end
 for _, retiredName in ipairs({"DARK_EXHAUST_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT", "EXHAUST_PUFF_TEST_EFFECT"}) do
     check(V.EffectRegistry[retiredName] == nil, "retired exhaust implementations are absent")
 end
-check(table.concat(V.getEffectParameterSchema(name).positional, ",") == "value,lifespan,size,rate,profile"
-    and V.getEffectParameterSchema(name).optional.profile, "profile extends the console schema without changing required arguments")
+local smokeSchema = V.getEffectParameterSchema(name)
+check(table.concat(smokeSchema.positional, ",") == "value,color,lifespan,profile,load"
+    and smokeSchema.optional.color and smokeSchema.optional.lifespan and smokeSchema.optional.profile
+    and smokeSchema.optional.load,
+    "console schema is amount, color share, lifespan, profile and load; only the amount is required")
 local server = vehicle(false)
 handler.apply(server)
 check(server.spec_AdvancedDamageSystem.exhaustSmoke == nil and loads == 0, "dedicated server creates no visual resources")
@@ -363,9 +371,11 @@ check(server.spec_AdvancedDamageSystem.exhaustSmoke == nil, "toggle allocates no
 P.release(toggled)
 ADS_Main = previousMain
 
--- Global settings control every automatic color profile. Explicit console
--- metadata remains separate, and existing puffs retain their birth data.
-local previousMetadata = effect.metadata
+-- Global settings scale every source relative to their defaults on top of its
+-- amount. Explicit console metadata remains separate, and existing puffs retain
+-- their birth data. Intensity 0.5 maps to unit rate and 1.15 size.
+local previousMetadata, previousValue = effect.metadata, effect.value
+effect.value = 0.5
 local baselineBirths
 for _, sample in ipairs({
     {lifespan=3.5, size=1.2, rate=1},
@@ -380,9 +390,8 @@ for _, sample in ipairs({
         handler.apply(subject)
         local state = subject.spec_AdvancedDamageSystem.exhaustSmoke
         near(state.lifespanMs, sample.lifespan * 1000, 0.000001, "shared setting controls lifespan for every profile")
-        near(state.size, sample.size, 0.000001, "shared setting controls size for every profile")
+        near(state.size, 1.15 * sample.size / 1.2, 0.000001, "shared setting scales size for every profile")
         near(state.rate, sample.rate, 0.000001, "shared setting controls emission frequency for every profile")
-        near(state.opacityScale, 1, 0.000001, "shared settings leave opacity unchanged")
         local beforeBirths = births
         drive(subject, 9000, 10)
         if baselineBirths == nil then baselineBirths = births - beforeBirths end
@@ -398,7 +407,7 @@ for _, sample in ipairs({
             check(subject.spec_AdvancedDamageSystem.exhaustSmoke == state,
                 "changing settings keeps the active renderer and engine state")
             near(state.lifespanMs, 1000, 0.000001, "running smoke adopts lifespan on its existing timer")
-            near(state.size, 0.5, 0.000001, "running smoke adopts size on its existing timer")
+            near(state.size, 1.15 * 0.5 / 1.2, 0.000001, "running smoke adopts size on its existing timer")
             near(state.rate, 0.5, 0.000001, "running smoke adopts rate on its existing timer")
             check(existingPuff.startSize == oldSize and existingPuff.lifespanMs == oldLifespan,
                 "already emitted puffs finish with their original size and lifetime")
@@ -412,7 +421,7 @@ for _, sample in ipairs({
         P.release(subject)
     end
 end
-cfg.LIFESPAN, cfg.SIZE, cfg.RATE, effect.metadata = 3.5, 1.2, 1, previousMetadata
+cfg.LIFESPAN, cfg.SIZE, cfg.RATE, effect.metadata, effect.value = 3.5, 1.2, 1, previousMetadata, previousValue
 
 local v = vehicle(true)
 v.running = false
@@ -523,7 +532,7 @@ check(loads == releases, "every successful renderer load is released")
 local function snapshot(pattern, throttle, speed, intensity)
     local machine = vehicle(true)
     machine.spec_motorized.motor.lastAcceleratorPedal = throttle or 0
-    effect.value = intensity or 1
+    effect.value = intensity or 0.5
     handler.apply(machine)
     machine.spec_AdvancedDamageSystem.exhaustSmoke.randomSeed = 321
     local elapsed, index = 0, 1
@@ -539,7 +548,7 @@ local function snapshot(pattern, throttle, speed, intensity)
             nodes[slot.node].color[4], slot.puff.opacity }
     end
     P.release(machine)
-    effect.value = 1
+    effect.value = 0.5
     return result
 end
 for _, throttle in ipairs({0, 1}) do
@@ -551,16 +560,25 @@ for _, throttle in ipairs({0, 1}) do
     end
 end
 
-local full = snapshot({10}, 1, 20, 1)
-for _, reference in ipairs({{0.1, 0.05}, {0.5, 0.2}, {1, 1}}) do
-    local calibrated = snapshot({10}, 1, 20, reference[1])
-    check(#full == #calibrated and #full > 0, "calibrating intensity leaves the emitted puff count unchanged")
-    for i = 1, #full do
-        for field = 1, 4 do near(full[i][field], calibrated[i][field], 0.000001, "calibration leaves birth timing and motion unchanged") end
-        near(calibrated[i][5], full[i][5] * reference[2], cfg.ALPHA_EPSILON * 1.5,
-            "rendered opacity matches the user's chosen reference level")
-        near(calibrated[i][6], full[i][6] * reference[2], 0.000001,
-            "weak, medium and strong map to the previous 0.05, 0.2 and 1 opacity multipliers")
+-- Intensity is the amount of smoke: more and larger puffs, same birth opacity.
+local amounts = {}
+for _, intensity in ipairs({0.1, 0.5, 1}) do
+    amounts[#amounts + 1] = snapshot({10}, 1, 20, intensity)
+    effect.value = intensity
+    local machine = vehicle(true)
+    handler.apply(machine)
+    local rate, size = 0.25 + 0.75 * math.min(intensity, 0.5) / 0.5, 0.8 + 0.35 * math.min(intensity, 0.5) / 0.5
+    if intensity > 0.5 then rate, size = 1 + (intensity - 0.5) * 2, 1.15 + (intensity - 0.5) * 0.7 end
+    near(machine.spec_AdvancedDamageSystem.exhaustSmoke.rate, rate * cfg.RATE, 1e-9, "intensity sets the puff rate")
+    near(machine.spec_AdvancedDamageSystem.exhaustSmoke.size, size, 1e-9, "intensity sets the puff size at default settings")
+    P.release(machine)
+    effect.value = 0.5
+end
+check(#amounts[1] > 0 and #amounts[1] < #amounts[2] and #amounts[2] < #amounts[3],
+    "weak, medium and strong smoke differ by puff count")
+for _, sample in ipairs(amounts) do
+    for i = 1, #sample do
+        near(sample[i][6], amounts[3][1][6], 0, "intensity never changes the opacity of a puff")
     end
 end
 
@@ -723,8 +741,8 @@ for _, remoteClient in ipairs({false, true}) do
     local startupOpacity, startupJet = startupPuff.opacity, startupPuff.jetY
     local white = P.getProfile("white").COLOR
     near(startupPuff.red, white[1], 0, "startup retains the active color profile")
-    near(startupPuff.opacity, math.clamp(cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN), 0, 1) * 0.2,
-        1e-9, "startup retains calibrated effect intensity with full-pedal concentration")
+    near(startupPuff.opacity, math.clamp(cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN), 0, 1),
+        1e-9, "startup uses the fixed puff opacity with full-pedal concentration")
     check(startupPuff.jetY > cfg.EXIT_SPEED_MPS * (1 + cfg.JET_SPEED_VARIATION),
         "startup reuses the strong full-pedal launch instead of the idle jet")
     v.rpm = 1600
@@ -779,7 +797,7 @@ check(state.startupBurstAtMs == nil, "restoring ON directly from OFF does not tr
 P.release(v)
 
 local originalEffect = effect
-for _, inactiveEffect in ipairs({false, {value=0, metadata={}}, {value=1, metadata={rate=0}}}) do
+for _, inactiveEffect in ipairs({false, {value=0, metadata={}}}) do
     effect = inactiveEffect or nil
     v = startingVehicle()
     before = births
@@ -825,23 +843,25 @@ check(loads == releases, "startup lifecycles release all shared resources")
 
 -- Use the production effect's normal debug contribution and serializers.
 V.resolveEffect = actualResolve
+cfg.PRESET_LIFESPAN = savedPresetLifespan
 v = vehicle(false)
 V.initializeState(v)
-check(V.setDebugEffect(v, name, {value=1, lifespan=4, size=1.2, rate=0.7, profile=3}), "production smoke can be selected through the console API")
+check(V.setDebugEffect(v, name, {value=1, color=0.4, lifespan=2, profile=3}), "production smoke can be selected through the console API")
 local saved
 local xml = { setValue=function(_, _, value) saved=value end, getValue=function() return saved end }
 V.saveState(v, xml, "vehicle")
 local restored = vehicle(false)
 V.initializeState(restored)
 V.loadState(restored, xml, "vehicle")
-near(restored.spec_AdvancedDamageSystem.debugEffects[name].lifespan, 4, 0, "new debug metadata survives save/load")
+near(restored.spec_AdvancedDamageSystem.debugEffects[name].lifespan, 2, 0, "new debug metadata survives save/load")
+near(restored.spec_AdvancedDamageSystem.debugEffects[name].color, 0.4, 0, "color share survives save/load")
 near(restored.spec_AdvancedDamageSystem.debugEffects[name].profile, 3, 0, "selected profile survives save/load")
 local payload
 function streamWriteString(_, value) payload=value end
 function streamReadString() return payload end
 V.writeStream(v, 1)
 V.readStream(restored, 1)
-near(restored.spec_AdvancedDamageSystem.debugEffects[name].size, 1.2, 0, "new debug metadata survives network serialization")
+near(restored.spec_AdvancedDamageSystem.debugEffects[name].color, 0.4, 0, "new debug metadata survives network serialization")
 near(restored.spec_AdvancedDamageSystem.debugEffects[name].profile, 3, 0, "selected profile survives network serialization")
 check(restored.spec_AdvancedDamageSystem.exhaustSmoke == nil, "visual state never enters saved or network state")
 -- Compatibility is limited to deserialization; retired effects cannot run.
@@ -864,8 +884,8 @@ for _, retiredName in ipairs({"DARK_EXHAUST_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT"
     check(not added, "retired effects cannot be added through the runtime API")
 end
 
--- Real console parsing: keep the old form, validate profiles before mutation,
--- and forward text through the existing authoritative addEffect request.
+-- Real console parsing: amount, color share, lifespan and profile; validate
+-- profiles before mutation and forward text through the existing request.
 function addConsoleCommand() end
 g_currentMission = { getIsServer = function() return true end }
 v = vehicle(false)
@@ -873,31 +893,35 @@ V.initializeState(v)
 g_localPlayer = { getCurrentVehicle = function() return v end }
 dofile("scripts/ADS_ConsoleCommands.lua")
 local commands = AdvancedDamageSystem.ConsoleCommands
-commands:addEffect("192 1 3.5 1 1 white")
-near(V.resolveEffect(v, name).metadata.profile, 3, 0, "positional profile name reaches handler metadata")
-commands:addEffect("192 profile=BLUE value=0.8 lifespan=4 size=1.2 rate=0.7")
+commands:addEffect("192 1 0 1 white")
+local positional = V.resolveEffect(v, name)
+check(positional.metadata.profile == 3 and positional.metadata.color == 0 and positional.metadata.lifespan == 1,
+    "positional amount, color share, lifespan and profile name reach handler metadata")
+commands:addEffect("192 profile=BLUE value=0.8 color=0.6 lifespan=2 load=0.3")
 local parsed = V.resolveEffect(v, name)
-check(parsed.metadata.profile == 2 and parsed.metadata.size == 1.2 and parsed.value == 0.8,
+check(parsed.metadata.profile == 2 and parsed.metadata.color == 0.6 and parsed.metadata.lifespan == 2
+    and parsed.metadata.load == 0.3 and parsed.value == 0.8,
     "named profile and regular parameters can be mixed without losing settings")
 local unchanged = v.spec_AdvancedDamageSystem.debugEffects[name]
-commands:addEffect("192 1 3.5 1 1 purple")
-commands:addEffect("192 1 3.5 1 1 99")
-commands:addEffect("192 1 3.5 1 1 blue profile=white")
-commands:addEffect("192 value=1 profile=white")
+commands:addEffect("192 1 1 1 purple")
+commands:addEffect("192 1 1 1 99")
+commands:addEffect("192 1 1 1 blue profile=white")
+commands:addEffect("192 color=1 profile=white")
+commands:addEffect("192 1 1 1 white 0.5 2")
 check(v.spec_AdvancedDamageSystem.debugEffects[name] == unchanged,
-    "invalid, duplicate and incomplete profile commands never change the active effect")
-commands:addEffect("192 1 3.5 1 1")
+    "invalid, duplicate, incomplete and overlong smoke commands never change the active effect")
+commands:addEffect("192 1")
 check(V.resolveEffect(v, name).metadata.profile == nil and P.getProfile().NAME == "dark",
-    "the original four-parameter form keeps the dark profile")
-commands:addEffect("181 1 3.5 1 1 white")
+    "the amount-only form keeps the dark profile")
+commands:addEffect("181 1 1 1 white")
 check(V.resolveEffect(v, name) ~= nil, "profiles cannot accidentally alter unrelated effects")
 local forwarded
 ADS_ConsoleCommandEvent = { sendToServer = function(command, args, _, target)
     forwarded = {command=command, args=args, target=target}
 end }
 g_currentMission.getIsServer = function() return false end
-commands:addEffect("192", "1", "3.5", "1", "1", "white")
-check(forwarded.command == "addEffect" and forwarded.args == "192 1 3.5 1 1 white" and forwarded.target == v,
+commands:addEffect("192", "1", "1", "2", "white")
+check(forwarded.command == "addEffect" and forwarded.args == "192 1 1 2 white" and forwarded.target == v,
     "client forwards the profile through the existing vehicle-scoped console event")
 g_currentMission.getIsServer = function() return true end
 commands:addEffect(forwarded.args)
@@ -938,11 +962,12 @@ end
 local function checkBaseline(subject, message)
     local resolved = V.resolveEffect(subject, name)
     check(resolved ~= nil and resolved.sources[1].kind == "baseline", message .. " resolves the base source")
-    near(resolved.value, 0.2, 0, message .. " intensity")
+    near(resolved.value, 0.18, 0, message .. " intensity")
     near(resolved.metadata.lifespan, 1, 0, message .. " lifespan")
-    near(resolved.metadata.size, 1, 0, message .. " size")
-    near(resolved.metadata.rate, 0.5, 0, message .. " rate")
-    check(resolved.metadata.profile == 3, message .. " white profile")
+    near(resolved.metadata.color, 0.4, 0, message .. " soot-grey color share")
+    near(resolved.metadata.load, 0.75, 0, message .. " load darkening")
+    check(resolved.metadata.profile == 1, message .. " dark profile")
+    check(resolved.metadata.size == nil and resolved.metadata.rate == nil, message .. " amount comes from intensity")
 end
 do
     local subject = warmVehicle(true)
@@ -959,10 +984,28 @@ do
     local baseState = subject.spec_AdvancedDamageSystem.exhaustSmoke
     check(#baseState.active > 0 and baseState.stockSuppressed and not nodes[30].visible,
         "a healthy diesel replaces native exhaust without a breakdown or debug command")
-    near(births - beforeBirths, cfg.IDLE_RATE * 0.5, 2, "base exhaust uses half the preset emission rate")
+    near(births - beforeBirths, cfg.IDLE_RATE * 0.52, 2, "base intensity 0.18 sets the idle puff count")
     near(baseState.lifespanMs, 1000, 0, "base puffs live one second")
-    near(baseState.size, 1, 0, "base puffs use unit size")
-    near(baseState.opacityScale, 0.0875, 1e-9, "base intensity uses the same calibrated opacity as the console")
+    near(baseState.size, 0.926, 1e-9, "base intensity sets the puff size")
+    local idleRed = cfg.STOCK_COLOR[1] + (cfg.COLOR[1] - cfg.STOCK_COLOR[1]) * 0.4
+    near(baseState.color[1], idleRed, 1e-9, "base smoke is soot-grey at idle")
+    near(baseState.active[#baseState.active].puff.red, idleRed, 1e-9, "idle base puffs are born soot-grey")
+    -- Load darkening: full pedal after a sharp rise darkens only new puffs.
+    local idlePuff = baseState.active[#baseState.active].puff
+    subject.spec_motorized.motor.lastAcceleratorPedal = 1
+    drive(subject, 100, 10)
+    local loadedPuff = baseState.active[#baseState.active].puff
+    check(loadedPuff.red < idleRed and baseState.visualBurst > 0, "a sharp pedal rise darkens new base puffs")
+    check(idlePuff.red == idleRed, "load darkening never recolors existing puffs")
+    -- Darkening moves the idle color toward soot by load * pedal signal:
+    -- at most share 0.85 with a fresh impulse, 0.67 at steady full load.
+    local function redAt(share) return cfg.STOCK_COLOR[1] + (cfg.COLOR[1] - cfg.STOCK_COLOR[1]) * share end
+    check(loadedPuff.red >= redAt(0.85) - 1e-9, "load darkening stays within the configured share")
+    drive(subject, 3000, 10)
+    near(baseState.active[#baseState.active].puff.red, redAt(0.67), 0.002,
+        "steady full load keeps a moderately darker grey after the impulse fades")
+    subject.spec_motorized.motor.lastAcceleratorPedal = 0
+    drive(subject, 3000, 10)
     check(next(subject.spec_AdvancedDamageSystem.debugEffects) == nil
         and next(subject.spec_AdvancedDamageSystem.activeBreakdowns) == nil,
         "normal exhaust creates no persistent condition or debug state")
@@ -971,12 +1014,23 @@ do
     V.invalidateResolvedEffects(subject)
     checkBaseline(subject, "legacy smoke settings")
     cfg.LIFESPAN, cfg.SIZE, cfg.RATE = savedLifespan, savedSize, savedRate
-    check(V.setDebugEffect(subject, name, {value=0.1, lifespan=2, size=0.7, rate=0.8, profile=2}),
+    check(V.setDebugEffect(subject, name, {value=0.1, color=0.5, lifespan=2, profile=2}),
         "a weaker explicit preset can replace the base")
     drive(subject, 100, 10)
-    check(baseState.profile.NAME == "blue" and baseState.lifespanMs == 2000
-        and baseState.size == 0.7 and baseState.rate == 0.8,
+    check(baseState.profile.NAME == "blue" and baseState.lifespanMs == 2000,
         "explicit smoke keeps its complete preset instead of inheriting base geometry")
+    near(baseState.size, 0.87, 1e-9, "explicit amount sets the size without player settings")
+    near(baseState.rate, 0.4, 1e-9, "explicit amount sets the rate without player settings")
+    local blue = cfg.PROFILES[2].COLOR
+    for i = 1, 3 do
+        near(baseState.color[i], (cfg.STOCK_COLOR[i] + blue[i]) * 0.5, 1e-9, "color share blends stock and profile color")
+    end
+    V.setDebugEffect(subject, name, {value=0.1, color=1, lifespan=2})
+    drive(subject, 100, 10)
+    for i = 1, 3 do near(baseState.color[i], cfg.COLOR[i], 1e-9, "full dark color share is the maximally black smoke") end
+    V.setDebugEffect(subject, name, {value=0.1})
+    drive(subject, 100, 10)
+    near(baseState.lifespanMs, cfg.PRESET_LIFESPAN * 1000, 0, "explicit preset without lifespan uses the preset default")
     near(V.resolveEffect(subject, name).value, 0.1, 0, "the base is not a minimum intensity")
     V.removeDebugEffect(subject, name)
     drive(subject, 100, 10)
@@ -1009,13 +1063,26 @@ do
     check(loads == releases, "base lifecycle releases every renderer resource")
 end
 
+-- Warm-up smoke follows engine and air temperature on the server.
+local testAirTemperature = 15
+ADS_Thermal = {getEnvironmentTemperature = function() return testAirTemperature end}
+local function warmupValue(engine, air)
+    local warmup = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP
+    local frost = math.clamp((warmup.AIR_WARM_TEMPERATURE - air)
+        / (warmup.AIR_WARM_TEMPERATURE - warmup.AIR_COLD_TEMPERATURE), 0, 1)
+    local endTemperature = warmup.END_TEMPERATURE + (warmup.FROST_END_TEMPERATURE - warmup.END_TEMPERATURE) * frost
+    local coldness = math.clamp((endTemperature - engine) / (endTemperature - warmup.FULL_EFFECT_TEMPERATURE), 0, 1)
+    local progress = coldness * (warmup.WARM_AIR_SHARE + (1 - warmup.WARM_AIR_SHARE) * frost)
+    if progress <= 0 then return nil end
+    return warmup.EXHAUST.INTENSITY.min + (warmup.EXHAUST.INTENSITY.max - warmup.EXHAUST.INTENSITY.min) * progress
+end
 v = warmVehicle(true)
 v.running = false
 v.spec_AdvancedDamageSystem.rawEngineTemperature = 0
 local beforeWarmupLoads = loads
 V.syncRuntimeStates(v, 100)
 check(V.hasBreakdown(v, "ENGINE_WARMUP"), "cold engine acquires the general warm-up state")
-near(V.resolveEffect(v, automaticName).value, 0.5, 1e-9, "zero degrees gives the requested medium intensity")
+near(V.resolveEffect(v, automaticName).value, warmupValue(0, 15), 1e-9, "a frozen engine in mild air gives medium white smoke")
 drive(v, 200, 10)
 check(loads == beforeWarmupLoads, "parked warm-up state allocates no native particles")
 v.running = true
@@ -1026,18 +1093,18 @@ local firstWarmPuff = warmState.active[1].puff
 local birthOpacity = firstWarmPuff.opacity
 v.spec_AdvancedDamageSystem.rawEngineTemperature = 25
 V.syncRuntimeStates(v, 100)
-near(V.resolveEffect(v, automaticName).value, 0.3, 1e-9, "halfway temperature interpolates toward the minimum smoke intensity")
+near(V.resolveEffect(v, automaticName).value, warmupValue(25, 15), 1e-9, "halfway temperature interpolates toward the minimum smoke intensity")
 drive(v, 100, 10)
 near(firstWarmPuff.opacity, birthOpacity, 0, "warming never changes already emitted smoke")
 v.spec_AdvancedDamageSystem.rawEngineTemperature = 37
 V.syncRuntimeStates(v, 100)
-near(V.resolveEffect(v, automaticName).value, 0.204, 1e-9, "temperature maps to a continuous effect")
+near(V.resolveEffect(v, automaticName).value, warmupValue(37, 15), 1e-9, "temperature maps to a continuous effect")
 v.spec_AdvancedDamageSystem.rawEngineTemperature = 37.1
 V.syncRuntimeStates(v, 100)
-near(V.resolveEffect(v, automaticName).value, 0.2032, 1e-9, "small temperature changes invalidate the resolved cache")
-v.spec_AdvancedDamageSystem.rawEngineTemperature = 50
+near(V.resolveEffect(v, automaticName).value, warmupValue(37.1, 15), 1e-9, "small temperature changes invalidate the resolved cache")
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 53
 V.syncRuntimeStates(v, 100)
-check(not V.hasBreakdown(v, "ENGINE_WARMUP"), "warm-up state disappears at fifty degrees")
+check(not V.hasBreakdown(v, "ENGINE_WARMUP"), "warm-up state disappears above its end temperature")
 check(not warmState.draining and #warmState.active > 0, "finishing warm-up retains the base renderer and old puffs")
 checkBaseline(v, "finished warm-up")
 local birthsAfterWarmup = births
@@ -1047,13 +1114,25 @@ drive(v, 4000, 100)
 check(v.spec_AdvancedDamageSystem.exhaustSmoke == warmState and warmState.lifespanMs == 1000,
     "warm engine keeps the same pool with base puff lifetime")
 
-for _, sample in ipairs({{-15, 0.5}, {0, 0.5}, {10, 0.42}, {25, 0.3}, {49, 0.108}, {50, 0.2}, {70, 0.2}, {-99, 0.2}}) do
-    v.spec_AdvancedDamageSystem.rawEngineTemperature = sample[1]
-    V.syncRuntimeStates(v, 100)
-    local resolved = V.resolveEffect(v, automaticName)
-    near(resolved ~= nil and resolved.value or 0, sample[2], 1e-9, "warm-up temperature boundary " .. sample[1])
-    if resolved ~= nil then check(resolved.metadata.profile == 3, "automatic effect keeps the white profile") end
+for _, air in ipairs({30, 15, 0, -15, -30}) do
+    testAirTemperature = air
+    for _, engine in ipairs({-15, 0, 10, 25, 49, 55, 65, 75, -99}) do
+        v.spec_AdvancedDamageSystem.rawEngineTemperature = engine
+        V.syncRuntimeStates(v, 100)
+        local resolved = V.resolveEffect(v, automaticName)
+        local expected = engine ~= -99 and warmupValue(engine, air) or nil
+        near(resolved ~= nil and resolved.value or 0, expected or 0.18, 1e-9,
+            "warm-up boundary at engine " .. engine .. " and air " .. air)
+        if resolved ~= nil then
+            check(resolved.metadata.profile == (expected ~= nil and 3 or 1),
+                "warm-up smoke is white and the warm base is soot-grey")
+        end
+    end
 end
+check(warmupValue(0, -15) > warmupValue(0, 15) and warmupValue(0, 15) > warmupValue(0, 30),
+    "colder air makes warm-up smoke denser")
+check(warmupValue(60, -15) ~= nil and warmupValue(60, 15) == nil, "frost keeps white exhaust visible longer")
+testAirTemperature = 15
 check((v.dirtyCalls or 0) > 0, "authoritative warm-up changes mark synchronized state dirty")
 v.electric = true
 v.spec_AdvancedDamageSystem.rawEngineTemperature = 0
@@ -1079,7 +1158,7 @@ drive(v, 100, 10)
 check(v.spec_AdvancedDamageSystem.exhaustSmoke == warmState and warmState.profile.NAME == "white" and not warmState.draining,
     "removing the trial returns to automatic white smoke using the same pool")
 V.setDebugEffect(v, name, {value=1, lifespan=3.5, size=1.2, rate=1, profile=2})
-v.spec_AdvancedDamageSystem.rawEngineTemperature = 50
+v.spec_AdvancedDamageSystem.rawEngineTemperature = 53
 V.syncRuntimeStates(v, 100)
 drive(v, 100, 10)
 check(v.spec_AdvancedDamageSystem.exhaustSmoke == warmState and warmState.profile.NAME == "blue" and not warmState.draining,
@@ -1099,14 +1178,14 @@ check(V.hasBreakdown(v, "ENGINE_WARMUP") and v.spec_AdvancedDamageSystem.exhaust
 V.saveState(v, xml, "vehicle")
 restored = warmVehicle(false)
 V.loadState(restored, xml, "vehicle")
-near(V.resolveEffect(restored, automaticName).value, 0.3, 1e-9, "warm-up progress survives the existing save format")
+near(V.resolveEffect(restored, automaticName).value, warmupValue(25, 15), 0.0001, "warm-up progress survives the existing save format")
 V.writeStream(v, 1)
 local remote = warmVehicle(true)
 remote.isServer = false
 V.readStream(remote, 1)
 -- The specialization reconciles presentation after its initial module stream.
 V.reconcileEffectLifecycle(remote)
-near(V.resolveEffect(remote, automaticName).value, 0.3, 1e-9, "warm-up progress survives existing network serialization")
+near(V.resolveEffect(remote, automaticName).value, warmupValue(25, 15), 0.0001, "warm-up progress survives existing network serialization")
 check(remote.spec_AdvancedDamageSystem.exhaustSmoke ~= nil, "receiving synchronized state installs client presentation")
 V.syncRuntimeStates(remote, 100)
 check(V.hasBreakdown(remote, "ENGINE_WARMUP"), "client does not overwrite authoritative progress from local temperature")
@@ -1119,7 +1198,7 @@ v.spec_AdvancedDamageSystem.rawEngineTemperature = 37.1
 V.syncRuntimeStates(v, 100)
 V.writeUpdateStream(v, 1, 1)
 V.readUpdateStream(remote, 1)
-near(V.resolveEffect(remote, automaticName).value, 0.2032, 0.0001, "severity-only network updates preserve continuous intensity")
+near(V.resolveEffect(remote, automaticName).value, warmupValue(37.1, 15), 0.0001, "severity-only network updates preserve continuous intensity")
 drive(remote, 200, 10)
 check(#remote.spec_AdvancedDamageSystem.exhaustSmoke.active > 0, "client renders smoke after a severity-only update")
 V.initializeState(remote)
@@ -1167,7 +1246,8 @@ for _, source in ipairs({"baseline", "manual", "ENGINE_WARMUP", "CYLINDER_PISTON
         check(resumed ~= nil and #resumed.outlets == 1 and #resumed.active > 0 and births > beforeBirths,
             source .. " resumes after delayed " .. initial .. " exhaust initialization")
         check(not nodes[30].visible, "resumed effect owns stock exhaust visibility")
-        local expectedProfile = (source == "baseline" or source == "ENGINE_WARMUP" or source == "INJECTOR_SET_FAILURE") and "white" or "blue"
+        local expectedProfile = source == "baseline" and "dark"
+            or (source == "ENGINE_WARMUP" or source == "INJECTOR_SET_FAILURE") and "white" or "blue"
         check(resumed.profile.NAME == expectedProfile, "save restoration preserves the selected smoke profile")
         drive(loaded, 300, 10)
         check(#resumed.outlets == 1, "retrying cannot duplicate exhaust outlets")
@@ -1177,15 +1257,19 @@ end
 V.RUNTIME_STATE_DEFINITIONS = allRuntimeStates
 check(loads == releases, "automatic and manual lifecycles release all renderer resources")
 
--- Failure smoke starts at 0.1 without wear. With a worn component the same
--- maximum policy selects its intensity/color; failure peaks remain stronger.
+-- Failure smoke follows its configured preset without wear. With a worn
+-- component the resolved effect still reports the strongest source; the
+-- renderer blends them. Failure peaks remain stronger than wear peaks.
 dofile("scripts/core/ADS_Components.lua")
 for _, failure in ipairs({
-    {id="CYLINDER_PISTON_CRANKTRAIN_FAILURE", component="cylinderPistonCranktrain", profile=2, minimum=0.1, maximum=0.65},
-    {id="CYLINDER_HEAD_VALVE_TRAIN_FAILURE", component="cylinderHeadValveTrain", profile=2, minimum=0.1, maximum=0.45},
-    {id="TURBOCHARGER_FAILURE", component="turbocharger", profile=2, minimum=0.1, maximum=0.65},
-    {id="INJECTOR_SET_FAILURE", component="injectorSet", profile=3, minimum=0.1, maximum=0.55}
+    {id="CYLINDER_PISTON_CRANKTRAIN_FAILURE", component="cylinderPistonCranktrain", profile=2},
+    {id="CYLINDER_HEAD_VALVE_TRAIN_FAILURE", component="cylinderHeadValveTrain", profile=2},
+    {id="TURBOCHARGER_FAILURE", component="turbocharger", profile=2},
+    {id="INJECTOR_SET_FAILURE", component="injectorSet", profile=3}
 }) do
+    local preset = ADS_Config.BREAKDOWNS[failure.id].EXHAUST
+    failure.minimum, failure.maximum = preset.INTENSITY.min, preset.INTENSITY.max
+    check(preset.PROFILE == failure.profile, failure.id .. " keeps its agreed smoke color")
     local subject = warmVehicle(false)
     local spec = subject.spec_AdvancedDamageSystem
     spec.components = {[failure.component] = {resource=0}}
@@ -1198,10 +1282,13 @@ for _, failure in ipairs({
         V.invalidateResolvedEffects(subject)
         local resolved = V.resolveEffect(subject, name)
         local strength = failure.minimum + (failure.maximum - failure.minimum) * progress
-        near(resolved.value, strength, 1e-9, failure.id .. " starts at 0.1 and scales continuously")
+        near(resolved.value, strength, 1e-9, failure.id .. " starts at its minimum and scales continuously")
         check(resolved.metadata.profile == failure.profile, "failure without wear keeps its smoke color")
-        check(resolved.metadata.lifespan == nil and resolved.metadata.size == nil and resolved.metadata.rate == nil,
-            "automatic failure sources use the shared smoke controls")
+        near(resolved.metadata.color, preset.COLOR.min + (preset.COLOR.max - preset.COLOR.min) * progress, 1e-9,
+            "failure color share grows with progress")
+        near(resolved.metadata.lifespan, preset.LIFESPAN.min + (preset.LIFESPAN.max - preset.LIFESPAN.min) * progress,
+            1e-9, "failure lifespan grows with progress")
+        check(resolved.metadata.size == nil and resolved.metadata.rate == nil, "amount comes from intensity only")
         spec.components[failure.component].resource = 0
         V.invalidateResolvedEffects(subject)
         resolved = V.resolveEffect(subject, name)
@@ -1231,5 +1318,46 @@ for _, failure in ipairs({
     spec.activeBreakdowns = {}
     V.invalidateResolvedEffects(subject)
     near(V.resolveEffect(subject, name).value, wear.value, 1e-9, "removing a failure returns to wear-only intensity")
+end
+
+-- Renderer blending: a weak failure tints the permanent base layer, a strong
+-- one dominates it, and the amount follows the strongest source.
+do
+    local failure = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST
+    local base = cfg.BASELINE
+    local function layerRed(profile, share)
+        local full = cfg.PROFILES[profile].COLOR or cfg.COLOR
+        return cfg.STOCK_COLOR[1] + (full[1] - cfg.STOCK_COLOR[1]) * share
+    end
+    local baseRed = layerRed(base.PROFILE, base.COLOR)
+    local previousI18n = g_i18n
+    g_i18n = {getText = function(_, key) return key end}
+    local previousShare
+    for _, progress in ipairs({0, 0.5, 1}) do
+        local subject = warmVehicle(true)
+        subject.spec_AdvancedDamageSystem.activeBreakdowns.CYLINDER_PISTON_CRANKTRAIN_FAILURE =
+            {breakdownProgress=progress, componentId="cylinderPistonCranktrain"}
+        V.invalidateResolvedEffects(subject)
+        V.reconcileEffectLifecycle(subject)
+        drive(subject, 200, 10)
+        local state = subject.spec_AdvancedDamageSystem.exhaustSmoke
+        local value = failure.INTENSITY.min + (failure.INTENSITY.max - failure.INTENSITY.min) * progress
+        local share = failure.COLOR.min + (failure.COLOR.max - failure.COLOR.min) * progress
+        local failureWeight, baseWeight = value ^ cfg.COLOR_MIX_EXPONENT, base.INTENSITY ^ cfg.COLOR_MIX_EXPONENT
+        local expected = (failureWeight * layerRed(failure.PROFILE, share) + baseWeight * baseRed)
+            / (failureWeight + baseWeight)
+        near(state.color[1], expected, 1e-9, "failure smoke blends with the base layer by intensity")
+        local failureShare = failureWeight / (failureWeight + baseWeight)
+        check(previousShare == nil or failureShare > previousShare, "a growing failure takes over the plume gradually")
+        previousShare = failureShare
+        near(state.size, (function()
+            local v = math.max(value, base.INTENSITY)
+            if v <= 0.5 then return 0.8 + 0.35 * v / 0.5 end
+            return 1.15 + (v - 0.5) * 0.7
+        end)(), 1e-9, "the amount follows the strongest source")
+        P.release(subject)
+    end
+    check(previousShare > 0.9, "a fully developed failure dominates the base exhaust")
+    g_i18n = previousI18n
 end
 print(string.format("ADS_ExhaustPuffsTest: %d checks passed", checks))

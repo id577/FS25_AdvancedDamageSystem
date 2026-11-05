@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Műszak Előtti Karbantartás"/>
         <text name="ads_settings_section_other" text="Egyéb"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Sebességmérő Hátterének Átlátszatlansága"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Mennyire takarja a sebességmérő háttere az ADS-es járműveket. Az 58 % az alapjáték kinézete. Személyes beállítás, nem érinti a többi játékost."/>
+        <text name="ads_hudBackgroundOpacity_label" text="A jelzők hátterének átlátszatlansága"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="A sebességmérő jelzői mögötti háttér átlátszatlansága az ADS-es járműveken. Csak a jelzők területére vonatkozik. Személyes beállítás, nem érinti a többi játékost."/>
         <text name="ads_hudHideEngineLoad_label" text="Motor Terhelésének Elrejtése"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Elrejti a motor terhelésének kijelzését a sebességmérő motor jelzőlámpája alatt. Személyes beállítás."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Értékek a Kialudt Lámpák helyén"/>

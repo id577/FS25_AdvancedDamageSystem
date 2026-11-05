@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Manutenzione Pre-Turno"/>
         <text name="ads_settings_section_other" text="Altro"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacità Dello Sfondo del Tachimetro"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Quanto è coprente lo sfondo del tachimetro sui veicoli con ADS. Il 58 % è l&apos;aspetto originale. Impostazione personale, non influisce sugli altri giocatori."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacità dello sfondo degli indicatori"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Opacità dello sfondo dietro gli indicatori del tachimetro sui veicoli con ADS. Si applica solo alla zona degli indicatori. Impostazione personale, non influisce sugli altri giocatori."/>
         <text name="ads_hudHideEngineLoad_label" text="Nascondi Carico Motore"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Nasconde la lettura del carico motore sotto la spia del motore sul tachimetro. Impostazione personale."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valori al Posto delle Spie Spente"/>

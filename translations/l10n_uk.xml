@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Передзмінне Обслуговування"/>
         <text name="ads_settings_section_other" text="Інше"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Непрозорість Фону Спідометра"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Наскільки щільний фон спідометра у техніки з ADS. 58% — як в оригінальній грі. Особисте налаштування, на інших гравців не впливає."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Непрозорість фону області індикаторів"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Непрозорість фону за індикаторами спідометра у техніки з ADS. Налаштування впливає лише на область індикаторів. Особисте налаштування, на інших гравців не впливає."/>
         <text name="ads_hudHideEngineLoad_label" text="Приховати Навантаження Двигуна"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Прибирає показник навантаження під лампою двигуна на спідометрі. Особисте налаштування."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Показники замість Згаслих Ламп"/>

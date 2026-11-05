@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Vardiya Öncesi Bakım"/>
         <text name="ads_settings_section_other" text="Diğer"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Hız Göstergesi Arka Plan Opaklığı"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="ADS araçlarında hız göstergesi arka planının ne kadar kaplayıcı olduğu. %58, oyunun orijinal görünümüdür. Kişisel ayardır, diğer oyuncuları etkilemez."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Gösterge alanı arka plan opaklığı"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="ADS araçlarında hız göstergesindeki göstergelerin arkasındaki arka planın opaklığı. Yalnızca gösterge alanına uygulanır. Kişisel ayardır, diğer oyuncuları etkilemez."/>
         <text name="ads_hudHideEngineLoad_label" text="Motor Yükünü Gizle"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Hız göstergesindeki motor lambasının altındaki motor yükü göstergesini gizler. Kişisel ayardır."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Sönük Lambalar yerine Değerler"/>

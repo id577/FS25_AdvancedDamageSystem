@@ -107,12 +107,12 @@ end
 local fendt = makeTractor("data/vehicles/fendt/vario700/vario700.xml", 237, 7.98)
 local pump = H.resolvePump(fendt)
 equal(pump.type, "loadSensing", "Fendt pump type from catalog")
-equal(pump.maxFlow, 152, "Fendt flow from catalog")
+equal(pump.maxFlow, 165, "Fendt flow from catalog")
 equal(pump.sources.maxFlow, "catalog:vehicle", "catalog source")
 equal(pump.relief, C.RELIEF_PRESSURE_BAR.loadSensing, "undeclared relief uses the type default")
 equal(pump.sources.relief, "estimate", "relief source")
-equal(pump.rearLift, 10560, "rear lift capacity from catalog")
-equal(pump.frontLift, 4500, "front lift capacity from catalog")
+equal(pump.rearLift, 11268, "rear lift capacity from catalog")
+equal(pump.frontLift, 5404, "front lift capacity from catalog")
 
 local rex = makeTractor("data/vehicles/landini/seriesREX4/seriesREX4.xml", 102, 2.8)
 pump = H.resolvePump(rex)
@@ -205,6 +205,18 @@ operating.rpm = 2200
 check(H.getViscosityRatio(0) > H.getViscosityRatio(50) and H.getViscosityRatio(90) < 1, "viscosity falls with heat")
 check(H.getVolumetricEfficiency(1, 0.3, 0) < H.getVolumetricEfficiency(1, 1, 0), "thin oil leaks more")
 check(H.getVolumetricEfficiency(1, 1, 0.8) < H.getVolumetricEfficiency(1, 1, 0), "worn pump leaks more")
+-- Pump wear and failure: leakage grows with pressure, delivery loss at any pressure.
+local healthyLight = H.solve(gearPump, {consumer(40, 60)}, {rpm = 2200, oilTemperature = 50})
+local wornLight = H.solve(gearPump, {consumer(40, 60)}, {rpm = 2200, oilTemperature = 50, pumpLeakage = 0.3})
+local healthyHeavy = H.solve(gearPump, {consumer(170, 60)}, {rpm = 2200, oilTemperature = 50})
+local wornHeavy = H.solve(gearPump, {consumer(170, 60)}, {rpm = 2200, oilTemperature = 50, pumpLeakage = 0.3})
+check(healthyLight.availableFlow - wornLight.availableFlow < healthyHeavy.availableFlow - wornHeavy.availableFlow,
+    "a worn pump loses more delivery under heavy load")
+check(wornHeavy.leakageHeatKw > healthyHeavy.leakageHeatKw, "a worn pump heats the oil more")
+local failing = H.solve(gearPump, {consumer(40, 60)}, {rpm = 2200, oilTemperature = 50, deliveryLoss = 0.4})
+near(failing.availableFlow, healthyLight.availableFlow * 0.6, 0.01, "a failing pump loses delivery at any pressure")
+local dead = H.solve(gearPump, {consumer(40, 60)}, {rpm = 2200, oilTemperature = 50, deliveryLoss = 1})
+equal(dead.availableFlow, 0, "a failed pump delivers nothing")
 local cold = H.solve(lsPump, {consumer(100, 100)}, {rpm = 2200, oilTemperature = -10, pumpWear = 0})
 local warm = H.solve(lsPump, {consumer(100, 100)}, {rpm = 2200, oilTemperature = 50, pumpWear = 0})
 check(cold.pressure > warm.pressure, "cold oil raises line losses")
@@ -780,6 +792,91 @@ check(oilState.airFill < 1 and oilState.filterFill < 1 and oilState.leakageFacto
 local cavitationLoss, displacedShare = H.getCavitation(oilTractor)
 near(cavitationLoss, 1 - oilState.airFill * oilState.filterFill, 0.0001, "cavitation takes the air and filter losses")
 check(displacedShare > 0 and displacedShare <= 1, "cavitation weighs the displacement in use")
+-- Valve block: spool leakage grows with the function's pressure.
+local lightLift = consumer(40, 30)
+local heavyLift = consumer(170, 30)
+lightLift.functionId, heavyLift.functionId = "lift", "cylinders"
+local leaky = H.solve(gearPump, {lightLift, heavyLift}, {rpm = 2200, oilTemperature = 50, valveLeakage = 0.4})
+check(leaky.flowRatios.cylinders < leaky.flowRatios.lift, "worn spools slow a heavy function more than a light one")
+check(leaky.spoolLeakHeatKw > 0 and leaky.valveHeatKw >= leaky.spoolLeakHeatKw, "spool leakage heats as valve heat")
+-- Relief loss and a failed block through the update.
+local valveTractor = makeTractor("data/vehicles/test/valveTractor.xml", 100, 4)
+local valveJoint = {moveAlpha = 0.8, lowerAlpha = 1, upperAlpha = 0, moveDown = false, moveTime = 3000,
+    jointTransform = {z = -2}, isMoving = true}
+attach(valveTractor, makeImplement("data/vehicles/test/valvePlough.xml", 1.6), {workSource = "hitch"}, valveJoint)
+H.setOverride(valveTractor, "rearLiftCapacityKg", 2000)
+local valveEffects = {}
+local previousValvePerformance = ADS_VehiclePerformance
+ADS_VehiclePerformance = {resolveEffect = function(_, effectId)
+    return valveEffects[effectId] ~= nil and {value = valveEffects[effectId]} or nil
+end}
+H.update(valveTractor, 200)
+valveJoint.moveAlpha = 0.79
+H.update(valveTractor, 200)
+check(H.getFlowRatio(valveTractor, "lift") > 0, "80% of the capacity lifts with a healthy relief valve")
+valveEffects.HYDRAULIC_RELIEF_PRESSURE_LOSS = 0.3
+H.update(valveTractor, 200)
+equal(H.getFlowRatio(valveTractor, "lift"), 0, "a weak relief valve stalls the same load")
+equal(H.getState(valveTractor).relief, H.resolvePump(valveTractor).relief * 0.7, "the relief opens 30% lower")
+valveEffects.HYDRAULIC_RELIEF_PRESSURE_LOSS, valveEffects.HYDRAULIC_VALVE_BLOCK_FAILED = nil, 1
+valveJoint.moveAlpha = 0.78
+H.update(valveTractor, 200)
+equal(H.getFlowRatio(valveTractor, "lift"), 0, "a failed valve block moves nothing")
+equal(H.getIsOverloaded(valveTractor), false, "a failed block is no overload")
+equal(H.getIsProtected(valveTractor), false, "a failed block does not trip the protection")
+-- Hitch cylinders: only the machine's own hitch, heavier loads lose more, a failed cylinder does not lift.
+valveEffects.HYDRAULIC_VALVE_BLOCK_FAILED = nil
+valveEffects.HITCH_CYLINDER_LEAKAGE_EFFECT = 0.5
+valveJoint.moveAlpha = 0.77
+H.update(valveTractor, 200)
+valveJoint.moveAlpha = 0.76
+H.update(valveTractor, 200)
+local leakyLift = H.getFlowRatio(valveTractor, "lift")
+check(leakyLift > 0 and leakyLift < 1, "leaking hitch cylinders slow the lift")
+for _, item in ipairs(H.getState(valveTractor).consumers) do
+    if item.functionId == "lift" then
+        near(item.valveLoss, 0.5 * item.required / H.getState(valveTractor).nominalRelief, 0.0001,
+            "cylinder leakage follows the lift pressure")
+    end
+end
+valveEffects.HITCH_CYLINDER_LEAKAGE_EFFECT = 1
+valveJoint.moveAlpha = 0.75
+H.update(valveTractor, 200)
+equal(H.getFlowRatio(valveTractor, "lift"), 0, "a failed hitch cylinder does not lift")
+equal(H.getIsOverloaded(valveTractor), false, "a failed cylinder is no overload")
+-- Hoses: a crack loses flow under pressure and no heat, a burst stops the work functions.
+valveEffects.HITCH_CYLINDER_LEAKAGE_EFFECT = nil
+local cracked = H.solve(gearPump, {consumer(150, 30)}, {rpm = 2200, oilTemperature = 50, hoseLeakage = 0.3})
+local sound = H.solve(gearPump, {consumer(150, 30)}, {rpm = 2200, oilTemperature = 50})
+check(cracked.consumers[1].delivered < sound.consumers[1].delivered, "a cracked hose loses flow under pressure")
+equal(cracked.spoolLeakHeatKw, 0, "oil sprayed out does not heat the circuit")
+check(cracked.heatPowerKw <= sound.heatPowerKw, "a cracked hose adds no heat")
+-- Weak solenoids: the same share lost at any pressure, without heat.
+local lightOpen = H.solve(gearPump, {consumer(40, 30)}, {rpm = 2200, oilTemperature = 50, valveOpeningLoss = 0.5})
+local heavyOpen = H.solve(gearPump, {consumer(160, 30)}, {rpm = 2200, oilTemperature = 50, valveOpeningLoss = 0.5})
+near(lightOpen.consumers[1].valveLoss, 0.5, 0.0001, "a partly open spool loses its share with a light load")
+near(heavyOpen.consumers[1].valveLoss, 0.5, 0.0001, "and the same with a heavy load")
+equal(lightOpen.spoolLeakHeatKw, 0, "oil held back by the spool does not heat")
+valveEffects.HYDRAULIC_HOSE_LEAKAGE_EFFECT = 1
+valveJoint.moveDown, valveJoint.moveAlpha = false, 0.74
+H.update(valveTractor, 200)
+equal(H.getFlowRatio(valveTractor, "lift"), 0, "a burst hose stops the work functions")
+equal(H.getIsOverloaded(valveTractor), false, "a burst hose is no overload")
+valveEffects.HYDRAULIC_HOSE_LEAKAGE_EFFECT = nil
+ADS_VehiclePerformance = previousValvePerformance
+H.clearOverrides(valveTractor)
+
+-- The update reads the pump wear and failure effects.
+local previousPerformance = ADS_VehiclePerformance
+ADS_VehiclePerformance = {resolveEffect = function(_, effectId)
+    if effectId == "HYDRAULIC_PUMP_DELIVERY_LOSS" then return {value = 1} end
+    if effectId == "HYDRAULIC_PUMP_LEAKAGE_EFFECT" then return {value = 0.5} end
+end}
+H.update(oilTractor, 200)
+equal(H.getState(oilTractor).availableFlow, 0, "a failed pump effect stops the delivery")
+equal(H.getState(oilTractor).pumpLeakage, 0.5, "the pump leakage effect reaches the simulation")
+ADS_VehiclePerformance = previousPerformance
+H.update(oilTractor, 200)
 -- Oil temperature: shared circuits use the transmission oil; a separate one its own once provided.
 oilTractor.spec_AdvancedDamageSystem.transmissionTemperature = 70
 local sharedPump = {sharedTransmissionCircuit = true}
@@ -861,6 +958,22 @@ H.update(tele, 200)
 equal(H.getState(tele).pump.boomFlow, nominalBoom, "a weak pump override keeps the boom demand")
 check(H.getFlowRatio(tele, "cylinders") < 0.5, "a weak pump slows the boom")
 H.clearOverrides(tele)
+-- Leaking boom cylinders: only the own boom; a failed cylinder does not lift.
+local boomLeak = 0.6
+local previousBoomPerformance = ADS_VehiclePerformance
+ADS_VehiclePerformance = {resolveEffect = function(_, effectId)
+    if effectId == "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT" then return {value = boomLeak} end
+end}
+boomTool.curRot[1], tiltTool.curRot[1] = 0.3, 0.7
+H.update(tele, 200)
+check(boomConsumer().valveLoss > 0, "leaking boom cylinders lose flow")
+local leakyBoom = H.getFlowRatio(tele, "cylinders")
+check(leakyBoom < 1, "leaking boom cylinders slow the boom")
+boomLeak = 1
+boomTool.curRot[1], tiltTool.curRot[1] = 0.4, 0.8
+H.update(tele, 200)
+equal(H.getFlowRatio(tele, "cylinders"), 0, "a failed boom cylinder does not lift")
+ADS_VehiclePerformance = previousBoomPerformance
 boomTool.move, tiltTool.move = 0, 0
 
 -- A tractor's own moving parts are no boom; a loader arm's coupling is no hitch.

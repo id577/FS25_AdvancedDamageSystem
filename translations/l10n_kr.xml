@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="작업 전 점검"/>
         <text name="ads_settings_section_other" text="기타"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="속도계 배경 불투명도"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="ADS 차량의 속도계 배경이 얼마나 덮이는지 설정합니다. 58%는 기본 게임의 외형입니다. 개인 설정이며 다른 플레이어에게 영향을 주지 않습니다."/>
+        <text name="ads_hudBackgroundOpacity_label" text="표시등 영역 배경 불투명도"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="ADS 차량의 속도계 표시등 뒤 배경의 불투명도입니다. 표시등 영역에만 적용됩니다. 개인 설정이며 다른 플레이어에게 영향을 주지 않습니다."/>
         <text name="ads_hudHideEngineLoad_label" text="엔진 부하 숨기기"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="속도계의 엔진 표시등 아래에 있는 엔진 부하 표시를 숨깁니다. 개인 설정입니다."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="꺼진 경고등 대신 수치 표시"/>

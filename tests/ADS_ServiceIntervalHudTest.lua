@@ -1,5 +1,5 @@
--- Service layout follows the lamp state, including ignition checks, overdue
--- reminders and IOT scaling, without changing the speed readout geometry.
+-- The interval layout stays fixed across service warnings, ignition checks,
+-- overdue reminders and IOT scaling. SERVICE moves into the status panel.
 unpack = table.unpack or unpack
 math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 g_currentModDirectory = ""
@@ -59,6 +59,8 @@ local meter = {speedBg = {getPosition = function() return 0.4, 0.1 end},
     speedTextOffsetX = 0.012, speedTextOffsetY = 0.013}
 g_currentMission = {hud = {speedMeter = meter}, missionInfo = {timeScale = 1}}
 local hud = setmetatable({vehicle = vehicle, indicators = {}}, {__index = ADS_Hud})
+local statusId
+function hud:drawDashboardStatus(_, id) statusId = id end
 function hud:scalePixelToScreenWidth(value) return value / 1000 end
 function hud:scalePixelToScreenHeight(value) return value / 1000 end
 function hud:scalePixelValuesToScreenVector(x, y) return x / 1000, y / 1000 end
@@ -86,7 +88,7 @@ local function draw()
     near(meter.speedTextOffsetY, 0.013)
 end
 local function checkLarge()
-    assert(lampRenders == 0 and #texts == 2 and #bars >= 1, "unlit service lamp yields to the large readout")
+    assert(lampRenders == 0 and #texts == 2 and #bars >= 1, "service always leaves the interval layout unchanged")
     assert(texts[1].size > texts[2].size and texts[1].bold and not texts[2].bold)
     near(texts[1].y, texts[2].y)
     assert(bars[1].y + bars[1].height < texts[1].y, "bar stays below the hours")
@@ -95,13 +97,6 @@ local function checkLarge()
         "both values fit between the tachometer labels")
     near((texts[1].x + rightEdge) * 0.5, 0.5)
 end
-local function checkCompact()
-    assert(lampRenders == 1 and #texts == 2 and #bars == 1, "lit lamp keeps the stacked fraction and no progress bar")
-    near(texts[1].size, 0.0085)
-    near(texts[2].size, 0.006)
-    assert(texts[1].y > texts[2].y)
-end
-
 draw()
 checkLarge()
 assert(texts[1].text == "3.6" and texts[2].text == " / 5 h")
@@ -119,13 +114,15 @@ sameColor(texts[1].color, ADS_VehiclePerformance.COLORS.WARNING)
 sameColor(bars[2].color, ADS_VehiclePerformance.COLORS.WARNING)
 elapsed = 5.1
 draw()
-checkCompact()
+checkLarge()
+assert(statusId == "service", "overdue service appears in the status panel")
 sameColor(texts[1].color, ADS_VehiclePerformance.COLORS.CRITICAL)
 
--- Actual service warnings keep the old layout, even during a dark blink phase.
+-- Service warnings retain both the interval layout and their priority while blinking.
 elapsed, serviceActive, blinkOff = 1, true, true
 draw()
-checkCompact()
+checkLarge()
+assert(statusId == "service", "dark blink phase retains SERVICE in the panel")
 serviceActive, blinkOff, motorState = false, false, 2
 draw()
 checkLarge()
@@ -135,10 +132,10 @@ checkLarge()
 -- Ignition alone must not light SERVICE; genuine warnings still show at startup.
 serviceActive, motorState = true, 2
 draw()
-checkCompact()
+checkLarge()
 serviceActive, elapsed, motorState = false, 5.1, 3
 draw()
-checkCompact()
+checkLarge()
 motorState, elapsed = 1, 5.1
 draw()
 checkLarge()

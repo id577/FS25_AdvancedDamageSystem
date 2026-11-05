@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Entretien avant La Prise de Service"/>
         <text name="ads_settings_section_other" text="Autres"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacité du Fond du Compteur"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Niveau d&apos;opacité du fond du compteur de vitesse sur les véhicules avec ADS. 58 % correspond à l&apos;aspect d&apos;origine. Réglage personnel, sans effet sur les autres joueurs."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacité du fond de la zone des indicateurs"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Opacité du fond derrière les indicateurs du compteur de vitesse sur les véhicules avec ADS. S’applique uniquement à la zone des indicateurs. Réglage personnel, sans effet sur les autres joueurs."/>
         <text name="ads_hudHideEngineLoad_label" text="Masquer La Charge Moteur"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Masque l&apos;affichage de la charge moteur sous le témoin moteur du compteur de vitesse. Réglage personnel."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valeurs à La Place des Voyants Éteints"/>

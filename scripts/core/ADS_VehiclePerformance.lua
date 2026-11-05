@@ -21,12 +21,12 @@ local modDirectory = g_currentModDirectory or ""
 -- so a slipping clutch cannot accumulate the tuning multiplier.
 -- PTO failures share the live mechanical-drive checks in ADS_VehicleState;
 -- tools powered without a shaft are not disabled by the tractor's PTO faults.
--- ENGINE_WARMUP is a general dynamic condition driven by engine temperature;
--- its effect list currently supplies automatic white exhaust during warm-up.
+-- ENGINE_WARMUP is a general dynamic condition driven by engine and air
+-- temperature; its effect list currently supplies automatic white exhaust.
 -- With no smoke contribution, motorized vehicles resolve the configured base
 -- preset. The renderer keeps the shared diesel gate; no base state is saved.
 -- Cylinder/piston, cylinder-head, turbo and injector failures carry explicit
--- smoke profiles starting at 0.1, with maxima above their own wear smoke.
+-- smoke presets above their own wear smoke; the renderer blends all sources.
 -- Passive boom leakage suppresses actuator-activity signals while native
 -- setters keep the actual pose and its existing network flags consistent.
 -- ANTI_THEFT_SYSTEM is a persistent installation mark for The Contractor;
@@ -905,6 +905,28 @@ M.EffectRegistry = {
     -- Burst hose: share of the work hydraulics' oil tank lost per second while the
     -- pump runs (ADS_Consumables.applyHydraulicBurstLoss).
     HYDRAULIC_OIL_BURST_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Main pump wear and failure for the hydraulic simulation (ADS_Hydraulic):
+    -- extra internal leakage at relief pressure, and the share of the delivery
+    -- lost at any pressure (1 = the pump no longer delivers).
+    HYDRAULIC_PUMP_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    HYDRAULIC_PUMP_DELIVERY_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Valve block wear and failure for the simulation: spool leakage at relief
+    -- pressure (share of a function's flow), relief pressure lost by a worn
+    -- relief valve, and a failed block (1: the work functions get no oil).
+    HYDRAULIC_VALVE_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    HYDRAULIC_RELIEF_PRESSURE_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    HYDRAULIC_VALVE_BLOCK_FAILED = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Hitch lift cylinders for the simulation: oil passing the piston at relief
+    -- pressure (share of the lifting flow); 1 = the hitch no longer lifts.
+    HITCH_CYLINDER_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- The same for the cylinders of the machine's own boom or arm.
+    WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Work-circuit oil lost through a cracked hose at relief pressure (share of
+    -- a work function's flow); 1 = burst, the work functions get no pressure.
+    HYDRAULIC_HOSE_LEAKAGE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    -- Electro-hydraulic spools opening only partly (undervoltage): share of a
+    -- work function's flow lost at any pressure, without heat.
+    HYDRAULIC_VALVE_OPENING_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     -- Fraction of the hydraulic heat added by mechanical issues such as bad lubrication.
     HYDRAULIC_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     HYDRAULIC_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
@@ -1094,14 +1116,20 @@ local EFFECT_REGISTRY_NAMES = {
     false, "EXHAUST_SMOKE_EFFECT", -- retired ID 191; production exhaust remains 192
     "FUEL_PUMP_TICKING_NOISE_EFFECT", "COOLANT_PUMP_BEARING_NOISE_EFFECT",
     "ALTERNATOR_BEARING_NOISE_EFFECT", "GEARBOX_WHINE_NOISE_EFFECT", "FINAL_DRIVE_WHINE_NOISE_EFFECT",
-    "TRANSMISSION_OIL_CONSUMPTION_MODIFIER", "HYDRAULIC_OIL_BURST_LOSS"
+    "TRANSMISSION_OIL_CONSUMPTION_MODIFIER", "HYDRAULIC_OIL_BURST_LOSS",
+    "HYDRAULIC_PUMP_LEAKAGE_EFFECT", "HYDRAULIC_PUMP_DELIVERY_LOSS",
+    "HYDRAULIC_VALVE_LEAKAGE_EFFECT", "HYDRAULIC_RELIEF_PRESSURE_LOSS", "HYDRAULIC_VALVE_BLOCK_FAILED",
+    "HITCH_CYLINDER_LEAKAGE_EFFECT", "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT",
+    "HYDRAULIC_HOSE_LEAKAGE_EFFECT", "HYDRAULIC_VALVE_OPENING_LOSS"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
+-- Short IDs 101-200 hold the first 100 entries; runtime states own 201+, so
+-- later entries continue at 301.
 for index, effectName in ipairs(EFFECT_REGISTRY_NAMES) do
     local definition = M.EffectRegistry[effectName]
     if definition ~= nil then
-        definition.registryId = 100 + index
+        definition.registryId = index <= 100 and 100 + index or 200 + index
         EFFECT_NAME_BY_REGISTRY_ID[definition.registryId] = effectName
     end
 end
@@ -1201,6 +1229,18 @@ end
 function M.isSharedHydraulicOil(vehicle)
     return ADS_Consumables == nil or ADS_Consumables.hasSeparateHydraulicOil == nil
         or not ADS_Consumables.hasSeparateHydraulicOil(vehicle)
+end
+
+-- The hydraulic simulation already turns low and aged oil into lost flow
+-- (air in the pump, internal leakage); the flat slowdown is only for the
+-- legacy model without it.
+function M.isLegacyHydraulicSpeedModel()
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    return simulation == nil or simulation.ENABLED ~= true
+end
+
+function M.isSharedHydraulicOilLegacySpeed(vehicle)
+    return M.isSharedHydraulicOil(vehicle) and M.isLegacyHydraulicSpeedModel()
 end
 
 function M.getSeparateHydraulicLubricationDeficitProgress(vehicle)
@@ -1607,8 +1647,7 @@ M.ConditionRegistry = {
             startProgress = 0,
             curve = "linear",
             continuous = true,
-            parameters = {value = {min = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.MIN_INTENSITY,
-                max = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.MAX_INTENSITY}},
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST),
             metadata = {
                 profile = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP.EXHAUST.PROFILE
             }
@@ -1627,8 +1666,17 @@ M.ConditionRegistry = {
                     spec.rawEngineTemperature or spec.engineTemperature, -99, -99, 160)
                 if temperature <= -90 then return 0 end
                 local cfg = ADS_Config.RUNTIME_STATES.ENGINE_WARMUP
-                return math.clamp((cfg.END_TEMPERATURE - temperature)
-                    / math.max(cfg.END_TEMPERATURE - cfg.FULL_EFFECT_TEMPERATURE, 0.001), 0, 1)
+                -- Server-side progress also carries the air temperature to clients.
+                local air = cfg.DEFAULT_AIR_TEMPERATURE
+                if ADS_Thermal ~= nil and ADS_Thermal.getEnvironmentTemperature ~= nil then
+                    air = ADS_Thermal.getEnvironmentTemperature()
+                end
+                local frost = math.clamp((cfg.AIR_WARM_TEMPERATURE - air)
+                    / math.max(cfg.AIR_WARM_TEMPERATURE - cfg.AIR_COLD_TEMPERATURE, 0.001), 0, 1)
+                local endTemperature = cfg.END_TEMPERATURE + (cfg.FROST_END_TEMPERATURE - cfg.END_TEMPERATURE) * frost
+                local coldness = math.clamp((endTemperature - temperature)
+                    / math.max(endTemperature - cfg.FULL_EFFECT_TEMPERATURE, 0.001), 0, 1)
+                return coldness * (cfg.WARM_AIR_SHARE + (1 - cfg.WARM_AIR_SHARE) * frost)
             end
         }
     },
@@ -1896,11 +1944,12 @@ M.ConditionRegistry = {
             },
         },
         {
-            id = "HYDRAULIC_SPEED_MODIFIER",
+            -- Weak solenoids open the spools only partly (the simulation).
+            id = "HYDRAULIC_VALVE_OPENING_LOSS",
             startProgress = 0.30,
             curve = "linear",
             parameters = {
-                value = { min = -0.10, max = -0.70 },
+                value = { min = 0.10, max = 0.70 },
             },
         },
         {
@@ -1965,8 +2014,7 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "linear",
             continuous = true,
-            parameters = {value = {min = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.MIN_INTENSITY,
-                max = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.MAX_INTENSITY}},
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST),
             metadata = {
                 profile = ADS_Config.RUNTIME_STATES.INSUFFICIENT_AIR_SUPPLY.EXHAUST.PROFILE
             }
@@ -2353,10 +2401,11 @@ M.ConditionRegistry = {
         },
         {
             -- Separate hydraulics take these from LOW_SEPARATE_HYDRAULIC_LUBRICATION.
+            -- With the simulation the oil itself slows the hydraulics.
             id = "HYDRAULIC_SPEED_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
-            isApplicable = M.isSharedHydraulicOil,
+            isApplicable = M.isSharedHydraulicOilLegacySpeed,
             parameters = {
                 value = { min = -0.05, max = -1.0 },
             },
@@ -2397,9 +2446,11 @@ M.ConditionRegistry = {
         description = "ads_log_repair_desc_generic",
         effects = {
         {
+            -- With the simulation the oil itself slows the hydraulics.
             id = "HYDRAULIC_SPEED_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
+            isApplicable = M.isLegacyHydraulicSpeedModel,
             parameters = {
                 value = { min = -0.05, max = -1.0 },
             },
@@ -3044,12 +3095,7 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "linear",
             continuous = true,
-            parameters = {
-                value = {
-                    min = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.MIN_INTENSITY,
-                    max = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.MAX_INTENSITY
-                }
-            },
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST),
             metadata = {
                 profile = ADS_Config.BREAKDOWNS.TURBOCHARGER_FAILURE.EXHAUST.PROFILE
             }
@@ -3145,12 +3191,7 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "linear",
             continuous = true,
-            parameters = {
-                value = {
-                    min = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.MIN_INTENSITY,
-                    max = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.MAX_INTENSITY
-                }
-            },
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST),
             metadata = {
                 profile = ADS_Config.BREAKDOWNS.CYLINDER_PISTON_CRANKTRAIN_FAILURE.EXHAUST.PROFILE
             }
@@ -3264,12 +3305,7 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "linear",
             continuous = true,
-            parameters = {
-                value = {
-                    min = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.MIN_INTENSITY,
-                    max = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.MAX_INTENSITY
-                }
-            },
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST),
             metadata = {
                 profile = ADS_Config.BREAKDOWNS.CYLINDER_HEAD_VALVE_TRAIN_FAILURE.EXHAUST.PROFILE
             }
@@ -3833,13 +3869,26 @@ PTO_DRIVE_SHAFT_FAILURE = {
 
 MAIN_HYDRAULIC_PUMP_FAILURE = {
         description = "ads_log_repair_desc_generic",
+        -- The simulation turns the failing pump into lost delivery: leakage that
+        -- grows with pressure (heavy work stalls first, the oil heats up) and a
+        -- loss at any pressure; at 1.0 the pump no longer delivers.
         effects = {
             {
-                id = "HYDRAULIC_SPEED_MODIFIER",
+                id = "HYDRAULIC_PUMP_LEAKAGE_EFFECT",
                 startProgress = 0.00,
                 curve = "quadratic",
                 parameters = {
-                    value = { min = -0.30, max = -0.90 }
+                    value = { min = ADS_Config.HYDRAULICS.PUMP.FAILURE_LEAKAGE.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.PUMP.FAILURE_LEAKAGE.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_PUMP_DELIVERY_LOSS",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.PUMP.FAILURE_DELIVERY_LOSS.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.PUMP.FAILURE_DELIVERY_LOSS.MAX_VALUE }
                 }
             },
             {
@@ -3852,12 +3901,12 @@ MAIN_HYDRAULIC_PUMP_FAILURE = {
             },
             {
                 -- Strict terminal failure of hydraulic pump at 1.0
-                id = "HYDRAULIC_SPEED_MODIFIER",
+                id = "HYDRAULIC_PUMP_DELIVERY_LOSS",
                 startProgress = 1.00,
                 activationProgress = 1.00,
                 curve = "quadratic",
                 parameters = {
-                    value = { min = -1.0, max = -1.0 }
+                    value = { min = 1.0, max = 1.0 }
                 },
                 metadata = {
                     message = "ads_breakdowns_hydraulic_pump_malfunction_stage4_message",
@@ -3888,22 +3937,24 @@ MAIN_HYDRAULIC_PUMP_FAILURE = {
                 }
             },
             {
-                id = "HYDRAULIC_SPEED_MODIFIER",
-                startProgress = ADS_Config.HYDRAULICS.HOSES.FAILURE_SPEED.START_PROGRESS,
+                -- A cracked hose loses flow under pressure (the simulation).
+                id = "HYDRAULIC_HOSE_LEAKAGE_EFFECT",
+                startProgress = ADS_Config.HYDRAULICS.HOSES.FAILURE_FLOW_LOSS.START_PROGRESS,
                 curve = "quadratic",
                 parameters = {
-                    value = { min = ADS_Config.HYDRAULICS.HOSES.FAILURE_SPEED.MIN_VALUE,
-                        max = ADS_Config.HYDRAULICS.HOSES.FAILURE_SPEED.MAX_VALUE }
+                    value = { min = ADS_Config.HYDRAULICS.HOSES.FAILURE_FLOW_LOSS.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.HOSES.FAILURE_FLOW_LOSS.MAX_VALUE }
                 }
             },
             {
-                -- Burst: the work hydraulics stop and the oil sprays out while the pump runs.
-                id = "HYDRAULIC_SPEED_MODIFIER",
+                -- Burst: the work hydraulics stop and the oil sprays out while the
+                -- pump runs; the steering lasts until the tank runs low.
+                id = "HYDRAULIC_HOSE_LEAKAGE_EFFECT",
                 startProgress = 1.00,
                 activationProgress = 1.00,
                 curve = "quadratic",
                 parameters = {
-                    value = { min = -1.0, max = -1.0 }
+                    value = { min = 1.0, max = 1.0 }
                 },
                 metadata = {
                     message = "ads_breakdowns_hydraulic_hose_burst_message",
@@ -3934,6 +3985,8 @@ MAIN_HYDRAULIC_PUMP_FAILURE = {
 
 HITCH_LIFT_CYLINDERS_FAILURE = {
         description = "ads_log_repair_desc_generic",
+        -- Only the hitch suffers: oil passes the worn pistons (slower lifting of
+        -- heavy implements, raised loads sink); at 1.0 the hitch cannot lift.
         effects = {
             {
                 id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
@@ -3944,11 +3997,12 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
                 }
             },
             {
-                id = "HYDRAULIC_SPEED_MODIFIER",
+                id = "HITCH_CYLINDER_LEAKAGE_EFFECT",
                 startProgress = 0.00,
                 curve = "quadratic",
                 parameters = {
-                    value = { min = -0.15, max = -0.75 }
+                    value = { min = ADS_Config.HYDRAULICS.HITCH_CYLINDERS.FAILURE_LEAKAGE.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.HITCH_CYLINDERS.FAILURE_LEAKAGE.MAX_VALUE }
                 }
             },
             {
@@ -3961,12 +4015,12 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
             },
             {
                 -- Strict terminal failure of lift cylinders at 1.0
-                id = "HYDRAULIC_SPEED_MODIFIER",
+                id = "HITCH_CYLINDER_LEAKAGE_EFFECT",
                 startProgress = 1.00,
                 activationProgress = 1.00,
                 curve = "quadratic",
                 parameters = {
-                    value = { min = -1.0, max = -1.0 }
+                    value = { min = 1.0, max = 1.0 }
                 },
                 metadata = {
                     message = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message",
@@ -3987,14 +4041,16 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
     WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE = {
         applicability = "workEquipment",
         description = "ads_log_repair_desc_generic",
+        -- Only the boom suffers: oil passes the worn pistons (a full bucket
+        -- rises slower, the raised boom sinks); at 1.0 the boom cannot lift.
         effects = {
             {
-                id = "WORK_EQUIPMENT_SPEED_MODIFIER",
-                startProgress = workEquipmentCylinderFailure.SPEED.START_PROGRESS,
+                id = "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT",
+                startProgress = workEquipmentCylinderFailure.LEAKAGE.START_PROGRESS,
                 curve = "quadratic",
                 parameters = {
-                    value = { min = workEquipmentCylinderFailure.SPEED.MIN_VALUE,
-                        max = workEquipmentCylinderFailure.SPEED.MAX_VALUE }
+                    value = { min = workEquipmentCylinderFailure.LEAKAGE.MIN_VALUE,
+                        max = workEquipmentCylinderFailure.LEAKAGE.MAX_VALUE }
                 }
             },
             {
@@ -4016,11 +4072,11 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
                 }
             },
             {
-                id = "WORK_EQUIPMENT_SPEED_MODIFIER",
+                id = "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT",
                 startProgress = workEquipmentCylinderFailure.TERMINAL_PROGRESS,
                 activationProgress = workEquipmentCylinderFailure.TERMINAL_PROGRESS,
                 curve = "quadratic",
-                parameters = { value = { min = -1.0, max = -1.0 } },
+                parameters = { value = { min = 1.0, max = 1.0 } },
                 metadata = {
                     message = "ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message",
                     reason = "BREAKDOWN",
@@ -4081,6 +4137,8 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
 -- TODO: Revisit HYDRAULIC_HOLD_DRIFT_EFFECT tuning/behavior alongside wearEffects.
     HYDRAULIC_VALVE_BLOCK_FAILURE = {
         description = "ads_log_repair_desc_generic",
+        -- The simulation turns the failing block into spool leakage and a weaker
+        -- relief valve (lower lifting capacity); at 1.0 the block fails open.
         effects = {
             {
                 id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
@@ -4091,11 +4149,21 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
                 }
             },
             {
-                id = "HYDRAULIC_SPEED_MODIFIER",
+                id = "HYDRAULIC_VALVE_LEAKAGE_EFFECT",
                 startProgress = 0.00,
                 curve = "quadratic",
                 parameters = {
-                    value = { min = -0.25, max = -0.80 }
+                    value = { min = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_LEAKAGE.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_LEAKAGE.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_RELIEF_PRESSURE_LOSS",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_RELIEF_LOSS.MIN_VALUE,
+                        max = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_RELIEF_LOSS.MAX_VALUE }
                 }
             },
             {
@@ -4108,12 +4176,12 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
             },
             {
                 -- Strict terminal failure of valve block at 1.0
-                id = "HYDRAULIC_SPEED_MODIFIER",
+                id = "HYDRAULIC_VALVE_BLOCK_FAILED",
                 startProgress = 1.00,
                 activationProgress = 1.00,
                 curve = "quadratic",
                 parameters = {
-                    value = { min = -1.0, max = -1.0 }
+                    value = { min = 1.0, max = 1.0 }
                 },
                 metadata = {
                     message = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message",
@@ -4696,12 +4764,7 @@ STEERING_MECHANISM_FAILURE = {
             startProgress = 0.00,
             curve = "linear",
             continuous = true,
-            parameters = {
-                value = {
-                    min = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.MIN_INTENSITY,
-                    max = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.MAX_INTENSITY
-                }
-            },
+            parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST),
             metadata = {
                 profile = ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.PROFILE
             }
@@ -5213,8 +5276,9 @@ function M.getConditionDefinitionByNameOrId(conditionNameOrId)
 end
 
 local EFFECT_POSITIONAL_PARAMETERS = {
-    -- lifespan=seconds; size/rate=multipliers of the configured particle preset.
-    EXHAUST_SMOKE_EFFECT = { "value", "lifespan", "size", "rate", "profile" },
+    -- value=amount of smoke 0..1, color=0 stock..1 full profile color,
+    -- lifespan=seconds, load=extra color share from throttle and pedal rise.
+    EXHAUST_SMOKE_EFFECT = { "value", "color", "lifespan", "profile", "load" },
     ENGINE_HESITATION_CHANCE = { "value", "duration", "amplitude", "motorLoad" },
     DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
     FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
@@ -5226,7 +5290,7 @@ local EFFECT_POSITIONAL_PARAMETERS = {
 }
 
 local EFFECT_OPTIONAL_PARAMETERS = {
-    EXHAUST_SMOKE_EFFECT = { profile = true }
+    EXHAUST_SMOKE_EFFECT = { color = true, lifespan = true, profile = true, load = true }
 }
 
 function M.getEffectParameterSchema(effectName)
@@ -6137,9 +6201,9 @@ local function calculateResolvedEffect(vehicle, effectId)
             id = effectId,
             parameters = {
                 value = baseline.INTENSITY,
+                color = baseline.COLOR,
                 lifespan = baseline.LIFESPAN,
-                size = baseline.SIZE,
-                rate = baseline.RATE
+                load = baseline.LOAD
             },
             metadata = {profile = baseline.PROFILE}
         }, 1, {kind = "baseline"})
@@ -10568,15 +10632,42 @@ local function getFlowRatio(vehicle, functionId)
     return ADS_Hydraulic ~= nil and ADS_Hydraulic.getFlowRatio(vehicle, functionId) or 1
 end
 
+-- Speed modifier of the hydraulics from wear and failures. The pump and the
+-- valve block act through the simulation (lost delivery, spool leakage, relief
+-- pressure); without the simulation their effects slow the hydraulics here.
+function M.getHydraulicSpeedModifier(rootVehicle)
+    local effect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
+    local modifier = effect ~= nil and tonumber(effect.value) or 0
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    if simulation == nil or simulation.ENABLED ~= true then
+        local leakage = M.resolveEffect(rootVehicle, "HYDRAULIC_PUMP_LEAKAGE_EFFECT")
+        local loss = M.resolveEffect(rootVehicle, "HYDRAULIC_PUMP_DELIVERY_LOSS")
+        local opening = M.resolveEffect(rootVehicle, "HYDRAULIC_VALVE_OPENING_LOSS")
+        modifier = modifier - (opening ~= nil and tonumber(opening.value) or 0)
+        local hoseLeakage = M.resolveEffect(rootVehicle, "HYDRAULIC_HOSE_LEAKAGE_EFFECT")
+        local hoseLoss = hoseLeakage ~= nil and tonumber(hoseLeakage.value) or 0
+        local valveLeakage = M.resolveEffect(rootVehicle, "HYDRAULIC_VALVE_LEAKAGE_EFFECT")
+        local reliefLoss = M.resolveEffect(rootVehicle, "HYDRAULIC_RELIEF_PRESSURE_LOSS")
+        local failed = M.resolveEffect(rootVehicle, "HYDRAULIC_VALVE_BLOCK_FAILED")
+        local scale = ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
+        local pumpLoss = ((leakage ~= nil and tonumber(leakage.value) or 0)
+            + (valveLeakage ~= nil and tonumber(valveLeakage.value) or 0)
+            + (reliefLoss ~= nil and tonumber(reliefLoss.value) or 0)) * scale
+            + (loss ~= nil and tonumber(loss.value) or 0)
+            + (failed ~= nil and tonumber(failed.value) or 0)
+            + (hoseLoss >= 1 and 1 or hoseLoss * scale)
+        modifier = math.max(modifier - pumpLoss, -1)
+    end
+    return modifier
+end
+
 -- Speed factor of an implement animation driven by the machine's hydraulics:
 -- 1 for animations that are not hydraulic, 0 for a stalled function.
 function M.getHydraulicAnimationSpeed(vehicle, animationName)
     local functionId = ADS_Hydraulic.getAnimationFunction(vehicle, animationName)
     if functionId == nil then return 1 end
     local rootVehicle = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle
-    local modifier = 0
-    local effect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
-    if effect ~= nil then modifier = tonumber(effect.value) or 0 end
+    local modifier = M.getHydraulicSpeedModifier(rootVehicle)
     local flowRatio = getFlowRatio(rootVehicle, functionId)
     if modifier == 0 and flowRatio >= 1 then return 1 end
     return getHydraulicPerformance(modifier, flowRatio)
@@ -10736,10 +10827,18 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
         return superFunc(self, dt, ...)
     end
     local rootVehicle = self:getRootVehicle()
-    local hydraulicModifier = getHydraulicEffectValue(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
     local holdModifier = self == rootVehicle and getHydraulicEffectValue(rootVehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT") or 0
     local hitchModifier = self == rootVehicle
         and getHydraulicEffectValue(rootVehicle, "HITCH_SPEED_MODIFIER") or 0
+    -- Leaking hitch cylinders act through the simulation; without it they
+    -- slow the hitch here (a failed cylinder stops it).
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    if self == rootVehicle and (simulation == nil or simulation.ENABLED ~= true) then
+        local leakage = getHydraulicEffectValue(rootVehicle, "HITCH_CYLINDER_LEAKAGE_EFFECT")
+        local loss = leakage >= 1 and 1 or leakage * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
+        hitchModifier = math.max(hitchModifier - loss, -1)
+    end
     local ads = self.spec_AdvancedDamageSystem
     if holdModifier <= 0 then
         for _, joint in pairs(spec.attacherJoints or {}) do
@@ -11653,9 +11752,17 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         return superFunc(self, dt, ...)
     end
     local rootVehicle = self:getRootVehicle()
-    local hydraulicModifier = getHydraulicEffectValue(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
     local workModifier = self == rootVehicle
         and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_SPEED_MODIFIER") or 0
+    -- Leaking boom cylinders act through the simulation; without it they slow
+    -- the boom here (a failed cylinder stops it).
+    local simulation = ADS_Config.HYDRAULICS.SIMULATION
+    if self == rootVehicle and (simulation == nil or simulation.ENABLED ~= true) then
+        local leakage = getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT")
+        local loss = leakage >= 1 and 1 or leakage * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
+        workModifier = math.max(workModifier - loss, -1)
+    end
     local driftStrength = self == rootVehicle
         and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT") or 0
     local backlashDelayMs = self == rootVehicle
@@ -11778,8 +11885,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToFoldable(self, superFunc, 
     local rootVehicle = self:getRootVehicle()
     local spec = self.spec_foldable
 
-    local hydraulicEffect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
-    local hydraulicModifier = (hydraulicEffect and hydraulicEffect.value) or 0
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
     local flowRatio = getFlowRatio(rootVehicle, "fold")
     if hydraulicModifier == 0 and flowRatio >= 1 then
         return superFunc(self, direction, moveToMiddle, noEventSend)
@@ -11814,8 +11920,7 @@ end
 
 function ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(self, superFunc, rotationMax, noEventSend, turnAnimationTime)
     local rootVehicle = self:getRootVehicle()
-    local hydraulicEffect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
-    local hydraulicModifier = (hydraulicEffect and hydraulicEffect.value) or 0
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
 
     local result = superFunc(self, rotationMax, noEventSend, turnAnimationTime)
 
@@ -11837,8 +11942,7 @@ end
 
 function ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(self, superFunc, noEventSend)
     local rootVehicle = self:getRootVehicle()
-    local hydraulicEffect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
-    local hydraulicModifier = (hydraulicEffect and hydraulicEffect.value) or 0
+    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
 
     local result = superFunc(self, noEventSend)
 

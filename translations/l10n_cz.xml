@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Předsměnová Údržba"/>
         <text name="ads_settings_section_other" text="Ostatní"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Neprůhlednost Pozadí Rychloměru"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Jak výrazné je pozadí rychloměru u vozidel s ADS. 58 % je vzhled hry bez modu. Osobní nastavení, neovlivňuje ostatní hráče."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Neprůhlednost pozadí oblasti ukazatelů"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Neprůhlednost pozadí za ukazateli rychloměru u vozidel s ADS. Platí pouze pro oblast ukazatelů. Osobní nastavení, neovlivňuje ostatní hráče."/>
         <text name="ads_hudHideEngineLoad_label" text="Skrýt Zatížení Motoru"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Skryje údaj o zatížení motoru pod kontrolkou motoru na rychloměru. Osobní nastavení."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Hodnoty Místo Zhasnutých Kontrolek"/>

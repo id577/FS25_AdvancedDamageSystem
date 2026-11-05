@@ -910,12 +910,7 @@ M.REGISTRY = {
                         startProgress = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.START_PROGRESS,
                         curve = "linear",
                         continuous = true,
-                        parameters = {
-                            value = {
-                                min = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
-                                max = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.MAX_INTENSITY
-                            }
-                        },
+                        parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT),
                         metadata = {
                             profile = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.PROFILE
                         }
@@ -979,12 +974,7 @@ M.REGISTRY = {
                         startProgress = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.START_PROGRESS,
                         curve = "linear",
                         continuous = true,
-                        parameters = {
-                            value = {
-                                min = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
-                                max = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.MAX_INTENSITY
-                            }
-                        },
+                        parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT),
                         metadata = {
                             profile = ADS_Config.COMPONENTS.CYLINDER_HEAD_VALVE_TRAIN.EXHAUST_WEAR_EFFECT.PROFILE
                         }
@@ -1084,12 +1074,7 @@ M.REGISTRY = {
                         startProgress = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.START_PROGRESS,
                         curve = "linear",
                         continuous = true,
-                        parameters = {
-                            value = {
-                                min = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
-                                max = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.MAX_INTENSITY
-                            }
-                        },
+                        parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT),
                         metadata = {
                             profile = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.PROFILE
                         }
@@ -1099,12 +1084,7 @@ M.REGISTRY = {
                         startProgress = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.START_PROGRESS,
                         curve = "linear",
                         continuous = true,
-                        parameters = {
-                            value = {
-                                min = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
-                                max = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.MAX_INTENSITY
-                            }
-                        },
+                        parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT),
                         metadata = {
                             profile = ADS_Config.COMPONENTS.TURBOCHARGER.BOOST_EXHAUST_WEAR_EFFECT.PROFILE
                         }
@@ -1298,12 +1278,7 @@ M.REGISTRY = {
                         startProgress = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.START_PROGRESS,
                         curve = "linear",
                         continuous = true,
-                        parameters = {
-                            value = {
-                                min = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.MIN_INTENSITY,
-                                max = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.MAX_INTENSITY
-                            }
-                        },
+                        parameters = ADS_Config.getExhaustSmokeParameters(ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT),
                         metadata = {
                             profile = ADS_Config.COMPONENTS.INJECTOR_SET.EXHAUST_WEAR_EFFECT.PROFILE
                         }
@@ -2469,12 +2444,14 @@ M.REGISTRY = {
                     heavyLift = 0.70
                 },
                 wearEffects = {
+                    -- Worn gears or pistons leak back inside: the simulation
+                    -- loses delivery in proportion to the pressure.
                     {
-                        id = "HYDRAULIC_SPEED_MODIFIER",
-                        startProgress = 0.70,
+                        id = "HYDRAULIC_PUMP_LEAKAGE_EFFECT",
+                        startProgress = ADS_Config.HYDRAULICS.PUMP.WEAR_LEAKAGE.START_PROGRESS,
                         curve = "quadratic",
                         parameters = {
-                            value = { min = 0.00, max = -0.30 }
+                            value = { min = 0.00, max = ADS_Config.HYDRAULICS.PUMP.WEAR_LEAKAGE.MAX_VALUE }
                         }
                     },
                     {
@@ -2522,12 +2499,22 @@ M.REGISTRY = {
                     hydraulicShock = 2.00
                 },
                 wearEffects = {
+                    -- Worn spools leak at the function's pressure; worn load
+                    -- check valves let a raised load creep down.
                     {
-                        id = "HYDRAULIC_SPEED_MODIFIER",
-                        startProgress = ADS_Config.HYDRAULICS.VALVE_BLOCK.WEAR_SPEED_START_PROGRESS,
+                        id = "HYDRAULIC_VALVE_LEAKAGE_EFFECT",
+                        startProgress = ADS_Config.HYDRAULICS.VALVE_BLOCK.WEAR_LEAKAGE.START_PROGRESS,
                         curve = "quadratic",
                         parameters = {
-                            value = { min = 0.00, max = ADS_Config.HYDRAULICS.VALVE_BLOCK.WEAR_SPEED_MAX_MODIFIER }
+                            value = { min = 0.00, max = ADS_Config.HYDRAULICS.VALVE_BLOCK.WEAR_LEAKAGE.MAX_VALUE }
+                        }
+                    },
+                    {
+                        id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
+                        startProgress = ADS_Config.HYDRAULICS.VALVE_BLOCK.WEAR_HOLD_DRIFT.START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.00, max = ADS_Config.HYDRAULICS.VALVE_BLOCK.WEAR_HOLD_DRIFT.MAX_VALUE }
                         }
                     },
                     {
@@ -2623,13 +2610,24 @@ M.REGISTRY = {
                                 max = workEquipmentCylinderWear.OIL_CONSUMPTION.MAX_VALUE }
                         }
                     },
+                    -- Worn piston seals pass oil under pressure and let the
+                    -- raised boom sink (hydraulic simulation and hold drift).
                     {
-                        id = "WORK_EQUIPMENT_SPEED_MODIFIER",
-                        startProgress = workEquipmentCylinderWear.SPEED.START_PROGRESS,
+                        id = "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT",
+                        startProgress = workEquipmentCylinderWear.LEAKAGE.START_PROGRESS,
                         curve = "quadratic",
                         parameters = {
-                            value = { min = workEquipmentCylinderWear.SPEED.MIN_VALUE,
-                                max = workEquipmentCylinderWear.SPEED.MAX_VALUE }
+                            value = { min = workEquipmentCylinderWear.LEAKAGE.MIN_VALUE,
+                                max = workEquipmentCylinderWear.LEAKAGE.MAX_VALUE }
+                        }
+                    },
+                    {
+                        id = "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT",
+                        startProgress = workEquipmentCylinderWear.HOLD_DRIFT.START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = workEquipmentCylinderWear.HOLD_DRIFT.MIN_VALUE,
+                                max = workEquipmentCylinderWear.HOLD_DRIFT.MAX_VALUE }
                         }
                     }
                 },
@@ -2715,6 +2713,24 @@ M.REGISTRY = {
                     vibration = 10.00
                 },
                 wearEffects = {
+                    -- Worn piston seals pass oil under pressure and let a
+                    -- raised implement sink.
+                    {
+                        id = "HITCH_CYLINDER_LEAKAGE_EFFECT",
+                        startProgress = ADS_Config.HYDRAULICS.HITCH_CYLINDERS.WEAR_LEAKAGE.START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.00, max = ADS_Config.HYDRAULICS.HITCH_CYLINDERS.WEAR_LEAKAGE.MAX_VALUE }
+                        }
+                    },
+                    {
+                        id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
+                        startProgress = ADS_Config.HYDRAULICS.HITCH_CYLINDERS.WEAR_HOLD_DRIFT.START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.00, max = ADS_Config.HYDRAULICS.HITCH_CYLINDERS.WEAR_HOLD_DRIFT.MAX_VALUE }
+                        }
+                    },
                     {
                         id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
                         startProgress = 0.60,

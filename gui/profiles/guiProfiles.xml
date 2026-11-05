@@ -647,7 +647,7 @@
     <!-- In-game fleet menu specific -->
     <Profile name="ads_menuTableContainer" extends="emptyPanel" with="anchorTopStretchingX">
         <size value="1550px 510px"/>
-        <position value="-10px 0px"/>
+        <position value="-10px 16px"/>
     </Profile>
     <Profile name="ads_menuSettingsContainer" extends="emptyPanel" with="anchorTopStretchingX">
         <size value="1650px 775px"/>
@@ -858,6 +858,8 @@
     </Profile>
     <Profile name="ads_menuFooterBox" extends="baseReference" with="anchorBottomStretchingX">
         <size value="100% 30px"/>
+        <!-- Keep the lower separator fixed when the table is raised by 16px. -->
+        <position value="0px -16px"/>
     </Profile>
     <!-- Settings page of the fleet menu. The rows repeat the fleet table card
          (same surface, 37px, 13px label), the sections repeat the workshop list

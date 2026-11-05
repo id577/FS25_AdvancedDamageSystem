@@ -1006,6 +1006,34 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         -- separate symptom, so it can accompany either reduced or failed
         -- movement without reducing an otherwise full speed bar.
         local hydraulicSpeed = getEffectValue(activeEffects, "HYDRAULIC_SPEED_MODIFIER")
+        -- A worn or failing pump or valve block loses delivery in the
+        -- simulation; the reading shows it as the speed loss the legacy model
+        -- would apply.
+        local scaled, direct = 0, 0
+        local hasSimulatedLoss = false
+        -- Leaking hitch or boom cylinders slow only their function: a partial loss.
+        for _, effectId in ipairs({"HYDRAULIC_PUMP_LEAKAGE_EFFECT", "HYDRAULIC_VALVE_LEAKAGE_EFFECT",
+                "HYDRAULIC_RELIEF_PRESSURE_LOSS", "HITCH_CYLINDER_LEAKAGE_EFFECT",
+                "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT"}) do
+            local value = getEffectValue(activeEffects, effectId)
+            if value ~= nil then hasSimulatedLoss, scaled = true, scaled + (tonumber(value) or 0) end
+        end
+        for _, effectId in ipairs({"HYDRAULIC_PUMP_DELIVERY_LOSS", "HYDRAULIC_VALVE_BLOCK_FAILED",
+                "HYDRAULIC_VALVE_OPENING_LOSS"}) do
+            local value = getEffectValue(activeEffects, effectId)
+            if value ~= nil then hasSimulatedLoss, direct = true, direct + (tonumber(value) or 0) end
+        end
+        -- A cracked hose is a partial loss, a burst one stops the work hydraulics.
+        local hoseLeakage = getEffectValue(activeEffects, "HYDRAULIC_HOSE_LEAKAGE_EFFECT")
+        if hoseLeakage ~= nil then
+            hasSimulatedLoss = true
+            local value = tonumber(hoseLeakage) or 0
+            if value >= 1 then direct = direct + 1 else scaled = scaled + value end
+        end
+        if hasSimulatedLoss then
+            local loss = scaled * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE + direct
+            hydraulicSpeed = math.max((tonumber(hydraulicSpeed) or 0) - loss, -1)
+        end
         local hydraulicDrift = getEffectValue(activeEffects, "HYDRAULIC_HOLD_DRIFT_EFFECT")
         local hydraulicRatio = nil
         if hydraulicSpeed ~= nil then

@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Obsługa przed Zmianą"/>
         <text name="ads_settings_section_other" text="Inne"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Krycie Tła Prędkościomierza"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Jak bardzo tło prędkościomierza zakrywa pojazdy z ADS. 58% to wygląd z gry bazowej. Ustawienie osobiste, nie wpływa na innych graczy."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Krycie tła obszaru wskaźników"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Stopień krycia tła za wskaźnikami prędkościomierza w pojazdach z ADS. Dotyczy tylko obszaru wskaźników. Ustawienie osobiste, nie wpływa na innych graczy."/>
         <text name="ads_hudHideEngineLoad_label" text="Ukryj Obciążenie Silnika"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Ukrywa wskaźnik obciążenia silnika pod kontrolką silnika na prędkościomierzu. Ustawienie osobiste."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Wartości Zamiast Zgaszonych Kontrolek"/>

@@ -8,8 +8,10 @@
 -- reads live joint alphas and tool heights for the stroke direction.
 --
 -- Pump: flow = maxFlow x engine rpm / rated rpm x volumetric efficiency x
--- suction fill, the efficiency falling with thin (hot) oil, pressure and pump
--- wear. Thick (cold) oil cannot fill the pump chambers in time: the fill falls
+-- suction fill, the efficiency falling with thin (hot) oil, pressure and the
+-- leakage of a worn or failing pump (HYDRAULIC_PUMP_LEAKAGE_EFFECT); a failing
+-- pump also loses a share of its delivery at any pressure, all of it when it
+-- fails (HYDRAULIC_PUMP_DELIVERY_LOSS). Thick (cold) oil cannot fill the pump chambers in time: the fill falls
 -- with viscosity and more at high rpm, so cold hydraulics are slow and raising
 -- the engine speed helps little; the line losses rise as well. The oil of the
 -- work hydraulics (ADS_Consumables.getHydraulicOilKey: the shared UTTO or the
@@ -347,9 +349,9 @@ function M.getOilLeakageFactor(oilQuality)
 end
 
 -- Internal leakage grows with pressure and wear, with thin and with aged oil.
-function M.getVolumetricEfficiency(pressureRatio, viscosityRatio, pumpWear, leakageFactor)
+function M.getVolumetricEfficiency(pressureRatio, viscosityRatio, pumpLeakage, leakageFactor)
     local C = config().VOLUMETRIC
-    local leakage = (C.BASE_LEAKAGE + C.WEAR_LEAKAGE * number(pumpWear, 0, 0, 1))
+    local leakage = (C.BASE_LEAKAGE + number(pumpLeakage, 0, 0, 1))
         * number(pressureRatio, 0, 0, 1) / math.sqrt(number(viscosityRatio, 1, 0.01))
         * number(leakageFactor, 1, 1)
     return number(1 - leakage, 1, C.MIN_EFFICIENCY, 1)
@@ -372,6 +374,39 @@ local function getPumpWear(vehicle)
     if ADS_Components == nil or ADS_Components.getComponentResource == nil then return 0 end
     local resource = ADS_Components.getComponentResource(vehicle, "mainHydraulicPump")
     return resource ~= nil and number(1 - resource, 0, 0, 1) or 0
+end
+
+-- Valve block wear and failure from their effects: the spool leakage at relief
+-- pressure (share of a function's flow), the relief pressure lost by a worn
+-- relief valve, and whether the block has failed open.
+local function getValveCondition(vehicle)
+    local performance = ADS_VehiclePerformance
+    if performance == nil or performance.resolveEffect == nil then return 0, 0, false end
+    local leakage = performance.resolveEffect(vehicle, "HYDRAULIC_VALVE_LEAKAGE_EFFECT")
+    local reliefLoss = performance.resolveEffect(vehicle, "HYDRAULIC_RELIEF_PRESSURE_LOSS")
+    local failed = performance.resolveEffect(vehicle, "HYDRAULIC_VALVE_BLOCK_FAILED")
+    return number(leakage ~= nil and leakage.value, 0, 0, 1),
+        number(reliefLoss ~= nil and reliefLoss.value, 0, 0, 0.95),
+        number(failed ~= nil and failed.value, 0, 0, 1) >= 1
+end
+
+-- Oil passing the worn pistons of the machine's own hitch or boom cylinders
+-- at relief pressure (share of the function's flow); 1 = it cannot lift.
+local function getCylinderLeakage(vehicle, effectId)
+    local performance = ADS_VehiclePerformance
+    if performance == nil or performance.resolveEffect == nil then return 0 end
+    local leakage = performance.resolveEffect(vehicle, effectId)
+    return number(leakage ~= nil and leakage.value, 0, 0, 1)
+end
+
+-- Pump wear and failure from their effects: extra internal leakage at relief
+-- pressure and the share of the delivery lost at any pressure.
+local function getPumpCondition(vehicle)
+    local performance = ADS_VehiclePerformance
+    if performance == nil or performance.resolveEffect == nil then return 0, 0 end
+    local leakage = performance.resolveEffect(vehicle, "HYDRAULIC_PUMP_LEAKAGE_EFFECT")
+    local loss = performance.resolveEffect(vehicle, "HYDRAULIC_PUMP_DELIVERY_LOSS")
+    return number(leakage ~= nil and leakage.value, 0, 0, 1), number(loss ~= nil and loss.value, 0, 0, 1)
 end
 
 -- ==========================================================
@@ -449,18 +484,24 @@ local function newConsumer(name, functionId, direction)
         flowSource = "estimate", isStalled = false, isActive = false}
 end
 
+-- The relief pressure the functions are rated at. A worn relief valve opens
+-- below it (pump.relief), so the same load reaches the relief sooner.
+local function ratedRelief(pump)
+    return pump.nominalRelief or pump.relief
+end
+
 -- Lifting needs load / capacity of the relief pressure; lowering runs at low
 -- pump pressure, but the load pressure is throttled over the valve.
 local function applyLoadPressure(consumer, pump, loadKg, capacityKg)
     local C = config()
     consumer.loadKg, consumer.capacityKg = loadKg, capacityKg
-    consumer.loadPressure = capacityKg > 0 and pump.relief * loadKg / capacityKg or 0
+    consumer.loadPressure = capacityKg > 0 and ratedRelief(pump) * loadKg / capacityKg or 0
     if consumer.direction == M.DIRECTIONS.DOWN then
-        consumer.required = math.min(C.LOWERING_PRESSURE_BAR, pump.relief)
+        consumer.required = math.min(C.LOWERING_PRESSURE_BAR, ratedRelief(pump))
     elseif consumer.direction == M.DIRECTIONS.UP then
         consumer.required = math.max(consumer.loadPressure, C.LOWERING_PRESSURE_BAR)
     else
-        consumer.required = math.max(pump.relief * C.FUNCTION_PRESSURE_RATIO.neutral, consumer.loadPressure * 0.5)
+        consumer.required = math.max(ratedRelief(pump) * C.FUNCTION_PRESSURE_RATIO.neutral, consumer.loadPressure * 0.5)
         consumer.loadPressure = 0
     end
 end
@@ -617,7 +658,7 @@ local function addImplementStrokeConsumer(context, row, object, functionId, anim
     local consumer = newConsumer(row.name, functionId, M.DIRECTIONS.NEUTRAL)
     consumer.isActive = isActive == true
     local ratio = C.FUNCTION_PRESSURE_RATIO[functionId] or C.FUNCTION_PRESSURE_RATIO.neutral
-    consumer.required = pump.relief * ratio
+    consumer.required = ratedRelief(pump) * ratio
     local massTonnes = number(row.mass, 0, 0)
     consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
         strokeFlow(massTonnes * C.IMPLEMENT_CYLINDER_LITERS_PER_TONNE, animationSeconds))
@@ -640,6 +681,8 @@ local function addCylinderConsumer(context, row, object, parent)
     consumer.object, consumer.command = object, command
     -- The own boom and an arm mounted on the machine (front loader) load the steered axle.
     consumer.isFrontLoad = row.isHead == true or parent == vehicle
+    -- The machine's own boom or an arm mounted on it: its cylinders are the machine's.
+    consumer.isOwnArm = consumer.isFrontLoad
     local loadKg, capacityKg
     if row.isHead then
         -- Own boom: payload and attached tools, never the machine's chassis.
@@ -714,8 +757,8 @@ local function addMotorConsumer(context, row, object)
     if flow == nil then return end
     local consumer = newConsumer(row.name, M.FUNCTIONS.MOTOR, M.DIRECTIONS.NEUTRAL)
     local pressure = M.getDataValue(object, "motorPressureBar")
-    consumer.required = math.min(pressure or context.pump.relief * config().FUNCTION_PRESSURE_RATIO.motor,
-        context.pump.relief)
+    consumer.required = math.min(pressure or ratedRelief(context.pump) * config().FUNCTION_PRESSURE_RATIO.motor,
+        ratedRelief(context.pump))
     consumer.demand, consumer.flowSource = flow, source
     consumer.isActive, consumer.object = true, object
     table.insert(context.consumers, consumer)
@@ -808,8 +851,8 @@ local function addAnimationConsumer(context, row, object, name, kind)
         local direction = isPlaying and speed < 0 and M.DIRECTIONS.DOWN or M.DIRECTIONS.UP
         consumer = newConsumer(row.name, M.FUNCTIONS.TIPPING, direction)
         local ratio = A.EMPTY_PRESSURE_RATIO + (A.FULL_PRESSURE_RATIO - A.EMPTY_PRESSURE_RATIO) * getTippingLoadRatio(object)
-        consumer.loadPressure = pump.relief * ratio
-        consumer.required = direction == M.DIRECTIONS.DOWN and math.min(C.LOWERING_PRESSURE_BAR, pump.relief)
+        consumer.loadPressure = ratedRelief(pump) * ratio
+        consumer.required = direction == M.DIRECTIONS.DOWN and math.min(C.LOWERING_PRESSURE_BAR, ratedRelief(pump))
             or consumer.loadPressure
         consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
             strokeFlow(massTonnes * A.LITERS_PER_TONNE, seconds))
@@ -818,7 +861,7 @@ local function addAnimationConsumer(context, row, object, name, kind)
     else
         local A = C.ANIMATED.AUXILIARY[kind] or C.ANIMATED.AUXILIARY.cover
         consumer = newConsumer(row.name, M.FUNCTIONS.AUXILIARY, M.DIRECTIONS.NEUTRAL)
-        consumer.required = pump.relief * A.PRESSURE_RATIO
+        consumer.required = ratedRelief(pump) * A.PRESSURE_RATIO
         consumer.demand, consumer.flowSource = strokeFlow(getOwnMassKg(object) / 1000 * A.LITERS_PER_TONNE, seconds),
             "estimate"
     end
@@ -886,7 +929,8 @@ local function addSteeringConsumer(context)
     local rate = number(context.steeringRate, 0, 0, C.FULL_RATE)
     local speed = vehicle.getLastSpeed ~= nil and number(vehicle:getLastSpeed(), 0, 0) or 0
     local pressure, axleKg, ratedKg = M.getSteeringPressure(vehicle, context.consumers, speed)
-    local relief = math.min(C.RELIEF_BAR, pump.relief)
+    -- The priority valve feeds the steering ahead of the valve block.
+    local relief = math.min(C.RELIEF_BAR, ratedRelief(pump))
     context.steering = {fullFlow = pump.steeringFlow, pressure = pressure, relief = relief, rate = rate,
         axleKg = axleKg, ratedKg = ratedKg}
     if pump.powerSteering == false then
@@ -981,6 +1025,13 @@ function M.collectConsumers(context)
             context.cache.nextProtected[consumer.protectKey] = consumer.commandKey
         end
     end
+    -- A failed valve block dumps the oil to the tank: no work function moves,
+    -- the steering keeps its priority valve.
+    if context.isValveFailed then
+        for _, consumer in ipairs(context.consumers) do
+            consumer.isDisabled, consumer.isActive = true, false
+        end
+    end
     addSteeringConsumer(context)
     return context.consumers
 end
@@ -995,7 +1046,7 @@ end
 -- the speed it will get. A stalled moving stroke only creeps.
 local function computeFlowRatios(consumers, remaining)
     local C = config().FLOW_SPEED
-    local activeByFunction, largest, stalled, activeTotal = {}, {}, {}, 0
+    local activeByFunction, largest, stalled, valveLoss, activeTotal = {}, {}, {}, {}, 0
     for _, consumer in ipairs(consumers) do
         if not consumer.isPriority then
             local id = consumer.functionId
@@ -1004,7 +1055,12 @@ local function computeFlowRatios(consumers, remaining)
                 activeByFunction[id] = (activeByFunction[id] or 0) + consumer.demand
                 activeTotal = activeTotal + consumer.demand
             end
-            if (consumer.isStalled and consumer.isActive ~= false) or consumer.isBlocked then stalled[id] = true end
+            if (consumer.isStalled and consumer.isActive ~= false) or consumer.isBlocked or consumer.isDisabled then
+                stalled[id] = true
+            end
+            valveLoss[id] = math.max(valveLoss[id] or 0, number(consumer.valveLoss, 0, 0, 1))
+            -- All the oil leaks away (a failed cylinder): the function does not move.
+            if valveLoss[id] >= 0.999 then stalled[id] = true end
         end
     end
     local ratios = {}
@@ -1012,6 +1068,8 @@ local function computeFlowRatios(consumers, remaining)
         local own = activeByFunction[id] or peak
         local total = activeTotal - (activeByFunction[id] or 0) + own
         local ratio = total > 0 and math.min(remaining / total, 1) or 1
+        -- Oil leaking through worn spools never reaches the cylinder.
+        ratio = ratio * (1 - (valveLoss[id] or 0))
         if stalled[id] then
             ratio = 0
         elseif id ~= M.FUNCTIONS.MOTOR then
@@ -1023,7 +1081,8 @@ local function computeFlowRatios(consumers, remaining)
 end
 
 -- Pure calculation: pump data, consumers and operating point in, state out.
--- operating = {rpm, oilTemperature, viscosityMultiplier, pumpWear, oil level/quality, filter clogging}
+-- operating = {rpm, oilTemperature, viscosityMultiplier, pumpWear (display), pumpLeakage,
+-- deliveryLoss, valveLeakage, oil level/quality, filter clogging}
 function M.solve(pump, consumers, operating)
     local C = config()
     local viscosityRatio = M.getViscosityRatio(operating.oilTemperature, operating.viscosityMultiplier)
@@ -1031,8 +1090,42 @@ function M.solve(pump, consumers, operating)
     local relief = number(pump.relief, 200, 1)
     local state = {pumpType = pump.type, rpmRatio = rpmRatio, viscosityRatio = viscosityRatio,
         oilTemperature = operating.oilTemperature, pumpWear = number(operating.pumpWear, 0, 0, 1),
+        pumpLeakage = number(operating.pumpLeakage, 0, 0, 1), deliveryLoss = number(operating.deliveryLoss, 0, 0, 1),
+        valveLeakage = number(operating.valveLeakage, 0, 0, 1), nominalRelief = number(ratedRelief(pump), 200, 1),
+        hitchCylinderLeakage = number(operating.hitchCylinderLeakage, 0, 0, 1),
+        boomCylinderLeakage = number(operating.boomCylinderLeakage, 0, 0, 1),
+        hoseLeakage = number(operating.hoseLeakage, 0, 0, 1),
+        valveOpeningLoss = number(operating.valveOpeningLoss, 0, 0, 1),
+        spoolLeakHeatKw = 0, hoseLostKw = 0,
         relief = relief, consumers = consumers, demandFlow = 0, deliveredFlow = 0,
         reliefFlow = 0, isReliefOpen = false, usefulPowerKw = 0, throttleHeatKw = 0, reliefHeatKw = 0}
+
+    -- Spool leakage of each function grows with its pressure; lowering runs on
+    -- the load's own weight and the steering is fed ahead of the block.
+    -- The machine's own hitch cylinders leak past their pistons the same way;
+    -- both paths in series: 1 - (1 - spool) x (1 - cylinder).
+    for _, consumer in ipairs(consumers) do
+        local leaks = not consumer.isPriority
+            and consumer.functionId ~= M.FUNCTIONS.STEERING and consumer.direction ~= M.DIRECTIONS.DOWN
+        local pressureShare = number(number(consumer.required, 0, 0) / state.nominalRelief, 0, 0, 1)
+        local spoolLoss = leaks and state.valveLeakage * pressureShare or 0
+        local cylinderLeakage = 0
+        if leaks and consumer.functionId == M.FUNCTIONS.LIFT and consumer.carrier ~= nil then
+            cylinderLeakage = state.hitchCylinderLeakage
+        elseif leaks and consumer.functionId == M.FUNCTIONS.CYLINDERS and consumer.isOwnArm then
+            cylinderLeakage = state.boomCylinderLeakage
+        end
+        local cylinderLoss = cylinderLeakage >= 1 and 1 or cylinderLeakage * pressureShare
+        -- A cracked hose sprays oil out under pressure; a burst one loses it all.
+        local hoseLoss = leaks and (state.hoseLeakage >= 1 and 1 or state.hoseLeakage * pressureShare) or 0
+        local internal = 1 - (1 - spoolLoss) * (1 - cylinderLoss)
+        -- Spools held partly shut (weak solenoids) pass less at any pressure;
+        -- the oil they hold back returns at low pressure, so it does not heat.
+        local openingLoss = leaks and state.valveOpeningLoss or 0
+        consumer.valveLoss = 1 - (1 - internal) * (1 - hoseLoss) * (1 - openingLoss)
+        -- Only the oil that stays in the circuit (spools, pistons) heats it.
+        consumer.internalLossShare = consumer.valveLoss > 0 and internal / consumer.valveLoss or 0
+    end
 
     -- Only the functions that move load the circuit; the others keep their
     -- potentialDemand for the speed ratios and the debug lines.
@@ -1058,12 +1151,13 @@ function M.solve(pump, consumers, operating)
     state.filterClogging = number(operating.filterClogging, 0, 0, 1)
     state.leakageFactor = M.getOilLeakageFactor(state.oilQuality)
     state.volumetricEfficiency = M.getVolumetricEfficiency(estimatedPressure / relief,
-        viscosityRatio, state.pumpWear, state.leakageFactor)
+        viscosityRatio, state.pumpLeakage, state.leakageFactor)
     state.coldFill = M.getSuctionFill(viscosityRatio, rpmRatio)
     state.airFill, state.filterFill, state.aeration = M.getOilSupplyFill(state.oilLevel, state.filterClogging,
         viscosityRatio, rpmRatio)
     state.suctionFill = math.max(state.coldFill * state.airFill * state.filterFill, C.OIL.MIN_TOTAL_FILL)
     local available = pump.maxFlow * rpmRatio * state.volumetricEfficiency * state.suctionFill
+        * (1 - state.deliveryLoss)
     state.availableFlow = available
 
     -- Priority steering first, then the rest shared in proportion to demand.
@@ -1084,6 +1178,15 @@ function M.solve(pump, consumers, operating)
             consumer.delivered = consumer.demand * share
         end
         state.deliveredFlow = state.deliveredFlow + consumer.delivered
+        -- Worn spools pass part of the flow to the tank at the function's
+        -- pressure: the cylinder gets less, the lost oil turns into heat.
+        if (consumer.valveLoss or 0) > 0 and consumer.delivered > 0 then
+            local leaked = consumer.delivered * consumer.valveLoss
+            consumer.delivered = consumer.delivered - leaked
+            local internal = consumer.internalLossShare or 1
+            state.spoolLeakHeatKw = state.spoolLeakHeatKw + kilowatts(consumer.required, leaked * internal)
+            state.hoseLostKw = state.hoseLostKw + kilowatts(consumer.required, leaked * (1 - internal))
+        end
         local usefulPressure = (consumer.direction == M.DIRECTIONS.DOWN or consumer.isSpilling) and 0
             or consumer.required
         if consumer.isSpilling then
@@ -1148,7 +1251,7 @@ function M.solve(pump, consumers, operating)
     -- Leakage follows the displaced flow at the working pressure: all of it for a
     -- gear pump, the delivery for a load-sensing pump, which still displaces a
     -- minimum share at cut-off to hold the pressure.
-    local leakage = 1 - M.getVolumetricEfficiency(pressure / relief, viscosityRatio, state.pumpWear,
+    local leakage = 1 - M.getVolumetricEfficiency(pressure / relief, viscosityRatio, state.pumpLeakage,
         state.leakageFactor)
     local displaced = math.max(pumpFlow, number(pump.maxFlow, 0, 0) * rpmRatio * C.VOLUMETRIC.MIN_DISPLACEMENT_SHARE)
     state.leakageHeatKw = kilowatts(pressure, displaced * leakage)
@@ -1158,8 +1261,13 @@ function M.solve(pump, consumers, operating)
     local shaftPowerKw = state.hydraulicPowerKw + state.leakageHeatKw
     state.inputPowerKw = shaftPowerKw / C.MECHANICAL_EFFICIENCY
     state.mechanicalHeatKw = state.inputPowerKw - shaftPowerKw
-    state.valveHeatKw = state.reliefHeatKw + state.throttleHeatKw
-    state.heatPowerKw = math.max(state.hydraulicPowerKw - state.usefulPowerKw, 0) + state.throttleHeatKw
+    -- Spool leakage is already part of the unused hydraulic power; here it is
+    -- only attributed to the valves.
+    state.valveHeatKw = state.reliefHeatKw + state.throttleHeatKw + state.spoolLeakHeatKw
+    -- Oil sprayed out of a broken hose takes its energy with it; oil held back
+    -- by a partly open spool never reaches the working pressure.
+    state.heatPowerKw = math.max(state.hydraulicPowerKw - state.usefulPowerKw - state.hoseLostKw, 0)
+        + state.throttleHeatKw
         + state.leakageHeatKw + state.mechanicalHeatKw
     state.pumpLossHeatKw = math.max(state.heatPowerKw - state.valveHeatKw, 0)
     return state
@@ -1474,9 +1582,17 @@ function M.update(vehicle, dt)
     cache.nextJointAlpha, cache.nextToolHeight, cache.nextStalledCommands = {}, {}, {}
     cache.nextToolPose, cache.nextProtected = {}, {}
     local pump = M.resolvePump(vehicle)
+    -- A worn relief valve opens below the rated pressure the loads are rated at.
+    local valveLeakage, reliefLoss, isValveFailed = getValveCondition(vehicle)
+    if reliefLoss > 0 then
+        local worn = {}
+        for key, value in pairs(pump) do worn[key] = value end
+        worn.nominalRelief, worn.relief = pump.relief, pump.relief * (1 - reliefLoss)
+        pump = worn
+    end
     local isRunning = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
     local context = {vehicle = vehicle, spec = spec, pump = pump, cache = cache, consumers = {},
-        steeringRate = takeSteeringRate(spec)}
+        steeringRate = takeSteeringRate(spec), isValveFailed = isValveFailed}
     if isRunning then
         M.collectConsumers(context)
     elseif pump.powerSteering == false then
@@ -1489,11 +1605,18 @@ function M.update(vehicle, dt)
         and motor:getLastModulatedMotorRpm() or 0
     local oilLevel, oilQuality, filterClogging = getOilCondition(vehicle, spec)
     local oilTemperature, hasOwnOil = M.getOilTemperature(vehicle, pump)
+    local pumpLeakage, deliveryLoss = getPumpCondition(vehicle)
     local viscosityMultiplier = ADS_Consumables ~= nil and ADS_Consumables.getHydraulicOilViscosityMultiplier ~= nil
         and ADS_Consumables.getHydraulicOilViscosityMultiplier(vehicle) or 1
     local state = M.solve(pump, context.consumers, {rpm = rpm,
         oilTemperature = oilTemperature, viscosityMultiplier = viscosityMultiplier,
-        pumpWear = getPumpWear(vehicle), oilLevel = oilLevel, oilQuality = oilQuality,
+        pumpWear = getPumpWear(vehicle), pumpLeakage = pumpLeakage, deliveryLoss = deliveryLoss,
+        valveLeakage = valveLeakage,
+        hitchCylinderLeakage = getCylinderLeakage(vehicle, "HITCH_CYLINDER_LEAKAGE_EFFECT"),
+        boomCylinderLeakage = getCylinderLeakage(vehicle, "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT"),
+        hoseLeakage = getCylinderLeakage(vehicle, "HYDRAULIC_HOSE_LEAKAGE_EFFECT"),
+        valveOpeningLoss = getCylinderLeakage(vehicle, "HYDRAULIC_VALVE_OPENING_LOSS"),
+        oilLevel = oilLevel, oilQuality = oilQuality,
         filterClogging = filterClogging})
     state.pump, state.isRunning, state.hasOwnOilTemperature = pump, isRunning, hasOwnOil
 

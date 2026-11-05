@@ -17,9 +17,13 @@
 -- Presentation must run every frame: births are timed inside the frame and
 -- each already emitted puff has an independent position, size and fade.
 -- Color profiles use numeric effect metadata for normal save/network
--- synchronization. RGB is captured at birth; switching never recolors old smoke.
--- Effect intensity follows a calibrated birth-opacity curve; rate alone scales
--- the puff count. Size remains a separate console multiplier.
+-- synchronization. Effect color 0..1 blends from the stock smoke color to the
+-- profile's full color. RGB is captured at birth; switching never recolors old
+-- smoke. Effect intensity is the amount of smoke: a calibrated curve sets the
+-- puff count and size, while every puff is born with the same opacity.
+-- An optional load share darkens each new puff toward soot with the visual
+-- throttle and pedal-rise impulse already used for emission; it is evaluated
+-- only at birth.
 -- Inherited motion comes from body physics when available. Client pose-derived
 -- velocity has bounded acceleration so one render step cannot launch a rogue puff.
 -- Native exhaust sources can arrive after save/network restoration. Empty
@@ -32,9 +36,11 @@
 -- declarations can correct vehicles whose game fuel does not match reality.
 -- The gameplay toggle releases local renderers and restores native exhaust;
 -- enabling it rebuilds presentation from the current effects without changing them.
--- Automatic sources share the global lifespan, size and rate controls. Their
--- color and severity stay source-specific; explicit debug metadata can override
--- geometry for console experiments. Existing puffs finish with their birth data.
+-- Every source carries its own amount, color share, lifespan and load
+-- darkening. All active sources blend by intensity on the existing 100 ms
+-- control timer, with the base exhaust as a permanent layer under real causes.
+-- Player settings scale lifespan, size and rate relative to their defaults;
+-- a console preset stays exact. Existing puffs finish with their birth data.
 -- Without an explicit source, the normal effect lifecycle supplies the full
 -- base preset, replacing native diesel exhaust even after the engine warms up.
 -- Fan dust reuses the renderer pool, analytical pose and outlet-motion reader
@@ -364,16 +370,86 @@ local function discoverOutlets(vehicle, state)
     end
 end
 
-local function getOpacityScale(intensity)
-    local curve = config().INTENSITY_OPACITY_CURVE
+-- Returns the puff rate and size multipliers for an effect intensity.
+local function getAmount(intensity)
+    local curve = config().INTENSITY_AMOUNT_CURVE
     for i = 2, #curve do
         local previous, current = curve[i - 1], curve[i]
         if intensity <= current[1] then
             local fraction = (intensity - previous[1]) / (current[1] - previous[1])
-            return previous[2] + (current[2] - previous[2]) * fraction
+            return previous[2] + (current[2] - previous[2]) * fraction,
+                previous[3] + (current[3] - previous[3]) * fraction
         end
     end
-    return curve[#curve][2]
+    local last = curve[#curve]
+    return last[2], last[3]
+end
+
+-- Player smoke settings scale every source relative to their defaults.
+local function getSettingScale(shared, key)
+    local default = ADS_Config.getDefaultSettingValue ~= nil
+        and ADS_Config.getDefaultSettingValue("VEHICLE_PERFORMANCE.EXHAUST_SMOKE." .. key) or nil
+    return number(shared[key], 1, 0) / math.max(number(default, shared[key], 0.001), 0.001)
+end
+
+local function addMixLayer(mix, shared, value, metadata)
+    value = number(value, 0, 0, 1)
+    if value <= 0 then return end
+    local profile = M.getProfile(metadata.profile) or M.getProfile("dark")
+    local share = number(metadata.color, 1, 0, 1)
+    local stock, full = shared.STOCK_COLOR, profile.COLOR or shared.COLOR
+    local weight = value ^ shared.COLOR_MIX_EXPONENT
+    for i = 1, 3 do mix.color[i] = mix.color[i] + weight * (stock[i] + (full[i] - stock[i]) * share) end
+    mix.lifespan = mix.lifespan
+        + weight * number(metadata.lifespan, shared.PRESET_LIFESPAN, 0.5, shared.MAX_LIFESPAN)
+    mix.load = mix.load + weight * number(metadata.load, 0, 0, 1)
+    mix.weight = mix.weight + weight
+    if value > mix.value then mix.value, mix.profile = value, profile end
+end
+
+-- Visual mix of every smoke source. Color, lifespan and load darkening are
+-- weighted by intensity ^ COLOR_MIX_EXPONENT, so a growing cause fades in
+-- instead of switching the plume; the amount follows the strongest source.
+-- The base exhaust stays a permanent layer under real causes. A console
+-- preset suppresses it, keeping manual calibration exact.
+local function updateMix(state, effect, shared)
+    local mix = state.mix or {color = {}, base = {}}
+    state.mix = mix
+    mix.color[1], mix.color[2], mix.color[3] = 0, 0, 0
+    mix.lifespan, mix.load, mix.weight, mix.value, mix.profile = 0, 0, 0, 0, nil
+    local contributions = effect.contributions or {}
+    local debug, hasBase = false, false
+    for _, contribution in ipairs(contributions) do
+        local kind = contribution.source ~= nil and contribution.source.kind or nil
+        debug, hasBase = debug or kind == "debug", hasBase or kind == "baseline"
+        addMixLayer(mix, shared, contribution.value, contribution.metadata or {})
+    end
+    if #contributions == 0 then
+        addMixLayer(mix, shared, effect.value, effect.metadata or {})
+    elseif not debug and not hasBase then
+        local baseline, base = shared.BASELINE, mix.base
+        base.color, base.lifespan, base.profile, base.load =
+            baseline.COLOR, baseline.LIFESPAN, baseline.PROFILE, baseline.LOAD
+        addMixLayer(mix, shared, baseline.INTENSITY, base)
+    end
+    mix.debug = debug
+    if mix.weight <= 0 then return false end
+    for i = 1, 3 do mix.color[i] = mix.color[i] / mix.weight end
+    mix.lifespan, mix.load = mix.lifespan / mix.weight, mix.load / mix.weight
+    return true
+end
+
+-- Color of a puff born now: the mixed color, darkened toward soot by the
+-- mixed load share of the current visual throttle and pedal-rise impulse.
+local function getBirthColor(state, cfg)
+    local color = state.color
+    local load = (state.loadColor or 0) * (cfg.LOAD_COLOR_THROTTLE_SHARE * (state.visualThrottle or 0)
+        + cfg.LOAD_COLOR_BURST_SHARE * (state.visualBurst or 0))
+    if load <= 0 then return color[1], color[2], color[3] end
+    load = math.min(load, 1)
+    local dark = cfg.COLOR
+    return color[1] + (dark[1] - color[1]) * load, color[2] + (dark[2] - color[2]) * load,
+        color[3] + (dark[3] - color[3]) * load
 end
 
 local function updateControls(vehicle, dt)
@@ -399,18 +475,28 @@ local function updateControls(vehicle, dt)
             outlet.remainder = 0
         end
     end
-    local metadata = effect.metadata or {}
-    state.profile = M.getProfile(metadata.profile) or M.getProfile("dark")
-    state.lifespanMs = number(metadata.lifespan, shared.LIFESPAN, 0.5, shared.MAX_LIFESPAN) * 1000
-    state.size = number(metadata.size, shared.SIZE, 0.1, shared.MAX_SIZE)
-    state.rate = number(metadata.rate, shared.RATE, 0, shared.MAX_RATE)
+    if not updateMix(state, effect, shared) then
+        state.emissionEnabled, state.startupBurstAtMs = false, nil
+        return
+    end
+    local mix = state.mix
+    state.profile, state.color, state.loadColor = mix.profile, mix.color, mix.load
+    -- Console presets stay exact; everything else follows the player's settings.
+    local lifespanScale, sizeScale, rateScale = 1, 1, 1
+    if not mix.debug then
+        lifespanScale = getSettingScale(shared, "LIFESPAN")
+        sizeScale, rateScale = getSettingScale(shared, "SIZE"), getSettingScale(shared, "RATE")
+    end
+    local amountRate, amountSize = getAmount(mix.value)
+    state.lifespanMs = number(mix.lifespan * lifespanScale, 1, 0.5, shared.MAX_LIFESPAN) * 1000
+    state.size = number(amountSize * sizeScale, 1, 0.1, shared.MAX_SIZE)
+    state.rate = number(amountRate * rateScale, 1, 0, shared.MAX_RATE)
     -- Longer lifetimes and higher rates need more slots. Scale both safety
     -- budgets together so the selected rate is preserved inside a bounded pool.
     local basePoolLimit = number(shared.POOL_LIMIT, 640, 16, 1024)
     local referenceLifespanMs = shared.POOL_REFERENCE_LIFESPAN * 1000
     state.poolLimit = math.ceil(basePoolLimit * math.max(1, state.lifespanMs / referenceLifespanMs) * math.max(1, state.rate))
     state.emissionRateLimit = math.min(shared.MAX_SPAWN_RATE, basePoolLimit * 900 / referenceLifespanMs) * state.rate
-    state.opacityScale = getOpacityScale(math.clamp(effect.value, 0, 1))
     state.emissionEnabled = state.rate > 0
     if not state.emissionEnabled then state.startupBurstAtMs = nil end
     state.frequency = number(vehicle:getMotorRpmReal(), 800, 0) * shared.PULSE_HZ_PER_RPM
@@ -551,7 +637,7 @@ local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase)
         local hold = (cfg.JET_HOLD_SECONDS + cfg.THROTTLE_JET_HOLD_SECONDS * throttle)
             * (1 + cfg.JET_SPEED_VARIATION * energy)
         local jetX, jetY, jetZ = M.getLaunchDirection(state, dx, dy, dz)
-        local color = state.profile.COLOR or cfg.COLOR
+        local red, green, blue = getBirthColor(state, cfg)
         local puff = {
             bornMs = state.clockMs - dt + birthSeconds * 1000, lifespanMs = state.lifespanMs,
             originX = ax + (bx - ax) * fraction, originY = ay + (by - ay) * fraction,
@@ -575,9 +661,9 @@ local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase)
             startSize = cfg.START_SIZE_M * state.size * (1 + cfg.THROTTLE_SIZE_GAIN * throttle)
                 * (0.92 + 0.16 * M.randomUnit(state)),
             growth = cfg.GROWTH_MPS * state.size * (1 + cfg.GROWTH_VARIATION * (M.randomUnit(state) * 2 - 1)),
-            opacity = math.clamp(cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN * throttle), 0, 1) * state.opacityScale,
+            opacity = math.clamp(cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN * throttle), 0, 1),
             fadeInMs = math.max(cfg.FADE_IN_MS, 1), fadeStart = math.clamp(cfg.FADE_OUT_SHARE, 0, 0.95),
-            red = color[1], green = color[2], blue = color[3]
+            red = red, green = green, blue = blue
         }
         state.birthsThisFrame = state.birthsThisFrame + 1
         if not M.emitPuff(state, puff) then break end
@@ -613,11 +699,14 @@ function M.update(vehicle, dt)
     local startupThrottle, startupAge = getStartupThrottle(state)
     state.visualThrottle = math.max(state.lastThrottle or 0, startupThrottle)
     state.visualDemand = state.demand or 0
+    state.visualBurst = state.burst or 0
     if startupThrottle > 0 then
         local shared = config()
+        local startupBurst = math.exp(-startupAge / shared.BURST_DECAY_MS) * startupThrottle
         local startupDemand = shared.THROTTLE_EMISSION * startupThrottle ^ shared.THROTTLE_EMISSION_EXPONENT
-            + shared.BURST_EMISSION * math.exp(-startupAge / shared.BURST_DECAY_MS) * startupThrottle
+            + shared.BURST_EMISSION * startupBurst
         state.visualDemand = math.max(state.visualDemand, startupDemand)
+        state.visualBurst = math.max(state.visualBurst, startupBurst)
     end
     local canEmit = not state.draining and state.emissionEnabled and (running or starting) and not state.failed
         and state.activeOutletCount > 0

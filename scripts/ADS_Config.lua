@@ -184,24 +184,30 @@ ADS_Config = {
         CYLINDER_PISTON_CRANKTRAIN = {
             EXHAUST_WEAR_EFFECT = {
                 START_PROGRESS = 0.60,
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.5,
+                INTENSITY = { min = 0.05, max = 0.45 },
+                COLOR = { min = 0.35, max = 0.7 },
+                LIFESPAN = { min = 1.0, max = 1.6 },
+                LOAD = { min = 0, max = 0 },
                 PROFILE = 2
             }
         },
         CYLINDER_HEAD_VALVE_TRAIN = {
             EXHAUST_WEAR_EFFECT = {
                 START_PROGRESS = 0.60,
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.3,
+                INTENSITY = { min = 0.05, max = 0.35 },
+                COLOR = { min = 0.3, max = 0.6 },
+                LIFESPAN = { min = 1.0, max = 1.4 },
+                LOAD = { min = 0, max = 0 },
                 PROFILE = 2
             }
         },
         INJECTOR_SET = {
             EXHAUST_WEAR_EFFECT = {
                 START_PROGRESS = 0.70,
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.4,
+                INTENSITY = { min = 0.05, max = 0.45 },
+                COLOR = { min = 0.45, max = 0.75 },
+                LIFESPAN = { min = 1.0, max = 1.6 },
+                LOAD = { min = 0.75, max = 1.0 },
                 PROFILE = 1
             }
         },
@@ -219,14 +225,18 @@ ADS_Config = {
             MIN_ENGINE_POWER_HP = 90,
             OIL_EXHAUST_WEAR_EFFECT = {
                 START_PROGRESS = 0.60,
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.4,
+                INTENSITY = { min = 0.05, max = 0.4 },
+                COLOR = { min = 0.3, max = 0.65 },
+                LIFESPAN = { min = 1.0, max = 1.5 },
+                LOAD = { min = 0, max = 0 },
                 PROFILE = 2
             },
             BOOST_EXHAUST_WEAR_EFFECT = {
                 START_PROGRESS = 0.70,
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.5,
+                INTENSITY = { min = 0.05, max = 0.5 },
+                COLOR = { min = 0.45, max = 0.7 },
+                LIFESPAN = { min = 1.0, max = 1.6 },
+                LOAD = { min = 0.75, max = 1.0 },
                 PROFILE = 1
             }
         },
@@ -267,12 +277,15 @@ ADS_Config = {
                 REPLACEMENT_HOURS = 1.5,
                 PRICE_RATIO = 0.020,
                 EQUIPMENT_LEVEL = 1,
+                -- LEAKAGE: oil passing the pistons at relief pressure (share of the
+                -- boom flow, read by the hydraulic simulation; 1 = the boom cannot lift).
                 WEAR_EFFECTS = {
-                    SPEED = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
+                    LEAKAGE = { START_PROGRESS = 0.60, MIN_VALUE = 0.00, MAX_VALUE = 0.25 },
+                    HOLD_DRIFT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = 0.20 },
                     OIL_CONSUMPTION = { START_PROGRESS = 0.60, MIN_VALUE = 1.00, MAX_VALUE = 5.00 }
                 },
                 FAILURE_EFFECTS = {
-                    SPEED = { START_PROGRESS = 0.00, MIN_VALUE = -0.15, MAX_VALUE = -0.75 },
+                    LEAKAGE = { START_PROGRESS = 0.00, MIN_VALUE = 0.35, MAX_VALUE = 0.85 },
                     OIL_CONSUMPTION = { START_PROGRESS = 0.20, MIN_VALUE = 5.00, MAX_VALUE = 30.00 },
                     HOLD_DRIFT = { START_PROGRESS = 0.25, MIN_VALUE = 0.15, MAX_VALUE = 0.85 },
                     INSPECTION_PROGRESS = 0.25,
@@ -1095,33 +1108,42 @@ ADS_Config = {
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL = 0.33,
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX = 0.66,
         CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE = 15,
-        -- All automatic smoke starts at 0.1. Failure maxima remain above
-        -- the corresponding wear maxima; contributions still combine by max.
+        -- Smoke of a failure starts at 0.15 and stays above its own wear smoke.
+        -- All smoke sources blend by intensity with the base exhaust; the
+        -- amount follows the strongest one (see EXHAUST_SMOKE).
         CYLINDER_PISTON_CRANKTRAIN_FAILURE = {
             EXHAUST = {
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.65,
+                INTENSITY = { min = 0.15, max = 0.75 },
+                COLOR = { min = 0.6, max = 1.0 },
+                LIFESPAN = { min = 1.4, max = 2.0 },
+                LOAD = { min = 0, max = 0 },
                 PROFILE = 2
             }
         },
         CYLINDER_HEAD_VALVE_TRAIN_FAILURE = {
             EXHAUST = {
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.45,
+                INTENSITY = { min = 0.15, max = 0.6 },
+                COLOR = { min = 0.5, max = 0.9 },
+                LIFESPAN = { min = 1.2, max = 2.0 },
+                LOAD = { min = 0, max = 0 },
                 PROFILE = 2
             }
         },
         TURBOCHARGER_FAILURE = {
             EXHAUST = {
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.65,
+                INTENSITY = { min = 0.15, max = 0.75 },
+                COLOR = { min = 0.6, max = 1.0 },
+                LIFESPAN = { min = 1.4, max = 2.0 },
+                LOAD = { min = 0, max = 0 },
                 PROFILE = 2
             }
         },
         INJECTOR_SET_FAILURE = {
             EXHAUST = {
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.55,
+                INTENSITY = { min = 0.15, max = 0.7 },
+                COLOR = { min = 0.5, max = 0.95 },
+                LIFESPAN = { min = 1.2, max = 2.0 },
+                LOAD = { min = 0, max = 0 },
                 PROFILE = 3
             }
         },
@@ -1159,14 +1181,28 @@ ADS_Config = {
             RATE = 1.0,
             -- Normal diesel exhaust replaces native smoke when no wear,
             -- warm-up or debug source is active. Keep its complete preset
-            -- independent of the legacy user settings above.
+            -- independent of the legacy user settings above. A dark share
+            -- keeps it soot-grey rather than steam-like; LOAD darkens new
+            -- puffs with throttle and a sharp pedal rise.
             BASELINE = {
-                INTENSITY = 0.2,
+                INTENSITY = 0.18,
+                COLOR = 0.4,
                 LIFESPAN = 1.0,
-                SIZE = 1.0,
-                RATE = 0.5,
-                PROFILE = 3
+                PROFILE = 1,
+                LOAD = 0.75
             },
+            -- Load darkening at birth moves the mixed color toward COLOR by
+            -- load * (throttle and pedal-rise impulse weighted by these shares).
+            LOAD_COLOR_THROTTLE_SHARE = 0.6,
+            LOAD_COLOR_BURST_SHARE = 0.4,
+            -- Source weight = intensity ^ exponent when blending colors,
+            -- lifespans and load darkening of all active smoke sources.
+            COLOR_MIX_EXPONENT = 2,
+            -- Lifespan of an explicit console preset that omits it.
+            PRESET_LIFESPAN = 1.0,
+            -- Normal smoke color. Effect color 0..1 blends from it to the
+            -- profile's full color (dark: maximally black).
+            STOCK_COLOR = { 0.56, 0.55, 0.53 },
             TUNING = {
                 LIFESPAN = { min = 1.0, max = 6.0, step = 0.1 },
                 SIZE = { min = 0.5, max = 2.0, step = 0.1 },
@@ -1245,14 +1281,15 @@ ADS_Config = {
                 { NAME = "blue", COLOR = { 0.24, 0.29, 0.38 } },
                 { NAME = "white", COLOR = { 0.85, 0.85, 0.85 } }
             },
-            OPACITY = 0.18,
-            -- Console intensity -> opacity multiplier, linearly interpolated.
-            -- Preserve the visually selected weak/medium/strong reference levels.
-            INTENSITY_OPACITY_CURVE = {
-                { 0, 0 },
-                { 0.1, 0.05 },
-                { 0.5, 0.2 },
-                { 1, 1 }
+            -- Birth opacity of every puff, independent of effect intensity.
+            -- Darkness comes from color, the amount of smoke from intensity.
+            OPACITY = 0.05,
+            -- Effect intensity -> {intensity, puff rate, puff size}
+            -- multipliers, linearly interpolated. Intensity 0 emits nothing.
+            INTENSITY_AMOUNT_CURVE = {
+                { 0, 0.25, 0.8 },
+                { 0.5, 1.0, 1.15 },
+                { 1, 2.0, 1.5 }
             },
             THROTTLE_OPACITY_GAIN = 1.0,
             FADE_IN_MS = 45,
@@ -1326,21 +1363,34 @@ ADS_Config = {
             TEMPERATURE_SPAN = 20
         },
         -- General warm-up state, independent of the extreme-cold start state.
-        -- Its effects follow progress 1 at/below FULL_EFFECT_TEMPERATURE and
-        -- progress 0 at/above END_TEMPERATURE, including while parked.
+        -- Engine coldness runs from 1 at/below FULL_EFFECT_TEMPERATURE to 0 at
+        -- the end temperature, including while parked. Cold air makes the
+        -- white exhaust (unburnt fuel and condensing water) denser and longer:
+        -- it scales the progress from WARM_AIR_SHARE at AIR_WARM_TEMPERATURE
+        -- up to 1 at AIR_COLD_TEMPERATURE and moves the end from
+        -- END_TEMPERATURE up to FROST_END_TEMPERATURE.
         ENGINE_WARMUP = {
             FULL_EFFECT_TEMPERATURE = 0,
             END_TEMPERATURE = 50,
+            FROST_END_TEMPERATURE = 70,
+            AIR_WARM_TEMPERATURE = 20,
+            AIR_COLD_TEMPERATURE = -15,
+            WARM_AIR_SHARE = 0.45,
+            DEFAULT_AIR_TEMPERATURE = 15,
             EXHAUST = {
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 0.5,
+                INTENSITY = { min = 0.05, max = 0.6 },
+                COLOR = { min = 0.35, max = 0.9 },
+                LIFESPAN = { min = 1.0, max = 2.0 },
+                LOAD = { min = 0, max = 0 },
                 PROFILE = 3
             }
         },
         INSUFFICIENT_AIR_SUPPLY = {
             EXHAUST = {
-                MIN_INTENSITY = 0.1,
-                MAX_INTENSITY = 1.0,
+                INTENSITY = { min = 0.05, max = 0.85 },
+                COLOR = { min = 0.5, max = 0.85 },
+                LIFESPAN = { min = 1.2, max = 2.0 },
+                LOAD = { min = 0.6, max = 1.0 },
                 PROFILE = 1
             }
         },
@@ -3356,17 +3406,46 @@ ADS_Config = {
             },
             WEAR_LEAK = {START_PROGRESS = 0.55, MIN_VALUE = 0.50, MAX_VALUE = 3.00},
             FAILURE_LEAK = {MIN_VALUE = 3.00, MAX_VALUE = 25.00},
-            FAILURE_SPEED = {START_PROGRESS = 0.35, MIN_VALUE = -0.10, MAX_VALUE = -0.35},
+            -- Flow lost through a cracked hose at relief pressure (share of a work
+            -- function's flow, read by the hydraulic simulation); a burst loses all.
+            FAILURE_FLOW_LOSS = {START_PROGRESS = 0.35, MIN_VALUE = 0.05, MAX_VALUE = 0.30},
             BURST_LOSS_PER_SECOND = 0.014,
             REPAIR_HOURS = 1.0,
             REPLACEMENT_HOURS = 3.0,
             PRICE_RATIO = 0.008,
             DIAGNOSTIC_DIFFICULTY = 0.25
         },
+        -- Main pump wear and failure, read by the hydraulic simulation:
+        -- WEAR_LEAKAGE is the extra internal leakage at relief pressure of a worn
+        -- pump (from START_PROGRESS of wear, quadratic); a failure adds
+        -- FAILURE_LEAKAGE at relief pressure and FAILURE_DELIVERY_LOSS at any
+        -- pressure. Without the simulation they slow the hydraulics instead
+        -- (LEGACY_SPEED_SCALE x leakage + delivery loss).
+        PUMP = {
+            WEAR_LEAKAGE = { START_PROGRESS = 0.60, MAX_VALUE = 0.30 },
+            FAILURE_LEAKAGE = { MIN_VALUE = 0.40, MAX_VALUE = 0.95 },
+            FAILURE_DELIVERY_LOSS = { MIN_VALUE = 0.10, MAX_VALUE = 0.40 },
+            LEGACY_SPEED_SCALE = 0.5
+        },
+        -- Valve block wear and failure, read by the hydraulic simulation:
+        -- WEAR_LEAKAGE / FAILURE_LEAKAGE are the spool leakage at relief pressure
+        -- (share of a function's flow); WEAR_HOLD_DRIFT lets a raised load creep
+        -- down; FAILURE_RELIEF_LOSS is the relief pressure a worn relief valve
+        -- loses (the lifting capacity falls the same).
         VALVE_BLOCK = {
-            WEAR_SPEED_START_PROGRESS = 0.70,
-            WEAR_SPEED_MAX_MODIFIER = -0.15,
+            WEAR_LEAKAGE = { START_PROGRESS = 0.60, MAX_VALUE = 0.20 },
+            WEAR_HOLD_DRIFT = { START_PROGRESS = 0.80, MAX_VALUE = 0.10 },
+            FAILURE_LEAKAGE = { MIN_VALUE = 0.30, MAX_VALUE = 0.80 },
+            FAILURE_RELIEF_LOSS = { MIN_VALUE = 0.05, MAX_VALUE = 0.30 },
             FAILURE_HOLD_DRIFT_START_PROGRESS = 0.25
+        },
+        -- Hitch lift cylinders, read by the hydraulic simulation for the machine's
+        -- own hitches: oil passing the piston at relief pressure (share of the
+        -- lifting flow, 1 = no lift) and the hold drift of worn seals.
+        HITCH_CYLINDERS = {
+            WEAR_LEAKAGE = { START_PROGRESS = 0.60, MAX_VALUE = 0.25 },
+            WEAR_HOLD_DRIFT = { START_PROGRESS = 0.70, MAX_VALUE = 0.20 },
+            FAILURE_LEAKAGE = { MIN_VALUE = 0.35, MAX_VALUE = 0.85 }
         },
         HITCH_HOLD_DRIFT = {
             SELF_WEIGHT_RATIO = 0.05,
@@ -3566,7 +3645,8 @@ ADS_Config = {
             -- Internal leakage at relief pressure and reference viscosity; pump wear adds to it.
             -- Leakage heat is taken on the displaced flow; a load-sensing pump at low
             -- delivery or cut-off still displaces MIN_DISPLACEMENT_SHARE of its flow.
-            VOLUMETRIC = { BASE_LEAKAGE = 0.05, WEAR_LEAKAGE = 0.25, MIN_EFFICIENCY = 0.5, MIN_DISPLACEMENT_SHARE = 0.25 },
+            -- Pump wear and failure add their leakage (HYDRAULICS.PUMP) to BASE_LEAKAGE.
+            VOLUMETRIC = { BASE_LEAKAGE = 0.05, MIN_EFFICIENCY = 0.02, MIN_DISPLACEMENT_SHARE = 0.25 },
             -- Boom tool height change per update that counts as lifting or lowering.
             BOOM_HEIGHT_EPSILON_M = 0.002,
             -- Overload protection: after SECONDS against the relief valve the control
@@ -3743,18 +3823,12 @@ ADS_Config = {
         },
 
         HYDRAULIC = {
-            STEERING_HEAT = 0.10,
-            HOLD_HEAT_MIN = 0.05,
-            HOLD_HEAT_MAX = 0.25,
-            MOVEMENT_HEAT_MIN = 0.50,
-            MOVEMENT_HEAT_MAX = 0.75,
-            HEAVY_MASS_RATIO_FULL_EFFECT = 1.0,
             -- Heat from the hydraulic simulation (kW) becomes transmission heat units.
             -- Pump losses heat the whole oil volume steadily; valve heat (relief spill,
             -- throttled lowering) is a short, intense burst and counts VALVE_HEAT_PER_KW
             -- so a 1-2 s lowering already lifts the oil temperature visibly.
-            -- The cap keeps a pump held against relief in range.
-            -- The estimates above (steering, hold, movement) apply only without the simulation.
+            -- The cap keeps a pump held against relief in range. Without the simulation
+            -- the hydraulics add no heat.
             -- Both rates are for a machine of HEAT_REFERENCE_POWER_KW engine power; a bigger
             -- machine has more oil and a larger cooler, so a kW heats it less (scale =
             -- reference / engine power, limited to HEAT_SCALE_MIN..HEAT_SCALE_MAX).
@@ -3764,6 +3838,8 @@ ADS_Config = {
             HEAT_SCALE_MIN = 0.5,
             HEAT_SCALE_MAX = 2.0,
             MAX_HEAT = 1.8,
+            -- Low or aged separate hydraulic oil heats its idle circulation by up to
+            -- this share; the simulated work heat already contains the bad oil.
             BAD_LUBRICATION_EXTRA_HEAT = 0.35
         },
 
@@ -4408,7 +4484,7 @@ ADS_Config.sharedSettingsDirectory = "modSettings/FS25_AdvancedDamageSystem/"
 ADS_Config.HUD = {
     -- Extra passes of the speedometer background: 0 is vanilla, every whole
     -- step draws all background layers once more, the fraction a partial pass.
-    BACKGROUND_OPACITY_BOOST = 0.5,
+    BACKGROUND_OPACITY_BOOST = (0.80 - 0.58) / (0.58 * (1 - 0.58)), -- 80% panel fill opacity.
     HIDE_ENGINE_LOAD = false,
     -- Legacy profile field retained for compatibility. The inline dashboard
     -- always keeps the icon beside its reading; this preference is unused.
@@ -4456,6 +4532,12 @@ end
 -- ==========================================================
 --                  PERSISTENCE SCHEMA
 -- ==========================================================
+
+-- Effect parameters of one automatic smoke source: amount, color share,
+-- lifespan and load darkening, each interpolated by the source's progress.
+function ADS_Config.getExhaustSmokeParameters(entry)
+    return {value = entry.INTENSITY, color = entry.COLOR, lifespan = entry.LIFESPAN, load = entry.LOAD}
+end
 
 function ADS_Config.normalizeExhaustSmokeSetting(key, value)
     local config = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE

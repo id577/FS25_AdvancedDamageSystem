@@ -311,8 +311,8 @@
         <text name="ads_settings_section_preshift_maintenance" text="Onderhoud Vóór Dienst"/>
         <text name="ads_settings_section_other" text="Overig"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Dekking Achtergrond Snelheidsmeter"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Hoe dekkend de achtergrond van de snelheidsmeter is bij voertuigen met ADS. 58% is het standaarduiterlijk. Persoonlijke instelling, heeft geen invloed op andere spelers."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Dekking van de indicatorachtergrond"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Dekking van de achtergrond achter de indicatoren in de snelheidsmeter bij voertuigen met ADS. Geldt alleen voor het indicatorgedeelte. Persoonlijke instelling, heeft geen invloed op andere spelers."/>
         <text name="ads_hudHideEngineLoad_label" text="Motorbelasting Verbergen"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Verbergt de weergave van de motorbelasting onder het motorlampje op de snelheidsmeter. Persoonlijke instelling."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Waarden in Plaats van Gedoofde Lampjes"/>
