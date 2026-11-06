@@ -49,7 +49,7 @@
           <TransformGroup name="followerNode" translation="0 0.019 0" nodeId="107">
             <Shape name="follower" shapeId="8" nodeId="108" castsShadows="true" receiveShadows="true" clipDistance="80" materialIds="1"/>
           </TransformGroup>
-          <TransformGroup name="nozzleNode" translation="-0.148 0.204 0" nodeId="109"/>
+          <TransformGroup name="nozzleNode" translation="-0.088 0.056 0" nodeId="109"/>
         </Shape>
         <!-- Dedicated CPU outline avoids tracing the detailed visual mesh. -->
         <ReferenceNode name="greaseGunBeltHull" referenceId="4" referenceRuntimeLoaded="true" nodeId="6"/>

@@ -5,7 +5,9 @@
          The body material follows the physical item's selected shop color.
          pumpPivot gives the whole gun a light push on each confirmed stroke, while the lever
          (leverPivot on linkPivot) closes and drives the plunger (plungerNode) into the head.
-         followerNode slides the follower rod for reloads; nozzleNode marks the coupler tip.
+         followerNode slides the follower rod for reloads. The hose is a chain of segments (hose)
+         ending in hoseCoupler (nozzleNode = coupler tip); it swings while held and reaches hoseTarget
+         in front of the gun during a stroke.
          Same model and nodes as greaseGun.i3d, so handNode / firstPersonNode / raycastNode are shared. -->
     <storeData>
         <name>$l10n_ads_grease_gun_name</name>
@@ -37,9 +39,12 @@
         <i3dMapping id="leverPivot" node="0>0|0|0|0|1|1"/>
         <i3dMapping id="plungerNode" node="0>0|0|0|0|2"/>
         <i3dMapping id="followerNode" node="0>0|0|0|0|3"/>
-        <i3dMapping id="nozzleNode" node="0>0|0|0|0|4"/>
+        <i3dMapping id="hose" node="0>0|0|0|0|4"/>
+        <i3dMapping id="hoseCoupler" node="0>0|0|0|0|4|12"/>
+        <i3dMapping id="nozzleNode" node="0>0|0|0|0|4|12|1"/>
         <i3dMapping id="handNode" node="0>1"/>
         <i3dMapping id="firstPersonNode" node="0>2"/>
         <i3dMapping id="raycastNode" node="0>1|0"/>
+        <i3dMapping id="hoseTarget" node="0>1|0|0"/>
     </i3dMappings>
 </handTool>

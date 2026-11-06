@@ -661,6 +661,7 @@ local function initializeToolState(handTool, spec)
     spec.greasePointName = nil
     spec.greaseDisplayUntil = 0
     spec.greaseAnimation = nil
+    spec.greaseHose = nil
 end
 
 -- ----------------------------------------------------------
@@ -793,6 +794,203 @@ local function updateGreaseGunAnimation(handTool, dt)
 end
 
 -- ----------------------------------------------------------
+--                     GREASE GUN HOSE
+-- ----------------------------------------------------------
+
+-- The held gun's hose is a chain of capsule segments placed along one cubic
+-- curve from the outlet (first segment's rest position) to the coupler. The
+-- coupler end is a damped spring in world space, so the hose lags behind and
+-- swings as the player moves. While a pump stroke plays, the end blends onto
+-- hoseTarget (an invisible node in front of the gun) as if pushed onto a
+-- nipple. The item on the ground keeps its static hose mesh.
+
+local function hoseNormalize(x, y, z)
+    local length = math.sqrt(x * x + y * y + z * z)
+    if length < 1e-9 then
+        return 0, 0, 1, 0
+    end
+    return x / length, y / length, z / length, length
+end
+
+local function hoseCurvePoint(curve, t)
+    local u = 1 - t
+    local b0, b1, b2, b3 = u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t
+    return b0 * curve[1] + b1 * curve[4] + b2 * curve[7] + b3 * curve[10],
+        b0 * curve[2] + b1 * curve[5] + b2 * curve[8] + b3 * curve[11],
+        b0 * curve[3] + b1 * curve[6] + b2 * curve[9] + b3 * curve[12]
+end
+
+local function buildHoseCurve(hose, ex, ey, ez, ax, ay, az)
+    local config = ADS_Config.HAND_TOOLS.GREASE_HOSE
+    local p0, dir = hose.start, config.START_DIR
+    local curve = hose.curve
+    curve[1], curve[2], curve[3] = p0[1], p0[2], p0[3]
+    curve[4] = p0[1] + dir[1] * config.START_ARM
+    curve[5] = p0[2] + dir[2] * config.START_ARM
+    curve[6] = p0[3] + dir[3] * config.START_ARM
+    curve[7], curve[8], curve[9] = ex - ax * config.END_ARM, ey - ay * config.END_ARM, ez - az * config.END_ARM
+    curve[10], curve[11], curve[12] = ex, ey, ez
+    return curve
+end
+
+local function getHoseUp(x, y, z)
+    -- The model's hose lies in the body's XY plane, so local Z is its normal.
+    if math.abs(z) > 0.95 then
+        return 1, 0, 0
+    end
+    return 0, 0, 1
+end
+
+local function placeGreaseHose(hose, ex, ey, ez, ax, ay, az)
+    local curve = buildHoseCurve(hose, ex, ey, ez, ax, ay, az)
+    local px, py, pz = curve[1], curve[2], curve[3]
+    for i, segment in ipairs(hose.segments) do
+        local qx, qy, qz = hoseCurvePoint(curve, hose.params[i])
+        local dx, dy, dz, length = hoseNormalize(qx - px, qy - py, qz - pz)
+        setTranslation(segment, px, py, pz)
+        if length > 0 then
+            local ux, uy, uz = getHoseUp(dx, dy, dz)
+            setDirection(segment, dx, dy, dz, ux, uy, uz)
+            setScale(segment, 1, 1, length / hose.segmentLength)
+        end
+        px, py, pz = qx, qy, qz
+    end
+    local ux, uy, uz = getHoseUp(ax, ay, az)
+    setTranslation(hose.coupler, ex, ey, ez)
+    setDirection(hose.coupler, ax, ay, az, ux, uy, uz)
+end
+
+local function initializeGreaseGunHose(handTool, spec)
+    if not handTool.isClient or spec.toolKind ~= "greaseGun" then
+        return
+    end
+    local root = resolveMappedNode(handTool, "hose")
+    local coupler = resolveMappedNode(handTool, "hoseCoupler")
+    if root == nil or root == 0 or coupler == nil or coupler == 0 then
+        return
+    end
+
+    local segments = {}
+    for i = 0, getNumOfChildren(root) - 1 do
+        local child = getChildAt(root, i)
+        if child ~= coupler then
+            segments[#segments + 1] = child
+        end
+    end
+    if #segments == 0 then
+        return
+    end
+
+    local config = ADS_Config.HAND_TOOLS.GREASE_HOSE
+    local sx, sy, sz = getTranslation(segments[1])
+    local rx, ry, rz = getTranslation(coupler)
+    local axis = config.REST_AXIS
+    local hose = {
+        root = root, coupler = coupler, segments = segments,
+        target = resolveMappedNode(handTool, "hoseTarget"),
+        start = { sx, sy, sz }, rest = { rx, ry, rz },
+        curve = {}, params = {}, attach = 0, state = nil
+    }
+
+    -- Segments follow equal arc lengths of the rest curve; the same curve
+    -- parameters are reused while the curve bends, and each segment scales
+    -- its length to the chord.
+    local curve = buildHoseCurve(hose, rx, ry, rz, axis[1], axis[2], axis[3])
+    local samples, lengths = 64, { 0 }
+    local px, py, pz = curve[1], curve[2], curve[3]
+    for i = 1, samples do
+        local qx, qy, qz = hoseCurvePoint(curve, i / samples)
+        local _, _, _, length = hoseNormalize(qx - px, qy - py, qz - pz)
+        lengths[i + 1] = lengths[i] + length
+        px, py, pz = qx, qy, qz
+    end
+    local total = lengths[samples + 1]
+    local index = 1
+    for i = 1, #segments do
+        local wanted = total * i / #segments
+        while index < samples and lengths[index + 1] < wanted do
+            index = index + 1
+        end
+        local span = math.max(lengths[index + 1] - lengths[index], 1e-9)
+        hose.params[i] = (index - 1 + (wanted - lengths[index]) / span) / samples
+    end
+    hose.params[#segments] = 1
+    hose.length = total
+    hose.segmentLength = total / #segments
+
+    spec.greaseHose = hose
+    placeGreaseHose(hose, rx, ry, rz, axis[1], axis[2], axis[3])
+end
+
+local function updateGreaseGunHose(handTool, spec, dt)
+    local hose = spec.greaseHose
+    if hose == nil then
+        return
+    end
+    local config = ADS_Config.HAND_TOOLS.GREASE_HOSE
+    local axis = config.REST_AXIS
+    if not handTool:getIsHeld() then
+        if hose.state ~= nil then
+            hose.state = nil
+            hose.attach = 0
+            placeGreaseHose(hose, hose.rest[1], hose.rest[2], hose.rest[3], axis[1], axis[2], axis[3])
+        end
+        return
+    end
+
+    -- Presentation only, every frame while held: a spring step and a dozen
+    -- node transforms. Long frames are capped so the spring stays stable.
+    local step = math.min(math.max(dt or 0, 0), 50) / 1000
+    local root, rest = hose.root, hose.rest
+    local wx, wy, wz = localToWorld(root, rest[1], rest[2], rest[3])
+    local state = hose.state
+    if state == nil then
+        state = { x = wx, y = wy, z = wz, vx = 0, vy = 0, vz = 0 }
+        hose.state = state
+    end
+    state.vx = state.vx + (config.SPRING * (wx - state.x) - config.DAMPING * state.vx) * step
+    state.vy = state.vy + (config.SPRING * (wy - state.y) - config.DAMPING * state.vy - config.GRAVITY) * step
+    state.vz = state.vz + (config.SPRING * (wz - state.z) - config.DAMPING * state.vz) * step
+    state.x, state.y, state.z = state.x + state.vx * step, state.y + state.vy * step, state.z + state.vz * step
+    local ox, oy, oz, swing = hoseNormalize(state.x - wx, state.y - wy, state.z - wz)
+    if swing > config.MAX_SWING then
+        state.x, state.y, state.z = wx + ox * config.MAX_SWING, wy + oy * config.MAX_SWING, wz + oz * config.MAX_SWING
+        local outward = state.vx * ox + state.vy * oy + state.vz * oz
+        if outward > 0 then
+            state.vx, state.vy, state.vz = state.vx - ox * outward, state.vy - oy * outward, state.vz - oz * outward
+        end
+    end
+
+    -- The end point and coupler axis in the hose's (gun model) frame. The
+    -- coupler tilts with the swing so the hose does not kink at the ferrule.
+    local ex, ey, ez = worldToLocal(root, state.x, state.y, state.z)
+    local ax, ay, az = hoseNormalize(axis[1] + (ex - rest[1]) * config.AXIS_FOLLOW,
+        axis[2] + (ey - rest[2]) * config.AXIS_FOLLOW, axis[3] + (ez - rest[3]) * config.AXIS_FOLLOW)
+
+    local animation = spec.greaseAnimation
+    local attaching = animation ~= nil and animation.pumping and hose.target ~= nil and hose.target ~= 0
+    local duration = attaching and config.ATTACH_MS or config.RELEASE_MS
+    hose.attach = math.min(math.max(hose.attach + (attaching and 1 or -1) * (dt or 0) / math.max(duration, 1), 0), 1)
+    if hose.attach > 0 and hose.target ~= nil and hose.target ~= 0 then
+        local w = hose.attach * hose.attach * (3 - 2 * hose.attach)
+        local tx, ty, tz = worldToLocal(root, getWorldTranslation(hose.target))
+        local start = hose.start
+        local dx, dy, dz, distance = hoseNormalize(tx - start[1], ty - start[2], tz - start[3])
+        local reach = hose.length * config.REACH
+        if distance > reach then
+            tx, ty, tz = start[1] + dx * reach, start[2] + dy * reach, start[3] + dz * reach
+        end
+        local rdx, rdy, rdz = localDirectionToWorld(hose.target, 0, 0, -1)
+        local px, py, pz = hoseNormalize(worldDirectionToLocal(root, rdx, rdy, rdz))
+        ex, ey, ez = ex + (tx - ex) * w, ey + (ty - ey) * w, ez + (tz - ez) * w
+        ax, ay, az = hoseNormalize(ax + (px - ax) * w, ay + (py - ay) * w, az + (pz - az) * w)
+    end
+
+    placeGreaseHose(hose, ex, ey, ez, ax, ay, az)
+    handTool:raiseActive()
+end
+
+-- ----------------------------------------------------------
 --                     CLIENT RESOURCES
 -- ----------------------------------------------------------
 
@@ -869,6 +1067,7 @@ function M:onPostLoad(savegame)
     initializeToolState(self, spec)
     loadToolSamples(self, spec)
     initializeGreaseGunAnimation(self, spec)
+    initializeGreaseGunHose(self, spec)
     initializeAirBlowerResources(self, spec)
     initializeJumperCablesResources(self, spec)
 
@@ -2107,6 +2306,9 @@ function M:onUpdate(dt)
     -- The rest of the update belongs to the air blower.
     if spec.toolKind == "greaseGun" then
         updateGreaseGunAnimation(self, dt)
+        if self.isClient then
+            updateGreaseGunHose(self, spec, dt)
+        end
         if spec.isActive then
             updateReloadClient(self, dt)
         end

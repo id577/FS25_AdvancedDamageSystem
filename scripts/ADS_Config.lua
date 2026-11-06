@@ -4036,6 +4036,26 @@ ADS_Config = {
             PLUNGER_STROKE_METERS = 0.0058,
             MAX_QUEUED_STROKES = 2
         },
+        -- Hand grease gun hose: a chain of capsule segments along one cubic
+        -- curve from the outlet to the coupler. START_DIR and the arms are the
+        -- model's rest curve (gun model units, before the 1.5 node scale).
+        -- The coupler end is a damped spring in world space (m, s), so the
+        -- hose lags and swings as the player moves; during pump strokes it
+        -- blends onto the hoseTarget node in front of the gun (a nipple).
+        GREASE_HOSE = {
+            START_DIR = { -1, 0, 0 },
+            START_ARM = 0.045,
+            END_ARM = 0.075,
+            REST_AXIS = { 0, -1, 0 },
+            SPRING = 120,
+            DAMPING = 9,
+            GRAVITY = 1.5,
+            MAX_SWING = 0.06,
+            AXIS_FOLLOW = 6,
+            REACH = 0.85,
+            ATTACH_MS = 140,
+            RELEASE_MS = 320
+        },
         -- Reloading the gun with a cartridge: duration (ms) and how far the
         -- cartridge may be from the player's eyes (m).
         GREASE_RELOAD_DURATION_MS = 4000,
