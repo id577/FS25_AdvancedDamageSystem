@@ -45,7 +45,7 @@
                     </wheel>
                     <!-- 3: swivel caster under the handle (steers) -->
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="-1" restLoad="0.05" radius="0.068" width="0.047" mass="0.01" repr="wheelRearSteer" driveNode="wheelRear" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
+                        <physics rotSpeed="-1" restLoad="0.05" radius="0.074" width="0.040" mass="0.01" repr="wheelRearSteer" driveNode="wheelRear" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                 </wheels>
@@ -245,11 +245,9 @@
         <i3dMapping id="tr_drum_motor_oil" node="0>6|0|1|10"/>
         <i3dMapping id="tr_drum_transmission_oil" node="0>6|0|1|11"/>
         <i3dMapping id="body" node="0>6|1"/>
-        <i3dMapping id="gunHolster" node="0>6|2"/>
+        <i3dMapping id="pumpDisplay" node="0>6|2"/>
         <i3dMapping id="pump" node="0>6|3"/>
-        <i3dMapping id="pump_metalic" node="0>6|3|0"/>
-        <i3dMapping id="pump_plastic" node="0>6|3|1"/>
-        <i3dMapping id="hoseStart" node="0>6|3|2"/>
+        <i3dMapping id="hoseStart" node="0>6|3|0"/>
         <i3dMapping id="player" node="0>7"/>
         <i3dMapping id="playerCollision01" node="0>7|0"/>
         <i3dMapping id="playerCollision02" node="0>7|0|0"/>
@@ -262,6 +260,8 @@
         <i3dMapping id="wheelFrontRight" node="0>8|1"/>
         <i3dMapping id="wheelRearSteer" node="0>8|2"/>
         <i3dMapping id="wheelRear" node="0>8|2|0"/>
+        <i3dMapping id="casterFork" node="0>8|2|1"/>
+        <i3dMapping id="oilDispenserBeltHulls" node="0>9"/>
         <i3dMapping id="beltBase" node="0>9|0|0"/>
         <i3dMapping id="beltHandle" node="0>9|0|1"/>
         <i3dMapping id="beltWheelLeft" node="0>9|0|2"/>

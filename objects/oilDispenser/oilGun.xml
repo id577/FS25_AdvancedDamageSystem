@@ -36,13 +36,12 @@
         <i3dMapping id="firstPersonNode" node="0>0"/>
         <i3dMapping id="graphics" node="0>1"/>
         <i3dMapping id="pourPivot" node="0>1|0"/>
+        <i3dMapping id="pourVisuals" node="0>1|0|0"/>
         <i3dMapping id="gun_body" node="0>1|0|0|0"/>
-        <i3dMapping id="gun_display" node="0>1|0|0|1"/>
-        <i3dMapping id="gun_handle" node="0>1|0|0|2"/>
-        <i3dMapping id="gun_label" node="0>1|0|0|3"/>
-        <i3dMapping id="gun_radiator" node="0>1|0|0|4"/>
-        <i3dMapping id="hoseEnd" node="0>1|0|0|5"/>
-        <i3dMapping id="pourSpout" node="0>1|0|0|6"/>
+        <i3dMapping id="trigger" node="0>1|0|0|0|0"/>
+        <i3dMapping id="gunDisplay" node="0>1|0|0|1"/>
+        <i3dMapping id="hoseEnd" node="0>1|0|0|2"/>
+        <i3dMapping id="pourSpout" node="0>1|0|0|3"/>
         <i3dMapping id="handNode" node="0>2"/>
         <i3dMapping id="holderNode" node="0>3"/>
         <i3dMapping id="leftHandRef" node="0>4"/>
