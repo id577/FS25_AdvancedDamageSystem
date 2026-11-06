@@ -7,7 +7,7 @@
          (leverPivot on linkPivot) closes and drives the plunger (plungerNode) into the head.
          followerNode slides the follower rod for reloads. The hose is a chain of segments (hose)
          ending in hoseCoupler (nozzleNode = coupler tip); it swings while held and reaches hoseTarget
-         in front of the gun during a stroke.
+         in front of the gun once per held-use session, remaining attached between pump strokes.
          Same model and nodes as greaseGun.i3d, so handNode / firstPersonNode / raycastNode are shared. -->
     <storeData>
         <name>$l10n_ads_grease_gun_name</name>

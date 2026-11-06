@@ -1819,6 +1819,7 @@
         <text name="ads_impact_wrench_name" text="Akku-Schlagschrauber"/>
         <text name="ads_impact_wrench_range_warning" text="Zu weit vom Werkzeugkasten entfernt! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Die Kabel sind zu kurz! (%d m)"/>
+        <text name="ads_charger_cables_too_far" text="Zu weit vom Ladegerät entfernt (maximal %g m)"/>
         <text name="ads_oil_gun_name" text="Zapfpistole"/>
         <text name="ads_oil_gun_range_warning" text="Der Schlauch ist zu kurz! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Motoröl-Fass"/>
@@ -1906,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Teil (in der Hand)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Fett auftragen"/>
+        <text name="ads_grease_gun_action" text="Zum Schmieren gedrückt halten"/>
+        <text name="ads_grease_gun_connecting" text="Schmierleitung anschließen"/>
         <text name="ads_grease_gun_no_vehicle" text="Kein Fahrzeug in Schmierreichweite"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s benötigt keine Schmierung"/>
         <text name="ads_hint_lubricate_front_axle" text="Vorderachse und Lenkung abschmieren"/>

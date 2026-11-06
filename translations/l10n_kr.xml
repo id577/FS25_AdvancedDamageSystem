@@ -1819,6 +1819,7 @@
         <text name="ads_impact_wrench_name" text="충전식 임팩트 렌치"/>
         <text name="ads_impact_wrench_range_warning" text="공구함에서 너무 멀리 떨어져 있습니다! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="케이블이 너무 짧습니다! (%d m)"/>
+        <text name="ads_charger_cables_too_far" text="충전기에서 너무 멉니다 (최대 %g m)"/>
         <text name="ads_oil_gun_name" text="분배건"/>
         <text name="ads_oil_gun_range_warning" text="호스가 너무 짧습니다! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="엔진오일 드럼"/>
@@ -1906,7 +1907,8 @@
         <text name="ads_part_hand_name" text="부품 (손에 있음)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="그리스 주입"/>
+        <text name="ads_grease_gun_action" text="길게 눌러 그리스 주입"/>
+        <text name="ads_grease_gun_connecting" text="그리스 호스 연결 중"/>
         <text name="ads_grease_gun_no_vehicle" text="주입 범위 내에 차량이 없습니다"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s은(는) 윤활이 필요하지 않습니다"/>
         <text name="ads_hint_lubricate_front_axle" text="전륜 및 조향에 그리스 주입"/>

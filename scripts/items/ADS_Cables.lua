@@ -9,11 +9,16 @@
 -- end tangents. Lua only places the shape node and writes a few vectors.
 --   ROPE - a chain of short segments driven by a small verlet simulation: it
 --          sags, lies on the floor and is dragged along by its ends.
+--          An optional straight start lead keeps a fitting exit rigid.
+--          Adaptive ropes instead use a smooth curve down to the floor,
+--          with only the required visible length and no spring simulation;
+--          with an end direction they also leave the far fitting straight.
 --   COIL - one coiled-hose mesh between the ends. A longer curve stretches the
 --          coil, a short distance makes it hang in an arc.
 --   HOSE - the same rope simulation with the base game's 20 mm rubber hose.
 --          Retractable hoses instead use smooth curves with straight port exits,
 --          adaptive length and limited sag; excess hose stays on the dispenser.
+-- Charger and jumper leads share a cached underbody anchor per connection.
 -- Visual only and client side: nothing is saved or synchronized.
 
 ADS_Cables = ADS_Cables or {}
@@ -61,6 +66,49 @@ local function isNodeInside(node, ancestor)
         node = getParent(node)
     end
     return false
+end
+
+-- ----------------------------------------------------------
+--                    VEHICLE CLIP POINT
+-- ----------------------------------------------------------
+
+local function onClipPointRaycast(probe, hitActorId, x, y, z, distance)
+    if distance >= probe.distance then return true end
+    local ownComponent = hitActorId == probe.root
+    for _, component in ipairs(probe.vehicle.components or {}) do
+        if component.node == hitActorId then ownComponent = true; break end
+    end
+    if ownComponent then
+        probe.distance = distance
+        local px, py, pz = worldToLocal(probe.root, x, y, z)
+        probe.point.x, probe.point.y, probe.point.z = px, py - probe.clearance, pz
+    end
+    return true
+end
+
+--- Shared underbody anchor for charger and jumper leads. Probe once per
+--- connection on each client; vehicle-local coordinates follow its movement.
+function M.getVehicleClipPoint(vehicle, cachedPoint, cfg)
+    if vehicle == nil or vehicle.isDeleted then return nil end
+    local root = vehicle.rootNode
+        or (vehicle.components ~= nil and vehicle.components[1] ~= nil and vehicle.components[1].node)
+    if root == nil or root == 0 or not entityExists(root) then return nil end
+    if cachedPoint ~= nil and cachedPoint.vehicle == vehicle then return cachedPoint end
+
+    local size = vehicle.size or {}
+    local bottom = tonumber(size.heightOffset) or 0
+    local point = { vehicle = vehicle,
+        x = tonumber(size.widthOffset) or 0,
+        y = bottom + cfg.FALLBACK_CLIP_HEIGHT,
+        z = tonumber(size.lengthOffset) or 0 }
+    local x, y, z = localToWorld(root, point.x, bottom - cfg.CLIP_PROBE_BELOW, point.z)
+    local dx, dy, dz = localDirectionToWorld(root, 0, 1, 0)
+    local height = math.max(tonumber(size.height) or 3, 0) + 2 * cfg.CLIP_PROBE_BELOW
+    local probe = { root = root, vehicle = vehicle, point = point, clearance = cfg.CLIP_CLEARANCE,
+        distance = math.huge, onClipPointRaycast = onClipPointRaycast }
+    raycastAll(x, y, z, dx, dy, dz, height, "onClipPointRaycast", probe,
+        CollisionFlag.VEHICLE, false, true)
+    return point
 end
 
 -- ----------------------------------------------------------
@@ -181,9 +229,23 @@ local function getFloorMask()
     return floorMask or nil
 end
 
+local function hitsObject(actor, shape, object)
+    if object == nil then return false end
+    local root = object.rootNode
+    if root ~= nil and (isNodeInside(actor, root) or isNodeInside(shape, root)) then return true end
+    for _, component in ipairs(object.components or {}) do
+        if isNodeInside(actor, component.node) or isNodeInside(shape, component.node) then return true end
+    end
+    return false
+end
+
 function M.onFloorRaycast(_, hitActorId, x, y, z, distance, nx, ny, nz, subShapeIndex, hitShapeId)
     local ignore = floorProbe.ignore
     if ignore ~= nil and (isNodeInside(hitActorId, ignore) or isNodeInside(hitShapeId, ignore)) then
+        return true
+    end
+    if hitsObject(hitActorId, hitShapeId, floorProbe.ignoreA)
+        or hitsObject(hitActorId, hitShapeId, floorProbe.ignoreB) then
         return true
     end
     if distance < floorProbe.best then
@@ -193,13 +255,15 @@ function M.onFloorRaycast(_, hitActorId, x, y, z, distance, nx, ny, nz, subShape
 end
 
 --- Height of the surface under a point: buildings, objects and the terrain.
-local function probeFloor(x, y, z)
+local function probeFloor(x, y, z, ignoreA, ignoreB)
     local cfg = config()
     local startY = y + cfg.FLOOR_PROBE_UP
     floorProbe.best = math.huge
     floorProbe.ignore = g_localPlayer ~= nil and g_localPlayer.rootNode or nil
+    floorProbe.ignoreA, floorProbe.ignoreB = ignoreA, ignoreB
     raycastAll(x, startY, z, 0, -1, 0, cfg.FLOOR_PROBE_UP + cfg.FLOOR_PROBE_DOWN, "onFloorRaycast", M, getFloorMask(), false, true)
     floorProbe.ignore = nil
+    floorProbe.ignoreA, floorProbe.ignoreB = nil, nil
 
     local floorY = -math.huge
     if floorProbe.best ~= math.huge then
@@ -215,8 +279,24 @@ end
 --                           ROPE
 -- ==========================================================
 
+local function updateRopeStart(cable)
+    if cable.startLeadLength <= 0 then return end
+    local dx, dy, dz = cable.getStartDirection()
+    local length = dx ~= nil and MathUtil.vector3Length(dx, dy, dz) or 0
+    if length <= 0.0001 then return end
+    dx, dy, dz = dx / length, dy / length, dz / length
+    cable.startX, cable.startY, cable.startZ = cable.ax, cable.ay, cable.az
+    cable.startDx, cable.startDy, cable.startDz = dx, dy, dz
+    cable.ax = cable.ax + dx * cable.startLeadLength
+    cable.ay = cable.ay + dy * cable.startLeadLength
+    cable.az = cable.az + dz * cable.startLeadLength
+end
+
 local function createRope(cable, cfg)
-    local length = math.max(cable.length, 0.2)
+    cable.startLeadLength = cable.getStartDirection ~= nil
+        and math.clamp(cable.startLeadLength, 0, math.max(cable.length - 0.2, 0)) or 0
+    updateRopeStart(cable)
+    local length = math.max(cable.length - cable.startLeadLength, 0.2)
     local segments = math.max(math.ceil(length / cfg.SEGMENT_LENGTH), 2)
     cable.numPoints = segments + 1
     cable.segmentLength = length / segments
@@ -244,6 +324,11 @@ local function createRope(cable, cfg)
             return false
         end
         cable.nodes[i] = node
+    end
+    if cable.startLeadLength > 0 then
+        cable.startLeadNode = createShape(cable.kind, cable.color, cable.diameterScale, cable.startLeadLength)
+        if cable.startLeadNode == nil then return false end
+        cable.nodes[#cable.nodes + 1] = cable.startLeadNode
     end
     return true
 end
@@ -304,6 +389,14 @@ end
 local function drawRope(cable, cfg)
     local x, y, z = cable.x, cable.y, cable.z
     local n = cable.numPoints
+    if cable.startLeadNode ~= nil and cable.startX ~= nil then
+        local ax, ay, az = cable.startX, cable.startY, cable.startZ
+        local dx, dy, dz = cable.ax - ax, cable.ay - ay, cable.az - az
+        orientNode(cable.startLeadNode, ax, ay, az, cable.ax, cable.ay, cable.az, cfg.AXIS_TILT)
+        setControlPoint(cable.startLeadNode, "cv0", ax - dx, ay - dy, az - dz)
+        setControlPoint(cable.startLeadNode, "cv3", cable.ax, cable.ay, cable.az)
+        setControlPoint(cable.startLeadNode, "cv4", cable.ax + dx, cable.ay + dy, cable.az + dz)
+    end
     for i = 1, n - 1 do
         local node = cable.nodes[i]
         orientNode(node, x[i], y[i], z[i], x[i + 1], y[i + 1], z[i + 1], cfg.AXIS_TILT)
@@ -311,6 +404,13 @@ local function drawRope(cable, cfg)
         local px, py, pz
         if i > 1 then
             px, py, pz = x[i - 1], y[i - 1], z[i - 1]
+        elseif cable.startLeadNode ~= nil and cable.startDx ~= nil then
+            -- Follow the fitting at the joint, then bend promptly after a
+            -- short strain relief instead of stretching it into a long elbow.
+            local tangent = math.min(cable.segmentLength, cable.startLeadLength)
+            px = x[2] - 2 * cable.startDx * tangent
+            py = y[2] - 2 * cable.startDy * tangent
+            pz = z[2] - 2 * cable.startDz * tangent
         else
             px, py, pz = 2 * x[1] - x[2], 2 * y[1] - y[2], 2 * z[1] - z[2]
         end
@@ -334,14 +434,14 @@ local function probeRopeFloor(cable)
 end
 
 -- ==========================================================
---                     RETRACTABLE HOSE
+--                     SMOOTH CURVE SPANS
 -- ==========================================================
 
-local function createRetractableHose(cable)
+local function createCurveCable(cable, count)
     cable.nodes, cable.spans, cable.floor = {}, {}, {}
-    for i = 1, 6 do
+    for i = 1, count do
         cable.spans[i] = {}
-        local node = createShape(M.KIND.HOSE, cable.color, cable.diameterScale, 1)
+        local node = createShape(cable.kind, cable.color, cable.diameterScale, 1)
         if node == nil then
             return false
         end
@@ -379,7 +479,7 @@ local function sampleHoseSpan(span, t)
         a * span.az + b * span.bz + m * span.tz + n * span.uz
 end
 
-local function drawHoseSpan(node, span)
+local function drawCurveSpan(node, span, kind)
     local dx, dy, dz = span.bx - span.ax, span.by - span.ay, span.bz - span.az
     local nx, ny, nz = dy * span.tz - dz * span.ty, dz * span.tx - dx * span.tz, dx * span.ty - dy * span.tx
     if MathUtil.vector3Length(nx, ny, nz) < 0.0001 then
@@ -410,9 +510,15 @@ local function drawHoseSpan(node, span)
         length = length + MathUtil.vector3Length(x - px, y - py, z - pz)
         px, py, pz = x, y, z
     end
-    setShaderParameter(node, "uvScale", length, 0.125, 0, 0, false)
+    if kind == M.KIND.HOSE then
+        setShaderParameter(node, "uvScale", length, 0.125, 0, 0, false)
+    end
     return length
 end
+
+-- ==========================================================
+--                     RETRACTABLE HOSE
+-- ==========================================================
 
 local function drawRetractableHose(cable, dt, probe, cfg)
     local hoseConfig = cfg.RETRACTABLE_HOSE
@@ -483,7 +589,96 @@ local function drawRetractableHose(cable, dt, probe, cfg)
     spans[4].ay = spans[4].ay - cable.sag
     cable.length = 0
     for i = 1, 6 do
-        cable.length = cable.length + drawHoseSpan(cable.nodes[i], spans[i])
+        cable.length = cable.length + drawCurveSpan(cable.nodes[i], spans[i], cable.kind)
+    end
+end
+
+-- ==========================================================
+--                       ADAPTIVE ROPE
+-- ==========================================================
+
+local function drawAdaptiveRope(cable, dt, probe, cfg)
+    local settings = cfg.ADAPTIVE_ROPE
+    local ax, ay, az, bx, by, bz = cable.ax, cable.ay, cable.az, cable.bx, cable.by, cable.bz
+    local dx, dy, dz = bx - ax, by - ay, bz - az
+    local chord = MathUtil.vector3Length(dx, dy, dz)
+    if chord > 0.0001 then dx, dy, dz = dx / chord, dy / chord, dz / chord
+    else dx, dy, dz = 0, 0, 1 end
+    local sx, sy, sz = hoseDirection(cable.getStartDirection, dx, dy, dz)
+    local lead, bend = math.max(cable.startLeadLength, 0), settings.BEND_LENGTH
+    local lx, ly, lz = ax + sx * lead, ay + sy * lead, az + sz * lead
+    local px, py, pz = lx + sx * bend, ly + sy * bend - bend, lz + sz * bend
+
+    -- Optional end fitting (a clamp sleeve): a straight exit along the
+    -- fitting, then the same soft bend down as at the start. Without a
+    -- direction the hanging curve runs into the end point from below.
+    local ex, ey, ez
+    if cable.getEndDirection ~= nil and #cable.nodes >= 6 then
+        ex, ey, ez = cable.getEndDirection()
+        local length = ex ~= nil and MathUtil.vector3Length(ex, ey, ez) or 0
+        if length > 0.0001 then
+            ex, ey, ez = ex / length, ey / length, ez / length
+        else
+            ex = nil
+        end
+    end
+    local endLead = ex ~= nil and math.max(cable.endLeadLength, 0) or 0
+    local rx, ry, rz, qx, qy, qz = bx, by, bz, bx, by, bz
+    if ex ~= nil then
+        rx, ry, rz = bx + ex * endLead, by + ey * endLead, bz + ez * endLead
+        qx, qy, qz = rx + ex * bend, ry + ey * bend - bend, rz + ez * bend
+    end
+
+    -- Only supporting surfaces count as floor, not the charger or the
+    -- connected chassis above the low clip point. Reuse the existing probe timer.
+    if probe or cable.floor[1] == nil then
+        local ignoreA, ignoreB
+        if cable.getFloorIgnoreObjects ~= nil then ignoreA, ignoreB = cable.getFloorIgnoreObjects() end
+        for i = 1, 3 do
+            local t = i / 4
+            cable.floor[i] = probeFloor(px + (qx - px) * t, py + (qy - py) * t,
+                pz + (qz - pz) * t, ignoreA, ignoreB)
+        end
+    end
+    local floor = math.max(cable.floor[1], cable.floor[2], cable.floor[3])
+    if floor == -math.huge then floor = math.min(py, qy) - settings.FALLBACK_DROP end
+    local target = floor + cable.radius + settings.FLOOR_CLEARANCE
+    -- Rise immediately to avoid sinking into a higher surface; settle down
+    -- without inertia when the floor falls away. Start in the settled pose.
+    local blend = 1 - math.exp(-math.max(dt, 0) / settings.FLOOR_RESPONSE_MS)
+    cable.floorHeight = math.max(target,
+        (cable.floorHeight or target) + (target - (cable.floorHeight or target)) * blend)
+    py = math.max(py, math.min(ly, cable.floorHeight))
+    if ex ~= nil then qy = math.max(qy, math.min(ry, cable.floorHeight)) end
+    local mx, my, mz = (px + qx) / 2, math.min(cable.floorHeight, py, qy), (pz + qz) / 2
+    local hx, hz = (qx - px) * 0.75, (qz - pz) * 0.75
+    if math.sqrt(hx * hx + hz * hz) < 0.0001 then hx, hz = bend, 0 end
+    local tx, ty, tz = hx * 0.15, -math.max(py - my, 0) * 1.5, hz * 0.15
+    local tangent = MathUtil.vector3Length(tx, ty, tz)
+    local ux, uy, uz = tx / tangent * bend, ty / tangent * bend, tz / tangent * bend
+    local spans = cable.spans
+    setHoseSpan(spans[1], ax, ay, az, lx, ly, lz, sx * lead, sy * lead, sz * lead, sx * lead, sy * lead, sz * lead)
+    setHoseSpan(spans[2], lx, ly, lz, px, py, pz, sx * bend, sy * bend, sz * bend, ux, uy, uz)
+    setHoseSpan(spans[3], px, py, pz, mx, my, mz, tx, ty, tz, hx, 0, hz)
+    local vx, vy, vz = hx * 0.15, math.max(qy - my, 0) * 1.5, hz * 0.15
+    setHoseSpan(spans[4], mx, my, mz, qx, qy, qz, hx, 0, hz, vx, vy, vz)
+    local count = 4
+    if ex ~= nil then
+        count = 6
+        local arrive = MathUtil.vector3Length(vx, vy, vz)
+        if arrive < 0.0001 then vx, vy, vz, arrive = -ex, 0, -ez, 1 end
+        local wx, wy, wz = vx / arrive * bend, vy / arrive * bend, vz / arrive * bend
+        setHoseSpan(spans[5], qx, qy, qz, rx, ry, rz, wx, wy, wz, -ex * bend, -ey * bend, -ez * bend)
+        setHoseSpan(spans[6], rx, ry, rz, bx, by, bz, -ex * endLead, -ey * endLead, -ez * endLead,
+            -ex * endLead, -ey * endLead, -ez * endLead)
+    end
+    cable.length = 0
+    for i = 1, #cable.nodes do
+        local visible = i <= count and (i ~= 1 or lead > 0.0001) and (i ~= 6 or endLead > 0.0001)
+        setVisibility(cable.nodes[i], visible)
+        if visible then
+            cable.length = cable.length + drawCurveSpan(cable.nodes[i], spans[i], cable.kind)
+        end
     end
 end
 
@@ -533,7 +728,11 @@ end
 ---   diameterScale cross-section scale (rope 10 mm, hose 20 mm, coil as modelled)
 ---   getStart, getEnd  functions returning world x, y, z, or nil to remove the cable
 ---   retractable   HOSE only: adaptive length with restrained sag, no rope physics
+---   adaptive      ROPE only: variable visible length sagging to the floor, no rope physics
+---   getFloorIgnoreObjects  optional two objects excluded from adaptive floor probes
 ---   getStartDirection, getEndDirection  optional world directions OUT of each fitting
+---   startLeadLength  optional rigid rope exit (m), requires getStartDirection
+---   endLeadLength    adaptive ROPE: straight exit at the end fitting (m), requires getEndDirection
 function M.createCable(params)
     local cfg = config()
     local ax, ay, az = params.getStart()
@@ -550,8 +749,12 @@ function M.createCable(params)
         getStart = params.getStart,
         getEnd = params.getEnd,
         retractable = params.retractable == true and params.kind == M.KIND.HOSE,
+        adaptive = params.adaptive == true and (params.kind == nil or params.kind == M.KIND.ROPE),
+        getFloorIgnoreObjects = params.getFloorIgnoreObjects,
         getStartDirection = params.getStartDirection,
         getEndDirection = params.getEndDirection,
+        startLeadLength = params.startLeadLength or 0,
+        endLeadLength = params.endLeadLength or 0,
         ax = ax, ay = ay, az = az,
         bx = bx, by = by, bz = bz,
         probeElapsed = 0
@@ -559,8 +762,11 @@ function M.createCable(params)
     cable.radius = cfg.MESH_RADIUS[cable.kind] * cable.diameterScale
 
     local ok
-    if cable.retractable then
-        ok = createRetractableHose(cable)
+    if cable.adaptive then
+        ok = createCurveCable(cable, params.getEndDirection ~= nil and 6 or 4)
+        if ok then drawAdaptiveRope(cable, 0, true, cfg) end
+    elseif cable.retractable then
+        ok = createCurveCable(cable, 6)
         if ok then drawRetractableHose(cable, 0, true, cfg) end
     elseif cable.kind == M.KIND.COIL then
         ok = createCoil(cable)
@@ -629,7 +835,9 @@ function M.update(dt)
                 cable.probeElapsed = cable.probeElapsed % cfg.FLOOR_PROBE_INTERVAL
             end
 
-            if cable.retractable then
+            if cable.adaptive then
+                drawAdaptiveRope(cable, dt, probe, cfg)
+            elseif cable.retractable then
                 drawRetractableHose(cable, dt, probe, cfg)
             elseif cable.kind == M.KIND.COIL then
                 if probe and cable.mx ~= nil then
@@ -637,6 +845,7 @@ function M.update(dt)
                 end
                 drawCoil(cable, cfg)
             else
+                updateRopeStart(cable)
                 if probe then
                     probeRopeFloor(cable)
                 end

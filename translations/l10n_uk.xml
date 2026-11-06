@@ -1819,6 +1819,7 @@
         <text name="ads_impact_wrench_name" text="Акумуляторний гайковерт"/>
         <text name="ads_impact_wrench_range_warning" text="Занадто далеко від ящика з інструментами! (%d м)"/>
         <text name="ads_charger_cables_range_warning" text="Кабелі завкороткі! (%d м)"/>
+        <text name="ads_charger_cables_too_far" text="Занадто далеко від зарядного пристрою (максимум %g м)"/>
         <text name="ads_oil_gun_name" text="Роздавальний пістолет"/>
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягується! (%d м)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Бочка моторної оливи"/>
@@ -1906,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Деталь (у руці)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Змастити"/>
+        <text name="ads_grease_gun_action" text="Утримуйте для змащування"/>
+        <text name="ads_grease_gun_connecting" text="Приєднання шланга шприца"/>
         <text name="ads_grease_gun_no_vehicle" text="У зоні доступу немає техніки для змащування"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s не потребує змащування"/>
         <text name="ads_hint_lubricate_front_axle" text="Змастити передній міст і рульове"/>

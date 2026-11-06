@@ -1,0 +1,111 @@
+-- The hint, server refusal and connection lifetime share the configured range.
+g_currentModName, g_currentModDirectory = "ADS_TEST", ""
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/items/ADS_HandTools.lua")
+local M, key = adsHandTools, "spec_ADS_TEST.adsHandTools"
+local positions = { [1] = {0, 0, 0}, [2] = {5.01, 0, 0}, [3] = {4, 0, 0} }
+entityExists = function(id) return positions[id] ~= nil end
+getWorldTranslation = function(id) return unpack(positions[id]) end
+localDirectionToWorld = function(_, x, y, z) return x, y, z end
+MathUtil = { vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end }
+local source = { rootNode = 1 }
+local vehicle = {
+    rootNode = 2, spec_AdvancedDamageSystem = {},
+    getFullName = function() return "CLAAS" end,
+    getDistanceToNode = function() return 1 end,
+    getLastSpeed = function() return 0 end
+}
+local player = { rootNode = 3 }
+local toolSpec = { toolKind = "jumperCables", isMobileChargerCables = true, isActive = true, raycastNode = 3 }
+local tool = {
+    isClient = true, isServer = false, [key] = toolSpec,
+    spec_tethered = { attachedHolder = { parent = source, getHandTool = function() return nil end } },
+    getCarryingPlayer = function() return player end,
+    raiseActive = function() end,
+    applyJumperCablesState = M.applyJumperCablesState
+}
+g_localPlayer = player
+local warnings = {}
+g_currentMission = { showBlinkingWarning = function(_, text) warnings[#warnings + 1] = text end }
+g_i18n = { getText = function(_, name)
+    return ({ ads_charger_cables_too_far = "Too far from charger (max %g m)",
+        ads_hint_jumper_connect = "Connect %s", ads_hint_jumper_disconnect = "Disconnect %s" })[name] or name
+end }
+raycastAll = function(_, _, _, _, _, _, _, _, object)
+    object[key].raycastVehicle = vehicle
+end
+InputAction = { ACTIVATE_HANDTOOL = 1 }
+local context, notice
+ADS_Hud = {
+    setHandActionHint = function(text) notice = text end,
+    showHandActionContext = function(text) context = text end
+}
+local establishes = 0
+ADS_Electrical = {
+    isValidMobileChargerTarget = function() return true end,
+    establishMobileChargerConnection = function(target, charger)
+        establishes = establishes + 1
+        target.spec_AdvancedDamageSystem.externalPowerConnection = { object = charger, kind = "mobileCharger" }
+        return true
+    end,
+    clearMobileChargerConnection = function(target) target.spec_AdvancedDamageSystem.externalPowerConnection = nil end,
+    isMobileChargerConnection = function(c, charger) return c ~= nil and c.object == charger end
+}
+local function hint()
+    tool.isServer = false
+    toolSpec.actionHintTimer = 0
+    M.onUpdate(tool, 200)
+    M.onDraw(tool)
+end
+hint()
+assert(context == nil and notice == "Too far from charger (max 5 m)", "out-of-range target shows a notice, not connect")
+tool.isServer = true
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle), "server rejects distances over the limit")
+assert(warnings[#warnings] == notice and establishes == 0, "server feedback matches the range notice")
+positions[2][1] = 5
+hint()
+assert(context == "Connect CLAAS" and notice == nil, "exactly five metres allows connection")
+tool.isServer = true
+assert(M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle) and establishes == 1, "server accepts the same boundary")
+positions[2][1] = 5.01
+hint()
+assert(context == "Disconnect CLAAS", "connected target retains the disconnect hint")
+
+-- An updated config changes both hint and server validation, without a
+-- hardcoded five-metre threshold in either consumer.
+toolSpec.connectedVehicleA = nil
+ADS_Config.HAND_TOOLS.MOBILE_CHARGER_MAX_CONNECTION_DISTANCE = 6
+positions[2][1] = 6.01
+hint()
+assert(context == nil and notice == "Too far from charger (max 6 m)")
+tool.isServer = true
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle))
+assert(warnings[#warnings] == notice)
+positions[2][1] = 6
+hint()
+assert(context == "Connect CLAAS" and notice == nil)
+tool.isServer = true
+assert(M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle))
+
+-- Existing event layout carries the refusal string unchanged to a client.
+Class = function(class) return { __index = class } end
+Event = { new = function(mt) return setmetatable({}, mt) end }
+InitEventClass = function() end
+dofile("scripts/events/ADS_JumperCablesEvent.lua")
+local tokens, cursor = {}, 0
+NetworkUtil = {
+    writeNodeObject = function(_, object) tokens[#tokens + 1] = { kind = "object", value = object } end,
+    readNodeObject = function()
+        cursor = cursor + 1; assert(tokens[cursor].kind == "object"); return tokens[cursor].value
+    end
+}
+streamWriteString = function(_, value) tokens[#tokens + 1] = { kind = "string", value = value } end
+streamReadString = function()
+    cursor = cursor + 1; assert(tokens[cursor].kind == "string"); return tokens[cursor].value
+end
+tool.getIsSynchronized = function() return true end
+ADS_JumperCablesEvent.new(tool, "chargerTooFar", vehicle):writeStream(1, nil)
+ADS_JumperCablesEvent.emptyNew():readStream(1, { getIsServer = function() return true end })
+assert(cursor == #tokens and #tokens == 5, "existing read/write order and types stay symmetrical")
+assert(warnings[#warnings] == "Too far from charger (max 6 m)", "client renders the server refusal")
+print("ADS_MobileChargerRangeTest: PASS")

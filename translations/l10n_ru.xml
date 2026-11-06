@@ -1819,6 +1819,7 @@
         <text name="ads_impact_wrench_name" text="Аккумуляторный гайковёрт"/>
         <text name="ads_impact_wrench_range_warning" text="Слишком далеко от ящика с инструментами! (%d м)"/>
         <text name="ads_charger_cables_range_warning" text="Кабели не дотягиваются! (%d м)"/>
+        <text name="ads_charger_cables_too_far" text="Слишком далеко от зарядного устройства (максимум %g м)"/>
         <text name="ads_oil_gun_name" text="Раздаточный пистолет"/>
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягивается! (%d м)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Бочка моторного масла"/>
@@ -1906,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Деталь (в руке)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Нанести смазку"/>
+        <text name="ads_grease_gun_action" text="Удерживайте для смазки"/>
+        <text name="ads_grease_gun_connecting" text="Подсоединение шланга шприца"/>
         <text name="ads_grease_gun_no_vehicle" text="Нет техники в зоне смазки"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s не требует смазки"/>
         <text name="ads_hint_lubricate_front_axle" text="Смазать передний мост и рулевое"/>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <handTool type="adsChargerJumperCables" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
-    <!-- ADS: jumper cables of the mobile charger (orange/blue clamps). Spawned by the charger's hand tool holder in the
+    <!-- ADS: jumper cables of the mobile charger (one pair of red/black clamps with moving jaws, as objects/jumperCables). Spawned by the charger's hand tool holder in the
          front pocket; never sold or saved on their own. Same geometry and behaviour as objects/jumperCables, plus tethered (required for spawned holder tools)
          (the file name must contain "jumperCables": ADS_HandTools picks the tool kind by it). -->
     <storeData>

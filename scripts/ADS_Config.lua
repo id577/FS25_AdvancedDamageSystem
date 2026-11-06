@@ -4020,10 +4020,16 @@ ADS_Config = {
         -- Server-side slack on the side check from the player's position:
         -- the player may stand past the sector edge the crosshair is in.
         GREASE_SECTOR_SERVER_TOLERANCE = 20,
-        -- Grams of grease pumped by one click (stroke) of the gun. How much
+        -- Grams of grease pumped by one stroke of the gun. How much
         -- a stroke raises a point follows the point size
-        -- (CONSUMABLES.GREASE_POINT_GRAMS): big machines take more clicks.
+        -- (CONSUMABLES.GREASE_POINT_GRAMS): big machines take more strokes.
         GREASE_STROKE_GRAMS = 8,
+        GREASE_USE = {
+            CONNECT_MS = 1500,
+            STROKE_INTERVAL_MS = 1500,
+            DISCONNECT_MS = 600,
+            VALIDATE_MS = 200
+        },
         -- One visual pump cycle per confirmed stroke: press/return in ms,
         -- grip tilt in degrees and camera-only forward movement in metres.
         -- Bound the queue so fast clicks or a batched stream cannot leave
@@ -4052,43 +4058,58 @@ ADS_Config = {
             OPEN_MS = 1500,
             CLOSE_MS = 650
         },
+        -- Jumper cable clamps: the upper jaws open by OPEN_DEGREES while the
+        -- owner aims at a vehicle (OPEN_SPEED: full strokes per second).
+        JUMPER_CLAMPS = {
+            OPEN_DEGREES = 22,
+            OPEN_SPEED = 6
+        },
         -- Mobile charger display and leads (presentation only, ADS_MobileCharger).
         -- The display alternates current / charge every ALTERNATE_MS; the SOC bar
-        -- runs a segment every BAR_STEP_MS while charging. Leads: ADS_Cables ropes
-        -- from the cable glands to the clamps (CLAMP_OFFSET in the clamp node);
-        -- while connected they end at the clip point, spread by CLIP_SPREAD (m).
+        -- runs a segment every BAR_STEP_MS while charging. Leads: adaptive curves
+        -- from the cable glands to the clamps (CLAMP_OFFSET in the clamp node).
+        -- CABLE_START_LEAD_LENGTH holds a straight exit outside the case (m);
+        -- CABLE_END_LEAD_LENGTH a straight exit out of the clamp sleeve along
+        -- CLAMP_EXIT_DIRECTION (clamp body space) before the cable bends down;
+        -- While connected they end just below the centre of the underbody,
+        -- spread by CLIP_SPREAD (m). Ordinary jumper leads share these clamp,
+        -- cable and underbody settings. Probe up from CLIP_PROBE_BELOW below the
+        -- size box; leave CLIP_CLEARANCE below the hit. Missing collisions
+        -- use FALLBACK_CLIP_HEIGHT above the size box's bottom (all in m).
         MOBILE_CHARGER = {
             BLINK_MS = 1000,
             ALTERNATE_MS = 2500,
             BAR_STEP_MS = 450,
             REFRESH_MS = 500,
-            CABLE_LENGTH = 4.0,
+            CABLE_START_LEAD_LENGTH = 0.06,
+            CABLE_END_LEAD_LENGTH = 0.05,
+            CLAMP_EXIT_DIRECTION = { -0.409, -0.912, 0 },
             CABLE_DIAMETER_SCALE = 1.3,
             COLOR_POS = { 0.45, 0.03, 0.025 },
             COLOR_NEG = { 0.03, 0.03, 0.03 },
             CLAMP_OFFSET = { 0, 0, 0 },
             CLIP_SPREAD = 0.06,
-            FALLBACK_CLIP_HEIGHT = 1.0
+            CLIP_PROBE_BELOW = 0.5,
+            CLIP_CLEARANCE = 0.025,
+            FALLBACK_CLIP_HEIGHT = 0.3
         },
         -- Hand grease gun hose: a chain of capsule segments along one cubic
         -- curve from the outlet to the coupler. START_DIR and the arms are the
         -- model's rest curve (gun model units, before the 1.5 node scale).
-        -- The coupler end is a damped spring in world space (m, s), so the
-        -- hose lags and swings as the player moves; during pump strokes it
-        -- blends onto the hoseTarget node in front of the gun (a nipple).
+        -- The coupler end follows a slow critically damped lag in world space,
+        -- hose lags and swings as the player moves; a held-use session
+        -- attaches it once to hoseTarget and keeps it there between strokes.
         GREASE_HOSE = {
             START_DIR = { -1, 0, 0 },
             START_ARM = 0.045,
             END_ARM = 0.075,
             REST_AXIS = { 0, -1, 0 },
-            SPRING = 120,
-            DAMPING = 9,
-            GRAVITY = 1.5,
-            MAX_SWING = 0.06,
-            AXIS_FOLLOW = 6,
-            REACH = 0.85,
-            ATTACH_MS = 140,
-            RELEASE_MS = 320
+            RESPONSE_RATE = 4.5,
+            GRAVITY = 0.35,
+            MAX_SWING = 0.035,
+            AXIS_FOLLOW = 4,
+            CONNECT_BEND_ARM = 0.025,
+            REACH = 0.85
         },
         -- Reloading the gun with a cartridge: duration (ms) and how far the
         -- cartridge may be from the player's eyes (m).
@@ -4246,6 +4267,15 @@ ADS_Config = {
         FLOOR_PROBE_DOWN = 3.0,
         FLOOR_FRICTION = 0.5,           -- share of horizontal speed lost per frame on the floor
         AXIS_TILT = 0.004,              -- keeps the curve tangent off the mesh axis (shader singularity)
+        -- Charger leads: only draw enough cable to sag to the floor. The
+        -- curve has no spring/Verlet state, so taking or connecting the clamps
+        -- cannot inject velocity into a pile of excess cable.
+        ADAPTIVE_ROPE = {
+            BEND_LENGTH = 0.06,
+            FLOOR_CLEARANCE = 0.015,
+            FLOOR_RESPONSE_MS = 180,
+            FALLBACK_DROP = 0.8
+        },
         -- Coil: sag of a pulled coil as a share of the distance between the ends.
         COIL_TAUT_SAG = 0.03,
         -- Automatic take-up: straight strain reliefs at the fittings, smooth

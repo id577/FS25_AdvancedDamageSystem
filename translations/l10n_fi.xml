@@ -1819,6 +1819,7 @@
         <text name="ads_impact_wrench_name" text="Akkukäyttöinen iskuruuvinväännin"/>
         <text name="ads_impact_wrench_range_warning" text="Liian kaukana työkalulaatikosta! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Johtovet ovat liian lyhyet! (%d m)"/>
+        <text name="ads_charger_cables_too_far" text="Liian kaukana laturista (enintään %g m)"/>
         <text name="ads_oil_gun_name" text="Jakelupistooli"/>
         <text name="ads_oil_gun_range_warning" text="Letku on liian lyhyt! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Moottoriöljytynnyri"/>
@@ -1906,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Osa (kädessä)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Voitele"/>
+        <text name="ads_grease_gun_action" text="Pidä painettuna rasvataksesi"/>
+        <text name="ads_grease_gun_connecting" text="Rasvaletkun liittäminen"/>
         <text name="ads_grease_gun_no_vehicle" text="Ei ajoneuvoa voitelualueella"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s ei tarvitse voitelua"/>
         <text name="ads_hint_lubricate_front_axle" text="Rasvaa etuakseli ja ohjaus"/>

@@ -1819,6 +1819,7 @@
         <text name="ads_impact_wrench_name" text="Chave de impacto a bateria"/>
         <text name="ads_impact_wrench_range_warning" text="Demasiado longe da caixa de ferramentas! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Os cabos são curtos demais! (%d m)"/>
+        <text name="ads_charger_cables_too_far" text="Demasiado longe do carregador (máximo %g m)"/>
         <text name="ads_oil_gun_name" text="Pistola de fornecimento"/>
         <text name="ads_oil_gun_range_warning" text="A mangueira é curta demais! (%d m)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Fusto de óleo do motor"/>
@@ -1906,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Peça (na mão)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Aplicar graxa"/>
+        <text name="ads_grease_gun_action" text="Manter premido para lubrificar"/>
+        <text name="ads_grease_gun_connecting" text="A ligar a mangueira de lubrificação"/>
         <text name="ads_grease_gun_no_vehicle" text="Nenhum veículo ao alcance da lubrificação"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s não requer lubrificação"/>
         <text name="ads_hint_lubricate_front_axle" text="Engraxar eixo dianteiro e direção"/>

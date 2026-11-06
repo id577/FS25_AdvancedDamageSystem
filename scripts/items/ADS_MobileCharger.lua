@@ -14,10 +14,16 @@
 --    Asleep (all dark, no updates) when nobody uses it.
 --  * Leads: while the clamps are out of the pocket, two cables run from the
 --    cable glands (cableOutletPos / cableOutletNeg) to the clamps in the
---    player's hand (ADS_Cables ropes); the short stored leads in the pocket
---    (chargerLeads) are hidden meanwhile. While connected the cables end at
---    the point where the player clipped them on (owner client) or at the
---    vehicle.
+--    player's hand (ADS_Cables adaptive curves); the short stored leads in the pocket
+--    (chargerLeads) are hidden meanwhile. While connected the cables end
+--    just below the centre of the vehicle's underbody. Every client probes
+--    the chassis once per connection, independently of the player's aim.
+--    A short straight lead follows each gland's outward axis before the
+--    flexible rope begins, keeping the exit clear of the case.
+--    Visible length follows a smooth floor-reaching curve without spring
+--    simulation; excess cable stays at the charger instead of piling up.
+--    Returning the clamps removes the extended leads and restores the
+--    stored set; ADS_HandTools ends the electrical connection on the server.
 --  * Presentation only: every client derives it from the holder and jumper
 --    cable states the game and ADS already synchronise, and from the battery
 --    values ADS streams. Nothing is saved or sent.
@@ -26,6 +32,7 @@
 ADS_MobileCharger = {}
 
 local SPEC = "spec_" .. g_currentModName .. ".adsMobileCharger"
+local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsHandTools"
 local DIGITS = 3
 local LEDS = { "ledPwr", "ledChg", "ledFull", "ledBoost" }
 local UNITS = { A = "unitA", PERCENT = "unitPercent", V = "unitV" }
@@ -190,7 +197,7 @@ local function getHolder(vehicle)
 end
 
 local function getToolSpec(tool)
-    return tool ~= nil and tool["spec_" .. g_currentModName .. ".adsHandTools"] or nil
+    return tool ~= nil and tool[HAND_TOOL_SPEC] or nil
 end
 
 --- The spawned jumper cables when they are out of the pocket, else nil.
@@ -237,6 +244,8 @@ local function makeEndGetter(vehicle, tool, clampName, side)
     local spec = vehicle[SPEC]
     local cfg = config()
     local clamp = findNodeByName(getRootNode(tool), clampName)
+    -- the cable leaves the clamp at the back of its sleeve (node "cableEnd")
+    clamp = findNodeByName(clamp, "cableEnd") or clamp
     return function()
         if tool.isDeleted then
             return nil
@@ -248,17 +257,26 @@ local function makeEndGetter(vehicle, tool, clampName, side)
             if root == nil or not entityExists(root) then
                 return nil
             end
+            spec.clipPoint = ADS_Cables.getVehicleClipPoint(connected, spec.clipPoint, cfg)
             local p = spec.clipPoint
-            if p ~= nil and p.vehicle == connected then
-                return localToWorld(root, p.x + side * cfg.CLIP_SPREAD, p.y, p.z)
-            end
-            return localToWorld(root, side * cfg.CLIP_SPREAD, cfg.FALLBACK_CLIP_HEIGHT, 0)
+            if p == nil then return nil end
+            return localToWorld(root, p.x + side * cfg.CLIP_SPREAD, p.y, p.z)
         end
         if clamp == nil or not entityExists(clamp) then
             return nil
         end
         local o = cfg.CLAMP_OFFSET
         return localToWorld(clamp, o[1], o[2], o[3])
+    end, function()
+        -- out of the clamp sleeve while the clamp is free; nil (curve from
+        -- below) while it sits on the connected vehicle
+        local toolSpec = getToolSpec(tool)
+        if tool.isDeleted or (toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil)
+            or clamp == nil or not entityExists(clamp) then
+            return nil
+        end
+        local d = cfg.CLAMP_EXIT_DIRECTION
+        return localDirectionToWorld(clamp, d[1], d[2], d[3])
     end
 end
 
@@ -269,10 +287,13 @@ local function createCables(vehicle, tool)
     for key, data in pairs({ pos = { "aRedRight", 1, cfg.COLOR_POS }, neg = { "aBlackRight", -1, cfg.COLOR_NEG } }) do
         local outlet = spec.outlets[key]
         if outlet ~= nil then
-            local getEnd = makeEndGetter(vehicle, tool, data[1], data[2])
+            local getEnd, getEndDirection = makeEndGetter(vehicle, tool, data[1], data[2])
             spec.cables.ropes[key] = ADS_Cables.createCable({
                 kind = ADS_Cables.KIND.ROPE,
-                length = cfg.CABLE_LENGTH,
+                adaptive = true,
+                startLeadLength = cfg.CABLE_START_LEAD_LENGTH,
+                endLeadLength = cfg.CABLE_END_LEAD_LENGTH,
+                getEndDirection = getEndDirection,
                 color = data[3],
                 diameterScale = cfg.CABLE_DIAMETER_SCALE,
                 getStart = function()
@@ -284,26 +305,13 @@ local function createCables(vehicle, tool)
                 getEnd = getEnd,
                 getStartDirection = function()
                     return localDirectionToWorld(outlet, 0, 0, 1)
+                end,
+                getFloorIgnoreObjects = function()
+                    local toolSpec = getToolSpec(tool)
+                    return vehicle, toolSpec ~= nil and toolSpec.connectedVehicleA or nil
                 end
             })
         end
-    end
-end
-
---- Remembers where the owner clipped the leads on (vehicle-local).
-local function updateClipPoint(spec, toolSpec)
-    local connected = toolSpec ~= nil and toolSpec.connectedVehicleA or nil
-    if connected == nil then
-        spec.clipPoint = nil
-        return
-    end
-    if spec.clipPoint ~= nil and spec.clipPoint.vehicle == connected then
-        return
-    end
-    local root = getRootNode(connected)
-    if root ~= nil and toolSpec.raycastHitX ~= nil and toolSpec.raycastVehicle == connected then
-        local x, y, z = worldToLocal(root, toolSpec.raycastHitX, toolSpec.raycastHitY, toolSpec.raycastHitZ)
-        spec.clipPoint = { vehicle = connected, x = x, y = y, z = z }
     end
 end
 
@@ -316,13 +324,15 @@ local function updateCables(vehicle, tool)
         ADS_MobileCharger.removeCables(vehicle)
         return
     end
+    local toolSpec = getToolSpec(tool)
+    spec.clipPoint = ADS_Cables.getVehicleClipPoint(
+        toolSpec ~= nil and toolSpec.connectedVehicleA or nil, spec.clipPoint, config())
     if spec.cables ~= nil and (spec.cables.tool ~= tool or next(spec.cables.ropes) == nil) then
         ADS_MobileCharger.removeCables(vehicle)
     end
     if spec.cables == nil then
         createCables(vehicle, tool)
     end
-    updateClipPoint(spec, getToolSpec(tool))
 end
 
 -- ----------------------------------------------------------
@@ -430,6 +440,11 @@ end
 function ADS_MobileCharger.onHolderChanged(holder)
     local vehicle = holder ~= nil and holder.parent or nil
     if vehicle ~= nil and not vehicle.isDeleted and vehicle[SPEC] ~= nil and vehicle.raiseActive ~= nil then
+        if vehicle.isClient and holder:getHandTool() == holder:getSpawnedHandTool() then
+            ADS_MobileCharger.removeCables(vehicle)
+            vehicle[SPEC].clipPoint = nil
+            show(vehicle[SPEC], vehicle[SPEC].storedLeads, true)
+        end
         vehicle:raiseActive()
     end
 end
