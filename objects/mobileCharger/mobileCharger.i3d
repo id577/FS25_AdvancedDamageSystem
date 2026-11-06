@@ -46,7 +46,7 @@
         </TransformGroup>
       </TransformGroup>
       <TransformGroup name="exitPoint" translation="0 -9.64304e-08 -1.27726" nodeId="48"/>
-      <TransformGroup name="handTargets" translation="0 0.943037 -0.227259" rotation="16 -0 0" nodeId="49">
+      <TransformGroup name="handTargets" translation="0 0.912 -0.215" rotation="16 -0 0" nodeId="49">
         <TransformGroup name="playerLeftHandTarget" translation="0.147843 0 0" rotation="88.954 -79.4005 -90.5069" nodeId="50"/>
         <TransformGroup name="playerRightHandTarget" translation="-0.147843 0 0" rotation="-68.69 104.739 -68.572" nodeId="51"/>
       </TransformGroup>
