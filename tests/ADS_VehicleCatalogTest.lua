@@ -221,6 +221,56 @@ do
     equal(unknown.type, "loadSensing", "unknown mod keeps ordinary ADS pump type fallback")
     equal(math.abs(unknown.maxFlow - 157) < 0.000001, true, "unknown mod keeps ordinary ADS power-scaled flow")
     equal(unknown.sources.maxFlow, "estimate", "unlisted same basename does not inherit curated data")
+
+    -- Small-tractor equipment is selected by its actual XML configuration slot.
+    -- Low horsepower, CVT simulation or a turbo name cannot identify the pump.
+    local function equipmentData(identity, field, selector, selection)
+        local object = modObject(identity, 1)
+        object.configurations[selector] = selection
+        return ADS_Hydraulic.getDataValue(object, field)
+    end
+    local smallFendt = "FS25_Fendt300VarioSeries:i3d/vario300.xml"
+    equal(equipmentData(smallFendt, "pumpType", "design2", 1), "gear", "300 Power has fixed-flow hydraulics")
+    equal(equipmentData(smallFendt, "pumpFlowLpm", "design2", 1), 84, "300 Power tandem working supply")
+    equal(equipmentData(smallFendt, "pumpType", "design2", 3), "loadSensing", "300 Profi selects a variable pump")
+    equal(equipmentData(smallFendt, "pumpFlowLpm", "design2", 3), 110, "same 300 engine, different hydraulic equipment")
+    equal(data(smallFendt, "pumpType", 1), nil, "absent 300 equipment does not select Power or Profi")
+    equal(equipmentData(smallFendt, "pumpType", "design", 3), nil, "unrelated 300 design slot is not the pump selector")
+    local fendt500 = "FS25_Fendt500VarioSeries:i3d/vario500.xml"
+    equal(equipmentData(fendt500, "pumpFlowLpm", "design4", 1), 75, "500 Power standard pump")
+    equal(equipmentData(fendt500, "pumpFlowLpm", "design4", 5), 110, "500 Profi standard pump")
+    equal(equipmentData(fendt500, "pumpFlowLpm", "design2", 5), nil, "500 cosmetic option does not select hydraulic trim")
+    local smallDeutz = "FS25_FD_SDF_6C:xml/tractor/6115C_6135C.xml"
+    equal(data(smallDeutz, "pumpType", 1), "gear", "6C RVshift standard fixed pump")
+    equal(data(smallDeutz, "pumpFlowLpm", 1), 90, "6C RVshift standard flow")
+    equal(data(smallDeutz, "pumpType", 3), "loadSensing", "6C TTV standard variable pump")
+    equal(data(smallDeutz, "pumpFlowLpm", 3), 120, "6C TTV standard flow")
+    equal(data("FS25_JohnDeere6R_SmallSeries:series6RSmall.xml", "pumpType", 1), "loadSensing",
+        "110 hp 6R keeps manufacturer PFC hydraulics")
+    equal(data("FS25_JohnDeere_330_LawnTractor:johnDeere330LawnTractor.xml", "powerSteering"), false,
+        "garden 330 mechanical steering does not consume hydraulic working flow")
+    equal(data("FS25_JohnDeere445:johnDeere445.xml", "powerSteering"), nil,
+        "garden 445 is not assigned another model's mechanical steering")
+    equal(data("FS25_Fortschritt_RS09:xml/rs09.xml", "pumpFlowLpm"), 12,
+        "historic tractor catalog can use flow below the ordinary 30 l/min fallback minimum")
+    equal(data("FS25_JohnDeere4020:JD_EYM_4020.xml", "pumpType"), "loadSensing",
+        "classic closed-centre variable pump is not classified as gear from low engine power")
+    local t25 = pump("FS25_t25_wladymirec:t25.xml", 26.62, 2133)
+    equal(t25.maxFlow, 14, "T25 NSH10 working pump replaces oversized heuristic")
+    equal(t25.rearLift, 600, "T25 hitch is not sized from full tractor mass")
+    equal(t25.powerSteering, false, "T25 working pump does not feed invented power steering")
+    equal(t25.sharedTransmissionCircuit, false, "T25 has separate working oil")
+    local turboUniversal = pump("FS25_UTB_Universal_650:xml/Universal_650_4WD.xml", 250, 4000)
+    equal(turboUniversal.type, "gear", "Universal turbo does not convert mechanical hydraulics to LS")
+    equal(turboUniversal.maxFlow, 35, "Universal turbo retains original-class pump budget")
+    local oldMF = "FS25_MasseyFerguson100:MF105.xml"
+    equal(data(oldMF, "pumpFlowLpm", 1), 14.1, "MF165 main lift pump excludes auxiliary combined-flow option")
+    equal(data(oldMF, "ratedRpm", 1), 2000, "MF lift pump is rated at its published engine speed")
+    equal(data(oldMF, "pumpFlowLpm", 3), 14.1, "MF165 turbo does not imply combined auxiliary hydraulics")
+    local electric = pump("FS25_Rigitrac_SKE_50_Electric:xml/ske50.xml", 68, 2405)
+    equal(electric.type, "loadSensing", "electric SKE50 uses the actual LS pump")
+    equal(electric.maxFlow, 54, "electric SKE50 pump is independent of traction horsepower heuristic")
+    equal(electric.sharedTransmissionCircuit, false, "electric SKE50 has dedicated working oil")
 end
 equal(ADS_VehicleCatalog.vehicles[key], nil, "fixture is not a product entry")
 equal(M.getCatalogKey({configFileName = "$data/vehicles/test/fixture.xml"}), key, "data token")

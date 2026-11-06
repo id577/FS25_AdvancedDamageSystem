@@ -2618,3 +2618,44 @@ vehicles["FS25_Landini6_Series:Landini_6Series.xml"] = {
         "Equipment assumption: baseline Active package because no hydraulic-package selector establishes Dynamic; steering supply is not added to implement flow."
     }
 }
+
+-- ==========================================================
+--                     MODHUB SMALL TRACTOR SECTION
+-- ==========================================================
+
+-- Verified ZIP/XML identities from the ModHub small-tractor listing.
+-- Packs follow each XML shop category. Unknown fields retain ADS fallback.
+-- Explicit estimates distinguish effective flow, model analogies and retrofits
+-- from confirmed specifications; tuning alone does not change pump hardware.
+
+-- AgroStar 8.31: original US-built constant-pressure variable pump approximation; not the European AgroStar
+-- 6 gear circuit.
+vehicles["FS25_AgroStar_831:vehicles/agroStar831/agroStar831.xml"] = {
+    features = {
+        hydraulics = {
+            reliefPressureBar = 180, sharedTransmissionCircuit = true, pumpFlowLpm = 87,
+            separateSteeringPump = false, pumpType = "loadSensing", rearLiftCapacityKg = 10500
+        }
+    },
+    references = {
+        "ModHub 352979 v1.1.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=352979&title=fs2025",
+        "profi original AgroStar 8.31 driving report: 87 l/min, 180 bar, lift 10300 daN: https://www.profi.de/panorama/profi-damals/profi-damals-fahrbericht-deutz-fahr-agrostar-831-agrostar-aus-usa-mit-230-ps-32247.html",
+        "Review model approximation: constant-pressure variable pump represented by loadSensing",
+        "Review estimate: sharedTransmissionCircuit true by original powershift architecture; oil reservoir separation unverified",
+        "Claude estimate: separateSteeringPump"
+    }
+}
+
+-- New Holland T6 Auto Command: original standard 125 l/min CCLS; not a generic gear pump below 120 hp.
+vehicles["FS25_newHollandT6:t6_6cyl.xml"] = {
+    features = {
+        hydraulics = {
+            pumpType = "loadSensing", pumpFlowLpm = 125
+        }
+    },
+    references = {
+        "ModHub 366621 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=366621&title=fs2025",
+        "https://media.cnh.com/emea/new-holland/new-holland-launches-t6-auto-command---enhanced-efficiency-and-productivity-in-a-compact-format/s/d98b7b4d-eec3-4f1c-bc07-482c73bcd06c",
+        "Equipment assumption: Auto Command family package where the mod represents a CVT; Electro Command base gear packages are not inferred to be CVT hydraulics."
+    }
+}

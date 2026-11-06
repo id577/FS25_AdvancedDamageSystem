@@ -35,6 +35,7 @@ HandToolHolder = {
     end,
     onSpawnedHandToolLoaded = function() end
 }
+HandToolHolderActivatable = { run = function() end }
 local stockFinishedLoading = HandToolHolder.onFinishedLoading
 
 Utils = {

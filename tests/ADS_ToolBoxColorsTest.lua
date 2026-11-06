@@ -18,6 +18,9 @@ Utils = {
             original(...)
             after(...)
         end
+    end,
+    overwrittenFunction = function(original, replacement)
+        return function(self, ...) return replacement(self, original, ...) end
     end
 }
 I3DUtil = {indexToObject = function(_, key, mappings) return mappings[key] end}
@@ -40,6 +43,11 @@ end}
 HandToolHolder = {onSpawnedHandToolLoaded = function(holder, handTool)
     holder.spawnedHandTool = handTool
 end}
+HandToolHolderActivatable = { run = function() end }
+getNumOfChildren = function(node) return node == 1 and 2 or 0 end
+getChildAt = function(_, index) return index + 2 end
+getHasClassId = function() return true end
+ClassIds = { SHAPE = 1 }
 dofile("scripts/items/ADS_HandTools.lua")
 adsHandTools.installToolBoxColorHooks()
 
@@ -51,7 +59,7 @@ for index, color in ipairs({"graphite", "navy", "olive"}) do
 end
 local box = {
     configFileName = "objects/toolBox/toolBox.xml", configurations = {design = 2}, components = {},
-    i3dMappings = {toolBox_lod0 = 1, toolBox_lod1 = 2, toolBox_lod2 = 3},
+    i3dMappings = {toolBox_vis = 1},
     xmlFile = {
         getValue = function(_, key) return paths[key] end,
         iterate = function(_, key, callback) callback(2, key .. "(1)") end

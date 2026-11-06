@@ -3,8 +3,8 @@
     <!-- ADS: service tool case (444 x 334 x 175 mm). Can be bought, picked up and carried.
          Inside, in foam pockets: a cordless impact wrench, seven 1/2" sockets, a ratchet, an extension, a screwdriver
          and two spanners. The wrench is the usable hand tool: take it / put it back like the oil dispenser gun
-         (hand tool holder, objects/toolBox/impactWrench.xml). ADS_ToolCase opens the lid (latches first) while the
-         player is at the case or the wrench is out, and closes it otherwise.
+         (hand tool holder, objects/toolBox/impactWrench.xml). ADS_ToolCase opens the lid (latches first) before
+         taking the wrench and closes it on return. Approaching the case does not open it.
          Native design configurations recolor the case lid and its tethered wrench together;
          ADS_HandTools applies the wrench material to the separately spawned hand tool.
          Tension belts use separate CPU body/handle outlines.

@@ -4042,14 +4042,14 @@ ADS_Config = {
             PLUNGER_STROKE_METERS = 0.0058,
             MAX_QUEUED_STROKES = 2
         },
-        -- Impact wrench case: the lid opens while the player is at the case or
-        -- the wrench is out (presentation only). LATCH_SHARE is the part of
-        -- the travel in which the front latches flip down before the lid lifts.
+        -- Impact wrench case: open before taking the wrench, close on return.
+        -- LATCH_SHARE is the part of the travel in which the front latches
+        -- flip down before the lid lifts.
         TOOL_CASE = {
             OPEN_DEGREES = 100,
             LATCH_DEGREES = 70,
             LATCH_SHARE = 0.3,
-            OPEN_MS = 800,
+            OPEN_MS = 1500,
             CLOSE_MS = 650
         },
         -- Mobile charger display and leads (presentation only, ADS_MobileCharger).

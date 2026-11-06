@@ -222,9 +222,11 @@ function M.installToolBoxColorHooks()
         HandToolHolder.onSpawnedHandToolLoaded, onToolBoxWrenchLoaded)
     HandToolHolder.onFinishedLoading = Utils.overwrittenFunction(
         HandToolHolder.onFinishedLoading, onToolBoxHolderFinishedLoading)
+    HandToolHolderActivatable.run = Utils.overwrittenFunction(HandToolHolderActivatable.run, function(activatable, superFunc)
+        return ADS_ToolCase.runHolderAction(activatable, superFunc)
+    end)
 
-    -- The case lid and the charger display follow the holder state (player
-    -- at the object, tool taken or stored); wake them when it changes.
+    -- Wake the case interaction and charger display after holder changes.
     local function onHolderChanged(holder)
         if ADS_ToolCase ~= nil then
             ADS_ToolCase.onHolderChanged(holder)
