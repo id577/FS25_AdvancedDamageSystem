@@ -26,6 +26,7 @@
 ADS_MobileCharger = {}
 
 local SPEC = "spec_" .. g_currentModName .. ".adsMobileCharger"
+local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsHandTools"
 local DIGITS = 3
 local LEDS = { "ledPwr", "ledChg", "ledFull", "ledBoost" }
 local UNITS = { A = "unitA", PERCENT = "unitPercent", V = "unitV" }
@@ -190,7 +191,7 @@ local function getHolder(vehicle)
 end
 
 local function getToolSpec(tool)
-    return tool ~= nil and tool["spec_" .. g_currentModName .. ".adsHandTools"] or nil
+    return tool ~= nil and tool[HAND_TOOL_SPEC] or nil
 end
 
 --- The spawned jumper cables when they are out of the pocket, else nil.
