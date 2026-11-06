@@ -41,7 +41,7 @@
               <!-- upper jaw: turns about the pin (local z), driven by ADS_HandTools (JUMPER_CLAMPS) -->
               <Shape name="clampJaw" translation="0 0.074 0" shapeId="2" nodeId="23" castsShadows="true" receiveShadows="true" materialIds="2"/>
               <!-- where the cable leaves the back of the sleeve -->
-              <TransformGroup name="cableEnd" translation="-0.031 -0.002 0.0" nodeId="24"/>
+              <TransformGroup name="cableEnd" translation="-0.04 -0.002 0.0" nodeId="24"/>
             </Shape>
           </TransformGroup>
           <TransformGroup name="aBlackLeft" translation="-0.12 0.05 0.021" rotation="-70 -17 -6" nodeId="25">
@@ -49,7 +49,7 @@
               <!-- upper jaw: turns about the pin (local z), driven by ADS_HandTools (JUMPER_CLAMPS) -->
               <Shape name="clampJaw" translation="0 0.074 0" shapeId="2" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="3"/>
               <!-- where the cable leaves the back of the sleeve -->
-              <TransformGroup name="cableEnd" translation="-0.031 -0.002 0.0" nodeId="28"/>
+              <TransformGroup name="cableEnd" translation="-0.04 -0.002 0.0" nodeId="28"/>
             </Shape>
           </TransformGroup>
         </TransformGroup>
@@ -59,7 +59,7 @@
               <!-- upper jaw: turns about the pin (local z), driven by ADS_HandTools (JUMPER_CLAMPS) -->
               <Shape name="clampJaw" translation="0 0.074 0" shapeId="2" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="2"/>
               <!-- where the cable leaves the back of the sleeve -->
-              <TransformGroup name="cableEnd" translation="-0.031 -0.002 0.0" nodeId="32"/>
+              <TransformGroup name="cableEnd" translation="-0.04 -0.002 0.0" nodeId="32"/>
             </Shape>
           </TransformGroup>
           <TransformGroup name="aBlackRight" translation="0.16 0.0162098 0" rotation="-70 15 5" nodeId="33">
@@ -67,7 +67,7 @@
               <!-- upper jaw: turns about the pin (local z), driven by ADS_HandTools (JUMPER_CLAMPS) -->
               <Shape name="clampJaw" translation="0 0.074 0" shapeId="2" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="3"/>
               <!-- where the cable leaves the back of the sleeve -->
-              <TransformGroup name="cableEnd" translation="-0.031 -0.002 0.0" nodeId="36"/>
+              <TransformGroup name="cableEnd" translation="-0.04 -0.002 0.0" nodeId="36"/>
             </Shape>
           </TransformGroup>
         </TransformGroup>
