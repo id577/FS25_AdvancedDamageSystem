@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Démarreur d&apos;appoint"/>
         <text name="ads_mobile_charger_function" text="Chargeur de batterie et démarreur d&apos;appoint sur roues"/>
         <text name="ads_tool_box_name" text="Caisse à outils"/>
-        <text name="ads_tool_box_function" text="Caisse à outils rouge à deux tiroirs avec clé à chocs sans fil"/>
+        <text name="ads_tool_box_function" text="Mallette à outils : clé à chocs sans fil, douilles, cliquet et clés"/>
         <text name="ads_impact_wrench_name" text="Clé à chocs sans fil"/>
         <text name="ads_impact_wrench_range_warning" text="Trop loin de la caisse à outils ! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Les câbles sont trop courts ! (%d m)"/>

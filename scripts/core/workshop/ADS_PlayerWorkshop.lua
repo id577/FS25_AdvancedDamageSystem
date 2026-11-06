@@ -1991,11 +1991,31 @@ end
 -- work order, parked tool box, sound schedule or saved/networked state.
 local wrenchAnimation = nil
 
+local function captureWrenchNode(handTool, mappingKey)
+    if handTool.i3dMappings[mappingKey] == nil then
+        return nil
+    end
+    local node = I3DUtil.indexToObject(handTool.components, mappingKey, handTool.i3dMappings)
+    if node == nil or node == 0 then
+        return nil
+    end
+    local rx, ry, rz = getRotation(node)
+    local x, y, z = getTranslation(node)
+    return { node = node, rx = rx, ry = ry, rz = rz, x = x, y = y, z = z }
+end
+
 local function resetImpactWrenchAnimation()
     local animation = wrenchAnimation
     if animation ~= nil and not animation.handTool.isDeleted then
         setRotation(animation.node, animation.rx, animation.ry, animation.rz)
         setTranslation(animation.node, animation.x, animation.y, animation.z)
+        local trigger, socket = animation.trigger, animation.socket
+        if trigger ~= nil then
+            setTranslation(trigger.node, trigger.x, trigger.y, trigger.z)
+        end
+        if socket ~= nil then
+            setRotation(socket.node, socket.rx, socket.ry, socket.rz)
+        end
     end
     wrenchAnimation = nil
 end
@@ -2026,7 +2046,15 @@ local function createImpactWrenchAnimation(handTool)
         lift = config.LIFT_METERS, reach = config.REACH_METERS,
         frequency = config.VIBRATION_FREQUENCY_HZ,
         vibration = math.rad(config.VIBRATION_DEGREES),
-        recoil = config.RECOIL_METERS
+        recoil = config.RECOIL_METERS,
+        -- Moving parts of the wrench model: the trigger slides into the grip
+        -- and the socket turns while an impact accent plays.
+        trigger = captureWrenchNode(handTool, "triggerNode"),
+        socket = captureWrenchNode(handTool, "socketNode"),
+        triggerPress = 0, socketAngle = 0,
+        triggerTravel = config.TRIGGER_TRAVEL_METERS or 0,
+        triggerDuration = math.max(config.TRIGGER_DURATION_MS or 1, 1),
+        socketSpeed = math.rad(360 * (config.SOCKET_TURNS_PER_SECOND or 0)) / 1000
     }
 end
 
@@ -2065,7 +2093,7 @@ updateImpactWrenchAnimation = function(dt)
     local nextProgress = working and math.min(progress + step, 1) or math.max(progress - step, 0)
     local sound = working and soundStates[vehicle] or nil
     local impact = sound ~= nil and sound.playing ~= nil and sound.isWrenchAccent == true
-    if nextProgress == progress and not impact and not animation.hadImpact then
+    if nextProgress == progress and not impact and not animation.hadImpact and animation.triggerPress == 0 then
         return
     end
     animation.progress = nextProgress
@@ -2085,6 +2113,21 @@ updateImpactWrenchAnimation = function(dt)
         animation.ry + animation.workYaw * blend, animation.rz + vibration)
     setTranslation(animation.node, animation.x, animation.y + animation.lift * blend,
         animation.z + animation.reach * blend - recoil)
+
+    local pressStep = math.max(dt or 0, 0) / animation.triggerDuration
+    animation.triggerPress = impact and math.min(animation.triggerPress + pressStep, 1)
+        or math.max(animation.triggerPress - pressStep, 0)
+    local trigger = animation.trigger
+    if trigger ~= nil then
+        setTranslation(trigger.node, trigger.x, trigger.y, trigger.z - animation.triggerTravel * animation.triggerPress)
+    end
+    local socket = animation.socket
+    if socket ~= nil and impact then
+        -- The socket turns with the trigger pulled; it keeps its angle in between.
+        animation.socketAngle = (animation.socketAngle + animation.socketSpeed * animation.triggerPress
+            * math.max(dt or 0, 0)) % (2 * math.pi)
+        setRotation(socket.node, socket.rx, socket.ry, socket.rz + animation.socketAngle)
+    end
 end
 
 -- ----------------------------------------------------------

@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Mobile Jump Starter"/>
         <text name="ads_mobile_charger_function" text="Wheeled battery charger and jump starter"/>
         <text name="ads_tool_box_name" text="Tool box"/>
-        <text name="ads_tool_box_function" text="Red two-drawer tool box with a cordless impact wrench"/>
+        <text name="ads_tool_box_function" text="Service tool case: cordless impact wrench, sockets, ratchet and spanners"/>
         <text name="ads_impact_wrench_name" text="Cordless Impact Wrench"/>
         <text name="ads_impact_wrench_range_warning" text="Too far from the tool box! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="The cables are too short! (%d m)"/>

@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Startovací nabíječka"/>
         <text name="ads_mobile_charger_function" text="Pojízdná nabíječka baterií se startovacím zařízením"/>
         <text name="ads_tool_box_name" text="Box na nářadí"/>
-        <text name="ads_tool_box_function" text="Červený box na nářadí se dvěma zásuvkami a aku rázovým utahovákem"/>
+        <text name="ads_tool_box_function" text="Kufr s nářadím: aku rázový utahovák, hlavice, ráčna a klíče"/>
         <text name="ads_impact_wrench_name" text="Aku rázový utahovák"/>
         <text name="ads_impact_wrench_range_warning" text="Příliš daleko od boxu na nářadí! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Kabely jsou příliš krátké! (%d m)"/>

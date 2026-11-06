@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="휴대용 시동 보조기"/>
         <text name="ads_mobile_charger_function" text="바퀴 달린 배터리 충전기 및 시동 보조기"/>
         <text name="ads_tool_box_name" text="공구함"/>
-        <text name="ads_tool_box_function" text="빨간색 2단 서랍 공구함과 충전식 임팩트 렌치"/>
+        <text name="ads_tool_box_function" text="정비 공구 케이스: 충전식 임팩트 렌치, 소켓, 라쳇, 스패너"/>
         <text name="ads_impact_wrench_name" text="충전식 임팩트 렌치"/>
         <text name="ads_impact_wrench_range_warning" text="공구함에서 너무 멀리 떨어져 있습니다! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="케이블이 너무 짧습니다! (%d m)"/>

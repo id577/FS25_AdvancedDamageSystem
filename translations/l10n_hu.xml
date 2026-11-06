@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Indító-segédberendezés"/>
         <text name="ads_mobile_charger_function" text="Kerekes akkumulátortöltő és indító-segédberendezés"/>
         <text name="ads_tool_box_name" text="Szerszámosláda"/>
-        <text name="ads_tool_box_function" text="Piros, kétfiókos szerszámosláda és akkumulátoros ütvecsavarozó"/>
+        <text name="ads_tool_box_function" text="Szerszámkoffer: akkus ütvecsavarozó, dugókulcsok, racsni és villáskulcsok"/>
         <text name="ads_impact_wrench_name" text="Akkumulátoros ütvecsavarozó"/>
         <text name="ads_impact_wrench_range_warning" text="Túl messze a szerszámosládától! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="A kábelek túl rövidek! (%d m)"/>

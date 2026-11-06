@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Auxiliar de partida portátil"/>
         <text name="ads_mobile_charger_function" text="Carregador de bateria rodoviário com partida assistida"/>
         <text name="ads_tool_box_name" text="Caixa de ferramentas"/>
-        <text name="ads_tool_box_function" text="Caixa de ferramentas vermelha com duas gavetas e chave de impacto a bateria"/>
+        <text name="ads_tool_box_function" text="Maleta de ferramentas: chave de impacto a bateria, soquetes, catraca e chaves"/>
         <text name="ads_impact_wrench_name" text="Chave de impacto a bateria"/>
         <text name="ads_impact_wrench_range_warning" text="Longe demais da caixa de ferramentas! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Os cabos são curtos demais! (%d m)"/>

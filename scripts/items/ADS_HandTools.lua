@@ -115,7 +115,7 @@ end
 --                         TOOL BOX
 -- ----------------------------------------------------------
 
--- The box's native design configuration owns both textures. The tethered
+-- The case's native design configuration owns both textures. The tethered
 -- wrench is a separate object, so apply its material after either load order
 -- and after shop configuration changes; no extra saved or streamed state.
 -- Storage can delete a temporary box inside its loading callback. Its holder
@@ -129,17 +129,28 @@ local function isToolBox(vehicle)
     return type(filename) == "string" and string.lower(filename):gsub("\\", "/") == TOOL_BOX_FILENAME
 end
 
+--- Calls fn for node and every shape below it (the case and the wrench are
+--- built from several moving parts that share one material).
+local function forEachShape(node, fn)
+    if node == nil or node == 0 then
+        return
+    end
+    if getHasClassId(node, ClassIds.SHAPE) then
+        fn(node)
+    end
+    for i = 0, getNumOfChildren(node) - 1 do
+        forEachShape(getChildAt(node, i), fn)
+    end
+end
+
 local function prepareToolBoxMaterialSlots(vehicle, configItem)
     if not isToolBox(vehicle) or configItem.configName ~= "design" then
         return
     end
 
-    for _, mappingKey in ipairs({"toolBox_lod0", "toolBox_lod1", "toolBox_lod2"}) do
-        local node = resolveMappedNode(vehicle, mappingKey)
-        if node ~= nil then
-            setMaterialSlotName(node, 0, TOOL_BOX_MATERIAL_SLOT)
-        end
-    end
+    forEachShape(resolveMappedNode(vehicle, "toolBox_vis"), function(node)
+        setMaterialSlotName(node, 0, TOOL_BOX_MATERIAL_SLOT)
+    end)
 end
 
 local function applyToolBoxWrenchMaterial(vehicle, handTool)
@@ -158,7 +169,10 @@ local function applyToolBoxWrenchMaterial(vehicle, handTool)
         if vehicle.xmlFile:getValue(materialKey .. "#materialSlotName") == WRENCH_MATERIAL_SLOT then
             local material = VehicleMaterial.new(vehicle.baseDirectory)
             material:loadFromXML(vehicle.xmlFile, materialKey, vehicle.customEnvironment)
-            material:applyToMaterial(node, 0)
+            -- Trigger and socket are child shapes of the body with the same material.
+            forEachShape(node, function(shape)
+                material:applyToMaterial(shape, 0)
+            end)
         end
     end)
 end
@@ -208,6 +222,23 @@ function M.installToolBoxColorHooks()
         HandToolHolder.onSpawnedHandToolLoaded, onToolBoxWrenchLoaded)
     HandToolHolder.onFinishedLoading = Utils.overwrittenFunction(
         HandToolHolder.onFinishedLoading, onToolBoxHolderFinishedLoading)
+
+    -- The case lid follows the holder state (player at the case, wrench
+    -- taken or stored); wake the case when that state changes.
+    local function onHolderChanged(holder)
+        if ADS_ToolCase ~= nil then
+            ADS_ToolCase.onHolderChanged(holder)
+        end
+    end
+    -- Overwrite, not append: pickup/drop return values are used by callers.
+    local function notifyAfter(holder, superFunc, ...)
+        local result = superFunc(holder, ...)
+        onHolderChanged(holder)
+        return result
+    end
+    for _, name in ipairs({ "setPlayerInRange", "onPickupHandTool", "onDropHandTool" }) do
+        HandToolHolder[name] = Utils.overwrittenFunction(HandToolHolder[name], notifyAfter)
+    end
 end
 
 -- ----------------------------------------------------------

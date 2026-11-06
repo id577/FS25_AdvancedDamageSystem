@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Mobiele starthulp"/>
         <text name="ads_mobile_charger_function" text="Acculader en starthulp op wielen"/>
         <text name="ads_tool_box_name" text="Gereedschapskist"/>
-        <text name="ads_tool_box_function" text="Rode gereedschapskist met twee laden en een snoerloze slagsleutel"/>
+        <text name="ads_tool_box_function" text="Gereedschapskoffer: snoerloze slagsleutel, doppen, ratel en sleutels"/>
         <text name="ads_impact_wrench_name" text="Snoerloze slagsleutel"/>
         <text name="ads_impact_wrench_range_warning" text="Te ver van de gereedschapskist! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="De kabels zijn te kort! (%d m)"/>

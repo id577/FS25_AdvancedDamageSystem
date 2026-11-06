@@ -4001,6 +4001,12 @@ ADS_Config = {
             WORK_YAW_DEGREES = 15,
             LIFT_METERS = 0.035,
             REACH_METERS = 0.045,
+            -- Wrench model parts: trigger travel into the grip, how fast it
+            -- is pulled/released, and the visible socket speed (kept low so
+            -- the hex does not strobe at frame rate).
+            TRIGGER_TRAVEL_METERS = 0.006,
+            TRIGGER_DURATION_MS = 90,
+            SOCKET_TURNS_PER_SECOND = 2.5,
             VIBRATION_FREQUENCY_HZ = 14,
             VIBRATION_DEGREES = 0.7,
             RECOIL_METERS = 0.003
@@ -4035,6 +4041,16 @@ ADS_Config = {
             LINK_DEGREES = 2,
             PLUNGER_STROKE_METERS = 0.0058,
             MAX_QUEUED_STROKES = 2
+        },
+        -- Impact wrench case: the lid opens while the player is at the case or
+        -- the wrench is out (presentation only). LATCH_SHARE is the part of
+        -- the travel in which the front latches flip down before the lid lifts.
+        TOOL_CASE = {
+            OPEN_DEGREES = 100,
+            LATCH_DEGREES = 70,
+            LATCH_SHARE = 0.3,
+            OPEN_MS = 800,
+            CLOSE_MS = 650
         },
         -- Hand grease gun hose: a chain of capsule segments along one cubic
         -- curve from the outlet to the coupler. START_DIR and the arms are the

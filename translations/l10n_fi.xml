@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Käynnistysavustin"/>
         <text name="ads_mobile_charger_function" text="Pyörillä varustettu akunlaturi ja käynnistysavustin"/>
         <text name="ads_tool_box_name" text="Työkalulaatikko"/>
-        <text name="ads_tool_box_function" text="Punainen työkalulaatikko, jossa kaksi vetolaatikkoa, ja akkukäyttöinen iskuruuvinväännin"/>
+        <text name="ads_tool_box_function" text="Työkalusalkku: akkukäyttöinen iskuruuvinväännin, hylsyt, räikkä ja kiintoavaimet"/>
         <text name="ads_impact_wrench_name" text="Akkukäyttöinen iskuruuvinväännin"/>
         <text name="ads_impact_wrench_range_warning" text="Liian kaukana työkalulaatikosta! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Johtovet ovat liian lyhyet! (%d m)"/>

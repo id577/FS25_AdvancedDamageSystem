@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Mobiles Starthilfegerät"/>
         <text name="ads_mobile_charger_function" text="Fahrbares Batterieladegerät mit Starthilfefunktion"/>
         <text name="ads_tool_box_name" text="Werkzeugkasten"/>
-        <text name="ads_tool_box_function" text="Roter Werkzeugkasten mit zwei Schubladen und Akku-Schlagschrauber"/>
+        <text name="ads_tool_box_function" text="Werkzeugkoffer: Akku-Schlagschrauber, Nüsse, Ratsche und Schlüssel"/>
         <text name="ads_impact_wrench_name" text="Akku-Schlagschrauber"/>
         <text name="ads_impact_wrench_range_warning" text="Zu weit vom Werkzeugkasten entfernt! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Die Kabel sind zu kurz! (%d m)"/>

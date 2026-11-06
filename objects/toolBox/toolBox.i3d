@@ -8,6 +8,7 @@
   <Files>
     <File fileId="3" filename="../../images/textures/toolBox/toolBox_diffuse.dds"/>
     <File fileId="4" filename="../../images/textures/toolBox/toolBox_specular.dds"/>
+    <File fileId="6" filename="../../images/textures/toolBox/toolBox_normal.dds"/>
     <File fileId="5" filename="toolBoxBeltHull.i3d"/>
   </Files>
 
@@ -17,6 +18,7 @@
     </Material>
     <Material name="mat_toolBox" materialId="2">
       <Texture fileId="3"/>
+      <Normalmap fileId="6"/>
       <Glossmap fileId="4"/>
     </Material>
   </Materials>
@@ -29,16 +31,27 @@
     <Shape name="toolBox" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" clipDistance="300" nodeId="10" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
       <TransformGroup name="handToolHolder" nodeId="11">
         <Shape name="playerTrigger" visibility="false" shapeId="2" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="12" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
-        <TransformGroup name="wrenchNode" translation="0.155 0.2505 -0.0378" nodeId="13"/>
+        <!-- The wrench lies on its side in the foam pocket. -->
+        <TransformGroup name="wrenchNode" translation="-0.03 0.078 0" rotation="0 0 90" nodeId="13"/>
       </TransformGroup>
       <Shape name="handleCol" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="14" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
-      <TransformGroup name="toolBox_vis" lodDistance="0 4 12" nodeId="15">
-        <Shape name="toolBox_lod0" shapeId="4" collision="false" clipDistance="150" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="2"/>
-        <Shape name="toolBox_lod1" shapeId="5" collision="false" clipDistance="150" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="2"/>
-        <Shape name="toolBox_lod2" shapeId="6" collision="false" clipDistance="150" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="2"/>
+      <TransformGroup name="toolBox_vis" nodeId="15">
+        <Shape name="caseBase" shapeId="4" collision="false" clipDistance="150" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <!-- Sockets, ratchet, extension, screwdriver and spanners in the foam. -->
+        <Shape name="caseTools" shapeId="7" collision="false" clipDistance="40" nodeId="24" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <!-- Animated by ADS_ToolCase: latches flip down, then the lid opens. -->
+        <TransformGroup name="latchPivotL" translation="-0.15 0.072 0.168" nodeId="17">
+          <Shape name="latchL" shapeId="6" collision="false" clipDistance="40" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        </TransformGroup>
+        <TransformGroup name="latchPivotR" translation="0.15 0.072 0.168" nodeId="19">
+          <Shape name="latchR" shapeId="6" collision="false" clipDistance="40" nodeId="20" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        </TransformGroup>
+        <TransformGroup name="lidPivot" translation="0 0.11 -0.165" nodeId="21">
+          <Shape name="caseLid" shapeId="5" collision="false" clipDistance="150" nodeId="22" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        </TransformGroup>
       </TransformGroup>
-      <!-- CPU body/handle outlines remain independent of visual LOD and physics. -->
-      <ReferenceNode name="toolBoxBeltHull" referenceId="5" referenceRuntimeLoaded="true" nodeId="19"/>
+      <!-- CPU body/handle outlines remain independent of the visual and physics. -->
+      <ReferenceNode name="toolBoxBeltHull" referenceId="5" referenceRuntimeLoaded="true" nodeId="23"/>
     </Shape>
   </Scene>
 

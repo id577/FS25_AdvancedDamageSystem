@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsToolBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- ADS: plastic tool box with two drawers (450 x 314 x 250 mm, 319 mm with the handle).
-         Can be bought, picked up and carried. A cordless impact wrench stands on the lid: take it / put it back like the
-         oil dispenser gun (hand tool holder, objects/toolBox/impactWrench.xml).
-         Native design configurations recolor the box and its tethered wrench together;
+    <!-- ADS: service tool case (444 x 334 x 175 mm). Can be bought, picked up and carried.
+         Inside, in foam pockets: a cordless impact wrench, seven 1/2" sockets, a ratchet, an extension, a screwdriver
+         and two spanners. The wrench is the usable hand tool: take it / put it back like the oil dispenser gun
+         (hand tool holder, objects/toolBox/impactWrench.xml). ADS_ToolCase opens the lid (latches first) while the
+         player is at the case or the wrench is out, and closes it otherwise.
+         Native design configurations recolor the case lid and its tethered wrench together;
          ADS_HandTools applies the wrench material to the separately spawned hand tool.
-         Tension belts use separate CPU body/handle outlines, independent of visual LOD.
-         i3d: 1_other_data/toolBox/_claude/prep_toolBox.py (Meshy AI model: LOD0 300k (exporter limit), LOD1 80k from 4 m, LOD2 20k from 12 m; logo painted out of the texture).
-         Price: a two-drawer modular tool box is about 100-150 EUR. -->
+         Tension belts use separate CPU body/handle outlines.
+         Model: 1_other_data/toolBox (SDF model + Blender bake, mb_* scripts), about 13k triangles.
+         Price: a cordless 1/2" impact wrench with a small socket and spanner set in a case is about 200-250 EUR. -->
     <storeData>
         <name>$l10n_ads_tool_box_name</name>
         <functions>
@@ -28,12 +30,12 @@
     <base>
         <typeDesc>$l10n_ads_tool_box_name</typeDesc>
         <filename>objects/toolBox/toolBox.i3d</filename>
-        <size width="0.45" length="0.32" height="0.32"/>
+        <size width="0.45" length="0.34" height="0.18"/>
         <input allowed="false"/>
         <supportsPickUp>true</supportsPickUp>
         <canBeReset>true</canBeReset>
         <components>
-            <component centerOfMass="0 0.12 0" solverIterationCount="10" mass="12"/>
+            <component centerOfMass="0 0.07 0" solverIterationCount="10" mass="6"/>
         </components>
     </base>
 
@@ -88,9 +90,12 @@
         <i3dMapping id="wrenchNode" node="0&gt;0|1"/>
         <i3dMapping id="handleCol" node="0&gt;1"/>
         <i3dMapping id="toolBox_vis" node="0&gt;2"/>
-        <i3dMapping id="toolBox_lod0" node="0&gt;2|0"/>
-        <i3dMapping id="toolBox_lod1" node="0&gt;2|1"/>
-        <i3dMapping id="toolBox_lod2" node="0&gt;2|2"/>
+        <i3dMapping id="caseBase" node="0&gt;2|0"/>
+        <i3dMapping id="caseTools" node="0&gt;2|1"/>
+        <i3dMapping id="latchPivotL" node="0&gt;2|2"/>
+        <i3dMapping id="latchPivotR" node="0&gt;2|3"/>
+        <i3dMapping id="lidPivot" node="0&gt;2|4"/>
+        <i3dMapping id="caseLid" node="0&gt;2|4|0"/>
         <i3dMapping id="beltBody" node="0&gt;3|0"/>
         <i3dMapping id="beltHandle" node="0&gt;3|1"/>
     </i3dMappings>

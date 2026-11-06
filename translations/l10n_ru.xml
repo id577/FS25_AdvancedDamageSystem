@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Пуско-зарядное устройство"/>
         <text name="ads_mobile_charger_function" text="Передвижное пуско-зарядное устройство для аккумуляторов техники"/>
         <text name="ads_tool_box_name" text="Ящик для инструментов"/>
-        <text name="ads_tool_box_function" text="Красный ящик с двумя выдвижными ящиками и аккумуляторным гайковёртом"/>
+        <text name="ads_tool_box_function" text="Кейс с инструментом: аккумуляторный гайковёрт, головки, трещотка и ключи"/>
         <text name="ads_impact_wrench_name" text="Аккумуляторный гайковёрт"/>
         <text name="ads_impact_wrench_range_warning" text="Слишком далеко от ящика с инструментами! (%d м)"/>
         <text name="ads_charger_cables_range_warning" text="Кабели не дотягиваются! (%d м)"/>

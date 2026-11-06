@@ -463,6 +463,7 @@ Changelog 0.9.0.0:
         <specialization name="adsConsumablePack" className="ADS_ConsumablePack" filename="scripts/items/ADS_ConsumablePack.lua"/>
         <specialization name="adsGreaseBox" className="ADS_GreaseBox" filename="scripts/items/ADS_GreaseBox.lua"/>
         <specialization name="adsGreasePurchase" className="ADS_GreasePurchase" filename="scripts/items/ADS_GreasePurchase.lua"/>
+        <specialization name="adsToolCase" className="ADS_ToolCase" filename="scripts/items/ADS_ToolCase.lua"/>
     </specializations>
     <vehicleTypes>
         <type name="adsSparePartsBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
@@ -485,9 +486,10 @@ Changelog 0.9.0.0:
             <specialization name="pushHandTool"/>
             <specialization name="adsPushCart"/>
         </type>
-        <!-- tool box: pallet that holds the cordless impact wrench (hand tool holder on the lid) -->
+        <!-- tool case: pallet that holds the impact wrench in a foam pocket (hand tool holder inside, animated lid) -->
         <type name="adsToolBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="handToolHolders"/>
+            <specialization name="adsToolCase"/>
         </type>
         <type name="adsBarrelPallet" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsBarrelPallet"/>

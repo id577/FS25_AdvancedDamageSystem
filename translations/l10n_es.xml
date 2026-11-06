@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Arrancador auxiliar"/>
         <text name="ads_mobile_charger_function" text="Cargador de baterías con arrancador, sobre ruedas"/>
         <text name="ads_tool_box_name" text="Caja de herramientas"/>
-        <text name="ads_tool_box_function" text="Caja de herramientas roja con dos cajones y llave de impacto inalámbrica"/>
+        <text name="ads_tool_box_function" text="Maletín de herramientas: llave de impacto inalámbrica, vasos, carraca y llaves"/>
         <text name="ads_impact_wrench_name" text="Llave de impacto inalámbrica"/>
         <text name="ads_impact_wrench_range_warning" text="¡Demasiado lejos de la caja de herramientas! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="¡Los cables son demasiado cortos! (%d m)"/>

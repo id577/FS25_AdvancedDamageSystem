@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Avviatore d&apos;emergenza"/>
         <text name="ads_mobile_charger_function" text="Carica batterie e avviatore d&apos;emergenza su ruote"/>
         <text name="ads_tool_box_name" text="Cassetta degli attrezzi"/>
-        <text name="ads_tool_box_function" text="Cassetta degli attrezzi rossa a due cassetti con avvitatore a impulsi"/>
+        <text name="ads_tool_box_function" text="Valigetta attrezzi: avvitatore a impulsi a batteria, bussole, cricchetto e chiavi"/>
         <text name="ads_impact_wrench_name" text="Avvitatore a impulsi a batteria"/>
         <text name="ads_impact_wrench_range_warning" text="Troppo lontano dalla cassetta degli attrezzi! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="I cavi sono troppo corti! (%d m)"/>
