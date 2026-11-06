@@ -112,8 +112,8 @@
           <Shape name="unitV" shapeId="52" collision="false" visibility="false" clipDistance="40" nodeId="146" castsShadows="false" receiveShadows="false" materialIds="3"/>
         </TransformGroup>
         <!-- cable ends of the leads (ADS_Cables ropes to the clamps) -->
-        <TransformGroup name="cableOutletPos" translation="0.145 0.826 0.228" nodeId="147"/>
-        <TransformGroup name="cableOutletNeg" translation="-0.145 0.826 0.228" nodeId="148"/>
+        <TransformGroup name="cableOutletPos" translation="0.128 0.814 0.228" nodeId="147"/>
+        <TransformGroup name="cableOutletNeg" translation="-0.128 0.814 0.228" nodeId="148"/>
       </TransformGroup>
       <TransformGroup name="player" translation="0 -5.11317e-08 -0.677259" nodeId="76">
         <Shape name="playerCollision01" translation="0 0.55 0.75" shapeId="6" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="77" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
