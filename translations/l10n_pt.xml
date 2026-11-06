@@ -311,7 +311,7 @@
         <text name="ads_settings_section_preshift_maintenance" text="Manutenção Antes do Turno"/>
         <text name="ads_settings_section_other" text="Outros"/>
         <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacidade do fundo dos indicadores"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacidade do Fundo dos Indicadores"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Opacidade do fundo atrás dos indicadores do velocímetro nos veículos com ADS. Aplica-se apenas à área dos indicadores. Definição pessoal, não afeta os outros jogadores."/>
         <text name="ads_hudHideEngineLoad_label" text="Ocultar Carga do Motor"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Oculta a leitura da carga do motor sob o aviso do motor no velocímetro. Definição pessoal."/>
@@ -1815,7 +1815,7 @@
         <text name="ads_mobile_charger_name" text="Arrancador auxiliar"/>
         <text name="ads_mobile_charger_function" text="Carregador de baterias e arrancador auxiliar sobre rodas"/>
         <text name="ads_tool_box_name" text="Caixa de ferramentas"/>
-        <text name="ads_tool_box_function" text="Mala de ferramentas: chave de impacto a bateria, soquetes, catraca e chaves"/>
+        <text name="ads_tool_box_function" text="Mala de ferramentas: chave de impacto a bateria, chaves de caixa, roquete e chaves de bocas"/>
         <text name="ads_impact_wrench_name" text="Chave de impacto a bateria"/>
         <text name="ads_impact_wrench_range_warning" text="Demasiado longe da caixa de ferramentas! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Os cabos são curtos demais! (%d m)"/>
