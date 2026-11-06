@@ -52,8 +52,10 @@
       </TransformGroup>
       <TransformGroup name="handToolHolder" nodeId="52">
         <!-- the clamps stand in the well at the top of the front section -->
+        <!-- the clamps can only be taken from / put back on the pocket side (front, +z): the trigger
+             covers x +-0.48 m, z 0.32..1.13 m -->
         <TransformGroup name="cablesNode" translation="-0.117 0.68 0.177" rotation="70 0 0" nodeId="53"/>
-        <Shape name="playerTrigger" visibility="false" translation="0 0.9 -6.79481e-08" shapeId="2" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="54" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        <Shape name="playerTrigger" visibility="false" translation="0 0.9 0.72" scale="0.4 1 0.45" shapeId="2" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="54" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
       </TransformGroup>
       <TransformGroup name="mobileCharger_vis" nodeId="55">
         <Shape name="body" shapeId="3" clipDistance="300" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="2"/>
