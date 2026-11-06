@@ -241,9 +241,16 @@ function M.installToolBoxColorHooks()
         onHolderChanged(holder)
         return result
     end
-    for _, name in ipairs({ "setPlayerInRange", "onPickupHandTool", "onDropHandTool" }) do
+    for _, name in ipairs({ "setPlayerInRange", "onDropHandTool" }) do
         HandToolHolder[name] = Utils.overwrittenFunction(HandToolHolder[name], notifyAfter)
     end
+    HandToolHolder.onPickupHandTool = Utils.overwrittenFunction(HandToolHolder.onPickupHandTool,
+        function(holder, superFunc, handTool, ...)
+            local result = superFunc(holder, handTool, ...)
+            if result == true then M.onHandToolStored(holder, handTool) end
+            onHolderChanged(holder)
+            return result
+        end)
 end
 
 -- ----------------------------------------------------------
@@ -400,14 +407,17 @@ local function updateJumperCablesVisibility(handTool)
         return
     end
 
-    local isChargerConnected = spec.isMobileChargerCables and spec.connectedVehicleA ~= nil
+    local tethered = handTool.spec_tethered
+    local holder = tethered ~= nil and tethered.attachedHolder or nil
+    local isStored = spec.isMobileChargerCables and holder ~= nil and holder:getHandTool() == handTool
+    local isChargerConnected = spec.isMobileChargerCables and spec.connectedVehicleA ~= nil and not isStored
 
     if spec.leftPairNode ~= nil and spec.leftPairNode ~= 0 then
-        setVisibility(spec.leftPairNode, not isChargerConnected and spec.connectedVehicleA == nil)
+        setVisibility(spec.leftPairNode, isStored or (not isChargerConnected and spec.connectedVehicleA == nil))
     end
 
     if spec.rightPairNode ~= nil and spec.rightPairNode ~= 0 then
-        setVisibility(spec.rightPairNode, not isChargerConnected and spec.connectedVehicleB == nil)
+        setVisibility(spec.rightPairNode, isStored or (not isChargerConnected and spec.connectedVehicleB == nil))
     end
 end
 
@@ -439,6 +449,14 @@ local function getObjectDistance(objectA, objectB)
     return MathUtil.vector3Length(bx - ax, by - ay, bz - az)
 end
 
+local function getMobileChargerMaxDistance()
+    return ((ADS_Config or {}).HAND_TOOLS or {}).MOBILE_CHARGER_MAX_CONNECTION_DISTANCE or 5.0
+end
+
+local function isMobileChargerInRange(source, vehicle)
+    return getObjectDistance(source, vehicle) <= getMobileChargerMaxDistance()
+end
+
 local function isMobileChargerConnectionValid(handTool, vehicle)
     local source = getMobileChargerSource(handTool)
     if source == nil or source.isDeleted == true or vehicle == nil or vehicle.isDeleted == true
@@ -451,10 +469,9 @@ local function isMobileChargerConnectionValid(handTool, vehicle)
         return false
     end
 
-    local maxDistance = ((ADS_Config or {}).HAND_TOOLS or {}).MOBILE_CHARGER_MAX_CONNECTION_DISTANCE or 5.0
     local vehicleSpeed = math.abs(tonumber(vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() or 0) or 0)
     local sourceSpeed = math.abs(tonumber(source.getLastSpeed ~= nil and source:getLastSpeed() or 0) or 0)
-    return getObjectDistance(source, vehicle) <= maxDistance and vehicleSpeed <= 1 and sourceSpeed <= 1
+    return isMobileChargerInRange(source, vehicle) and vehicleSpeed <= 1 and sourceSpeed <= 1
 end
 
 local function normalizeConnectedVehicle(vehicle)
@@ -564,7 +581,7 @@ local function getAirBlowerCleanText(isFilter)
     return g_i18n:getText(isFilter and "ads_air_filter_already_clean" or "ads_air_blower_already_clean")
 end
 
-local function getJumperCablesHint(spec, vehicle)
+local function getJumperCablesHint(handTool, spec, vehicle)
     if vehicle == spec.connectedVehicleA or vehicle == spec.connectedVehicleB then
         return formatHint("ads_hint_jumper_disconnect", vehicle)
     end
@@ -573,6 +590,11 @@ local function getJumperCablesHint(spec, vehicle)
         if spec.connectedVehicleA == nil
             and ADS_Electrical ~= nil
             and ADS_Electrical.isValidMobileChargerTarget(vehicle) then
+            local source = getMobileChargerSource(handTool)
+            if source == nil then return nil end
+            if not isMobileChargerInRange(source, normalizeConnectedVehicle(vehicle)) then
+                return nil, string.format(g_i18n:getText("ads_charger_cables_too_far"), getMobileChargerMaxDistance())
+            end
             return formatHint("ads_hint_jumper_connect", vehicle)
         end
         return nil
@@ -617,7 +639,7 @@ local function getActionHintText(handTool)
     if spec.toolKind == "greaseGun" then
         return getGreaseGunHint(handTool, spec, vehicle)
     elseif spec.toolKind == "jumperCables" then
-        return getJumperCablesHint(spec, vehicle)
+        return getJumperCablesHint(handTool, spec, vehicle)
     end
     return nil
 end
@@ -1076,6 +1098,19 @@ local function initializeAirBlowerResources(handTool, spec)
     end
 end
 
+--- Moving upper jaws of the clamps (nodes named "clampJaw" under the pairs).
+local function collectClampJaws(node, list)
+    if node == nil or node == 0 then
+        return
+    end
+    if getName(node) == "clampJaw" then
+        list[#list + 1] = node
+    end
+    for i = 0, getNumOfChildren(node) - 1 do
+        collectClampJaws(getChildAt(node, i), list)
+    end
+end
+
 local function initializeJumperCablesResources(handTool, spec)
     if spec.toolKind ~= "jumperCables" then
         return
@@ -1085,7 +1120,38 @@ local function initializeJumperCablesResources(handTool, spec)
     spec.rightPairNode = resolveMappedNode(handTool, "rightPair")
     spec.connectedVehicleA = nil
     spec.connectedVehicleB = nil
+    spec.clampJaws = {}
+    collectClampJaws(spec.leftPairNode, spec.clampJaws)
+    collectClampJaws(spec.rightPairNode, spec.clampJaws)
+    spec.clampJawOpen = 0
+    spec.clampJawShown = nil
     updateJumperCablesVisibility(handTool)
+end
+
+--- The clamps open while the owner aims them at a vehicle that can take
+--- them, and snap shut otherwise (presentation only, local owner).
+local function updateClampJaws(handTool, dt)
+    local spec = ensureSpec(handTool)
+    if spec.clampJaws == nil or #spec.clampJaws == 0 then
+        return
+    end
+    local cfg = ADS_Config.HAND_TOOLS.JUMPER_CLAMPS or {}
+    local target = (spec.isActive and spec.raycastVehicle ~= nil) and 1 or 0
+    local step = (cfg.OPEN_SPEED or 6) * dt / 1000
+    if spec.clampJawOpen < target then
+        spec.clampJawOpen = math.min(target, spec.clampJawOpen + step)
+    elseif spec.clampJawOpen > target then
+        spec.clampJawOpen = math.max(target, spec.clampJawOpen - step * 1.6)
+    end
+    if spec.clampJawShown == spec.clampJawOpen then
+        return
+    end
+    spec.clampJawShown = spec.clampJawOpen
+    local w = spec.clampJawOpen
+    local angle = -math.rad(cfg.OPEN_DEGREES or 22) * w * w * (3 - 2 * w)
+    for _, node in ipairs(spec.clampJaws) do
+        setRotation(node, 0, 0, angle)
+    end
 end
 
 -- ----------------------------------------------------------
@@ -1165,6 +1231,26 @@ local function broadcastJumperCablesState(handTool, state, targetVehicle)
     if handTool.isClient then
         handTool:applyJumperCablesState(state, targetVehicle, spec.connectedVehicleA, spec.connectedVehicleB)
     end
+end
+
+--- Native holder transfers already validate storage and run on the server.
+--- Returning the charger's own tool ends its electrical connection; clients
+--- restore the stored clamp meshes while awaiting the authoritative state.
+function M.onHandToolStored(holder, handTool)
+    local spec = handTool ~= nil and handTool[SPEC_NAME] or nil
+    if spec == nil or not spec.isMobileChargerCables
+        or handTool.spec_tethered == nil or handTool.spec_tethered.attachedHolder ~= holder
+        or holder:getHandTool() ~= handTool then
+        return
+    end
+    if handTool.isServer and (spec.connectedVehicleA ~= nil or spec.connectedVehicleB ~= nil) then
+        if spec.connectedVehicleA ~= nil then
+            ADS_Electrical.clearMobileChargerConnection(spec.connectedVehicleA, holder.parent)
+        end
+        spec.connectedVehicleA, spec.connectedVehicleB = nil, nil
+        broadcastJumperCablesState(handTool, "jumperStored", nil)
+    end
+    updateJumperCablesVisibility(handTool)
 end
 
 -- ----------------------------------------------------------
@@ -1955,9 +2041,8 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         elseif source == nil or not ADS_Electrical.isValidMobileChargerTarget(vehicle) then
             resultState = "jumperInvalid"
         else
-            local maxDistance = ((ADS_Config or {}).HAND_TOOLS or {}).MOBILE_CHARGER_MAX_CONNECTION_DISTANCE or 5.0
-            if getObjectDistance(source, vehicle) > maxDistance then
-                resultState = "jumperInvalid"
+            if not isMobileChargerInRange(source, vehicle) then
+                resultState = "chargerTooFar"
             elseif ADS_Electrical.establishMobileChargerConnection(vehicle, source) then
                 spec.connectedVehicleA = vehicle
                 self:raiseActive()
@@ -2073,6 +2158,9 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()), 2200)
     elseif state == "vehicleForSale" then
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
+    elseif state == "chargerTooFar" then
+        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_charger_cables_too_far"),
+            getMobileChargerMaxDistance()), 2200)
     elseif state == "jumperInvalid" then
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_impossible_to_connect"), 2200)
     end
@@ -2303,9 +2391,8 @@ function M:onUpdate(dt)
     local isOperational = spec.isActive or (self.isServer and spec.serverUseActive)
 
     if self.isServer and spec.isMobileChargerCables and spec.connectedVehicleA ~= nil then
-        -- A tethered tool may be returned to its holder while charging. Keep
-        -- its server update alive so distance, deletion and movement still
-        -- tear down the connection without requiring the tool to be held.
+        -- Keep cleanup active for a remote carrier or a holder transfer,
+        -- even when the tool is no longer active for this local player.
         self:raiseActive()
     end
 
@@ -2337,6 +2424,10 @@ function M:onUpdate(dt)
     -- spec.isActive is only set for the local owner (onHeldStart).
     if spec.isActive and self.isClient then
         updateActionHint(self, dt)
+    end
+
+    if spec.toolKind == "jumperCables" and self.isClient then
+        updateClampJaws(self, dt)
     end
 
     -- The rest of the update belongs to the air blower.

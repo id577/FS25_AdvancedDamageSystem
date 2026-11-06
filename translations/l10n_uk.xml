@@ -1819,6 +1819,7 @@
         <text name="ads_impact_wrench_name" text="Акумуляторний гайковерт"/>
         <text name="ads_impact_wrench_range_warning" text="Занадто далеко від ящика з інструментами! (%d м)"/>
         <text name="ads_charger_cables_range_warning" text="Кабелі завкороткі! (%d м)"/>
+        <text name="ads_charger_cables_too_far" text="Занадто далеко від зарядного пристрою (максимум %g м)"/>
         <text name="ads_oil_gun_name" text="Роздавальний пістолет"/>
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягується! (%d м)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Бочка моторної оливи"/>

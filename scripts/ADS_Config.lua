@@ -4052,23 +4052,35 @@ ADS_Config = {
             OPEN_MS = 1500,
             CLOSE_MS = 650
         },
+        -- Jumper cable clamps: the upper jaws open by OPEN_DEGREES while the
+        -- owner aims at a vehicle (OPEN_SPEED: full strokes per second).
+        JUMPER_CLAMPS = {
+            OPEN_DEGREES = 22,
+            OPEN_SPEED = 6
+        },
         -- Mobile charger display and leads (presentation only, ADS_MobileCharger).
         -- The display alternates current / charge every ALTERNATE_MS; the SOC bar
-        -- runs a segment every BAR_STEP_MS while charging. Leads: ADS_Cables ropes
-        -- from the cable glands to the clamps (CLAMP_OFFSET in the clamp node);
-        -- while connected they end at the clip point, spread by CLIP_SPREAD (m).
+        -- runs a segment every BAR_STEP_MS while charging. Leads: adaptive curves
+        -- from the cable glands to the clamps (CLAMP_OFFSET in the clamp node).
+        -- CABLE_START_LEAD_LENGTH holds a straight exit outside the case (m);
+        -- While connected they end just below the centre of the underbody,
+        -- spread by CLIP_SPREAD (m). Probe up from CLIP_PROBE_BELOW below the
+        -- size box; leave CLIP_CLEARANCE below the hit. Missing collisions
+        -- use FALLBACK_CLIP_HEIGHT above the size box's bottom (all in m).
         MOBILE_CHARGER = {
             BLINK_MS = 1000,
             ALTERNATE_MS = 2500,
             BAR_STEP_MS = 450,
             REFRESH_MS = 500,
-            CABLE_LENGTH = 4.0,
+            CABLE_START_LEAD_LENGTH = 0.06,
             CABLE_DIAMETER_SCALE = 1.3,
             COLOR_POS = { 0.45, 0.03, 0.025 },
             COLOR_NEG = { 0.03, 0.03, 0.03 },
             CLAMP_OFFSET = { 0, 0, 0 },
             CLIP_SPREAD = 0.06,
-            FALLBACK_CLIP_HEIGHT = 1.0
+            CLIP_PROBE_BELOW = 0.5,
+            CLIP_CLEARANCE = 0.025,
+            FALLBACK_CLIP_HEIGHT = 0.3
         },
         -- Hand grease gun hose: a chain of capsule segments along one cubic
         -- curve from the outlet to the coupler. START_DIR and the arms are the
@@ -4246,6 +4258,15 @@ ADS_Config = {
         FLOOR_PROBE_DOWN = 3.0,
         FLOOR_FRICTION = 0.5,           -- share of horizontal speed lost per frame on the floor
         AXIS_TILT = 0.004,              -- keeps the curve tangent off the mesh axis (shader singularity)
+        -- Charger leads: only draw enough cable to sag to the floor. The
+        -- curve has no spring/Verlet state, so taking or connecting the clamps
+        -- cannot inject velocity into a pile of excess cable.
+        ADAPTIVE_ROPE = {
+            BEND_LENGTH = 0.06,
+            FLOOR_CLEARANCE = 0.015,
+            FLOOR_RESPONSE_MS = 180,
+            FALLBACK_DROP = 0.8
+        },
         -- Coil: sag of a pulled coil as a share of the distance between the ends.
         COIL_TAUT_SAG = 0.03,
         -- Automatic take-up: straight strain reliefs at the fittings, smooth

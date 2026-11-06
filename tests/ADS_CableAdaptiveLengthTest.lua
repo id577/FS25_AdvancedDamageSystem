@@ -1,0 +1,137 @@
+-- Adaptive charger leads start settled, change visible length without a
+-- spring simulation, and stay attached through movement and floor changes.
+g_currentModDirectory = ""
+math.clamp = function(v, a, b) return math.max(a, math.min(b, v)) end
+dofile("scripts/ADS_Config.lua")
+MathUtil = { vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end }
+Utils = { getFilename = function(path) return path end }
+local nodes, nextNode, loads, releases = {}, 10, 0, 0
+nodes[1] = { name = "asset", children = {} }
+for _, name in pairs(ADS_Config.CABLES.MESH_NODES) do
+    local id = #nodes[1].children + 2
+    nodes[id] = { name = name, children = {} }
+    nodes[1].children[#nodes[1].children + 1] = id
+end
+getName = function(id) return nodes[id].name end
+getNumOfChildren = function(id) return #nodes[id].children end
+getChildAt = function(id, i) return nodes[id].children[i + 1] end
+getParent = function() return 0 end
+getRootNode = function() return 0 end
+g_i3DManager = {
+    loadSharedI3DFile = function() loads = loads + 1; return 1, 42 end,
+    releaseSharedI3DFile = function() releases = releases + 1 end
+}
+clone = function()
+    nextNode = nextNode + 1; nodes[nextNode] = { shader = {} }; return nextNode
+end
+link = function() end
+entityExists = function(id) return nodes[id] ~= nil end
+delete = function(id) nodes[id] = nil end
+setTranslation = function(id, x, y, z) nodes[id].position = {x, y, z} end
+setDirection = function() end
+setVisibility = function(id, visible) nodes[id].visible = visible end
+worldToLocal = function(id, x, y, z)
+    local p = nodes[id].position
+    return x-p[1], y-p[2], z-p[3]
+end
+setShaderParameter = function(id, name, x, y, z) nodes[id].shader[name] = {x, y, z} end
+local source, target = { rootNode = 100 }, { components = { { node = 101 } } }
+local ground, probes = 0, 0
+raycastAll = function(x, y, z, _, _, _, _, callback, object)
+    probes = probes + 1
+    -- Body collisions must not lift the floor to the charger or tractor.
+    object[callback](object, 100, x, y-0.01, z, 0.01)
+    object[callback](object, 101, x, y-0.02, z, 0.02)
+    object[callback](object, 102, x, ground, z, y-ground)
+end
+dofile("scripts/items/ADS_Cables.lua")
+local M = ADS_Cables
+local start, finish, direction = {0, 0.8, 0}, {0.35, 1, 0.4}, {0, 0, 1}
+local valid = true
+local function create()
+    return M.createCable({ kind = M.KIND.ROPE, adaptive = true,
+        startLeadLength = ADS_Config.HAND_TOOLS.MOBILE_CHARGER.CABLE_START_LEAD_LENGTH,
+        getStart = function() if valid then return unpack(start) end end,
+        getEnd = function() return unpack(finish) end,
+        getStartDirection = function() return unpack(direction) end,
+        getFloorIgnoreObjects = function() return source, target end })
+end
+local function near(a, b, label)
+    assert(math.abs(a-b) < 1e-8, string.format("%s: expected %g, got %g", label or "value", b, a))
+end
+local function sample(span, t)
+    local a, b = 2*t^3-3*t^2+1, -2*t^3+3*t^2
+    local m, n = t^3-2*t^2+t, t^3-t^2
+    return a*span.ax+b*span.bx+m*span.tx+n*span.ux,
+        a*span.ay+b*span.by+m*span.ty+n*span.uy,
+        a*span.az+b*span.bz+m*span.tz+n*span.uz
+end
+local function check(cable)
+    assert(cable.x == nil and cable.ox == nil, "adaptive mode has no Verlet positions or velocity")
+    assert(#cable.nodes == 4 and loads == 1, "reuse four curve meshes and one asset")
+    near(cable.spans[1].ax, start[1]); near(cable.spans[1].ay, start[2]); near(cable.spans[1].az, start[3])
+    near(cable.spans[4].bx, finish[1]); near(cable.spans[4].by, finish[2]); near(cable.spans[4].bz, finish[3])
+    near(MathUtil.vector3Length(cable.spans[1].bx-start[1], cable.spans[1].by-start[2], cable.spans[1].bz-start[3]), 0.06)
+    for i = 1, 3 do
+        local a, b = cable.spans[i], cable.spans[i+1]
+        near(a.bx, b.ax); near(a.by, b.ay); near(a.bz, b.az)
+    end
+    for i = 1, 4 do
+        local s = cable.spans[i]
+        for step = 0, 40 do
+            local x, y, z = sample(s, step/40)
+            assert(x == x and y == y and z == z and math.abs(x)+math.abs(y)+math.abs(z) < 100,
+                "all curve samples remain finite")
+            assert(y >= ground-1e-8, "curve does not sink through the supporting floor")
+        end
+    end
+    assert(cable.length >= MathUtil.vector3Length(finish[1]-start[1], finish[2]-start[2], finish[3]-start[3]))
+end
+local cable = create()
+assert(cable ~= nil)
+check(cable)
+near(cable.spans[3].by, ground+cable.radius+ADS_Config.CABLES.ADAPTIVE_ROPE.FLOOR_CLEARANCE)
+local initial = cable.length
+assert(initial < 4, "taking nearby clamps does not spawn the full four metres")
+local created = nextNode
+for _ = 1, 120 do M.update(16) end
+near(cable.length, initial, "static cable starts settled and does not bounce")
+assert(nextNode == created, "idle updates do not allocate meshes")
+local oldProbes = probes
+for _ = 1, 5 do M.update(1) end
+assert(probes == oldProbes, "floor raycasts stay behind the existing probe timer")
+finish = {4.5, 0.4, -1}
+M.update(16)
+check(cable)
+assert(cable.length > initial and nextNode == created, "moving away extends the same curve immediately")
+finish = {0.2, 0.3, 0.3}
+M.update(16)
+check(cable)
+assert(cable.length < initial, "returning closer retracts the surplus without a pile")
+start, finish, direction = {2, 1.1, 3}, {2.5, 0.5, 3.5}, {1, 0, 0}
+ground = 0.2
+M.update(200)
+check(cable)
+near(cable.spans[1].bx, start[1]+0.06, "outlet direction follows charger rotation")
+ground = 0
+local height = cable.floorHeight
+M.update(200)
+assert(cable.floorHeight < height and cable.floorHeight > ground+cable.radius,
+    "lowering floor settles smoothly without overshoot")
+-- A large connection jump, a vertical lead and a long frame still produce
+-- a finite settled curve rather than feeding energy into a rope solver.
+start, finish = {0, 0.8, 0}, {0, 0.3, 0.12}
+M.update(1000)
+check(cable)
+-- The shared curve allocator/renderer must keep the oil gun's existing
+-- six-span retractable hose and its rubber-atlas texture tiling intact.
+local hose = M.createCable({ kind = M.KIND.HOSE, retractable = true, length = 3,
+    getStart = function() if valid then return unpack(start) end end,
+    getEnd = function() return unpack(finish) end })
+assert(hose ~= nil and #hose.nodes == 6 and not hose.adaptive)
+M.update(16)
+for _, id in ipairs(hose.nodes) do assert(nodes[id].shader.uvScale ~= nil, "hose retains per-span UV tiling") end
+valid = false
+M.update(16)
+assert(M.getNumCables() == 0 and releases == 2, "lost endpoints remove both curves and release their assets")
+print("ADS_CableAdaptiveLengthTest: PASS")
