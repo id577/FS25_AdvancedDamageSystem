@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Díl (v ruce)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Aplikovat mazivo"/>
+        <text name="ads_grease_gun_action" text="Podržením mazat"/>
+        <text name="ads_grease_gun_connecting" text="Připojování hadice maznice"/>
         <text name="ads_grease_gun_no_vehicle" text="V dosahu mazání není žádné vozidlo"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s nevyžaduje mazání"/>
         <text name="ads_hint_lubricate_front_axle" text="Namazat přední nápravu a řízení"/>

@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Onderdeel (in hand)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Vet aanbrengen"/>
+        <text name="ads_grease_gun_action" text="Ingedrukt houden om te smeren"/>
+        <text name="ads_grease_gun_connecting" text="Smeerslang aansluiten"/>
         <text name="ads_grease_gun_no_vehicle" text="Geen voertuig binnen smeerbereik"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s hoeft niet gesmeerd te worden"/>
         <text name="ads_hint_lubricate_front_axle" text="Vooras en besturing invetten"/>

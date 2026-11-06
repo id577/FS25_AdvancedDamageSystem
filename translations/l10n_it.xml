@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Ricambio (in mano)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Applica grasso"/>
+        <text name="ads_grease_gun_action" text="Tieni premuto per ingrassare"/>
+        <text name="ads_grease_gun_connecting" text="Collegamento del tubo di ingrassaggio"/>
         <text name="ads_grease_gun_no_vehicle" text="Nessun veicolo nel raggio di ingrassaggio"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s non richiede ingrassaggio"/>
         <text name="ads_hint_lubricate_front_axle" text="Grassa l&apos;assale anteriore e lo sterzo"/>

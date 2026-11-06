@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Part (in hand)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Apply grease"/>
+        <text name="ads_grease_gun_action" text="Hold to grease"/>
+        <text name="ads_grease_gun_connecting" text="Connecting grease hose"/>
         <text name="ads_grease_gun_no_vehicle" text="No vehicle in lubrication range"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s does not require lubrication"/>
         <text name="ads_hint_lubricate_front_axle" text="Grease front axle and steering"/>

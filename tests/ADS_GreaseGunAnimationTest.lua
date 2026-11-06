@@ -209,4 +209,85 @@ assert(dedicatedSpec.greaseAnimation == nil, "dedicated servers create no visual
 local unrelated, unrelatedSpec = newTool(true, true, "unrelated")
 assert(unrelatedSpec.greaseAnimation == nil, "other hand tools have no grease pump pose")
 
+-- The coupler connects once and stays pinned while the body/lever pumps,
+-- including the pauses between strokes; release has its own transition.
+local held, heldSpec, heldRoot = newTool(true, false)
+local coupler, target = 3000, 3001
+poses[coupler] = { rotation = {0,0,0}, translation = {0,0,0} }
+poses[target] = { rotation = {0,0,0}, translation = {0.05,0.45,0} }
+local function position(id)
+    local p = poses[id].translation
+    if id == coupler then
+        local root = poses[heldRoot].translation
+        return p[1]+root[1], p[2]+root[2], p[3]+root[3]
+    end
+    return unpack(p)
+end
+getWorldTranslation = position
+localToWorld = function(id, x, y, z)
+    local a,b,c = position(id); return a+x,b+y,c+z
+end
+worldToLocal = function(id, x, y, z)
+    local a,b,c = position(id); return x-a,y-b,z-c
+end
+localDirectionToWorld = function(_, x,y,z) return x,y,z end
+worldDirectionToLocal = function(_, x,y,z) return x,y,z end
+setDirection = function() end
+ADS_Audio.stop = function() end
+heldSpec.greaseHose = { root = heldRoot, coupler = coupler, target = target,
+    segments = {}, params = {}, start = {0,0,0}, rest = {0,0.1,0}, curve = {},
+    length = 1, segmentLength = 1, attach = 0 }
+local useConfig = ADS_Config.HAND_TOOLS.GREASE_USE
+M.applyGreaseUseState(held, true, vehicle)
+M.onUpdate(held, useConfig.CONNECT_MS/2)
+near(heldSpec.greaseHose.attach, 0.5, "half-connected hose")
+local hose = heldSpec.greaseHose
+near(hose.bendWeight, 1, "connection reaches a full intermediate elbow")
+local h, tip = hose.bendPoint, poses[coupler].translation
+local ux, uy, uz = h[1]-hose.start[1], h[2]-hose.start[2], h[3]-hose.start[3]
+local vx, vy, vz = tip[1]-h[1], tip[2]-h[2], tip[3]-h[3]
+near(ux*vx + uy*vy + uz*vz, 0, "distal half turns ninety degrees at the midpoint")
+assert(hose.bendCurveA[10] == hose.bendCurveB[1], "rounded elbow stays continuous")
+M.onUpdate(held, useConfig.CONNECT_MS/2)
+near(heldSpec.greaseHose.attach, 1, "fully connected hose")
+near(hose.bendWeight, 0, "temporary elbow straightens on connection")
+local function checkPinned()
+    local x,y,z = position(coupler)
+    near(x, poses[target].translation[1], "coupler stays on target X")
+    near(y, poses[target].translation[2], "coupler stays on target Y")
+    near(z, poses[target].translation[3], "coupler stays on target Z")
+end
+checkPinned()
+feedCount(held, 1)
+M.onUpdate(held, config.PRESS_DURATION_MS)
+checkPinned()
+M.onUpdate(held, useConfig.STROKE_INTERVAL_MS)
+checkPinned()
+assert(not heldSpec.greaseAnimation.pumping and heldSpec.greaseHose.attach == 1,
+    "hose remains connected between strokes")
+M.applyGreaseUseState(held, false, nil)
+M.onUpdate(held, useConfig.DISCONNECT_MS/2)
+near(heldSpec.greaseHose.attach, 0.5, "half-disconnected hose")
+M.onUpdate(held, useConfig.DISCONNECT_MS/2)
+assert(heldSpec.greaseUse == nil and heldSpec.greaseHose.attach == 0)
+
+-- Free hose lag settles slowly and monotonically, without ringing. The
+-- exact damping step gives the same response at different frame rates.
+local cfgHose = ADS_Config.HAND_TOOLS.GREASE_HOSE
+local x,y,z = localToWorld(heldRoot, unpack(hose.rest))
+hose.state = {x=x+0.02, y=y-cfgHose.GRAVITY/cfgHose.RESPONSE_RATE^2, z=z, vx=0, vy=0, vz=0}
+local initialState = {x=hose.state.x,y=hose.state.y,z=hose.state.z,vx=0,vy=0,vz=0}
+M.onUpdate(held, 100)
+assert(hose.state.x > x+0.015 and hose.state.x < x+0.02, "brief motion leaves a gentle slow lag")
+local previous = hose.state.x
+for _ = 1, 9 do
+    M.onUpdate(held, 100)
+    assert(hose.state.x >= x and hose.state.x <= previous, "free hose does not oscillate around rest")
+    previous = hose.state.x
+end
+local smallStep = hose.state.x
+hose.state = initialState
+M.onUpdate(held, 1000)
+near(hose.state.x, smallStep, "free-hose damping is independent of frame size")
+
 print("ADS_GreaseGunAnimationTest: PASS")

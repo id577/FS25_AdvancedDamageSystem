@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Pieza (en la mano)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Aplicar grasa"/>
+        <text name="ads_grease_gun_action" text="Mantén pulsado para engrasar"/>
+        <text name="ads_grease_gun_connecting" text="Conectando la manguera de engrase"/>
         <text name="ads_grease_gun_no_vehicle" text="No hay vehículo en el rango de lubricación"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s no requiere lubricación"/>
         <text name="ads_hint_lubricate_front_axle" text="Engrasar eje delantero y dirección"/>

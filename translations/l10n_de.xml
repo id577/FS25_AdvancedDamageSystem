@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Teil (in der Hand)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Fett auftragen"/>
+        <text name="ads_grease_gun_action" text="Zum Schmieren gedrückt halten"/>
+        <text name="ads_grease_gun_connecting" text="Schmierleitung anschließen"/>
         <text name="ads_grease_gun_no_vehicle" text="Kein Fahrzeug in Schmierreichweite"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s benötigt keine Schmierung"/>
         <text name="ads_hint_lubricate_front_axle" text="Vorderachse und Lenkung abschmieren"/>

@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Pièce (en main)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Appliquer de la graisse"/>
+        <text name="ads_grease_gun_action" text="Maintenir pour graisser"/>
+        <text name="ads_grease_gun_connecting" text="Branchement du flexible de graissage"/>
         <text name="ads_grease_gun_no_vehicle" text="Aucun véhicule à portée de lubrification"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s ne nécessite pas de lubrification"/>
         <text name="ads_hint_lubricate_front_axle" text="Graisser l&apos;essieu avant et la direction"/>

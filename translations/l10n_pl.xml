@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Część (w ręce)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Aplikuj smar"/>
+        <text name="ads_grease_gun_action" text="Przytrzymaj, aby smarować"/>
+        <text name="ads_grease_gun_connecting" text="Podłączanie przewodu smarownicy"/>
         <text name="ads_grease_gun_no_vehicle" text="Nie wykryto pojazdu w strefie smarowania"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s nie wymaga czynności smarowania"/>
         <text name="ads_hint_lubricate_front_axle" text="Nasmaruj przednią oś i układ kierowniczy"/>

@@ -238,13 +238,6 @@ function ADS_MobileCharger.removeCables(vehicle)
     spec.cables = nil
 end
 
-local function getFallbackClipPoint(vehicle)
-    local size = vehicle.size or {}
-    return tonumber(size.widthOffset) or 0,
-        (tonumber(size.heightOffset) or 0) + config().FALLBACK_CLIP_HEIGHT,
-        tonumber(size.lengthOffset) or 0
-end
-
 --- Clamp end of one lead: the clamp in the hand, or the clip point on the
 --- connected vehicle.
 local function makeEndGetter(vehicle, tool, clampName, side)
@@ -264,18 +257,26 @@ local function makeEndGetter(vehicle, tool, clampName, side)
             if root == nil or not entityExists(root) then
                 return nil
             end
+            spec.clipPoint = ADS_Cables.getVehicleClipPoint(connected, spec.clipPoint, cfg)
             local p = spec.clipPoint
-            if p ~= nil and p.vehicle == connected then
-                return localToWorld(root, p.x + side * cfg.CLIP_SPREAD, p.y, p.z)
-            end
-            local x, y, z = getFallbackClipPoint(connected)
-            return localToWorld(root, x + side * cfg.CLIP_SPREAD, y, z)
+            if p == nil then return nil end
+            return localToWorld(root, p.x + side * cfg.CLIP_SPREAD, p.y, p.z)
         end
         if clamp == nil or not entityExists(clamp) then
             return nil
         end
         local o = cfg.CLAMP_OFFSET
         return localToWorld(clamp, o[1], o[2], o[3])
+    end, function()
+        -- out of the clamp sleeve while the clamp is free; nil (curve from
+        -- below) while it sits on the connected vehicle
+        local toolSpec = getToolSpec(tool)
+        if tool.isDeleted or (toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil)
+            or clamp == nil or not entityExists(clamp) then
+            return nil
+        end
+        local d = cfg.CLAMP_EXIT_DIRECTION
+        return localDirectionToWorld(clamp, d[1], d[2], d[3])
     end
 end
 
@@ -286,11 +287,13 @@ local function createCables(vehicle, tool)
     for key, data in pairs({ pos = { "aRedRight", 1, cfg.COLOR_POS }, neg = { "aBlackRight", -1, cfg.COLOR_NEG } }) do
         local outlet = spec.outlets[key]
         if outlet ~= nil then
-            local getEnd = makeEndGetter(vehicle, tool, data[1], data[2])
+            local getEnd, getEndDirection = makeEndGetter(vehicle, tool, data[1], data[2])
             spec.cables.ropes[key] = ADS_Cables.createCable({
                 kind = ADS_Cables.KIND.ROPE,
                 adaptive = true,
                 startLeadLength = cfg.CABLE_START_LEAD_LENGTH,
+                endLeadLength = cfg.CABLE_END_LEAD_LENGTH,
+                getEndDirection = getEndDirection,
                 color = data[3],
                 diameterScale = cfg.CABLE_DIAMETER_SCALE,
                 getStart = function()
@@ -312,50 +315,6 @@ local function createCables(vehicle, tool)
     end
 end
 
-local function onClipPointRaycast(probe, hitActorId, x, y, z, distance)
-    if distance >= probe.distance then return true end
-    local ownComponent = hitActorId == probe.root
-    for _, component in ipairs(probe.vehicle.components or {}) do
-        if component.node == hitActorId then ownComponent = true; break end
-    end
-    if ownComponent then
-        probe.distance = distance
-        local px, py, pz = worldToLocal(probe.root, x, y, z)
-        probe.point.x, probe.point.y, probe.point.z = px, py - config().CLIP_CLEARANCE, pz
-    end
-    return true
-end
-
---- Probe the centre of the chassis from below, once per connection. Cache in
---- vehicle space so the endpoint follows its movement without further scans.
-local function updateClipPoint(spec, toolSpec)
-    local connected = toolSpec ~= nil and toolSpec.connectedVehicleA or nil
-    if connected == nil then
-        spec.clipPoint = nil
-        return
-    end
-    if spec.clipPoint ~= nil and spec.clipPoint.vehicle == connected then
-        return
-    end
-    local root = getRootNode(connected)
-    if root == nil or not entityExists(root) then
-        spec.clipPoint = nil
-        return
-    end
-    local cfg, size = config(), connected.size or {}
-    local bottom = tonumber(size.heightOffset) or 0
-    local px, py, pz = getFallbackClipPoint(connected)
-    local point = { vehicle = connected, x = px, y = py, z = pz }
-    local x, y, z = localToWorld(root, point.x, bottom - cfg.CLIP_PROBE_BELOW, point.z)
-    local dx, dy, dz = localDirectionToWorld(root, 0, 1, 0)
-    local height = math.max(tonumber(size.height) or 3, 0) + 2 * cfg.CLIP_PROBE_BELOW
-    local probe = { root = root, vehicle = connected, point = point,
-        distance = math.huge, onClipPointRaycast = onClipPointRaycast }
-    raycastAll(x, y, z, dx, dy, dz, height, "onClipPointRaycast", probe,
-        CollisionFlag.VEHICLE, false, true)
-    spec.clipPoint = point
-end
-
 local function updateCables(vehicle, tool)
     local spec = vehicle[SPEC]
     if not vehicle.isClient or ADS_Cables == nil then
@@ -365,7 +324,9 @@ local function updateCables(vehicle, tool)
         ADS_MobileCharger.removeCables(vehicle)
         return
     end
-    updateClipPoint(spec, getToolSpec(tool))
+    local toolSpec = getToolSpec(tool)
+    spec.clipPoint = ADS_Cables.getVehicleClipPoint(
+        toolSpec ~= nil and toolSpec.connectedVehicleA or nil, spec.clipPoint, config())
     if spec.cables ~= nil and (spec.cables.tool ~= tool or next(spec.cables.ropes) == nil) then
         ADS_MobileCharger.removeCables(vehicle)
     end

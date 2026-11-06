@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Деталь (в руке)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Нанести смазку"/>
+        <text name="ads_grease_gun_action" text="Удерживайте для смазки"/>
+        <text name="ads_grease_gun_connecting" text="Подсоединение шланга шприца"/>
         <text name="ads_grease_gun_no_vehicle" text="Нет техники в зоне смазки"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s не требует смазки"/>
         <text name="ads_hint_lubricate_front_axle" text="Смазать передний мост и рулевое"/>

@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Parça (elde)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Gres sürün"/>
+        <text name="ads_grease_gun_action" text="Greslemek için basılı tut"/>
+        <text name="ads_grease_gun_connecting" text="Gres hortumu bağlanıyor"/>
         <text name="ads_grease_gun_no_vehicle" text="Yağlama aralığı içinde hiçbir araç yok"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s yağlanmaya gerek duymaz"/>
         <text name="ads_hint_lubricate_front_axle" text="Ön aks ve direksiyonu gresle"/>

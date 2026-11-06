@@ -1907,7 +1907,8 @@
         <text name="ads_part_hand_name" text="Osa (kädessä)"/>
 
         <!-- ===== ITEMS AND HAND TOOLS (scripts/items/) ===== -->
-        <text name="ads_grease_gun_action" text="Voitele"/>
+        <text name="ads_grease_gun_action" text="Pidä painettuna rasvataksesi"/>
+        <text name="ads_grease_gun_connecting" text="Rasvaletkun liittäminen"/>
         <text name="ads_grease_gun_no_vehicle" text="Ei ajoneuvoa voitelualueella"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s ei tarvitse voitelua"/>
         <text name="ads_hint_lubricate_front_axle" text="Rasvaa etuakseli ja ohjaus"/>

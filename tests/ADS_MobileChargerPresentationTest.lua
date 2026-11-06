@@ -4,6 +4,7 @@ g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 math.clamp = function(v, minimum, maximum) return math.min(math.max(v, minimum), maximum) end
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/items/ADS_MobileCharger.lua")
+dofile("scripts/items/ADS_Cables.lua")
 
 local nodes, nextNode, visible = {}, 0, {}
 local function node(name, parent, x, y, z)
@@ -57,6 +58,7 @@ local charger = {
 }
 local created, deleted = {}, {}
 ADS_Cables = {
+    getVehicleClipPoint = ADS_Cables.getVehicleClipPoint,
     KIND = { ROPE = "rope" },
     createCable = function(options) created[#created + 1] = options; return options end,
     deleteCable = function(cable) deleted[cable] = true end
