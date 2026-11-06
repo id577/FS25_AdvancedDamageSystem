@@ -67,7 +67,7 @@
         <!-- frame, drum seat and strap, nozzle boot, pump with motor and the meter box (one baked mesh) -->
         <Shape name="body" shapeId="20" clipDistance="300" nodeId="83" castsShadows="true" receiveShadows="true" materialIds="2"/>
         <!-- litre meter: lit segments switched by ADS_OilBarrels (LITRE METER) -->
-        <TransformGroup name="pumpDisplay" nodeId="84">
+        <TransformGroup name="pumpDisplay" translation="0 0 -0.00105" nodeId="84">
           <TransformGroup name="digit1" nodeId="201">
             <Shape name="digit1_0" shapeId="46" visibility="false" clipDistance="30" nodeId="202" castsShadows="false" receiveShadows="false" materialIds="4"/>
             <Shape name="digit1_1" shapeId="47" visibility="false" clipDistance="30" nodeId="203" castsShadows="false" receiveShadows="false" materialIds="4"/>

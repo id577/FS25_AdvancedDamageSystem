@@ -39,7 +39,7 @@
               <Shape name="trigger" translation="0 -0.014 -0.03" shapeId="2" clipDistance="30" nodeId="16" castsShadows="false" receiveShadows="true" materialIds="1"/>
             </Shape>
             <!-- LCD litre counter, switched by ADS_OilGunHandTool -->
-            <TransformGroup name="gunDisplay" nodeId="17">
+            <TransformGroup name="gunDisplay" translation="0 0.0009 0" nodeId="17">
               <TransformGroup name="digit1" nodeId="101">
                 <Shape name="digit1_0" shapeId="11" visibility="false" clipDistance="30" nodeId="102" castsShadows="false" receiveShadows="false" materialIds="3"/>
                 <Shape name="digit1_1" shapeId="12" visibility="false" clipDistance="30" nodeId="103" castsShadows="false" receiveShadows="false" materialIds="3"/>
