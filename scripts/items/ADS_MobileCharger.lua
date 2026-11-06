@@ -22,9 +22,13 @@
 --    flexible rope begins, keeping the exit clear of the case.
 --    Visible length follows a smooth floor-reaching curve without spring
 --    simulation; excess cable stays at the charger instead of piling up.
---    Returning the clamps removes the extended leads and restores the
---    stored set; ADS_HandTools ends the electrical connection on the server.
---  * Presentation only: every client derives it from the holder and jumper
+--    Connected clamps use their native holder to free the player's hands,
+--    but remain visually on the vehicle. On a loose battery part the leads
+--    end in the clamps shown on its posts (ADS_ConsumablePack.setChargerSource,
+--    applied here on every peer from the jumper state). Empty hands can disconnect them
+--    by clicking the vehicle. While connected, lifting/pushing the charger
+--    and taking its parked clamps are blocked.
+--  * Display and ropes: every client derives them from the holder and jumper
 --    cable states the game and ADS already synchronise, and from the battery
 --    values ADS streams. Nothing is saved or sent.
 -- ==========================================================
@@ -33,6 +37,7 @@ ADS_MobileCharger = {}
 
 local SPEC = "spec_" .. g_currentModName .. ".adsMobileCharger"
 local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsHandTools"
+local connectedTools, toolTargets = {}, {}
 local DIGITS = 3
 local LEDS = { "ledPwr", "ledChg", "ledFull", "ledBoost" }
 local UNITS = { A = "unitA", PERCENT = "unitPercent", V = "unitV" }
@@ -69,6 +74,11 @@ end
 
 function ADS_MobileCharger.prerequisitesPresent(specializations)
     return true
+end
+
+function ADS_MobileCharger.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", ADS_MobileCharger.getCanBePickedUp)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsEnterable", ADS_MobileCharger.getIsEnterable)
 end
 
 function ADS_MobileCharger.registerEventListeners(vehicleType)
@@ -200,16 +210,73 @@ local function getToolSpec(tool)
     return tool ~= nil and tool[HAND_TOOL_SPEC] or nil
 end
 
---- The spawned jumper cables when they are out of the pocket, else nil.
+--- Connection lookup is derived from the existing jumper state event on
+--- every peer; no new persistent field or network payload is needed.
+function ADS_MobileCharger.onCableStateChanged(tool, isRemoved)
+    local previous = toolTargets[tool]
+    if previous ~= nil and connectedTools[previous] == tool then connectedTools[previous] = nil end
+    local spec = getToolSpec(tool)
+    local target = not isRemoved and not tool.isDeleted and spec ~= nil and spec.isMobileChargerCables and spec.connectedVehicleA or nil
+    toolTargets[tool] = target
+    if target ~= nil then connectedTools[target] = tool end
+    -- clamps on a loose battery's posts follow the connection on every peer
+    if ADS_ConsumablePack ~= nil then
+        if previous ~= nil and previous ~= target and not previous.isDeleted and ADS_ConsumablePack.isPack(previous) then
+            ADS_ConsumablePack.setChargerSource(previous, nil)
+        end
+        if target ~= nil and ADS_ConsumablePack.isPack(target) then
+            local tethered = tool.spec_tethered
+            local holder = tethered ~= nil and tethered.attachedHolder or nil
+            ADS_ConsumablePack.setChargerSource(target, holder ~= nil and holder.parent or tool)
+        end
+    end
+end
+
+function ADS_MobileCharger.getIsConnected(vehicle)
+    if vehicle == nil or vehicle[SPEC] == nil then return false end
+    local holder = getHolder(vehicle)
+    local spec = getToolSpec(holder ~= nil and holder:getSpawnedHandTool() or nil)
+    return spec ~= nil and spec.connectedVehicleA ~= nil
+end
+
+function ADS_MobileCharger.getCanBePickedUp(self, superFunc, player)
+    if ADS_MobileCharger.getIsConnected(self) then return false end
+    return superFunc(self, player)
+end
+
+function ADS_MobileCharger.getIsEnterable(self, superFunc, ...)
+    if ADS_MobileCharger.getIsConnected(self) then return false end
+    return superFunc(self, ...)
+end
+
+--- Called behind the existing player targeter's scan, including clients
+--- whose electrical solver does not hold the server's source reference.
+function ADS_MobileCharger.getDisconnectTarget(player)
+    if player == nil or not player.isControlled or player:getIsInVehicle()
+        or player:getAreHandsHoldingObject() or player:getIsHoldingHandTool() or player.targeter == nil then
+        return nil
+    end
+    local node = player.targeter:getClosestTargetedNodeFromType(PlayerInputComponent)
+    local target = node ~= nil and g_currentMission:getNodeObject(node) or nil
+    if target ~= nil and target.getRootVehicle ~= nil then target = target:getRootVehicle() end
+    local tool = target ~= nil and connectedTools[target] or nil
+    if tool ~= nil and adsHandTools.canDisconnectMobileCharger(tool, target, player) then
+        return tool, target
+    end
+    return nil
+end
+
+--- The spawned jumper cables while carried or connected, else nil.
 local function getCablesOut(vehicle)
     local holder = getHolder(vehicle)
     if holder == nil or not holder:getSpawnsHandTool() then
         return nil, holder
     end
     local tool = holder:getSpawnedHandTool()
-    if tool == nil or tool.isDeleted or holder:getHandTool() ~= nil then
-        return nil, holder
-    end
+    if tool == nil or tool.isDeleted then return nil, holder end
+    local toolSpec = getToolSpec(tool)
+    local connected = toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil
+    if holder:getHandTool() ~= nil and not connected then return nil, holder end
     return tool, holder
 end
 
@@ -240,6 +307,16 @@ end
 
 --- Clamp end of one lead: the clamp in the hand, or the clip point on the
 --- connected vehicle.
+local function getBatteryCableEnd(tool, side)
+    local toolSpec = getToolSpec(tool)
+    local connected = toolSpec ~= nil and toolSpec.connectedVehicleA or nil
+    if connected == nil or connected.isDeleted or ADS_ConsumablePack == nil or not ADS_ConsumablePack.isPack(connected) then
+        return nil
+    end
+    local node = ADS_ConsumablePack.getChargerCableEnd(connected, side > 0)
+    return node ~= nil and entityExists(node) and node or nil
+end
+
 local function makeEndGetter(vehicle, tool, clampName, side)
     local spec = vehicle[SPEC]
     local cfg = config()
@@ -252,6 +329,10 @@ local function makeEndGetter(vehicle, tool, clampName, side)
         end
         local toolSpec = getToolSpec(tool)
         local connected = toolSpec ~= nil and toolSpec.connectedVehicleA or nil
+        local batteryEnd = getBatteryCableEnd(tool, side)
+        if batteryEnd ~= nil then
+            return getWorldTranslation(batteryEnd)
+        end
         if connected ~= nil then
             local root = getRootNode(connected)
             if root == nil or not entityExists(root) then
@@ -271,11 +352,15 @@ local function makeEndGetter(vehicle, tool, clampName, side)
         -- out of the clamp sleeve while the clamp is free; nil (curve from
         -- below) while it sits on the connected vehicle
         local toolSpec = getToolSpec(tool)
+        local d = cfg.CLAMP_EXIT_DIRECTION
+        local batteryEnd = not tool.isDeleted and getBatteryCableEnd(tool, side) or nil
+        if batteryEnd ~= nil then
+            return localDirectionToWorld(batteryEnd, d[1], d[2], d[3])
+        end
         if tool.isDeleted or (toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil)
             or clamp == nil or not entityExists(clamp) then
             return nil
         end
-        local d = cfg.CLAMP_EXIT_DIRECTION
         return localDirectionToWorld(clamp, d[1], d[2], d[3])
     end
 end
@@ -440,7 +525,10 @@ end
 function ADS_MobileCharger.onHolderChanged(holder)
     local vehicle = holder ~= nil and holder.parent or nil
     if vehicle ~= nil and not vehicle.isDeleted and vehicle[SPEC] ~= nil and vehicle.raiseActive ~= nil then
-        if vehicle.isClient and holder:getHandTool() == holder:getSpawnedHandTool() then
+        local tool = holder:getSpawnedHandTool()
+        local toolSpec = getToolSpec(tool)
+        local connected = toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil
+        if vehicle.isClient and holder:getHandTool() == tool and not connected then
             ADS_MobileCharger.removeCables(vehicle)
             vehicle[SPEC].clipPoint = nil
             show(vehicle[SPEC], vehicle[SPEC].storedLeads, true)

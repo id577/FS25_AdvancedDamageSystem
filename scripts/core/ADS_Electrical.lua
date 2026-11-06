@@ -2,6 +2,8 @@
 -- received from a mobile charger uses mission time, integrated in bounded SOC
 -- steps so accelerated time still follows the existing charge acceptance curve.
 -- Parked interval context excludes newly enabled lights, starter and external sources.
+-- The mobile charger also charges a loose battery part (ADS_ConsumablePack)
+-- with the same charge current and acceptance curve, at the ambient temperature.
 -- Consumer circuits share the existing current budget and expose terminal voltage
 -- to undervoltage states; the starter uses its prospective cranking voltage.
 ADS_Electrical = ADS_Electrical or {}
@@ -2600,6 +2602,10 @@ function M.isValidMobileChargerTarget(vehicle)
         vehicle = vehicle:getRootVehicle()
     end
 
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
+        return ADS_ConsumablePack.getBatteryChargingState(vehicle) ~= nil
+    end
+
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return false
     end
@@ -2618,6 +2624,15 @@ end
 function M.establishMobileChargerConnection(vehicle, sourceObject)
     if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
         vehicle = vehicle:getRootVehicle()
+    end
+
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
+        if not vehicle.isServer or not M.isValidMobileChargerTarget(vehicle)
+            or not isValidConnectionObject(sourceObject) or ADS_ConsumablePack.getChargerSource(vehicle) ~= nil then
+            return false
+        end
+        ADS_ConsumablePack.setChargerSource(vehicle, sourceObject)
+        return true
     end
 
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -2651,6 +2666,14 @@ function M.clearMobileChargerConnection(vehicle, sourceObject)
         vehicle = vehicle:getRootVehicle()
     end
 
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
+        if not vehicle.isServer or ADS_ConsumablePack.getChargerSource(vehicle) ~= sourceObject then
+            return false
+        end
+        ADS_ConsumablePack.setChargerSource(vehicle, nil)
+        return true
+    end
+
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer
         or not isMobileChargerConnection(spec.externalPowerConnection, sourceObject) then
@@ -2664,6 +2687,70 @@ function M.clearMobileChargerConnection(vehicle, sourceObject)
     return true
 end
 
+-- ----------------------------------------------------------
+--                       LOOSE BATTERY
+-- ----------------------------------------------------------
+
+local function getLooseBatteryCapacityAh(part)
+    local gradeIndex = ADS_ConsumablePack.getSelection(part)
+    local grade = ADS_Canisters ~= nil and ADS_Canisters.GRADE_BY_DESIGN_CONFIG[gradeIndex] or nil
+    return math.max(ADS_VehicleProfile.getBatteryGradeCapacityAh(grade), 0.01)
+end
+
+local function getLooseBatteryChargeCurrentA(soc, health)
+    local C = ADS_Config.ELECTRICAL or {}
+    local acceptK = getBatteryChargeAcceptance(getEnvironmentTemperatureC(), soc, health)
+    return math.min(sanitizeNumber(C.MOBILE_CHARGER_CHARGE_CURRENT_A, 40, 0, 10000) * acceptK,
+        sanitizeNumber(C.MOBILE_CHARGER_MAX_OUTPUT_A, 60, 0, 10000))
+end
+
+--- Server, on the charger cables' ELECTRICAL.LOOSE_BATTERY_CHARGE_INTERVAL_MS
+--- timer: charge a loose battery for dtS real seconds. Like the in-vehicle
+--- charge, it uses mission time and bounded SOC steps along the acceptance
+--- curve, so accelerated time cannot overshoot a full battery.
+function M.chargeLooseBatteryServer(part, dtS)
+    local state = ADS_ConsumablePack ~= nil and ADS_ConsumablePack.getBatteryChargingState(part) or nil
+    if state == nil or not part.isServer then
+        return false
+    end
+    local C = ADS_Config.ELECTRICAL or {}
+    local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
+    local timeScale = sanitizeNumber(missionInfo ~= nil and missionInfo.timeScale, 1, 0)
+    local remainingHours = math.max(dtS or 0, 0) * timeScale / 3600
+    local capacityAh = getLooseBatteryCapacityAh(part)
+    local maxStepSoc = sanitizeNumber(C.MOBILE_CHARGER_MAX_SOC_STEP, 0.001, 0.0001, 1)
+    local soc = sanitizeNumber(state.soc, 0, 0, 1)
+    local health = sanitizeNumber(state.health, 1, 0, 1)
+
+    while remainingHours > 0 and soc < 1 do
+        local currentA = getLooseBatteryChargeCurrentA(soc, health)
+        if currentA <= 0 then
+            break
+        end
+        local stepSoc = math.min(currentA * remainingHours / capacityAh, maxStepSoc, 1 - soc)
+        if stepSoc <= 0 then
+            break
+        end
+        remainingHours = math.max(remainingHours - stepSoc * capacityAh / currentA, 0)
+        soc = math.min(soc + stepSoc, 1)
+    end
+    return ADS_ConsumablePack.setBatteryChargeServer(part, soc)
+end
+
+--- Display values for a loose battery (streamed charge, same curve on every peer).
+local function getLooseBatteryReadout(part)
+    local state = ADS_ConsumablePack.getBatteryChargingState(part)
+    if state == nil then
+        return nil
+    end
+    local C = ADS_Config.ELECTRICAL or {}
+    local soc = sanitizeNumber(state.soc, 0, 0, 1)
+    local isFull = soc >= (C.MOBILE_CHARGER_FULL_SOC or 0.99)
+    local currentA = isFull and 0 or getLooseBatteryChargeCurrentA(soc, sanitizeNumber(state.health, 1, 0, 1))
+    local voltageV = getBatteryTerminalVoltage(getBatteryOpenCircuitVoltage(soc), currentA, 0, false, 0)
+    return { soc = soc, voltageV = voltageV, currentA = currentA, isCranking = false, isFull = isFull }
+end
+
 --- What the mobile charger's display shows for a connected vehicle:
 --- { soc, voltageV, currentA, isCranking, isFull }. The server reads the
 --- current of its last solve; clients estimate it from the streamed battery
@@ -2671,6 +2758,9 @@ end
 function M.getMobileChargerReadout(vehicle)
     if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
         vehicle = vehicle:getRootVehicle()
+    end
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
+        return getLooseBatteryReadout(vehicle)
     end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then

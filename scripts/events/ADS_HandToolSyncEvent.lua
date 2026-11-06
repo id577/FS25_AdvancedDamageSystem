@@ -91,7 +91,9 @@ function ADS_HandToolSyncEvent:run(connection)
             elseif self.state == "greaseStop" then
                 tool:setGreaseGunActiveServer(false, nil, nil, connection)
             elseif self.state == "reload" then
-                tool:reloadGreaseServer(self.targetVehicle, connection)
+                local accepted = tool:reloadGreaseServer(self.targetVehicle, connection)
+                -- No source reference: a successful reload can delete it.
+                connection:sendEvent(ADS_HandToolSyncEvent.new(tool, accepted and "reloadAccepted" or "reloadRejected"))
             end
         end
 
@@ -99,6 +101,8 @@ function ADS_HandToolSyncEvent:run(connection)
     end
     if spec.toolKind == "greaseGun" and (self.state == "greaseAttach" or self.state == "greaseDetach") then
         tool:applyGreaseUseState(self.state == "greaseAttach", self.targetVehicle)
+    elseif spec.toolKind == "greaseGun" and (self.state == "reloadAccepted" or self.state == "reloadRejected") then
+        tool:applyGreaseReloadResult(self.state == "reloadAccepted")
     end
 end
 

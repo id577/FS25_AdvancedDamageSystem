@@ -90,9 +90,12 @@ g_server = nil
 local clientHolder, clientTool, clientVehicle, clientSpec, cp, cn = newCharger(false, true, 20)
 assert(clientHolder:onPickupHandTool(clientTool))
 assert(#clears == 1 and #broadcasts == 1 and clientTool[key].connectedVehicleA == clientVehicle)
-assert(visible[21] and visible[22] and visible[20] and deleted[cp] and deleted[cn])
+assert(not visible[21] and not visible[22] and not visible[20] and not deleted[cp] and not deleted[cn],
+    "client retains connected presentation until the server acknowledges a manual return")
 M.applyJumperCablesState(clientTool, "jumperStored", nil, nil, nil)
-assert(clientTool[key].connectedVehicleA == nil and visible[21] and visible[22], "server acknowledgement retains the restored clamps")
+ADS_MobileCharger.onHolderChanged(clientHolder)
+assert(clientTool[key].connectedVehicleA == nil and visible[21] and visible[22], "server acknowledgement restores clamps")
+assert(visible[20] and deleted[cp] and deleted[cn], "acknowledged return removes extended leads")
 
 -- Dedicated server has no meshes to update; the same holder hook still
 -- disconnects power and synchronizes the result for connected clients.
@@ -106,4 +109,82 @@ assert(dedicatedVehicle.spec_AdvancedDamageSystem.externalPowerConnection == nil
 local ordinary = { [key] = { toolKind = "jumperCables", connectedVehicleA = vehicle } }
 assert(foreign:onPickupHandTool(ordinary))
 assert(ordinary[key].connectedVehicleA == vehicle and #clears == 2)
+-- Successful connection frees the player through a native holder transfer.
+-- The synchronous store callback must preserve power and extended leads.
+local parkedHolder, parkedTool, parkedVehicle, parkedSpec, pp, pn = newCharger(true, true, 40)
+parkedVehicle.rootNode, parkedHolder.parent.rootNode = 100, 101
+parkedVehicle.getDistanceToNode = function() return 1 end
+local player = { rootNode = 102, currentHandTool = parkedTool, carriedHandTools = {parkedTool} }
+parkedTool.carryingPlayer = player
+parkedTool.getCarryingPlayer = function(self) return self.carryingPlayer end
+parkedTool.raiseActive = function() end
+parkedTool[key].isActive = true
+parkedTool[key].activateActionEventId = 7
+local registered = true
+g_inputBinding = { setActionEventText = function() end }
+local transfers = 0
+parkedTool.setHolder = function(self, destination)
+    transfers = transfers + 1
+    assert(destination == parkedHolder)
+    player.currentHandTool, player.carriedHandTools = nil, {}
+    M.onHeldEnd(self)
+    self.carryingPlayer, registered = nil, false
+    assert(destination:onPickupHandTool(self))
+end
+entityExists = function() return true end
+getWorldTranslation = function() return 0, 0, 0 end
+MathUtil = { vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end }
+ADS_Electrical.isValidMobileChargerTarget = function() return true end
+ADS_Electrical.establishMobileChargerConnection = function(target, charger)
+    target.spec_AdvancedDamageSystem.externalPowerConnection = { kind = "mobileCharger", object = charger }
+    return true
+end
+parkedTool[key].connectedVehicleA = nil
+parkedVehicle.spec_AdvancedDamageSystem.externalPowerConnection = nil
+local beforeClears, beforeBroadcasts = #clears, #broadcasts
+assert(M.handleJumperCablesActionServer(parkedTool, "jumperInteract", parkedVehicle))
+assert(transfers == 1 and player.currentHandTool == nil and #player.carriedHandTools == 0)
+assert(not registered and not parkedTool[key].isActive, "native transfer removes connect input and held state")
+assert(parkedTool[key].connectedVehicleA == parkedVehicle and #clears == beforeClears)
+assert(parkedVehicle.spec_AdvancedDamageSystem.externalPowerConnection.object == parkedHolder.parent)
+assert(parkedTool[key].parkingChargerCables == nil, "temporary callback guard is never retained")
+assert(not visible[41] and not visible[42] and not visible[40])
+assert(parkedSpec.cables ~= nil and not deleted[pp] and not deleted[pn])
+assert(#broadcasts == beforeBroadcasts + 1 and broadcasts[#broadcasts].state == "jumperConnected")
+
+-- No carrier remains for the stock tether's position checks or vehicle-entry
+-- callbacks; the engine must still be checked in game after a script reload.
+assert(parkedTool:getCarryingPlayer() == nil, "no carrier remains to trigger entered-vehicle callbacks")
+
+-- Taking them again from the charger ends power on the server and retains
+-- the native drop return value for the normal pickup flow.
+assert(parkedHolder:onDropHandTool(parkedTool) == parkedTool)
+assert(#clears == beforeClears + 1 and parkedTool[key].connectedVehicleA == nil)
+assert(parkedVehicle.spec_AdvancedDamageSystem.externalPowerConnection == nil)
+assert(broadcasts[#broadcasts].state == "jumperDisconnected")
+assert(visible[41] and visible[42], "taking clamps restores their hand meshes")
+
+-- An observer's native holder callback must never disconnect server power.
+local observerHolder, observerTool, observerVehicle = newCharger(false, true, 50)
+observerHolder.tool = observerTool
+local clearsBeforeObserver = #clears
+assert(observerHolder:onDropHandTool(observerTool) == observerTool)
+assert(#clears == clearsBeforeObserver and observerTool[key].connectedVehicleA == observerVehicle)
+-- The same successful connection parks possession on a dedicated server,
+-- without relying on the owner's apply-state callback or any client meshes.
+local serverHolder, serverTool, serverVehicle = newCharger(true, false, 60)
+serverHolder.parent.rootNode, serverVehicle.rootNode = 110, 111
+serverVehicle.getDistanceToNode = function() return 1 end
+serverTool.getCarryingPlayer = function() return {rootNode = 112} end
+serverTool.raiseActive = function() end
+local serverTransfers = 0
+serverTool.setHolder = function(self, destination)
+    serverTransfers = serverTransfers + 1
+    assert(destination == serverHolder and destination:onPickupHandTool(self))
+end
+serverTool[key].connectedVehicleA = nil
+local clearsBeforeServer = #clears
+assert(M.handleJumperCablesActionServer(serverTool, "jumperInteract", serverVehicle))
+assert(serverTransfers == 1 and serverHolder:getHandTool() == serverTool)
+assert(serverTool[key].connectedVehicleA == serverVehicle and #clears == clearsBeforeServer)
 print("ADS_MobileChargerReturnTest: PASS")

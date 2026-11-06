@@ -23,11 +23,24 @@ local LEGACY_GREASE_GUN_FILENAME = string.lower(g_currentModDirectory .. "object
 -- visual only; it does not affect grease use or saved/networked state.
 -- Successful strokes confirm each serviced point through the maintenance
 -- history, so workshop recommendations follow the achieved lubrication.
+-- The connection phase blends into a forward, tilted working grip retained
+-- between strokes, then releases it smoothly on disconnect.
+-- The owner's timed reload withdraws the follower, opens the barrel and
+-- inserts a matching cartridge; only the finished server request moves grease.
 
 -- Ordinary jumper leads appear after either pair is connected. Each client
 -- derives two adaptive ropes from the existing A/B connection state: a free
 -- end follows its clamp sleeve, a connected end follows the cached underbody
 -- anchor shared with the mobile charger. No saved/networked visual state.
+-- Connected mobile-charger clamps leave the player's inventory through a
+-- native holder transfer while power remains connected. The parked tool
+-- stays unavailable until the player disconnects it from the vehicle.
+-- The charger clamps also connect to a loose battery part on the ground
+-- (ADS_ConsumablePack); the server then charges it on the cables' timer.
+-- Parked clamps are released two ways: empty hands clicking the connected
+-- target put them into the player's hands ("jumperDisconnect"); the charger's
+-- holder action (R) at the pocket leaves them stored there ("jumperStore").
+-- Both play the disconnect sound for every peer near the tool.
 
 -- Refresh interval of the bottom hint line; every refresh costs a raycast.
 local ACTION_HINT_REFRESH_MS = 200
@@ -219,6 +232,12 @@ local function onToolBoxHolderFinishedLoading(holder, superFunc, ...)
     end
 end
 
+local function isConnectedChargerHolder(holder)
+    local tool = holder ~= nil and holder:getHandTool() or nil
+    local spec = tool ~= nil and tool[SPEC_NAME] or nil
+    return spec ~= nil and spec.isMobileChargerCables and spec.connectedVehicleA ~= nil
+end
+
 function M.installToolBoxColorHooks()
     VehicleConfigurationDataMaterial.onLoadFinished = Utils.prependedFunction(
         VehicleConfigurationDataMaterial.onLoadFinished, prepareToolBoxMaterialSlots)
@@ -229,8 +248,46 @@ function M.installToolBoxColorHooks()
     HandToolHolder.onFinishedLoading = Utils.overwrittenFunction(
         HandToolHolder.onFinishedLoading, onToolBoxHolderFinishedLoading)
     HandToolHolderActivatable.run = Utils.overwrittenFunction(HandToolHolderActivatable.run, function(activatable, superFunc)
+        if isConnectedChargerHolder(activatable.handToolHolder) then
+            local tool = activatable.handToolHolder:getHandTool()
+            M.requestParkedChargerAction(tool, "jumperStore", tool[SPEC_NAME].connectedVehicleA)
+            return
+        end
         return ADS_ToolCase.runHolderAction(activatable, superFunc)
     end)
+    if HandToolHolderActivatable.getIsActivatable ~= nil then
+        HandToolHolderActivatable.getIsActivatable = Utils.overwrittenFunction(
+            HandToolHolderActivatable.getIsActivatable, function(activatable, superFunc)
+                if isConnectedChargerHolder(activatable.handToolHolder) then
+                    local player = g_localPlayer
+                    local isActivatable = activatable.handToolHolder.isPlayerInRange == true and player ~= nil
+                        and (player.getIsHoldingHandTool == nil or not player:getIsHoldingHandTool())
+                    -- the parked leads' "take" becomes "disconnect and store"
+                    local tool = activatable.handToolHolder:getHandTool()
+                    local target = tool[SPEC_NAME].connectedVehicleA
+                    activatable.adsTakeText = activatable.adsTakeText or activatable.activateText
+                    activatable.activateText = string.format(g_i18n:getText("ads_hint_jumper_disconnect"),
+                        target ~= nil and target.getFullName ~= nil and target:getFullName() or "")
+                    return isActivatable
+                end
+                if activatable.adsTakeText ~= nil then
+                    activatable.activateText = activatable.adsTakeText
+                    activatable.adsTakeText = nil
+                end
+                return superFunc(activatable)
+            end)
+    end
+    -- Super strength bypasses a vehicle's ordinary pickup check. Connected
+    -- charger leads still forbid lifting through the hands' physics path.
+    if HandToolHands ~= nil and HandToolHands.getCanPickUpNode ~= nil then
+        HandToolHands.getCanPickUpNode = Utils.overwrittenFunction(HandToolHands.getCanPickUpNode,
+            function(hands, superFunc, node)
+                local object = node ~= nil and node ~= 0 and g_currentMission ~= nil
+                    and g_currentMission:getNodeObject(node) or nil
+                if ADS_MobileCharger.getIsConnected(object) then return false end
+                return superFunc(hands, node)
+            end)
+    end
 
     -- Wake the case interaction and charger display after holder changes.
     local function onHolderChanged(holder)
@@ -247,9 +304,14 @@ function M.installToolBoxColorHooks()
         onHolderChanged(holder)
         return result
     end
-    for _, name in ipairs({ "setPlayerInRange", "onDropHandTool" }) do
-        HandToolHolder[name] = Utils.overwrittenFunction(HandToolHolder[name], notifyAfter)
-    end
+    HandToolHolder.setPlayerInRange = Utils.overwrittenFunction(HandToolHolder.setPlayerInRange, notifyAfter)
+    HandToolHolder.onDropHandTool = Utils.overwrittenFunction(HandToolHolder.onDropHandTool,
+        function(holder, superFunc, handTool, ...)
+            local result = superFunc(holder, handTool, ...)
+            if result == handTool and handTool ~= nil then M.onHandToolTaken(holder, handTool) end
+            onHolderChanged(holder)
+            return result
+        end)
     HandToolHolder.onPickupHandTool = Utils.overwrittenFunction(HandToolHolder.onPickupHandTool,
         function(holder, superFunc, handTool, ...)
             local result = superFunc(holder, handTool, ...)
@@ -416,7 +478,8 @@ local function updateJumperCablesVisibility(handTool)
     local tethered = handTool.spec_tethered
     local holder = tethered ~= nil and tethered.attachedHolder or nil
     local isStored = spec.isMobileChargerCables and holder ~= nil and holder:getHandTool() == handTool
-    local isChargerConnected = spec.isMobileChargerCables and spec.connectedVehicleA ~= nil and not isStored
+    local isChargerConnected = spec.isMobileChargerCables and spec.connectedVehicleA ~= nil
+    isStored = isStored and not isChargerConnected
 
     if spec.leftPairNode ~= nil and spec.leftPairNode ~= 0 then
         setVisibility(spec.leftPairNode, isStored or (not isChargerConnected and spec.connectedVehicleA == nil))
@@ -466,7 +529,8 @@ local function makeJumperEndpoint(handTool, spec, slot, clampName, side)
     local clamp = findJumperNode(getObjectRootNode(handTool), clampName)
     clamp = findJumperNode(clamp, "cableEnd") or clamp
     local function getConnected()
-        return slot == "A" and spec.connectedVehicleA or (slot == "B" and spec.connectedVehicleB or nil)
+        if slot == "A" then return spec.connectedVehicleA end
+        return spec.connectedVehicleB
     end
     return function()
         if handTool.isDeleted then return nil end
@@ -558,6 +622,10 @@ local function isMobileChargerConnectionValid(handTool, vehicle)
         return false
     end
 
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
+        return ADS_ConsumablePack.getChargerSource(vehicle) == source and isMobileChargerInRange(source, vehicle)
+    end
+
     local connection = vehicle.spec_AdvancedDamageSystem.externalPowerConnection
     if not ADS_Electrical.isMobileChargerConnection(connection, source) then
         return false
@@ -566,6 +634,18 @@ local function isMobileChargerConnectionValid(handTool, vehicle)
     local vehicleSpeed = math.abs(tonumber(vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() or 0) or 0)
     local sourceSpeed = math.abs(tonumber(source.getLastSpeed ~= nil and source:getLastSpeed() or 0) or 0)
     return isMobileChargerInRange(source, vehicle) and vehicleSpeed <= 1 and sourceSpeed <= 1
+end
+
+--- Player reach to a charger target. Loose parts inherit the infinite
+--- Vehicle.getDistanceToNode default; measure their physical position.
+local function getTargetPlayerDistance(target, player)
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(target) then
+        return getObjectDistance(player, target)
+    end
+    if target == nil or target.getDistanceToNode == nil or player == nil or player.rootNode == nil then
+        return math.huge
+    end
+    return target:getDistanceToNode(player.rootNode)
 end
 
 local function normalizeConnectedVehicle(vehicle)
@@ -852,7 +932,18 @@ local function initializeGreaseGunAnimation(handTool, spec)
         lever = captureAnimatedPart(handTool, "leverPivot"),
         link = captureAnimatedPart(handTool, "linkPivot"),
         plunger = captureAnimatedPart(handTool, "plungerNode"),
+        reloadCylinder = captureAnimatedPart(handTool, "reloadCylinder"),
+        reloadCartridge = captureAnimatedPart(handTool, "reloadCartridge"),
+        follower = captureAnimatedPart(handTool, "followerNode"),
+        reloadLabels = {
+            resolveMappedNode(handTool, "reloadCartridgeLizard"),
+            resolveMappedNode(handTool, "reloadCartridgeOriginal"),
+            resolveMappedNode(handTool, "reloadCartridgePremium")
+        },
         pumping = false, elapsed = 0, queuedStrokes = 0,
+        useWeight = 0,
+        usePitch = math.rad(ADS_Config.HAND_TOOLS.GREASE_USE_ANIMATION.PITCH_DEGREES),
+        useForward = ADS_Config.HAND_TOOLS.GREASE_USE_ANIMATION.FORWARD_METERS,
         pressDuration = math.max(config.PRESS_DURATION_MS, 1),
         returnDuration = math.max(config.RETURN_DURATION_MS, 1),
         tiltAngle = math.rad(config.TILT_DEGREES),
@@ -872,7 +963,9 @@ local function poseAnimatedPart(part, angleZ, offsetX)
 end
 
 local function setGreaseGunPose(animation, pressure, forward)
-    setRotation(animation.node, animation.rx + animation.tiltAngle * pressure, animation.ry, animation.rz)
+    setRotation(animation.node,
+        animation.rx + animation.usePitch * animation.useWeight + animation.tiltAngle * pressure,
+        animation.ry, animation.rz)
     setTranslation(animation.node, animation.x, animation.y, animation.z - forward)
     poseAnimatedPart(animation.lever, -animation.leverAngle * pressure)
     poseAnimatedPart(animation.link, -animation.linkAngle * pressure)
@@ -881,13 +974,14 @@ end
 
 local function resetGreaseGunAnimation(handTool)
     local animation = ensureSpec(handTool).greaseAnimation
-    if animation == nil or not animation.pumping then
+    if animation == nil or (not animation.pumping and animation.useWeight == 0) then
         return
     end
 
     animation.pumping = false
     animation.elapsed = 0
     animation.queuedStrokes = 0
+    animation.useWeight = 0
     setGreaseGunPose(animation, 0, 0)
 end
 
@@ -907,34 +1001,49 @@ local function startGreaseGunAnimation(handTool, strokeCount)
     handTool:raiseActive()
 end
 
+local function getGreaseGunUseWeight(use)
+    if use == nil then return 0 end
+    local cfg = ADS_Config.HAND_TOOLS.GREASE_USE
+    local duration = use.phase == "detaching" and cfg.DISCONNECT_MS or cfg.CONNECT_MS
+    local t = math.max(0, math.min(use.elapsed / duration, 1))
+    t = t * t * (3 - 2 * t)
+    if use.phase == "detaching" then return (use.poseReleaseFrom or 0) * (1 - t) end
+    local from = use.poseFrom or 0
+    return from + (1 - from) * t
+end
+
 local function updateGreaseGunAnimation(handTool, dt)
-    local animation = ensureSpec(handTool).greaseAnimation
-    if animation == nil or not animation.pumping then
-        return
-    end
+    local spec = ensureSpec(handTool)
+    local animation = spec.greaseAnimation
+    if animation == nil then return end
     if not handTool:getIsHeld() then
         resetGreaseGunAnimation(handTool)
         return
     end
+    local weight = getGreaseGunUseWeight(spec.greaseUse)
+    if not animation.pumping and weight == animation.useWeight then return end
+    animation.useWeight = weight
 
     -- Only visual transforms run each frame. Carry the full elapsed time
     -- across the bounded queue, including long frames that finish a stroke.
     local duration = animation.pressDuration + animation.returnDuration
-    animation.elapsed = animation.elapsed + math.max(dt or 0, 0)
-    while animation.elapsed >= duration do
+    if animation.pumping then animation.elapsed = animation.elapsed + math.max(dt or 0, 0) end
+    while animation.pumping and animation.elapsed >= duration do
         if animation.queuedStrokes == 0 then
-            resetGreaseGunAnimation(handTool)
-            return
+            -- A finished squeeze releases only the lever effort. Keep the
+            -- session's working grip through the pauses between doses.
+            animation.pumping, animation.elapsed = false, 0
+            break
         end
         animation.elapsed = animation.elapsed - duration
         animation.queuedStrokes = animation.queuedStrokes - 1
     end
 
-    local progress, pressure
-    if animation.elapsed < animation.pressDuration then
+    local progress, pressure = 0, 0
+    if animation.pumping and animation.elapsed < animation.pressDuration then
         progress = animation.elapsed / animation.pressDuration
         pressure = progress * progress * (3 - 2 * progress)
-    else
+    elseif animation.pumping then
         progress = (animation.elapsed - animation.pressDuration) / animation.returnDuration
         pressure = 1 - progress * progress * (3 - 2 * progress)
     end
@@ -943,7 +1052,7 @@ local function updateGreaseGunAnimation(handTool, dt)
         and player.camera ~= nil and player.camera.isFirstPerson
     -- This model faces local -Z in its camera pose. In third person the
     -- pivot stays on the character's hand instead of sliding out of the grip.
-    local forward = firstPerson and animation.forward * pressure or 0
+    local forward = firstPerson and (animation.forward * pressure + animation.useForward * weight) or 0
     setGreaseGunPose(animation, pressure, forward)
     handTool:raiseActive()
 end
@@ -952,14 +1061,14 @@ end
 --                     GREASE GUN HOSE
 -- ----------------------------------------------------------
 
--- The held gun's hose is a chain of capsule segments placed along one cubic
--- curve from the outlet (first segment's rest position) to the coupler. The
+-- The held gun's hose uses one rounded bend followed by a straight tail. The
 -- coupler end is a damped spring in world space, so the hose lags behind and
 -- swings as the player moves. A held-use session connects to hoseTarget
 -- once, keeps the coupler there between strokes, then releases it. The
 -- target is outside pumpPivot, so lever/body motion cannot drag the coupler.
--- Connection turns the distal half around a rounded middle elbow before
--- guiding the coupler onto the fitting and straightening that elbow.
+-- Connection folds forward to the configured angle, shifts the bend back
+-- to the outlet, then guides the straight tail onto the fitting. A single
+-- quadratic arc prevents the S bends produced by blending separate curves.
 -- The item on the ground keeps its static hose mesh.
 
 local function hoseNormalize(x, y, z)
@@ -978,6 +1087,7 @@ local function hoseCurvePoint(curve, t)
         b0 * curve[3] + b1 * curve[6] + b2 * curve[9] + b3 * curve[12]
 end
 
+-- Preserve the rest template's segment spacing and maximum reach.
 local function buildHoseCurve(hose, ex, ey, ez, ax, ay, az)
     local config = ADS_Config.HAND_TOOLS.GREASE_HOSE
     local p0, dir = hose.start, config.START_DIR
@@ -999,34 +1109,68 @@ local function getHoseUp(x, y, z)
     return 0, 0, 1
 end
 
-local function buildBentHoseCurves(hose, curve)
-    local h = hose.bendPoint
-    local ux, uy, uz = hoseNormalize(h[1] - curve[1], h[2] - curve[2], h[3] - curve[3])
-    local vx, vy, vz = hoseNormalize(curve[10] - h[1], curve[11] - h[2], curve[12] - h[3])
-    local tx, ty, tz = hoseNormalize(ux + vx, uy + vy, uz + vz)
-    local arm = ADS_Config.HAND_TOOLS.GREASE_HOSE.CONNECT_BEND_ARM
-    hose.bendCurveA, hose.bendCurveB = hose.bendCurveA or {}, hose.bendCurveB or {}
-    local a, b = hose.bendCurveA, hose.bendCurveB
-    for i = 1, 6 do a[i] = curve[i] end
-    a[7], a[8], a[9] = h[1] - tx * arm, h[2] - ty * arm, h[3] - tz * arm
-    a[10], a[11], a[12] = h[1], h[2], h[3]
-    b[1], b[2], b[3] = h[1], h[2], h[3]
-    b[4], b[5], b[6] = h[1] + tx * arm, h[2] + ty * arm, h[3] + tz * arm
-    for i = 7, 12 do b[i] = curve[i] end
+local function getHoseBaseArm(hose, ex, ey, ez)
+    local config = ADS_Config.HAND_TOOLS.GREASE_HOSE
+    local dir, start = config.START_DIR, hose.start
+    local x, y, z = hoseNormalize(dir[1], dir[2], dir[3])
+    local projection = (ex - start[1]) * x + (ey - start[2]) * y + (ez - start[3]) * z
+    return math.max(config.CONNECT_BASE_ARM, math.min(projection, hose.length * 0.45)), x, y, z
 end
 
-local function placeGreaseHose(hose, ex, ey, ez, ax, ay, az)
-    local curve = buildHoseCurve(hose, ex, ey, ez, ax, ay, az)
-    local bend = hose.bendWeight or 0
-    if bend > 0 then buildBentHoseCurves(hose, curve) end
-    local px, py, pz = curve[1], curve[2], curve[3]
+local function getHoseLevelReference(handTool, spec, hose)
+    local animation = spec.greaseAnimation
+    local start, dir = hose.start, ADS_Config.HAND_TOOLS.GREASE_HOSE.START_DIR
+    local arm = ADS_Config.HAND_TOOLS.GREASE_HOSE.CONNECT_BASE_ARM
+    local x, y, z = start[1] + dir[1] * arm, start[2] + dir[2] * arm, start[3] + dir[3] * arm
+    if animation == nil then return localToWorld(hose.root, x, y, z) end
+    if hose.levelPoint == nil then
+        -- Cache the base in the fully inclined working pose, excluding each
+        -- squeeze. The parent follows the carrier/camera, not pump recoil.
+        x, y, z = localToLocal(hose.root, animation.node, x, y, z)
+        local rx, ry, rz = animation.rx + animation.usePitch, animation.ry, animation.rz
+        local c, s = math.cos(rx), math.sin(rx)
+        y, z = y * c - z * s, y * s + z * c
+        c, s = math.cos(ry), math.sin(ry)
+        x, z = x * c + z * s, -x * s + z * c
+        c, s = math.cos(rz), math.sin(rz)
+        x, y = x * c - y * s, x * s + y * c
+        hose.levelPoint = { animation.x + x, animation.y + y, animation.z + z }
+        hose.levelParent = getParent(animation.node)
+    end
+    local p = hose.levelPoint
+    local player = handTool:getCarryingPlayer()
+    local firstPerson = player ~= nil and player == g_localPlayer
+        and player.camera ~= nil and player.camera.isFirstPerson
+    local forward = firstPerson and animation.useForward or 0
+    return localToWorld(hose.levelParent, p[1], p[2], p[3] - forward)
+end
+
+local function placeGreaseHose(hose, ex, ey, ez)
+    local start = hose.start
+    if hose.bendPoint == nil then
+        local arm, x, y, z = getHoseBaseArm(hose, ex, ey, ez)
+        hose.bendPoint = { start[1] + x * arm, start[2] + y * arm, start[3] + z * arm }
+    end
+    local h = hose.bendPoint
+    local ax, ay, az, tail = hoseNormalize(ex - h[1], ey - h[2], ez - h[3])
+    local trim = math.min(ADS_Config.HAND_TOOLS.GREASE_HOSE.CONNECT_BEND_ARM, tail * 0.5)
+    local bx, by, bz = h[1] + ax * trim, h[2] + ay * trim, h[3] + az * trim
+    local _, _, _, lead = hoseNormalize(h[1] - start[1], h[2] - start[2], h[3] - start[3])
+    local _, _, _, chord = hoseNormalize(bx - start[1], by - start[2], bz - start[3])
+    local arc = (lead + trim + chord) * 0.5
+    local span = arc / math.max(arc + tail - trim, 1e-9)
+    local px, py, pz = start[1], start[2], start[3]
     for i, segment in ipairs(hose.segments) do
-        local qx, qy, qz = hoseCurvePoint(curve, hose.params[i])
-        if bend > 0 then
-            local t = hose.params[i]
-            local bx, by, bz = hoseCurvePoint(t <= 0.5 and hose.bendCurveA or hose.bendCurveB,
-                t <= 0.5 and t * 2 or (t - 0.5) * 2)
-            qx, qy, qz = qx + (bx - qx) * bend, qy + (by - qy) * bend, qz + (bz - qz) * bend
+        local t, qx, qy, qz = hose.params[i]
+        if t < span then
+            t = t / span
+            local u = 1 - t
+            qx = u * u * start[1] + 2 * u * t * h[1] + t * t * bx
+            qy = u * u * start[2] + 2 * u * t * h[2] + t * t * by
+            qz = u * u * start[3] + 2 * u * t * h[3] + t * t * bz
+        else
+            t = (t - span) / math.max(1 - span, 1e-9)
+            qx, qy, qz = bx + (ex - bx) * t, by + (ey - by) * t, bz + (ez - bz) * t
         end
         local dx, dy, dz, length = hoseNormalize(qx - px, qy - py, qz - pz)
         setTranslation(segment, px, py, pz)
@@ -1101,7 +1245,7 @@ local function initializeGreaseGunHose(handTool, spec)
     hose.segmentLength = total / #segments
 
     spec.greaseHose = hose
-    placeGreaseHose(hose, rx, ry, rz, axis[1], axis[2], axis[3])
+    placeGreaseHose(hose, rx, ry, rz)
 end
 
 local function settleHoseAxis(position, velocity, target, rate, dt, decay)
@@ -1121,45 +1265,62 @@ local function updateGreaseGunHose(handTool, spec, dt)
         if hose.state ~= nil then
             hose.state = nil
             hose.attach = 0
-            hose.bendWeight = 0
-            placeGreaseHose(hose, hose.rest[1], hose.rest[2], hose.rest[3], axis[1], axis[2], axis[3])
+            hose.bendPoint = nil
+            placeGreaseHose(hose, hose.rest[1], hose.rest[2], hose.rest[3])
         end
         return
     end
 
-    -- Exact critically damped response: slow lag without resonant wobbling,
-    -- stable across frame rates and long frames. Endpoints must follow hands
-    -- every frame; only presentation transforms run here.
+    -- Simulate a small relative offset, not a world position left behind by
+    -- the moving hand. Motion excites it proportionally; exact damping then
+    -- settles it. This stays responsive to millimetre movements without
+    -- driving the coupler straight into the travel limit.
     local step = math.max(dt or 0, 0) / 1000
     local root, rest = hose.root, hose.rest
     local wx, wy, wz = localToWorld(root, rest[1], rest[2], rest[3])
+    local rate = config.RESPONSE_RATE
+    local gravityRest = -config.GRAVITY / (rate * rate)
     local state = hose.state
     if state == nil then
-        state = { x = wx, y = wy, z = wz, vx = 0, vy = 0, vz = 0 }
+        state = { x = 0, y = gravityRest, z = 0, vx = 0, vy = 0, vz = 0,
+            lastX = wx, lastY = wy, lastZ = wz }
         hose.state = state
     end
-    local rate = config.RESPONSE_RATE
-    local decay = math.exp(-rate * step)
-    state.x, state.vx = settleHoseAxis(state.x, state.vx, wx, rate, step, decay)
-    state.y, state.vy = settleHoseAxis(state.y, state.vy, wy - config.GRAVITY / (rate * rate), rate, step, decay)
-    state.z, state.vz = settleHoseAxis(state.z, state.vz, wz, rate, step, decay)
-    local ox, oy, oz, swing = hoseNormalize(state.x - wx, state.y - wy, state.z - wz)
-    if swing > config.MAX_SWING then
-        state.x, state.y, state.z = wx + ox * config.MAX_SWING, wy + oy * config.MAX_SWING, wz + oz * config.MAX_SWING
-        local outward = state.vx * ox + state.vy * oy + state.vz * oz
-        if outward > 0 then
-            state.vx, state.vy, state.vz = state.vx - ox * outward, state.vy - oy * outward, state.vz - oz * outward
-        end
+    local dx, dy, dz = wx - state.lastX, wy - state.lastY, wz - state.lastZ
+    state.lastX, state.lastY, state.lastZ = wx, wy, wz
+    if dx * dx + dy * dy + dz * dz > config.TELEPORT_DISTANCE * config.TELEPORT_DISTANCE then
+        -- A camera/vehicle transition is a new reference pose, not a swing.
+        state.x, state.y, state.z = 0, gravityRest, 0
+        state.vx, state.vy, state.vz = 0, 0, 0
+    else
+        local gain = config.MOTION_GAIN * rate
+        state.vx, state.vy, state.vz = state.vx - dx * gain, state.vy - dy * gain, state.vz - dz * gain
     end
+    local decay = math.exp(-rate * step)
+    state.x, state.vx = settleHoseAxis(state.x, state.vx, 0, rate, step, decay)
+    state.y, state.vy = settleHoseAxis(state.y, state.vy, gravityRest, rate, step, decay)
+    state.z, state.vz = settleHoseAxis(state.z, state.vz, 0, rate, step, decay)
+    local motionY = state.y - gravityRest
+    local swingSquared = state.x * state.x + motionY * motionY + state.z * state.z
+    local limit = config.MAX_SWING
+    -- Soft saturation only affects the rendered offset. The internal state
+    -- keeps settling normally instead of sticking to a clipped boundary.
+    local scale = limit > 0 and limit / math.sqrt(limit * limit + swingSquared) or 0
+    local ox, oy, oz = worldDirectionToLocal(root, state.x * scale,
+        gravityRest + motionY * scale, state.z * scale)
 
     -- The end point and coupler axis in the hose's (gun model) frame. The
     -- coupler tilts with the swing so the hose does not kink at the ferrule.
-    local ex, ey, ez = worldToLocal(root, state.x, state.y, state.z)
-    local ax, ay, az = hoseNormalize(axis[1] + (ex - rest[1]) * config.AXIS_FOLLOW,
-        axis[2] + (ey - rest[2]) * config.AXIS_FOLLOW, axis[3] + (ez - rest[3]) * config.AXIS_FOLLOW)
+    -- Transform a small vector, not a point near the map's large world
+    -- coordinates: sub-millimetre motion must survive float precision loss.
+    local ex, ey, ez = rest[1] + ox, rest[2] + oy, rest[3] + oz
+    local start = hose.start
+    local base, fx, fy, fz = getHoseBaseArm(hose, ex, ey, ez)
+    hose.bendPoint = hose.bendPoint or {}
+    local h = hose.bendPoint
+    h[1], h[2], h[3] = start[1] + fx * base, start[2] + fy * base, start[3] + fz * base
 
     local use = spec.greaseUse
-    hose.bendWeight = 0
     if use == nil then hose.attach = 0
     elseif use.phase == "detaching" then
         hose.attach = use.releaseFrom * math.max(1 - use.elapsed / ADS_Config.HAND_TOOLS.GREASE_USE.DISCONNECT_MS, 0)
@@ -1167,50 +1328,60 @@ local function updateGreaseGunHose(handTool, spec, dt)
         hose.attach = math.min(use.elapsed / ADS_Config.HAND_TOOLS.GREASE_USE.CONNECT_MS, 1)
     end
     if hose.attach > 0 and hose.target ~= nil and hose.target ~= 0 then
-        local w = hose.attach * hose.attach * (3 - 2 * hose.attach)
-        local tx, ty, tz = worldToLocal(root, getWorldTranslation(hose.target))
-        local start = hose.start
-        local dx, dy, dz, distance = hoseNormalize(tx - start[1], ty - start[2], tz - start[3])
-        local reach = hose.length * config.REACH
+        -- Aim at the working base's world height so the final straight tail
+        -- lies level with the ground. Keep this reference outside pump motion.
+        local lx, ly, lz = getHoseLevelReference(handTool, spec, hose)
+        local wx, _, wz = getWorldTranslation(hose.target)
+        local tx, ty, tz = worldToLocal(root, wx, ly, wz)
+        lx, ly, lz = worldToLocal(root, lx, ly, lz)
+        local dx, dy, dz, distance = hoseNormalize(tx - lx, ty - ly, tz - lz)
+        local reach = math.max(hose.length * config.REACH - config.CONNECT_BASE_ARM, 0)
         if distance > reach then
-            tx, ty, tz = start[1] + dx * reach, start[2] + dy * reach, start[3] + dz * reach
+            tx, ty, tz = lx + dx * reach, ly + dy * reach, lz + dz * reach
         end
-        local rdx, rdy, rdz = localDirectionToWorld(hose.target, 0, 0, -1)
-        local px, py, pz = hoseNormalize(worldDirectionToLocal(root, rdx, rdy, rdz))
-        -- Fold the distal half through 90 degrees towards the nipple first,
-        -- then guide it onto the fitting and straighten the temporary elbow.
-        hose.bendPoint = hose.bendPoint or {}
-        local h = hose.bendPoint
-        h[1], h[2], h[3] = (start[1] + ex) / 2, (start[2] + ey) / 2, (start[3] + ez) / 2
-        local ux, uy, uz, radius = hoseNormalize(ex - h[1], ey - h[2], ez - h[3])
-        local vx, vy, vz = tx - h[1], ty - h[2], tz - h[3]
-        local dot = vx * ux + vy * uy + vz * uz
-        vx, vy, vz = vx - dot * ux, vy - dot * uy, vz - dot * uz
+        local ux, uy, uz, tail = hoseNormalize(ex - h[1], ey - h[2], ez - h[3])
+        local path = base + tail
+        local middle = path * 0.5
+        local rx, ry, rz = hoseNormalize(axis[1], axis[2], axis[3])
+        local forward = config.CONNECT_FORWARD_DIR
+        local vx, vy, vz = forward[1], forward[2], forward[3]
+        local dot = vx * rx + vy * ry + vz * rz
+        vx, vy, vz = vx - dot * rx, vy - dot * ry, vz - dot * rz
         if vx * vx + vy * vy + vz * vz < 1e-9 then
-            vx, vy, vz = getHoseUp(ux, uy, uz)
-            local projection = vx * ux + vy * uy + vz * uz
-            vx, vy, vz = vx - projection * ux, vy - projection * uy, vz - projection * uz
+            vx, vy, vz = getHoseUp(rx, ry, rz)
+            local projection = vx * rx + vy * ry + vz * rz
+            vx, vy, vz = vx - projection * rx, vy - projection * ry, vz - projection * rz
         end
         vx, vy, vz = hoseNormalize(vx, vy, vz)
-        local bx, by, bz = h[1] + vx * radius, h[2] + vy * radius, h[3] + vz * radius
-        if hose.attach < 0.5 then
-            local t = hose.attach * 2
+        local angle = math.rad(config.CONNECT_BEND_DEGREES)
+        local c, s = math.cos(angle), math.sin(angle)
+        vx, vy, vz = rx * c + vx * s, ry * c + vy * s, rz * c + vz * s
+        local bx, by, bz = start[1] + fx * middle + vx * middle,
+            start[2] + fy * middle + vy * middle, start[3] + fz * middle + vz * middle
+        local arm
+        if hose.attach < config.CONNECT_FOLD_SHARE then
+            local t = hose.attach / config.CONNECT_FOLD_SHARE
             t = t * t * (3 - 2 * t)
-            local angle = math.pi * 0.5 * t
-            local c, s = math.cos(angle), math.sin(angle)
-            ex, ey, ez = h[1] + (ux * c + vx * s) * radius,
-                h[2] + (uy * c + vy * s) * radius, h[3] + (uz * c + vz * s) * radius
-            ax, ay, az = hoseNormalize(ax + (vx - ax) * t, ay + (vy - ay) * t, az + (vz - az) * t)
+            arm = base + (middle - base) * t
+            ux, uy, uz = hoseNormalize(ux + (vx - ux) * t, uy + (vy - uy) * t, uz + (vz - uz) * t)
+            ex, ey, ez = start[1] + fx * arm + ux * (path - arm),
+                start[2] + fy * arm + uy * (path - arm), start[3] + fz * arm + uz * (path - arm)
+        elseif hose.attach < config.CONNECT_STRAIGHTEN_SHARE then
+            local t = (hose.attach - config.CONNECT_FOLD_SHARE)
+                / (config.CONNECT_STRAIGHTEN_SHARE - config.CONNECT_FOLD_SHARE)
+            t = t * t * (3 - 2 * t)
+            arm = middle + (config.CONNECT_BASE_ARM - middle) * t
+            ex, ey, ez = bx, by, bz
         else
-            local t = (hose.attach - 0.5) * 2
+            local t = (hose.attach - config.CONNECT_STRAIGHTEN_SHARE) / (1 - config.CONNECT_STRAIGHTEN_SHARE)
             t = t * t * (3 - 2 * t)
+            arm = config.CONNECT_BASE_ARM
             ex, ey, ez = bx + (tx - bx) * t, by + (ty - by) * t, bz + (tz - bz) * t
-            ax, ay, az = hoseNormalize(vx + (px - vx) * t, vy + (py - vy) * t, vz + (pz - vz) * t)
         end
-        hose.bendWeight = 4 * w * (1 - w)
+        h[1], h[2], h[3] = start[1] + fx * arm, start[2] + fy * arm, start[3] + fz * arm
     end
 
-    placeGreaseHose(hose, ex, ey, ez, ax, ay, az)
+    placeGreaseHose(hose, ex, ey, ez)
     handTool:raiseActive()
 end
 
@@ -1389,6 +1560,7 @@ end
 
 local function broadcastJumperCablesState(handTool, state, targetVehicle)
     local spec = ensureSpec(handTool)
+    if ADS_MobileCharger ~= nil then ADS_MobileCharger.onCableStateChanged(handTool) end
 
     if g_server ~= nil then
         ADS_JumperCablesEvent.broadcastState(handTool, state, targetVehicle, spec.connectedVehicleA, spec.connectedVehicleB)
@@ -1399,9 +1571,10 @@ local function broadcastJumperCablesState(handTool, state, targetVehicle)
     end
 end
 
---- Native holder transfers already validate storage and run on the server.
---- Returning the charger's own tool ends its electrical connection; clients
---- restore the stored clamp meshes while awaiting the authoritative state.
+--- Native holder transfers validate and synchronize possession. Connected
+--- clamps are parked at their charger so the player has free hands and the
+--- stock tether no longer measures player distance. Only this automatic
+--- transfer preserves power; a normal manual return still disconnects.
 function M.onHandToolStored(holder, handTool)
     local spec = handTool ~= nil and handTool[SPEC_NAME] or nil
     if spec == nil or not spec.isMobileChargerCables
@@ -1409,7 +1582,8 @@ function M.onHandToolStored(holder, handTool)
         or holder:getHandTool() ~= handTool then
         return
     end
-    if handTool.isServer and (spec.connectedVehicleA ~= nil or spec.connectedVehicleB ~= nil) then
+    if handTool.isServer and not spec.parkingChargerCables
+        and (spec.connectedVehicleA ~= nil or spec.connectedVehicleB ~= nil) then
         if spec.connectedVehicleA ~= nil then
             ADS_Electrical.clearMobileChargerConnection(spec.connectedVehicleA, holder.parent)
         end
@@ -1417,6 +1591,33 @@ function M.onHandToolStored(holder, handTool)
         broadcastJumperCablesState(handTool, "jumperStored", nil)
     end
     updateJumperCablesVisibility(handTool)
+end
+
+--- Taking parked clamps at the charger releases the vehicle connection.
+--- Client holder callbacks never change electrical state themselves.
+function M.onHandToolTaken(holder, handTool)
+    local spec = handTool ~= nil and handTool[SPEC_NAME] or nil
+    if spec == nil or not spec.isMobileChargerCables or not handTool.isServer
+        or handTool.spec_tethered == nil or handTool.spec_tethered.attachedHolder ~= holder
+        or spec.connectedVehicleA == nil then
+        return
+    end
+    local vehicle = spec.connectedVehicleA
+    ADS_Electrical.clearMobileChargerConnection(vehicle, holder.parent)
+    spec.connectedVehicleA, spec.connectedVehicleB = nil, nil
+    broadcastJumperCablesState(handTool, "jumperDisconnected", vehicle)
+end
+
+local function parkConnectedChargerCables(handTool, spec)
+    if not handTool.isServer or not spec.isMobileChargerCables or spec.connectedVehicleA == nil then return end
+    local tethered = handTool.spec_tethered
+    local holder = tethered ~= nil and tethered.attachedHolder or nil
+    if holder == nil or holder:getHandTool() == handTool or handTool.setHolder == nil then return end
+    -- Local guard for the synchronous store callback; possession itself uses
+    -- the native holder event, with no new saved or streamed field.
+    spec.parkingChargerCables = true
+    handTool:setHolder(holder)
+    spec.parkingChargerCables = nil
 end
 
 -- ----------------------------------------------------------
@@ -1876,12 +2077,14 @@ function M:applyGreaseUseState(connected, vehicle, elapsed)
         if use ~= nil and use.phase ~= "detaching" then return end
         local time = elapsed or 0
         local attaching = time < ADS_Config.HAND_TOOLS.GREASE_USE.CONNECT_MS
-        spec.greaseUse = { phase = attaching and "attaching" or "attached", elapsed = time, vehicle = vehicle }
+        spec.greaseUse = { phase = attaching and "attaching" or "attached", elapsed = time, vehicle = vehicle,
+            poseFrom = spec.greaseAnimation ~= nil and spec.greaseAnimation.useWeight or 0 }
         if attaching and ADS_Audio ~= nil then ADS_Audio.play(self, "tool.greaseGun.connect") end
     elseif use ~= nil and use.phase ~= "detaching" then
         clearGreaseConnectActivity(use)
         local cfg = ADS_Config.HAND_TOOLS.GREASE_USE
         use.releaseFrom = math.min(use.elapsed / cfg.CONNECT_MS, 1)
+        use.poseReleaseFrom = spec.greaseAnimation ~= nil and spec.greaseAnimation.useWeight or 0
         use.phase, use.elapsed = "detaching", 0
         if ADS_Audio ~= nil then
             ADS_Audio.stop(self, "tool.greaseGun.connect")
@@ -2031,16 +2234,100 @@ onGreaseReload = function(handTool)
     showWarning(string.format(g_i18n:getText("ads_grease_gun_reloaded"), getTierName(tier), math.floor(grams + 0.5)))
 end
 
--- The reload takes time like a part install: the local player keeps the
--- cartridge in view while the bottom activity panel fills, then the request
--- goes out. The server checks the finished request.
+-- Reload transforms and the hidden source cartridge are local presentation.
+-- Source collisions still support the aim check; only the server moves fill.
 local activeReload = nil
 
+local function poseReloadPart(part, x, y, z, turnY, turnZ)
+    setTranslation(part.node, part.x + x, part.y + y, part.z + z)
+    setRotation(part.node, part.rx, part.ry + turnY, part.rz + turnZ)
+end
+
+local function reloadPhase(progress, from, to)
+    local t = math.max(0, math.min((progress - from) / (to - from), 1))
+    return t * t * (3 - 2 * t)
+end
+
+local function poseReload(reload, progress)
+    local animation = reload.animation
+    if animation == nil then return end
+    local cfg = ADS_Config.HAND_TOOLS.GREASE_RELOAD_ANIMATION
+    local present = reloadPhase(progress, 0, 0.12) * (1 - reloadPhase(progress, 0.88, 1))
+    local withdraw = reloadPhase(progress, 0.03, 0.16) * (1 - reloadPhase(progress, 0.85, 0.94))
+    local open = reloadPhase(progress, 0.16, 0.32) * (1 - reloadPhase(progress, 0.67, 0.85))
+    local turn = reloadPhase(progress, 0.12, 0.22) * (1 - reloadPhase(progress, 0.78, 0.88))
+    local offset = cfg.CYLINDER_OFFSET
+    local x, y, z = offset[1] * open, offset[2] * open, offset[3] * open
+    local twist = math.rad(cfg.UNSCREW_DEGREES) * turn
+    setRotation(animation.node, animation.rx + math.rad(cfg.TILT_DEGREES) * present,
+        animation.ry, animation.rz + math.rad(cfg.ROLL_DEGREES) * present)
+    -- Raise and extend the gun so the open mouth remains inside the camera
+    -- view while the long cartridge is lowered into it.
+    setTranslation(animation.node, animation.x, animation.y + cfg.LIFT_METERS * present,
+        animation.z - cfg.FORWARD_METERS * present)
+    poseReloadPart(animation.reloadCylinder, x, y, z, twist, 0)
+    poseReloadPart(animation.follower, x, y - cfg.ROD_PULL_METERS * withdraw, z, twist, 0)
+    -- Swing the lever outward before the barrel moves across its rest path.
+    poseAnimatedPart(animation.lever, math.rad(cfg.LEVER_OPEN_DEGREES) * present)
+
+    -- The cartridge first aligns above the open mouth, then slides down the
+    -- barrel axis. Its lower end clears the lip before insertion begins.
+    local align = reloadPhase(progress, 0.32, 0.44)
+    local insert = reloadPhase(progress, 0.44, 0.67)
+    -- Compensate for the barrel's half-turn: approach stays on the same side.
+    poseReloadPart(animation.reloadCartridge, -cfg.CARTRIDGE_APPROACH_METERS * (1 - align),
+        cfg.CARTRIDGE_CLEARANCE_METERS * (1 - insert), 0, 0, math.rad(20) * (1 - align))
+    setVisibility(animation.reloadCartridge.node, progress >= 0.32 and progress < 0.68)
+end
+
+local function resetReloadPose(reload)
+    if reload == nil or reload.animation == nil then return end
+    local animation = reload.animation
+    setGreaseGunPose(animation, 0, 0)
+    poseReloadPart(animation.reloadCylinder, 0, 0, 0, 0, 0)
+    poseReloadPart(animation.follower, 0, 0, 0, 0, 0)
+    poseReloadPart(animation.reloadCartridge, 0, 0, 0, 0, 0)
+    setVisibility(animation.reloadCartridge.node, false)
+end
+
+local function showReloadSource(reload, show)
+    local source = reload.cartridge
+    if source.isDeleted then return end
+    if show then
+        if reload.sourceIsBox then
+            ADS_GreaseBox.setReloadPreview(source, false)
+        elseif reload.sourceVisual ~= nil then
+            setVisibility(reload.sourceVisual, reload.sourceWasVisible)
+        end
+    elseif ADS_GreaseBox ~= nil and ADS_GreaseBox.setReloadPreview ~= nil
+        and ADS_GreaseBox.setReloadPreview(source, true) then
+        reload.sourceIsBox = true
+    else
+        local node = resolveMappedNode(source, "visual")
+        if node ~= nil and node ~= 0 then
+            reload.sourceVisual, reload.sourceWasVisible = node, getVisibility(node)
+            setVisibility(node, false)
+        end
+    end
+end
+
 local function clearReload()
+    resetReloadPose(activeReload)
+    if activeReload ~= nil then showReloadSource(activeReload, true) end
     activeReload = nil
     if ADS_Hud ~= nil and ADS_Hud.clearHandActivity ~= nil then
         ADS_Hud.clearHandActivity()
     end
+end
+
+--- Owner-only reply to the existing completed reload request. Keep the
+--- source hidden until its fill/delete update arrives, avoiding a brief pop-in.
+function M:applyGreaseReloadResult(accepted)
+    local reload = activeReload
+    if reload == nil or reload.handTool ~= self or not reload.awaitingServer then return end
+    if not accepted then clearReload(); return end
+    reload.accepted = true
+    self:raiseActive()
 end
 
 local function cancelReload(handTool, showMessage)
@@ -2057,14 +2344,33 @@ local function cancelReload(handTool, showMessage)
 end
 
 local function startReload(handTool, cartridge)
+    if activeReload ~= nil then cancelReload(activeReload.handTool, false) end
+    resetGreaseGunAnimation(handTool)
+    local animation = ensureSpec(handTool).greaseAnimation
+    -- Old models remain usable without the new cosmetic nodes.
+    if animation ~= nil and (animation.reloadCylinder == nil or animation.reloadCartridge == nil
+        or animation.follower == nil) then
+        animation = nil
+    end
     activeReload = {
         handTool = handTool,
         cartridge = cartridge,
         title = string.format(g_i18n:getText("ads_grease_gun_reload_in_progress"), getTierName(getCartridgeTier(cartridge))),
         elapsed = 0,
         duration = math.max(getGreaseSetting("GREASE_RELOAD_DURATION_MS", 4000), 0),
-        checkTimer = RELOAD_TARGET_CHECK_MS
+        checkTimer = RELOAD_TARGET_CHECK_MS,
+        animation = animation,
+        sourceGrams = cartridge:getFillUnitFillLevel(GREASE_FILL_UNIT) or 0
     }
+    showReloadSource(activeReload, false)
+    if animation ~= nil then
+        local tierIndex = GREASE_TIER_INDEX[getCartridgeTier(cartridge)] or 2
+        for i = 1, 3 do
+            local node = animation.reloadLabels[i]
+            if node ~= nil and node ~= 0 then setVisibility(node, i == tierIndex) end
+        end
+        poseReload(activeReload, 0)
+    end
     -- 4 s cartridge change, the same length as GREASE_RELOAD_DURATION_MS
     if ADS_Audio ~= nil then
         ADS_Audio.play(handTool, "tool.greaseGun.reload")
@@ -2079,7 +2385,18 @@ local function updateReloadClient(handTool, dt)
     end
 
     if handTool.isDeleted or not handTool:getIsHeld() or reload.cartridge.isDeleted then
-        cancelReload(handTool, true)
+        -- Deletion after sending the request is the normal single-cartridge
+        -- result, not a player cancellation.
+        cancelReload(handTool, not reload.awaitingServer)
+        return
+    end
+
+    if reload.awaitingServer then
+        if reload.accepted and (reload.cartridge:getFillUnitFillLevel(GREASE_FILL_UNIT) or 0) < reload.sourceGrams - 0.5 then
+            clearReload()
+        else
+            handTool:raiseActive()
+        end
         return
     end
 
@@ -2092,8 +2409,11 @@ local function updateReloadClient(handTool, dt)
         end
     end
 
-    reload.elapsed = reload.elapsed + dt
+    reload.elapsed = reload.elapsed + math.max(dt or 0, 0)
     local progress = reload.duration > 0 and math.min(reload.elapsed / reload.duration, 1) or 1
+    -- Only the active reload's smooth transforms run each frame; reach and
+    -- target validation retain their existing periodic check above.
+    poseReload(reload, progress)
     if ADS_Hud ~= nil and ADS_Hud.setHandActivity ~= nil then
         ADS_Hud.setHandActivity(reload.title, progress, GREASE_ACTIVITY_ICON)
     end
@@ -2104,11 +2424,16 @@ local function updateReloadClient(handTool, dt)
     end
 
     local cartridge = reload.cartridge
-    clearReload()
+    resetReloadPose(reload)
+    if ADS_Hud ~= nil and ADS_Hud.clearHandActivity ~= nil then ADS_Hud.clearHandActivity() end
+    reload.awaitingServer = true
     if handTool.isServer then
         handTool:reloadGreaseServer(cartridge, nil)
+        -- Host fill changes are synchronous, including a refused request.
+        clearReload()
     else
         ADS_HandToolSyncEvent.send(handTool, "reload", cartridge)
+        handTool:raiseActive()
     end
 end
 
@@ -2119,7 +2444,7 @@ local function requestGreaseUse(handTool)
 
     -- A click during a reload stops it.
     if activeReload ~= nil and activeReload.handTool == handTool then
-        cancelReload(handTool, true)
+        if not activeReload.awaitingServer then cancelReload(handTool, true) end
         return
     end
 
@@ -2286,6 +2611,61 @@ end
 --                       JUMPER CABLES
 -- ----------------------------------------------------------
 
+--- The same access/reach rules drive the empty-hands hint and the server
+--- request. Only the parked mobile tool's current target can be disconnected.
+function M.canDisconnectMobileCharger(tool, target, player)
+    local spec = tool ~= nil and tool[SPEC_NAME] or nil
+    target = normalizeConnectedVehicle(target)
+    local tethered = tool ~= nil and tool.spec_tethered or nil
+    local holder = tethered ~= nil and tethered.attachedHolder or nil
+    if spec == nil or not spec.isMobileChargerCables or target == nil
+        or spec.connectedVehicleA ~= target or holder == nil or holder:getHandTool() ~= tool
+        or holder.parent == nil or holder.parent.isDeleted
+        or player == nil or player.rootNode == nil or tool.isDeleted or target.isDeleted then
+        return false
+    end
+    local mission = g_currentMission
+    return getTargetPlayerDistance(target, player) <= math.max(getRaycastDistance() + 1, 6)
+        and (player.getIsInVehicle == nil or not player:getIsInVehicle())
+        and (player.getIsHoldingHandTool == nil or not player:getIsHoldingHandTool())
+        and (player.getAreHandsHoldingObject == nil or not player:getAreHandsHoldingObject())
+        and (mission == nil or mission.accessHandler == nil or mission.accessHandler.canPlayerAccess == nil
+            or mission.accessHandler:canPlayerAccess(target, player))
+end
+
+--- Releasing parked clamps at the charger itself: the player stands at the
+--- charger (MOBILE_CHARGER.STORE_REACH), however far the connected target is.
+function M.canStoreMobileCharger(tool, player)
+    local spec = tool ~= nil and tool[SPEC_NAME] or nil
+    local tethered = tool ~= nil and tool.spec_tethered or nil
+    local holder = tethered ~= nil and tethered.attachedHolder or nil
+    if spec == nil or not spec.isMobileChargerCables or spec.connectedVehicleA == nil
+        or holder == nil or holder:getHandTool() ~= tool or holder.parent == nil or holder.parent.isDeleted
+        or player == nil or player.rootNode == nil or tool.isDeleted then
+        return false
+    end
+    return (player.getIsInVehicle == nil or not player:getIsInVehicle())
+        and getObjectDistance(player, holder.parent) <= (ADS_Config.HAND_TOOLS.MOBILE_CHARGER.STORE_REACH or 3)
+end
+
+--- Client: release the parked charger clamps ("jumperDisconnect" into the
+--- hands from the target, "jumperStore" into the pocket at the charger).
+function M.requestParkedChargerAction(tool, state, target)
+    local spec = tool ~= nil and tool[SPEC_NAME] or nil
+    if spec == nil or target == nil then return end
+    spec.localReleaseRequested = true
+    if state == "jumperDisconnect" then
+        -- equip the clamps once the native holder transfer reaches this client
+        spec.equipOnHandoverMs = ADS_Config.HAND_TOOLS.MOBILE_CHARGER.HANDOVER_GRACE_MS or 2000
+    end
+    tool:raiseActive()
+    if tool.isServer then
+        tool:handleJumperCablesActionServer(state, target)
+    else
+        ADS_JumperCablesEvent.sendRequest(tool, state, target)
+    end
+end
+
 function M:handleJumperCablesActionServer(state, targetVehicle, connection)
     if not self.isServer then
         return false
@@ -2296,20 +2676,45 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         return false
     end
 
+    local parkedDisconnect = (state == "jumperDisconnect" or state == "jumperStore") and spec.isMobileChargerCables
     local player = self.getCarryingPlayer ~= nil and self:getCarryingPlayer() or nil
+    if parkedDisconnect then player = g_localPlayer end
     if connection ~= nil then
         local connectionPlayer = g_currentMission ~= nil and g_currentMission.connectionsToPlayer ~= nil
             and g_currentMission.connectionsToPlayer[connection] or nil
-        if connectionPlayer == nil or player ~= connectionPlayer then
+        if connectionPlayer == nil or (not parkedDisconnect and player ~= connectionPlayer) then
             return false
         end
         player = connectionPlayer
+    end
+    if parkedDisconnect then
+        local allowed
+        if state == "jumperStore" then
+            allowed = M.canStoreMobileCharger(self, player) and normalizeConnectedVehicle(targetVehicle) == spec.connectedVehicleA
+        else
+            allowed = M.canDisconnectMobileCharger(self, targetVehicle, player)
+        end
+        if not allowed then return false end
+        local target = spec.connectedVehicleA
+        ADS_Electrical.clearMobileChargerConnection(target, getMobileChargerSource(self))
+        spec.connectedVehicleA = nil
+        if state == "jumperDisconnect" and player.getCanPickupHandTool ~= nil and player:getCanPickupHandTool(self) then
+            -- into the hands; the unheld-return check waits for the owner to equip
+            spec.chargerReturnMs = -(ADS_Config.HAND_TOOLS.MOBILE_CHARGER.HANDOVER_GRACE_MS or 2000)
+            self:setHolder(player, true)
+            self:raiseActive()
+            if player == g_localPlayer and player.setCurrentHandTool ~= nil then
+                player:setCurrentHandTool(self)
+            end
+        end
+        broadcastJumperCablesState(self, "jumperDisconnected", target)
+        return true
     end
 
     local resultState = "jumperInvalid"
     local vehicle = targetVehicle
 
-    if state ~= "jumperInteract" then
+    if state ~= "jumperInteract" and not parkedDisconnect then
         return false
     end
 
@@ -2337,8 +2742,7 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
             or mission.accessHandler.canPlayerAccess == nil
             or mission.accessHandler:canPlayerAccess(vehicle, player))
         local isInReach = vehicle ~= nil and player ~= nil and player.rootNode ~= nil
-            and vehicle.getDistanceToNode ~= nil
-            and vehicle:getDistanceToNode(player.rootNode) <= maxPlayerDistance
+            and getTargetPlayerDistance(vehicle, player) <= maxPlayerDistance
 
         if not canAccess or not isInReach then
             resultState = "jumperInvalid"
@@ -2363,6 +2767,7 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         end
 
         broadcastJumperCablesState(self, resultState, vehicle)
+        if resultState == "jumperConnected" then parkConnectedChargerCables(self, spec) end
         return resultState == "jumperConnected" or resultState == "jumperDisconnected"
     end
 
@@ -2429,10 +2834,27 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
     local spec = ensureSpec(self)
     spec.connectedVehicleA = connectedVehicleA
     spec.connectedVehicleB = connectedVehicleB
+    if ADS_MobileCharger ~= nil then ADS_MobileCharger.onCableStateChanged(self) end
     updateJumperCablesVisibility(self)
     updateJumperRopes(self, spec)
 
-    if not self.isClient or g_localPlayer == nil or self.getCarryingPlayer == nil or self:getCarryingPlayer() ~= g_localPlayer then
+    local isLocalCarrier = self.isClient and g_localPlayer ~= nil and self.getCarryingPlayer ~= nil
+        and self:getCarryingPlayer() == g_localPlayer
+    if self.isClient and spec.isMobileChargerCables and state == "jumperDisconnected" and not isLocalCarrier then
+        -- released parked clamps: nobody carries them (yet) on this peer
+        if spec.samples ~= nil and spec.samples.jumperCablesDisconnect ~= nil and ADS_Audio ~= nil then
+            ADS_Audio.play(self, "tool.jumperCables.disconnect")
+        end
+        if spec.localReleaseRequested and targetVehicle ~= nil and targetVehicle.getFullName ~= nil then
+            g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_disconnected"),
+                targetVehicle:getFullName()), 2200)
+        end
+        spec.localReleaseRequested = nil
+        return
+    end
+    spec.localReleaseRequested = nil
+
+    if not isLocalCarrier then
         return
     end
 
@@ -2526,6 +2948,12 @@ function M:onHeldEnd()
 
     if spec.toolKind == "greaseGun" then
         cancelReload(self, spec.isActive)
+    end
+
+    if spec.isMobileChargerCables then
+        -- keep updating: unheld free clamps return to the charger (onUpdate)
+        spec.chargerReturnMs = 0
+        self:raiseActive()
     end
 
     spec.isActive = false
@@ -2628,8 +3056,9 @@ function M:onActionCallback(actionName, inputValue)
     local vehicle = getRaycastVehicle(self, getRaycastDistance())
 
     if vehicle ~= nil and spec.toolKind == "jumperCables" then
-        local vehicleSpec = vehicle.spec_AdvancedDamageSystem
-        if vehicleSpec ~= nil then
+        local isLooseBattery = spec.isMobileChargerCables
+            and vehicle.getBatteryChargingState ~= nil and vehicle:getBatteryChargingState() ~= nil
+        if vehicle.spec_AdvancedDamageSystem ~= nil or isLooseBattery then
             if self.isServer then
                 self:handleJumperCablesActionServer("jumperInteract", vehicle)
             else
@@ -2686,7 +3115,9 @@ function M:handToolRaycastCallback(hitActorId, x, y, z, distance, nx, ny, nz, su
 
     local isFilter = spec.toolKind == "airBlower" and vehicle ~= nil
         and vehicle.getAirFilterCleaningState ~= nil and vehicle:getAirFilterCleaningState() ~= nil
-    if vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem ~= nil or isFilter)
+    local isLooseBattery = spec.isMobileChargerCables and vehicle ~= nil
+        and vehicle.getBatteryChargingState ~= nil and vehicle:getBatteryChargingState() ~= nil
+    if vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem ~= nil or isFilter or isLooseBattery)
         and distance < (spec.raycastVehicleDistance or math.huge) then
         spec.raycastVehicle = vehicle
         spec.raycastVehicleDistance = distance
@@ -2713,6 +3144,51 @@ function M:onUpdate(dt)
         -- Keep cleanup active for a remote carrier or a holder transfer,
         -- even when the tool is no longer active for this local player.
         self:raiseActive()
+        parkConnectedChargerCables(self, spec)
+        -- A loose battery has no electrical tick of its own: charge it here,
+        -- on ELECTRICAL.LOOSE_BATTERY_CHARGE_INTERVAL_MS (time accumulated).
+        if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(spec.connectedVehicleA) then
+            spec.looseBatteryChargeMs = (spec.looseBatteryChargeMs or 0) + dt
+            if spec.looseBatteryChargeMs >= (ADS_Config.ELECTRICAL.LOOSE_BATTERY_CHARGE_INTERVAL_MS or 1000) then
+                ADS_Electrical.chargeLooseBatteryServer(spec.connectedVehicleA, spec.looseBatteryChargeMs / 1000)
+                spec.looseBatteryChargeMs = 0
+            end
+        else
+            spec.looseBatteryChargeMs = 0
+        end
+    end
+
+    if self.isClient and spec.equipOnHandoverMs ~= nil then
+        spec.equipOnHandoverMs = spec.equipOnHandoverMs - dt
+        local carrier = self.getCarryingPlayer ~= nil and self:getCarryingPlayer() or nil
+        if carrier ~= nil and carrier == g_localPlayer and not self:getIsHeld() and carrier.setCurrentHandTool ~= nil then
+            carrier:setCurrentHandTool(self)
+            spec.equipOnHandoverMs = nil
+        elseif spec.equipOnHandoverMs <= 0 or (carrier == g_localPlayer and self:getIsHeld()) then
+            spec.equipOnHandoverMs = nil
+        else
+            self:raiseActive()
+        end
+    end
+
+    -- Switching to another hand tool leaves the free charger clamps carried
+    -- but not held; after RETURN_UNHELD_MS they go back into the pocket
+    -- (native holder transfer, like parking connected clamps).
+    if self.isServer and spec.isMobileChargerCables and spec.connectedVehicleA == nil then
+        local tethered = self.spec_tethered
+        local holder = tethered ~= nil and tethered.attachedHolder or nil
+        if holder ~= nil and holder:getHandTool() ~= self and self.getIsHeld ~= nil and not self:getIsHeld()
+            and self.setHolder ~= nil then
+            spec.chargerReturnMs = (spec.chargerReturnMs or 0) + dt
+            if spec.chargerReturnMs >= (ADS_Config.HAND_TOOLS.MOBILE_CHARGER.RETURN_UNHELD_MS or 300) then
+                spec.chargerReturnMs = 0
+                self:setHolder(holder)
+            else
+                self:raiseActive()
+            end
+        else
+            spec.chargerReturnMs = 0
+        end
     end
 
     if spec.toolKind == "jumperCables"
@@ -2994,6 +3470,7 @@ end
 
 function M:onDelete()
     local spec = ensureSpec(self)
+    if ADS_MobileCharger ~= nil then ADS_MobileCharger.onCableStateChanged(self, true) end
     removeJumperRopes(spec)
     if spec.toolKind == "greaseGun" then
         if self.isServer then M.setGreaseGunActiveServer(self, false) end
@@ -3001,6 +3478,7 @@ function M:onDelete()
         spec.greaseUse = nil
     end
     resetGreaseGunAnimation(self)
+    cancelReload(self, false)
 
     if self.isServer and spec.isMobileChargerCables and spec.connectedVehicleA ~= nil then
         ADS_Electrical.clearMobileChargerConnection(spec.connectedVehicleA, getMobileChargerSource(self))
@@ -3037,8 +3515,22 @@ function M.registerFunctions(handTool)
     SpecializationUtil.registerFunction(handTool, "setGreaseGunActiveServer", M.setGreaseGunActiveServer)
     SpecializationUtil.registerFunction(handTool, "applyGreaseUseState", M.applyGreaseUseState)
     SpecializationUtil.registerFunction(handTool, "reloadGreaseServer", M.reloadGreaseServer)
+    SpecializationUtil.registerFunction(handTool, "applyGreaseReloadResult", M.applyGreaseReloadResult)
     SpecializationUtil.registerFunction(handTool, "handleJumperCablesActionServer", M.handleJumperCablesActionServer)
     SpecializationUtil.registerFunction(handTool, "applyJumperCablesState", M.applyJumperCablesState)
+end
+
+function M.registerOverwrittenFunctions(handTool)
+    SpecializationUtil.registerOverwrittenFunction(handTool, "setHolder", M.setHolder)
+end
+
+function M:setHolder(superFunc, holder, ...)
+    local spec = ensureSpec(self)
+    if spec.isMobileChargerCables and spec.connectedVehicleA ~= nil
+        and holder ~= nil and self.spec_tethered ~= nil and holder ~= self.spec_tethered.attachedHolder then
+        return
+    end
+    return superFunc(self, holder, ...)
 end
 
 function M.registerEventListeners(handTool)

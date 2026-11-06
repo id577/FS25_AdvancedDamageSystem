@@ -8,7 +8,8 @@
 --                        the gun into vehicles.
 --  ADS_OilDispenser      vehicle specialization of the trolley: shows the
 --                        drum / hose / label while its 200 l fill unit holds
---                        fluid. An empty drum simply disappears.
+--                        fluid. An empty drum simply disappears. The pump box
+--                        display shows the litres left (LITRE METER).
 --  (ADS_BarrelPallet lives in ADS_BarrelPallet.lua, the gun hand tool in
 --   ADS_OilGunHandTool.lua, the network event in events/ADS_OilDispenserEvent.lua.)
 --
@@ -1001,6 +1002,110 @@ function M.getLocalPourDisplay()
 end
 
 -- ==========================================================
+--                     LITRE METER DISPLAYS
+-- ==========================================================
+-- The pump box on the trolley shows the litres left in the drum, the gun LCD
+-- the litres of the current (or last) pour: "12.5", from 100 l on "125". The
+-- trolley display also shows the drum level (5 segments), PUMP while pouring and LOW below
+-- HAND_TOOLS.OIL_METER.LOW_LITERS. Every lit segment is its own hidden shape,
+-- switched with setVisibility. Clients only; nothing is saved or synchronized
+-- (the count follows the drum level, which the fill unit already syncs).
+
+local function findChild(node, name)
+    if node == nil or node == 0 then
+        return nil
+    end
+    if getName(node) == name then
+        return node
+    end
+    for i = 0, getNumOfChildren(node) - 1 do
+        local found = findChild(getChildAt(node, i), name)
+        if found ~= nil then
+            return found
+        end
+    end
+    return nil
+end
+M.findChild = findChild
+
+--- Segment shapes below a display node (digit<i>_<v>, decimalPoint, unitL,
+--- bar1..5, ledPump, ledLow; missing ones are skipped).
+function M.collectMeter(root)
+    if root == nil or root == 0 then
+        return nil
+    end
+    local meter = { digits = {}, bars = {}, shown = {} }
+    for i = 1, 3 do
+        meter.digits[i] = {}
+        for v = 0, 9 do
+            meter.digits[i][v] = findChild(root, string.format("digit%d_%d", i, v))
+        end
+    end
+    for i = 1, 5 do
+        meter.bars[i] = findChild(root, "bar" .. i)
+    end
+    meter.decimalPoint = findChild(root, "decimalPoint")
+    meter.unitL = findChild(root, "unitL")
+    meter.ledPump = findChild(root, "ledPump")
+    meter.ledLow = findChild(root, "ledLow")
+    return meter
+end
+
+local function setShown(meter, node, visible)
+    if node ~= nil and meter.shown[node] ~= visible then
+        meter.shown[node] = visible
+        setVisibility(node, visible)
+    end
+end
+
+--- liters nil switches the display off; drumShare (0..1) drives the bar.
+function M.showMeter(meter, liters, drumShare, pumpOn, low)
+    if meter == nil then
+        return
+    end
+    local on = liters ~= nil
+    local values, point = {}, false
+    if on then
+        local value = math.max(liters, 0)
+        if value < 99.95 then
+            local tenths = math.floor(value * 10 + 0.5)
+            local tens = math.floor(tenths / 100)
+            values = { tens > 0 and tens or nil, math.floor(tenths / 10) % 10, tenths % 10 }
+            point = true
+        else
+            local whole = math.min(math.floor(value + 0.5), 999)
+            values = { math.floor(whole / 100), math.floor(whole / 10) % 10, whole % 10 }
+        end
+    end
+    for i = 1, 3 do
+        for v = 0, 9 do
+            setShown(meter, meter.digits[i][v], values[i] == v)
+        end
+    end
+    setShown(meter, meter.decimalPoint, point)
+    setShown(meter, meter.unitL, on)
+    local segments = 0
+    if on and drumShare ~= nil then
+        segments = math.ceil(math.clamp(drumShare, 0, 1) * 5 - 0.001)
+    end
+    for i = 1, 5 do
+        setShown(meter, meter.bars[i], i <= segments)
+    end
+    setShown(meter, meter.ledPump, on and pumpOn == true)
+    setShown(meter, meter.ledLow, on and low == true)
+end
+
+--- Keeps the trolley display lit for OIL_METER.AWAKE_MS from now.
+function M.wakeDispenserDisplay(trolley)
+    local spec = trolley ~= nil and trolley[M.DISPENSER_SPEC] or nil
+    if spec == nil or spec.meter == nil then
+        return
+    end
+    spec.meterTimer = ADS_Config.HAND_TOOLS.OIL_METER.AWAKE_MS
+    trolley:raiseActive()
+end
+
+-- ==========================================================
 --               SPECIALIZATION: TROLLEY
 -- ==========================================================
 
@@ -1034,6 +1139,7 @@ function ADS_OilDispenser.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onLoadFinished", ADS_OilDispenser)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", ADS_OilDispenser)
     SpecializationUtil.registerEventListener(vehicleType, "onFillUnitFillLevelChanged", ADS_OilDispenser)
+    SpecializationUtil.registerEventListener(vehicleType, "onUpdate", ADS_OilDispenser)
 end
 
 function ADS_OilDispenser:onLoad(savegame)
@@ -1046,6 +1152,11 @@ function ADS_OilDispenser:onLoad(savegame)
     spec.beltDrumHull = self.xmlFile:getValue(key .. "#beltDrumHull", nil, self.components, self.i3dMappings)
     spec.hoseNode = self.xmlFile:getValue(key .. "#hoseNode", nil, self.components, self.i3dMappings)
     M.initCollision(spec.collisionEntry)
+    -- litre meter in the pump box (shapes below "pumpDisplay")
+    spec.meter = self.isClient and M.collectMeter(findChild(self.rootNode, "pumpDisplay")) or nil
+    spec.meterLiters = 0
+    spec.meterTimer = 0
+    spec.pumpOn = false
     ADS_OilDispenser.updateBarrel(self)
 end
 
@@ -1064,7 +1175,28 @@ function ADS_OilDispenser:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDel
     local spec = self[SPEC]
     if spec ~= nil and fillUnitIndex == spec.fillUnitIndex then
         ADS_OilDispenser.updateBarrel(self)
+        if self.isClient and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
+            M.wakeDispenserDisplay(self)
+        end
     end
+end
+
+--- Client: the pump box display, while woken by the gun or a fill change.
+function ADS_OilDispenser:onUpdate(dt)
+    local spec = self[SPEC]
+    if spec == nil or spec.meter == nil or spec.meterTimer <= 0 then
+        return
+    end
+    spec.meterTimer = spec.meterTimer - dt
+    if spec.meterTimer <= 0 then
+        spec.pumpOn = false
+        M.showMeter(spec.meter, nil)
+        return
+    end
+    local liters = self:getFillUnitFillLevel(spec.fillUnitIndex) or 0
+    M.showMeter(spec.meter, liters, liters / M.LITERS_PER_BARREL, spec.pumpOn,
+        liters < ADS_Config.HAND_TOOLS.OIL_METER.LOW_LITERS)
+    self:raiseActive()
 end
 
 --- Frame outlines come from tensionBeltObject; the drum outline only while

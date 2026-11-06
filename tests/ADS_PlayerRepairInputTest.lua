@@ -40,13 +40,14 @@ Utils = {
 PlayerInputComponent = {INPUT_CONTEXT_NAME = "player", update = function() end,
     registerActionEvents = function() end, registerGlobalPlayerActionEvents = function() end}
 HandTool = {registerActionEvents = function() end}
-local progress, hint, shown = nil, nil, 0
+local progress, hint, shown, contextHint = nil, nil, 0, nil
 ADS_Hud = {
     setFieldInspectionActivity = function(value) progress = value end,
     clearFieldInspectionActivity = function() progress = nil end,
     setHandActionHint = function(text) hint = text end,
     clearHandActionHint = function() hint = nil end,
-    showNotification = function() end
+    showNotification = function() end,
+    showHandActionContext = function(_, _, _, text) contextHint = text end
 }
 ADS_WorkshopDialog = {show = function(vehicle, workshop)
     equal(workshop, AdvancedDamageSystem.WORKSHOP.PLAYER, "opens self-service")
@@ -89,7 +90,7 @@ local function beginPreparation()
 end
 
 tick(250)
-equal(hint, "ads_self_repair_hint", "idle vehicle has bottom hint")
+equal(contextHint, "ads_self_repair_hold_to_open", "idle wrench shows the self-service action")
 beginPreparation()
 tick(900)
 equal(shown, 0, "window stays closed before one second")
@@ -141,7 +142,7 @@ player.currentHandTool = nil
 tick(250)
 callbacks.inspection(0)
 local holderActivations = 0
-g_currentMission.activatableObjectsSystem = {onActivateObjectInput = function()
+g_currentMission.activatableObjectsSystem = {currentActivatableObject = {}, onActivateObjectInput = function()
     holderActivations = holderActivations + 1
     if player.currentHandTool == wrench then
         player.currentHandTool = nil

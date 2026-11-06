@@ -85,9 +85,11 @@ local function updateVisuals(handTool)
                 -- Share this item's configured material, never edit the shared
                 -- i3d default (other guns may have a different shop color).
                 local material = getMaterial(itemBody, 0)
-                -- Moving parts under the body share the same atlas.
+                local atlas = getMaterial(body, 0)
+                -- Recolor the shared atlas on moving parts, preserving the
+                -- reload cartridge labels and the barrel's unpainted inside.
                 local function apply(node)
-                    if getHasClassId(node, ClassIds.SHAPE) then
+                    if getHasClassId(node, ClassIds.SHAPE) and getMaterial(node, 0) == atlas then
                         setMaterial(node, material, 0)
                     end
                     for i = 0, getNumOfChildren(node) - 1 do

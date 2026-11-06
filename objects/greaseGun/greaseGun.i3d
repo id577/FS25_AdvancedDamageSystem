@@ -9,6 +9,9 @@
     <File fileId="1" filename="../../images/textures/greaseGun/texture.dds"/>
     <File fileId="2" filename="../../images/textures/greaseGun/texture_normal.dds"/>
     <File fileId="3" filename="../../images/textures/greaseGun/texture_specular.dds"/>
+    <File fileId="4" filename="../../images/textures/greaseCartridge/greaseCartridge_label_lizard.dds"/>
+    <File fileId="5" filename="../../images/textures/greaseCartridge/greaseCartridge_label_original.dds"/>
+    <File fileId="6" filename="../../images/textures/greaseCartridge/greaseCartridge_label_premium.dds"/>
   </Files>
 
 
@@ -18,6 +21,17 @@
       <Normalmap fileId="2"/>
       <Glossmap fileId="3"/>
     </Material>
+    <Material name="reloadSleeveMetal" materialId="19" diffuseColor="0.12 0.13 0.14 1" specularColor="0.5 1 0"/>
+    <Material name="reloadCartridgeLizard" materialId="20" specularColor="0.35 1 0">
+      <Texture fileId="4"/>
+    </Material>
+    <Material name="reloadCartridgeOriginal" materialId="21" specularColor="0.35 1 0">
+      <Texture fileId="5"/>
+    </Material>
+    <Material name="reloadCartridgePremium" materialId="22" specularColor="0.35 1 0">
+      <Texture fileId="6"/>
+    </Material>
+    <Material name="reloadCartridgeGrease" materialId="23" diffuseColor="0.25 0.16 0.045 1" specularColor="0.25 1 0"/>
   </Materials>
 
 
@@ -63,6 +77,18 @@
                   <TransformGroup name="nozzleNode" translation="0 0 0.076" nodeId="124"/>
                 </TransformGroup>
               </TransformGroup>
+              <!-- Open barrel and replacement cartridge, posed only during the local reload. -->
+              <TransformGroup name="reloadCylinder" translation="0 0.247 0" nodeId="130">
+                <Shape name="cylinder" shapeId="9" nodeId="131" castsShadows="true" receiveShadows="true" materialIds="18"/>
+                <Shape name="innerSleeve" shapeId="10" nodeId="132" castsShadows="true" receiveShadows="true" materialIds="19"/>
+                <TransformGroup name="reloadCartridge" visibility="false" nodeId="133">
+                  <Shape name="cartridgeLizard" shapeId="12" visibility="false" nodeId="134" castsShadows="true" receiveShadows="true" materialIds="20"/>
+                  <Shape name="cartridgeOriginal" shapeId="12" nodeId="135" castsShadows="true" receiveShadows="true" materialIds="21"/>
+                  <Shape name="cartridgePremium" shapeId="12" visibility="false" nodeId="136" castsShadows="true" receiveShadows="true" materialIds="22"/>
+                  <Shape name="cartridgeEnds" shapeId="13" nodeId="137" castsShadows="true" receiveShadows="true" materialIds="23"/>
+                </TransformGroup>
+              </TransformGroup>
+              <Shape name="headUnderside" shapeId="11" nodeId="138" castsShadows="true" receiveShadows="true" materialIds="19"/>
             </Shape>
           </TransformGroup>
         </TransformGroup>

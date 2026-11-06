@@ -127,6 +127,15 @@ local nx, ny, nz = spec.cables.ropes.neg.getEnd()
 near(nx, 10.1 - cfg.CLIP_SPREAD); near(ny, y); near(nz, z)
 assert(#created == 2, "updates reuse existing leads")
 assert(probes == 1, "one probe per connection")
+-- A successful connection parks native possession at the charger while the
+-- leads remain deployed. Holder notifications must preserve this presentation.
+holder.handTool = tool
+ADS_MobileCharger.onHolderChanged(holder)
+ADS_MobileCharger.onUpdate(charger, 100)
+assert(spec.cables ~= nil and #created == 2 and not visible[stored])
+x, y, z = positive.getEnd()
+near(x, 10.1 + cfg.CLIP_SPREAD); near(y, 20.45 - cfg.CLIP_CLEARANCE); near(z, 29.8)
+holder.handTool = nil
 -- An observer without the owner's aiming data gets the same underbody point.
 spec.clipPoint = nil
 toolSpec.raycastHitX, toolSpec.raycastVehicle = nil, nil

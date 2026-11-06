@@ -10,6 +10,8 @@
 --    the current fill type is shown. The caps group has one child per slot.
 --  * The gun is loaded straight from the box (ADS_HandTools:reloadGreaseServer
 --    takes one cartridge); the empty box is removed there.
+--  * A local reload preview hides its slot and caps until the server consumes
+--    it or the reload is cancelled. It never changes fill, price or saved state.
 -- ==========================================================
 
 ADS_GreaseBox = {}
@@ -57,6 +59,7 @@ function ADS_GreaseBox:onLoad(savegame)
     local spec = self[SPEC]
     local key = "vehicle.adsGreaseBox"
     spec.gramsPerCartridge = math.max(self.xmlFile:getValue(key .. "#gramsPerCartridge", 400), 1)
+    spec.reloadPreviewSlot = nil
     spec.groups = {}
     spec.slotCount = math.huge
     for _, groupKey in self.xmlFile:iterator(key .. ".tubes") do
@@ -118,6 +121,15 @@ local function getBoxTier(vehicle)
     return tier or "ORIGINAL"
 end
 
+--- Hide the cartridge being inserted, keeping its physical fill untouched.
+function ADS_GreaseBox.setReloadPreview(vehicle, active)
+    local spec = vehicle ~= nil and vehicle[SPEC] or nil
+    if spec == nil then return false end
+    spec.reloadPreviewSlot = active and ADS_GreaseBox.getCartridgeCount(vehicle) or nil
+    ADS_GreaseBox.updateCartridges(vehicle)
+    return true
+end
+
 function ADS_GreaseBox.updateCartridges(vehicle)
     local spec = vehicle[SPEC]
     if spec == nil or vehicle.spec_fillUnit == nil or vehicle.spec_fillUnit.fillUnits == nil
@@ -130,11 +142,11 @@ function ADS_GreaseBox.updateCartridges(vehicle)
     for _, group in ipairs(spec.groups) do
         setVisibility(group.node, group.tier == tier)
         for i, node in ipairs(group.slots) do
-            setVisibility(node, i <= count)
+            setVisibility(node, i <= count and i ~= spec.reloadPreviewSlot)
         end
     end
     for i, node in ipairs(spec.caps) do
-        setVisibility(node, i <= count)
+        setVisibility(node, i <= count and i ~= spec.reloadPreviewSlot)
     end
 end
 

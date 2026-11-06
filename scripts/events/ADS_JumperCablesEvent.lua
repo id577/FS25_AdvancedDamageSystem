@@ -76,7 +76,9 @@ function ADS_JumperCablesEvent:run(connection)
 
     if connection ~= nil and not connection:getIsServer() then
         local player = g_currentMission ~= nil and g_currentMission.connectionsToPlayer ~= nil and g_currentMission.connectionsToPlayer[connection] or nil
-        if player == nil or tool.getCarryingPlayer == nil or tool:getCarryingPlayer() ~= player then
+        if player == nil then return end
+        local parkedDisconnect = (self.state == "jumperDisconnect" or self.state == "jumperStore") and spec.isMobileChargerCables
+        if not parkedDisconnect and (tool.getCarryingPlayer == nil or tool:getCarryingPlayer() ~= player) then
             return
         end
 

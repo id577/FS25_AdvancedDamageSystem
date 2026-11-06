@@ -19,6 +19,10 @@ local M = ADS_OilGunHandTool
 -- While held, a client-only rubber hose follows the pump outlet and the
 -- animated gun inlet through ADS_Cables. Returning the gun removes the hose.
 -- Automatic take-up keeps a shallow arc; the fitting nodes define its exits.
+-- The LCD on the gun counts the litres poured while the gun is held (the
+-- trolley's pump box display shows the drum's remaining litres, ADS_OilBarrels
+-- LITRE METER); the trigger is pulled while pouring (OIL_METER.TRIGGER_*). In
+-- first person the gun is turned so its LCD faces the camera (OIL_METER.HOLD_*).
 -- The prototype is currently disabled by HAND_TOOLS.OIL_GUN_HOSE.ENABLED.
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
@@ -123,6 +127,83 @@ local function updateHose(handTool)
 end
 
 -- ----------------------------------------------------------
+--                    LITRE METER, TRIGGER
+-- ----------------------------------------------------------
+
+--- First person only: the gun is turned about the grip so the LCD on its
+--- cover faces the camera and moved a little down (OIL_METER.HOLD_*):
+--- rotation offsets (radians), then the y and z offsets (m).
+local function getHoldPose(handTool)
+    local player = handTool:getCarryingPlayer()
+    local config = ADS_Config.HAND_TOOLS.OIL_METER
+    if not handTool:getIsHeld() or player == nil or player ~= g_localPlayer
+        or player.camera == nil or not player.camera.isFirstPerson then
+        return 0, 0, 0, 0, 0
+    end
+    return math.rad(config.HOLD_PITCH_DEGREES), math.rad(config.HOLD_YAW_DEGREES), math.rad(config.HOLD_ROLL_DEGREES),
+        -(config.HOLD_DROP_METERS or 0), -(config.HOLD_BACK_METERS or 0)
+end
+
+local function applyHoldPose(handTool)
+    local animation = getSpec(handTool).pourAnimation
+    if animation == nil or animation.progress > 0 then
+        return -- the pour animation adds the hold pose itself
+    end
+    local px, py, pz, dy, dz = getHoldPose(handTool)
+    if animation.holdX ~= px or animation.holdY ~= py or animation.holdZ ~= pz or animation.holdDy ~= dy then
+        animation.holdX, animation.holdY, animation.holdZ, animation.holdDy = px, py, pz, dy
+        setRotation(animation.node, animation.rx + px, animation.ry + py, animation.rz + pz)
+        setTranslation(animation.node, animation.x, animation.y + dy, animation.z + dz)
+    end
+end
+
+local function updateMeter(handTool, dt)
+    local spec = getSpec(handTool)
+    if not handTool.isClient then
+        return
+    end
+    local trolley = ADS_OilBarrels.getGunTrolley(handTool)
+    local _, drumLiters = ADS_OilBarrels.getTrolleyFluid(trolley)
+    drumLiters = drumLiters or 0
+    -- count from the drum level at the start of the pour; keep the last count
+    if spec.isPouring then
+        if not spec.meterPouring then
+            spec.meterPouring = true
+            spec.meterStart = drumLiters
+            spec.meterLiters = 0
+        end
+        spec.meterLiters = math.max((spec.meterStart or drumLiters) - drumLiters, 0)
+    else
+        spec.meterPouring = false
+    end
+
+    local held = handTool:getIsHeld()
+    ADS_OilBarrels.showMeter(spec.meter, held and spec.meterLiters or nil)
+    local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
+    if dispenser ~= nil and (held or spec.isPouring or dispenser.pumpOn) then
+        dispenser.meterLiters = spec.meterLiters
+        dispenser.pumpOn = spec.isPouring == true
+        ADS_OilBarrels.wakeDispenserDisplay(trolley)
+    end
+
+    local trigger = spec.trigger
+    if trigger ~= nil then
+        local config = ADS_Config.HAND_TOOLS.OIL_METER
+        local pulled = spec.isPouring or (spec.pourRequested and isLocalOwner(handTool))
+        local step = dt / math.max(config.TRIGGER_MS, 1)
+        local progress = math.clamp(trigger.progress + (pulled and step or -step), 0, 1)
+        if progress ~= trigger.progress then
+            trigger.progress = progress
+            setRotation(trigger.node, trigger.rx + math.rad(config.TRIGGER_DEGREES) * progress, trigger.ry, trigger.rz)
+        end
+    end
+    applyHoldPose(handTool)
+    if held or (trigger ~= nil and trigger.progress > 0) then
+        handTool:raiseActive()
+    end
+end
+
+-- ----------------------------------------------------------
 --                       POUR ANIMATION
 -- ----------------------------------------------------------
 
@@ -139,6 +220,7 @@ local function resetPourAnimation(handTool)
 
     animation.progress = 0
     animation.pulsePhase = 0
+    animation.holdX, animation.holdY, animation.holdZ, animation.holdDy = nil, nil, nil, nil -- applyHoldPose re-applies
     setRotation(animation.node, animation.rx, animation.ry, animation.rz)
     setTranslation(animation.node, animation.x, animation.y, animation.z)
 end
@@ -184,9 +266,11 @@ local function updatePourAnimation(handTool, dt)
     -- character's hand, with only the millimetre-scale pump movement.
     local lift = firstPerson and animation.lift * blend or 0
     local reach = firstPerson and animation.reach * blend or 0
-    setRotation(animation.node, animation.rx + animation.workTilt * blend,
-        animation.ry + animation.workYaw * blend, animation.rz)
-    setTranslation(animation.node, animation.x, animation.y + lift, animation.z + reach + pulse)
+    local holdX, holdY, holdZ, holdDy, holdDz = getHoldPose(handTool)
+    animation.holdX, animation.holdY, animation.holdZ, animation.holdDy = nil, nil, nil, nil
+    setRotation(animation.node, animation.rx + holdX + animation.workTilt * blend,
+        animation.ry + holdY + animation.workYaw * blend, animation.rz + holdZ)
+    setTranslation(animation.node, animation.x, animation.y + holdDy + lift, animation.z + holdDz + reach + pulse)
     if not spec.isPouring then
         -- A remote gun must finish returning even after its sound loop stops.
         handTool:raiseActive()
@@ -301,6 +385,22 @@ function M:onLoad(xmlFile, baseDirectory)
 
     spec.dirtyFlag = self:getNextDirtyFlag()
 
+    -- LCD (shapes below "gunDisplay") and the trigger lever, clients only
+    spec.meter, spec.trigger = nil, nil
+    spec.meterLiters, spec.meterPouring, spec.meterStart = 0, false, nil
+    if self.isClient and self.components ~= nil and self.i3dMappings ~= nil then
+        if self.i3dMappings.gunDisplay ~= nil then
+            spec.meter = ADS_OilBarrels.collectMeter(I3DUtil.indexToObject(self.components, "gunDisplay", self.i3dMappings))
+        end
+        if self.i3dMappings.trigger ~= nil then
+            local node = I3DUtil.indexToObject(self.components, "trigger", self.i3dMappings)
+            if node ~= nil and node ~= 0 then
+                local rx, ry, rz = getRotation(node)
+                spec.trigger = { node = node, rx = rx, ry = ry, rz = rz, progress = 0 }
+            end
+        end
+    end
+
     spec.pourAnimation = nil
     if self.isClient and self.components ~= nil and self.i3dMappings ~= nil
         and self.i3dMappings.pourPivot ~= nil then
@@ -362,6 +462,9 @@ end
 function M:onHeldStart()
     getSpec(self).hoseAttempted = false
     if self.isClient then
+        updateMeter(self, 0)
+    end
+    if self.isClient then
         self:raiseActive()
     end
     -- Starts the owner's hint refresh loop (updateActionHint keeps it alive).
@@ -375,6 +478,10 @@ function M:onHeldEnd()
     -- Hung back on the trolley, snapped back by the hose, or the player entered a vehicle.
     getSpec(self).actionHintText = nil
     deleteHose(self)
+    if self.isClient then
+        -- LCD off; the trolley display stays lit for a while with the last count
+        self:raiseActive()
+    end
     resetPourAnimation(self)
     if isLocalOwner(self) then
         ADS_OilBarrels.requestGunPourStop(self)
@@ -496,6 +603,7 @@ function M:onUpdate(dt)
     updatePourAnimation(self, dt)
     updatePourStream(self, dt)
     updateHose(self)
+    updateMeter(self, dt)
     if spec.isPouring then
         -- Keep the looped pour sample maintained every frame while it runs.
         self:raiseActive()

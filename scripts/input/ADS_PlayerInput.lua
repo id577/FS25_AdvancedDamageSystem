@@ -19,10 +19,16 @@ M.SELF_REPAIR_SCAN_INTERVAL = 250
 local adsInspectionVehicle = nil
 local adsInspectionActionId = nil
 local adsInspectionHoldVehicle = nil
+local adsInspectionHoldActivatable = nil
+local adsInspectionHandTool = nil
 local adsInspectionHoldTime = 0
 local adsInspectionHoldTriggered = false
 local adsInspectionConsumeUntilRelease = false
 local adsActiveInspectionVehicle = nil
+local adsChargerActionId = nil
+local adsChargerTarget = nil
+local adsChargerPressTarget = nil
+local adsChargerHandTool = nil
 local adsCanisterActionId = nil
 local adsCanisterTarget = nil
 local adsCanisterHeldTool = nil
@@ -33,8 +39,8 @@ local adsSelfRepairWrench = nil
 local adsSelfRepairBlockText = nil
 local adsSelfRepairScanElapsed = math.huge
 local adsSelfRepairPreparation = nil
--- Taking/returning the wrench can enable this R action during that same
--- press. Wait for release so the holder cannot be activated a second time.
+-- Taking/returning a tool can enable this R action during that same press.
+-- Wait for release so the holder cannot be activated a second time.
 local adsSelfRepairNeedsRelease = false
 -- g_time of the last held-R callback. A window opened by the hold takes the
 -- input, so the release may never reach this context; a hold that stopped
@@ -53,36 +59,43 @@ local adsWorkTargetVehicle = nil
 
 local function adsResetInspectionHoldState()
     adsInspectionHoldVehicle = nil
+    adsInspectionHoldActivatable = nil
     adsInspectionHoldTime = 0
     adsInspectionHoldTriggered = false
 end
 
-local function adsActivateCurrentObject()
-    if g_currentMission == nil then
+-- Holder transfers can happen before either the next player tick or this
+-- action's release callback. Check the actual hand tool in both paths; a
+-- newly enabled inspection action must not replay the native return press.
+local function adsSyncInspectionHandTool(player)
+    local tool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool
+    if tool == adsInspectionHandTool then return end
+    adsInspectionHandTool = tool
+    adsSelfRepairNeedsRelease = true
+    adsInspectionConsumeUntilRelease = true
+    adsInspectionLastHeldTime = g_time or 0
+    adsResetInspectionHoldState()
+end
+
+local function adsGetCurrentActivatable()
+    local system = g_currentMission ~= nil and g_currentMission.activatableObjectsSystem or nil
+    if system == nil then return nil end
+    if system.getActivatable ~= nil then return system:getActivatable() end
+    return system.currentActivatableObject
+end
+
+local function adsActivateCurrentObject(expectedActivatable)
+    -- A short press belongs to the action under the cursor when it began.
+    -- Looking at another holder before release must not take its tool.
+    if expectedActivatable == nil or adsGetCurrentActivatable() ~= expectedActivatable
+        or (expectedActivatable.getIsActivatable ~= nil and not expectedActivatable:getIsActivatable()) then
         return
     end
-
     local system = g_currentMission.activatableObjectsSystem
-    if system == nil then
-        return
-    end
-
     if system.onActivateObjectInput ~= nil then
         system:onActivateObjectInput(InputAction.ACTIVATE_OBJECT, 1, nil, false)
-        return
-    end
-
-    local activatable = nil
-    if system.getActivatable ~= nil then
-        activatable = system:getActivatable()
-    else
-        activatable = system.currentActivatableObject
-    end
-
-    if activatable ~= nil
-        and activatable.run ~= nil
-        and (activatable.getIsActivatable == nil or activatable:getIsActivatable()) then
-        activatable:run()
+    elseif expectedActivatable.run ~= nil then
+        expectedActivatable:run()
     end
 end
 
@@ -209,6 +222,62 @@ local function adsUpdateActiveInspection(inputComponent, dt)
 
     if isComplete then
         adsCompleteActiveInspection()
+    end
+end
+
+-- ==========================================================
+--                    CONNECTED CHARGER
+-- ==========================================================
+
+local function adsOnInputChargerDisconnect(inputComponent, actionName, inputValue)
+    if ADS_MobileCharger == nil then return end
+    local tool, target = ADS_MobileCharger.getDisconnectTarget(inputComponent.player)
+    if inputValue > 0 then
+        adsChargerPressTarget = tool ~= nil and target == adsChargerTarget and target or nil
+        return
+    end
+    local pressed = adsChargerPressTarget
+    adsChargerPressTarget = nil
+    if pressed == nil then return end
+    if tool == nil or target ~= pressed then return end
+    -- the released clamps go into the player's hands
+    adsHandTools.requestParkedChargerAction(tool, "jumperDisconnect", target)
+end
+
+-- Route only the hands' existing primary action. Held tools retain their
+-- own bindings; there is no extra ACTIVATE_HANDTOOL event on player input.
+local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inputValue, ...)
+    local player = hands:getCarryingPlayer()
+    local tool = ADS_MobileCharger ~= nil and ADS_MobileCharger.getDisconnectTarget(player) or nil
+    if tool ~= nil or adsChargerPressTarget ~= nil then
+        adsOnInputChargerDisconnect({player = player}, actionName, inputValue)
+        return
+    end
+    -- Vanilla hands pick up/drop on release. The additional press callback
+    -- only arms a charger disconnect and must not pick up ordinary objects.
+    if inputValue <= 0 then return originalCallback(hands, actionName, inputValue, ...) end
+end
+
+local function adsUpdateChargerAction(player)
+    adsChargerTarget = nil
+    if adsChargerActionId == nil then return end
+    if adsChargerHandTool == nil or adsChargerHandTool.isDeleted or not adsChargerHandTool:getIsHeld() then
+        adsChargerActionId, adsChargerHandTool, adsChargerPressTarget = nil, nil, nil
+        return
+    end
+    local tool, target
+    if ADS_MobileCharger ~= nil then tool, target = ADS_MobileCharger.getDisconnectTarget(player) end
+    if tool == nil then
+        if adsChargerPressTarget ~= nil then g_inputBinding:setActionEventActive(adsChargerActionId, true) end
+        return
+    end
+    g_inputBinding:setActionEventActive(adsChargerActionId, true)
+    adsChargerTarget = target
+    local text = string.format(g_i18n:getText("ads_hint_jumper_disconnect"), target:getFullName())
+    g_inputBinding:setActionEventText(adsChargerActionId, text)
+    if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
+        ADS_Hud.showHandActionContext(target:getFullName(), "images/icons/workshop/workshop_performance_battery_charge.dds",
+            InputAction.ACTIVATE_HANDTOOL, text)
     end
 end
 
@@ -484,18 +553,20 @@ local function adsOnHandToolRegisterActionEvents(handTool)
 end
 
 local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog)
+    adsSyncInspectionHandTool(inputComponent.player)
     if inputValue == 0 then
         local activateObject = not adsInspectionConsumeUntilRelease and not adsSelfRepairNeedsRelease
             and adsGetHeldWrench(inputComponent.player) == adsSelfRepairWrench
             and adsInspectionHoldVehicle ~= nil
             and not adsInspectionHoldTriggered
 
+        local activatable = adsInspectionHoldActivatable
         adsInspectionConsumeUntilRelease = false
         adsSelfRepairNeedsRelease = false
         adsResetInspectionHoldState()
 
         if activateObject then
-            adsActivateCurrentObject()
+            adsActivateCurrentObject(activatable)
         end
 
         return
@@ -514,6 +585,7 @@ local function adsOnInputFieldInspection(inputComponent, actionName, inputValue,
 
     if adsInspectionHoldVehicle ~= adsInspectionVehicle then
         adsInspectionHoldVehicle = adsInspectionVehicle
+        adsInspectionHoldActivatable = adsGetCurrentActivatable()
         adsInspectionHoldTime = 0
         adsInspectionHoldTriggered = false
     end
@@ -545,6 +617,9 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
 
     if not inputComponent.player.isOwner
         or g_inputBinding:getContextName() ~= PlayerInputComponent.INPUT_CONTEXT_NAME then
+        if inputComponent.player.isOwner then
+            adsChargerPressTarget, adsChargerTarget = nil, nil
+        end
         if inputComponent.player.isOwner and adsActiveInspectionVehicle ~= nil then
             adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
             adsResetInspectionHoldState()
@@ -555,6 +630,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         return
     end
 
+    adsSyncInspectionHandTool(inputComponent.player)
     adsUpdateCanisterAction(inputComponent.player)
     adsUpdateHandoverAction(inputComponent.player)
 
@@ -664,6 +740,7 @@ local function adsOnPlayerEnterVehicle(player)
     if not player.isOwner then
         return
     end
+    adsChargerPressTarget, adsChargerTarget = nil, nil
 
     -- On-foot input stops updating in the cab. Cancel on entry itself so
     -- neither the inspection state nor its HUD waits for the player to exit.
@@ -769,6 +846,36 @@ local function installHooks()
         PlayerInputComponent.registerGlobalPlayerActionEvents,
         adsOnPlayerInputComponentRegisterGlobalActionEvents
     )
+    -- Run after the native hands update has set pickup activity/text. The
+    -- charger override belongs to this same lifecycle and cannot affect a
+    -- canister, grease gun or other tool that owns primary input instead.
+    if HandToolHands ~= nil and HandToolHands.onUpdate ~= nil then
+        HandToolHands.onUpdate = Utils.appendedFunction(HandToolHands.onUpdate, function(hands)
+            local player = hands:getCarryingPlayer()
+            if hands == adsChargerHandTool and player ~= nil and player.isOwner
+                and g_inputBinding:getContextName() == PlayerInputComponent.INPUT_CONTEXT_NAME then
+                adsUpdateChargerAction(player)
+            end
+        end)
+    end
+    if HandTool.addActionEvent ~= nil then
+        HandTool.addActionEvent = Utils.overwrittenFunction(HandTool.addActionEvent,
+            function(handTool, superFunc, actionName, eventTarget, callback, triggerUp, triggerDown,
+                triggerAlways, startActive, callbackState, ...)
+                if handTool.spec_hands == nil or actionName ~= InputAction.ACTIVATE_HANDTOOL then
+                    return superFunc(handTool, actionName, eventTarget, callback, triggerUp, triggerDown,
+                        triggerAlways, startActive, callbackState, ...)
+                end
+                local function onPrimary(hands, name, value, ...)
+                    return adsOnHandsPrimaryAction(hands, callback, name, value, ...)
+                end
+                local success, eventId = superFunc(handTool, actionName, eventTarget, onPrimary,
+                    true, true, triggerAlways, startActive, callbackState, ...)
+                adsChargerHandTool, adsChargerActionId = handTool, eventId
+                adsChargerPressTarget = nil
+                return success, eventId
+            end)
+    end
     HandTool.registerActionEvents = Utils.appendedFunction(
         HandTool.registerActionEvents,
         adsOnHandToolRegisterActionEvents

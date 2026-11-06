@@ -4026,9 +4026,16 @@ ADS_Config = {
         GREASE_STROKE_GRAMS = 8,
         GREASE_USE = {
             CONNECT_MS = 1500,
-            STROKE_INTERVAL_MS = 1500,
+            STROKE_INTERVAL_MS = 1000,
             DISCONNECT_MS = 600,
             VALIDATE_MS = 200
+        },
+        -- Pitch forward: the barrel rests about 30 degrees above the camera's
+        -- horizon. Blend over connection/disconnection, keep it between doses.
+        -- Forward reach (m) is first-person only, preserving the remote grip.
+        GREASE_USE_ANIMATION = {
+            PITCH_DEGREES = -49.5,
+            FORWARD_METERS = 0.10
         },
         -- One visual pump cycle per confirmed stroke: press/return in ms,
         -- grip tilt in degrees and camera-only forward movement in metres.
@@ -4083,6 +4090,14 @@ ADS_Config = {
             REFRESH_MS = 500,
             CABLE_START_LEAD_LENGTH = 0.06,
             CABLE_END_LEAD_LENGTH = 0.05,
+            -- free clamps that are carried but not held (another hand tool
+            -- selected) return to the charger's pocket after this time (ms)
+            RETURN_UNHELD_MS = 300,
+            -- connected clamps released from the target go into the player's
+            -- hands; the owner gets this long to equip them (ms). At the
+            -- charger itself (holder action, within STORE_REACH m) they stay stored.
+            HANDOVER_GRACE_MS = 2000,
+            STORE_REACH = 3.0,
             CLAMP_EXIT_DIRECTION = { -0.409, -0.912, 0 },
             CABLE_DIAMETER_SCALE = 1.3,
             COLOR_POS = { 0.45, 0.03, 0.025 },
@@ -4096,24 +4111,49 @@ ADS_Config = {
         -- Hand grease gun hose: a chain of capsule segments along one cubic
         -- curve from the outlet to the coupler. START_DIR and the arms are the
         -- model's rest curve (gun model units, before the 1.5 node scale).
-        -- The coupler end follows a slow critically damped lag in world space,
-        -- hose lags and swings as the player moves; a held-use session
+        -- Small hand displacements impart proportionally weak motion to a
+        -- critically damped relative offset, rather than accumulating the
+        -- hand's full world-space lag against a hard stop. A held-use session
         -- attaches it once to hoseTarget and keeps it there between strokes.
         GREASE_HOSE = {
             START_DIR = { -1, 0, 0 },
             START_ARM = 0.045,
             END_ARM = 0.075,
             REST_AXIS = { 0, -1, 0 },
-            RESPONSE_RATE = 4.5,
-            GRAVITY = 0.35,
+            RESPONSE_RATE = 2.5,
+            MOTION_GAIN = 0.12,
+            TELEPORT_DISTANCE = 0.5,
+            GRAVITY = 0.015,
+            -- Maximum inertial displacement about the gravity-sagged rest (m).
             MAX_SWING = 0.035,
-            AXIS_FOLLOW = 4,
+            -- Bend forward in the outlet's model frame, then guide onto the
+            -- fitting. This first move must not follow the target's side.
+            CONNECT_BEND_DEGREES = 60,
+            CONNECT_FORWARD_DIR = { -1, 0, 0 },
+            -- Fold, straighten at the base, then reach (fractions of connect).
+            CONNECT_FOLD_SHARE = 0.5,
+            CONNECT_STRAIGHTEN_SHARE = 0.7,
+            CONNECT_BASE_ARM = 0.018,
             CONNECT_BEND_ARM = 0.025,
             REACH = 0.85
         },
         -- Reloading the gun with a cartridge: duration (ms) and how far the
         -- cartridge may be from the player's eyes (m).
         GREASE_RELOAD_DURATION_MS = 4000,
+        -- Presentation only; offsets use the gun's local model frame.
+        GREASE_RELOAD_ANIMATION = {
+            TILT_DEGREES = -12,
+            ROLL_DEGREES = -10,
+            LEVER_OPEN_DEGREES = 30,
+            LIFT_METERS = 0.12,
+            FORWARD_METERS = 0.18,
+            -- Leave the lever's plane before bringing the long cartridge in.
+            CYLINDER_OFFSET = { 0.105, -0.12, 0.05 },
+            ROD_PULL_METERS = 0.16,
+            UNSCREW_DEGREES = 180,
+            CARTRIDGE_APPROACH_METERS = 0.10,
+            CARTRIDGE_CLEARANCE_METERS = 0.205
+        },
         GREASE_CARTRIDGE_REACH = 2.5,
         -- Server-side limit between the player and the greased vehicle (m).
         GREASE_MAX_VEHICLE_DISTANCE = 6.0,
@@ -4236,6 +4276,25 @@ ADS_Config = {
         },
         -- Client-only delivery hose; automatically pays out and retracts.
         -- Its visible length does not change the vanilla tether's reach.
+        -- Litre meters: drum litres on the oil dispenser's pump box, poured litres on the gun LCD.
+        -- The trolley display stays lit AWAKE_MS after the gun or the drum
+        -- level last changed; LOW lights below LOW_LITERS in the drum. The gun
+        -- trigger turns TRIGGER_DEGREES about its pin in TRIGGER_MS while
+        -- pouring (flip the sign if it moves away from the grip). In first person
+        -- the gun is turned about its grip by HOLD_PITCH (negative: nozzle up), HOLD_YAW
+        -- and HOLD_ROLL so the LCD on its cover faces the camera, and moved by
+        -- HOLD_DROP_METERS down / HOLD_BACK_METERS towards the camera (gun axes).
+        OIL_METER = {
+            AWAKE_MS = 30000,
+            LOW_LITERS = 20,
+            TRIGGER_DEGREES = 12,
+            TRIGGER_MS = 120,
+            HOLD_PITCH_DEGREES = -28,
+            HOLD_YAW_DEGREES = 0,
+            HOLD_ROLL_DEGREES = 0,
+            HOLD_DROP_METERS = 0.07,
+            HOLD_BACK_METERS = 0
+        },
         OIL_GUN_HOSE = {
             ENABLED = false, -- delivery hose prototype kept for further experiments
             DIAMETER_SCALE = 1.0,
@@ -4397,6 +4456,8 @@ ADS_Config = {
         MOBILE_CHARGER_FULL_SOC = 0.99,
         -- Maximum SOC gain per integration step, independent of time scale.
         MOBILE_CHARGER_MAX_SOC_STEP = 0.001,
+        -- Real-time interval of charging a loose battery part from the mobile charger (ms).
+        LOOSE_BATTERY_CHARGE_INTERVAL_MS = 1000,
         -- Reference alternator output for the reference battery capacity. The
         -- electrical owner scales it by battery size and rounds the result.
         ALT_MAX_OUTPUT = 100,

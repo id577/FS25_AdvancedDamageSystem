@@ -48,6 +48,11 @@
 --  position; no player grip is needed and its condition is preserved.
 --  The air blower cleans a loose, ungripped filter down to permanent clogging;
 --  the existing state stream and condition visuals carry each server update.
+--  The mobile charger's clamps charge a loose, ungripped battery the same way
+--  (ADS_Electrical.chargeLooseBatteryServer raises its charge). While they are
+--  connected, the clamps sit on the battery posts (chargerClamps of the grade,
+--  shown on every peer from the jumper cable state; nothing extra is saved or
+--  streamed) and the battery cannot be taken into the firm grip.
 --  Native pallet storage restores this specialization's saved state through
 --  ADS_ObjectStorage before counts, condition and visuals are initialized.
 --  ADS_ServiceMaterial carries unallocated purchase cost from a pallet to
@@ -83,6 +88,7 @@ end
 function ADS_ConsumablePack.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getAirFilterCleaningState", ADS_ConsumablePack.getAirFilterCleaningState)
     SpecializationUtil.registerFunction(vehicleType, "cleanAirFilterServer", ADS_ConsumablePack.cleanAirFilterServer)
+    SpecializationUtil.registerFunction(vehicleType, "getBatteryChargingState", ADS_ConsumablePack.getBatteryChargingState)
 end
 
 function ADS_ConsumablePack.initSpecialization()
@@ -625,6 +631,7 @@ end
 function ADS_ConsumablePack.isGrippable(vehicle)
     local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
     return spec ~= nil and not spec.isPallet and spec.remainingCount == 1 and spec.handToolFilename ~= nil
+        and spec.chargerSource == nil
 end
 
 --- An empty base can be removed only after the last extraction has finished.
@@ -1248,6 +1255,84 @@ function ADS_ConsumablePack.cleanAirFilterServer(vehicle, dt)
     vehicle:raiseDirtyFlags(vehicle[SPEC].dirtyFlag)
     applyConditionVisuals(vehicle)
     return true
+end
+
+-- ----------------------------------------------------------
+--                     CHARGING A LOOSE BATTERY
+-- ----------------------------------------------------------
+
+--- A loose battery the mobile charger can charge: a single part on the
+--- ground, not on a pallet and not parked behind a firm-grip proxy.
+function ADS_ConsumablePack.getBatteryChargingState(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    if spec == nil or spec.targetId ~= "battery" or spec.isPallet
+        or spec.remainingCount ~= 1
+        or (ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(vehicle)) then
+        return nil
+    end
+    return spec.state
+end
+
+--- Server: the charge reached by ADS_Electrical.chargeLooseBatteryServer.
+--- Charging keeps the part's purchase cost, like cleaning a filter.
+function ADS_ConsumablePack.setBatteryChargeServer(vehicle, soc)
+    local state = ADS_ConsumablePack.getBatteryChargingState(vehicle)
+    if state == nil or not vehicle.isServer then return false end
+    soc = sanitizeStateValue(soc, state.soc)
+    if soc == state.soc then return false end
+    state.soc = soc
+    vehicle:raiseDirtyFlags(vehicle[SPEC].dirtyFlag)
+    return true
+end
+
+local function findChildByName(node, name)
+    if node == nil or node == 0 then return nil end
+    if getName(node) == name then return node end
+    for i = 0, getNumOfChildren(node) - 1 do
+        local found = findChildByName(getChildAt(node, i), name)
+        if found ~= nil then return found end
+    end
+    return nil
+end
+
+--- "chargerClamps" of the shown grade (the clamp pair on its posts), or nil.
+local function getChargerClampsNode(vehicle)
+    local spec = vehicle[SPEC]
+    local grade = spec.grades[(ADS_ConsumablePack.getSelection(vehicle))]
+    if grade == nil then return nil end
+    if grade.chargerClamps == nil then
+        grade.chargerClamps = findChildByName(grade.single, "chargerClamps") or false
+    end
+    return grade.chargerClamps or nil
+end
+
+--- Every peer: the mobile charger connected to this battery (nil = none).
+--- Shows its clamps on the posts and blocks the firm grip meanwhile.
+function ADS_ConsumablePack.setChargerSource(vehicle, source)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    if spec == nil or spec.targetId ~= "battery" then return end
+    spec.chargerSource = source
+    local gradeIndex = ADS_ConsumablePack.getSelection(vehicle)
+    for i, grade in ipairs(spec.grades) do
+        if grade.chargerClamps == nil then
+            grade.chargerClamps = findChildByName(grade.single, "chargerClamps") or false
+        end
+        if grade.chargerClamps then
+            setVisibility(grade.chargerClamps, source ~= nil and i == gradeIndex)
+        end
+    end
+end
+
+function ADS_ConsumablePack.getChargerSource(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    return spec ~= nil and spec.chargerSource or nil
+end
+
+--- Where a charger lead enters the clamp on the + or - post ("cableEnd").
+function ADS_ConsumablePack.getChargerCableEnd(vehicle, positive)
+    if not ADS_ConsumablePack.isPack(vehicle) then return nil end
+    local clamp = findChildByName(getChargerClampsNode(vehicle), positive and "clampPos" or "clampNeg")
+    return findChildByName(clamp, "cableEnd") or clamp
 end
 
 --- State of the part carried by this item. Grade and quality come from the
