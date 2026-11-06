@@ -15,7 +15,7 @@
   </Materials>
 
 
-  <!-- Circumscribed CPU outline of the gun visual (956 vertices).
+  <!-- Circumscribed CPU outline of the gun visual (822 vertices).
        Imported under the visual to inherit its transform; no physical collision. -->
   <Shapes externalShapesFile="greaseGunBeltHull.i3d.shapes">
   </Shapes>

@@ -44,7 +44,7 @@
               <TransformGroup name="followerNode" translation="0 0.019 0" nodeId="107">
                 <Shape name="follower" shapeId="6" nodeId="108" castsShadows="true" receiveShadows="true" materialIds="18"/>
               </TransformGroup>
-              <TransformGroup name="nozzleNode" translation="-0.086 0.186 0" nodeId="109"/>
+              <TransformGroup name="nozzleNode" translation="-0.148 0.204 0" nodeId="109"/>
             </Shape>
           </TransformGroup>
         </TransformGroup>
