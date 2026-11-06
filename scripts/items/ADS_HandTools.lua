@@ -667,28 +667,60 @@ end
 --                    GREASE GUN ANIMATION
 -- ----------------------------------------------------------
 
+local function captureAnimatedPart(handTool, mappingKey)
+    local node = resolveMappedNode(handTool, mappingKey)
+    if node == nil or node == 0 then
+        return nil
+    end
+    local rx, ry, rz = getRotation(node)
+    local x, y, z = getTranslation(node)
+    return { node = node, rx = rx, ry = ry, rz = rz, x = x, y = y, z = z }
+end
+
 local function initializeGreaseGunAnimation(handTool, spec)
     if not handTool.isClient or spec.toolKind ~= "greaseGun" then
         return
     end
-    local node = resolveMappedNode(handTool, "pumpPivot")
-    if node == nil or node == 0 then
+    local pump = captureAnimatedPart(handTool, "pumpPivot")
+    if pump == nil then
         return
     end
 
     local config = ADS_Config.HAND_TOOLS.GREASE_STROKE_ANIMATION
-    local rx, ry, rz = getRotation(node)
-    local x, y, z = getTranslation(node)
     spec.greaseAnimation = {
-        node = node, rx = rx, ry = ry, rz = rz,
-        x = x, y = y, z = z,
+        node = pump.node, rx = pump.rx, ry = pump.ry, rz = pump.rz,
+        x = pump.x, y = pump.y, z = pump.z,
+        -- Lever gun mechanism (model frame: the plunger slides along -X, the
+        -- lever and link swing about local Z; negative angles close the lever
+        -- toward the barrel). Older models without these nodes keep the tilt.
+        lever = captureAnimatedPart(handTool, "leverPivot"),
+        link = captureAnimatedPart(handTool, "linkPivot"),
+        plunger = captureAnimatedPart(handTool, "plungerNode"),
         pumping = false, elapsed = 0, queuedStrokes = 0,
         pressDuration = math.max(config.PRESS_DURATION_MS, 1),
         returnDuration = math.max(config.RETURN_DURATION_MS, 1),
         tiltAngle = math.rad(config.TILT_DEGREES),
         forward = config.FORWARD_METERS,
+        leverAngle = math.rad(config.LEVER_DEGREES or 0),
+        linkAngle = math.rad(config.LINK_DEGREES or 0),
+        plungerStroke = config.PLUNGER_STROKE_METERS or 0,
         maxQueuedStrokes = math.max(math.floor(config.MAX_QUEUED_STROKES), 0)
     }
+end
+
+local function poseAnimatedPart(part, angleZ, offsetX)
+    if part ~= nil then
+        setRotation(part.node, part.rx, part.ry, part.rz + (angleZ or 0))
+        setTranslation(part.node, part.x + (offsetX or 0), part.y, part.z)
+    end
+end
+
+local function setGreaseGunPose(animation, pressure, forward)
+    setRotation(animation.node, animation.rx + animation.tiltAngle * pressure, animation.ry, animation.rz)
+    setTranslation(animation.node, animation.x, animation.y, animation.z - forward)
+    poseAnimatedPart(animation.lever, -animation.leverAngle * pressure)
+    poseAnimatedPart(animation.link, -animation.linkAngle * pressure)
+    poseAnimatedPart(animation.plunger, 0, -animation.plungerStroke * pressure)
 end
 
 local function resetGreaseGunAnimation(handTool)
@@ -700,8 +732,7 @@ local function resetGreaseGunAnimation(handTool)
     animation.pumping = false
     animation.elapsed = 0
     animation.queuedStrokes = 0
-    setRotation(animation.node, animation.rx, animation.ry, animation.rz)
-    setTranslation(animation.node, animation.x, animation.y, animation.z)
+    setGreaseGunPose(animation, 0, 0)
 end
 
 local function startGreaseGunAnimation(handTool, strokeCount)
@@ -757,8 +788,7 @@ local function updateGreaseGunAnimation(handTool, dt)
     -- This model faces local -Z in its camera pose. In third person the
     -- pivot stays on the character's hand instead of sliding out of the grip.
     local forward = firstPerson and animation.forward * pressure or 0
-    setRotation(animation.node, animation.rx + animation.tiltAngle * pressure, animation.ry, animation.rz)
-    setTranslation(animation.node, animation.x, animation.y, animation.z - forward)
+    setGreaseGunPose(animation, pressure, forward)
     handTool:raiseActive()
 end
 

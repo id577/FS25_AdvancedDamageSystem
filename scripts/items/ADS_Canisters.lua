@@ -760,9 +760,19 @@ local function prepareToolMaterialSlots(vehicle, configItem)
     -- Material slot names belong to mesh subsets, not the i3d material name.
     -- The older gun mesh has no configured slot; assign it before the native
     -- configuration loader applies the XML texture on this vehicle instance.
+    -- The lever gun keeps its moving parts (hose, link, lever, plunger,
+    -- follower) under the body; they share its texture atlas.
+    local function assignSlot(node)
+        if getHasClassId(node, ClassIds.SHAPE) then
+            setMaterialSlotName(node, 0, definition.materialSlotName)
+        end
+        for i = 0, getNumOfChildren(node) - 1 do
+            assignSlot(getChildAt(node, i))
+        end
+    end
     local body = I3DUtil.indexToObject(vehicle.components, "body", vehicle.i3dMappings)
     if body ~= nil then
-        setMaterialSlotName(body, 0, definition.materialSlotName)
+        assignSlot(body)
     end
 end
 

@@ -4025,8 +4025,15 @@ ADS_Config = {
         GREASE_STROKE_ANIMATION = {
             PRESS_DURATION_MS = 180,
             RETURN_DURATION_MS = 220,
-            TILT_DEGREES = 5,
-            FORWARD_METERS = 0.015,
+            -- Whole gun: a light push of the wrist with each squeeze.
+            TILT_DEGREES = 1.5,
+            FORWARD_METERS = 0.008,
+            -- Lever mechanism: the lever closes toward the barrel about its
+            -- pin on the link, the link swings a little on the head and the
+            -- plunger is driven into the head.
+            LEVER_DEGREES = 10,
+            LINK_DEGREES = 2,
+            PLUNGER_STROKE_METERS = 0.0058,
             MAX_QUEUED_STROKES = 2
         },
         -- Reloading the gun with a cartridge: duration (ms) and how far the

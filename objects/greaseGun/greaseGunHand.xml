@@ -3,7 +3,9 @@
          adsCanisterHandTool keeps the parked item (put down, destroy); adsHandTools does the
          lubrication, as the legacy hand tool did. Spawned by ADS_Canisters; never sold or saved.
          The body material follows the physical item's selected shop color.
-         pumpPivot carries the body through each confirmed pump stroke.
+         pumpPivot gives the whole gun a light push on each confirmed stroke, while the lever
+         (leverPivot on linkPivot) closes and drives the plunger (plungerNode) into the head.
+         followerNode slides the follower rod for reloads; nozzleNode marks the coupler tip.
          Same model and nodes as greaseGun.i3d, so handNode / firstPersonNode / raycastNode are shared. -->
     <storeData>
         <name>$l10n_ads_grease_gun_name</name>
@@ -31,6 +33,11 @@
         <i3dMapping id="graphics" node="0>0"/>
         <i3dMapping id="pumpPivot" node="0>0|0"/>
         <i3dMapping id="body" node="0>0|0|0|0"/>
+        <i3dMapping id="linkPivot" node="0>0|0|0|0|1"/>
+        <i3dMapping id="leverPivot" node="0>0|0|0|0|1|1"/>
+        <i3dMapping id="plungerNode" node="0>0|0|0|0|2"/>
+        <i3dMapping id="followerNode" node="0>0|0|0|0|3"/>
+        <i3dMapping id="nozzleNode" node="0>0|0|0|0|4"/>
         <i3dMapping id="handNode" node="0>1"/>
         <i3dMapping id="firstPersonNode" node="0>2"/>
         <i3dMapping id="raycastNode" node="0>1|0"/>

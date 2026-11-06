@@ -84,7 +84,17 @@ local function updateVisuals(handTool)
             if body ~= nil and itemBody ~= nil then
                 -- Share this item's configured material, never edit the shared
                 -- i3d default (other guns may have a different shop color).
-                setMaterial(body, getMaterial(itemBody, 0), 0)
+                local material = getMaterial(itemBody, 0)
+                -- Moving parts under the body share the same atlas.
+                local function apply(node)
+                    if getHasClassId(node, ClassIds.SHAPE) then
+                        setMaterial(node, material, 0)
+                    end
+                    for i = 0, getNumOfChildren(node) - 1 do
+                        apply(getChildAt(node, i))
+                    end
+                end
+                apply(body)
             end
         end
         return
