@@ -464,6 +464,7 @@ Changelog 0.9.0.0:
         <specialization name="adsGreaseBox" className="ADS_GreaseBox" filename="scripts/items/ADS_GreaseBox.lua"/>
         <specialization name="adsGreasePurchase" className="ADS_GreasePurchase" filename="scripts/items/ADS_GreasePurchase.lua"/>
         <specialization name="adsToolCase" className="ADS_ToolCase" filename="scripts/items/ADS_ToolCase.lua"/>
+        <specialization name="adsMobileCharger" className="ADS_MobileCharger" filename="scripts/items/ADS_MobileCharger.lua"/>
     </specializations>
     <vehicleTypes>
         <type name="adsSparePartsBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
@@ -485,6 +486,8 @@ Changelog 0.9.0.0:
         <type name="adsPushableMobileCharger" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
             <specialization name="adsPushCart"/>
+            <!-- display, lamps and leads of the charger -->
+            <specialization name="adsMobileCharger"/>
         </type>
         <!-- tool case: pallet that holds the impact wrench in a foam pocket (hand tool holder inside, animated lid) -->
         <type name="adsToolBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">

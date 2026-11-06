@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsPushableMobileCharger" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- ADS: mobile battery charger / jump starter on two wheels (i3d: 1_other_data/ads_tools/prep_mobileCharger.py).
+    <!-- ADS: mobile battery charger / jump starter on two wheels (modelled and baked in 1_other_data/toolBox/charger,
+         SDF source mc_sdf.py; assembled with the old collision, cameras and player nodes).
          Pushable cart (push it by the top handle like the oil dispenser), also supports hand pickup;
-         jumper cables can be taken from the front pocket.
+         the jumper cables stand in the well at the top of the front section and are taken from there.
+         Display, lamps and the leads to the clamps: ADS_MobileCharger (presentation only).
          The body stands on two wheels at the back and on feet at the front; two hidden casters under the front
-         feet ("casterSteer", "casterSteerRight") carry the front and steer. The casters were edited by hand in the
-         i3d: re-running prep_mobileCharger.py would bring back the single caster.
+         feet ("casterSteer", "casterSteerRight") carry the front and steer.
          Price: a wheeled 12/24 V charger with jump start function is about 0.6-1.5k EUR. -->
     <storeData>
         <name>$l10n_ads_mobile_charger_name</name>

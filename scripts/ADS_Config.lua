@@ -4052,6 +4052,24 @@ ADS_Config = {
             OPEN_MS = 800,
             CLOSE_MS = 650
         },
+        -- Mobile charger display and leads (presentation only, ADS_MobileCharger).
+        -- The display alternates current / charge every ALTERNATE_MS; the SOC bar
+        -- runs a segment every BAR_STEP_MS while charging. Leads: ADS_Cables ropes
+        -- from the cable glands to the clamps (CLAMP_OFFSET in the clamp node);
+        -- while connected they end at the clip point, spread by CLIP_SPREAD (m).
+        MOBILE_CHARGER = {
+            BLINK_MS = 1000,
+            ALTERNATE_MS = 2500,
+            BAR_STEP_MS = 450,
+            REFRESH_MS = 500,
+            CABLE_LENGTH = 4.0,
+            CABLE_DIAMETER_SCALE = 1.3,
+            COLOR_POS = { 0.45, 0.03, 0.025 },
+            COLOR_NEG = { 0.03, 0.03, 0.03 },
+            CLAMP_OFFSET = { 0, 0, 0 },
+            CLIP_SPREAD = 0.06,
+            FALLBACK_CLIP_HEIGHT = 1.0
+        },
         -- Hand grease gun hose: a chain of capsule segments along one cubic
         -- curve from the outlet to the coupler. START_DIR and the arms are the
         -- model's rest curve (gun model units, before the 1.5 node scale).
@@ -4345,6 +4363,8 @@ ADS_Config = {
         MOBILE_CHARGER_MAX_OUTPUT_A = 60,
         MOBILE_CHARGER_CRANK_CURRENT_A = 350,
         MOBILE_CHARGER_CHARGE_CURRENT_A = 40,
+        -- The charger display shows FULL from this state of charge.
+        MOBILE_CHARGER_FULL_SOC = 0.99,
         -- Maximum SOC gain per integration step, independent of time scale.
         MOBILE_CHARGER_MAX_SOC_STEP = 0.001,
         -- Reference alternator output for the reference battery capacity. The

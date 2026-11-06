@@ -223,11 +223,14 @@ function M.installToolBoxColorHooks()
     HandToolHolder.onFinishedLoading = Utils.overwrittenFunction(
         HandToolHolder.onFinishedLoading, onToolBoxHolderFinishedLoading)
 
-    -- The case lid follows the holder state (player at the case, wrench
-    -- taken or stored); wake the case when that state changes.
+    -- The case lid and the charger display follow the holder state (player
+    -- at the object, tool taken or stored); wake them when it changes.
     local function onHolderChanged(holder)
         if ADS_ToolCase ~= nil then
             ADS_ToolCase.onHolderChanged(holder)
+        end
+        if ADS_MobileCharger ~= nil then
+            ADS_MobileCharger.onHolderChanged(holder)
         end
     end
     -- Overwrite, not append: pickup/drop return values are used by callers.

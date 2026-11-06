@@ -2664,6 +2664,48 @@ function M.clearMobileChargerConnection(vehicle, sourceObject)
     return true
 end
 
+--- What the mobile charger's display shows for a connected vehicle:
+--- { soc, voltageV, currentA, isCranking, isFull }. The server reads the
+--- current of its last solve; clients estimate it from the streamed battery
+--- state with the same acceptance curve (the solve itself is server only).
+function M.getMobileChargerReadout(vehicle)
+    if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
+        vehicle = vehicle:getRootVehicle()
+    end
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return nil
+    end
+
+    local C = ADS_Config.ELECTRICAL or {}
+    local soc = sanitizeNumber(spec.batterySoc, 0, 0, 1)
+    local isCranking = spec.isCranking == true
+    if not isCranking and vehicle.getMotorState ~= nil and MotorState ~= nil then
+        isCranking = vehicle:getMotorState() == MotorState.STARTING
+    end
+
+    local currentA
+    local dbg = spec.debugData ~= nil and spec.debugData.battery or nil
+    if vehicle.isServer and dbg ~= nil and dbg.externalRole == "charger" then
+        currentA = sanitizeNumber(dbg.externalCommonNetA, 0, 0, 10000)
+    else
+        local health = spec.consumables ~= nil and spec.consumables.battery ~= nil and spec.consumables.battery.health or 1
+        local acceptK = getBatteryChargeAcceptance(spec.batteryTempC, soc, health)
+        currentA = sanitizeNumber(C.MOBILE_CHARGER_CHARGE_CURRENT_A, 40, 0, 10000) * math.clamp(acceptK or 0, 0, 1)
+    end
+    if isCranking then
+        currentA = math.max(currentA, sanitizeNumber(C.MOBILE_CHARGER_CRANK_CURRENT_A, 350, 0, 10000))
+    end
+
+    return {
+        soc = soc,
+        voltageV = sanitizeNumber(spec.batteryTerminalVoltageV, 12.6, 0, 30) * M.getDisplayVoltageMultiplier(vehicle),
+        currentA = currentA,
+        isCranking = isCranking,
+        isFull = soc >= (C.MOBILE_CHARGER_FULL_SOC or 0.99)
+    }
+end
+
 function M.establishExternalPowerConnection(self, externalConnection)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or not self.isServer then
