@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="batteryClampNeg.i3d" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/jumperCables/clamp_black_diffuse.dds"/>
+    <File fileId="3" filename="../../images/textures/jumperCables/clamp_normal.dds"/>
+    <File fileId="4" filename="../../images/textures/jumperCables/clamp_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="clamp_black" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="batteryClamp.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <!-- Charger clamp biting a battery post (black), shown by ADS_ConsumablePack while a mobile charger
+         charges this loose battery. Origin = the post's top centre; the clamp tilts 15 degrees down
+         towards the front (rotation about x only), jaws open 22 degrees around the post.
+         Shapes = objects/jumperCables/jumperCables.i3d.shapes (clamp body 1, jaw 2). -->
+    <TransformGroup name="batteryClampNeg" nodeId="1">
+      <TransformGroup name="pose" rotation="-75 0 0" nodeId="2">
+        <Shape name="clampBody" translation="-0.01 -0.125 0" shapeId="1" clipDistance="40" nodeId="3" castsShadows="true" receiveShadows="true" materialIds="1">
+          <Shape name="clampJaw" translation="0 0.074 0" rotation="0 0 -22" shapeId="2" clipDistance="40" nodeId="4" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          <TransformGroup name="cableEnd" translation="-0.0359 0.0091 0" nodeId="5"/>
+        </Shape>
+      </TransformGroup>
+    </TransformGroup>
+  </Scene>
+
+</i3D>
