@@ -789,6 +789,19 @@ function W:buildSettingsSection(record)
     local rows = {{template = #settings < 3 and "settingsBlockCompactTemplate" or "settingsBlockTemplate",
         name = text("ads_own_section_settings", "Workshop settings"),
         amount = table.concat(stateText, ","), settings = settings}}
+    local site, point = self.workshopSite, self.workshopSitePoint
+    local siteKey = site ~= nil and ADS_Workshop.getSiteKey(site) or nil
+    if siteKey ~= nil and site.getOwnerFarmId ~= nil and site:getOwnerFarmId() == farmId
+        and ADS_Workshop.getSiteType(site, point) == AdvancedDamageSystem.WORKSHOP.OWN then
+        local enabled = ADS_Workshop.isGuestWorkshopOpen(site, point)
+        rows[#rows + 1] = {template = "settingsBlockCompactTemplate",
+            name = text("ads_own_section_guest_service", "Guest service"),
+            amount = siteKey .. tostring(enabled),
+            settings = {{key = "guestService", label = text("ads_own_setting_guest_service", "Allow other farms"),
+                texts = {text("ads_own_setting_off", "Off"), text("ads_own_setting_on", "On")},
+                state = enabled and 2 or 1, disabled = not ADS_WorkshopState.canManageFarm(farmId)}}
+        }
+    end
     table.insert(rows, 1, {template = "infoBlockTemplate"})
     return {
         title = "",
@@ -803,6 +816,16 @@ function W:onClickManageSetting(state, element)
     local farmId = getFarmId(self)
     local record = O.getRecord(farmId)
     local value, current
+    if key == "guestService" then
+        local siteKey = ADS_Workshop.getSiteKey(self.workshopSite)
+        if siteKey ~= nil then
+            ADS_WorkshopState.requestAction("setGuestWorkshopAccess",
+                {siteKey = siteKey, enabled = state == 2}, {farmId = farmId}, function(ok, reason)
+                    if not ok then InfoDialog.show(ADS_Workshop.formatReason(reason)) end
+                end)
+        end
+        return
+    end
     if key == O.SETTINGS.PARTS_SOURCE then
         value = state == 2 and O.PARTS_SOURCES.BUY or O.PARTS_SOURCES.STORAGE
         current = O.getPartsSource(record, farmId)

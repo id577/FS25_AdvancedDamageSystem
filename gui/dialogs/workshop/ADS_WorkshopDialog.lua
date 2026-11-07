@@ -2025,7 +2025,14 @@ function ADS_WorkshopDialog.resolveExecutor(dialog, vehicle)
     local workshopType = dialog.workshopType
     local switchable = false
     dialog.staffWorkshopType = nil
+    dialog.executorSwitch = false
+    if workshopType == types.PLAYER and ADS_Workshop.hasServicePartner(vehicle, g_currentMission:getFarmId()) then
+        return false
+    end
     if ADS_OwnWorkshop ~= nil and vehicle ~= nil then
+        if workshopType == types.OWN and ADS_OwnWorkshop.getGuestProvider(vehicle) ~= nil then
+            return false
+        end
         if ADS_OwnWorkshop.isStaffType(workshopType) then
             switchable = true
             dialog.staffWorkshopType = workshopType
@@ -2084,7 +2091,7 @@ function ADS_WorkshopDialog:applyWorkshopType(workshopType)
     self.orderPartsById = {}
     self.partsScanElapsed = 0
     refreshWorkshopContext(self)
-    self.partsInventory = usesNearbyParts(self) and ADS_PlayerWorkshop.scanParts(self.vehicle) or nil
+    self.partsInventory = usesNearbyParts(self) and ADS_PlayerWorkshop.scanParts(self.vehicle, getWorkshopContext(self)) or nil
     self:updateScreen()
     self:buildServiceData()
     self:setupServiceLists()
@@ -2122,7 +2129,8 @@ end
 function ADS_WorkshopDialog:updateScreen()
     self.vehicleInfoContainer:setVisible(not self.managementOnly)
     self.managementInfoContainer:setVisible(self.managementOnly == true)
-    self.serviceIntervalButton:setVisible(not self.managementOnly and not isCallOut(self))
+    self.serviceIntervalButton:setVisible(not self.managementOnly and not isCallOut(self)
+        and not ADS_Workshop.hasServicePartner(self.vehicle, g_currentMission:getFarmId()))
     self.showLogButton:setVisible(not self.managementOnly)
     self.actionButtonBox:invalidateLayout()
     if self.managementOnly then
@@ -4925,7 +4933,7 @@ function ADS_WorkshopDialog:onOpen()
         return
     end
     self.partsScanElapsed = 0
-    self.partsInventory = usesNearbyParts(self) and ADS_PlayerWorkshop.scanParts(self.vehicle) or nil
+    self.partsInventory = usesNearbyParts(self) and ADS_PlayerWorkshop.scanParts(self.vehicle, getWorkshopContext(self)) or nil
     self.orderPartsById = {}
     self:buildServiceData()
     local workOrder = getRunningWorkOrder(self.vehicle)
@@ -5058,6 +5066,9 @@ local function isAdditionalWorksAvailable(self)
 end
 
 function ADS_WorkshopDialog:isManageAvailable()
+    if not self.managementOnly and getWorkshopContext(self).guestService then
+        return false
+    end
     -- With the player selected as executor the staff stays manageable,
     -- otherwise nobody could be hired in a workshop without staff. The farm
     -- workshop is managed from its building only, never at an own mobile
@@ -5547,7 +5558,7 @@ function ADS_WorkshopDialog:onClickParts()
         -- shortage. A storekeeper buys the parts himself: nothing to prefill.
         local missing = nil
         if usesNearbyParts(self) then
-            local inventory = ADS_PlayerWorkshop.scanParts(self.vehicle)
+            local inventory = ADS_PlayerWorkshop.scanParts(self.vehicle, getWorkshopContext(self))
             missing = ADS_PlayerWorkshop.getMissingParts(self.vehicle,
                 getSelectedProcedureDescriptors(self), inventory)
         end
@@ -5647,7 +5658,7 @@ function ADS_WorkshopDialog:update(dt)
         local interval = ADS_PlayerWorkshop.getPartsScanInterval()
         if self.partsScanElapsed >= interval then
             self.partsScanElapsed = self.partsScanElapsed % interval
-            local inventory = ADS_PlayerWorkshop.scanParts(self.vehicle)
+            local inventory = ADS_PlayerWorkshop.scanParts(self.vehicle, getWorkshopContext(self))
             local changed = self.partsInventory == nil or inventory.signature ~= self.partsInventory.signature
             self.partsInventory = inventory
             if changed then
@@ -6415,7 +6426,13 @@ function ADS_WorkshopDialog:onClickStartWork()
             },
             callback = function()
                 if g_server ~= nil then
-                    local success, errorCode = self.vehicle:cancelWorkOrder()
+                    local order = self.vehicle:getWorkOrder()
+                    local farmId = g_currentMission:getFarmId()
+                    local authorized = farmId == ADS_Workshop.getServiceFarmId(self.vehicle, order)
+                        or (order ~= nil and order.mechanicFarmId == farmId
+                            and ADS_Workshop.hasServicePartner(self.vehicle, farmId))
+                    local success, errorCode = false, "permissionDenied"
+                    if authorized then success, errorCode = self.vehicle:cancelWorkOrder() end
                     if not success then
                         InfoDialog.show(getLocalizedText(
                             "ads_ws_error_" .. tostring(errorCode),
@@ -6437,7 +6454,7 @@ function ADS_WorkshopDialog:onClickStartWork()
         return
     end
     if usesNearbyParts(self) then
-        self.partsInventory = ADS_PlayerWorkshop.scanParts(self.vehicle)
+        self.partsInventory = ADS_PlayerWorkshop.scanParts(self.vehicle, getWorkshopContext(self))
         local allowed, reason = ADS_PlayerWorkshop.checkOrderParts(self.vehicle, descriptors, self.partsInventory)
         if not allowed then
             self:syncOrderControls()
@@ -6510,7 +6527,8 @@ function ADS_WorkshopDialog:onClickStartWork()
                     nil,
                     nil,
                     totalPrice,
-                    selectedOptions
+                    selectedOptions,
+                    g_currentMission:getFarmId()
                 )
             else
                 ADS_WorkOrderRequestEvent.send(

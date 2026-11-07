@@ -1328,10 +1328,15 @@ function ADS_ConsumablePack.getChargerSource(vehicle)
     return spec ~= nil and spec.chargerSource or nil
 end
 
+--- Asset node at the centre of the selected loose battery post.
+function ADS_ConsumablePack.getBatteryTerminalNode(vehicle, positive)
+    if not ADS_ConsumablePack.isPack(vehicle) then return nil end
+    return findChildByName(getChargerClampsNode(vehicle), positive and "clampPos" or "clampNeg")
+end
+
 --- Where a charger lead enters the clamp on the + or - post ("cableEnd").
 function ADS_ConsumablePack.getChargerCableEnd(vehicle, positive)
-    if not ADS_ConsumablePack.isPack(vehicle) then return nil end
-    local clamp = findChildByName(getChargerClampsNode(vehicle), positive and "clampPos" or "clampNeg")
+    local clamp = ADS_ConsumablePack.getBatteryTerminalNode(vehicle, positive)
     return findChildByName(clamp, "cableEnd") or clamp
 end
 

@@ -95,7 +95,20 @@
         </GuiElement>
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[2]">
-            <GuiElement profile="ads_menuTableContainer">
+            <GuiElement profile="ads_menuTableContainer" id="servicePartnersPanel" size="1550px 56px" visible="false">
+                <RoundCorner profile="ads_menuTableRowSurface"/>
+                <Text profile="ads_menuTableRowCellLeft" with="anchorMiddleLeft" position="20px 0px"
+                      size="430px 40px" text="$l10n_ads_service_partners_title"/>
+                <MultiTextOption profile="fs25_settingsMultiTextOption" with="anchorMiddleLeft"
+                                 id="servicePartnerFarmOption" position="475px 0px" size="490px 36px"
+                                 texts="-" onClick="onClickServicePartnerFarm"/>
+                <Button profile="ads_settingsButton" with="anchorMiddleRight" id="servicePartnerToggle"
+                        position="-18px 0px" size="360px 36px" textResizeWidth="344px"
+                        onClick="onClickServicePartnerToggle">
+                    <ThreePartBitmap profile="ads_settingsButtonBg"/>
+                </Button>
+            </GuiElement>
+            <GuiElement profile="ads_menuTableContainer" id="serviceTableContainer">
                 <GuiElement profile="ads_menuTableHeaderBox" id="serviceTableHeader">
                     <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="282px 40px" text="$l10n_ads_ingame_menu_header_vehicle">
                     </Button>

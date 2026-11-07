@@ -16,6 +16,7 @@
 --   COIL - one coiled-hose mesh between the ends. A longer curve stretches the
 --          coil, a short distance makes it hang in an arc.
 --   HOSE - the same rope simulation with the base game's 20 mm rubber hose.
+--          Adaptive hoses use the same floor-sagging curve as adaptive ropes.
 --          Retractable hoses instead use smooth curves with straight port exits,
 --          adaptive length and limited sag; excess hose stays on the dispenser.
 -- Charger and jumper leads share a cached underbody anchor per connection.
@@ -594,10 +595,10 @@ local function drawRetractableHose(cable, dt, probe, cfg)
 end
 
 -- ==========================================================
---                       ADAPTIVE ROPE
+--                       ADAPTIVE CABLE
 -- ==========================================================
 
-local function drawAdaptiveRope(cable, dt, probe, cfg)
+local function drawAdaptiveCable(cable, dt, probe, cfg)
     local settings = cfg.ADAPTIVE_ROPE
     local ax, ay, az, bx, by, bz = cable.ax, cable.ay, cable.az, cable.bx, cable.by, cable.bz
     local dx, dy, dz = bx - ax, by - ay, bz - az
@@ -629,8 +630,7 @@ local function drawAdaptiveRope(cable, dt, probe, cfg)
         qx, qy, qz = rx + ex * bend, ry + ey * bend - bend, rz + ez * bend
     end
 
-    -- Only supporting surfaces count as floor, not the charger or the
-    -- connected chassis above the low clip point. Reuse the existing probe timer.
+    -- Ignore the equipment at each end when probing the supporting surface.
     if probe or cable.floor[1] == nil then
         local ignoreA, ignoreB
         if cable.getFloorIgnoreObjects ~= nil then ignoreA, ignoreB = cable.getFloorIgnoreObjects() end
@@ -728,11 +728,11 @@ end
 ---   diameterScale cross-section scale (rope 10 mm, hose 20 mm, coil as modelled)
 ---   getStart, getEnd  functions returning world x, y, z, or nil to remove the cable
 ---   retractable   HOSE only: adaptive length with restrained sag, no rope physics
----   adaptive      ROPE only: variable visible length sagging to the floor, no rope physics
+---   adaptive      ROPE or HOSE: variable visible length sagging to the floor, no rope physics
 ---   getFloorIgnoreObjects  optional two objects excluded from adaptive floor probes
 ---   getStartDirection, getEndDirection  optional world directions OUT of each fitting
 ---   startLeadLength  optional rigid rope exit (m), requires getStartDirection
----   endLeadLength    adaptive ROPE: straight exit at the end fitting (m), requires getEndDirection
+---   endLeadLength    adaptive cable: straight exit at the end fitting (m), requires getEndDirection
 function M.createCable(params)
     local cfg = config()
     local ax, ay, az = params.getStart()
@@ -749,7 +749,7 @@ function M.createCable(params)
         getStart = params.getStart,
         getEnd = params.getEnd,
         retractable = params.retractable == true and params.kind == M.KIND.HOSE,
-        adaptive = params.adaptive == true and (params.kind == nil or params.kind == M.KIND.ROPE),
+        adaptive = params.adaptive == true and (params.kind == nil or params.kind == M.KIND.ROPE or params.kind == M.KIND.HOSE),
         getFloorIgnoreObjects = params.getFloorIgnoreObjects,
         getStartDirection = params.getStartDirection,
         getEndDirection = params.getEndDirection,
@@ -764,7 +764,7 @@ function M.createCable(params)
     local ok
     if cable.adaptive then
         ok = createCurveCable(cable, params.getEndDirection ~= nil and 6 or 4)
-        if ok then drawAdaptiveRope(cable, 0, true, cfg) end
+        if ok then drawAdaptiveCable(cable, 0, true, cfg) end
     elseif cable.retractable then
         ok = createCurveCable(cable, 6)
         if ok then drawRetractableHose(cable, 0, true, cfg) end
@@ -836,7 +836,7 @@ function M.update(dt)
             end
 
             if cable.adaptive then
-                drawAdaptiveRope(cable, dt, probe, cfg)
+                drawAdaptiveCable(cable, dt, probe, cfg)
             elseif cable.retractable then
                 drawRetractableHose(cable, dt, probe, cfg)
             elseif cable.kind == M.KIND.COIL then

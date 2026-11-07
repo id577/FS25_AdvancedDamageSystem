@@ -97,6 +97,8 @@ source(modDirectory .. "scripts/events/ADS_RadiatorFanReversalEvent.lua")
 source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
+source(modDirectory .. "scripts/events/ADS_BatteryTesterEvent.lua")
+source(modDirectory .. "scripts/events/ADS_TractorJackEvent.lua")
 source(modDirectory .. "scripts/events/ADS_CanisterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_OilDispenserEvent.lua")
 

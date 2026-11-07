@@ -38,7 +38,8 @@ g_inputBinding = {
         assert(events[id], "cannot change a primary event removed by the tool lifecycle")
         events[id].active = active
     end,
-    setActionEventText = function() end, setActionEventTextPriority = function() end,
+    setActionEventText = function(_, id, text) events[id].text = text end,
+    setActionEventTextPriority = function() end,
     setActionEventTextVisibility = function() end
 }
 g_i18n = {getText = function(_, key) return key end}
@@ -52,6 +53,7 @@ HandTool = {
 }
 PlayerInputComponent = {INPUT_CONTEXT_NAME = "player", update = function() end,
     registerActionEvents = function() end, registerGlobalPlayerActionEvents = function() end}
+HandToolHands = {onUpdate = function() end}
 local pourStart, pourStop, gunStart, gunStop, connections = 0,0,0,0,0
 ADS_Canisters = {getPutDownText = function() return "put down" end,
     isCanisterHandTool = function() return false end, getTargetCanister = function() return nil end,
@@ -139,6 +141,40 @@ end)
 hands.spec_hands = {}
 equip(hands); click(hands)
 assert(pickups == 1, "ordinary hands retain release-only pickup")
+
+local jackTarget, anchored, pumps = {}, false, 0
+local aimedAtJack = jackTarget
+ADS_TractorJack = {
+    getTarget = function() return aimedAtJack end,
+    getActionKey = function(_, pump)
+        if pump then return anchored and "pumpJack" or nil end
+        return anchored and "lowerJack" or "anchorJack"
+    end,
+    request = function(_, target, pump)
+        assert(target == jackTarget)
+        if pump then pumps = pumps + 1 else anchored = not anchored end
+    end
+}
+tick()
+local grip
+for id = nextEvent, 1, -1 do
+    if events[id] ~= nil and events[id].action == "grip" then grip = events[id]; break end
+end
+assert(grip.active and grip.text == "anchorJack")
+grip.callback(input, "grip", 1)
+assert(anchored, "R targets the jack through the existing grip binding")
+local handsPrimary = events[hands.spec_hands.pickUpActionEventId]
+handsPrimary.active = false
+HandToolHands.onUpdate(hands)
+assert(handsPrimary.active and handsPrimary.text == "pumpJack")
+click(hands)
+assert(pumps == 1 and pickups == 1, "jack pumping consumes one native hands click")
+handsPrimary.callback(hands, "primary", 1)
+aimedAtJack = nil
+tick()
+handsPrimary.callback(hands, "primary", 0)
+assert(pumps == 1 and pickups == 1, "looking away mid-click neither pumps nor picks up")
+ADS_TractorJack = nil
 equip(canister); click(canister)
 assert(pourStart == 2 and pourStop == 2, "returning from hands restores canister primary input")
 print("ADS_HandToolPrimaryInputTest: PASS")

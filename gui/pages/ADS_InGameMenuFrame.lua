@@ -710,6 +710,9 @@ function M:updateSubCategoryPages(subCategoryIndex)
     end
 
 
+    if state == M.SUB_CATEGORY.SERVICE then
+        self:updateServicePartners()
+    end
     self:updateEmptyStates()
     self:updateDetailsForCurrentSection()
     self:updateDetailBoxVisibility()
@@ -810,7 +813,84 @@ function M:update(dt)
     if self.refreshTimerMs <= 0 then
         self.refreshTimerMs = M.REFRESH_INTERVAL_MS
         self:reloadRows()
+        if self:getCurrentSubCategory() == M.SUB_CATEGORY.SERVICE then
+            self:updateServicePartners()
+        end
     end
+end
+
+function M:updateServicePartners()
+    if self.servicePartnersPanel == nil then return end
+    local mission = g_currentMission
+    local farmId = mission ~= nil and mission:getFarmId() or nil
+    local farms = {}
+    if farmId ~= nil and farmId > 0 and mission.missionDynamicInfo ~= nil
+        and mission.missionDynamicInfo.isMultiplayer and g_farmManager ~= nil then
+        for _, farm in pairs(g_farmManager:getFarms()) do
+            if farm.farmId > 0 and farm.farmId ~= farmId then
+                farms[#farms + 1] = farm
+            end
+        end
+        table.sort(farms, function(a, b)
+            return a.name == b.name and a.farmId < b.farmId or a.name < b.name
+        end)
+    end
+    local visible = #farms > 0
+    self.servicePartnersPanel:setVisible(visible)
+    if visible ~= self.servicePartnersVisible then
+        local position = visible and "-10px -44px" or "-10px 16px"
+        local size = visible and "1550px 450px" or "1550px 510px"
+        self.serviceTableContainer:setPosition(unpack(GuiUtils.getNormalizedScreenValues(position)))
+        self.serviceTableContainer:setSize(unpack(GuiUtils.getNormalizedScreenValues(size)))
+        self.servicePartnersVisible = visible
+    end
+    if not visible then return end
+
+    local record = ADS_WorkshopState.get(ADS_Workshop.SERVICE_PARTNERS_MODULE, farmId) or {}
+    local labels, signature, state = {}, {}, 1
+    for index, farm in ipairs(farms) do
+        labels[index] = farm.name
+        signature[index] = tostring(farm.farmId) .. ":" .. farm.name
+        if farm.farmId == self.servicePartnerFarmId then state = index end
+    end
+    local listKey = table.concat(signature, "|")
+    self.servicePartnerFarms = farms
+    self.servicePartnerFarmId = farms[state].farmId
+    if listKey ~= self.servicePartnerListKey then
+        self.servicePartnerFarmOption:setTexts(labels)
+        self.servicePartnerFarmOption:setState(state)
+        self.servicePartnerListKey = listKey
+    end
+    local enabled = record[tostring(self.servicePartnerFarmId)] == true
+    self.servicePartnerToggle:setText(g_i18n:getText(enabled
+        and "ads_service_partners_revoke" or "ads_service_partners_grant"))
+    self.servicePartnerToggle:setDisabled(not ADS_WorkshopState.canManageFarm(farmId)
+        or self.servicePartnerPending == true)
+end
+
+function M:onClickServicePartnerFarm(state)
+    local farm = self.servicePartnerFarms ~= nil and self.servicePartnerFarms[state] or nil
+    self.servicePartnerFarmId = farm ~= nil and farm.farmId or nil
+    self:updateServicePartners()
+end
+
+function M:onClickServicePartnerToggle()
+    local farmId = g_currentMission:getFarmId()
+    if self.servicePartnerFarmId == nil or self.servicePartnerPending
+        or not ADS_WorkshopState.canManageFarm(farmId) then
+        return
+    end
+    local record = ADS_WorkshopState.get(ADS_Workshop.SERVICE_PARTNERS_MODULE, farmId) or {}
+    self.servicePartnerPending = true
+    ADS_WorkshopState.requestAction("setServicePartner", {
+        partnerFarmId = self.servicePartnerFarmId,
+        enabled = record[tostring(self.servicePartnerFarmId)] ~= true
+    }, {farmId = farmId}, function(ok, reason)
+        self.servicePartnerPending = false
+        if not ok then InfoDialog.show(ADS_Workshop.formatReason(reason)) end
+        self:updateServicePartners()
+    end)
+    self:updateServicePartners()
 end
 
 -- ==========================================================

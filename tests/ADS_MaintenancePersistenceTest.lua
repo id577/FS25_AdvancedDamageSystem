@@ -84,7 +84,8 @@ spec.workOrder = {
     id = 7, status = M.WORK_ORDER_STATUS.RUNNING, workshopType = M.DEFAULTS.WORKSHOP_TYPE,
     procedures = {{ id = 1, type = M.PROCEDURE_TYPES.INSPECTION, price = 100,
         duration = 90000, remainingTime = 45000, status = M.PROCEDURE_STATUS.RUNNING }},
-    completedProcedures = {}, paidAmount = 100, hold = { labelKey = "hold", untilHours = 20, explicit = true }
+    completedProcedures = {}, paidAmount = 100, hold = { labelKey = "hold", untilHours = 20, explicit = true },
+    guestCustomerFarmId = 2, guestProviderFarmId = 1, guestSiteKey = "workshop.xml:0.0:1.0:2.0"
 }
 M.saveState(original, xml, "vehicle")
 restored = vehicle()
@@ -93,6 +94,9 @@ equal(restored.spec_AdvancedDamageSystem.workOrder.id, 7, "active order identity
 equal(restored.spec_AdvancedDamageSystem.currentState, "inspection", "active order restores state")
 equal(restored.spec_AdvancedDamageSystem.maintenanceTimer, 45000, "active order remaining duration")
 equal(restored.spec_AdvancedDamageSystem.workOrder.hold.explicit, true, "active order hold retained")
+equal(restored.spec_AdvancedDamageSystem.workOrder.guestCustomerFarmId, 2, "guest payer survives XML")
+equal(restored.spec_AdvancedDamageSystem.workOrder.guestProviderFarmId, 1, "guest provider survives XML")
+equal(restored.spec_AdvancedDamageSystem.workOrder.guestSiteKey, spec.workOrder.guestSiteKey, "guest workshop survives XML")
 
 local tokens, cursor = {}, 1
 local function writer(kind)
@@ -117,6 +121,9 @@ local stateTokens = tokens
 M.readStream(restored, 1)
 equal(cursor, #tokens + 1, "whole state packet consumed")
 equal(restored.spec_AdvancedDamageSystem.workOrder.id, 7, "network active order")
+equal(restored.spec_AdvancedDamageSystem.workOrder.guestCustomerFarmId, 2, "guest payer sent to client")
+equal(restored.spec_AdvancedDamageSystem.workOrder.guestProviderFarmId, 1, "guest provider sent to client")
+equal(restored.spec_AdvancedDamageSystem.workOrder.guestSiteKey, spec.workOrder.guestSiteKey, "guest workshop sent to client")
 equal(restored.spec_AdvancedDamageSystem.serviceOptionThree, false, "network false option")
 equal(restored.spec_AdvancedDamageSystem.workshopType, "third_party_workshop", "network unknown workshop retained")
 
@@ -161,4 +168,28 @@ restored.spec_AdvancedDamageSystem.maintenanceLog = previousLog
 tokens, cursor = { { "uint16", 2 }, { "string", ADS_Utils.serializeMaintenanceLogEntry(spec.maintenanceLog[1]) } }, 1
 equal(pcall(M.readLogStream, restored, 1), false, "truncated packet rejected")
 equal(restored.spec_AdvancedDamageSystem.maintenanceLog, previousLog, "truncated packet preserves previous history")
+-- Guest settlement uses the saved customer and provider, even if the
+-- vehicle now belongs to another farm. An unfinished procedure is refunded.
+local balances = {[1] = 0, [2] = 0, [3] = 0}
+FarmManager = {SPECTATOR_FARM_ID = 0}
+g_farmManager = {getFarmById = function(_, id)
+    return {changeBalance = function(_, amount) balances[id] = balances[id] + amount end}
+end}
+g_currentMission = {getIsServer = function() return true end}
+ADS_Components = {raiseDirty = function() return false end}
+ADS_VehiclePerformance = {raiseDirty = function() return false end}
+restored.isServer = true
+restored.getOwnerFarmId = function() return 3 end
+local order = restored.spec_AdvancedDamageSystem.workOrder
+order.procedures[1].price = 40
+order.procedures[1].paid = true
+order.completedProcedures = {{price = 60, laborPrice = 35}}
+local cancelled, refund = M.cancelWorkOrder(restored)
+equal(cancelled, true, "guest cancellation succeeds")
+equal(refund, 40, "remaining work is refunded")
+equal(balances[1], 35, "provider receives the earned amount after catalog costs")
+equal(balances[2], 40, "refund reaches original customer")
+equal(balances[3], 0, "new owner has no claim to old prepayment")
+equal(M.cancelWorkOrder(restored), false, "settled order cannot be cancelled again")
+equal(balances[1], 35, "no double payment")
 print("ADS maintenance persistence tests passed")

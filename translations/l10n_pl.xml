@@ -1,5 +1,9 @@
 <l10n>
     <texts>
+        <text name="ads_battery_tester_name" text="Tester akumulatorów"/>
+        <text name="ads_battery_tester_function" text="Mierzy napięcie i poziom naładowania akumulatora."/>
+        <text name="ads_battery_tester_connect" text="Podłącz zaciski pomiarowe"/>
+        <text name="ads_battery_tester_disconnect" text="Odłącz zaciski pomiarowe"/>
         <text name="ads_missing_fill_types_warning" text="ADS nie zdołał wczytać niektórych materiałów serwisowych. Zakupy wymagające tych materiałów są zablokowane. Być może osiągnięto limit typów napełnienia. Wyłącz mody dodające materiały lub użyj zgodnego moda zwiększającego limit, a następnie uruchom grę ponownie. Szczegóły w dzienniku."/>
         <text name="ads_shop_missing_fill_types" text="Nie można kupić tego produktu ADS, ponieważ jego typ materiału jest niedostępny. Wyłącz mody dodające materiały lub użyj zgodnego moda zwiększającego limit typów napełnienia, a następnie uruchom grę ponownie."/>
         <text name="ads_debug_sale_prices_format" text="Cena sprzedaży: ADS %s | gra podstawowa %s"/>
@@ -237,6 +241,13 @@
         <text name="input_ADS_ITEM_HANDOVER" text="Sprzedaż / utylizacja przedmiotów"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
+        <text name="ads_service_partners_title" text="Partnerzy serwisowi"/>
+        <text name="ads_service_partners_grant" text="Zezwól na serwis"/>
+        <text name="ads_service_partners_revoke" text="Cofnij dostęp"/>
+        <text name="ads_own_section_guest_service" text="Serwis gościnny"/>
+        <text name="ads_own_setting_guest_service" text="Zezwól na serwis innych gospodarstw"/>
+        <text name="ads_own_guest_action" text="Otwórz warsztat dla gości"/>
+        <text name="ads_own_guest_no_vehicle" text="Wprowadź pojazd swojego gospodarstwa do strefy warsztatu."/>
         <text name="ads_settings_title" text="ADS USTAWIENIA"/>
         <text name="ads_settings_admin_required" text="Ustawienia ADS wymagają uprawnień administratora w trybie wieloosobowym."/>
         <text name="ads_ws_label_maintenance_log" text="Rejestr konserwacji"/>
@@ -1666,7 +1677,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Zanieczyszczona chłodnica i dolot powietrza"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Wygląda na to, że chłodnica i wloty powietrza w Twoim pojeździe są mocno zabrudzone.&#10;&#10;Brudna chłodnica gorzej odprowadza ciepło, a zapchane wloty powietrza mogą ograniczać dopływ powietrza do silnika. To obniża moc i zwiększa zużycie paliwa.&#10;&#10;Możesz je wyczyścić na myjni lub za pomocą Air Blowera ze sklepu.&#10;&#10;Stan chłodnicy i wlotów powietrza sprawdzisz przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Wygląda na to, że chłodnica i wloty powietrza w Twoim pojeździe są mocno zabrudzone.&#10;&#10;Brudna chłodnica gorzej odprowadza ciepło, a zapchane wloty powietrza mogą ograniczać dopływ powietrza do silnika. To obniża moc i zwiększa zużycie paliwa.&#10;&#10;Możesz je wyczyścić na myjni lub pistoletem sprężarki powietrza dostępnej w sklepie.&#10;&#10;Stan chłodnicy i wlotów powietrza sprawdzisz przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Wkrótce wymagane smarowanie"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Twój %s wkrótce będzie wymagał smarowania.&#10;&#10;W ADS poziom smarowania różnych podzespołów stopniowo spada, zwłaszcza gdy dany podzespół jest mocno eksploatowany i podczas deszczowej pogody.&#10;&#10;Kup w sklepie ręczną smarownicę i regularnie smaruj maszynę.&#10;&#10;Poziom smarowania możesz sprawdzić przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Wymagane pilne smarowanie"/>
@@ -1806,6 +1817,8 @@
         <text name="ads_grease_box5_name" text="Kartusze smaru, karton 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 kartuszy do smarownicy dźwigniowej. Smarownicę ładuje się prosto z kartonu"/>
         <text name="ads_air_blower_name" text="Urządzenie do przedmuchiwania powietrzem"/>
+        <text name="ads_air_compressor_name" text="Sprężarka powietrza"/>
+        <text name="ads_air_gun_name" text="Pistolet do przedmuchiwania"/>
         <text name="ads_air_blower_function" text="Do czyszczenia chłodnic, wlotów powietrza i wymontowanych filtrów powietrza"/>
         <text name="ads_jumper_cables_name" text="Przewody rozruchowe"/>
         <text name="ads_jumper_cables_function" text="Używane do łączenia akumulatorów pojazdów i uruchamiania silników z rozładowanym akumulatorem"/>
@@ -2566,6 +2579,11 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Podawanie i formowanie modułu uszkodzone; zbiór zatrzymany"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Rozładunek modułu uszkodzony; ruch zablokowany"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Uszkodzone wrzeciona zbierające lub zgarniacze"/>
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_function" text="Mobilny podnośnik hydrauliczny do ciągników" />
+        <text name="ads_tractor_jack_anchor" text="Zablokuj podnośnik" />
+        <text name="ads_tractor_jack_lower" text="Opuść i odblokuj podnośnik" />
+        <text name="ads_tractor_jack_pump" text="Pompuj podnośnik" />
     </texts>
 </l10n>
 

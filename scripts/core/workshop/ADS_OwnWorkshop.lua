@@ -1418,7 +1418,11 @@ end
 -- inspection of a listed UEY vehicle (ADS_Workshop.getServiceFarmId).
 local function getVehicleFarmId(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    return ADS_Workshop.getServiceFarmId(vehicle, spec ~= nil and spec.workOrder or nil)
+    local order = spec ~= nil and spec.workOrder or nil
+    if order ~= nil and (order.guestProviderFarmId or 0) > 0 then
+        return order.guestProviderFarmId
+    end
+    return ADS_Workshop.getServiceFarmId(vehicle, order)
 end
 
 -- The bay list keeps the running orders of the own workshop building of a
@@ -1511,13 +1515,15 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_STARTED,
 ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED,
     function(ctx, vehicle, workOrder)
         if vehicle == nil or not vehicle.isServer or vehicle.uniqueId == nil
-            or ctx == nil or ctx.farmId == nil or not hasUpgrades(ctx) then
+            or ctx == nil or not hasUpgrades(ctx) then
             return
         end
-        local record = getContextRecord(ctx)
+        local farmId = (workOrder.guestProviderFarmId or 0) > 0 and workOrder.guestProviderFarmId or ctx.farmId
+        if farmId == nil then return end
+        local record = M.getRecord(farmId)
         if getBayIndex(record, vehicle.uniqueId) ~= nil
             or (record.orderParts ~= nil and record.orderParts[vehicle.uniqueId] ~= nil) then
-            updateRecord(ctx.farmId, function(data)
+            updateRecord(farmId, function(data)
                 local bays = {}
                 for _, uniqueId in ipairs(data.bays) do
                     if uniqueId ~= vehicle.uniqueId then
@@ -1840,11 +1846,13 @@ ADS_Workshop.registerBadge("ownBays", {
 
 local SITE_CACHE_MS = 1000
 local siteCache = setmetatable({}, {__mode = "k"})
+local guestSiteCache = setmetatable({}, {__mode = "k"})
 
 --- Building reclassification invalidates locations immediately without
 --- making unrelated workshop state changes rescan the fleet.
 function M.invalidateSiteCache()
     siteCache = setmetatable({}, {__mode = "k"})
+    guestSiteCache = setmetatable({}, {__mode = "k"})
 end
 
 -- Sites of the farm workshop a farm may use: {point, type}, in placeable order.
@@ -1896,29 +1904,96 @@ end
 
 --- The own workshop site (vanilla selling point) the vehicle stands in,
 --- of either kind, and its workshop type (OWN or OWN_MOBILE); nil outside.
-function M.getSite(vehicle)
+function M.getSite(vehicle, farmId)
     if vehicle == nil or vehicle.isDeleted or vehicle.getOwnerFarmId == nil then
         return nil
     end
     local now = g_time or 0
+    farmId = farmId or ADS_Workshop.getServiceFarmId(vehicle)
     local cached = siteCache[vehicle]
-    if cached ~= nil and now - cached.time < SITE_CACHE_MS and now >= cached.time then
+    if cached ~= nil and cached.farmId == farmId and now - cached.time < SITE_CACHE_MS and now >= cached.time then
         return cached.site, cached.type
     end
     local site, siteType = nil, nil
-    for _, entry in ipairs(getOwnSellingPoints(ADS_Workshop.getServiceFarmId(vehicle))) do
+    for _, entry in ipairs(getOwnSellingPoints(farmId)) do
         if ADS_Workshop.isVehicleInSellingPoint(entry.point, vehicle) then
             site, siteType = entry.point, entry.type
             break
         end
     end
-    siteCache[vehicle] = {time = now, site = site, type = siteType}
+    siteCache[vehicle] = {time = now, farmId = farmId, site = site, type = siteType}
     return site, siteType
 end
 
+--- Resolve paid guest service separately from a farm's private workshop.
+--- A running order stays assigned to its original provider and site.
+function M.getGuestProvider(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.getOwnerFarmId == nil then
+        return nil
+    end
+    local order = vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_AdvancedDamageSystem.workOrder or nil
+    if order ~= nil and (order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
+        or order.status == ADS_Maintenance.WORK_ORDER_STATUS.DRAFT) then
+        if (order.guestProviderFarmId or 0) > 0 then
+            return order.guestProviderFarmId, order.guestSiteKey
+        end
+        return nil
+    end
+    local owner = vehicle:getOwnerFarmId()
+    if owner == nil or owner <= 0
+        or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)) then
+        return nil
+    end
+    local now = g_time or 0
+    local cached = guestSiteCache[vehicle]
+    if cached ~= nil and cached.owner == owner and now >= cached.time and now - cached.time < SITE_CACHE_MS then
+        return cached.farmId, cached.key, cached.point
+    end
+    local result = {time = now, owner = owner}
+    if M.getSite(vehicle) == nil then
+        for _, site in ipairs(ADS_Workshop.getSites()) do
+            if ADS_Workshop.isGuestWorkshopOpen(site.owner, site.point)
+                and ADS_Workshop.isVehicleInSellingPoint(site.point, vehicle) then
+                result.farmId = site.owner:getOwnerFarmId()
+                result.key = ADS_Workshop.getSiteKey(site.owner)
+                result.point = site.point
+                break
+            end
+        end
+    end
+    guestSiteCache[vehicle] = result
+    return result.farmId, result.key, result.point
+end
+
+function M.getGuestSite(vehicle, order)
+    if order ~= nil and (order.guestProviderFarmId or 0) > 0 then
+        local now = g_time or 0
+        local cached = guestSiteCache[vehicle]
+        if cached ~= nil and cached.order == order and now >= cached.time and now - cached.time < SITE_CACHE_MS then
+            return cached.point
+        end
+        local placeable, point = ADS_Workshop.getWorkshopSite(vehicle, nil, order.guestSiteKey)
+        if placeable == nil or placeable:getOwnerFarmId() ~= order.guestProviderFarmId
+            or ADS_Workshop.getSiteType(placeable, point) ~= AdvancedDamageSystem.WORKSHOP.OWN then
+            point = nil
+        end
+        guestSiteCache[vehicle] = {time = now, order = order, point = point}
+        return point
+    end
+    local _, _, point = M.getGuestProvider(vehicle)
+    return point
+end
+
+ADS_Workshop.registerProgressRule("guestWorkshopSite", {priority = 5, check = function(ctx, vehicle, order)
+    if ctx.guestService and M.getGuestSite(vehicle, order) == nil then
+        return false, "ownWorkshopNotInZone", {labelKey = "ads_ws_error_ownWorkshopNotInZone"}
+    end
+    return true
+end})
+
 --- Workshop type of the own site the vehicle stands in (OWN or OWN_MOBILE), or nil.
-function M.getSiteWorkshopType(vehicle)
-    local _, siteType = M.getSite(vehicle)
+function M.getSiteWorkshopType(vehicle, farmId)
+    local _, siteType = M.getSite(vehicle, farmId)
     return siteType
 end
 
@@ -1948,7 +2023,8 @@ end
 -- Server trust: work orders for the staff only for a vehicle in a site of
 -- the ordered kind.
 ADS_Workshop.registerTypeLocationCheck(AdvancedDamageSystem.WORKSHOP.OWN, function(vehicle)
-    if M.isVehicleAtSite(vehicle, AdvancedDamageSystem.WORKSHOP.OWN) then
+    if M.isVehicleAtSite(vehicle, AdvancedDamageSystem.WORKSHOP.OWN)
+        or M.getGuestProvider(vehicle) ~= nil then
         return true
     end
     return false, "ownWorkshopNotInZone"
@@ -2028,6 +2104,7 @@ end
 --- Server: sell only the old part of a successful staff replacement. A
 --- failed credit falls back to the physical return, never losing the part.
 function M.sellRemovedPartServer(ctx, vehicle, procedure, removed)
+    if ctx ~= nil and ctx.guestService then return false end
     if g_server == nil or vehicle == nil or not vehicle.isServer or removed == nil
         or not hasUpgrades(ctx)
         or M.getRemovedPartsMode(getContextRecord(ctx), ctx.farmId) ~= M.REMOVED_PARTS.SELL then
@@ -2220,30 +2297,46 @@ local function onManagementTrigger(point, triggerId, otherId, onEnter, onLeave)
     end
     point.adsManagementPlayerInRange = true
     -- Resolve the building only on trigger entry, never in per-frame checks.
-    for _, site in ipairs(M.getFarmWorkshops(g_currentMission:getFarmId())) do
-        if site.point == point then
-            local action = {placeable = site.placeable, point = point,
-                activateText = g_i18n:getText("ads_own_manage_action")}
-            function action:getIsActivatable()
+    local placeable = ADS_Workshop.getWorkshopSite(nil, point)
+    if placeable ~= nil then
+        local action = {placeable = placeable, point = point,
+            activateText = g_i18n:getText("ads_own_manage_action")}
+        function action:getIsActivatable()
+            if not self.point.adsManagementPlayerInRange
+                or g_localPlayer == nil or g_localPlayer:getIsInVehicle() then
+                return false
+            end
+            local farmId = g_currentMission:getFarmId()
+            if M.canManageSite(self.placeable, self.point, farmId) then
                 self.activateText = g_i18n:getText("ads_own_manage_action")
-                return self.point.adsManagementPlayerInRange == true
-                    and g_localPlayer ~= nil and not g_localPlayer:getIsInVehicle()
-                    and M.canManageSite(self.placeable, self.point, g_currentMission:getFarmId())
+                return true
             end
-            function action:getDistance(x, y, z)
-                local px, py, pz = getWorldTranslation(self.point.playerTrigger)
-                return MathUtil.vector3Length(x - px, y - py, z - pz)
-            end
-            function action:run()
-                if self:getIsActivatable() then
-                    ADS_WorkshopDialog.showManagement(self.placeable, self.point,
-                        g_currentMission:getFarmId())
-                end
-            end
-            point.adsManagementActivatable = action
-            system:addActivatable(action)
-            break
+            self.activateText = g_i18n:getText("ads_own_guest_action")
+            return farmId > 0 and ADS_Workshop.isGuestWorkshopOpen(self.placeable, self.point)
+                and not ADS_Workshop.isSiteAccessibleToFarm(self.placeable, farmId)
         end
+        function action:getDistance(x, y, z)
+            local px, py, pz = getWorldTranslation(self.point.playerTrigger)
+            return MathUtil.vector3Length(x - px, y - py, z - pz)
+        end
+        function action:run()
+            if not self:getIsActivatable() then return end
+            local farmId = g_currentMission:getFarmId()
+            if M.canManageSite(self.placeable, self.point, farmId) then
+                ADS_WorkshopDialog.showManagement(self.placeable, self.point, farmId)
+            else
+                local vehicles = self.point:determineCurrentVehicles()
+                if #vehicles == 0 then
+                    InfoDialog.show(g_i18n:getText("ads_own_guest_no_vehicle"))
+                    return
+                end
+                g_workshopScreen:setSellingPoint(self.point, false, true, false)
+                g_workshopScreen:setVehicles(vehicles)
+                g_gui:showGui("WorkshopScreen")
+            end
+        end
+        point.adsManagementActivatable = action
+        system:addActivatable(action)
     end
 end
 

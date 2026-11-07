@@ -1,6 +1,6 @@
 -- ==========================================================
---  ADS_PushCart: the ADS push carts (oil dispenser trolley, mobile
---  charger). Both are vanilla pushHandTool vehicles, so they have a motor.
+--  ADS_PushCart: the oil dispenser, mobile charger and air compressor.
+--  These are vanilla pushHandTool vehicles, so they have a motor.
 --
 --  Motor: pushing a cart must not need a manual engine start. With the
 --  game's automatic motor start enabled the vanilla code already starts and

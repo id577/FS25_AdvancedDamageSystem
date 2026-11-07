@@ -66,7 +66,7 @@ If you do not want to read the full guide at the bottom of this page but still w
    Once the interval is reached, perform the `Maintenance` procedure in the workshop.
 
 2. **Inspect and prepare your machines every day.**  
-   Perform a daily inspection (hold `R` key) and basic pre-shift maintenance. Clean the vehicle with the `Air Blower` and lubricate machines that require it with the `Grease Gun`. These simple routine actions greatly reduce the risk of avoidable failures.
+   Perform a daily inspection (hold `R` key) and basic pre-shift maintenance. Clean the vehicle with the `Air Compressor` and lubricate machines that require it with the `Grease Gun`. These simple routine actions greatly reduce the risk of avoidable failures.
 
 3. **Do not abuse your equipment.**  
    Avoid overloading, overheating, using implements that are too heavy or too demanding for the machine, excessive wheel slip in mud, hard work on a cold engine, and high-speed driving over rough terrain.  
@@ -579,7 +579,7 @@ You can start a pre-shift inspection by holding the `R` key near the vehicle you
 
 #### Blowing Out the Cooling System
 
-You can buy an `Air Blower` in the shop and use it to clean the radiator and air intake.
+Buy the `Air Compressor` in the shop and move it within hose reach. Press `R` beside the holder to take the blow gun, aim at the radiator, air intake, or a removed air filter, and hold the left mouse button to clean it. Return the gun to the holder with `R`.
 
 - **What it does:** Removes accumulated dust and debris from the cooling system and engine air supply.
 

@@ -156,7 +156,7 @@ end
 
 -- The farm of the sender when it may order work on the vehicle: the owner,
 -- or any farm for an inspection of a listed UEY vehicle (its customer).
-local function getRequestFarmId(connection, vehicle)
+local function getRequestFarmId(connection, vehicle, workshopType)
     if connection:getIsServer() or vehicle == nil or not vehicle:getIsSynchronized()
         or vehicle.spec_AdvancedDamageSystem == nil then
         return nil
@@ -169,10 +169,12 @@ local function getRequestFarmId(connection, vehicle)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return ADS_UsedVehicles.canFarmOrderInspection(vehicle, farm.farmId) and farm.farmId or nil
     end
-    return farm.farmId == vehicle:getOwnerFarmId() and farm.farmId or nil
+    return (farm.farmId == vehicle:getOwnerFarmId()
+        or (ADS_Workshop.canSubmitAsFarm ~= nil
+            and ADS_Workshop.canSubmitAsFarm(vehicle, workshopType, farm.farmId))) and farm.farmId or nil
 end
 
-function ADS_WorkOrderRequestEvent:submit(connection)
+function ADS_WorkOrderRequestEvent:submit(connection, farmId)
     local workshopType, reason = ADS_Workshop.resolveRequestedType(
         self.vehicle,
         self.workshopType,
@@ -188,23 +190,26 @@ function ADS_WorkOrderRequestEvent:submit(connection)
         self.followUpRepair,
         self.followUpMaintenance,
         self.expectedTotalPrice,
-        self.orderOptions
+        self.orderOptions,
+        farmId
     )
 end
 
 function ADS_WorkOrderRequestEvent:run(connection)
-    local farmId = getRequestFarmId(connection, self.vehicle)
+    local farmId = getRequestFarmId(connection, self.vehicle, self.workshopType)
     if farmId ~= nil then
         local success, result
         if ADS_UsedVehicles ~= nil then
-            success, result = ADS_UsedVehicles.runAsCustomer(self.vehicle, farmId, self.submit, self, connection)
+            success, result = ADS_UsedVehicles.runAsCustomer(self.vehicle, farmId, self.submit, self, connection, farmId)
         else
-            success, result = self:submit(connection)
+            success, result = self:submit(connection, farmId)
         end
         connection:sendEvent(ADS_WorkOrderResultEvent.new(
             success,
             success and "" or tostring(result or "workOrderFailed")
         ))
+    elseif not connection:getIsServer() then
+        connection:sendEvent(ADS_WorkOrderResultEvent.new(false, "permissionDenied"))
     end
 end
 

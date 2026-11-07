@@ -570,13 +570,15 @@ function M.getQuoteEpoch()
     return revision .. ":" .. getContextCacheStamp()
 end
 
---- The farm a workshop serves for the vehicle: its owner, or for a listed
---- UEY vehicle the customer farm that orders the inspection
---- (ADS_UsedVehicles.getCustomerFarmId). A given work order answers with the
---- customer it was ordered for.
+--- The customer farm of a workshop: the vehicle's owner, the customer
+--- of a listed UEY inspection, or the original payer of a guest order.
+--- Staff and equipment of guest orders resolve separately to the provider.
 function M.getServiceFarmId(vehicle, workOrder)
     if vehicle == nil then
         return nil
+    end
+    if workOrder ~= nil and (workOrder.guestCustomerFarmId or 0) > 0 then
+        return workOrder.guestCustomerFarmId
     end
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.getCustomerFarmId ~= nil then
         local customerFarmId = ADS_UsedVehicles.getCustomerFarmId(vehicle, workOrder)
@@ -585,6 +587,47 @@ function M.getServiceFarmId(vehicle, workOrder)
         end
     end
     return vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
+end
+
+-- A service grant applies only to ADS work on a vehicle of a real farm.
+-- The owner and the mechanic keep their usual permissions elsewhere.
+M.SERVICE_PARTNERS_MODULE = "servicePartners"
+
+function M.hasServicePartner(vehicle, farmId)
+    local owner = vehicle ~= nil and vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
+    if owner == nil or owner <= 0 or farmId == nil or farmId <= 0 or owner == farmId
+        or vehicle.spec_AdvancedDamageSystem == nil
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
+        or ADS_WorkshopState == nil
+        or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
+        or (ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle)) then
+        return false
+    end
+    local record = ADS_WorkshopState.get(M.SERVICE_PARTNERS_MODULE, owner)
+    return record ~= nil and record[tostring(farmId)] == true
+end
+
+function M.canSubmitAsFarm(vehicle, workshopType, farmId)
+    if farmId == nil or farmId <= 0 then
+        return false
+    end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return ADS_UsedVehicles.canFarmOrderInspection(vehicle, farmId)
+    end
+    return vehicle:getOwnerFarmId() == farmId
+        or (M.normalizeType(workshopType) == AdvancedDamageSystem.WORKSHOP.PLAYER
+            and M.hasServicePartner(vehicle, farmId))
+end
+
+function M.canUseServiceTools(vehicle, player)
+    local mission = g_currentMission
+    local farmId = player ~= nil and player.farmId or nil
+    if M.hasServicePartner(vehicle, farmId) then
+        return true
+    end
+    local accessHandler = mission ~= nil and mission.accessHandler or nil
+    return accessHandler == nil or accessHandler.canPlayerAccess == nil
+        or accessHandler:canPlayerAccess(vehicle, player) ~= false
 end
 
 local function getVehicleFarmId(vehicle)
@@ -784,16 +827,18 @@ local function getEnvironmentTime()
 end
 
 --- Builds a fresh resolved workshop context: the type definition, the served
---- farm (M.getServiceFarmId), the current time, the resolved parameter
+--- farm (the provider for guest service), the current time, the resolved parameter
 --- values, the resolved feature set and the applied modifiers.
-local function buildContext(workshopType, vehicle, options)
+local function buildContext(workshopType, vehicle, options, providerFarmId)
     local definition = M.getType(workshopType)
     local ctx = {
         type = definition ~= nil and definition.id or workshopType,
         typeKey = definition ~= nil and definition.key or nil,
         definition = definition,
         vehicle = vehicle,
-        farmId = vehicle ~= nil and getVehicleFarmId(vehicle) or (options ~= nil and options.farmId or nil),
+        farmId = providerFarmId or (vehicle ~= nil and getVehicleFarmId(vehicle))
+            or (options ~= nil and options.farmId or nil),
+        guestService = providerFarmId ~= nil,
         time = (options ~= nil and options.time) or getEnvironmentTime(),
         values = {},
         features = {},
@@ -804,6 +849,15 @@ local function buildContext(workshopType, vehicle, options)
     end
     seedDefinitionValues(definition, ctx.values)
     seedScheduleValues(definition, ctx)
+    if ctx.guestService then
+        -- Guest work uses the configured dealer labor rates; the host's staff
+        -- and equipment still determine which work can be done and how fast.
+        local dealer = M.getContext(AdvancedDamageSystem.WORKSHOP.DEALER)
+        ctx.features.freeLabor = nil
+        ctx.values.laborRatePerHour = M.getLaborRate(dealer)
+        ctx.values.laborPriceMultiplier = 1
+        ctx.values["priceMultiplier:inspection"] = 1
+    end
     -- Providers read mission state through the context, so the scope of the
     -- module (global, farm, vehicle) resolves to the right record. The
     -- accessor exists before the modifiers are collected: providers are
@@ -829,19 +883,24 @@ end
 function M.getContext(workshopType, vehicle, options)
     local uncached = options ~= nil
         and (options.time ~= nil or options.noCache == true or options.farmId ~= nil)
+    local providerFarmId = vehicle ~= nil and ADS_OwnWorkshop ~= nil
+        and ADS_OwnWorkshop.getGuestProvider ~= nil
+        and M.normalizeType(workshopType) == AdvancedDamageSystem.WORKSHOP.OWN
+        and ADS_OwnWorkshop.getGuestProvider(vehicle) or nil
     local cacheKey, cacheStamp, farmId = nil, nil, nil
     if not uncached then
         local definition = M.getType(workshopType)
         cacheKey = getContextCacheKey(workshopType, definition, vehicle)
         cacheStamp = getContextCacheStamp()
-        farmId = getVehicleFarmId(vehicle)
+        farmId = providerFarmId or getVehicleFarmId(vehicle)
         local vehicleIdentity = getVehicleCacheIdentity(vehicle)
         if vehicleIdentity ~= nil then
+            local owner = getVehicleFarmId(vehicle)
             local ownerEntry = vehicleOwnerFarms[vehicleIdentity]
-            if ownerEntry ~= nil and ownerEntry.farmId ~= farmId then
+            if ownerEntry ~= nil and ownerEntry.farmId ~= owner then
                 M.invalidateContexts()
             end
-            vehicleOwnerFarms[vehicleIdentity] = {farmId = farmId}
+            vehicleOwnerFarms[vehicleIdentity] = {farmId = owner}
         end
         local cached = contextCache[cacheKey]
         if cached ~= nil
@@ -852,7 +911,7 @@ function M.getContext(workshopType, vehicle, options)
         end
     end
 
-    local ctx = buildContext(workshopType, vehicle, options)
+    local ctx = buildContext(workshopType, vehicle, options, providerFarmId)
     if not uncached then
         contextCache[cacheKey] = {
             ctx = ctx,
@@ -2156,6 +2215,9 @@ function M.attachMessageCenter()
         return false
     end
     M.detachMessageCenter()
+    if ADS_WorkshopState ~= nil and MessageType ~= nil and MessageType.FARM_DELETED ~= nil then
+        g_messageCenter:subscribe(MessageType.FARM_DELETED, ADS_WorkshopState.clearServicePartners, ADS_WorkshopState)
+    end
     for _, subscription in ipairs(getTimeMessageSubscriptions()) do
         if subscription.messageType ~= nil then
             g_messageCenter:subscribe(
@@ -2172,6 +2234,9 @@ end
 --- Removes the environment subscriptions of this mission.
 function M.detachMessageCenter()
     if g_messageCenter ~= nil then
+        if ADS_WorkshopState ~= nil and MessageType ~= nil and MessageType.FARM_DELETED ~= nil then
+            g_messageCenter:unsubscribe(MessageType.FARM_DELETED, ADS_WorkshopState)
+        end
         for _, subscription in ipairs(attachedTimeSubscriptions) do
             g_messageCenter:unsubscribeAll(subscription)
         end
@@ -2403,6 +2468,18 @@ function M.isSiteAccessibleToFarm(placeable, farmId)
     end
     local owner = placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or 0
     return owner == nil or owner <= 0 or owner == farmId
+end
+
+function M.isGuestWorkshopOpen(placeable, point)
+    local key = M.getSiteKey(placeable)
+    local owner = key ~= nil and placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or nil
+    if owner == nil or owner <= 0 or point == nil or point.isEnabled == false
+        or ADS_WorkshopState == nil
+        or M.getSiteType(placeable, point) ~= AdvancedDamageSystem.WORKSHOP.OWN then
+        return false
+    end
+    local record = ADS_WorkshopState.get(M.SITE_TYPE_MODULE, key)
+    return record ~= nil and record.guestFarmOwner == owner
 end
 
 --- Both UI and server validation use the same ownership and location rules.

@@ -99,7 +99,10 @@ function ADS_HandToolSyncEvent:run(connection)
 
         return
     end
-    if spec.toolKind == "greaseGun" and (self.state == "greaseAttach" or self.state == "greaseDetach") then
+    if spec.toolKind == "airBlower" and (self.state == "airMotorStart" or self.state == "airMotorStop") then
+        spec.airMotorRemoteActive = self.state == "airMotorStart"
+        tool:raiseActive()
+    elseif spec.toolKind == "greaseGun" and (self.state == "greaseAttach" or self.state == "greaseDetach") then
         tool:applyGreaseUseState(self.state == "greaseAttach", self.targetVehicle)
     elseif spec.toolKind == "greaseGun" and (self.state == "reloadAccepted" or self.state == "reloadRejected") then
         tool:applyGreaseReloadResult(self.state == "reloadAccepted")

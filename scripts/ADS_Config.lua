@@ -3978,11 +3978,36 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                      TRACTOR JACK
+-- ==========================================================
+
+    TRACTOR_JACK = {
+        AIM_DISTANCE = 2.4,
+        USE_DISTANCE = 2.8,
+        AIM_INTERVAL_MS = 100,
+        PUMP_STROKES = 8,
+        PUMP_MS = 440,
+        LOWER_MS = 700
+    },
+
+-- ==========================================================
 --                       HAND TOOLS
 -- ==========================================================
 
     HAND_TOOLS = {
+        BATTERY_TESTER = {
+            AIM_DISTANCE = 2.2,
+            MAX_CABLE_DISTANCE = 2.8,
+            UPDATE_MS = 250
+        },
         RAYCAST_DISTANCE = 2.0,
+        AIR_GUN = {
+            MOTOR_RUN_ON_MS = 4500, -- reservoir refill after taking the gun or using air
+            HOSE_DIAMETER_SCALE = 0.48, -- 9.6 mm hose from the 20 mm mesh
+            HOSE_START_LEAD_LENGTH = 0.045, -- straight section at the compressor fitting (m)
+            HOSE_END_LEAD_LENGTH = 0.035, -- straight section at the gun fitting (m)
+            RETURN_UNHELD_MS = 300
+        },
 
         -- Self-service wrench pose (client visuals only): move toward the
         -- work, then recoil/vibrate only during the impact wrench accents.
@@ -4098,7 +4123,7 @@ ADS_Config = {
             -- charger itself (holder action, within STORE_REACH m) they stay stored.
             HANDOVER_GRACE_MS = 2000,
             STORE_REACH = 3.0,
-            CLAMP_EXIT_DIRECTION = { -0.409, -0.912, 0 },
+            CLAMP_EXIT_DIRECTION = { 0.04523, -0.99898, 0 },
             CABLE_DIAMETER_SCALE = 1.3,
             COLOR_POS = { 0.45, 0.03, 0.025 },
             COLOR_NEG = { 0.03, 0.03, 0.03 },

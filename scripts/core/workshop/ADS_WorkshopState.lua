@@ -1071,6 +1071,11 @@ end
 -- sender is still resolved and passed on); "vehicleOwner" and "farmManager"
 -- require the sender's farm to be the target farm, and "farmManager"
 -- additionally the farm manager flag of the sender.
+function M.canManageFarm(farmId)
+    local userId, senderFarmId, farm = getSenderIdentity(nil)
+    return userId ~= nil and senderFarmId == farmId and getIsFarmManager(farm, userId)
+end
+
 local function checkPermission(permission, context)
     -- Player actions always need a real player identity. Trusted systems with
     -- no player use executeServerAction and never enter this permission path.
@@ -1331,6 +1336,71 @@ M.registerAction("setWorkshopSiteType", {
     apply = function(context, payload)
         return M.update(ADS_Workshop.SITE_TYPE_MODULE, payload.siteKey, function(data)
             data.type = payload.type
+        end)
+    end
+})
+
+-- Directional permissions keyed by the owner's farm and the visiting farm.
+M.registerModule(ADS_Workshop.SERVICE_PARTNERS_MODULE, {
+    scope = M.SCOPES.FARM,
+    version = 1,
+    createDefault = function() return {} end
+})
+
+-- Farm IDs can be reused. Clear both directions before a new farm can
+-- inherit a removed farm's grants.
+function M.clearServicePartners(_, farmId)
+    if not getIsServer() then return end
+    local moduleId = ADS_Workshop.SERVICE_PARTNERS_MODULE
+    local key = tostring(farmId)
+    for scopeKey, entry in pairs(store[moduleId] or {}) do
+        if entry.data ~= nil and (scopeKey == key or entry.data[key] == true) then
+            M.update(moduleId, scopeKey, function(data)
+                if scopeKey == key then
+                    for partner in pairs(data) do data[partner] = nil end
+                else
+                    data[key] = nil
+                end
+            end)
+        end
+    end
+end
+
+M.registerAction("setServicePartner", {
+    permission = "farmManager",
+    validate = function(context, payload)
+        local partner = payload.partnerFarmId
+        if type(partner) ~= "number" or partner <= 0 or partner % 1 ~= 0
+            or partner == context.farmId or type(payload.enabled) ~= "boolean"
+            or g_farmManager:getFarmById(partner) == nil then
+            return false, "invalidPayload"
+        end
+        return true
+    end,
+    apply = function(context, payload)
+        return M.update(ADS_Workshop.SERVICE_PARTNERS_MODULE, context.farmId, function(data)
+            data[tostring(payload.partnerFarmId)] = payload.enabled and true or nil
+        end)
+    end
+})
+
+M.registerAction("setGuestWorkshopAccess", {
+    permission = "farmManager",
+    validate = function(context, payload)
+        if type(payload.siteKey) ~= "string" or payload.siteKey == "" or type(payload.enabled) ~= "boolean" then
+            return false, "invalidPayload"
+        end
+        local placeable, point = ADS_Workshop.getWorkshopSite(nil, nil, payload.siteKey)
+        if placeable == nil or placeable.getOwnerFarmId == nil
+            or placeable:getOwnerFarmId() ~= context.farmId
+            or ADS_Workshop.getSiteType(placeable, point) ~= AdvancedDamageSystem.WORKSHOP.OWN then
+            return false, "permissionDenied"
+        end
+        return true
+    end,
+    apply = function(context, payload)
+        return M.update(ADS_Workshop.SITE_TYPE_MODULE, payload.siteKey, function(data)
+            data.guestFarmOwner = payload.enabled and context.farmId or nil
         end)
     end
 })

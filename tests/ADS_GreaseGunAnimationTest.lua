@@ -395,11 +395,11 @@ near(math.abs(hose.bendPoint[1]),hoseConfig.CONNECT_BASE_ARM,"bend returns to th
 assert(math.abs(hose.bendPoint[1])<middleArm,"straightening brings the bend toward the base")
 heldSpec.greaseUse.elapsed=useConfig.CONNECT_MS*.85
 M.onUpdate(held,0)
-local function targetDistance(p)
-    local x,y,z=worldToLocal(heldRoot,position(target))
-    return math.sqrt((p[1]-x)^2+(p[2]-y)^2+(p[3]-z)^2)
+local function sidewaysDistance(p)
+    local x=hose.start[1]-hoseConfig.CONNECT_BASE_ARM
+    return math.sqrt((p[1]-x)^2+(p[3]-hose.start[3])^2)
 end
-assert(targetDistance(poses[coupler].translation)<targetDistance(foldedTip),"second phase guides the coupler toward the fitting")
+assert(sidewaysDistance(poses[coupler].translation)<sidewaysDistance(foldedTip),"second phase guides the coupler onto the barrel axis")
 local axis=poses[coupler].direction
 near(axis[1]^2+axis[2]^2+axis[3]^2,1,"coupler direction stays normalized while straightening")
 -- Sample the actual 12-piece rendered chain for targets in different 3D
@@ -430,35 +430,33 @@ poses[target].translation=oldTarget
 M.onUpdate(held,0)
 near(heldSpec.greaseHose.attach, 1, "fully connected hose")
 near(math.abs(hose.bendPoint[1]),hoseConfig.CONNECT_BASE_ARM,"attached hose bends only at the outlet")
-local function checkPinned()
-    local x,y,z = position(coupler)
-    local tx,_,tz=position(target)
-    local p=hose.levelPoint
-    local _,levelY=localToWorld(hose.levelParent,unpack(p))
-    near(x,tx,"coupler stays on target X")
-    near(y,levelY,"coupler stays on the working reference height")
-    near(z,tz,"coupler stays on target Z")
+local function checkParallel()
+    local endpoint, bend=poses[coupler].translation, hose.bendPoint
+    near(endpoint[1],bend[1],"coupler stays in line with barrel X")
+    near(endpoint[3],bend[3],"coupler stays in line with barrel Z")
+    assert(endpoint[2]>bend[2],"the hose extends forward from the outlet")
+    local d=poses[coupler].direction
+    near(d[1],0,"coupler does not point sideways")
+    near(d[2],1,"coupler points along the barrel")
+    near(d[3],0,"coupler does not bend out of plane")
 end
-checkPinned()
-local function checkLevel()
-    local h=hose.bendPoint
-    local _,baseY=localToWorld(heldRoot,unpack(h))
-    local _,tipY=position(coupler)
-    near(tipY,baseY,"connected straight tail is horizontal in world space")
-end
-checkLevel()
+checkParallel()
 feedCount(held, 1)
 M.onUpdate(held, config.PRESS_DURATION_MS)
-checkPinned()
+checkParallel()
 M.onUpdate(held, useConfig.STROKE_INTERVAL_MS)
-checkPinned()
+checkParallel()
 assert(not heldSpec.greaseAnimation.pumping and heldSpec.greaseHose.attach == 1,
     "hose remains connected between strokes")
-for _,angle in ipairs({-.4,.35,0}) do
+for i,angle in ipairs({-.4,.35,0}) do
     parentPitch=angle
     M.onUpdate(held,0)
-    checkLevel()
-    checkPinned()
+    checkParallel()
+    feedCount(held,1+i)
+    M.onUpdate(held,config.PRESS_DURATION_MS)
+    checkParallel()
+    M.onUpdate(held,config.RETURN_DURATION_MS)
+    checkParallel()
 end
 M.applyGreaseUseState(held, false, nil)
 M.onUpdate(held, useConfig.DISCONNECT_MS/2)

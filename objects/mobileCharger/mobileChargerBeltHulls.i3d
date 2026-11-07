@@ -15,16 +15,18 @@
   </Materials>
 
 
-  <!-- Box CPU outlines for tension belts (body, wheels), no physics. -->
+  <!-- Box CPU outlines for tension belts (body, wheels and caster mounts), no physics. -->
   <Shapes externalShapesFile="mobileChargerBeltHulls.i3d.shapes">
   </Shapes>
 
   <Scene>
     <TransformGroup name="mobileChargerBeltHulls" nodeId="1">
       <TransformGroup name="beltHulls" nodeId="2">
-        <Shape name="beltBody" shapeId="1" collision="false" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltBody" translation="0.00054 -0.01194 0.00831" scale="1.08048 0.99467 0.93628" shapeId="1" collision="false" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
         <Shape name="beltWheelLeft" shapeId="2" collision="false" nodeId="4" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
         <Shape name="beltWheelRight" shapeId="3" collision="false" nodeId="5" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltCasterLeft" shapeId="2" translation="-0.006675 0.001 0.39455" scale="0.65 0.45 0.35" collision="false" nodeId="6" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltCasterRight" shapeId="3" translation="0.007325 0.001 0.39455" scale="0.65 0.45 0.35" collision="false" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
       </TransformGroup>
     </TransformGroup>
   </Scene>

@@ -1,5 +1,9 @@
 <l10n>
     <texts>
+        <text name="ads_battery_tester_name" text="Тестер акумуляторів"/>
+        <text name="ads_battery_tester_function" text="Вимірює напругу та рівень заряду акумулятора."/>
+        <text name="ads_battery_tester_connect" text="Під’єднати затискачі тестера"/>
+        <text name="ads_battery_tester_disconnect" text="Від’єднати затискачі тестера"/>
         <text name="ads_missing_fill_types_warning" text="ADS не вдалося завантажити деякі сервісні матеріали. Купівлю товарів, яким вони потрібні, заблоковано. Можливо, досягнуто ліміту типів вмісту. Вимкніть моди, що додають матеріали, або використайте сумісний мод для збільшення ліміту, потім перезапустіть гру. Подробиці в журналі."/>
         <text name="ads_shop_missing_fill_types" text="Купівля цього товару ADS недоступна: потрібний тип матеріалу не завантажено. Вимкніть моди, що додають матеріали, або використайте сумісний мод для збільшення ліміту, потім перезапустіть гру."/>
         <text name="ads_debug_sale_prices_format" text="Ціна продажу: ADS %s | ваніль %s"/>
@@ -237,6 +241,13 @@
         <text name="input_ADS_ITEM_HANDOVER" text="Продаж / утилізація предметів"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
+        <text name="ads_service_partners_title" text="Сервісні партнери"/>
+        <text name="ads_service_partners_grant" text="Дозволити обслуговування"/>
+        <text name="ads_service_partners_revoke" text="Відкликати доступ"/>
+        <text name="ads_own_section_guest_service" text="Гостьове обслуговування"/>
+        <text name="ads_own_setting_guest_service" text="Обслуговувати інші ферми"/>
+        <text name="ads_own_guest_action" text="Відкрити гостьову майстерню"/>
+        <text name="ads_own_guest_no_vehicle" text="Поставте техніку своєї ферми в зону майстерні."/>
         <text name="ads_settings_title" text="НАЛАШТУВАННЯ ADS"/>
         <text name="ads_settings_admin_required" text="Налаштування ADS потребують прав адміністратора в багатокористувацькій грі."/>
         <text name="ads_ws_label_maintenance_log" text="Журнал обслуговування"/>
@@ -1666,7 +1677,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Засмічення радіатора та впуску"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Схоже, радіатор та повітрозабірники вашої техніки сильно забиті.&#10;&#10;Брудний радіатор не може ефективно відводити тепло, а засмічений впуск обмежує потік повітря до двигуна. Це знижує потужність та підвищує витрату палива.&#10;&#10;Ви можете очистити їх на мийці або за допомогою повітродувки з магазину.&#10;&#10;Перевірити стан радіатора можна через огляд: утримуйте клавішу R, дивлячись на техніку."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Схоже, радіатор та повітрозабірники вашої техніки сильно забиті.&#10;&#10;Брудний радіатор не може ефективно відводити тепло, а засмічений впуск обмежує потік повітря до двигуна. Це знижує потужність та підвищує витрату палива.&#10;&#10;Ви можете очистити їх на мийці або продувним пістолетом від повітряного компресора з магазину.&#10;&#10;Перевірити стан радіатора можна через огляд: утримуйте клавішу R, дивлячись на техніку."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Незабаром потрібне змащування"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Ваш %s незабаром потребуватиме змащування.&#10;&#10;В ADS рівень змазки різних вузлів поступово знижується, особливо за інтенсивного використання цього вузла та в дощову погоду.&#10;&#10;Придбайте в магазині шприц для змащування та регулярно змащуйте техніку.&#10;&#10;Перевірити рівень змазки можна через огляд: утримуйте клавішу R, дивлячись на техніку."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Терміново потрібне змащування"/>
@@ -1806,6 +1817,8 @@
         <text name="ads_grease_box5_name" text="Коробка картриджів мастила 5 × 400 г"/>
         <text name="ads_grease_box5_function" text="5 картриджів для важільного шприца. Шприц заряджається прямо з коробки"/>
         <text name="ads_air_blower_name" text="Повітродувка"/>
+        <text name="ads_air_compressor_name" text="Повітряний компресор"/>
+        <text name="ads_air_gun_name" text="Продувний пістолет"/>
         <text name="ads_air_blower_function" text="Використовується для очищення радіаторів, повітрозабірників і знятих повітряних фільтрів"/>
         <text name="ads_jumper_cables_name" text="Пускові дроти"/>
         <text name="ads_jumper_cables_function" text="Використовуються для з'єднання акумуляторів та запуску двигуна від іншого засобу"/>
@@ -2566,6 +2579,11 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Подача та формування модуля відмовили; збирання зупинено"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Вивантаження модуля відмовило; рух механізму заблоковано"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Пошкоджено збиральні шпинделі або знімачі"/>
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_function" text="Підкатний гідравлічний домкрат для тракторів" />
+        <text name="ads_tractor_jack_anchor" text="Зафіксувати домкрат" />
+        <text name="ads_tractor_jack_lower" text="Опустити та звільнити домкрат" />
+        <text name="ads_tractor_jack_pump" text="Прокачати домкрат" />
     </texts>
 </l10n>
 

@@ -1,5 +1,9 @@
 <l10n>
     <texts>
+        <text name="ads_battery_tester_name" text="Тестер аккумуляторов"/>
+        <text name="ads_battery_tester_function" text="Измеряет напряжение и уровень заряда аккумулятора."/>
+        <text name="ads_battery_tester_connect" text="Подключить зажимы тестера"/>
+        <text name="ads_battery_tester_disconnect" text="Снять зажимы тестера"/>
         <text name="ads_missing_fill_types_warning" text="ADS не удалось загрузить некоторые сервисные материалы. Покупка товаров, которым они нужны, заблокирована. Возможно, достигнут лимит типов содержимого. Отключите моды, добавляющие материалы, или используйте совместимый мод для увеличения лимита, затем перезапустите игру. Подробности в логе."/>
         <text name="ads_shop_missing_fill_types" text="Покупка этого товара ADS недоступна: нужный тип материала не загружен. Отключите моды, добавляющие материалы, или используйте совместимый мод для увеличения лимита, затем перезапустите игру."/>
         <text name="ads_debug_sale_prices_format" text="Цена продажи: ADS %s | ваниль %s"/>
@@ -237,6 +241,13 @@
         <text name="input_ADS_ITEM_HANDOVER" text="Продажа / утилизация предметов"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
+        <text name="ads_service_partners_title" text="Сервисные партнёры"/>
+        <text name="ads_service_partners_grant" text="Разрешить обслуживание"/>
+        <text name="ads_service_partners_revoke" text="Отозвать доступ"/>
+        <text name="ads_own_section_guest_service" text="Гостевое обслуживание"/>
+        <text name="ads_own_setting_guest_service" text="Обслуживать другие фермы"/>
+        <text name="ads_own_guest_action" text="Открыть гостевую мастерскую"/>
+        <text name="ads_own_guest_no_vehicle" text="Поставьте технику своей фермы в зону мастерской."/>
         <text name="ads_settings_title" text="ADS НАСТРОЙКИ"/>
         <text name="ads_settings_admin_required" text="Для изменения настроек ADS нужны права администратора."/>
         <text name="ads_ws_label_maintenance_log" text="Журнал ТО"/>
@@ -1666,7 +1677,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Загрязнение радиатора и воздухозаборников"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Похоже, радиатор и воздухозаборники вашей техники сильно загрязнены.&#10;&#10;Грязный радиатор хуже отводит тепло, а забитые воздухозаборники могут вызывать нехватку воздуха для двигателя. Это приводит к снижению мощности и повышенному расходу топлива.&#10;&#10;Очистить их можно на мойке или с помощью специального Air Blower, который продаётся в магазине.&#10;&#10;Проверить состояние радиатора и воздухозаборников можно через осмотр: удерживайте клавишу R, глядя на технику."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Похоже, радиатор и воздухозаборники вашей техники сильно загрязнены.&#10;&#10;Грязный радиатор хуже отводит тепло, а забитые воздухозаборники могут вызывать нехватку воздуха для двигателя. Это приводит к снижению мощности и повышенному расходу топлива.&#10;&#10;Очистить их можно на мойке или продувочным пистолетом от воздушного компрессора из магазина.&#10;&#10;Проверить состояние радиатора и воздухозаборников можно через осмотр: удерживайте клавишу R, глядя на технику."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Скоро потребуется смазка"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Ваш %s скоро потребует смазки.&#10;&#10;В ADS уровень смазки разных узлов постепенно снижается, особенно при интенсивном использовании этого узла и в дождливую погоду.&#10;&#10;Купите в магазине смазочный шприц и смазывайте технику регулярно.&#10;&#10;Проверить уровень смазки можно через осмотр: удерживайте клавишу R, глядя на технику."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Требуется срочная смазка"/>
@@ -1806,6 +1817,8 @@
         <text name="ads_grease_box5_name" text="Коробка картриджей смазки 5 × 400 г"/>
         <text name="ads_grease_box5_function" text="5 картриджей для рычажного шприца. Шприц заряжается прямо из коробки"/>
         <text name="ads_air_blower_name" text="Воздуходувка"/>
+        <text name="ads_air_compressor_name" text="Воздушный компрессор"/>
+        <text name="ads_air_gun_name" text="Продувочный пистолет"/>
         <text name="ads_air_blower_function" text="Используется для очистки радиаторов, воздухозаборников и снятых воздушных фильтров"/>
         <text name="ads_jumper_cables_name" text="Пусковые провода"/>
         <text name="ads_jumper_cables_function" text="Используются для соединения аккумуляторов техники и пуска двигателя при разряженной батарее"/>
@@ -2566,6 +2579,11 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Подача и формирование хлопкового модуля отказали; уборка остановлена"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Выгрузка хлопкового модуля отказала; движение механизма заблокировано"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Повреждены сборочные шпиндели или съёмники"/>
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_function" text="Подкатной гидравлический домкрат для тракторов" />
+        <text name="ads_tractor_jack_anchor" text="Зафиксировать домкрат" />
+        <text name="ads_tractor_jack_lower" text="Опустить и освободить домкрат" />
+        <text name="ads_tractor_jack_pump" text="Качнуть домкрат" />
     </texts>
 </l10n>
 

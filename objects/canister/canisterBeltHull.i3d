@@ -15,7 +15,7 @@
   </Materials>
 
 
-  <!-- Circumscribed CPU outline of the canister visual (144 vertices / 92 triangles).
+  <!-- Convex CPU outline with UV0 for the tension belt constructor.
        Imported under the visual to inherit its orientation; no physical collision. -->
   <Shapes externalShapesFile="canisterBeltHull.i3d.shapes">
   </Shapes>

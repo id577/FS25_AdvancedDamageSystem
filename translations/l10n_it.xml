@@ -1,5 +1,9 @@
 <l10n>
     <texts>
+        <text name="ads_battery_tester_name" text="Tester per batterie"/>
+        <text name="ads_battery_tester_function" text="Misura la tensione e lo stato di carica della batteria."/>
+        <text name="ads_battery_tester_connect" text="Collega i morsetti di prova"/>
+        <text name="ads_battery_tester_disconnect" text="Scollega i morsetti di prova"/>
         <text name="ads_missing_fill_types_warning" text="ADS non ha caricato alcuni materiali di manutenzione. Gli acquisti che li richiedono sono bloccati. Potrebbe essere stato raggiunto il limite dei tipi di riempimento. Disattiva mod che aggiungono materiali o usa una mod compatibile che aumenti il limite, quindi riavvia il gioco. Dettagli nel registro."/>
         <text name="ads_shop_missing_fill_types" text="Questo prodotto ADS non può essere acquistato perché il suo tipo di materiale non è disponibile. Disattiva mod che aggiungono materiali o usa una mod compatibile che aumenti il limite dei tipi di riempimento, quindi riavvia il gioco."/>
         <text name="ads_debug_sale_prices_format" text="Prezzo di vendita: ADS %s | gioco base %s"/>
@@ -237,6 +241,13 @@
         <text name="input_ADS_ITEM_HANDOVER" text="Vendi / smaltisci oggetti"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
+        <text name="ads_service_partners_title" text="Partner di assistenza"/>
+        <text name="ads_service_partners_grant" text="Consenti manutenzione"/>
+        <text name="ads_service_partners_revoke" text="Revoca accesso"/>
+        <text name="ads_own_section_guest_service" text="Assistenza agli ospiti"/>
+        <text name="ads_own_setting_guest_service" text="Consenti assistenza ad altre fattorie"/>
+        <text name="ads_own_guest_action" text="Apri officina per ospiti"/>
+        <text name="ads_own_guest_no_vehicle" text="Porta un veicolo della tua fattoria nell’area dell’officina."/>
         <text name="ads_settings_title" text="ADS IMPOSTAZIONI"/>
         <text name="ads_settings_admin_required" text="Le impostazioni ADS richiedono permessi di amministratore in multigiocatore."/>
         <text name="ads_ws_label_maintenance_log" text="Registro manutenzione"/>
@@ -1666,7 +1677,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiatore e prese d'aria ostruiti"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Il radiatore e le prese d'aria del tuo veicolo sembrano essere fortemente ostruiti.&#10;&#10;Un radiatore sporco non riesce a dissipare il calore in modo efficiente, e prese d'aria ostruite possono limitare il flusso d'aria verso il motore. Questo riduce la potenza e aumenta il consumo di carburante.&#10;&#10;Puoi pulirli in una stazione di lavaggio o con l'Air Blower del negozio.&#10;&#10;Puoi controllare lo stato del radiatore e delle prese d'aria tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Il radiatore e le prese d'aria del tuo veicolo sembrano essere fortemente ostruiti.&#10;&#10;Un radiatore sporco non riesce a dissipare il calore in modo efficiente, e prese d'aria ostruite possono limitare il flusso d'aria verso il motore. Questo riduce la potenza e aumenta il consumo di carburante.&#10;&#10;Puoi pulirli in una stazione di lavaggio o con la pistola del compressore d’aria acquistabile nel negozio.&#10;&#10;Puoi controllare lo stato del radiatore e delle prese d'aria tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificazione necessaria a breve"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Il tuo %s avrà presto bisogno di lubrificazione.&#10;&#10;In ADS, il livello di lubrificazione di vari componenti cala nel tempo, soprattutto quando il componente in questione è molto sollecitato e con tempo piovoso.&#10;&#10;Acquista una Pistola ingrassatrice nel negozio e lubrifica la macchina regolarmente.&#10;&#10;Puoi controllare il livello di lubrificazione tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificazione urgente necessaria"/>
@@ -1806,6 +1817,8 @@
         <text name="ads_grease_box5_name" text="Cartucce di grasso, scatola da 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartucce per la grassatrice a leva. La grassatrice si carica direttamente dalla scatola"/>
         <text name="ads_air_blower_name" text="Soffiatore ad aria"/>
+        <text name="ads_air_compressor_name" text="Compressore d’aria"/>
+        <text name="ads_air_gun_name" text="Pistola di soffiaggio"/>
         <text name="ads_air_blower_function" text="Usato per pulire radiatori, prese d’aria e filtri aria rimossi"/>
         <text name="ads_jumper_cables_name" text="Cavi di avviamento"/>
         <text name="ads_jumper_cables_function" text="Utilizzati per collegare le batterie dei veicoli e avviare motori con batteria scarica"/>
@@ -2566,6 +2579,11 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Alimentazione e formazione del modulo guaste; raccolta arrestata"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Scarico del modulo guasto; movimento bloccato"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Fusi di raccolta o estrattori danneggiati"/>
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_function" text="Cric idraulico mobile per trattori" />
+        <text name="ads_tractor_jack_anchor" text="Blocca il cric" />
+        <text name="ads_tractor_jack_lower" text="Abbassa e sblocca il cric" />
+        <text name="ads_tractor_jack_pump" text="Aziona la pompa del cric" />
     </texts>
 </l10n>
 

@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsPushableMobileCharger" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- ADS: mobile battery charger / jump starter on two wheels (modelled and baked in 1_other_data/toolBox/charger,
+    <!-- ADS: mobile battery charger / jump starter (modelled and baked in 1_other_data/toolBox/charger,
          SDF source mc_sdf.py; assembled with the old collision, cameras and player nodes).
          Pushable cart (push it by the top handle like the oil dispenser), also supports hand pickup;
          the jumper cables stand in the well at the top of the front section and are taken from there.
          Display, lamps and the leads to the clamps: ADS_MobileCharger (presentation only).
-         The body stands on two wheels at the back and on feet at the front; two hidden casters under the front
-         feet ("casterSteer", "casterSteerRight") carry the front and steer.
+         Two main wheels support the back. Two smaller swivel casters support the front.
          Price: a wheeled 12/24 V charger with jump start function is about 0.6-1.5k EUR. -->
     <storeData>
         <name>$l10n_ads_mobile_charger_name</name>
@@ -25,7 +24,7 @@
     <base>
         <typeDesc>$l10n_typeDesc_tool</typeDesc>
         <filename>objects/mobileCharger/mobileCharger.i3d</filename>
-        <size width="0.7" length="0.65" height="1.0"/>
+        <size width="0.7" length="0.69" height="1.0" lengthOffset="0.037"/>
         <supportsPickUp>true</supportsPickUp>
         <components>
             <!-- low centre of mass: the battery and transformer sit at the bottom of the housing -->
@@ -34,11 +33,20 @@
         <mapHotspot type="TOOL"/>
     </base>
 
+    <baseColorConfigurations>
+        <baseColorConfiguration name="$l10n_ui_colorGrey" color="0.088 0.104 0.126667" saveId="GRAPHITE" isDefault="true"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlue" color="0.085 0.164 0.243" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorGreen" color="0.166 0.186 0.108" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRed" color="0.218 0.073 0.075" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="0.344 0.280 0.200" saveId="WARM_SAND"/>
+        <material materialSlotName="adsMobileChargerHousing" materialTemplateUseColorOnly="true"/>
+    </baseColorConfigurations>
+
     <wheels>
         <wheelConfigurations>
             <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DEFAULT">
                 <wheels autoRotateBackSpeed="2.1">
-                    <!-- 1, 2: the two real wheels at the back (under the handle) -->
+                    <!-- 1, 2: main axle under the handle. -->
                     <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
                         <physics rotSpeed="0" restLoad="0.05" radius="0.1315" width="0.099" mass="0.01" repr="wheelLeft" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
                         <tire tireTrackAtlasIndex="4"/>
@@ -47,15 +55,13 @@
                         <physics rotSpeed="0" restLoad="0.05" radius="0.1315" width="0.099" mass="0.01" repr="wheelRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
-                    <!-- 3, 4: hidden support casters under the front feet, left and right (steer). Wide apart (x +-0.24,
-                         almost the track of the real wheels) so the cart does not tip over in turns; r=0.15 so they
-                         roll over bumps instead of catching on them. -->
+                    <!-- 3, 4: visible swivel casters, with a separate steering fork and rolling wheel. -->
                     <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="1" restLoad="0.05" radius="0.15" width="0.06" mass="0.01" repr="casterSteer" driveNode="caster" forcePointRatio="0.5" initialCompression="10" suspTravel="0.02" spring="7" damper="10"/>
+                        <physics rotSpeed="1" restLoad="0.05" radius="0.044" width="0.035" mass="0.01" repr="casterSteer" driveNode="caster" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="1" restLoad="0.05" radius="0.15" width="0.06" mass="0.01" repr="casterSteerRight" driveNode="casterRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.02" spring="7" damper="10"/>
+                        <physics rotSpeed="1" restLoad="0.05" radius="0.044" width="0.035" mass="0.01" repr="casterSteerRight" driveNode="casterRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                 </wheels>
@@ -116,7 +122,7 @@
 
     <pushHandTool>
         <raycast node1="raycast01" node2="raycast02" playerNode="playerNode" positionSmoothnessFactor="0.4" positionSmoothnessFactorReverse="2" positionSmoothnessFactorSteering="0"/>
-        <!-- front = away from the player (hidden casters), back = next to the player (the real wheels) -->
+        <!-- Casters face away from the player. The main axle is next to the push handle. -->
         <wheels front="3 4" back="1 2"/>
         <spine rotationForward="-20" rotationBackward="-20" rotationIdle="-5" ratio="0.6 0.2 0.2" speed="40"/>
 
@@ -166,7 +172,7 @@
         </playerConditionalAnimation>
     </pushHandTool>
 
-    <!-- Rolling sound (ADS_PushCart): light two-wheel cart. -->
+    <!-- Rolling sound (ADS_PushCart): light charger cart. -->
     <adsPushCart soundId="tool.pushCart.mobileCharger" minSpeed="0.3" maxSpeed="5" minPitch="-0.1" maxPitch="0.1"/>
 
     <animations>
@@ -198,6 +204,8 @@
             <meshNode node="beltBody"/>
             <meshNode node="beltWheelLeft"/>
             <meshNode node="beltWheelRight"/>
+            <meshNode node="beltCasterLeft"/>
+            <meshNode node="beltCasterRight"/>
         </meshNodes>
     </tensionBeltObject>
 
@@ -234,5 +242,7 @@
         <i3dMapping id="beltBody" node="0>7|0|0"/>
         <i3dMapping id="beltWheelLeft" node="0>7|0|1"/>
         <i3dMapping id="beltWheelRight" node="0>7|0|2"/>
+        <i3dMapping id="beltCasterLeft" node="0>7|0|3"/>
+        <i3dMapping id="beltCasterRight" node="0>7|0|4"/>
     </i3dMappings>
 </vehicle>

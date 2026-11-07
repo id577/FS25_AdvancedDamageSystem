@@ -1,5 +1,9 @@
 <l10n>
     <texts>
+        <text name="ads_battery_tester_name" text="배터리 테스터"/>
+        <text name="ads_battery_tester_function" text="배터리 전압과 충전 상태를 측정합니다."/>
+        <text name="ads_battery_tester_connect" text="측정 클립 연결"/>
+        <text name="ads_battery_tester_disconnect" text="측정 클립 분리"/>
         <text name="ads_missing_fill_types_warning" text="ADS가 일부 정비 자재를 불러오지 못했습니다. 해당 자재가 필요한 상품은 구매할 수 없습니다. 충전 유형 수 제한에 도달했을 수 있습니다. 자재를 추가하는 모드를 비활성화하거나 제한을 늘리는 호환 모드를 사용한 후 게임을 다시 시작하세요. 자세한 내용은 로그를 확인하세요."/>
         <text name="ads_shop_missing_fill_types" text="자재 유형을 사용할 수 없어 이 ADS 상품을 구매할 수 없습니다. 자재를 추가하는 모드를 비활성화하거나 충전 유형 수 제한을 늘리는 호환 모드를 사용한 후 게임을 다시 시작하세요."/>
         <text name="ads_debug_sale_prices_format" text="판매 가격: ADS %s | 기본 게임 %s"/>
@@ -237,6 +241,13 @@
         <text name="input_ADS_ITEM_HANDOVER" text="물품 판매 / 폐기"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
+        <text name="ads_service_partners_title" text="정비 협력 농장"/>
+        <text name="ads_service_partners_grant" text="정비 허용"/>
+        <text name="ads_service_partners_revoke" text="권한 철회"/>
+        <text name="ads_own_section_guest_service" text="방문 정비"/>
+        <text name="ads_own_setting_guest_service" text="다른 농장 정비 허용"/>
+        <text name="ads_own_guest_action" text="방문 정비소 열기"/>
+        <text name="ads_own_guest_no_vehicle" text="내 농장의 차량을 정비소 구역으로 가져오세요."/>
         <text name="ads_settings_title" text="ADS 설정"/>
         <text name="ads_settings_admin_required" text="멀티플레이어에서는 ADS 설정을 변경하려면 관리자 권한이 필요합니다."/>
         <text name="ads_ws_label_maintenance_log" text="정비 기록"/>
@@ -1666,7 +1677,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="라디에이터 및 흡기구 오염"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 Air Blower로 청소할 수 있습니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 공기 압축기의 에어건으로 청소할 수 있습니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_lubrication_title" text="곧 윤활 필요"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s 차량은 곧 윤활이 필요합니다.&#10;&#10;ADS에서는 여러 부품의 윤활 수준이 시간이 지나면서 꾸준히 낮아지며, 특히 해당 부품을 혹독하게 사용하거나 비 오는 날씨에 더 빠르게 떨어집니다.&#10;&#10;상점에서 그리스 건을 구입해 기계를 정기적으로 윤활하세요.&#10;&#10;윤활 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="긴급 윤활 필요"/>
@@ -1806,6 +1817,8 @@
         <text name="ads_grease_box5_name" text="그리스 카트리지, 5개입 × 400 g"/>
         <text name="ads_grease_box5_function" text="레버식 그리스건용 카트리지 5개. 그리스건은 상자에서 바로 충전됩니다"/>
         <text name="ads_air_blower_name" text="에어 블로워"/>
+        <text name="ads_air_compressor_name" text="공기 압축기"/>
+        <text name="ads_air_gun_name" text="에어건"/>
         <text name="ads_air_blower_function" text="라디에이터, 공기 흡입구 및 분리한 에어 필터를 청소하는 데 사용"/>
         <text name="ads_jumper_cables_name" text="점프 케이블"/>
         <text name="ads_jumper_cables_function" text="차량 배터리를 연결하여 방전된 엔진의 시동을 거는 데 사용됩니다"/>
@@ -2566,6 +2579,11 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="모듈 공급 및 성형 고장으로 수확이 중단되었습니다"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="모듈 배출 고장으로 장치 이동이 차단되었습니다"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="손상된 수확 스핀들 또는 분리 장치"/>
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_function" text="트랙터용 이동식 유압 잭" />
+        <text name="ads_tractor_jack_anchor" text="잭 고정" />
+        <text name="ads_tractor_jack_lower" text="잭 내리고 고정 해제" />
+        <text name="ads_tractor_jack_pump" text="잭 펌프 작동" />
     </texts>
 </l10n>
 

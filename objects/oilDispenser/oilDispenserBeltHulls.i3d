@@ -22,7 +22,7 @@
   <Scene>
     <TransformGroup name="oilDispenserBeltHulls" nodeId="1">
       <TransformGroup name="beltHulls" nodeId="2">
-        <Shape name="beltBase" shapeId="1" collision="false" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltBase" translation="0 0 0.01627" scale="1.03715 1 1.03515" shapeId="1" collision="false" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
         <Shape name="beltHandle" shapeId="2" collision="false" nodeId="4" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
         <Shape name="beltWheelLeft" shapeId="3" collision="false" nodeId="5" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
         <Shape name="beltWheelRight" shapeId="4" collision="false" nodeId="6" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>

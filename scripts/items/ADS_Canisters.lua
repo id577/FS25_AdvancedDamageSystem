@@ -1162,7 +1162,7 @@ local function validateGrip(player, vehicle)
     end
 
     local mission = g_currentMission
-    if mission.accessHandler ~= nil and not mission.accessHandler:canPlayerAccess(vehicle, player) then
+    if not ADS_Workshop.canUseServiceTools(vehicle, player) then
         return false
     end
 
@@ -1739,7 +1739,7 @@ function M.startPourServer(player, handTool, vehicle, connection)
     if reason == nil then
         local mission = g_currentMission
         local _, maxVehicleDistance = getPourSettings()
-        if mission.accessHandler ~= nil and not mission.accessHandler:canPlayerAccess(vehicle, player) then
+        if not ADS_Workshop.canUseServiceTools(vehicle, player) then
             reason = M.FEEDBACK.POUR_NOT_APPLICABLE
         elseif player == nil or player.rootNode == nil
             or vehicle:getDistanceToNode(player.rootNode) > maxVehicleDistance then
@@ -2288,7 +2288,7 @@ local function canLocalPlayerAccess(vehicle)
     if mission == nil or mission.accessHandler == nil or g_localPlayer == nil then
         return true
     end
-    return mission.accessHandler:canPlayerAccess(vehicle, g_localPlayer) ~= false
+    return ADS_Workshop.canUseServiceTools(vehicle, g_localPlayer)
 end
 
 --- Client: "Top up <fluid> in <vehicle>" and its icon for a pourable

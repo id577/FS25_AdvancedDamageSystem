@@ -2,6 +2,7 @@
 --  ADS_MobileCharger: display, lamps and leads of the mobile charger
 --  (objects/mobileCharger/mobileCharger.xml).
 --
+--  * Housing: only the powder-coated shell and its metal covers use the shop color.
 --  * Display: three 7-segment digits (one shape per digit and value),
 --    a decimal point, unit lamps A / % / V and a five-segment SOC bar.
 --    LEDs: PWR, CHG, FULL, BOOST.
@@ -90,6 +91,13 @@ end
 
 function ADS_MobileCharger:onLoad(savegame)
     local spec = self[SPEC]
+    local body = findInVehicle(self, "body")
+    if body ~= nil then
+        -- The i3d body has no named slots. Bind just materials 200 and 204 before the game applies the color configuration.
+        setMaterialSlotName(body, 0, "adsMobileChargerHousing")
+        setMaterialSlotName(body, 4, "adsMobileChargerHousing")
+    end
+
     spec.digits = {}
     for i = 1, DIGITS do
         spec.digits[i] = {}

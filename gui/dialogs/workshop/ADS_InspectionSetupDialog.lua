@@ -401,7 +401,8 @@ function ADS_InspectionSetupDialog:onClickStart()
                     repairLevel,
                     maintenanceLevel,
                     totalPrice,
-                    selectedOptions or {}
+                    selectedOptions or {},
+                    g_currentMission:getFarmId()
                 )
             else
                 ADS_WorkOrderRequestEvent.send(

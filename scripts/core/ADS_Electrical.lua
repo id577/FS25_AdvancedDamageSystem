@@ -2751,6 +2751,28 @@ local function getLooseBatteryReadout(part)
     return { soc = soc, voltageV = voltageV, currentA = currentA, isCranking = false, isFull = isFull }
 end
 
+--- Read-only terminal measurement for a connected battery tester.
+function M.getBatteryTesterReadout(vehicle)
+    if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
+        vehicle = vehicle:getRootVehicle()
+    end
+    if not M.isValidMobileChargerTarget(vehicle) then
+        return nil
+    end
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
+        local state = ADS_ConsumablePack.getBatteryChargingState(vehicle)
+        if ADS_ConsumablePack.getChargerSource(vehicle) ~= nil then
+            local readout = getLooseBatteryReadout(vehicle)
+            return readout.voltageV, readout.soc
+        end
+        local soc = sanitizeNumber(state.soc, 0, 0, 1)
+        return getBatteryOpenCircuitVoltage(soc), soc
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local soc = sanitizeNumber(spec.batterySoc, 0, 0, 1)
+    return M.toDisplayVoltage(vehicle, sanitizeNumber(spec.batteryTerminalVoltageV, getBatteryOpenCircuitVoltage(soc))), soc
+end
+
 --- What the mobile charger's display shows for a connected vehicle:
 --- { soc, voltageV, currentA, isCranking, isFull }. The server reads the
 --- current of its last solve; clients estimate it from the streamed battery

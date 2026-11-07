@@ -9,6 +9,7 @@
     <File fileId="5" filename="../../images/textures/mobileCharger/mobileCharger_diffuse.dds"/>
     <File fileId="6" filename="../../images/textures/mobileCharger/mobileCharger_normal.dds"/>
     <File fileId="7" filename="../../images/textures/mobileCharger/mobileCharger_specular.dds"/>
+    <File fileId="8" filename="$data/shaders/vehicleShader.xml"/>
     <File fileId="17" filename="mobileChargerBeltHulls.i3d"/>
   </Files>
 
@@ -29,6 +30,28 @@
     </Material>
     <Material name="ads_led_red" materialId="6" diffuseColor="0.8 0.06 0.04 1" emissiveColor="1 0.08 0.05 1" specularColor="0.8 1 0">
     </Material>
+    <Material name="ADS | Housing powder coat" materialId="200" diffuseColor="0.75 0.75 0.75 1" specularColor="0.54 1 0.25" customShaderId="8">
+      <CustomParameter name="colorScale" value="0.088 0.104 0.126667"/>
+    </Material>
+    <Material name="ADS | Rubber grips and skids" materialId="201" diffuseColor="0.01 0.012 0.015 1" specularColor="0.31 1 0"/>
+    <Material name="ADS | Impact resistant molded trim" materialId="202" diffuseColor="0.016 0.022 0.029 1" specularColor="0.53 1 0"/>
+    <Material name="ADS | Safety red" materialId="203" diffuseColor="0.62 0.025 0.019 1" specularColor="0.63 1 0"/>
+    <Material name="ADS | Satin housing covers" materialId="204" diffuseColor="0.954545 0.932692 0.923684 1" specularColor="0.54 1 0.22" customShaderId="8">
+      <CustomParameter name="colorScale" value="0.088 0.104 0.126667"/>
+    </Material>
+    <Material name="ADS | Warm white legends" materialId="205" diffuseColor="0.84 0.86 0.85 1" specularColor="0.51 1 0"/>
+    <Material name="ADS | Gray blue legends" materialId="206" diffuseColor="0.63 0.72 0.78 1" specularColor="0.51 1 0"/>
+    <Material name="ADS | Dark zinc hardware" materialId="207" diffuseColor="0.21 0.23 0.26 1" specularColor="0.65 1 0.75"/>
+    <Material name="ADS | Recess and seals" materialId="208" diffuseColor="0.013 0.018 0.025 1" specularColor="0.5 1 0.05"/>
+    <Material name="ADS | Handle and vent castings" materialId="209" diffuseColor="0.029 0.036 0.047 1" specularColor="0.58 1 0.28"/>
+    <Material name="ADS | Control panel" materialId="210" diffuseColor="0.031 0.043 0.055 1" specularColor="0.53 1 0.1"/>
+    <Material name="ADS | Satin control surround" materialId="211" diffuseColor="0.077 0.095 0.119 1" specularColor="0.62 1 0.31"/>
+    <Material name="ADS | Tinted display window" materialId="212" diffuseColor="0.007 0.02 0.026 1" specularColor="0.63 1 0"/>
+    <Material name="ADS | LCD unlit segment" materialId="213" diffuseColor="0.068 0.117 0.129 1" specularColor="0.44 1 0"/>
+    <Material name="ADS | Caster tire rubber" materialId="230" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.341176 1 0"/>
+    <Material name="ADS | Caster molded rim" materialId="231" diffuseColor="0.0352941 0.0470588 0.054902 1" specularColor="0.65 1 0.12"/>
+    <Material name="ADS | Caster hub enamel" materialId="232" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.7 1 0.52"/>
+    <Material name="ADS | Caster fork and hardware" materialId="233" diffuseColor="0.427451 0.490196 0.545098 1" specularColor="0.73 1 0.8"/>
   </Materials>
 
 
@@ -58,7 +81,7 @@
         <Shape name="playerTrigger" visibility="false" translation="0 0.9 0.72" scale="0.4 1 0.45" shapeId="2" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="54" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
       </TransformGroup>
       <TransformGroup name="mobileCharger_vis" nodeId="55">
-        <Shape name="body" shapeId="3" clipDistance="300" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="body" shapeId="3" clipDistance="300" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="200,201,202,203,204,205,206,207,208,209,210,211,212,213"/>
         <!-- short leads from the glands into the well, hidden while the clamps are out (ADS_MobileCharger) -->
         <Shape name="chargerLeads" shapeId="5" clipDistance="60" nodeId="56" castsShadows="true" receiveShadows="true" materialIds="2"/>
         <!-- lit display segments and LEDs, switched by ADS_MobileCharger -->
@@ -128,15 +151,17 @@
         <TransformGroup name="raycast02" translation="0 0.757 -5.96046e-08" rotation="10 -0 0" nodeId="82"/>
       </TransformGroup>
       <TransformGroup name="wheels" nodeId="83">
-        <!-- Two hidden front casters (left / right), wide apart so the cart does not tip over in turns. -->
-        <TransformGroup name="casterSteer" translation="0.24 0.15 0.225" nodeId="84">
-          <TransformGroup name="caster" nodeId="85"/>
+        <!-- The fork follows steering and suspension. Only the wheel spins. -->
+        <TransformGroup name="casterSteer" translation="0.175 0.044 0.334" nodeId="84">
+          <Shape name="caster" shapeId="53" nodeId="85" clipDistance="120" castsShadows="true" receiveShadows="true" materialIds="230,231,232,233"/>
+          <Shape name="casterForkLeft" shapeId="54" nodeId="149" clipDistance="120" castsShadows="true" receiveShadows="true" materialIds="233"/>
         </TransformGroup>
         <!-- one wheel shape for both sides (symmetric across its axle) -->
         <Shape name="wheelLeft" translation="0.2795 0.1319 -0.1731" shapeId="4" clipDistance="150" nodeId="86" castsShadows="true" receiveShadows="true" materialIds="2"/>
         <Shape name="wheelRight" translation="-0.2795 0.1319 -0.1731" shapeId="4" clipDistance="150" nodeId="87" castsShadows="true" receiveShadows="true" materialIds="2"/>
-        <TransformGroup name="casterSteerRight" translation="-0.24 0.15 0.225" nodeId="89">
-          <TransformGroup name="casterRight" nodeId="90"/>
+        <TransformGroup name="casterSteerRight" translation="-0.175 0.044 0.334" nodeId="89">
+          <Shape name="casterRight" shapeId="53" nodeId="90" clipDistance="120" castsShadows="true" receiveShadows="true" materialIds="230,231,232,233"/>
+          <Shape name="casterForkRight" shapeId="54" nodeId="150" clipDistance="120" castsShadows="true" receiveShadows="true" materialIds="233"/>
         </TransformGroup>
       </TransformGroup>
       <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->

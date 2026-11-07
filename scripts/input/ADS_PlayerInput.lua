@@ -28,6 +28,8 @@ local adsActiveInspectionVehicle = nil
 local adsChargerActionId = nil
 local adsChargerTarget = nil
 local adsChargerPressTarget = nil
+local adsJackTarget, adsJackPressTarget = nil, nil
+local adsJackNextAimTime = 0
 local adsChargerHandTool = nil
 local adsCanisterActionId = nil
 local adsCanisterTarget = nil
@@ -125,6 +127,8 @@ local function adsGetInspectionVehicleFromTargeter(player)
 
     local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(object)
     if not forSale and g_currentMission ~= nil and g_currentMission.accessHandler ~= nil
+        and not (ADS_Workshop ~= nil and ADS_Workshop.canUseServiceTools ~= nil
+            and ADS_Workshop.canUseServiceTools(object, player))
         and not g_currentMission.accessHandler:canPlayerAccess(object, player) then
         return nil
     end
@@ -248,27 +252,48 @@ end
 -- own bindings; there is no extra ACTIVATE_HANDTOOL event on player input.
 local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inputValue, ...)
     local player = hands:getCarryingPlayer()
+    if adsJackPressTarget ~= nil then
+        if inputValue <= 0 then
+            local pressed = adsJackPressTarget
+            adsJackPressTarget = nil
+            if ADS_TractorJack.getTarget(player) == pressed and ADS_TractorJack.getActionKey(pressed, true) ~= nil then
+                ADS_TractorJack.request(player, pressed, true)
+            end
+        end
+        return
+    end
     local tool = ADS_MobileCharger ~= nil and ADS_MobileCharger.getDisconnectTarget(player) or nil
     if tool ~= nil or adsChargerPressTarget ~= nil then
         adsOnInputChargerDisconnect({player = player}, actionName, inputValue)
         return
     end
+    if inputValue > 0 and adsJackTarget ~= nil and ADS_TractorJack.getActionKey(adsJackTarget, true) ~= nil then
+        adsJackPressTarget = adsJackTarget
+        return
+    end
     -- Vanilla hands pick up/drop on release. The additional press callback
-    -- only arms a charger disconnect and must not pick up ordinary objects.
+    -- only arms ADS interactions and must not pick up ordinary objects.
     if inputValue <= 0 then return originalCallback(hands, actionName, inputValue, ...) end
 end
 
-local function adsUpdateChargerAction(player)
+local function adsUpdateHandsAction(player)
     adsChargerTarget = nil
     if adsChargerActionId == nil then return end
     if adsChargerHandTool == nil or adsChargerHandTool.isDeleted or not adsChargerHandTool:getIsHeld() then
         adsChargerActionId, adsChargerHandTool, adsChargerPressTarget = nil, nil, nil
+        adsJackPressTarget = nil
         return
     end
     local tool, target
     if ADS_MobileCharger ~= nil then tool, target = ADS_MobileCharger.getDisconnectTarget(player) end
     if tool == nil then
-        if adsChargerPressTarget ~= nil then g_inputBinding:setActionEventActive(adsChargerActionId, true) end
+        local jackKey = adsJackTarget ~= nil and ADS_TractorJack.getActionKey(adsJackTarget, true) or nil
+        if adsChargerPressTarget ~= nil or adsJackPressTarget ~= nil or jackKey ~= nil then
+            g_inputBinding:setActionEventActive(adsChargerActionId, true)
+        end
+        if jackKey ~= nil then
+            g_inputBinding:setActionEventText(adsChargerActionId, g_i18n:getText(jackKey))
+        end
         return
     end
     g_inputBinding:setActionEventActive(adsChargerActionId, true)
@@ -282,7 +307,7 @@ local function adsUpdateChargerAction(player)
 end
 
 -- ==========================================================
---                         CANISTER GRIP
+--                     CANISTER GRIP AND JACK
 -- ==========================================================
 
 -- One action toggles the firm grip: take the targeted or hand-carried
@@ -291,7 +316,7 @@ local function adsUpdateCanisterAction(player)
     adsCanisterTarget = nil
     adsCanisterHeldTool = nil
 
-    if adsCanisterActionId == nil or ADS_Canisters == nil then
+    if adsCanisterActionId == nil then
         return
     end
 
@@ -301,7 +326,7 @@ local function adsUpdateCanisterAction(player)
     end
 
     local text = nil
-    if player.isControlled and not player:getIsInVehicle() then
+    if ADS_Canisters ~= nil and player.isControlled and not player:getIsInVehicle() then
         local heldHandTool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool
         if ADS_Canisters.isCanisterHandTool(heldHandTool) then
             adsCanisterHeldTool = heldHandTool
@@ -312,6 +337,10 @@ local function adsUpdateCanisterAction(player)
                 text = ADS_Canisters.getTakeInHandText(adsCanisterTarget)
             end
         end
+    end
+    if text == nil and adsJackTarget ~= nil then
+        local jackKey = ADS_TractorJack.getActionKey(adsJackTarget, false)
+        if jackKey ~= nil then text = g_i18n:getText(jackKey) end
     end
 
     g_inputBinding:setActionEventActive(adsCanisterActionId, text ~= nil)
@@ -340,6 +369,8 @@ local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, ca
         ADS_Canisters.requestRelease(adsCanisterHeldTool)
     elseif adsCanisterTarget ~= nil then
         ADS_Canisters.requestGrip(inputComponent.player, adsCanisterTarget)
+    elseif adsJackTarget ~= nil and ADS_TractorJack.getTarget(inputComponent.player) == adsJackTarget then
+        ADS_TractorJack.request(inputComponent.player, adsJackTarget, false)
     end
 end
 
@@ -619,6 +650,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         or g_inputBinding:getContextName() ~= PlayerInputComponent.INPUT_CONTEXT_NAME then
         if inputComponent.player.isOwner then
             adsChargerPressTarget, adsChargerTarget = nil, nil
+            adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
         end
         if inputComponent.player.isOwner and adsActiveInspectionVehicle ~= nil then
             adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
@@ -631,6 +663,10 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
 
     adsSyncInspectionHandTool(inputComponent.player)
+    if ADS_TractorJack ~= nil and g_time >= adsJackNextAimTime then
+        adsJackNextAimTime = g_time + ADS_Config.TRACTOR_JACK.AIM_INTERVAL_MS
+        adsJackTarget = ADS_TractorJack.getTarget(inputComponent.player)
+    end
     adsUpdateCanisterAction(inputComponent.player)
     adsUpdateHandoverAction(inputComponent.player)
 
@@ -741,6 +777,7 @@ local function adsOnPlayerEnterVehicle(player)
         return
     end
     adsChargerPressTarget, adsChargerTarget = nil, nil
+    adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
 
     -- On-foot input stops updating in the cab. Cancel on entry itself so
     -- neither the inspection state nor its HUD waits for the player to exit.
@@ -847,14 +884,14 @@ local function installHooks()
         adsOnPlayerInputComponentRegisterGlobalActionEvents
     )
     -- Run after the native hands update has set pickup activity/text. The
-    -- charger override belongs to this same lifecycle and cannot affect a
+    -- ADS overrides belong to this same lifecycle and cannot affect a
     -- canister, grease gun or other tool that owns primary input instead.
     if HandToolHands ~= nil and HandToolHands.onUpdate ~= nil then
         HandToolHands.onUpdate = Utils.appendedFunction(HandToolHands.onUpdate, function(hands)
             local player = hands:getCarryingPlayer()
             if hands == adsChargerHandTool and player ~= nil and player.isOwner
                 and g_inputBinding:getContextName() == PlayerInputComponent.INPUT_CONTEXT_NAME then
-                adsUpdateChargerAction(player)
+                adsUpdateHandsAction(player)
             end
         end)
     end
@@ -873,6 +910,7 @@ local function installHooks()
                     true, true, triggerAlways, startActive, callbackState, ...)
                 adsChargerHandTool, adsChargerActionId = handTool, eventId
                 adsChargerPressTarget = nil
+                adsJackPressTarget = nil
                 return success, eventId
             end)
     end

@@ -47,7 +47,7 @@ local function refreshDialogs(vehicle)
     end
 end
 
-local function canManageVehicle(connection, vehicle)
+local function canManageVehicle(connection, vehicle, operation)
     if connection == nil or connection:getIsServer() or vehicle == nil
         or not vehicle:getIsSynchronized()
         or vehicle.spec_AdvancedDamageSystem == nil then
@@ -56,7 +56,9 @@ local function canManageVehicle(connection, vehicle)
 
     local userId = g_currentMission.userManager:getUserIdByConnection(connection)
     local farm = g_farmManager:getFarmByUserId(userId)
-    return farm ~= nil and farm.farmId == vehicle:getOwnerFarmId()
+    return farm ~= nil and (farm.farmId == vehicle:getOwnerFarmId()
+        or (operation == OPERATION_DRAIN and ADS_Workshop ~= nil
+            and ADS_Workshop.hasServicePartner(vehicle, farm.farmId)))
 end
 
 -- amount: liters to drain (negative = everything) for a drain, the new
@@ -156,7 +158,7 @@ function ADS_ConsumableActionRequestEvent:readStream(streamId, connection)
 end
 
 function ADS_ConsumableActionRequestEvent:run(connection)
-    if not canManageVehicle(connection, self.vehicle)
+    if not canManageVehicle(connection, self.vehicle, self.operation)
         or not isRequestableOperation(self.operation) then
         return
     end

@@ -31,8 +31,11 @@ local function canManageVehicle(connection, vehicle)
     local farm = g_farmManager:getFarmByUserId(userId)
     -- The farm the order serves: the owner, or the customer of an inspection
     -- of a listed UEY vehicle (the yard itself is the spectator farm).
+    local order = vehicle.spec_AdvancedDamageSystem.workOrder
     return farm ~= nil and farm.farmId ~= FarmManager.SPECTATOR_FARM_ID
-        and farm.farmId == ADS_Workshop.getServiceFarmId(vehicle, vehicle.spec_AdvancedDamageSystem.workOrder)
+        and (farm.farmId == ADS_Workshop.getServiceFarmId(vehicle, order)
+            or (order ~= nil and order.mechanicFarmId == farm.farmId
+                and ADS_Workshop.hasServicePartner(vehicle, farm.farmId)))
 end
 
 function ADS_WorkOrderCancelEvent:run(connection)
@@ -42,6 +45,8 @@ function ADS_WorkOrderCancelEvent:run(connection)
             success,
             success and "" or tostring(result or "workOrderFailed")
         ))
+    elseif not connection:getIsServer() then
+        connection:sendEvent(ADS_WorkOrderResultEvent.new(false, "permissionDenied"))
     end
 end
 

@@ -380,7 +380,11 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/greaseCartridge/buy_greaseCartridge.xml"/>
         <storeItem xmlFilename="objects/greaseGun/greaseGunHand.xml"/>
         <storeItem xmlFilename="objects/airBlower/airBlower.xml"/>
+        <storeItem xmlFilename="objects/airCompressor/airCompressor.xml"/>
+        <storeItem xmlFilename="objects/tractorJack/tractorJack.xml"/>
+        <storeItem xmlFilename="objects/airCompressor/compressorAirBlower.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
+        <storeItem xmlFilename="objects/batteryTester/batteryTester.xml"/>
         <storeItem xmlFilename="objects/canister/canisterHand.xml"/>
         <storeItem xmlFilename="objects/canister/canister30Hand.xml"/>
         <storeItem xmlFilename="objects/canister/canister30UttoHand.xml"/>
@@ -465,6 +469,7 @@ Changelog 0.9.0.0:
         <specialization name="adsGreasePurchase" className="ADS_GreasePurchase" filename="scripts/items/ADS_GreasePurchase.lua"/>
         <specialization name="adsToolCase" className="ADS_ToolCase" filename="scripts/items/ADS_ToolCase.lua"/>
         <specialization name="adsMobileCharger" className="ADS_MobileCharger" filename="scripts/items/ADS_MobileCharger.lua"/>
+        <specialization name="adsTractorJack" className="ADS_TractorJack" filename="scripts/items/ADS_TractorJack.lua"/>
     </specializations>
     <vehicleTypes>
         <type name="adsSparePartsBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
@@ -488,6 +493,13 @@ Changelog 0.9.0.0:
             <specialization name="adsPushCart"/>
             <!-- display, lamps and leads of the charger -->
             <specialization name="adsMobileCharger"/>
+        </type>
+        <type name="adsPushableAirCompressor" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
+            <specialization name="pushHandTool"/>
+            <specialization name="adsPushCart"/>
+        </type>
+        <type name="adsPushableTractorJack" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="base">
+            <specialization name="adsTractorJack"/>
         </type>
         <!-- tool case: pallet that holds the impact wrench in a foam pocket (hand tool holder inside, animated lid) -->
         <type name="adsToolBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">

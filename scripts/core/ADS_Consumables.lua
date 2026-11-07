@@ -2050,6 +2050,9 @@ end
 --- host's (or on a dedicated server no) farm, so server callers pass the
 --- requesting player.
 local function canPlayerWorkOn(vehicle, player)
+    if player ~= nil and ADS_Workshop ~= nil and ADS_Workshop.canUseServiceTools ~= nil then
+        return ADS_Workshop.canUseServiceTools(vehicle, player)
+    end
     local accessHandler = g_currentMission ~= nil and g_currentMission.accessHandler or nil
     if accessHandler == nil or accessHandler.canPlayerAccess == nil then
         return true

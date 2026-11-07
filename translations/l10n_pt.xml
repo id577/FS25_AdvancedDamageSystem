@@ -1,5 +1,9 @@
 <l10n>
     <texts>
+        <text name="ads_battery_tester_name" text="Testador de baterias"/>
+        <text name="ads_battery_tester_function" text="Mede a tensão e o estado de carga da bateria."/>
+        <text name="ads_battery_tester_connect" text="Ligar as pinças de teste"/>
+        <text name="ads_battery_tester_disconnect" text="Desligar as pinças de teste"/>
         <text name="ads_missing_fill_types_warning" text="O ADS não conseguiu carregar alguns materiais de manutenção. As compras que os exigem estão bloqueadas. O limite de tipos de enchimento pode ter sido atingido. Desative mods que adicionam materiais ou use um mod compatível para aumentar o limite e reinicie o jogo. Consulte o registo para mais detalhes."/>
         <text name="ads_shop_missing_fill_types" text="Este produto ADS não pode ser comprado porque o seu tipo de material não está disponível. Desative mods que adicionam materiais ou use um mod compatível para aumentar o limite de tipos de enchimento e reinicie o jogo."/>
         <text name="ads_debug_sale_prices_format" text="Preço de venda: ADS %s | jogo base %s"/>
@@ -237,6 +241,13 @@
         <text name="input_ADS_ITEM_HANDOVER" text="Vender / eliminar objetos"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
+        <text name="ads_service_partners_title" text="Parceiros de serviço"/>
+        <text name="ads_service_partners_grant" text="Permitir serviço"/>
+        <text name="ads_service_partners_revoke" text="Revogar acesso"/>
+        <text name="ads_own_section_guest_service" text="Serviço para visitantes"/>
+        <text name="ads_own_setting_guest_service" text="Atender outras explorações"/>
+        <text name="ads_own_guest_action" text="Abrir oficina para visitantes"/>
+        <text name="ads_own_guest_no_vehicle" text="Leve um veículo da sua exploração até à zona da oficina."/>
         <text name="ads_settings_title" text="ADS DEFINIÇÕES"/>
         <text name="ads_settings_admin_required" text="As definições do ADS exigem permissões de administrador no multijogador."/>
         <text name="ads_ws_label_maintenance_log" text="Registo de manutenção"/>
@@ -1666,7 +1677,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador e entradas de ar obstruídos"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as entradas de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não consegue dissipar o calor com eficiência, e entradas de ar obstruídas podem restringir o fluxo de ar para o motor. Isto reduz a potência e aumenta o consumo de combustível.&#10;&#10;Pode limpá-los numa estação de lavagem ou com o Air Blower da loja.&#10;&#10;Pode verificar o estado do radiador e das entradas de ar através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as entradas de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não consegue dissipar o calor com eficiência, e entradas de ar obstruídas podem restringir o fluxo de ar para o motor. Isto reduz a potência e aumenta o consumo de combustível.&#10;&#10;Pode limpá-los numa estação de lavagem ou com a pistola de sopro do compressor de ar da loja.&#10;&#10;Pode verificar o estado do radiador e das entradas de ar através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificação necessária em breve"/>
         <text name="ads_tutorial_needs_lubrication_message" text="O seu %s vai precisar de lubrificação em breve.&#10;&#10;No ADS, o nível de lubrificação de vários componentes diminui ao longo do tempo, sobretudo quando o componente em questão é muito usado e com tempo chuvoso.&#10;&#10;Compre uma Pistola de graxa na loja e lubrifique a sua máquina regularmente.&#10;&#10;Pode verificar o nível de lubrificação através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificação urgente necessária"/>
@@ -1806,6 +1817,8 @@
         <text name="ads_grease_box5_name" text="Cartuchos de graxa, caixa de 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartuchos para a pistola de engraxe de alavanca. A pistola carrega-se diretamente da caixa"/>
         <text name="ads_air_blower_name" text="Soprador de ar comprimido"/>
+        <text name="ads_air_compressor_name" text="Compressor de ar"/>
+        <text name="ads_air_gun_name" text="Pistola de sopro"/>
         <text name="ads_air_blower_function" text="Usado para limpar radiadores, entradas de ar e filtros de ar removidos"/>
         <text name="ads_jumper_cables_name" text="Cabos de ligação"/>
         <text name="ads_jumper_cables_function" text="Usados para conectar as baterias dos veículos e auxiliar na partida de motores com bateria descarregada"/>
@@ -2566,6 +2579,11 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Alimentação e formação do módulo avariadas; colheita parada"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Descarga do módulo avariada; movimento bloqueado"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Fusos de colheita ou desfibradores danificados"/>
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_function" text="Macaco hidráulico móvel para tratores" />
+        <text name="ads_tractor_jack_anchor" text="Fixar macaco" />
+        <text name="ads_tractor_jack_lower" text="Baixar e libertar macaco" />
+        <text name="ads_tractor_jack_pump" text="Bombear macaco" />
     </texts>
 </l10n>
 

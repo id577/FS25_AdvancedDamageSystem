@@ -1,0 +1,263 @@
+-- ==========================================================
+--                        TRACTOR JACK
+-- ==========================================================
+-- Native hands move the lowered jack. The server anchors the chassis
+-- while the hydraulic linkage moves through the authored animation.
+
+ADS_TractorJack = ADS_TractorJack or {}
+local M = ADS_TractorJack
+local SPEC = "spec_" .. g_currentModName .. ".adsTractorJack"
+local SAVE_KEY = g_currentModName .. ".adsTractorJack"
+local jackCount = 0
+
+local function config()
+    return ADS_Config.TRACTOR_JACK
+end
+
+local function setAnchored(self, anchored)
+    if not self.isServer then return end
+    local component = self.components[1]
+    local inPhysics = self.isAddedToPhysics
+    if inPhysics then self:removeFromPhysics() end
+    setRigidBodyType(component.node, anchored and RigidBodyType.KINEMATIC or RigidBodyType.DYNAMIC)
+    component.isKinematic = anchored
+    component.isDynamic = not anchored
+    if inPhysics then self:addToPhysics() end
+end
+
+local function updatePose(self, spec, extension, handle)
+    if spec.extension ~= extension then
+        self:setAnimationTime("jackLift", extension, true)
+        spec.extension = extension
+    end
+    if spec.handle ~= handle then
+        self:setAnimationTime("jackPump", handle, true)
+        spec.handle = handle
+    end
+end
+
+local function startMotion(self, spec, elapsed)
+    spec.elapsed = elapsed
+    if elapsed ~= nil then self:raiseActive() end
+end
+
+local function canUse(jack, player)
+    if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
+        or player:getIsInVehicle() or player:getIsHoldingHandTool() or player:getAreHandsHoldingObject()
+        or jack == nil or jack.isDeleted or jack[SPEC] == nil or not jack[SPEC].inWorld
+        or jack.dynamicMountObject ~= nil or jack.tensionMountObject ~= nil then
+        return false
+    end
+    local x, y, z = getWorldTranslation(player.rootNode)
+    local dx, dy, dz = worldToLocal(jack.rootNode, x, y, z)
+    return dx * dx + dy * dy + dz * dz <= config().USE_DISTANCE ^ 2
+        and g_currentMission.accessHandler:canPlayerAccess(jack, player)
+end
+
+local function isHeld(jack)
+    local players = g_currentMission.playerSystem
+    for i = 1, players:getPlayerCount() do
+        local player = players:getPlayerByIndex(i)
+        local hands = player.hands
+        if hands ~= nil and hands.spec_hands ~= nil and hands.spec_hands.heldItemNode == jack.rootNode then
+            return true
+        end
+    end
+    return false
+end
+
+local function hitJack(probe, actor, x, y, z, distance)
+    if distance < probe.distance then
+        local object = g_currentMission:getNodeObject(actor)
+        if object ~= probe.player and actor ~= probe.player.rootNode then
+            probe.distance = distance
+            probe.target = object
+        end
+    end
+    return true
+end
+
+function M.getTarget(player)
+    if jackCount == 0 or player == nil or not player.isControlled or player:getIsInVehicle()
+        or player:getIsHoldingHandTool() or player:getAreHandsHoldingObject() or player.targeter == nil then
+        return nil
+    end
+    local x, y, z, dx, dy, dz = player.targeter:getLastLookRay()
+    if x == nil or dx == nil then return nil end
+    local probe = {player = player, distance = math.huge, hitJack = hitJack}
+    raycastAll(x, y, z, dx, dy, dz, config().AIM_DISTANCE, "hitJack", probe, nil, false, true)
+    if canUse(probe.target, player) then return probe.target end
+end
+
+function M.getActionKey(jack, pump)
+    local spec = jack ~= nil and not jack.isDeleted and jack[SPEC] or nil
+    if spec == nil or spec.lowering then return nil end
+    if pump then
+        if spec.anchored and spec.elapsed == nil and spec.stroke < config().PUMP_STROKES then
+            return "ads_tractor_jack_pump"
+        end
+    else
+        return spec.anchored and "ads_tractor_jack_lower" or "ads_tractor_jack_anchor"
+    end
+end
+
+function M.request(player, jack, pump)
+    if g_server ~= nil then
+        M.requestServer(jack, player, pump)
+    else
+        ADS_TractorJackEvent.sendRequest(jack, pump)
+    end
+end
+
+function M.requestServer(jack, player, pump)
+    if not canUse(jack, player) or not jack.isServer or M.getActionKey(jack, pump) == nil then return end
+    local spec = jack[SPEC]
+    if pump then
+        spec.stroke = spec.stroke + 1
+        startMotion(jack, spec, 0)
+    elseif spec.anchored then
+        spec.lowering = true
+        spec.lowerStart = spec.extension
+        startMotion(jack, spec, 0)
+    else
+        if isHeld(jack) then return end
+        setAnchored(jack, true)
+        spec.anchored = true
+    end
+    jack:raiseDirtyFlags(spec.dirtyFlag)
+end
+
+function M.prerequisitesPresent(specializations)
+    return SpecializationUtil.hasSpecialization(AnimatedVehicle, specializations)
+end
+
+function M.initSpecialization()
+    local key = "vehicles.vehicle(?)." .. SAVE_KEY
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#anchored", "Jack anchored")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.INT, key .. "#stroke", "Jack extension in pump strokes")
+end
+
+function M.registerEventListeners(vehicleType)
+    for _, name in ipairs({"onLoad", "onLoadFinished", "onDelete", "onUpdate", "saveToXMLFile",
+        "onReadStream", "onWriteStream", "onReadUpdateStream", "onWriteUpdateStream"}) do
+        SpecializationUtil.registerEventListener(vehicleType, name, M)
+    end
+end
+
+function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", M.getCanBePickedUp)
+end
+
+function M:getCanBePickedUp(superFunc, player)
+    return not self[SPEC].anchored and superFunc(self, player)
+end
+
+function M:onLoad(savegame)
+    local spec = self[SPEC]
+    spec.dirtyFlag = self:getNextDirtyFlag()
+    spec.anchored, spec.lowering, spec.stroke = false, false, 0
+    spec.lowerStart = 0
+    if self.isServer and savegame ~= nil and not savegame.resetVehicles then
+        local key = savegame.key .. "." .. SAVE_KEY
+        spec.anchored = savegame.xmlFile:getValue(key .. "#anchored", false)
+        if spec.anchored then
+            spec.stroke = math.max(0, math.min(config().PUMP_STROKES, savegame.xmlFile:getValue(key .. "#stroke", 0)))
+        end
+    end
+end
+
+function M:onLoadFinished()
+    if self.propertyState == VehiclePropertyState.SHOP_CONFIG then return end
+    local spec = self[SPEC]
+    spec.inWorld = true
+    jackCount = jackCount + 1
+    if spec.anchored then setAnchored(self, true) end
+    if spec.extension == nil then updatePose(self, spec, spec.stroke / config().PUMP_STROKES, 0) end
+end
+
+function M:onDelete()
+    if self[SPEC] ~= nil and self[SPEC].inWorld then
+        jackCount = jackCount - 1
+        self[SPEC].inWorld = false
+    end
+end
+
+function M:onUpdate(dt)
+    local spec = self[SPEC]
+    if spec.elapsed == nil then return end
+    local duration = spec.lowering and config().LOWER_MS or config().PUMP_MS
+    spec.elapsed = math.min(spec.elapsed + dt, duration)
+    local progress = spec.elapsed / duration
+    if spec.lowering then
+        updatePose(self, spec, spec.lowerStart * (1 - progress), 0)
+    else
+        -- Lift on the downstroke, then let the handle return without losing height.
+        local lift = math.min(progress / 0.45, 1)
+        updatePose(self, spec, (spec.stroke - 1 + lift) / config().PUMP_STROKES, progress)
+    end
+    if progress < 1 then
+        self:raiseActive()
+    else
+        spec.elapsed = nil
+        if spec.lowering and self.isServer then
+            spec.anchored, spec.lowering, spec.stroke = false, false, 0
+            setAnchored(self, false)
+            self:raiseDirtyFlags(spec.dirtyFlag)
+        end
+    end
+end
+
+function M:saveToXMLFile(xmlFile, key)
+    local spec = self[SPEC]
+    local anchored = spec.anchored and not spec.lowering
+    xmlFile:setValue(key .. "#anchored", anchored)
+    xmlFile:setValue(key .. "#stroke", anchored and spec.stroke or 0)
+end
+
+local function writeState(self, streamId)
+    local spec = self[SPEC]
+    streamWriteBool(streamId, spec.anchored)
+    streamWriteBool(streamId, spec.lowering)
+    streamWriteUInt8(streamId, spec.stroke)
+    streamWriteFloat32(streamId, spec.lowerStart)
+    if streamWriteBool(streamId, spec.elapsed ~= nil) then
+        streamWriteUInt16(streamId, math.floor(spec.elapsed))
+    end
+end
+
+local function readState(self, streamId)
+    local spec = self[SPEC]
+    spec.anchored = streamReadBool(streamId)
+    spec.lowering = streamReadBool(streamId)
+    spec.stroke = streamReadUInt8(streamId)
+    spec.lowerStart = streamReadFloat32(streamId)
+    if streamReadBool(streamId) then
+        startMotion(self, spec, streamReadUInt16(streamId))
+        M.onUpdate(self, 0)
+    else
+        startMotion(self, spec, nil)
+        updatePose(self, spec, spec.lowering and 0 or spec.stroke / config().PUMP_STROKES, 0)
+    end
+end
+
+function M:onWriteStream(streamId, connection)
+    writeState(self, streamId)
+end
+
+function M:onReadStream(streamId, connection)
+    readState(self, streamId)
+end
+
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if not connection:getIsServer() then
+        if streamWriteBool(streamId, bit32.btest(dirtyMask, self[SPEC].dirtyFlag)) then
+            writeState(self, streamId)
+        end
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if connection:getIsServer() and streamReadBool(streamId) then
+        readState(self, streamId)
+    end
+end

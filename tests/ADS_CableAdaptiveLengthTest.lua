@@ -131,7 +131,23 @@ local hose = M.createCable({ kind = M.KIND.HOSE, retractable = true, length = 3,
 assert(hose ~= nil and #hose.nodes == 6 and not hose.adaptive)
 M.update(16)
 for _, id in ipairs(hose.nodes) do assert(nodes[id].shader.uvScale ~= nil, "hose retains per-span UV tiling") end
+
+local airHose = M.createCable({ kind = M.KIND.HOSE, adaptive = true, startLeadLength = 0.045, endLeadLength = 0.035,
+    getStart = function() if valid then return unpack(start) end end,
+    getEnd = function() return unpack(finish) end,
+    getStartDirection = function() return 0, 0, 1 end,
+    getEndDirection = function() return 0, -1, 0 end,
+    getFloorIgnoreObjects = function() return source, target end })
+assert(airHose ~= nil and #airHose.nodes == 6 and airHose.adaptive)
+near(airHose.spans[3].by, ground+airHose.radius+ADS_Config.CABLES.ADAPTIVE_ROPE.FLOOR_CLEARANCE)
+near(airHose.spans[6].by, finish[2])
+for _, id in ipairs(airHose.nodes) do assert(nodes[id].shader.uvScale[1] > 0, "rubber tiles along the adaptive hose") end
+local nearLength = airHose.length
+finish = {3, 0.5, 0.7}
+M.update(16)
+assert(airHose.length > nearLength, "adaptive hose extends when the gun moves away")
+near(airHose.spans[6].bx, finish[1])
 valid = false
 M.update(16)
-assert(M.getNumCables() == 0 and releases == 2, "lost endpoints remove both curves and release their assets")
+assert(M.getNumCables() == 0 and releases == 2, "lost endpoints remove all curves and release both assets")
 print("ADS_CableAdaptiveLengthTest: PASS")

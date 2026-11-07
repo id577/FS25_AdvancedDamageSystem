@@ -1,5 +1,9 @@
 <l10n>
     <texts>
+        <text name="ads_battery_tester_name" text="Akkumulátortesztelő"/>
+        <text name="ads_battery_tester_function" text="Méri az akkumulátor feszültségét és töltöttségét."/>
+        <text name="ads_battery_tester_connect" text="Mérőcsipeszek csatlakoztatása"/>
+        <text name="ads_battery_tester_disconnect" text="Mérőcsipeszek leválasztása"/>
         <text name="ads_missing_fill_types_warning" text="Az ADS nem tudott betölteni néhány karbantartási anyagot. Az ezeket igénylő vásárlások le vannak tiltva. Lehet, hogy elérte a töltettípusok korlátját. Kapcsoljon ki anyagokat hozzáadó modokat, vagy használjon kompatibilis korlátnövelő modot, majd indítsa újra a játékot. Részletek a naplóban."/>
         <text name="ads_shop_missing_fill_types" text="Ez az ADS-termék nem vásárolható meg, mert az anyagtípusa nem érhető el. Kapcsoljon ki anyagokat hozzáadó modokat, vagy használjon kompatibilis modot a töltettípusok korlátjának növelésére, majd indítsa újra a játékot."/>
         <text name="ads_debug_sale_prices_format" text="Eladási ár: ADS %s | alapjáték %s"/>
@@ -237,6 +241,13 @@
         <text name="input_ADS_ITEM_HANDOVER" text="Tárgyak eladása / ártalmatlanítása"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
+        <text name="ads_service_partners_title" text="Szervizpartnerek"/>
+        <text name="ads_service_partners_grant" text="Szerviz engedélyezése"/>
+        <text name="ads_service_partners_revoke" text="Hozzáférés visszavonása"/>
+        <text name="ads_own_section_guest_service" text="Vendégszerviz"/>
+        <text name="ads_own_setting_guest_service" text="Más gazdaságok kiszolgálása"/>
+        <text name="ads_own_guest_action" text="Vendégműhely megnyitása"/>
+        <text name="ads_own_guest_no_vehicle" text="Vigyél egy járművet a gazdaságodból a műhely területére."/>
         <text name="ads_settings_title" text="ADS BEÁLLÍTÁSOK"/>
         <text name="ads_settings_admin_required" text="Az ADS beállításai többjátékos módban rendszergazdai jogosultságot igényelnek."/>
         <text name="ads_ws_label_maintenance_log" text="Karbantartási napló"/>
@@ -1666,7 +1677,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Hűtő és levegőbeömlő szennyeződése"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, a jármű hűtője és levegőbeömlői erősen eltömődtek.&#10;&#10;A koszos hűtő nem tud hatékonyan hőt leadni, az eltömődött levegőbeömlők pedig korlátozhatják a motor légellátását. Ez csökkenti a teljesítményt és növeli az üzemanyag-fogyasztást.&#10;&#10;Megtisztíthatod őket egy mosóállomáson vagy a boltban vásárolható Légfúvóval.&#10;&#10;A hűtő és a levegőbeömlők állapotát átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, a jármű hűtője és levegőbeömlői erősen eltömődtek.&#10;&#10;A koszos hűtő nem tud hatékonyan hőt leadni, az eltömődött levegőbeömlők pedig korlátozhatják a motor légellátását. Ez csökkenti a teljesítményt és növeli az üzemanyag-fogyasztást.&#10;&#10;Megtisztíthatod őket egy mosóállomáson vagy a boltban kapható légkompresszor lefúvató pisztolyával.&#10;&#10;A hűtő és a levegőbeömlők állapotát átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Hamarosan kenés szükséges"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s hamarosan kenést igényel.&#10;&#10;Az ADS-ben a különböző alkatrészek kenési szintje idővel folyamatosan csökken, különösen ha az adott alkatrészt erősen használod, és nedves időben.&#10;&#10;Vásárolj zsírzópisztolyt a boltban, és rendszeresen kend meg a gépet.&#10;&#10;A kenési szintet átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Sürgős kenés szükséges"/>
@@ -1806,6 +1817,8 @@
         <text name="ads_grease_box5_name" text="Zsírpatronok, doboz 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 patron a karral működtetett zsírozóhoz. A zsírozó közvetlenül a dobozból tölthető"/>
         <text name="ads_air_blower_name" text="Légfúvó"/>
+        <text name="ads_air_compressor_name" text="Légkompresszor"/>
+        <text name="ads_air_gun_name" text="Lefúvató pisztoly"/>
         <text name="ads_air_blower_function" text="Hűtők, légbeömlők és kiszerelt légszűrők tisztítására szolgál"/>
         <text name="ads_jumper_cables_name" text="Indítókábel"/>
         <text name="ads_jumper_cables_function" text="Járműakkumulátorok összekötésére és lemerült motorok bebikázására használható"/>
@@ -2566,6 +2579,11 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Modulbetáplálás és képzés meghibásodott; betakarítás leállítva"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Modulürítés meghibásodott; mozgás blokkolva"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Sérült szedőorsók vagy leszedők"/>
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_function" text="Mozgatható hidraulikus traktoremelő" />
+        <text name="ads_tractor_jack_anchor" text="Emelő rögzítése" />
+        <text name="ads_tractor_jack_lower" text="Emelő leengedése és kioldása" />
+        <text name="ads_tractor_jack_pump" text="Emelő pumpálása" />
     </texts>
 </l10n>
 

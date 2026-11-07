@@ -24,23 +24,23 @@
 
 
   <Materials>
-    <Material name="mat_body_coolant" materialId="6" diffuseColor="0.0117647 0.145098 0.392157 1">
+    <Material name="mat_body_coolant" materialId="6" diffuseColor="0.0117647 0.145098 0.392157 1" specularColor="0.35 1 0">
       <Normalmap fileId="900"/>
       <Glossmap fileId="901"/>
     </Material>
-    <Material name="mat_body_hydraulic" materialId="7" diffuseColor="0.584314 0.364706 0.0235294 1">
+    <Material name="mat_body_hydraulic" materialId="7" diffuseColor="0.584314 0.364706 0.0235294 1" specularColor="0.35 1 0">
       <Normalmap fileId="900"/>
       <Glossmap fileId="901"/>
     </Material>
-    <Material name="mat_body_motor_oil" materialId="8" diffuseColor="0.0117647 0.0117647 0.0117647 1">
+    <Material name="mat_body_motor_oil" materialId="8" diffuseColor="0.0117647 0.0117647 0.0117647 1" specularColor="0.35 1 0">
       <Normalmap fileId="900"/>
       <Glossmap fileId="901"/>
     </Material>
-    <Material name="mat_body_utto" materialId="9" diffuseColor="0.196078 0.0117647 0.0117647 1">
+    <Material name="mat_body_utto" materialId="9" diffuseColor="0.196078 0.0117647 0.0117647 1" specularColor="0.35 1 0">
       <Normalmap fileId="900"/>
       <Glossmap fileId="901"/>
     </Material>
-    <Material name="mat_cap_motor_oil" materialId="10" diffuseColor="0.760784 0.0156863 0.00392157 1">
+    <Material name="mat_cap_motor_oil" materialId="10" diffuseColor="0.760784 0.0156863 0.00392157 1" specularColor="0.35 1 0">
       <Normalmap fileId="900"/>
       <Glossmap fileId="901"/>
     </Material>
@@ -71,7 +71,7 @@
     <Material name="mat_label_utto_premium" materialId="19" specularColor="0.45 1 0">
       <Texture fileId="17"/>
     </Material>
-    <Material name="mat_body_hydraulic_oil" materialId="20" diffuseColor="0.42 0.44 0.47 1">
+    <Material name="mat_body_hydraulic_oil" materialId="20" diffuseColor="0.42 0.44 0.47 1" specularColor="0.35 1 0">
       <Normalmap fileId="900"/>
       <Glossmap fileId="901"/>
     </Material>
@@ -96,9 +96,9 @@
         <!-- Rotate at the handNode grip; the inverse offset preserves the rest pose. -->
         <TransformGroup name="pourPivot" translation="0 0.47 0" nodeId="44">
           <TransformGroup name="pourVisuals" translation="0 -0.47 0" nodeId="45">
-            <Shape name="bodyMotor" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="8,10,9,7,6"/>
-            <Shape name="bodyUtto" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="9,10,9,7,6"/>
-            <Shape name="bodyCoolant" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="6,10,9,7,6"/>
+            <Shape name="bodyMotor" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="8,10"/>
+            <Shape name="bodyUtto" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="9,10"/>
+            <Shape name="bodyCoolant" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="6,10"/>
             <TransformGroup name="labels" rotation="-180 90 -180" nodeId="32">
               <Shape name="labelMotorLizard" shapeId="2" visibility="false" nodeId="33" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="14"/>
               <Shape name="labelMotorOriginal" shapeId="2" visibility="false" nodeId="34" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="15"/>
@@ -114,10 +114,10 @@
               <Shape name="labelHydraulicPremium" shapeId="2" visibility="false" nodeId="49" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="23"/>
             </TransformGroup>
             <!-- Appended after "labels" so the existing i3dMappings keep their indices. -->
-            <Shape name="bodyHydraulic" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="20,10,9,7,6"/>
+            <Shape name="bodyHydraulic" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="20,10"/>
             <!-- Lip of the open neck (the cap, material slot 1 of the body mesh, is hidden while pouring); tilts with the canister.
                  +Z along the neck: the pour stream (effects/canister/pourStream.i3d) leaves here. -->
-            <TransformGroup name="pourSpout" translation="0 0.4420 0.1166" rotation="-90 0 0" nodeId="50"/>
+            <TransformGroup name="pourSpout" translation="0 0.4390 0.1000" rotation="-90 0 0" nodeId="50"/>
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>

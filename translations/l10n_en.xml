@@ -1,5 +1,9 @@
 <l10n>
     <texts>
+        <text name="ads_battery_tester_name" text="Battery Tester"/>
+        <text name="ads_battery_tester_function" text="Measures battery voltage and state of charge."/>
+        <text name="ads_battery_tester_connect" text="Connect tester clips"/>
+        <text name="ads_battery_tester_disconnect" text="Disconnect tester clips"/>
         <text name="ads_missing_fill_types_warning" text="ADS could not load some service materials. Purchases requiring them are blocked. The fill type limit may have been reached. Disable mods that add materials or use a compatible fill type limit extender, then restart the game. Details are in the log."/>
         <text name="ads_shop_missing_fill_types" text="This ADS product cannot be purchased because its material type is unavailable. Disable mods that add materials or use a compatible fill type limit extender, then restart the game."/>
         <text name="ads_debug_sale_prices_format" text="Sale price: ADS %s | vanilla %s"/>
@@ -237,6 +241,13 @@
         <text name="input_ADS_ITEM_HANDOVER" text="Sell / dispose of items"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
+        <text name="ads_service_partners_title" text="Service partners"/>
+        <text name="ads_service_partners_grant" text="Allow service"/>
+        <text name="ads_service_partners_revoke" text="Revoke access"/>
+        <text name="ads_own_section_guest_service" text="Guest service"/>
+        <text name="ads_own_setting_guest_service" text="Allow service for other farms"/>
+        <text name="ads_own_guest_action" text="Open guest workshop"/>
+        <text name="ads_own_guest_no_vehicle" text="Bring a vehicle from your farm into the workshop area."/>
         <text name="ads_settings_title" text="ADS SETTINGS"/>
         <text name="ads_settings_admin_required" text="ADS settings require administrator permissions in multiplayer."/>
         <text name="ads_ws_label_maintenance_log" text="Maintenance Log"/>
@@ -1666,7 +1677,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiator and Air Intake Contamination"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Your vehicle’s radiator and air intakes appear to be heavily clogged.&#10;&#10;A dirty radiator cannot dissipate heat efficiently, and clogged air intakes can restrict airflow to the engine. This reduces power and increases fuel consumption.&#10;&#10;You can clean them at a washing station or with the Air Blower from the shop.&#10;&#10;You can check the condition of the radiator and air intakes through inspection: hold the R key while looking at the vehicle."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Your vehicle’s radiator and air intakes appear to be heavily clogged.&#10;&#10;A dirty radiator cannot dissipate heat efficiently, and clogged air intakes can restrict airflow to the engine. This reduces power and increases fuel consumption.&#10;&#10;You can clean them at a washing station or with the blow gun on the air compressor from the shop.&#10;&#10;You can check the condition of the radiator and air intakes through inspection: hold the R key while looking at the vehicle."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrication Required Soon"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Your %s will soon need lubrication.&#10;&#10;In ADS, the lubrication level of various components steadily decreases over time, especially when the relevant component is used heavily and in wet weather.&#10;&#10;Buy a Grease Gun in the shop and lubricate your machinery regularly.&#10;&#10;You can check the lubrication level through inspection: hold the R key while looking at the vehicle."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Urgent Lubrication Required"/>
@@ -1806,6 +1817,8 @@
         <text name="ads_grease_box5_name" text="Grease Cartridges, box of 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
         <text name="ads_air_blower_name" text="Air Blower"/>
+        <text name="ads_air_compressor_name" text="Air Compressor"/>
+        <text name="ads_air_gun_name" text="Blow Gun"/>
         <text name="ads_air_blower_function" text="Used to clean radiators, air intakes and removed air filters"/>
         <text name="ads_jumper_cables_name" text="Jumper Cables"/>
         <text name="ads_jumper_cables_function" text="Used to to connect vehicle batteries and jump-start dead engines"/>
@@ -2566,5 +2579,10 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Cotton module feed and forming failed; harvesting stopped"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Cotton module unloading failed; mechanism movement blocked"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Damaged picking spindles or doffers"/>
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_function" text="Mobile hydraulic jack for tractors" />
+        <text name="ads_tractor_jack_anchor" text="Anchor jack" />
+        <text name="ads_tractor_jack_lower" text="Lower and release jack" />
+        <text name="ads_tractor_jack_pump" text="Pump jack" />
     </texts>
 </l10n>

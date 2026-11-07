@@ -4,11 +4,19 @@
         <type name="greaseGun" parent="base" xmlFile="objects/greaseGun/greaseGun.xml">
             <specialization name="adsHandTools"/>
         </type>
+        <!-- The retired shop tool is loaded only for old saves. -->
         <type name="airBlower" parent="base" xmlFile="objects/airBlower/airBlower.xml">
+            <specialization name="adsHandTools"/>
+        </type>
+        <type name="adsCompressorAirBlower" parent="base" xmlFile="objects/airCompressor/compressorAirBlower.xml">
+            <specialization name="tethered"/>
             <specialization name="adsHandTools"/>
         </type>
         <type name="jumperCables" parent="base" xmlFile="objects/jumperCables/jumperCables.xml">
             <specialization name="adsHandTools"/>
+        </type>
+        <type name="adsBatteryTester" parent="base" xmlFile="objects/batteryTester/batteryTester.xml">
+            <specialization name="adsBatteryTester"/>
         </type>
         <type name="adsCanister" parent="base" xmlFile="objects/canister/canisterHand.xml">
             <specialization name="adsCanisterHandTool"/>
@@ -49,5 +57,9 @@
             name="adsOilGunHandTool"
             className="ADS_OilGunHandTool"
             filename="scripts/items/ADS_OilGunHandTool.lua"/>
+        <specialization
+            name="adsBatteryTester"
+            className="ADS_BatteryTester"
+            filename="scripts/items/ADS_BatteryTester.lua"/>
     </specializations>
 </handTools>

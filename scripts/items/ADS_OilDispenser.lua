@@ -259,7 +259,7 @@ end
 local function canAccess(vehicle)
     local accessHandler = g_currentMission ~= nil and g_currentMission.accessHandler or nil
     if accessHandler ~= nil and accessHandler.canPlayerAccess ~= nil then
-        return accessHandler:canPlayerAccess(vehicle)
+        return ADS_Workshop.canUseServiceTools(vehicle, g_localPlayer)
     end
     return true
 end
@@ -747,7 +747,7 @@ function M.startGunPourServer(player, gun, vehicle, connection)
     local reason = M.getGunPourBlockReason(gun, vehicle)
     if reason == nil then
         local mission = g_currentMission
-        if mission.accessHandler ~= nil and not mission.accessHandler:canPlayerAccess(vehicle, player) then
+        if not ADS_Workshop.canUseServiceTools(vehicle, player) then
             reason = M.GUN_FEEDBACK.NOT_APPLICABLE
         elseif player == nil or player.rootNode == nil
             or vehicle:getDistanceToNode(player.rootNode) > getMaxVehicleDistance() then

@@ -89,12 +89,24 @@ function M.usesPhysicalParts(ctx, vehicle)
         and ADS_OwnWorkshop.needsPhysicalParts(ctx, vehicle) == true
 end
 
---- Where the player works on the vehicle (M.LOCATIONS): inside the area of
---- an own workshop or an own mobile workshop of its farm
---- (ADS_OwnWorkshop.getSite), or in the field.
+-- A partner brings its own equipment and parts. After submission the
+-- order carries that farm so dedicated servers and clients agree.
+local function getMechanicFarmId(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local order = spec ~= nil and spec.workOrder or nil
+    if order ~= nil and (order.status == ADS_Maintenance.WORK_ORDER_STATUS.DRAFT
+        or order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING) then
+        return (order.mechanicFarmId or 0) > 0 and order.mechanicFarmId or nil
+    end
+    local farmId = g_localPlayer ~= nil and g_localPlayer.farmId or nil
+    return ADS_Workshop.hasServicePartner ~= nil and ADS_Workshop.hasServicePartner(vehicle, farmId) and farmId or nil
+end
+
+--- Where the player works on the vehicle (M.LOCATIONS): at the mechanic's
+--- stationary or mobile workshop, or in the field.
 function M.getLocation(vehicle)
     if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil then
-        local site, siteType = ADS_OwnWorkshop.getSite(vehicle)
+        local site, siteType = ADS_OwnWorkshop.getSite(vehicle, getMechanicFarmId(vehicle))
         if site ~= nil then
             return siteType == AdvancedDamageSystem.WORKSHOP.OWN_MOBILE
                 and M.LOCATIONS.MOBILE_WORKSHOP or M.LOCATIONS.OWN_WORKSHOP
@@ -106,9 +118,9 @@ end
 --- Metres from a point to where the parts of the vehicle's work may lie: the
 --- vehicle body in the field, the workshop area inside an own workshop (so
 --- parts can wait anywhere in a large workshop, e.g. on a shelf).
-function M.getPartsDistance(vehicle, x, y, z)
-    local site = ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil
-        and ADS_OwnWorkshop.getSite(vehicle) or nil
+function M.getPartsDistance(vehicle, x, y, z, guestSite)
+    local site = guestSite or (ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil
+        and ADS_OwnWorkshop.getSite(vehicle, getMechanicFarmId(vehicle)) or nil)
     if site ~= nil then
         local distance = ADS_OwnWorkshop.getSiteDistance(site, x, y, z)
         if distance ~= nil then
@@ -153,7 +165,8 @@ local function getSiteDefinition(vehicle)
     if vehicle == nil or ADS_OwnWorkshop == nil or ADS_OwnWorkshop.getSiteWorkshopType == nil then
         return nil
     end
-    local siteType = ADS_OwnWorkshop.getSiteWorkshopType(vehicle)
+    local mechanicFarmId = getMechanicFarmId(vehicle)
+    local siteType = ADS_OwnWorkshop.getSiteWorkshopType(vehicle, mechanicFarmId)
     return siteType ~= nil and ADS_Workshop.getType(siteType) or nil
 end
 
@@ -190,7 +203,8 @@ ADS_Workshop.registerKitResolver(M.PROVIDER_ID, function(ctx, vehicle)
         end
         return tools
     end
-    return ADS_OwnWorkshop.getEquipmentTools(ADS_OwnWorkshop.getRecord(ADS_Workshop.getServiceFarmId(vehicle)))
+    local farmId = getMechanicFarmId(vehicle) or ADS_Workshop.getServiceFarmId(vehicle)
+    return ADS_OwnWorkshop.getEquipmentTools(ADS_OwnWorkshop.getRecord(farmId))
 end)
 
 -- Before the generic equipment rule. In the field the kit is not enough for
@@ -221,8 +235,9 @@ ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx
     end
     if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getWorkNeed ~= nil then
         local need = ADS_OwnWorkshop.getWorkNeed(vehicle, procedure, requirements)
+        local farmId = getMechanicFarmId(vehicle) or ADS_Workshop.getServiceFarmId(vehicle)
         if need ~= nil and need.equipment ~= nil
-            and not ADS_OwnWorkshop.hasEquipment(ADS_OwnWorkshop.getRecord(ADS_Workshop.getServiceFarmId(vehicle)), need.equipment) then
+            and not ADS_OwnWorkshop.hasEquipment(ADS_OwnWorkshop.getRecord(farmId), need.equipment) then
             return false, "playerNeedsEquipment", {"$l10n_ads_own_equipment_" .. need.equipment}
         end
     end
@@ -254,21 +269,35 @@ end
 
 --- A local, transient snapshot. The dialog refreshes it once per second;
 --- server callers omit it to scan the authoritative world afresh.
-function M.scanParts(vehicle)
+function M.scanParts(vehicle, ctx)
     local inventory = {boxes = {}, stock = {}}
-    local radius = M.getPartsRadius(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local order = spec ~= nil and spec.workOrder or nil
+    local runningGuest = order ~= nil and (order.guestProviderFarmId or 0) > 0
+        and (order.status == ADS_Maintenance.WORK_ORDER_STATUS.DRAFT
+            or order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING)
+    local guestService = runningGuest or (ctx ~= nil and ctx.guestService)
+    local farmId = getMechanicFarmId(vehicle)
+    local guestSite
+    if guestService then
+        guestSite = ADS_OwnWorkshop.getGuestSite(vehicle, runningGuest and order or nil)
+        farmId = runningGuest and order.guestProviderFarmId or ctx.farmId
+        if guestSite == nil then return inventory end
+    end
+    local radius = guestService and (tonumber(getConfig().PARTS_RADIUS_WORKSHOP) or 30) or M.getPartsRadius(vehicle)
     local mission = g_currentMission
     local vehicles = mission ~= nil and mission.vehicleSystem ~= nil
         and mission.vehicleSystem.vehicles or {}
     local seen = {}
     for _, box in pairs(vehicles) do
         if not seen[box] and type(box) == "table" and not box.isDeleted and box ~= vehicle
-            and box.rootNode ~= nil and box.rootNode ~= 0 then
+            and box.rootNode ~= nil and box.rootNode ~= 0
+            and (farmId == nil or (box.getOwnerFarmId ~= nil and box:getOwnerFarmId() == farmId)) then
             seen[box] = true
             local isBox = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(box)
             if not isBox or not ADS_SparePartsBox.isReserved(box) then
                 local x, y, z = getWorldTranslation(box.rootNode)
-                local distance = M.getPartsDistance(vehicle, x, y, z)
+                local distance = M.getPartsDistance(vehicle, x, y, z, guestSite)
                 if distance ~= nil and distance <= radius then
                     if isBox then
                         inventory.boxes[#inventory.boxes + 1] = box
@@ -1053,6 +1082,9 @@ local function canWorkOn(player, vehicle)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
         return ADS_UsedVehicles.canFarmOrderInspection(vehicle, mission:getFarmId())
     end
+    if ADS_Workshop.hasServicePartner(vehicle, mission:getFarmId()) then
+        return true
+    end
     if vehicle:getOwnerFarmId() ~= mission:getFarmId() then
         return false
     end
@@ -1478,6 +1510,13 @@ function M.startSession(vehicle, userId, connection)
     return true
 end
 
+local function canOperateSession(vehicle, order, farmId)
+    local mechanic = order ~= nil and order.mechanicFarmId or 0
+    return farmId ~= nil
+        and (mechanic == 0 or ADS_Workshop.hasServicePartner(vehicle, mechanic))
+        and (farmId == ADS_Workshop.getServiceFarmId(vehicle, order) or ADS_Workshop.hasServicePartner(vehicle, farmId))
+end
+
 --- Server: a start or stop request of a player (ADS_PlayerWorkEvent, or the
 --- player of this machine with connection nil).
 function M.onSessionRequest(vehicle, start, reason, connection)
@@ -1488,11 +1527,13 @@ function M.onSessionRequest(vehicle, start, reason, connection)
     local userId = mission.playerUserId or 0
     if connection ~= nil then
         userId = mission.userManager:getUserIdByConnection(connection)
-        local farm = g_farmManager:getFarmByUserId(userId)
-        local spec = vehicle.spec_AdvancedDamageSystem
-        if farm == nil or farm.farmId ~= ADS_Workshop.getServiceFarmId(vehicle, spec.workOrder) then
-            return
-        end
+    end
+    local farm = connection ~= nil and g_farmManager:getFarmByUserId(userId) or nil
+    local farmId = connection == nil and mission:getFarmId() or (farm ~= nil and farm.farmId or nil)
+    local order = vehicle.spec_AdvancedDamageSystem.workOrder
+    if not canOperateSession(vehicle, order, farmId) then
+        notifyWorker(connection, vehicle, false, M.STOP_REASONS.PLAYER)
+        return
     end
     if start then
         local ok, failReason = M.startSession(vehicle, userId, connection)
@@ -1533,6 +1574,13 @@ function M.updateServerSession(ctx, vehicle)
             M.stopSession(vehicle, M.STOP_REASONS.LEFT)
             return
         end
+    end
+    local farm = session.connection ~= nil and g_farmManager:getFarmByUserId(session.userId) or nil
+    local farmId = session.connection == nil and g_currentMission:getFarmId()
+        or (farm ~= nil and farm.farmId or nil)
+    if not canOperateSession(vehicle, spec.workOrder, farmId) then
+        M.stopSession(vehicle, M.STOP_REASONS.PLAYER)
+        return
     end
     if isOutsideForWork(ctx, vehicle, spec ~= nil and spec.workOrder or nil) then
         M.stopSession(vehicle, M.STOP_REASONS.OUTSIDE)

@@ -11,31 +11,31 @@
         <File fileId="24" filename="../../images/textures/canister/labels/label_utto_oil_original.dds" />
         <File fileId="25" filename="../../images/textures/canister/labels/label_utto_oil_premium.dds" />
         <File fileId="26" filename="canisterBeltHull.i3d" />
-        <File fileId="900" filename="../../images/textures/canister/canister10_normal.dds"/>
-        <File fileId="901" filename="../../images/textures/canister/canister10_specular.dds"/>
+    <File fileId="900" filename="../../images/textures/canister/canister10_normal.dds"/>
+    <File fileId="901" filename="../../images/textures/canister/canister10_specular.dds"/>
     </Files>
     <Materials>
         <Material name="lambert1" materialId="5" diffuseColor="0.494118 0.494118 0.494118 1" />
-        <Material name="mat_body_coolant" materialId="6" diffuseColor="0.0117647 0.145098 0.392157 1">
-          <Normalmap fileId="900"/>
-          <Glossmap fileId="901"/>
-        </Material>
-        <Material name="mat_body_hydraulic" materialId="7" diffuseColor="0.584314 0.364706 0.0235294 1">
-          <Normalmap fileId="900"/>
-          <Glossmap fileId="901"/>
-        </Material>
-        <Material name="mat_body_motor_oil" materialId="8" diffuseColor="0.0117647 0.0117647 0.0117647 1">
-          <Normalmap fileId="900"/>
-          <Glossmap fileId="901"/>
-        </Material>
-        <Material name="mat_body_utto" materialId="9" diffuseColor="0.196078 0.0117647 0.0117647 1">
-          <Normalmap fileId="900"/>
-          <Glossmap fileId="901"/>
-        </Material>
-        <Material name="mat_cap_motor_oil" materialId="10" diffuseColor="0.760784 0.0156863 0.00392157 1">
-          <Normalmap fileId="900"/>
-          <Glossmap fileId="901"/>
-        </Material>
+        <Material name="mat_body_coolant" materialId="6" diffuseColor="0.0117647 0.145098 0.392157 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="mat_body_hydraulic" materialId="7" diffuseColor="0.584314 0.364706 0.0235294 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="mat_body_motor_oil" materialId="8" diffuseColor="0.0117647 0.0117647 0.0117647 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="mat_body_utto" materialId="9" diffuseColor="0.196078 0.0117647 0.0117647 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
+        <Material name="mat_cap_motor_oil" materialId="10" diffuseColor="0.760784 0.0156863 0.00392157 1" specularColor="0.35 1 0">
+      <Normalmap fileId="900"/>
+      <Glossmap fileId="901"/>
+    </Material>
         <Material name="mat_label_coolant_lizard" materialId="11" specularColor="0.45 1 0">
             <Texture fileId="13" />
         </Material>
@@ -68,7 +68,7 @@
     <Shapes externalShapesFile="canister.i3d.shapes" />
     <Scene>
         <TransformGroup name="canister10MotorOilVisual" nodeId="100">
-            <Shape name="Mesh_0" rotation="-180 90 -180" shapeId="4" objectMask="0xff00ff" nodeId="34" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="8,10,9,7,6">
+            <Shape name="Mesh_0" rotation="-180 90 -180" shapeId="4" objectMask="0xff00ff" nodeId="34" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="8,10">
                 <TransformGroup name="labels" objectMask="0xff00ff" nodeId="35">
                     <Shape name="canister_label_lizard" rotation="8.14222e-13 -0 0" shapeId="5" objectMask="0xff00ff" nodeId="42" castsShadows="false" receiveShadows="true" buildNavMeshMask="0x8" materialIds="17" visibility="false" distanceBlending="false" />
                     <Shape name="canister_label_original" rotation="8.14222e-13 -0 0" shapeId="5" visibility="true" objectMask="0xff00ff" nodeId="43" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="18" />

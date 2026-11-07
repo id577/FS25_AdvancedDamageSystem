@@ -1,5 +1,9 @@
 <l10n>
     <texts>
+        <text name="ads_battery_tester_name" text="Tester akumulátorů"/>
+        <text name="ads_battery_tester_function" text="Měří napětí a stav nabití akumulátoru."/>
+        <text name="ads_battery_tester_connect" text="Připojit měřicí svorky"/>
+        <text name="ads_battery_tester_disconnect" text="Odpojit měřicí svorky"/>
         <text name="ads_missing_fill_types_warning" text="ADS nemohl načíst některé servisní materiály. Nákupy, které je vyžadují, jsou zablokovány. Možná byl dosažen limit typů náplní. Vypněte mody přidávající materiály nebo použijte kompatibilní mod pro zvýšení limitu a restartujte hru. Podrobnosti jsou v protokolu."/>
         <text name="ads_shop_missing_fill_types" text="Tento produkt ADS nelze koupit, protože jeho typ materiálu není dostupný. Vypněte mody přidávající materiály nebo použijte kompatibilní mod pro zvýšení limitu typů náplní a restartujte hru."/>
         <text name="ads_debug_sale_prices_format" text="Prodejní cena: ADS %s | původní hra %s"/>
@@ -237,6 +241,13 @@
         <text name="input_ADS_ITEM_HANDOVER" text="Prodej / likvidace předmětů"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
+        <text name="ads_service_partners_title" text="Servisní partneři"/>
+        <text name="ads_service_partners_grant" text="Povolit servis"/>
+        <text name="ads_service_partners_revoke" text="Odebrat přístup"/>
+        <text name="ads_own_section_guest_service" text="Servis pro hosty"/>
+        <text name="ads_own_setting_guest_service" text="Povolit servis jiným farmám"/>
+        <text name="ads_own_guest_action" text="Otevřít dílnu pro hosty"/>
+        <text name="ads_own_guest_no_vehicle" text="Přistavte vozidlo své farmy do prostoru dílny."/>
         <text name="ads_settings_title" text="NASTAVENÍ ADS"/>
         <text name="ads_settings_admin_required" text="Nastavení ADS vyžaduje v režimu více hráčů oprávnění administrátora."/>
         <text name="ads_ws_label_maintenance_log" text="Deník údržby"/>
@@ -1666,7 +1677,7 @@
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Znečištění chladiče a sání"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to, že chladič a přívody vzduchu vašeho vozidla jsou silně zanesené.&#10;&#10;Špinavý chladič nemůže efektivně odvádět teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Můžete je vyčistit v myčce nebo pomocí vzduchového dmychadla zakoupeného v obchodě.&#10;&#10;Stav chladiče a sání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to, že chladič a přívody vzduchu vašeho vozidla jsou silně zanesené.&#10;&#10;Špinavý chladič nemůže efektivně odvádět teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Můžete je vyčistit v myčce nebo ofukovací pistolí vzduchového kompresoru z obchodu.&#10;&#10;Stav chladiče a sání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Brzy bude nutné promazání"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Vaše %s bude brzy potřebovat promazání.&#10;&#10;V ADS úroveň promazání různých dílů postupně klesá, zejména když je daný díl silně vytížený a v deštivém počasí.&#10;&#10;Kupte si v obchodě mazací pistoli a stroj pravidelně promažte.&#10;&#10;Stav promazání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Nezbytně nutné mazání"/>
@@ -1806,6 +1817,8 @@
         <text name="ads_grease_box5_name" text="Tukové kartuše, krabice 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 kartuší pro pákovou maznici. Maznice se plní přímo z krabice"/>
         <text name="ads_air_blower_name" text="Vzduchový kompresor"/>
+        <text name="ads_air_compressor_name" text="Vzduchový kompresor"/>
+        <text name="ads_air_gun_name" text="Ofukovací pistole"/>
         <text name="ads_air_blower_function" text="Slouží k čištění chladičů, přívodů vzduchu a vyjmutých vzduchových filtrů"/>
         <text name="ads_jumper_cables_name" text="Startovací kabely"/>
         <text name="ads_jumper_cables_function" text="Používají se k propojení baterií vozidel a nastartování vybitých motorů"/>
@@ -2566,6 +2579,11 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Podávání a tvorba modulu vadné; sklizeň zastavena"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Vykládání modulu vadné; pohyb zablokován"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Poškozená sběrací vřetena nebo stírače"/>
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_function" text="Mobilní hydraulický zvedák pro traktory" />
+        <text name="ads_tractor_jack_anchor" text="Zajistit zvedák" />
+        <text name="ads_tractor_jack_lower" text="Spustit a uvolnit zvedák" />
+        <text name="ads_tractor_jack_pump" text="Zapumpovat zvedákem" />
     </texts>
 </l10n>
 

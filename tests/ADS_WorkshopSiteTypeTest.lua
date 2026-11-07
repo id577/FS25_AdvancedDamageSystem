@@ -23,7 +23,8 @@ addModEventListener = function() end
 g_i18n = {getText = function(_, key) return key end}
 local isServer = true
 local farm = {farmId = 1, userIdToPlayer = {host = {isFarmManager = true}, worker = {isFarmManager = false}}}
-g_farmManager = {getFarmById = function() return farm end}
+local farms = {[1] = farm, [2] = {farmId = 2}, [3] = {farmId = 3}}
+g_farmManager = {getFarmById = function(_, id) return farms[id] end}
 g_currentMission = {
     getIsServer = function() return isServer end,
     getFarmId = function() return 1 end,
@@ -378,3 +379,47 @@ equal(workshop.workshopTypeEditButton.visible, false, "no type change in the cal
 workshop:onClickServiceInterval()
 equal(intervalOpened, false, "no service interval change in the call-out")
 print("ADS_WorkshopSiteType: menu binding, executor, cart reset and dialog callbacks passed")
+
+-- A guest building is scoped to its owner; a service partner is scoped to
+-- the vehicle owner's grant. Neither permission implies the other.
+isServer = true
+g_currentMission.playerUserId = "host"
+owner = 1
+equal(change(T.OWN), true, "restore stationary workshop")
+local function guest(enabled, target)
+    return S.requestAction("setGuestWorkshopAccess", {siteKey = key, enabled = enabled}, {farmId = target or 1})
+end
+local function partner(enabled, target)
+    return S.requestAction("setServicePartner", {partnerFarmId = 2, enabled = enabled}, {farmId = target or 1})
+end
+equal(partner(true), true, "manager grants service permission")
+equal(W.hasServicePartner(tractor, 2), true, "trusted farm may work")
+equal(W.hasServicePartner(tractor, 3), false, "unrelated farm has no grant")
+equal(W.canSubmitAsFarm(tractor, T.PLAYER, 2), true, "trusted farm can submit a manual order")
+equal(W.canSubmitAsFarm(tractor, T.OWN, 2), false, "trusted farm cannot spend the owner's money")
+equal(partner(true, 2), false, "manager cannot grant access from another farm")
+S:clearServicePartners(2)
+equal(W.hasServicePartner(tractor, 2), false, "a reused farm ID has no grant")
+equal(partner(true), true, "manager can grant access again")
+equal(partner(false), true, "manager revokes permission")
+equal(W.hasServicePartner(tractor, 2), false, "revocation applies immediately")
+equal(guest(true), true, "manager opens their workshop to guests")
+equal(W.isGuestWorkshopOpen(otherBuilding, otherPoint), false, "other workshop remains private")
+local visitor = {spec_AdvancedDamageSystem = {}, uniqueId = "visitor", getOwnerFarmId = function() return 2 end}
+g_currentMission.nodeToObject.shape = visitor
+equal(O.getGuestProvider(visitor), 1, "guest work resolves the owner's staff")
+equal(W.getContext(T.OWN, visitor).farmId, 1, "quote resolves against the provider farm")
+equal(W.getContext(T.OWN, visitor).guestService, true, "guest pricing applies")
+equal(W.getLaborRate(W.getContext(T.OWN, visitor)) > 0, true, "guest labor is charged")
+equal(W.getLaborRate(W.getContext(T.OWN, tractor)), 0, "own labor stays free")
+visitor.spec_AdvancedDamageSystem.workOrder = {
+    guestCustomerFarmId = 2, guestProviderFarmId = 1, guestSiteKey = key,
+    status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING, workshopType = T.OWN
+}
+equal(guest(false), true, "manager closes workshop to new guests")
+equal(O.getGuestProvider(visitor), 1, "accepted order retains the original provider")
+equal(O.getGuestSite(visitor, visitor.spec_AdvancedDamageSystem.workOrder), point, "accepted order retains its site")
+visitor.spec_AdvancedDamageSystem.workOrder = nil
+equal(O.getGuestProvider(visitor), nil, "closed workshop refuses new guests")
+owner = 2
+equal(guest(true), false, "former owner cannot reopen a transferred building")

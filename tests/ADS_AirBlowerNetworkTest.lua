@@ -61,7 +61,8 @@ end
 ParticleUtil = {
     setEmittingState = function(_, value) emitting = value end,
     setEmitCountScale = function() end,
-    setParticleLifespan = function() end
+    setParticleLifespan = function() end,
+    deleteParticleSystem = function() end
 }
 g_client = { getServerConnection = function()
     return { sendEvent = function(_, event) sent[#sent + 1] = event end }
@@ -312,4 +313,100 @@ ADS_ConsumablePack.cleanAirFilterServer(coarse, 2000)
 for _ = 1, 20 do ADS_ConsumablePack.cleanAirFilterServer(fine, 100) end
 near(coarse[PART_SPEC].state.clogging, fine[PART_SPEC].state.clogging, "cleaning is time-step independent")
 
-print("Air blower network and loose-filter cleaning regression checks passed")
+-- Native transfers must swap the stowed mesh and deployed hose on each client.
+do
+    local tool, spec = newTool(false, true, false)
+    local holder = {
+        parent = { components = {}, i3dMappings = { hoseStart = 30, stowedHose = 31 } },
+        getHandTool = function(self) return self.stored end
+    }
+    tool.spec_tethered = { attachedHolder = holder }
+    tool.getIsHeld = function() return holder.stored == nil end
+    spec.airHoseEnd = 32
+    I3DUtil = { indexToObject = function(_, id, mappings) return mappings[id] end }
+    local shown, created, removed = true, 0, 0
+    function setVisibility(node, visible)
+        assert(node == 31)
+        shown = visible
+    end
+    ADS_Cables = {
+        KIND = { HOSE = 1 },
+        createCable = function(params)
+            assert(params.adaptive and params.kind == ADS_Cables.KIND.HOSE)
+            assert(params.getFloorIgnoreObjects() == holder.parent)
+            assert(params.getStart() ~= nil and params.getEnd() ~= nil)
+            created = created + 1
+            return {}
+        end,
+        deleteCable = function() removed = removed + 1 end
+    }
+    local motorStarts, motorStops = 0, 0
+    ADS_Audio = {
+        updateLoop = function(owner, id, options)
+            assert(owner == holder.parent and id == "tool.airCompressor.motor" and options.loops == 0)
+            motorStarts = motorStarts + 1
+            return true
+        end,
+        resetLoop = function(owner, id)
+            assert(owner == holder.parent and id == "tool.airCompressor.motor")
+            motorStops = motorStops + 1
+        end,
+        releaseToolSamples = function() end
+    }
+
+    M.onUpdate(tool, 50)
+    M.onUpdate(tool, 50)
+    assert(not shown and created == 1, "held gun deploys a single hose")
+    assert(motorStarts == 1 and motorStops == 0, "taking the gun starts the compressor at the cart")
+    M.onUpdate(tool, ADS_Config.HAND_TOOLS.AIR_GUN.MOTOR_RUN_ON_MS)
+    assert(motorStops == 1, "the charged reservoir goes quiet while idle")
+    spec.activatePressed = true
+    M.onUpdate(tool, 50)
+    spec.activatePressed = false
+    assert(motorStarts == 2, "blowing calls for another refill")
+    M.setHolder(tool, function(self, target) target.stored = self end, holder)
+    assert(shown and removed == 1, "return restores the stowed mesh")
+    assert(motorStops == 2, "return switches off the compressor")
+    holder.stored = nil
+    M.onUpdate(tool, 50)
+    assert(not shown and created == 2, "another take can deploy the hose again")
+    M.onDelete(tool)
+    assert(shown and removed == 2, "deletion releases the deployed hose")
+    assert(motorStarts == 3 and motorStops == 3, "deletion stops the cart loop")
+    ADS_Audio = nil
+end
+
+-- Only the carrier can trigger motor events, and clients follow the server.
+do
+    local server, serverSpec = newTool(true, false, false)
+    local observer, observerSpec = newTool(false, true, false)
+    serverSpec.airHoseEnd = 32
+    local relayed, fromServer = 0, { getIsServer = function() return true end }
+    g_server = { broadcastEvent = function(_, event, _, excluded, object)
+        assert(excluded == connection and object == server)
+        relayed = relayed + 1
+        ADS_HandToolSyncEvent.new(observer, event.state):run(fromServer)
+    end }
+    request(server, "start")
+    assert(observerSpec.airMotorRemoteActive and relayed == 1)
+    request(server, "start")
+    assert(relayed == 1, "an unchanged state does not retransmit")
+    request(server, "stop")
+    assert(not observerSpec.airMotorRemoteActive and relayed == 2)
+    request(observer, "airMotorStart")
+    assert(not observerSpec.airMotorRemoteActive, "a client cannot inject a motor notification")
+    g_server = nil
+end
+
+-- Old inventory entries still resolve their store path, then leave the save.
+do
+    local tool = newTool(true, false, false)
+    tool.configFileName = "/mod/objects/airBlower/airBlower.xml"
+    tool.canBeSaved = true
+    local queued = nil
+    ADS_Canisters = { deleteProxyDeferred = function(item) queued = item end }
+    M.onPostLoad(tool)
+    assert(tool.canBeSaved == false and queued == tool, "retired tool is discarded after loading")
+end
+
+print("Air blower network, loose-filter cleaning and compressor hose checks passed")

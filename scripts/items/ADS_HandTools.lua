@@ -9,6 +9,7 @@ local M = adsHandTools
 local MOD_NAME = g_currentModName
 local SPEC_NAME = "spec_" .. MOD_NAME .. ".adsHandTools"
 local LEGACY_GREASE_GUN_FILENAME = string.lower(g_currentModDirectory .. "objects/greaseGun/greaseGun.xml"):gsub("\\", "/")
+local LEGACY_AIR_BLOWER_FILENAME = string.lower(g_currentModDirectory .. "objects/airBlower/airBlower.xml"):gsub("\\", "/")
 
 -- The air blower uses the remote carrier's requested target on the server.
 -- Only a current local raycast supplies the dust hit distance; otherwise
@@ -17,6 +18,8 @@ local LEGACY_GREASE_GUN_FILENAME = string.lower(g_currentModDirectory .. "object
 -- the server removes their current clogging, retaining the permanent floor.
 -- Call the part's registered methods: its vehicle specialization class may
 -- live in a different script environment from this hand-tool specialization.
+-- The compressor's native tether handles holder transfer. Each client draws
+-- the deployed hose from the same holder and gun nodes.
 
 -- The physical grease gun proxy connects once per held-use session and
 -- animates the lever/body for server-confirmed strokes. The local pose/queue is
@@ -63,6 +66,15 @@ local HINT_ICONS = {
 
 -- A repair contract vehicle before the customer's approval: no blowing out
 -- or greasing yet (ADS_RepairContracts).
+local function canUseServiceTools(vehicle, player)
+    if ADS_Workshop ~= nil and ADS_Workshop.canUseServiceTools ~= nil then
+        return ADS_Workshop.canUseServiceTools(vehicle, player)
+    end
+    local mission = g_currentMission
+    local access = mission ~= nil and mission.accessHandler or nil
+    return access == nil or access.canPlayerAccess == nil or access:canPlayerAccess(vehicle, player) ~= false
+end
+
 local function isContractWorkLocked(vehicle)
     return ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle)
 end
@@ -730,15 +742,13 @@ end
 
 local function canReachAirFilter(handTool, vehicle)
     local player = handTool.getCarryingPlayer ~= nil and handTool:getCarryingPlayer() or nil
-    local mission = g_currentMission
     local settings = ADS_Config.HAND_TOOLS
     local maxDistance = tonumber(settings.CANISTER_GRIP_MAX_DISTANCE) or 3
     -- Vehicle.getDistanceToNode is an interaction hook: loose pallet-based
     -- parts inherit its infinite default. Measure their physical position.
     return player ~= nil and player.isDeleted ~= true and player.rootNode ~= nil
         and getObjectDistance(player, vehicle) <= maxDistance
-        and (mission == nil or mission.accessHandler == nil or mission.accessHandler.canPlayerAccess == nil
-            or mission.accessHandler:canPlayerAccess(vehicle, player))
+        and canUseServiceTools(vehicle, player)
 end
 
 local function getAirBlowerHint(vehicle)
@@ -1063,12 +1073,12 @@ end
 
 -- The held gun's hose uses one rounded bend followed by a straight tail. The
 -- coupler end is a damped spring in world space, so the hose lags behind and
--- swings as the player moves. A held-use session connects to hoseTarget
--- once, keeps the coupler there between strokes, then releases it. The
--- target is outside pumpPivot, so lever/body motion cannot drag the coupler.
+-- swings as the player moves. A held-use session uses hoseTarget to size
+-- the extension, keeps the hose connected between strokes, then releases it.
 -- Connection folds forward to the configured angle, shifts the bend back
--- to the outlet, then guides the straight tail onto the fitting. A single
+-- to the outlet, then guides the straight tail forward. A single
 -- quadratic arc prevents the S bends produced by blending separate curves.
+-- The attached tail stays parallel to the barrel as the working pose moves.
 -- The item on the ground keeps its static hose mesh.
 
 local function hoseNormalize(x, y, z)
@@ -1115,34 +1125,6 @@ local function getHoseBaseArm(hose, ex, ey, ez)
     local x, y, z = hoseNormalize(dir[1], dir[2], dir[3])
     local projection = (ex - start[1]) * x + (ey - start[2]) * y + (ez - start[3]) * z
     return math.max(config.CONNECT_BASE_ARM, math.min(projection, hose.length * 0.45)), x, y, z
-end
-
-local function getHoseLevelReference(handTool, spec, hose)
-    local animation = spec.greaseAnimation
-    local start, dir = hose.start, ADS_Config.HAND_TOOLS.GREASE_HOSE.START_DIR
-    local arm = ADS_Config.HAND_TOOLS.GREASE_HOSE.CONNECT_BASE_ARM
-    local x, y, z = start[1] + dir[1] * arm, start[2] + dir[2] * arm, start[3] + dir[3] * arm
-    if animation == nil then return localToWorld(hose.root, x, y, z) end
-    if hose.levelPoint == nil then
-        -- Cache the base in the fully inclined working pose, excluding each
-        -- squeeze. The parent follows the carrier/camera, not pump recoil.
-        x, y, z = localToLocal(hose.root, animation.node, x, y, z)
-        local rx, ry, rz = animation.rx + animation.usePitch, animation.ry, animation.rz
-        local c, s = math.cos(rx), math.sin(rx)
-        y, z = y * c - z * s, y * s + z * c
-        c, s = math.cos(ry), math.sin(ry)
-        x, z = x * c + z * s, -x * s + z * c
-        c, s = math.cos(rz), math.sin(rz)
-        x, y = x * c - y * s, x * s + y * c
-        hose.levelPoint = { animation.x + x, animation.y + y, animation.z + z }
-        hose.levelParent = getParent(animation.node)
-    end
-    local p = hose.levelPoint
-    local player = handTool:getCarryingPlayer()
-    local firstPerson = player ~= nil and player == g_localPlayer
-        and player.camera ~= nil and player.camera.isFirstPerson
-    local forward = firstPerson and animation.useForward or 0
-    return localToWorld(hose.levelParent, p[1], p[2], p[3] - forward)
 end
 
 local function placeGreaseHose(hose, ex, ey, ez)
@@ -1328,21 +1310,19 @@ local function updateGreaseGunHose(handTool, spec, dt)
         hose.attach = math.min(use.elapsed / ADS_Config.HAND_TOOLS.GREASE_USE.CONNECT_MS, 1)
     end
     if hose.attach > 0 and hose.target ~= nil and hose.target ~= 0 then
-        -- Aim at the working base's world height so the final straight tail
-        -- lies level with the ground. Keep this reference outside pump motion.
-        local lx, ly, lz = getHoseLevelReference(handTool, spec, hose)
-        local wx, _, wz = getWorldTranslation(hose.target)
-        local tx, ty, tz = worldToLocal(root, wx, ly, wz)
-        lx, ly, lz = worldToLocal(root, lx, ly, lz)
-        local dx, dy, dz, distance = hoseNormalize(tx - lx, ty - ly, tz - lz)
-        local reach = math.max(hose.length * config.REACH - config.CONNECT_BASE_ARM, 0)
-        if distance > reach then
-            tx, ty, tz = lx + dx * reach, ly + dy * reach, lz + dz * reach
-        end
         local ux, uy, uz, tail = hoseNormalize(ex - h[1], ey - h[2], ez - h[3])
         local path = base + tail
         local middle = path * 0.5
         local rx, ry, rz = hoseNormalize(axis[1], axis[2], axis[3])
+        -- The fitting sets the extension. The attached tail follows the
+        -- barrel's forward axis in the moving gun frame.
+        local armAtTarget = config.CONNECT_BASE_ARM
+        local lx, ly, lz = start[1] + fx * armAtTarget, start[2] + fy * armAtTarget, start[3] + fz * armAtTarget
+        local tx, ty, tz = worldToLocal(root, getWorldTranslation(hose.target))
+        local reach = math.max(hose.length * config.REACH - armAtTarget, 0)
+        local projection = (lx - tx) * rx + (ly - ty) * ry + (lz - tz) * rz
+        local extension = math.max(reach * 0.5, math.min(projection, reach))
+        tx, ty, tz = lx - rx * extension, ly - ry * extension, lz - rz * extension
         local forward = config.CONNECT_FORWARD_DIR
         local vx, vy, vz = forward[1], forward[2], forward[3]
         local dot = vx * rx + vy * ry + vz * rz
@@ -1408,6 +1388,7 @@ local function initializeAirBlowerResources(handTool, spec)
         return
     end
 
+    spec.airHoseEnd = resolveMappedNode(handTool, "hoseEnd")
     spec.dustEmitterNode = resolveMappedNode(handTool, "dustEmitterNode")
     if spec.dustEmitterNode == nil or spec.dustEmitterNode == 0 then
         return
@@ -1433,6 +1414,99 @@ local function initializeAirBlowerResources(handTool, spec)
     if spec.dustParticleSystem ~= nil then
         ParticleUtil.setEmittingState(spec.dustParticleSystem, false)
     end
+end
+
+local AIR_COMPRESSOR_MOTOR_SOUND = "tool.airCompressor.motor"
+
+local function stopAirCompressorMotor(spec)
+    if spec.airMotorPlaying and ADS_Audio ~= nil and not spec.airMotorOwner.isDeleted then
+        ADS_Audio.resetLoop(spec.airMotorOwner, AIR_COMPRESSOR_MOTOR_SOUND)
+    end
+    spec.airMotorOwner, spec.airMotorPlaying, spec.airMotorTime = nil, nil, nil
+end
+
+local function getAirCompressor(handTool)
+    local tether = handTool.spec_tethered
+    local holder = tether ~= nil and tether.attachedHolder or nil
+    return holder ~= nil and holder.parent or nil
+end
+
+local function updateAirCompressorMotor(handTool, spec, dt)
+    if not handTool.isClient or ADS_Audio == nil then return end
+    local compressor = handTool:getIsHeld() and getAirCompressor(handTool) or nil
+    if compressor ~= spec.airMotorOwner then stopAirCompressorMotor(spec) end
+    if compressor == nil or compressor.isDeleted then
+        stopAirCompressorMotor(spec)
+        return
+    end
+
+    if spec.airMotorOwner == nil or spec.activatePressed or spec.serverUseActive or spec.airMotorRemoteActive then
+        spec.airMotorTime = ADS_Config.HAND_TOOLS.AIR_GUN.MOTOR_RUN_ON_MS
+    else
+        spec.airMotorTime = math.max(spec.airMotorTime - dt, 0)
+    end
+    spec.airMotorOwner = compressor
+    if spec.airMotorTime > 0 then
+        if not spec.airMotorPlaying then
+            spec.airMotorPlaying = ADS_Audio.updateLoop(compressor, AIR_COMPRESSOR_MOTOR_SOUND, {loops = 0})
+        end
+        handTool:raiseActive()
+    elseif spec.airMotorPlaying then
+        ADS_Audio.resetLoop(compressor, AIR_COMPRESSOR_MOTOR_SOUND)
+        spec.airMotorPlaying = false
+    end
+end
+
+local function resetAirBlowerHose(spec)
+    stopAirCompressorMotor(spec)
+    spec.airMotorRemoteActive = nil
+    if spec.airHose ~= nil then
+        ADS_Cables.deleteCable(spec.airHose)
+        spec.airHose = nil
+    end
+    if spec.airHoseStowed ~= nil and entityExists(spec.airHoseStowed) then
+        setVisibility(spec.airHoseStowed, true)
+    end
+    spec.airHoseStowed = nil
+end
+
+local function updateAirBlowerHose(handTool, spec)
+    if not handTool.isClient or spec.airHoseEnd == nil or spec.airHoseStowed ~= nil or ADS_Cables == nil
+        or not handTool:getIsHeld() then
+        return
+    end
+    local compressor = getAirCompressor(handTool)
+    local startNode = resolveMappedNode(compressor, "hoseStart")
+    local stowed = resolveMappedNode(compressor, "stowedHose")
+    if startNode == nil or stowed == nil then
+        return
+    end
+
+    local endNode = spec.airHoseEnd
+    local cfg = ADS_Config.HAND_TOOLS.AIR_GUN
+    spec.airHoseStowed = stowed
+    setVisibility(stowed, false)
+    spec.airHose = ADS_Cables.createCable({
+        kind = ADS_Cables.KIND.HOSE,
+        adaptive = true,
+        startLeadLength = cfg.HOSE_START_LEAD_LENGTH,
+        endLeadLength = cfg.HOSE_END_LEAD_LENGTH,
+        diameterScale = cfg.HOSE_DIAMETER_SCALE,
+        color = {1, 1, 1}, -- use the black rubber from the hose atlas
+        getFloorIgnoreObjects = function() return compressor end,
+        getStartDirection = function() return localDirectionToWorld(startNode, 0, 0, 1) end,
+        getEndDirection = function() return localDirectionToWorld(endNode, 0, 0, 1) end,
+        getStart = function()
+            if not compressor.isDeleted and entityExists(startNode) then
+                return getWorldTranslation(startNode)
+            end
+        end,
+        getEnd = function()
+            if not handTool.isDeleted and entityExists(endNode) then
+                return getWorldTranslation(endNode)
+            end
+        end
+    })
 end
 
 --- Moving upper jaws of the clamps (nodes named "clampJaw" under the pairs).
@@ -1515,7 +1589,7 @@ function M:onPostLoad(savegame)
     -- Reuse the deferred tool deletion queue; deleting inside load corrupts
     -- the game's registration and inventory loops.
     local filename = string.lower(self.configFileName or ""):gsub("\\", "/")
-    if self.isServer and filename == LEGACY_GREASE_GUN_FILENAME then
+    if self.isServer and (filename == LEGACY_GREASE_GUN_FILENAME or filename == LEGACY_AIR_BLOWER_FILENAME) then
         self.canBeSaved = false
         ADS_Canisters.deleteProxyDeferred(self)
     end
@@ -1641,7 +1715,12 @@ function M:setAirBlowerActiveServer(isActive, connection)
         end
     end
 
+    local wasActive = spec.serverUseActive
     spec.serverUseActive = isActive == true
+    if wasActive ~= spec.serverUseActive and spec.airHoseEnd ~= nil and g_server ~= nil then
+        g_server:broadcastEvent(ADS_HandToolSyncEvent.new(self,
+            spec.serverUseActive and "airMotorStart" or "airMotorStop"), false, connection, self)
+    end
     if not spec.serverUseActive then
         spec.serverTargetVehicle = nil
     end
@@ -1666,7 +1745,7 @@ function M:setAirBlowerTargetServer(targetVehicle, connection)
         end
     end
 
-    spec.serverUseActive = true
+    M.setAirBlowerActiveServer(self, true, connection)
 
     -- A part keeps its identity even when attached to a vehicle or carrier.
     local vehicle = targetVehicle
@@ -1998,9 +2077,7 @@ local function getGreaseUseTarget(handTool, targetVehicle, side, connection)
         return nil
     end
 
-    local mission = g_currentMission
-    if mission ~= nil and mission.accessHandler ~= nil and mission.accessHandler.canPlayerAccess ~= nil
-        and not mission.accessHandler:canPlayerAccess(vehicle, player) then
+    if not canUseServiceTools(vehicle, player) then
         return nil
     end
 
@@ -2935,6 +3012,9 @@ end
 
 function M:onHeldEnd()
     local spec = ensureSpec(self)
+    stopAirCompressorMotor(spec)
+    spec.airMotorRemoteActive = nil
+    if spec.toolKind == "airBlower" and self.isServer then M.setAirBlowerActiveServer(self, false) end
     if spec.toolKind == "greaseGun" then
         if self.isServer then M.setGreaseGunActiveServer(self, false) end
         stopGreaseUse(self)
@@ -3030,8 +3110,7 @@ function M:onActionCallback(actionName, inputValue)
     if not isPressed then
         if spec.toolKind == "airBlower" then
             if self.isServer then
-                spec.serverUseActive = false
-                spec.serverTargetVehicle = nil
+                M.setAirBlowerActiveServer(self, false)
             else
                 sendHandToolStateToServer(self, "stop")
             end
@@ -3047,7 +3126,7 @@ function M:onActionCallback(actionName, inputValue)
 
     if spec.toolKind == "airBlower" then
         if self.isServer then
-            spec.serverUseActive = true
+            M.setAirBlowerActiveServer(self, true)
         else
             sendHandToolStateToServer(self, "start")
         end
@@ -3136,6 +3215,10 @@ end
 
 function M:onUpdate(dt)
     local spec = ensureSpec(self)
+    if spec.airHoseEnd ~= nil then
+        updateAirBlowerHose(self, spec)
+        updateAirCompressorMotor(self, spec, dt)
+    end
     local isUsing = spec.activatePressed or (self.isServer and spec.serverUseActive)
     local isOperational = spec.isActive or (self.isServer and spec.serverUseActive)
     if self.isServer and spec.toolKind == "greaseGun" then updateGreaseUseServer(self, dt) end
@@ -3171,23 +3254,22 @@ function M:onUpdate(dt)
         end
     end
 
-    -- Switching to another hand tool leaves the free charger clamps carried
-    -- but not held; after RETURN_UNHELD_MS they go back into the pocket
-    -- (native holder transfer, like parking connected clamps).
-    if self.isServer and spec.isMobileChargerCables and spec.connectedVehicleA == nil then
+    -- Return an unequipped tethered tool through the native holder transfer.
+    if self.isServer and (spec.airHoseEnd ~= nil or (spec.isMobileChargerCables and spec.connectedVehicleA == nil)) then
         local tethered = self.spec_tethered
         local holder = tethered ~= nil and tethered.attachedHolder or nil
         if holder ~= nil and holder:getHandTool() ~= self and self.getIsHeld ~= nil and not self:getIsHeld()
             and self.setHolder ~= nil then
-            spec.chargerReturnMs = (spec.chargerReturnMs or 0) + dt
-            if spec.chargerReturnMs >= (ADS_Config.HAND_TOOLS.MOBILE_CHARGER.RETURN_UNHELD_MS or 300) then
-                spec.chargerReturnMs = 0
+            spec.tetheredReturnMs = (spec.tetheredReturnMs or 0) + dt
+            local config = spec.airHoseEnd ~= nil and ADS_Config.HAND_TOOLS.AIR_GUN or ADS_Config.HAND_TOOLS.MOBILE_CHARGER
+            if spec.tetheredReturnMs >= (config.RETURN_UNHELD_MS or 300) then
+                spec.tetheredReturnMs = 0
                 self:setHolder(holder)
             else
                 self:raiseActive()
             end
         else
-            spec.chargerReturnMs = 0
+            spec.tetheredReturnMs = 0
         end
     end
 
@@ -3470,6 +3552,7 @@ end
 
 function M:onDelete()
     local spec = ensureSpec(self)
+    resetAirBlowerHose(spec)
     if ADS_MobileCharger ~= nil then ADS_MobileCharger.onCableStateChanged(self, true) end
     removeJumperRopes(spec)
     if spec.toolKind == "greaseGun" then
@@ -3530,7 +3613,13 @@ function M:setHolder(superFunc, holder, ...)
         and holder ~= nil and self.spec_tethered ~= nil and holder ~= self.spec_tethered.attachedHolder then
         return
     end
-    return superFunc(self, holder, ...)
+    local result = superFunc(self, holder, ...)
+    local tether = self.spec_tethered
+    local attachedHolder = tether ~= nil and tether.attachedHolder or nil
+    if spec.airHoseEnd ~= nil and attachedHolder ~= nil and attachedHolder:getHandTool() == self then
+        resetAirBlowerHose(spec)
+    end
+    return result
 end
 
 function M.registerEventListeners(handTool)

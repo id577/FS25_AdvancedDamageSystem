@@ -88,7 +88,7 @@ M.SYNC_EPSILON = {
     OPERATING_HOURS = 0.001
 }
 
-M.WORK_ORDER_VERSION = 6
+M.WORK_ORDER_VERSION = 7
 
 M.WORK_ORDER_STATUS = {
     DRAFT = "draft",
@@ -906,9 +906,16 @@ local function serializeWorkOrder(workOrder)
         ADS_Utils.encodeDelimitedString(serializeOrderOptions(workOrder.options)),
         ADS_Utils.encodeDelimitedString(serializeOrderLines(workOrder.orderLines)),
         ADS_Utils.encodeDelimitedString(serializeWorkOrderHold(workOrder.hold)),
-        tostring(math.max(math.floor(tonumber(workOrder.customerFarmId) or 0), 0))
+        tostring(math.max(math.floor(tonumber(workOrder.customerFarmId) or 0), 0)),
+        tostring(workOrder.guestCustomerFarmId or 0),
+        tostring(workOrder.guestProviderFarmId or 0),
+        ADS_Utils.encodeDelimitedString(workOrder.guestSiteKey or ""),
+        tostring(workOrder.mechanicFarmId or 0)
     }
     local version = math.floor(tonumber(workOrder.version) or M.WORK_ORDER_VERSION)
+    if version < 7 then
+        fields[22], fields[21], fields[20], fields[19] = nil, nil, nil, nil
+    end
     if version == 2 then
         fields[18], fields[17], fields[16], fields[15], fields[14], fields[13] = nil, nil, nil, nil, nil, nil
     elseif version == 3 or version == 4 then
@@ -923,12 +930,14 @@ end
 -- 10 to 12 fields; versions 3 and 4 always write all 14 fields (the optional
 -- quote adjustment lines live inside the procedures). Version 6 adds the
 -- customer farm of an inspection of a listed UEY vehicle (0 = the owner).
+-- Version 7 persists guest settlement and the partner farm's material source.
 local WORK_ORDER_SERIALIZATION_LAYOUTS = {
     [2] = {[10] = true, [11] = true, [12] = true},
     [3] = {[14] = true},
     [4] = {[14] = true},
     [5] = {[17] = true},
-    [6] = {[18] = true}
+    [6] = {[18] = true},
+    [7] = {[22] = true}
 }
 
 local function deserializeWorkOrder(serialized)
@@ -973,7 +982,11 @@ local function deserializeWorkOrder(serialized)
             ADS_Utils.decodeDelimitedString(fields[17])
         ) or nil,
         customerFarmId = #fields >= 18
-            and math.max(math.floor(tonumber(fields[18]) or 0), 0) or 0
+            and math.max(math.floor(tonumber(fields[18]) or 0), 0) or 0,
+        guestCustomerFarmId = tonumber(fields[19]) or 0,
+        guestProviderFarmId = tonumber(fields[20]) or 0,
+        guestSiteKey = fields[21] ~= nil and ADS_Utils.decodeDelimitedString(fields[21]) or nil,
+        mechanicFarmId = tonumber(fields[22]) or 0
     }
 end
 
@@ -3644,6 +3657,19 @@ local function finishWorkOrderLifecycle(vehicle, status)
     local spec = vehicle.spec_AdvancedDamageSystem
     local workOrder = spec.workOrder
     if workOrder ~= nil then
+        local provider = workOrder.guestProviderFarmId or 0
+        -- The customer's prepayment covers the refund. Only the retained
+        -- amount is settled with the provider once the order closes.
+        if workOrder.status == M.WORK_ORDER_STATUS.RUNNING and provider > 0 then
+            local catalogCosts = 0
+            for _, procedure in ipairs(workOrder.completedProcedures or {}) do
+                -- Parts bought by the order are an expense. Physical stock
+                -- is consumed by the work itself and carries no catalog fee.
+                catalogCosts = catalogCosts + math.max(
+                    (procedure.price or 0) - (procedure.laborPrice or 0), 0)
+            end
+            ADS_Workshop.changeFarmBalance(provider, math.max(workOrder.paidAmount - catalogCosts, 0))
+        end
         workOrder.status = status
         updateWorkOrderTotals(vehicle, workOrder)
     end
@@ -5682,7 +5708,7 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     return true, inspectionResult
 end
 
-function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMaintenance, orderOptions)
+function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMaintenance, orderOptions, actorFarmId)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return nil, "serverOnly"
     end
@@ -5727,6 +5753,16 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
         return nil, optionError or "orderOptionUnavailable"
     end
 
+    local guestProvider, guestSiteKey
+    if ctx.guestService then
+        guestProvider, guestSiteKey = ADS_OwnWorkshop.getGuestProvider(vehicle)
+        local placeable, point = ADS_Workshop.getWorkshopSite(vehicle, nil, guestSiteKey)
+        if placeable == nil or not ADS_Workshop.isGuestWorkshopOpen(placeable, point)
+            or placeable:getOwnerFarmId() ~= guestProvider then
+            return nil, "ownWorkshopNotInZone"
+        end
+    end
+
     local workOrder = {
         version = M.WORK_ORDER_VERSION,
         id = spec.nextWorkOrderId,
@@ -5742,6 +5778,11 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
         hold = nil,
         resetServiceInterval = false,
         customerFarmId = customerFarmId or 0,
+        guestCustomerFarmId = guestProvider ~= nil and vehicle:getOwnerFarmId() or 0,
+        guestProviderFarmId = guestProvider or 0,
+        guestSiteKey = guestSiteKey,
+        mechanicFarmId = actorFarmId ~= nil and ADS_Workshop.hasServicePartner(vehicle, actorFarmId)
+            and actorFarmId or 0,
         followUpRepair = customerFarmId ~= nil and M.FOLLOW_UP.REPAIR.NONE or normalizeFollowUpOption(
             followUpRepair,
             M.FOLLOW_UP.REPAIR.MAX
@@ -6266,6 +6307,11 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
         return false, "priceChanged"
     end
 
+    if (workOrder.mechanicFarmId or 0) > 0
+        and (workOrder.totalPrice > 0 or not ADS_Workshop.hasServicePartner(vehicle, workOrder.mechanicFarmId)) then
+        return false, "permissionDenied"
+    end
+
     -- Self-service: the boxes are reserved before any money moves; a failed
     -- payment frees them again.
     if partsAllocation ~= nil then
@@ -6345,11 +6391,13 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     return true, workOrder
 end
 
-function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions)
+function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions, actorFarmId)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false, "serverOnly"
     elseif type(descriptors) ~= "table" or #descriptors == 0 then
         return false, "emptyWorkOrder"
+    elseif actorFarmId ~= nil and not ADS_Workshop.canSubmitAsFarm(vehicle, workshopType, actorFarmId) then
+        return false, "permissionDenied"
     end
 
     local workOrder, errorCode = M.createWorkOrder(
@@ -6357,13 +6405,18 @@ function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInter
         workshopType,
         followUpRepair,
         followUpMaintenance,
-        orderOptions
+        orderOptions,
+        actorFarmId
     )
     if workOrder == nil then
         return false, errorCode
     end
     workOrder.resetServiceInterval = resetServiceInterval == true
         and (tonumber(workOrder.customerFarmId) or 0) == 0
+    if (workOrder.mechanicFarmId or 0) > 0 then
+        workOrder.followUpRepair = M.FOLLOW_UP.REPAIR.NONE
+        workOrder.followUpMaintenance = M.FOLLOW_UP.MAINTENANCE.NONE
+    end
 
     for _, descriptor in ipairs(descriptors) do
         local procedure, procedureError = M.addWorkOrderProcedure(vehicle, descriptor)
@@ -6399,7 +6452,6 @@ function M.cancelWorkOrder(vehicle)
         for _, procedure in ipairs(workOrder.procedures) do
             if procedure.paid and procedure.status ~= M.PROCEDURE_STATUS.COMPLETED then
                 refund = refund + procedure.price
-                procedure.paid = false
             end
         end
         for _, line in ipairs(workOrder.orderLines or {}) do
@@ -6408,8 +6460,16 @@ function M.cancelWorkOrder(vehicle)
             end
         end
         refund = math.max(refund, 0)
+        if (workOrder.guestProviderFarmId or 0) > 0 then
+            refund = math.min(refund, workOrder.paidAmount)
+        end
         if refund > 0 and not changeWorkOrderBalance(vehicle, refund, workOrder) then
             return false, "refundFailed"
+        end
+        for _, procedure in ipairs(workOrder.procedures) do
+            if procedure.status ~= M.PROCEDURE_STATUS.COMPLETED then
+                procedure.paid = false
+            end
         end
         workOrder.paidAmount = math.max(workOrder.paidAmount - refund, 0)
         settleCancelledOrderChargeLogEntry(vehicle, workOrder)
