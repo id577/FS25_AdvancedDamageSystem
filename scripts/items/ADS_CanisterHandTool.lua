@@ -459,7 +459,8 @@ end
 --- speed (m/s); levelExit: the liquid leaves horizontally whatever the spout
 --- tilt (poured, not aimed). Returns true while the stream is visible, so the
 --- owner keeps its update running.
-function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, levelExit)
+--- floorDistance: a fixed outlet can provide its precomputed vertical drop.
+function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, levelExit, floorDistance)
     if stream == nil then
         return false
     end
@@ -479,11 +480,14 @@ function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, level
     local config = getStreamConfig()
     local segments = stream.segments[stream.activeKey]
     local arcCount = #segments - 1
+    if floorDistance ~= nil then
+        stream.fallLength = floorDistance
+    end
 
     -- Per frame while visible: a held tool follows the camera every frame, so
     -- the arc and the vertical fall are rebuilt below the moving spout.
     local arcLength = buildStreamPath(stream, config, arcCount)
-    if isFlowing then
+    if isFlowing and floorDistance == nil then
         stream.probeTimer = stream.probeTimer - (dt or 0)
         if stream.probeTimer <= 0 then
             stream.probeTimer = config.RAYCAST_INTERVAL_MS
@@ -500,7 +504,8 @@ function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, level
         stream.head = math.min(stream.head + step, pathEnd)
     else
         -- The flow stopped: the rest of the liquid falls away from the spout.
-        stream.head = math.min(stream.head, pathEnd)
+        local headStep = floorDistance ~= nil and step or 0
+        stream.head = math.min(stream.head + headStep, pathEnd)
         stream.tail = stream.tail + step
         if stream.tail >= stream.head then
             M.resetPourStream(stream)

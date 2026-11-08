@@ -17,7 +17,9 @@ InitEventClass(ADS_ConsumableActionSyncEvent, "ADS_ConsumableActionSyncEvent")
 
 local OPERATION_DRAIN = "drain"
 local OPERATION_FIELD_DRAIN = "fieldDrain"
+local OPERATION_SPILL_DRAIN = "spillDrain"
 ADS_ConsumableActionRequestEvent.FIELD_DRAIN = OPERATION_FIELD_DRAIN
+ADS_ConsumableActionRequestEvent.SPILL_DRAIN = OPERATION_SPILL_DRAIN
 local OPERATION_REMOVE = "remove"
 local OPERATION_SET_REPLACEMENT_HOURS = "setReplacementHours"
 
@@ -29,7 +31,8 @@ end
 -- Operations a client may request. A removal without the part rules (engine,
 -- ignition, access) would destroy the part, so it is not requestable.
 local function isRequestableOperation(operation)
-    return operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN or operation == OPERATION_SET_REPLACEMENT_HOURS
+    return operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN
+        or operation == OPERATION_SPILL_DRAIN or operation == OPERATION_SET_REPLACEMENT_HOURS
 end
 
 -- Both entry points use the same mutation and sync. Only the new wrench
@@ -70,7 +73,8 @@ local function canManageVehicle(connection, vehicle, operation)
     local userId = g_currentMission.userManager:getUserIdByConnection(connection)
     local farm = g_farmManager:getFarmByUserId(userId)
     return farm ~= nil and (farm.farmId == vehicle:getOwnerFarmId()
-        or ((operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN) and ADS_Workshop ~= nil
+        or ((operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN or operation == OPERATION_SPILL_DRAIN)
+            and ADS_Workshop ~= nil
             and ADS_Workshop.hasServicePartner(vehicle, farm.farmId)))
 end
 
@@ -177,8 +181,12 @@ function ADS_ConsumableActionRequestEvent:run(connection)
     end
 
     local players = g_currentMission.connectionsToPlayer
-    local operation = getDrainOperation(self.vehicle, self.consumableKey, self.operation, self.amount,
-        players ~= nil and players[connection] or nil)
+    local player = players ~= nil and players[connection] or nil
+    if self.operation == OPERATION_SPILL_DRAIN then
+        ADS_FieldDrain.startServer(self.vehicle, self.consumableKey, player)
+        return
+    end
+    local operation = getDrainOperation(self.vehicle, self.consumableKey, self.operation, self.amount, player)
     if operation ~= nil and applyConsumableAction(self.vehicle, self.consumableKey, operation, self.amount) then
         broadcastAction(self.vehicle, self.consumableKey, operation)
     end
@@ -192,6 +200,10 @@ function ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, operation
     end
     if vehicle == nil or ADS_Consumables == nil or not isRequestableOperation(operation) then
         return false
+    end
+    if operation == OPERATION_SPILL_DRAIN then
+        if g_server ~= nil then return ADS_FieldDrain.startServer(vehicle, consumableKey, g_localPlayer) end
+        if ADS_ServicePoints.getDrainBlockKey(vehicle, g_localPlayer, consumableKey) ~= nil then return false end
     end
 
     amount = tonumber(amount) or -1

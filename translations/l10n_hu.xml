@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Sérült szedőorsók vagy leszedők"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Mozgatható hidraulikus traktoremelő" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Mozgatható hidraulikus oszlopemelő mezőgazdasági gépekhez" />
         <text name="ads_tractor_jack_anchor" text="Emelő rögzítése" />
         <text name="ads_tractor_jack_lower" text="Emelő leengedése és kioldása" />
         <text name="ads_tractor_jack_pump" text="Emelő pumpálása" />

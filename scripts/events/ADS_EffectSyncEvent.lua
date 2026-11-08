@@ -112,6 +112,10 @@ EFFECT_HANDLERS.RADIATOR_FAN_DUST = function(event, vehicle)
     ADS_Consumables.receiveRadiatorFanPresentation(vehicle, event.status, event.timer, event.extraInt, event.extraFloat)
 end
 
+EFFECT_HANDLERS.FIELD_DRAIN = function(event, vehicle)
+    ADS_FieldDrain.receive(vehicle, event.status, event.timer, event.extraInt, event.extraFloat)
+end
+
 
 EFFECT_HANDLERS.STARTER_ENGAGEMENT_FAILURE_EFFECT = function(event, vehicle, spec, runtime, isFromClient)
     if isFromClient and vehicle.isServer and event.status == "ATTEMPT" then

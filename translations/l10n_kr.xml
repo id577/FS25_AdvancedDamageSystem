@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="손상된 수확 스핀들 또는 분리 장치"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="트랙터용 이동식 유압 잭" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="농기계용 이동식 수직 유압 잭" />
         <text name="ads_tractor_jack_anchor" text="잭 고정" />
         <text name="ads_tractor_jack_lower" text="잭 내리고 고정 해제" />
         <text name="ads_tractor_jack_pump" text="잭 펌프 작동" />

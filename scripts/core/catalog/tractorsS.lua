@@ -181,6 +181,8 @@ vehicles["basegame:data/vehicles/lindner/lintrac130/lintrac130.xml"] = {
 -- sensing), 200 bar, lift 5200 kg.
 vehicles["basegame:data/vehicles/masseyFerguson/series5700S/series5700S.xml"] = {
     features = {
+        -- Near the lower edge of the front grille (gridB1).
+        servicePoints = {coolantMarker = {0, 1.24, 1.97}},
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 58, reliefPressureBar = 200, rearLiftCapacityKg = 5200,
             separateSteeringPump = true, sharedTransmissionCircuit = true

@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Vaurioituneet keruukarat tai irrottimet"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Siirrettävä hydraulinen traktorinostin" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Siirrettävä hydraulinen pylväsnostin maatalouskoneille" />
         <text name="ads_tractor_jack_anchor" text="Lukitse nostin" />
         <text name="ads_tractor_jack_lower" text="Laske ja vapauta nostin" />
         <text name="ads_tractor_jack_pump" text="Pumppaa nostinta" />

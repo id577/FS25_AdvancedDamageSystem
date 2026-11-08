@@ -21,6 +21,25 @@ ADS_Config = {
             COMPLETE_MS = 90
         },
         MAX_DRAIN_SPEED_KMH = 0.5,
+        FIELD_DRAIN = {
+            UPDATE_MS = 100,
+            SYNC_MS = 300,
+            SYNC_TIMEOUT_MS = 12300,
+            MIN_DURATION_MS = 4500,
+            MAX_DURATION_MS = 60000,
+            LITERS_PER_SECOND = {motorOil = 1, coolant = 1.6, transmissionHydraulicOil = 2.8, hydraulicOil = 2.4},
+            MAX_MOVEMENT_METERS = 0.15,
+            OUTLET_PROBE_HEIGHT_METERS = 0.65,
+            OUTLET_OVERLAP_METERS = 0.035,
+            MAX_DROP_METERS = 6,
+            STREAM_RADIUS = 0.010,
+            PUDDLE_LIFETIME_MS = 120000,
+            PUDDLE_LIMIT = 24,
+            PUDDLE_MIN_RADIUS = 0.07,
+            PUDDLE_MAX_RADIUS = 0.85,
+            PUDDLE_RADIUS_PER_ROOT_LITER = 0.10,
+            PUDDLE_SURFACE_OFFSET = 0.012
+        },
         MAX_COOLANT_DRAIN_TEMPERATURE = 50, -- °C, using ADS engine temperature as a proxy
         DRAIN_AXLE_HEIGHT_RATIO = 0.45, -- height above the front tyre's nominal contact patch
         DRAIN_AXLE_REAR_OFFSET = 0.35, -- m behind the front axle
@@ -29,12 +48,12 @@ ADS_Config = {
         HYDRAULIC_DRAIN_WHEELBASE_RATIO = 0.39,
         HYDRAULIC_DRAIN_SIDE_RATIO = 0.72,
         BODY_MARKERS = {
-            MOTOR_OIL_HEIGHT_RATIO = 0.50, -- height above the front axle, in tyre radii
-            COOLANT_HEIGHT_RATIO = 1.00,
+            MOTOR_OIL_HEIGHT_RATIO = 0.20, -- height above the front axle, in tyre radii
+            COOLANT_HEIGHT_RATIO = 0.45,
             COOLANT_FRONT_RATIO = 0.55, -- offset ahead of the front axle, in tyre radii
-            TRANSMISSION_HEIGHT_RATIO = 0.25, -- height above the rear axle, in tyre radii
+            TRANSMISSION_HEIGHT_RATIO = 0.08, -- height above the rear axle, in tyre radii
             TRANSMISSION_WHEELBASE_RATIO = 0.30,
-            HYDRAULIC_HEIGHT_RATIO = 0.45,
+            HYDRAULIC_HEIGHT_RATIO = 0.20,
             HYDRAULIC_WHEELBASE_RATIO = 0.49,
             HYDRAULIC_SIDE_RATIO = 0.44 -- fraction of half the track width
         }

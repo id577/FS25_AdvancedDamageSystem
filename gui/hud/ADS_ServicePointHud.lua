@@ -262,7 +262,9 @@ function M.startAction(player)
         point.blockKey = blockKey
         return
     end
-    if ADS_PlayerWorkshop.startPointWrenchPreview(target, wrench) then
+    if ADS_PlayerWorkshop.startPointWrenchPreview(target, wrench, function()
+        ADS_ConsumableActionRequestEvent.send(target, point.key, ADS_ConsumableActionRequestEvent.SPILL_DRAIN)
+    end) then
         previewPoint, focus = point, nil
     end
 end

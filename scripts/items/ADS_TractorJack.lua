@@ -2,8 +2,8 @@
 --                        TRACTOR JACK
 -- ==========================================================
 -- Native hands move the lowered jack. The server anchors the chassis
--- while the hydraulic linkage moves through the authored animation.
--- The shop color applies to the painted frame, lift arm and pump handle.
+-- while the lifting assembly moves through the authored animation.
+-- Paint slots are authored per model, with a fallback for the AJ-10 HC.
 
 ADS_TractorJack = ADS_TractorJack or {}
 local M = ADS_TractorJack
@@ -13,6 +13,11 @@ local jackCount = 0
 
 local function config()
     return ADS_Config.TRACTOR_JACK
+end
+
+local function getMappedNode(self, name)
+    if self.i3dMappings[name] == nil then return nil end
+    return I3DUtil.indexToObject(self.components, name, self.i3dMappings)
 end
 
 local function setLiftCollision(spec, active)
@@ -170,10 +175,10 @@ function M:onLoad(savegame)
     spec.anchored, spec.lowering, spec.stroke = false, false, 0
     spec.lowerStart = 0
 
-    -- Name the paint subsets before the native base-color configuration runs.
-    local chassis = I3DUtil.indexToObject(self.components, "chassisMesh", self.i3dMappings)
-    local arm = I3DUtil.indexToObject(self.components, "liftArmMesh", self.i3dMappings)
-    local handle = I3DUtil.indexToObject(self.components, "pumpHandleMesh", self.i3dMappings)
+    -- The original AJ-10 HC mesh needs its paint slots named at load time.
+    local chassis = getMappedNode(self, "chassisMesh")
+    local arm = getMappedNode(self, "liftArmMesh")
+    local handle = getMappedNode(self, "pumpHandleMesh")
     if chassis ~= nil and chassis ~= 0 then
         setMaterialSlotName(chassis, 9, "adsJackFrame") -- material 11
         setMaterialSlotName(chassis, 13, "adsJackLiftArm") -- material 20
@@ -189,7 +194,7 @@ function M:onLoad(savegame)
     -- the jack, the chassis remains the sole collision and pickup target.
     spec.liftBodies = {}
     for _, name in ipairs({"liftArm", "saddle"}) do
-        local node = I3DUtil.indexToObject(self.components, name, self.i3dMappings)
+        local node = getMappedNode(self, name)
         if node ~= nil and node ~= 0 then
             table.insert(spec.liftBodies, {node = node, group = getCollisionFilterGroup(node),
                 mask = getCollisionFilterMask(node)})

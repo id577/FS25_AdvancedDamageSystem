@@ -11,6 +11,7 @@
     <File fileId="31" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="32" filename="$data/shared/default_normal.dds"/>
     <File fileId="33" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="34" filename="oilSurface.i3d"/>
   </Files>
 
 
@@ -145,6 +146,10 @@
         </TransformGroup>
         <TransformGroup name="exitPoint" translation="0 0 -1.844" nodeId="100"/>
         <Camera name="indoorCamera1" translation="0 1.65 -1.524" rotation="-18 -180 -4.7592e-13" nodeId="101" fov="60" nearClip="0.1" farClip="5000" orthographicHeight="1"/>
+      </TransformGroup>
+      <TransformGroup name="oilCatchArea" translation="0 0.19 0" scale="0.3 1 0.645" nodeId="102"/>
+      <TransformGroup name="oilLevel" translation="0 0.111 0" visibility="false" nodeId="103">
+        <ReferenceNode name="oilSurface" referenceId="34" referenceRuntimeLoaded="true" nodeId="104"/>
       </TransformGroup>
     </Shape>
   </Scene>

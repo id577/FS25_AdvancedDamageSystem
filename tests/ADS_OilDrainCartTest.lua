@@ -26,7 +26,23 @@ function getTranslation(name)
     return 0, nodes[name].y or 0, nodes[name].z
 end
 function localDirectionToWorld(_, x, y, z) return x, y, z end
-function worldToLocal(root, x, y, z) return x, y, z - nodes[root].z end
+function worldToLocal(root, x, y, z)
+    local n = nodes[root]
+    if n.isCatchArea then
+        local cartX, _, cartZ = getWorldTranslation(n.parent)
+        local dx, dz = x - cartX, z - cartZ
+        if n.sideways then dx, dz = -dz, dx end
+        return dx / 0.3, y - n.y, dz / 0.645
+    end
+    return x, y, z - n.z
+end
+function localToWorld(root, x, y, z)
+    local n = nodes[root]
+    local cartX, _, cartZ = getWorldTranslation(n.parent)
+    local dx, dz = x * 0.3, z * 0.645
+    if n.sideways then dx, dz = dz, -dx end
+    return cartX + dx, n.y + y, cartZ + dz
+end
 function setRotation(name, rotation) nodes[name].rotation = rotation end
 function setTranslation(name, x, y, z) nodes[name].y, nodes[name].z = y, z end
 function getParent(name) return nodes[name].parent or 0 end
@@ -97,6 +113,8 @@ local function cart(name, isServer, z, savegame)
         mappings[key] = node(name .. key, root)
     end
     mappings.handTargets = node(name .. "grip", mappings.foldHandle, -0.22449)
+    mappings.oilCatchArea = node(name .. "intake", root)
+    nodes[mappings.oilCatchArea].isCatchArea, nodes[mappings.oilCatchArea].y = true, 0.19
     nodes[mappings.handTargets].y = 0.83779
     node(name .. "up", mappings.uprightCollision)
     node(name .. "down", mappings.foldedCollision)
@@ -284,4 +302,41 @@ advance(client, 500)
 assert(nodes.client.z == 0, "clients never move the authoritative chassis")
 for _, vehicle in ipairs(registeredCarts) do M.onDelete(vehicle) end
 assert(lookAction == nil, "the last cart removes its shared look action")
+
+local receiver, receiverSpec = cart("receiver", true, 4)
+local higher = cart("higher", true, 4)
+nodes.higherintake.y = 0.4
+local hit, drop = M.findStreamReceiver(0.2, 0.7, 4.5, 1)
+assert(hit == higher and close(drop, 0.3), "the higher opening intercepts the stream first")
+M.onDelete(higher)
+hit, drop = M.findStreamReceiver(0.2, 0.7, 4.5, 1)
+assert(hit == receiver and close(drop, 0.51), "only a registered cart can intercept a stream")
+assert(M.findStreamReceiver(0.4, 0.7, 4.5, 1) == nil, "a stream outside the tray misses")
+assert(M.findStreamReceiver(0.2, 0.18, 4.5, 1) == nil, "a plug below the grate cannot fill the tray")
+nodes[receiverSpec.catchArea].sideways = true
+assert(M.findStreamReceiver(0.5, 0.7, 4.2, 1) == receiver, "capture area follows the cart's orientation")
+local lipX, lipY, lipZ = M.getStreamOverflowPosition(receiver, 0.5, 0.19, 4.2)
+assert(close(lipX, 0.5) and close(lipY, 0.19) and close(lipZ, 4.36), "overflow lands outside the tray wall")
+
+FillType, ToolType = {UNKNOWN = 0}, {UNDEFINED = 1}
+g_fillTypeManager = {getFillTypeIndexByName = function(_, name) assert(name == "ADS_USED_OIL"); return 90 end}
+dofile("scripts/items/ADS_UsedFluids.lua")
+local waste = 0
+function receiver:getOwnerFarmId() return 2 end
+function receiver:getFillUnitFreeCapacity(index, fillType)
+    assert(index == 1 and fillType == 90)
+    return 65 - waste
+end
+function receiver:addFillUnitFillLevel(farm, index, liters, fillType, tool)
+    assert(farm == 2 and tool == ToolType.UNDEFINED)
+    local added = math.min(liters, self:getFillUnitFreeCapacity(index, fillType))
+    waste = waste + added
+    return added
+end
+assert(M.collectStreamServer(receiver, "motorOil", 25) == 25)
+assert(M.collectStreamServer(receiver, "transmissionHydraulicOil", 35) == 35)
+assert(M.collectStreamServer(receiver, "coolant", 10) == 0 and waste == 60)
+assert(M.collectStreamServer(receiver, "hydraulicOil", 10) == 5 and waste == 65)
+assert(M.collectStreamServer(receiver, "motorOil", 10) == 0 and waste == 65)
+M.onDelete(receiver)
 print("ADS_OilDrainCartTest: PASS")

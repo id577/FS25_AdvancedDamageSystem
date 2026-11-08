@@ -74,7 +74,11 @@ local reviewedMotorDrives = {
 for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
     for group in pairs(entry.features or {}) do
         if group == "servicePoints" then
-            equal(type(entry.features.servicePoints.motorOilDrain), "table", "motor oil drain coordinates: " .. identity)
+            local object = {configFileName = identity:gsub("^basegame:", "")}
+            for point in pairs(entry.features.servicePoints) do
+                local coordinates = M.getObjectCatalogValue(object, "servicePoints." .. point)
+                equal(type(coordinates), "table", "service point coordinates: " .. identity .. " " .. point)
+            end
         else
             equal(group, "hydraulics", "bundled entry declares only supported feature groups: " .. identity)
         end

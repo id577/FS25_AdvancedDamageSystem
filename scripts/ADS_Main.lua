@@ -26,6 +26,7 @@ source(modDirectory .. "scripts/ADS_Tutorial.lua")
 source(modDirectory .. "scripts/items/ADS_Canisters.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
 source(modDirectory .. "scripts/core/ADS_ServicePoints.lua")
+source(modDirectory .. "scripts/core/ADS_FieldDrain.lua")
 source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
 source(modDirectory .. "scripts/items/ADS_Cables.lua")
 
@@ -1069,6 +1070,8 @@ function M:update(dt)
     if g_server ~= nil and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.updateServer ~= nil then
         ADS_PlayerWorkshop.updateServer(dt)
     end
+    if g_server ~= nil then ADS_FieldDrain.updateServer(dt) end
+    if g_client ~= nil then ADS_FieldDrain.updateClient(dt) end
 
     if not g_currentMission:getIsServer() or self.numVehicles == 0 then
         self.previousKey = nil
@@ -1156,6 +1159,7 @@ function M:deleteMap()
     ADS_Canisters.resetFillTypeAvailability()
     ADS_UsedFluids.reset()
     ADS_ServicePointHud.delete()
+    ADS_FieldDrain.reset()
     ADS_Config.unloadTutorialSettings()
     M.hud = nil
     workshopUpdateElapsed = nil

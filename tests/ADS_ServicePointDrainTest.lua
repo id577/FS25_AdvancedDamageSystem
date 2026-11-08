@@ -15,9 +15,24 @@ localToWorld = function(node, x, y, z)
     local origin = position[node]
     return origin[1] + x, origin[2] + y, origin[3] + z
 end
+worldToLocal = function(node, x, y, z)
+    local origin = position[node]
+    return x - origin[1], y - origin[2], z - origin[3]
+end
+function getParent(node) return node == 4 and 1 or 0 end
+CollisionFlag = {TERRAIN = 1, STATIC_OBJECT = 2, BUILDING = 4, ROAD = 8, VEHICLE = 16}
+local hasUnderside = false
+function raycastAll(x, y, z, _, dy, _, _, callback, probe)
+    if not hasUnderside or dy ~= 1 then return end
+    probe[callback](probe, 3, x, y + 0.10, z, 0.10, 0, -1, 0)
+    probe[callback](probe, 1, x, y + 0.40, z, 0.40, 0, -1, 0)
+    probe[callback](probe, 1, x, y + 0.15, z, 0.15, 0, 1, 0)
+    probe[callback](probe, 4, x, y + 0.25, z, 0.25, 0, -1, 0)
+end
+function getTerrainHeightAtWorldPos() return 0 end
 
 local level, applied, sync = 1, 0, nil
-local coolantEnabled, separateHydraulics, lastFluid = false, false, nil
+local coolantEnabled, separateHydraulics, lastFluid, collect = false, false, nil, nil
 local vehicle = {
     rootNode = 1, spec_AdvancedDamageSystem = {}, owner = 1, speed = 0,
     getOwnerFarmId = function(self) return self.owner end,
@@ -62,12 +77,13 @@ ADS_Consumables = {
             or (consumableKey == "hydraulicOil" and separateHydraulics)
     end,
     getFluidRoomLiters = function() return 20 * (1 - level), 20, level end,
-    drainFluid = function(target, consumableKey, liters)
+    drainFluid = function(target, consumableKey, liters, collectWaste)
         assert(target == vehicle)
-        lastFluid = consumableKey
+        lastFluid, collect = consumableKey, collectWaste
         applied = applied + 1
+        local before = level
         level = liters == nil and 0 or math.max(level - liters / 20, 0)
-        return true
+        return true, (before - level) * 20
     end,
     getConsumableState = function() return {level = level} end
 }
@@ -146,7 +162,8 @@ assert(applied == 6 and lastFluid == "coolant" and sync.consumableKey == lastFlu
 
 for _, fluid in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
     local marker, drain = ADS_ServicePoints.getMarkerOffset(vehicle, fluid)
-    assert(marker[2] > 0.9 and marker[2] > drain[2], fluid .. " marker is above the axle and drain")
+    assert(marker[2] > 0.9 and marker[2] < 1.25 and marker[2] > drain[2],
+        fluid .. " marker stays on the lower body above the axle and drain")
 end
 local coolantMarker, coolantDrain = ADS_ServicePoints.getMarkerOffset(vehicle, "coolant")
 assert(coolantMarker[3] < coolantDrain[3], "radiator marker sits back from the physical drain")
@@ -159,5 +176,101 @@ position[2] = {0, 2.9, 1}
 assert(ADS_ServicePoints.isDrainWithinReach(vehicle, marker, unpack(position[2])))
 request(1, key)
 assert(applied == 6, "proximity to the marker alone does not authorize a drain")
+
+local snapshots = {}
+ADS_EffectSyncEvent = {send = function(target, id, fluid, liters, token, cartDrop)
+    assert(target == vehicle and id == "FIELD_DRAIN")
+    snapshots[#snapshots + 1] = {fluid, liters, token, cartDrop}
+end}
+dofile("scripts/core/ADS_FieldDrain.lua")
+local config = ADS_Config.SERVICE_POINTS.FIELD_DRAIN
+local spill = ADS_ConsumableActionRequestEvent.SPILL_DRAIN
+vehicle.isServer = true
+position[2], level = {0, 0, 1}, 1
+player.farmId = 3
+request(-1, key, spill)
+assert(#snapshots == 0, "another farm cannot open the plug")
+player.farmId = 2
+request(-1, key, spill)
+request(-1, "coolant", spill)
+assert(#snapshots == 1 and snapshots[1][2] == 0 and snapshots[1][3] > 0 and level == 1,
+    "start announces one flow and leaves the starting volume intact")
+ADS_FieldDrain.updateServer(config.UPDATE_MS - 1)
+assert(level == 1, "no fluid leaves before the server step")
+ADS_FieldDrain.updateServer(1)
+assert(level < 1 and level > 0 and collect == false, "spill lowers the level without using collectors")
+ADS_FieldDrain.updateServer(200)
+assert(#snapshots == 2 and snapshots[2][2] > 0 and snapshots[2][3] == snapshots[1][3],
+    "progress snapshot reuses the stream token")
+local partial = level
+position[1][1] = 0.5
+ADS_FieldDrain.updateServer(config.UPDATE_MS)
+assert(level == partial and snapshots[3][3] == -snapshots[1][3], "vehicle movement stops the flow")
+position[1][1] = 0
+request(-1, key, spill)
+ADS_FieldDrain.updateServer(config.MAX_DURATION_MS)
+assert(level == 0 and not ADS_FieldDrain.isActive(vehicle), "uninterrupted flow drains the circuit completely")
+assert(snapshots[#snapshots][3] < 0 and math.abs(snapshots[#snapshots][2] - partial * 20) < 0.000001)
+
+local cart, hasReceiver, room = {}, true, 3
+ADS_OilDrainCart = {
+    findStreamReceiver = function(x, y, z)
+        assert(x == 0 and y == 0.6 and z == 1, "capture uses the physical drain position")
+        if hasReceiver then return cart, 0.4 end
+    end,
+    collectStreamServer = function(receiver, fluid, liters)
+        assert(receiver == cart and fluid == key)
+        local added = math.min(room, liters)
+        room = room - added
+        return added
+    end
+}
+level = 1
+request(-1, key, spill)
+assert(snapshots[#snapshots][4] == 0.4, "clients receive the tray impact distance")
+ADS_FieldDrain.updateServer(config.SYNC_MS)
+assert(room < 3 and room > 0 and snapshots[#snapshots][2] == 0, "collected oil creates no puddle")
+ADS_FieldDrain.updateServer(5700)
+assert(room == 0 and math.abs(snapshots[#snapshots][2] - 3) < 0.000001, "only overflow reaches the ground")
+hasReceiver = false
+ADS_FieldDrain.updateServer(config.MAX_DURATION_MS)
+assert(level == 0 and math.abs(snapshots[#snapshots][2] - 17) < 0.000001 and snapshots[#snapshots][4] == 0,
+    "moving the cart away sends all subsequent oil to the floor")
+
+ADS_OilDrainCart = nil
+position[1][2], level, hasUnderside = 0.5, 1, true
+local outlet = ADS_ServicePoints.getDrainOutletOffset(vehicle, key)
+local expectedHeight = 0.6 + 0.25 + config.OUTLET_OVERLAP_METERS + 0.5
+assert(math.abs(outlet[2] + 0.5 - expectedHeight) < 0.000001,
+    "the outlet is inside the nearest underside of the lifted vehicle, ignoring foreign bodies and upward-facing surfaces")
+request(-1, key, spill)
+ADS_FieldDrain.updateServer(4000)
+assert(math.abs(level - 0.8) < 0.000001 and ADS_FieldDrain.isActive(vehicle),
+    "a 20 liter motor oil drain is still running after its former four-second duration")
+ADS_FieldDrain.updateServer(16000)
+assert(level == 0 and not ADS_FieldDrain.isActive(vehicle), "20 liters now drain in 20 seconds")
+
+local outletY, drop
+function createTransformGroup() return 12 end
+function getRootNode() return 13 end
+function link() end
+function setTranslation(node, x, y, z) assert(node == 12); outletY = y end
+function delete() end
+adsCanisterHandTool = {
+    createPourStream = function() return {} end,
+    updatePourStream = function(stream, active, fluid, radius, speed, dt, levelExit, floorDistance)
+        drop = floorDistance
+        return active
+    end,
+    deletePourStream = function() end
+}
+g_time = 0
+ADS_FieldDrain.receive(vehicle, key, 0, 99, 0)
+assert(math.abs(outletY - expectedHeight) < 0.000001, "the stream starts inside the lifted body")
+position[1][2], g_time = 0.6, 16
+ADS_FieldDrain.updateClient(16)
+assert(math.abs(outletY - expectedHeight - 0.1) < 0.000001 and drop == outletY,
+    "the stream follows a changing chassis height while its end stays on the floor")
+ADS_FieldDrain.reset()
 
 print("ADS_ServicePointDrainTest: PASS")

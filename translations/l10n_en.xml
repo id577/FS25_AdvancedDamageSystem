@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Damaged picking spindles or doffers"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Mobile hydraulic jack for tractors" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Mobile vertical-ram hydraulic jack for farm machinery" />
         <text name="ads_tractor_jack_anchor" text="Anchor jack" />
         <text name="ads_tractor_jack_lower" text="Lower and release jack" />
         <text name="ads_tractor_jack_pump" text="Pump jack" />

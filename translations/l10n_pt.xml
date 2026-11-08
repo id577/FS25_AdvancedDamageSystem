@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Fusos de colheita ou desfibradores danificados"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Macaco hidráulico móvel para tratores" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Macaco hidráulico móvel de coluna para máquinas agrícolas" />
         <text name="ads_tractor_jack_anchor" text="Fixar macaco" />
         <text name="ads_tractor_jack_lower" text="Baixar e libertar macaco" />
         <text name="ads_tractor_jack_pump" text="Bombear macaco" />

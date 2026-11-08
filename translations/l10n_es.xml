@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Husillos recolectores o despojadores dañados"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Gato hidráulico móvil para tractores" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Gato hidráulico móvil de columna para maquinaria agrícola" />
         <text name="ads_tractor_jack_anchor" text="Fijar gato" />
         <text name="ads_tractor_jack_lower" text="Bajar y soltar gato" />
         <text name="ads_tractor_jack_pump" text="Bombear gato" />

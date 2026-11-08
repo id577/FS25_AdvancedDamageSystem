@@ -1928,10 +1928,9 @@ end
 
 --- Server: drains a volume in liters; nil (or anything at or above the
 --- current volume) drains the system completely. Quality and tier of the
---- remaining fluid are unchanged. The drained litres go into waste drums
---- next to the vehicle (ADS_UsedFluids); the drain dialog asks first when
---- there is no room for them.
-function M.drainFluid(vehicle, consumableKey, liters)
+--- remaining fluid are unchanged. Drains collect into waste drums by default.
+--- An open drain plug spills onto the floor and owns that presentation.
+function M.drainFluid(vehicle, consumableKey, liters, collect)
     if vehicle == nil or not vehicle.isServer
         or not M.isConsumableApplicable(vehicle, consumableKey) then
         return false
@@ -1948,12 +1947,11 @@ function M.drainFluid(vehicle, consumableKey, liters)
     local _, previousCapacity, previousLevel = M.getFluidRoomLiters(vehicle, consumableKey)
     local drainLiters = tonumber(liters)
     if drainLiters ~= nil then
-        local _, capacity, level = M.getFluidRoomLiters(vehicle, consumableKey)
-        if drainLiters <= 0 or level <= 0 then
+        if drainLiters <= 0 or previousLevel <= 0 then
             return false
         end
-        if capacity > 0 then
-            targetLevel = math.max(level - drainLiters / capacity, 0.0)
+        if previousCapacity > 0 then
+            targetLevel = math.max(previousLevel - drainLiters / previousCapacity, 0.0)
         end
     end
 
@@ -1965,12 +1963,13 @@ function M.drainFluid(vehicle, consumableKey, liters)
         M.getConsumableState(vehicle, consumableKey).manualReplacementPending = true
     end
 
-    if ADS_UsedFluids ~= nil then
-        ADS_UsedFluids.collectServer(vehicle, consumableKey, math.max(previousLevel - targetLevel, 0) * previousCapacity)
+    local drained = math.max(previousLevel - targetLevel, 0) * previousCapacity
+    if collect ~= false and ADS_UsedFluids ~= nil then
+        ADS_UsedFluids.collectServer(vehicle, consumableKey, drained)
     end
 
     M.raiseDirty(vehicle)
-    return true
+    return true, drained
 end
 
 function M.isConsumableInstalled(vehicle, consumableKey)

@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Broches de récolte ou doffers endommagés"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Cric hydraulique mobile pour tracteurs" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Cric hydraulique mobile à colonne pour machines agricoles" />
         <text name="ads_tractor_jack_anchor" text="Bloquer le cric" />
         <text name="ads_tractor_jack_lower" text="Abaisser et débloquer le cric" />
         <text name="ads_tractor_jack_pump" text="Pomper le cric" />

@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Uszkodzone wrzeciona zbierające lub zgarniacze"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Mobilny podnośnik hydrauliczny do ciągników" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Mobilny hydrauliczny podnośnik kolumnowy do maszyn rolniczych" />
         <text name="ads_tractor_jack_anchor" text="Zablokuj podnośnik" />
         <text name="ads_tractor_jack_lower" text="Opuść i odblokuj podnośnik" />
         <text name="ads_tractor_jack_pump" text="Pompuj podnośnik" />

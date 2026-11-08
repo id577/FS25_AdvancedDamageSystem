@@ -108,6 +108,43 @@ function M.getDrainPosition(vehicle, key)
     if offset ~= nil then return localToWorld(vehicle.rootNode, offset[1], offset[2], offset[3]) end
 end
 
+local function isVehicleShape(vehicle, node)
+    while node ~= nil and node ~= 0 do
+        if node == vehicle.rootNode then return true end
+        for _, component in ipairs(vehicle.components or {}) do
+            if node == component.node then return true end
+        end
+        node = getParent(node)
+    end
+    return false
+end
+
+local outletProbe = {}
+
+function outletProbe:hit(actor, x, y, z, distance, nx, ny, nz, subShape, shape)
+    if getHasTrigger ~= nil and ((actor ~= nil and actor ~= 0 and getHasTrigger(actor))
+        or (shape ~= nil and shape ~= 0 and getHasTrigger(shape))) then return true end
+    if distance >= 0 and distance < self.distance and ny < -0.1
+        and (isVehicleShape(self.vehicle, actor) or isVehicleShape(self.vehicle, shape)) then
+        self.distance, self.y = distance, y
+    end
+    return true
+end
+
+-- Resolve the outlet once per drain. Keep the slight overlap inside the
+-- underside so the rendered stream meets the body even on a lifted vehicle.
+function M.getDrainOutletOffset(vehicle, key)
+    local offset = M.getDrainOffset(vehicle, key)
+    if offset == nil then return nil end
+    local x, y, z = localToWorld(vehicle.rootNode, offset[1], offset[2], offset[3])
+    local config = ADS_Config.SERVICE_POINTS.FIELD_DRAIN
+    outletProbe.vehicle, outletProbe.distance, outletProbe.y = vehicle, math.huge, nil
+    raycastAll(x, y, z, 0, 1, 0, config.OUTLET_PROBE_HEIGHT_METERS, "hit", outletProbe, CollisionFlag.VEHICLE, false, true)
+    outletProbe.vehicle = nil
+    if outletProbe.y == nil then return offset end
+    return {worldToLocal(vehicle.rootNode, x, outletProbe.y + config.OUTLET_OVERLAP_METERS, z)}
+end
+
 function M.isDrainWithinReach(vehicle, offset, px, py, pz)
     local x, y, z = localToWorld(vehicle.rootNode, offset[1], offset[2], offset[3])
     return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= ADS_Config.SERVICE_POINTS.USE_DISTANCE^2
@@ -137,6 +174,15 @@ function M.getDrainBlockKey(vehicle, player, key)
     if not M.isDrainWithinReach(vehicle, drain, px, py, pz) then
         return "ads_service_point_unavailable"
     end
+    if ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle) then return "ads_ws_work_status_active" end
+    local blockKey = M.getDrainVehicleBlockKey(vehicle, key)
+    if blockKey ~= nil then return blockKey end
+    local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, key)
+    if capacity * level < 0.05 then return "ads_drain_nothing" end
+end
+
+-- Also checked while an open plug is draining, independently of the player.
+function M.getDrainVehicleBlockKey(vehicle, key)
     if math.abs(vehicle:getLastSpeed()) > ADS_Config.SERVICE_POINTS.MAX_DRAIN_SPEED_KMH
         or (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()) then
         return "ads_service_point_park_and_stop"
@@ -146,6 +192,4 @@ function M.getDrainBlockKey(vehicle, player, key)
         > ADS_Config.SERVICE_POINTS.MAX_COOLANT_DRAIN_TEMPERATURE then
         return "ads_service_point_coolant_hot"
     end
-    local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, key)
-    if capacity * level < 0.05 then return "ads_drain_nothing" end
 end

@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Hasarlı toplama iğleri veya sıyırıcılar"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Traktörler için hareketli hidrolik kriko" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Tarım makineleri için taşınabilir dikey hidrolik kriko" />
         <text name="ads_tractor_jack_anchor" text="Krikoyu sabitle" />
         <text name="ads_tractor_jack_lower" text="Krikoyu indir ve serbest bırak" />
         <text name="ads_tractor_jack_pump" text="Krikoyu pompala" />

@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Poškozená sběrací vřetena nebo stírače"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Mobilní hydraulický zvedák pro traktory" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Pojízdný hydraulický sloupový zvedák pro zemědělské stroje" />
         <text name="ads_tractor_jack_anchor" text="Zajistit zvedák" />
         <text name="ads_tractor_jack_lower" text="Spustit a uvolnit zvedák" />
         <text name="ads_tractor_jack_pump" text="Zapumpovat zvedákem" />

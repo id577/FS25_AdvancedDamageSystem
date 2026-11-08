@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Fusi di raccolta o estrattori danneggiati"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Cric idraulico mobile per trattori" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Martinetto idraulico mobile a colonna per macchine agricole" />
         <text name="ads_tractor_jack_anchor" text="Blocca il cric" />
         <text name="ads_tractor_jack_lower" text="Abbassa e sblocca il cric" />
         <text name="ads_tractor_jack_pump" text="Aziona la pompa del cric" />

@@ -290,7 +290,9 @@ ADS_Audio.stop = function(_, id, options)
     previewStops = previewStops + 1
 end
 local requestCount = #requests
-assert(M.startPointWrenchPreview(vehicle, other))
+local completed = 0
+local function onComplete() completed = completed + 1 end
+assert(M.startPointWrenchPreview(vehicle, other, onComplete))
 assert(not M.startPointWrenchPreview(vehicle, other), "a repeated click does not restart the preview")
 M.updateClient(previewConfig.RAISE_MS / 2)
 assert(previewPlays == 0 and poses[21].rotation[1] < restR[1], "raise comes before the impact sound")
@@ -298,21 +300,22 @@ M.updateClient(previewConfig.RAISE_MS / 2 + 15)
 assert(previewPlays == 1)
 near(M.getPointWrenchProgress(), previewConfig.RAISE_MS / previewLength, "progress starts the impact clock with audio")
 M.updateClient(impactDuration)
-assert(previewStops == 1, "sound and impact phase finish together")
+assert(previewStops == 1 and completed == 0, "impact ends before the plug action is confirmed")
 M.updateClient(previewConfig.RETURN_MS)
 checkRest(21)
 assert(M.getPointWrenchProgress() == 1, "finished ring briefly stays full")
 M.updateClient(previewConfig.COMPLETE_MS)
-assert(M.getPointWrenchProgress() == nil and #requests == requestCount)
+assert(M.getPointWrenchProgress() == nil and #requests == requestCount and completed == 1)
 assert(order.procedures[1].remainingTime == 4000, "preview never changes the order")
 
 local firstVariant = playingVariant
-assert(M.startPointWrenchPreview(vehicle, other))
+assert(M.startPointWrenchPreview(vehicle, other, onComplete))
 M.updateClient(previewConfig.RAISE_MS)
 assert(playingVariant ~= firstVariant, "consecutive previews do not repeat the clip")
 player.currentHandTool = nil
 M.updateClient(0)
 assert(M.getPointWrenchProgress() == nil and previewStops == 2, "tool removal stops the local clip")
+assert(completed == 1, "cancellation does not open the plug")
 checkRest(21)
 
 print("ADS_ImpactWrenchAnimationTest: PASS")

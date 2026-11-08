@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.11.2.0</version>
+    <version>0.11.2.1</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -398,6 +398,7 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/airBlower/airBlower.xml"/>
         <storeItem xmlFilename="objects/airCompressor/airCompressor.xml"/>
         <storeItem xmlFilename="objects/tractorJack/tractorJack.xml"/>
+        <storeItem xmlFilename="objects/farmJack/farmJack.xml"/>
         <storeItem xmlFilename="objects/airCompressor/compressorAirBlower.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
         <storeItem xmlFilename="objects/batteryTester/batteryTester.xml"/>

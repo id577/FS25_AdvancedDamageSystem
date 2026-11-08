@@ -6,6 +6,7 @@
 -- chassis, while this specialization streams the handle transition.
 -- Scripted travel controls the chassis pose only between the start and
 -- stop of a slide. At rest the cart uses its normal wheel physics.
+-- The intake follows the tray; captured waste oil uses a native fill unit.
 
 ADS_OilDrainCart = ADS_OilDrainCart or {}
 local M = ADS_OilDrainCart
@@ -13,15 +14,60 @@ local SPEC = "spec_" .. g_currentModName .. ".adsOilDrainCart"
 local SAVE_KEY = g_currentModName .. ".adsOilDrainCart"
 local IDLE, LOWER, INSERT, RETRACT, RAISE = 0, 1, 2, 3, 4
 local POSITION_TOLERANCE = 0.002 -- scene transforms use single precision
+local WASTE_OIL_FILL_UNIT = 1
 local lookActivatable, lookSystem, clientCarts = {activateText = ""}, nil, {}
+local registeredCarts = {}
 
 local function config()
     return ADS_Config.OIL_DRAIN_CART
 end
 
 local function getSpec(cart)
-    return cart ~= nil and not cart.isDeleted and cart[SPEC] or nil
+    return cart ~= nil and not cart.isDeleted and not cart.isDeleting and cart[SPEC] or nil
 end
+
+-- ----------------------------------------------------------
+--                       OIL INTAKE
+-- ----------------------------------------------------------
+
+function M.findStreamReceiver(x, y, z, maxDrop)
+    local receiver, nearest = nil, maxDrop
+    for cart in pairs(registeredCarts) do
+        local spec = getSpec(cart)
+        if spec ~= nil and spec.catchArea ~= nil and cart.isAddedToPhysics then
+            local px, py, pz = worldToLocal(spec.catchArea, x, y, z)
+            local bx, by, bz = worldToLocal(spec.catchArea, x, y - 1, z)
+            if py > 0 and by < py then
+                local drop = py / (py - by)
+                if drop < nearest and math.abs(px + (bx - px) * drop) <= 1
+                    and math.abs(pz + (bz - pz) * drop) <= 1 then
+                    receiver, nearest = cart, drop
+                end
+            end
+        end
+    end
+    return receiver, receiver ~= nil and nearest or 0
+end
+
+function M.getStreamOverflowPosition(cart, x, y, z)
+    local area = cart[SPEC].catchArea
+    local lx, _, lz = worldToLocal(area, x, y, z)
+    -- Spill outside the nearest long side, clear of the steel lip.
+    return localToWorld(area, lx < 0 and -1.2 or 1.2, 0, math.clamp(lz, -1, 1))
+end
+
+function M.collectStreamServer(cart, key, liters)
+    if getSpec(cart) == nil or not cart.isServer or ADS_UsedFluids.getStreamForConsumable(key) ~= "oil" then
+        return 0
+    end
+    local fillType = ADS_UsedFluids.getFillTypeIndex("oil")
+    if fillType == nil or (cart:getFillUnitFreeCapacity(WASTE_OIL_FILL_UNIT, fillType) or 0) <= 0 then return 0 end
+    return cart:addFillUnitFillLevel(cart:getOwnerFarmId(), WASTE_OIL_FILL_UNIT, liters, fillType, ToolType.UNDEFINED, nil)
+end
+
+-- ----------------------------------------------------------
+--                       CART MOTION
+-- ----------------------------------------------------------
 
 local function setCollision(bodies, enabled)
     for _, body in ipairs(bodies) do
@@ -369,6 +415,7 @@ function M:onLoad(savegame)
     spec.folded = getChildren(node("foldedCollision"), collisionBody)
     spec.handleProbes = getChildren(node("handleClearance"), clearanceBox)
     spec.bodyProbes = getChildren(node("bodyClearance"), clearanceBox)
+    spec.catchArea = node("oilCatchArea")
     local length = self.xmlFile:getValue("vehicle.base.size#length", 1.65)
     spec.travel = length * 0.5
     spec.dirtyFlag = self:getNextDirtyFlag()
@@ -387,6 +434,7 @@ end
 
 function M:onRegistered()
     local spec = self[SPEC]
+    if spec.catchArea ~= nil and spec.catchArea ~= 0 then registeredCarts[self] = true end
     if self.isServer and spec.lowered then rememberPosition(self, spec) end
     local system = self.isClient and g_currentMission ~= nil and g_currentMission.activatableObjectsSystem or nil
     if system ~= nil then
@@ -399,6 +447,7 @@ function M:onRegistered()
 end
 
 function M:onDelete()
+    registeredCarts[self] = nil
     if clientCarts[self] == nil then return end
     clientCarts[self] = nil
     if next(clientCarts) == nil then
@@ -481,6 +530,7 @@ end
 
 function M.prerequisitesPresent(specializations)
     return SpecializationUtil.hasSpecialization(PushHandTool, specializations)
+        and SpecializationUtil.hasSpecialization(FillUnit, specializations)
 end
 
 function M.initSpecialization()

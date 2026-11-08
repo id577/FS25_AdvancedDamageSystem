@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Beschadigde plukspindels of afstrijkers"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Mobiele hydraulische krik voor tractoren" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Verrijdbare hydraulische kolomkrik voor landbouwmachines" />
         <text name="ads_tractor_jack_anchor" text="Krik vastzetten" />
         <text name="ads_tractor_jack_lower" text="Krik laten zakken en losmaken" />
         <text name="ads_tractor_jack_pump" text="Krik pompen" />

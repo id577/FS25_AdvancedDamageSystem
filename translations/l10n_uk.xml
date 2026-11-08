@@ -2593,6 +2593,8 @@
         <text name="ads_inspection_finding_cotton_picking_unit" text="Пошкоджено збиральні шпинделі або знімачі"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
         <text name="ads_tractor_jack_function" text="Підкатний гідравлічний домкрат для тракторів" />
+        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_function" text="Підкатний гідравлічний домкрат із вертикальним штоком для сільгосптехніки" />
         <text name="ads_tractor_jack_anchor" text="Зафіксувати домкрат" />
         <text name="ads_tractor_jack_lower" text="Опустити та звільнити домкрат" />
         <text name="ads_tractor_jack_pump" text="Прокачати домкрат" />

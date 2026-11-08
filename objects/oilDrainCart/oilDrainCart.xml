@@ -40,6 +40,19 @@
         <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
     </baseColorConfigurations>
 
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL" capacity="65" synchronizeFullFillLevel="true" ignoreFillLimit="true">
+                        <fillRootNode node="oilCatchArea"/>
+                        <fillLevelAnimation name="oilLevel"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
     <wheels>
         <wheelConfigurations>
             <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DEFAULT">
@@ -167,6 +180,11 @@
             <part node="player" startTime="0.0" endTime="0.5" startTrans="0 0 -1.404" endTrans="0 0 -1.294" />
             <part node="player" startTime="0.5" endTime="1.0" startTrans="0 0 -1.294" endTrans="0 0 -1.344" />
         </animation>
+        <!-- The surface rises from the inside of the tray to just above the grate. -->
+        <animation name="oilLevel">
+            <part node="oilLevel" startTime="0" endTime="0.25" startTrans="0 0.111 0" endTrans="0 0.204 0"/>
+            <part node="oilLevel" startTime="0" endTime="0.001" startVisibility="false" endVisibility="true"/>
+        </animation>
     </animations>
     <i3dMappings>
         <i3dMapping id="cartVisual" node="0&gt;1" />
@@ -202,5 +220,7 @@
         <i3dMapping id="bodyClearance" node="0&gt;10" />
         <i3dMapping id="stowedHoseUpper" node="0&gt;7|0" />
         <i3dMapping id="pushStance" node="0&gt;11" />
+        <i3dMapping id="oilCatchArea" node="0&gt;12" />
+        <i3dMapping id="oilLevel" node="0&gt;13" />
     </i3dMappings>
 </vehicle>

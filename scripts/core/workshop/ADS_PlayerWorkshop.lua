@@ -2071,7 +2071,7 @@ local function resetImpactWrenchAnimation()
 end
 
 -- A point preview shares the pose, but lives entirely on the local client.
-function M.startPointWrenchPreview(vehicle, handTool)
+function M.startPointWrenchPreview(vehicle, handTool, onComplete)
     if vehicle == nil or vehicle.isDeleted or pointWrenchPreview ~= nil
         or M.isLocalWorking() or not M.isImpactWrench(handTool) then return false end
     local config = ADS_Config.SERVICE_POINTS.WRENCH_PREVIEW
@@ -2090,6 +2090,7 @@ function M.startPointWrenchPreview(vehicle, handTool)
     resetImpactWrenchAnimation()
     pointWrenchPreview = {
         vehicle = vehicle, handTool = handTool, elapsed = 0, soundOptions = soundOptions,
+        onComplete = onComplete,
         raiseMs = config.RAISE_MS,
         impactEnd = config.RAISE_MS + impactMs,
         duration = config.RAISE_MS + impactMs + config.RETURN_MS
@@ -2131,6 +2132,11 @@ local function updatePointWrenchPreview(handTool, held, dt)
 
     if elapsed >= preview.duration then
         resetImpactWrenchAnimation()
+        if preview.onComplete ~= nil then
+            local onComplete = preview.onComplete
+            preview.onComplete = nil
+            onComplete()
+        end
         if elapsed >= preview.duration + ADS_Config.SERVICE_POINTS.WRENCH_PREVIEW.COMPLETE_MS then
             M.stopPointWrenchPreview()
         end
