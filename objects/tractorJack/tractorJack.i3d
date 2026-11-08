@@ -6,6 +6,10 @@
   </Asset>
 
   <Files>
+    <File fileId="30" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="31" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="32" filename="$data/shared/default_normal.dds"/>
+    <File fileId="33" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
   </Files>
 
 
@@ -14,7 +18,21 @@
     </Material>
     <Material name="ADS | Graphite lifting arm" materialId="15" diffuseColor="0.0980392 0.121569 0.14902 1" specularColor="0.639216 1 0">
     </Material>
-    <Material name="ADS | Graphite powder coat" materialId="11" diffuseColor="0.0666667 0.0862745 0.105882 1" specularColor="0.619608 1 0">
+    <Material name="ADS | Lifting arm paint" materialId="20" customShaderId="30">
+      <CustomParameter name="colorScale" value="0.1007 0.1249 0.1530"/>
+      <CustomParameter name="smoothnessScale" value="0.639216"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <Custommap name="detailDiffuse" fileId="31"/>
+      <Custommap name="detailNormal" fileId="32"/>
+      <Custommap name="detailSpecular" fileId="33"/>
+    </Material>
+    <Material name="ADS | powder coat" materialId="11" customShaderId="30">
+      <CustomParameter name="colorScale" value="0.0685 0.0886 0.1087"/>
+      <CustomParameter name="smoothnessScale" value="0.619608"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <Custommap name="detailDiffuse" fileId="31"/>
+      <Custommap name="detailNormal" fileId="32"/>
+      <Custommap name="detailSpecular" fileId="33"/>
     </Material>
     <Material name="ADS | secondary silkscreen" materialId="12" diffuseColor="0.419608 0.490196 0.552941 1" specularColor="0.478431 1 0">
     </Material>
@@ -56,10 +74,10 @@
 
   <Scene>
     <Shape name="tractorJack" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="29" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
-      <Shape name="chassisMesh" shapeId="2" collision="false" clipDistance="90" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18"/>
-      <TransformGroup name="liftArm" translation="0 0.153 -0.03" nodeId="31">
-        <Shape name="liftArmMesh" shapeId="3" collision="false" clipDistance="90" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="4,12,17,3,8,6,15"/>
-      </TransformGroup>
+      <Shape name="chassisMesh" shapeId="2" collision="false" clipDistance="90" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="2,3,4,5,6,7,8,9,10,11,12,13,14,20,16,17,18"/>
+      <Shape name="liftArm" translation="0 0.153 -0.03" shapeId="9" kinematic="true" compound="true" collision="true" density="0.001" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="31" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+        <Shape name="liftArmMesh" shapeId="3" collision="false" clipDistance="90" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="4,12,17,3,8,6,20"/>
+      </Shape>
       <TransformGroup name="levelingLinks" translation="0 0.112 -0.03" nodeId="33">
         <Shape name="levelingLinksMesh" shapeId="4" collision="false" clipDistance="90" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="6,2"/>
       </TransformGroup>
@@ -69,9 +87,9 @@
       <TransformGroup name="hydraulicRod" translation="0 0.039 0.129" rotation="92.3573 -0 0" nodeId="37">
         <Shape name="hydraulicRodMesh" shapeId="6" collision="false" clipDistance="90" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="19,14"/>
       </TransformGroup>
-      <TransformGroup name="saddle" translation="0 0.113 0.49" nodeId="39">
+      <Shape name="saddle" translation="0 0.113 0.49" shapeId="10" kinematic="true" compound="true" collision="true" density="0.001" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="39" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
         <Shape name="saddleMesh" shapeId="7" collision="false" clipDistance="90" nodeId="40" castsShadows="true" receiveShadows="true" materialIds="15,6,2,10"/>
-      </TransformGroup>
+      </Shape>
       <TransformGroup name="pumpHandle" translation="0 0.139 -0.647" nodeId="41">
         <Shape name="pumpHandleMesh" shapeId="8" collision="false" clipDistance="90" nodeId="42" castsShadows="true" receiveShadows="true" materialIds="13,2,5,6,4,17,16,3,12,14,9,11"/>
       </TransformGroup>

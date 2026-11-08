@@ -2038,6 +2038,8 @@ end
 -- Keep this presentation in the owning client cycle, without changing the
 -- work order, parked tool box, sound schedule or saved/networked state.
 local wrenchAnimation = nil
+local pointWrenchPreview, lastPointWrenchVariant
+local SOUND_POINT_WRENCH = "player.servicePoint.impact"
 
 local function captureWrenchNode(handTool, mappingKey)
     if handTool.i3dMappings[mappingKey] == nil then
@@ -2066,6 +2068,75 @@ local function resetImpactWrenchAnimation()
         end
     end
     wrenchAnimation = nil
+end
+
+-- A point preview shares the pose, but lives entirely on the local client.
+function M.startPointWrenchPreview(vehicle, handTool)
+    if vehicle == nil or vehicle.isDeleted or pointWrenchPreview ~= nil
+        or M.isLocalWorking() or not M.isImpactWrench(handTool) then return false end
+    local config = ADS_Config.SERVICE_POINTS.WRENCH_PREVIEW
+    local count = #ADS_Audio.getDefinition(SOUND_POINT_WRENCH).variants
+    local variant
+    if count > 1 and lastPointWrenchVariant ~= nil then
+        variant = math.random(count - 1)
+        if variant >= lastPointWrenchVariant then variant = variant + 1 end
+    else
+        variant = math.random(count)
+    end
+    lastPointWrenchVariant = variant
+    local soundOptions = {variant = variant}
+    local duration = ADS_Audio.getDuration(nil, SOUND_POINT_WRENCH, soundOptions)
+    local impactMs = duration ~= nil and duration > 0 and duration or config.FALLBACK_IMPACT_MS
+    resetImpactWrenchAnimation()
+    pointWrenchPreview = {
+        vehicle = vehicle, handTool = handTool, elapsed = 0, soundOptions = soundOptions,
+        raiseMs = config.RAISE_MS,
+        impactEnd = config.RAISE_MS + impactMs,
+        duration = config.RAISE_MS + impactMs + config.RETURN_MS
+    }
+    return true
+end
+
+function M.getPointWrenchProgress()
+    local preview = pointWrenchPreview
+    if preview ~= nil then return math.min(preview.elapsed / preview.duration, 1) end
+end
+
+function M.stopPointWrenchPreview()
+    local preview = pointWrenchPreview
+    if preview == nil then return end
+    if preview.playing then ADS_Audio.stop(nil, SOUND_POINT_WRENCH, preview.soundOptions) end
+    pointWrenchPreview = nil
+    resetImpactWrenchAnimation()
+end
+
+local function updatePointWrenchPreview(handTool, held, dt)
+    local preview = pointWrenchPreview
+    if preview == nil then return nil end
+    if not held or handTool ~= preview.handTool or preview.vehicle.isDeleted or isGuiOpen() or M.isLocalWorking() then
+        M.stopPointWrenchPreview()
+        return nil
+    end
+
+    local elapsed = preview.elapsed + math.max(dt or 0, 0)
+    if preview.elapsed < preview.raiseMs and elapsed >= preview.raiseMs then
+        -- Start the impact clock on the frame that actually starts audio.
+        elapsed = preview.raiseMs
+        preview.playing = ADS_Audio.play2D(SOUND_POINT_WRENCH, preview.soundOptions)
+    elseif preview.playing and elapsed >= preview.impactEnd then
+        ADS_Audio.stop(nil, SOUND_POINT_WRENCH, preview.soundOptions)
+        preview.playing = false
+    end
+    preview.elapsed = elapsed
+
+    if elapsed >= preview.duration then
+        resetImpactWrenchAnimation()
+        if elapsed >= preview.duration + ADS_Config.SERVICE_POINTS.WRENCH_PREVIEW.COMPLETE_MS then
+            M.stopPointWrenchPreview()
+        end
+        return nil
+    end
+    return preview
 end
 
 local function createImpactWrenchAnimation(handTool)
@@ -2119,13 +2190,14 @@ updateImpactWrenchAnimation = function(dt)
         resetImpactWrenchAnimation()
     end
 
+    local preview = updatePointWrenchPreview(handTool, held, dt)
     local session = M.localSession
     local vehicle = session ~= nil and session.vehicle or nil
     local order = vehicle ~= nil and M.getRunningSelfServiceOrder(vehicle) or nil
     local working = held and order ~= nil and order.hold == nil
         and not localStopRequested and not isGuiOpen()
     if wrenchAnimation == nil then
-        if not working then
+        if not working and preview == nil then
             return
         end
         wrenchAnimation = createImpactWrenchAnimation(handTool)
@@ -2141,6 +2213,13 @@ updateImpactWrenchAnimation = function(dt)
     local nextProgress = working and math.min(progress + step, 1) or math.max(progress - step, 0)
     local sound = working and soundStates[vehicle] or nil
     local impact = sound ~= nil and sound.playing ~= nil and sound.isWrenchAccent == true
+    local impactElapsed = impact and sound.playElapsed or 0
+    if preview ~= nil then
+        local returnMs = preview.duration - preview.impactEnd
+        nextProgress = math.min(preview.elapsed / preview.raiseMs, 1, (preview.duration - preview.elapsed) / returnMs)
+        impact = preview.elapsed >= preview.raiseMs and preview.elapsed < preview.impactEnd
+        impactElapsed = preview.elapsed - preview.raiseMs
+    end
     if nextProgress == progress and not impact and not animation.hadImpact and animation.triggerPress == 0 then
         return
     end
@@ -2153,7 +2232,7 @@ updateImpactWrenchAnimation = function(dt)
     local blend = nextProgress * nextProgress * (3 - 2 * nextProgress)
     local vibration, recoil = 0, 0
     if impact then
-        local phase = (sound.playElapsed or 0) * 0.001 * animation.frequency * 2 * math.pi
+        local phase = (impactElapsed or 0) * 0.001 * animation.frequency * 2 * math.pi
         vibration = math.sin(phase) * animation.vibration * blend
         recoil = (0.5 + 0.5 * math.cos(phase)) ^ 6 * animation.recoil * blend
     end

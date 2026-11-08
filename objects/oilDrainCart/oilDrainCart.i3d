@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="outward" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="28" filename="../../images/textures/oilDrainCart/pumpLabels.dds"/>
+    <File fileId="30" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="31" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="32" filename="$data/shared/default_normal.dds"/>
+    <File fileId="33" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ADS | Black enamel steel" materialId="1" diffuseColor="0.0156863 0.0196078 0.0313726 1" specularColor="0.678431 1 0.521569">
+    </Material>
+    <Material name="ADS | charcoal decal" materialId="2" diffuseColor="0.0235294 0.0313726 0.0470588 1" specularColor="0.580392 1 0.121569">
+    </Material>
+    <Material name="ADS | powder coat" materialId="3" customShaderId="30">
+      <CustomParameter name="colorScale" value="0.0725 0.0886 0.1128"/>
+      <CustomParameter name="smoothnessScale" value="0.6"/>
+      <CustomParameter name="metalnessScale" value="0.321569"/>
+      <Custommap name="detailDiffuse" fileId="31"/>
+      <Custommap name="detailNormal" fileId="32"/>
+      <Custommap name="detailSpecular" fileId="33"/>
+    </Material>
+    <Material name="ADS | red index and latch" materialId="4" diffuseColor="0.545098 0.0392157 0.0392157 1" specularColor="0.611765 1 0.121569">
+    </Material>
+    <Material name="ADS | secondary silkscreen" materialId="5" diffuseColor="0.407843 0.486275 0.545098 1" specularColor="0.470588 1 0">
+    </Material>
+    <Material name="ADS | white silkscreen" materialId="6" diffuseColor="0.854902 0.878431 0.886275 1" specularColor="0.529412 1 0">
+    </Material>
+    <Material name="Black nitrile | grip and discharge hose" materialId="7" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.439216 1 0">
+    </Material>
+    <Material name="Cast aluminum" materialId="8" diffuseColor="0.341176 0.396078 0.423529 1" specularColor="0.611765 1 0.65098">
+    </Material>
+    <Material name="drainCartCollision" materialId="9" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="Expanded steel | black zinc" materialId="10" diffuseColor="0.0666667 0.0862745 0.105882 1" specularColor="0.580392 1 0.6">
+    </Material>
+    <Material name="Galvanized stamped edges" materialId="11" diffuseColor="0.231373 0.282353 0.321569 1" specularColor="0.639216 1 0.721569">
+    </Material>
+    <Material name="Machined brass" materialId="12" diffuseColor="0.411765 0.239216 0.0705882 1" specularColor="0.670588 1 0.678431">
+    </Material>
+    <Material name="Machined stainless steel" materialId="13" diffuseColor="0.490196 0.552941 0.596078 1" specularColor="0.760784 1 0.819608">
+    </Material>
+    <Material name="Pump | dark elastomer" materialId="14" diffuseColor="0.0156863 0.0196078 0.027451 1" specularColor="0.470588 1 0">
+    </Material>
+    <Material name="Pump | printed labels" materialId="15" specularColor="0.521569 1 0.0784314">
+      <Texture fileId="28"/>
+    </Material>
+    <Material name="Receiver | Dark oil-resistant coating" materialId="16" diffuseColor="0.0313726 0.0392157 0.0509804 1" specularColor="0.560784 1 0.380392">
+    </Material>
+    <Material name="Recess" materialId="17" diffuseColor="0.00784314 0.00784314 0.0117647 1" specularColor="0.388235 1 0">
+    </Material>
+    <Material name="Safety | warm warning enamel" materialId="18" diffuseColor="0.666667 0.372549 0.0823529 1" specularColor="0.541176 1 0.101961">
+    </Material>
+    <Material name="Suction line | reinforcement" materialId="19" diffuseColor="0.290196 0.435294 0.533333 1" specularColor="0.611765 1 0.219608">
+    </Material>
+    <Material name="Suction line | smoky blue PVC" materialId="20" diffuseColor="0.133333 0.243137 0.329412 1" specularColor="0.670588 1 0.0196078">
+    </Material>
+    <Material name="Tread | carbon rubber" materialId="21" diffuseColor="0.0156863 0.0156863 0.0235294 1" specularColor="0.360784 1 0">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="oilDrainCart.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="oilDrainCart" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" clipDistance="180" nodeId="43" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="9">
+      <TransformGroup name="cameras" nodeId="44">
+        <TransformGroup name="cameraRaycastNode1" translation="0 0.55 0.56" nodeId="45"/>
+        <TransformGroup name="outdoorCameraTarget" translation="0 0.59 -4.45438e-08" rotation="-24 -180 -4.90636e-13" nodeId="46">
+          <Camera name="outdoorCamera1" translation="-7.8153e-16 -1.81176e-08 -4.01073e-09" rotation="0 -1.9956e-13 4.11077e-14" nodeId="47" fov="54" nearClip="0.3" farClip="5000" orthographicHeight="1"/>
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="cartVisual" shapeId="2" clipDistance="180" nodeId="48" castsShadows="true" receiveShadows="true" materialIds="13,16,3,1,10,11,2,4,6,5,21,8,14,15,18,12,17,20,19"/>
+      <Shape name="pumpCollision" translation="0 0.19 -0.8" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="49" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="9"/>
+      <TransformGroup name="wheels" nodeId="50">
+        <TransformGroup name="casterSteerLeft" translation="0.264 0.0869999 -0.705" nodeId="51">
+          <Shape name="casterForkLeft" shapeId="4" clipDistance="180" nodeId="52" castsShadows="true" receiveShadows="true" materialIds="11"/>
+          <Shape name="casterWheelLeft" translation="0 -0.047 -0.017" shapeId="5" clipDistance="180" nodeId="53" castsShadows="true" receiveShadows="true" materialIds="21,13,11"/>
+        </TransformGroup>
+        <TransformGroup name="casterSteerRight" translation="-0.264 0.0869999 -0.705" nodeId="54">
+          <Shape name="casterForkRight" shapeId="6" clipDistance="180" nodeId="55" castsShadows="true" receiveShadows="true" materialIds="14,4,11"/>
+          <Shape name="casterWheelRight" translation="0 -0.047 -0.017" shapeId="7" clipDistance="180" nodeId="56" castsShadows="true" receiveShadows="true" materialIds="21,13,11"/>
+        </TransformGroup>
+        <Shape name="fixedWheelLeft" translation="0.334 0.081 0.536" shapeId="8" clipDistance="180" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="21,1,13,11,17"/>
+        <Shape name="fixedWheelRight" translation="-0.334 0.081 0.536" shapeId="9" clipDistance="180" nodeId="58" castsShadows="true" receiveShadows="true" materialIds="21,1,13,11,17"/>
+      </TransformGroup>
+      <Shape name="stowedHose" shapeId="10" clipDistance="180" nodeId="59" castsShadows="true" receiveShadows="true" materialIds="7"/>
+      <TransformGroup name="handToolHolder" nodeId="60">
+        <Shape name="gunPlayerTrigger" translation="-0.47 0.85 -1.2" shapeId="11" visibility="false" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="61" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+        <TransformGroup name="hoseStart" translation="-0.164 0.282 -0.802" rotation="0 -90 0" nodeId="62"/>
+      </TransformGroup>
+      <TransformGroup name="foldHandle" translation="0 0.258 -0.65" nodeId="63">
+        <Shape name="handleVisual" shapeId="12" clipDistance="180" nodeId="64" castsShadows="true" receiveShadows="true" materialIds="8,7,1,21"/>
+        <TransformGroup name="gunNode" translation="-0.213 0.423 -0.151" rotation="-75 0 180" nodeId="65"/>
+        <TransformGroup name="handTargets" translation="0.0115 0.83779 -0.22449" rotation="16 -0 0" nodeId="66">
+          <TransformGroup name="playerLeftHandTarget" translation="0.103 2.23517e-08 2.98023e-08" rotation="88.9541 -79.4005 -90.507" nodeId="67"/>
+          <TransformGroup name="playerRightHandTarget" translation="-0.103 2.23517e-08 2.98023e-08" rotation="-68.69 104.739 -68.572" nodeId="68"/>
+        </TransformGroup>
+        <TransformGroup name="handleClearance" nodeId="69">
+          <TransformGroup name="handleUprightLeftProbe" translation="0.2825 0.3945 -0.1035" rotation="-14.943 0 2.38275" scale="0.0365 0.419871 0.0365" nodeId="70"/>
+          <TransformGroup name="handleShoulderLeftProbe" translation="0.243 0.8015 -0.2135" rotation="-14.0277 0 34.8245" scale="0.0375 0.0773186 0.0375" nodeId="71"/>
+          <TransformGroup name="handleUprightRightProbe" translation="-0.2825 0.3945 -0.1035" rotation="-14.943 0 -2.38275" scale="0.0365 0.419871 0.0365" nodeId="72"/>
+          <TransformGroup name="handleShoulderRightProbe" translation="-0.243 0.8015 -0.2135" rotation="-14.0277 0 -34.8245" scale="0.0375 0.0773186 0.0375" nodeId="73"/>
+          <TransformGroup name="handleGripCollisionProbe" translation="0 0.837 -0.224" rotation="0 0 -90" scale="0.0405 0.253 0.0405" nodeId="74"/>
+          <TransformGroup name="gunProbe" translation="-0.213 0.423 -0.151" rotation="-75 0 -180" scale="0.046 0.094 0.248" nodeId="75"/>
+        </TransformGroup>
+        <TransformGroup name="cameraRaycastNode2" translation="0 0.70779 -0.22449" nodeId="76"/>
+      </TransformGroup>
+      <TransformGroup name="foldHose" translation="0 0.258 -0.65" nodeId="77">
+        <Shape name="stowedHoseUpper" shapeId="13" clipDistance="180" nodeId="78" castsShadows="true" receiveShadows="true" materialIds="7"/>
+      </TransformGroup>
+      <TransformGroup name="uprightCollision" nodeId="79">
+        <Shape name="handleUprightLeft" translation="0.2825 0.6525 -0.7535" rotation="-14.943 0 2.38275" shapeId="14" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="80" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+        <Shape name="handleShoulderLeft" translation="0.243 1.0595 -0.8635" rotation="-14.0277 0 34.8245" shapeId="15" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="81" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+        <Shape name="handleUprightRight" translation="-0.2825 0.6525 -0.7535" rotation="-14.943 0 -2.38275" shapeId="16" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="82" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+        <Shape name="handleShoulderRight" translation="-0.243 1.0595 -0.8635" rotation="-14.0277 0 -34.8245" shapeId="17" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="83" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+        <Shape name="handleGripCollision" translation="0 1.095 -0.874" rotation="0 0 -90" shapeId="18" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="84" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+      </TransformGroup>
+      <TransformGroup name="foldedCollision" nodeId="85">
+        <Shape name="foldedHandleUprightLeft" translation="0.2825 0.547897 -0.936884" rotation="-44.9216 1.19112 2.06382" shapeId="14" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="86" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+        <Shape name="foldedHandleShoulderLeft" translation="0.243 0.845369 -1.23565" rotation="-39.3863 16.5907 31.067" shapeId="15" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="87" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+        <Shape name="foldedHandleUprightRight" translation="-0.2825 0.547897 -0.936884" rotation="-44.9216 -1.19112 -2.06382" shapeId="16" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="88" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+        <Shape name="foldedHandleShoulderRight" translation="-0.243 0.845369 -1.23565" rotation="-39.3863 -16.5907 -31.067" shapeId="17" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="89" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+        <Shape name="foldedHandleGripCollision" translation="0 0.870863 -1.26249" rotation="1.44596e-06 -30 -90" shapeId="18" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="90" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="9"/>
+      </TransformGroup>
+      <TransformGroup name="bodyClearance" nodeId="91">
+        <TransformGroup name="trayProbe" translation="0 0.15 -0.015" scale="0.376 0.112 0.7" nodeId="92"/>
+        <TransformGroup name="pumpProbe" translation="0 0.204 -0.809" scale="0.245 0.145 0.166" nodeId="93"/>
+      </TransformGroup>
+      <TransformGroup name="pushStance" nodeId="94">
+        <TransformGroup name="player" translation="0 0 -1.344" nodeId="95">
+          <TransformGroup name="playerNode" nodeId="96">
+            <TransformGroup name="skeleton" translation="0 -0.01 0" nodeId="97"/>
+          </TransformGroup>
+          <TransformGroup name="raycast01" translation="0 0.757 0" rotation="-10 -0 0" nodeId="98"/>
+          <TransformGroup name="raycast02" translation="0 0.757 0" rotation="10 -0 0" nodeId="99"/>
+        </TransformGroup>
+        <TransformGroup name="exitPoint" translation="0 0 -1.844" nodeId="100"/>
+        <Camera name="indoorCamera1" translation="0 1.65 -1.524" rotation="-18 -180 -4.7592e-13" nodeId="101" fov="60" nearClip="0.1" farClip="5000" orthographicHeight="1"/>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

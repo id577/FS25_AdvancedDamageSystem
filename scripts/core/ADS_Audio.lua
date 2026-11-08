@@ -271,6 +271,11 @@ function M.play2D(id, options)
     return M.play(nil, id, options)
 end
 
+function M.getDuration(owner, id, options)
+    local sample = resolveSample(owner, id, options)
+    return sample ~= nil and sample.duration or nil
+end
+
 function M.playRandom(owner, id, options)
     options = options or {}; options.variant = "random"
     return M.play(owner, id, options)
@@ -301,8 +306,8 @@ function M.setPitch(owner, id, pitch, options)
     return true
 end
 
-function M.stop(owner, id)
-    local sample = resolveSample(owner, id)
+function M.stop(owner, id, options)
+    local sample = resolveSample(owner, id, options)
     if sample ~= nil and g_soundManager ~= nil and g_soundManager.stopSample ~= nil then g_soundManager:stopSample(sample); return true end
     return false
 end
@@ -383,6 +388,7 @@ for _, entry in ipairs({
     {id = "tool.pushCart.oilDispenser", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDispenser"},
     {id = "tool.pushCart.airCompressor", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.airCompressor.motor", xmlKey = "airCompressorMotorTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
+    {id = "tool.pushCart.oilDrainCart", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDrainCart"},
     {id = "tool.pushCart.mobileCharger", xmlKey = "mobileChargerRollingTool", linkNode = 0, toolKind = "tool.pushCart.mobileCharger"}
 }) do
     entry.scope = "tool"
@@ -394,10 +400,15 @@ M.register({id = "vehicle.brakes", scope = "vehicle", variants = {"brakes1", "br
 M.register({id = "vehicle.repair.background", xmlKey = "repairBackground", scope = "vehicle"})
 do
     local repairAccents = {}
+    local pointAccents = {}
+    local wrenchSounds = ADS_Config.HAND_TOOLS.IMPACT_WRENCH_ANIMATION.SOUND_TEMPLATES
     for index = 1, 25 do
-        repairAccents[index] = "repair" .. index
+        local name = "repair" .. index
+        repairAccents[index] = name
+        if wrenchSounds[name] then pointAccents[#pointAccents + 1] = name end
     end
     M.register({id = "vehicle.repair.accent", scope = "vehicle", variants = repairAccents})
+    M.register({id = "player.servicePoint.impact", scope = "global2D", is2D = true, variants = pointAccents})
 end
 M.register({id = "ui.notification", xmlKey = "notification2D", scope = "global2D", is2D = true})
 M.register({id = "ui.maintenance.completed", xmlKey = "maintenanceCompleted2D", scope = "global2D", is2D = true})

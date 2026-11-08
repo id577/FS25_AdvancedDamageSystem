@@ -17,32 +17,50 @@
     <base>
         <typeDesc>$l10n_typeDesc_tool</typeDesc>
         <filename>objects/airCompressor/airCompressor.i3d</filename>
-        <size width="0.70" length="0.50" height="1.16" />
+        <size width="0.70" length="0.62" height="1.16" />
         <supportsPickUp>true</supportsPickUp>
         <components>
-            <!-- low centre of mass: the battery and transformer sit at the bottom of the housing -->
-            <component centerOfMass="0 0.24 0.015" solverIterationCount="10" mass="45" />
+            <!-- The low battery and transformer keep the centre of mass low. -->
+            <component centerOfMass="0 0.17 -0.035" solverIterationCount="10" mass="45" />
         </components>
         <mapHotspot type="TOOL" />
     </base>
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="0.077 0.089 0.105" saveId="GRAPHITE" isDefault="true"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+    </baseColorConfigurations>
+
     <wheels>
         <wheelConfigurations>
             <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DEFAULT">
                 <wheels autoRotateBackSpeed="2.1">
                     <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="0" restLoad="0.015" radius="0.104" width="0.062" mass="0.01" repr="rearWheelR" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" />
+                        <physics rotSpeed="0" restLoad="0.0165" radius="0.104" width="0.062" mass="0.01" repr="rearWheelR" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" />
                         <tire tireTrackAtlasIndex="4" />
                     </wheel>
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="0" restLoad="0.015" radius="0.104" width="0.062" mass="0.01" repr="rearWheelL" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" />
+                        <physics rotSpeed="0" restLoad="0.0165" radius="0.104" width="0.062" mass="0.01" repr="rearWheelL" forcePointRatio="0.5" initialCompression="10" suspTravel="0.018" spring="7" damper="10" />
                         <tire tireTrackAtlasIndex="4" />
                     </wheel>
+                    <!-- Free-rolling front casters. The fixed axle provides braking. -->
                     <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="1" restLoad="0.008" radius="0.044" width="0.035" mass="0.01" repr="casterSteerR" driveNode="casterWheelR" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" />
+                        <physics rotSpeed="1" restLoad="0.006" radius="0.066" width="0.046" mass="0.01" brakeFactor="0" transRatio="1" repr="casterSteerR" driveNode="casterWheelR" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" />
                         <tire tireTrackAtlasIndex="4" />
                     </wheel>
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="1" restLoad="0.008" radius="0.044" width="0.035" mass="0.01" repr="casterSteerL" driveNode="casterWheelL" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" />
+                        <physics rotSpeed="1" restLoad="0.006" radius="0.066" width="0.046" mass="0.01" brakeFactor="0" transRatio="1" repr="casterSteerL" driveNode="casterWheelL" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" />
                         <tire tireTrackAtlasIndex="4" />
                     </wheel>
                 </wheels>
@@ -170,6 +188,7 @@
         <i3dMapping id="playerRightHandTarget" node="0&gt;3|1" />
         <i3dMapping id="gunNode" node="0&gt;4|0" />
         <i3dMapping id="playerTrigger" node="0&gt;4|1" />
+        <i3dMapping id="compressorVisual" node="0&gt;5|0" />
         <i3dMapping id="stowedHose" node="0&gt;5|1" />
         <i3dMapping id="hoseStart" node="0&gt;5|2" />
         <i3dMapping id="player" node="0&gt;6" />

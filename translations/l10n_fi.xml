@@ -1668,6 +1668,14 @@
         <text name="ads_drain_remaining" text="Jäljellä tyhjennyksen jälkeen: %s"/>
         <text name="ads_drain_nothing" text="Ei mitään tyhjennettävää."/>
         <text name="ads_drain_not_applicable" text="Tässä ajoneuvossa ei ole tällaista nestejärjestelmää."/>
+        <text name="ads_service_point_drain_oil" text="Tyhjennä moottoriöljy"/>
+        <text name="ads_service_point_drain_coolant" text="Tyhjennä jäähdytysneste"/>
+        <text name="ads_service_point_drain_utto" text="Tyhjennä UTTO"/>
+        <text name="ads_service_point_drain_transmission_oil" text="Tyhjennä vaihteistoöljy"/>
+        <text name="ads_service_point_drain_hydraulic_oil" text="Tyhjennä hydrauliöljy"/>
+        <text name="ads_service_point_coolant_hot" text="Anna moottorin jäähtyä ennen tyhjennystä."/>
+        <text name="ads_service_point_park_and_stop" text="Pysäköi ajoneuvo ja sammuta moottori."/>
+        <text name="ads_service_point_unavailable" text="Tämä huoltopiste ei ole enää käytettävissä."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
         <text name="ads_tutorial_welcome_subtitle" text="Ajoneuvojen kulu- ja huoltojärjestelmien täydellinen uudistaminen"/>
@@ -1691,7 +1699,7 @@
         <text name="ads_tutorial_service_interval_title" text="Huoltoväli"/>
         <text name="ads_tutorial_service_interval_message" text="Tiesitkö? Voit asettaa oman huoltovälin vuoroa edeltävässä tarkastuksessa tai korjaamon valikossa. Se on käyttötuntien laskuri: sen umpeutuessa kojelauta muistuttaa, että ajoneuvo on huollettava.&#10;&#10;Väli asetetaan yleensä moottoriöljyn vaihdon mukaan. Nykyisillä asetuksilla suositeltu väli on noin %s käyttötuntia.&#10;&#10;Tärkeää: laskuri ei tarkista öljyn tai muiden kuluvien tarvikkeiden kuntoa. Tarkista ne erikseen ja huollo ajoneuvo tarvittaessa aiemmin."/>
         <text name="ads_tutorial_self_service_title" text="Omatoiminen huolto"/>
-        <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta."/>
+        <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta.&#10;&#10;Katso huoltopistettä mutterinväännin kädessä ja löysää tulppa työkalun ensisijaisella painikkeella."/>
         <text name="ads_tutorial_grease_selection_title" text="Minkä rasvan valita?"/>
         <text name="ads_tutorial_grease_selection_message" text="Tiesitkö? Jokaisella ADS:n rasvalla on oma tarkoituksensa.&#10;&#10;Yleisrasva — sopii kaikkeen, kätevä monipuolisiin töihin.&#10;Raskas (MoS2) — kuormitukseen ja kosteuteen: ohjaustapit, etuakseli, kuormaakkain varret ja kytkimet. Sopii huonommin nopeaan ajoon.&#10;Laakerirasva — nopeasti pyöriville osille: leikkuupuimurien työyksiköt ja VTO:n nivelit. Sopii huonommin iskukuormiin.&#10;&#10;Sopimaton rasva kuluu nopeammin kuin yleisrasva. Vaihtaaksesi jatka pumppausta myös täyteen pisteeseen: tuore rasva työntää vanhan pois."/>
         <text name="ads_tutorial_part_tiers_title" text="Miten varaosat eroavat toisistaan?"/>
@@ -1817,6 +1825,10 @@
         <text name="ads_grease_box5_name" text="Rasvapatruunat, laatikko 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 patruunaa rasvaprässiin. Prässi ladataan suoraan laatikosta"/>
         <text name="ads_air_blower_name" text="Paineilmapuhallin"/>
+        <text name="ads_oil_drain_cart_name" text="Siirrettävä nesteiden valutusallas"/>
+        <text name="ads_oil_drain_cart_insert" text="Työnnä valutusallas alle" />
+        <text name="ads_oil_drain_cart_retract" text="Vedä vaunu ulos ja nosta kahva" />
+        <text name="ads_oil_drain_cart_moving" text="Vaunu liikkuu" />
         <text name="ads_air_compressor_name" text="Ilmakompressori"/>
         <text name="ads_air_gun_name" text="Puhalluspistooli"/>
         <text name="ads_air_blower_function" text="Jäähdyttimien, ilmanottoaukkojen ja irrotettujen ilmansuodattimien puhdistamiseen"/>

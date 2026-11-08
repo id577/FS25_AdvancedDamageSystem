@@ -9,6 +9,10 @@
     <File fileId="1" filename="../../images/textures/oilGun/oilGun_diffuse.dds"/>
     <File fileId="2" filename="../../images/textures/oilGun/oilGun_normal.dds"/>
     <File fileId="3" filename="../../images/textures/oilGun/oilGun_specular.dds"/>
+    <File fileId="30" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="31" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="32" filename="$data/shared/default_normal.dds"/>
+    <File fileId="33" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
   </Files>
 
 
@@ -22,7 +26,15 @@
     </Material>
     <Material name="ADS | Factory white markings" materialId="200" diffuseColor="0.78 0.82 0.84 1" specularColor="0.49 1 0"/>
     <Material name="ADS | Bead blasted alloy" materialId="201" diffuseColor="0.35 0.39 0.43 1" specularColor="0.65 1 0.76"/>
-    <Material name="ADS | Cast graphite alloy" materialId="202" diffuseColor="0.08 0.1 0.128 1" specularColor="0.63 1 0.48"/>
+    <Material name="ADS | Cast alloy" materialId="202" customShaderId="30">
+      <CustomParameter name="colorScale" value="0.058 0.070 0.087"/>
+      <CustomParameter name="smoothnessScale" value="0.63"/>
+      <CustomParameter name="metalnessScale" value="0.48"/>
+      <Custommap name="detailDiffuse" fileId="31"/>
+      <Custommap name="detailNormal" fileId="32"/>
+      <Custommap name="detailSpecular" fileId="33"/>
+    </Material>
+    <Material name="ADS | Trigger alloy" materialId="209" diffuseColor="0.08 0.1 0.128 1" specularColor="0.63 1 0.48"/>
     <Material name="ADS | Drawn stainless steel" materialId="203" diffuseColor="0.44 0.48 0.51 1" specularColor="0.65 1 0.89"/>
     <Material name="ADS | Satin graphite polymer" materialId="204" diffuseColor="0.025 0.033 0.043 1" specularColor="0.54 1 0"/>
     <Material name="ADS | Smoked display window" materialId="205" diffuseColor="0.012 0.018 0.02 1" specularColor="0.65 1 0"/>
@@ -45,7 +57,7 @@
           <TransformGroup name="pourVisuals" translation="0.000301807 0.0432205 0.150163" nodeId="25">
             <Shape name="gun_body" shapeId="1" clipDistance="50" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="200,201,202,203,204,205,206,207,208">
               <!-- trigger lever on its pin, pulled while pouring (OIL_METER.TRIGGER_DEGREES) -->
-              <Shape name="trigger" translation="0 -0.014 -0.03" shapeId="2" clipDistance="30" nodeId="16" castsShadows="false" receiveShadows="true" materialIds="202"/>
+              <Shape name="trigger" translation="0 -0.014 -0.03" shapeId="2" clipDistance="30" nodeId="16" castsShadows="false" receiveShadows="true" materialIds="209"/>
               <!-- Keep the printed side marks above the badges without self-shadowing. -->
               <Shape name="sideLogoLeft" shapeId="41" clipDistance="50" nodeId="135" castsShadows="false" receiveShadows="false" collision="false" distanceBlending="false" materialIds="200"/>
               <Shape name="sideLogoRight" shapeId="42" clipDistance="50" nodeId="136" castsShadows="false" receiveShadows="false" collision="false" distanceBlending="false" materialIds="200"/>

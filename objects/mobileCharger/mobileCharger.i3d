@@ -10,6 +10,9 @@
     <File fileId="6" filename="../../images/textures/mobileCharger/mobileCharger_normal.dds"/>
     <File fileId="7" filename="../../images/textures/mobileCharger/mobileCharger_specular.dds"/>
     <File fileId="8" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="9" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="10" filename="$data/shared/default_normal.dds"/>
+    <File fileId="11" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
     <File fileId="17" filename="mobileChargerBeltHulls.i3d"/>
   </Files>
 
@@ -30,14 +33,24 @@
     </Material>
     <Material name="ads_led_red" materialId="6" diffuseColor="0.8 0.06 0.04 1" emissiveColor="1 0.08 0.05 1" specularColor="0.8 1 0">
     </Material>
-    <Material name="ADS | Housing powder coat" materialId="200" diffuseColor="0.75 0.75 0.75 1" specularColor="0.54 1 0.25" customShaderId="8">
-      <CustomParameter name="colorScale" value="0.088 0.104 0.126667"/>
+    <Material name="ADS | Housing powder coat" materialId="200" customShaderId="8">
+      <CustomParameter name="colorScale" value="0.068 0.080 0.098"/>
+      <CustomParameter name="smoothnessScale" value="0.54"/>
+      <CustomParameter name="metalnessScale" value="0.25"/>
+      <Custommap name="detailDiffuse" fileId="9"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="11"/>
     </Material>
     <Material name="ADS | Rubber grips and skids" materialId="201" diffuseColor="0.01 0.012 0.015 1" specularColor="0.31 1 0"/>
     <Material name="ADS | Impact resistant molded trim" materialId="202" diffuseColor="0.016 0.022 0.029 1" specularColor="0.53 1 0"/>
     <Material name="ADS | Safety red" materialId="203" diffuseColor="0.62 0.025 0.019 1" specularColor="0.63 1 0"/>
-    <Material name="ADS | Satin housing covers" materialId="204" diffuseColor="0.954545 0.932692 0.923684 1" specularColor="0.54 1 0.22" customShaderId="8">
-      <CustomParameter name="colorScale" value="0.088 0.104 0.126667"/>
+    <Material name="ADS | Satin housing covers" materialId="204" customShaderId="8">
+      <CustomParameter name="colorScale" value="0.086 0.100 0.120"/>
+      <CustomParameter name="smoothnessScale" value="0.54"/>
+      <CustomParameter name="metalnessScale" value="0.22"/>
+      <Custommap name="detailDiffuse" fileId="9"/>
+      <Custommap name="detailNormal" fileId="10"/>
+      <Custommap name="detailSpecular" fileId="11"/>
     </Material>
     <Material name="ADS | Warm white legends" materialId="205" diffuseColor="0.84 0.86 0.85 1" specularColor="0.51 1 0"/>
     <Material name="ADS | Gray blue legends" materialId="206" diffuseColor="0.63 0.72 0.78 1" specularColor="0.51 1 0"/>

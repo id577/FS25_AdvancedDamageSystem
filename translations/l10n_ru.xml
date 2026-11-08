@@ -1668,6 +1668,14 @@
         <text name="ads_drain_remaining" text="Останется после слива: %s"/>
         <text name="ads_drain_nothing" text="Сливать нечего."/>
         <text name="ads_drain_not_applicable" text="У этой техники нет такой системы."/>
+        <text name="ads_service_point_drain_oil" text="Слить моторное масло"/>
+        <text name="ads_service_point_drain_coolant" text="Слить антифриз"/>
+        <text name="ads_service_point_drain_utto" text="Слить UTTO"/>
+        <text name="ads_service_point_drain_transmission_oil" text="Слить трансмиссионное масло"/>
+        <text name="ads_service_point_drain_hydraulic_oil" text="Слить гидравлическое масло"/>
+        <text name="ads_service_point_coolant_hot" text="Дождитесь, пока двигатель остынет."/>
+        <text name="ads_service_point_park_and_stop" text="Остановите технику и заглушите двигатель."/>
+        <text name="ads_service_point_unavailable" text="Точка обслуживания больше недоступна."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
         <text name="ads_tutorial_welcome_subtitle" text="Полная переделка системы износа и обслуживания техники"/>
@@ -1691,7 +1699,7 @@
         <text name="ads_tutorial_service_interval_title" text="Интервал ТО"/>
         <text name="ads_tutorial_service_interval_message" text="Вы знали? Собственный интервал ТО можно задать в предсменном осмотре или в меню мастерской. Это счётчик моточасов: когда он истекает, приборная панель напоминает, что технике пора на обслуживание.&#10;&#10;Интервал обычно привязывают к замене моторного масла. При текущих настройках рекомендуемый интервал составляет около %s моточасов.&#10;&#10;Важно: счётчик не проверяет состояние масла и других расходных материалов. Проверяйте их отдельно и при необходимости проводите обслуживание раньше."/>
         <text name="ads_tutorial_self_service_title" text="Самостоятельное обслуживание"/>
-        <text name="ads_tutorial_self_service_message" text="Кстати, в ADS некоторые узлы техники можно обслуживать самому: менять подходящие расходные материалы, доливать жидкости и смазывать узлы. Это дешевле поездки в мастерскую, но отнимает ваше время. Материалы, детали и инструменты можно купить в магазине."/>
+        <text name="ads_tutorial_self_service_message" text="Кстати, в ADS некоторые узлы техники можно обслуживать самому: менять подходящие расходные материалы, доливать жидкости и смазывать узлы. Это дешевле поездки в мастерскую, но отнимает ваше время. Материалы, детали и инструменты можно купить в магазине.&#10;&#10;С гайковёртом в руках наведите взгляд на точку обслуживания и нажмите основную кнопку инструмента, чтобы открутить пробку."/>
         <text name="ads_tutorial_grease_selection_title" text="Какую смазку выбрать?"/>
         <text name="ads_tutorial_grease_selection_message" text="Вы знали? Каждая смазка в ADS имеет своё назначение.&#10;&#10;Универсальная — подходит везде, удобна для разнообразных задач.&#10;Высоконагруженная (MoS2) — для нагрузок и сырости: шкворни, передний мост, стрелы погрузчика и навески. Менее подходит для работы на высоких скоростях.&#10;Подшипниковая — для быстро вращающихся деталей: рабочие органы комбайнов и шарниры ВОМ. Менее подходит для ударных нагрузок.&#10;&#10;Неподходящая смазка расходуется быстрее универсальной. Чтобы заменить её, продолжайте прокачивать уже заполненную точку: свежая смазка вытеснит старую."/>
         <text name="ads_tutorial_part_tiers_title" text="Чем отличаются запчасти?"/>
@@ -1817,6 +1825,10 @@
         <text name="ads_grease_box5_name" text="Коробка картриджей смазки 5 × 400 г"/>
         <text name="ads_grease_box5_function" text="5 картриджей для рычажного шприца. Шприц заряжается прямо из коробки"/>
         <text name="ads_air_blower_name" text="Воздуходувка"/>
+        <text name="ads_oil_drain_cart_name" text="Передвижная сливная ванна"/>
+        <text name="ads_oil_drain_cart_insert" text="Задвинуть сливную ванну" />
+        <text name="ads_oil_drain_cart_retract" text="Вытянуть ванну и поднять ручку" />
+        <text name="ads_oil_drain_cart_moving" text="Ванна перемещается" />
         <text name="ads_air_compressor_name" text="Воздушный компрессор"/>
         <text name="ads_air_gun_name" text="Продувочный пистолет"/>
         <text name="ads_air_blower_function" text="Используется для очистки радиаторов, воздухозаборников и снятых воздушных фильтров"/>

@@ -570,7 +570,7 @@ end
 
 local function getSelectedConfigId(storeItem, configurations, configName)
     local configId = configurations ~= nil and configurations[configName] or nil
-    if configId == nil and StoreItemUtil.getDefaultConfigId ~= nil then
+    if configId == nil and storeItem.configurations ~= nil and StoreItemUtil.getDefaultConfigId ~= nil then
         configId = StoreItemUtil.getDefaultConfigId(storeItem, configName)
     end
     return configId
@@ -752,7 +752,7 @@ end
 
 local function prepareToolMaterialSlots(vehicle, configItem)
     local definition = getToolItemDefinition(vehicle)
-    if definition == nil or definition.materialSlotName == nil or configItem.configName ~= "design"
+    if definition == nil or definition.materialSlotName == nil or configItem.configName ~= "baseColor"
         or vehicle.components == nil or vehicle.i3dMappings == nil or vehicle.i3dMappings.body == nil then
         return
     end

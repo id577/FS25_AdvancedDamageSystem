@@ -90,6 +90,9 @@ I3DUtil = { indexToObject = function(_, key, mappings) return mappings[key] end 
 ADS_OilBarrels = {
     DISPENSER_SPEC = dispenserSpec,
     getGunTrolley = function(tool) return tool.trolley end,
+    getTrolleyFluid = function() return nil, 0 end,
+    showMeter = function() end,
+    wakeDispenserDisplay = function() end,
     updateGunPourClient = function() end,
     updateGunPourServer = function() end,
     stopGunPourServer = function() end,
@@ -309,6 +312,37 @@ M.onHeldStart(failed)
 update(failed)
 assert(failed[specName].hose ~= nil, "a new pickup can recover from a failed load")
 M.onDelete(failed)
+
+-- The drain cart uses the dispenser gun as a carry-only tool with its own hose.
+dofile("scripts/items/ADS_PushCart.lua")
+ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED = false
+local stowedHose = node("parkedHose", nil, 0.12, 0.43, -0.28)
+local stowedHoseUpper = node("parkedHoseUpper")
+local drainCart = {["spec_ADS.adsPushCart"] = {
+    gunHoseStart = pump, gunStowedHose = stowedHose, gunStowedHoseUpper = stowedHoseUpper
+}}
+local drainGun = tool(true, g_localPlayer)
+drainGun.spec_tethered = {attachedHolder = {parent = drainCart}}
+local function nativeSetHolder(_, holder)
+    return holder
+end
+assert(M.setHolder(drainGun, nativeSetHolder, g_localPlayer) == nil, "the drain gun cannot be taken")
+assert(M.setHolder(drainGun, nativeSetHolder, drainGun.spec_tethered.attachedHolder) == drainGun.spec_tethered.attachedHolder,
+    "the drain gun can be docked by the native holder")
+assert(M.setHolder(localTool, nativeSetHolder, g_localPlayer) == g_localPlayer, "the dispenser gun still goes into the hands")
+ADS_OilBarrels.updateGunPourClient = function() error("drain gun entered the dispenser pour flow") end
+ADS_OilBarrels.requestGunPourStop = function() error("drain gun sent a dispenser request") end
+M.onRegisterActionEvents(drainGun)
+M.onHeldStart(drainGun)
+update(drainGun)
+assert(drainGun[specName].hose ~= nil and nodes[stowedHose].visible == false and nodes[stowedHoseUpper].visible == false,
+    "taking the drain gun swaps its parked mesh for a live hose")
+drainGun.held = false
+M.onHeldEnd(drainGun)
+assert(drainGun[specName].hose == nil and nodes[stowedHose].visible == true and nodes[stowedHoseUpper].visible == true,
+    "returning the drain gun restores its parked hose")
+M.onDelete(drainGun)
+
 ADS_Cables.deleteAll()
 assert(ADS_Cables.getNumCables() == 0)
 print("ADS_OilGunHoseTest: PASS")

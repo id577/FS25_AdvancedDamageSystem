@@ -1668,6 +1668,14 @@
         <text name="ads_drain_remaining" text="Remaining after draining: %s"/>
         <text name="ads_drain_nothing" text="There is nothing to drain."/>
         <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
+        <text name="ads_service_point_drain_oil" text="Drain engine oil"/>
+        <text name="ads_service_point_drain_coolant" text="Drain coolant"/>
+        <text name="ads_service_point_drain_utto" text="Drain UTTO"/>
+        <text name="ads_service_point_drain_transmission_oil" text="Drain transmission oil"/>
+        <text name="ads_service_point_drain_hydraulic_oil" text="Drain hydraulic oil"/>
+        <text name="ads_service_point_coolant_hot" text="Let the engine cool before draining coolant."/>
+        <text name="ads_service_point_park_and_stop" text="Park the vehicle and stop the engine."/>
+        <text name="ads_service_point_unavailable" text="This service point is no longer available."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
         <text name="ads_tutorial_welcome_subtitle" text="A complete overhaul of the vehicle wear and maintenance systems"/>
@@ -1691,7 +1699,7 @@
         <text name="ads_tutorial_service_interval_title" text="Service Interval"/>
         <text name="ads_tutorial_service_interval_message" text="Did you know? You can set a custom service interval in the pre-operation inspection or workshop menu. It is an operating-hour counter: when it expires, the dashboard will remind you that the vehicle needs service.&#10;&#10;The interval is usually set around the engine oil change schedule. With your current settings, the recommended interval is about %s operating hours.&#10;&#10;Important: the counter does not check the condition of oil or other consumables. Inspect them separately and service the vehicle sooner when needed."/>
         <text name="ads_tutorial_self_service_title" text="Self-Service Maintenance"/>
-        <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop."/>
+        <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop.&#10;&#10;With the impact wrench in hand, look at a service point and press the tool&apos;s primary button to loosen the plug."/>
         <text name="ads_tutorial_grease_selection_title" text="Which Grease Should You Choose?"/>
         <text name="ads_tutorial_grease_selection_message" text="Did you know? Each grease in ADS has its own purpose.&#10;&#10;Universal — suitable everywhere, convenient for varied tasks.&#10;Heavy-duty (MoS2) — for loads and wet conditions: kingpins, the front axle, loader arms, and hitches. Less suitable for high-speed operation.&#10;Bearing — for fast-rotating parts: combine work units and PTO joints. Less suitable for shock loads.&#10;&#10;Unsuitable grease is consumed faster than universal grease. To replace it, keep pumping into the full point: fresh grease will push out the old grease."/>
         <text name="ads_tutorial_part_tiers_title" text="How Do Spare Parts Differ?"/>
@@ -1817,6 +1825,10 @@
         <text name="ads_grease_box5_name" text="Grease Cartridges, box of 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
         <text name="ads_air_blower_name" text="Air Blower"/>
+        <text name="ads_oil_drain_cart_name" text="Fluid Drain Cart"/>
+        <text name="ads_oil_drain_cart_insert" text="Slide in drain cart" />
+        <text name="ads_oil_drain_cart_retract" text="Pull out drain cart and raise handle" />
+        <text name="ads_oil_drain_cart_moving" text="Drain cart moving" />
         <text name="ads_air_compressor_name" text="Air Compressor"/>
         <text name="ads_air_gun_name" text="Blow Gun"/>
         <text name="ads_air_blower_function" text="Used to clean radiators, air intakes and removed air filters"/>

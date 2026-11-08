@@ -6,6 +6,40 @@ ADS_Config = {
     VER = 137,
     DEBUG = false,
 
+    SERVICE_POINTS = {
+        LOOK_INTERVAL_MS = 50,
+        OCCLUSION_INTERVAL_MS = 100,
+        NEARBY_LOOK_INTERVAL_MS = 200,
+        DISPLAY_DISTANCE = 7, -- m from player to point
+        USE_DISTANCE = 2.25,
+        AIM_RADIUS = 0.047, -- fraction of screen height, corrected for aspect ratio
+        VEHICLE_AIM_RADIUS = 0.13, -- acquire or retain the vehicle around its projected service points
+        WRENCH_PREVIEW = {
+            RAISE_MS = 115,
+            FALLBACK_IMPACT_MS = 1027,
+            RETURN_MS = 125,
+            COMPLETE_MS = 90
+        },
+        MAX_DRAIN_SPEED_KMH = 0.5,
+        MAX_COOLANT_DRAIN_TEMPERATURE = 50, -- °C, using ADS engine temperature as a proxy
+        DRAIN_AXLE_HEIGHT_RATIO = 0.45, -- height above the front tyre's nominal contact patch
+        DRAIN_AXLE_REAR_OFFSET = 0.35, -- m behind the front axle
+        COOLANT_DRAIN_FRONT_OFFSET = 0.55,
+        TRANSMISSION_DRAIN_WHEELBASE_RATIO = 0.20,
+        HYDRAULIC_DRAIN_WHEELBASE_RATIO = 0.39,
+        HYDRAULIC_DRAIN_SIDE_RATIO = 0.72,
+        BODY_MARKERS = {
+            MOTOR_OIL_HEIGHT_RATIO = 0.50, -- height above the front axle, in tyre radii
+            COOLANT_HEIGHT_RATIO = 1.00,
+            COOLANT_FRONT_RATIO = 0.55, -- offset ahead of the front axle, in tyre radii
+            TRANSMISSION_HEIGHT_RATIO = 0.25, -- height above the rear axle, in tyre radii
+            TRANSMISSION_WHEELBASE_RATIO = 0.30,
+            HYDRAULIC_HEIGHT_RATIO = 0.45,
+            HYDRAULIC_WHEELBASE_RATIO = 0.49,
+            HYDRAULIC_SIDE_RATIO = 0.44 -- fraction of half the track width
+        }
+    },
+
 -- ==========================================================
 --                           MAIN
 -- ==========================================================
@@ -3990,6 +4024,16 @@ ADS_Config = {
         LOWER_MS = 700
     },
 
+    OIL_DRAIN_CART = {
+        USE_DISTANCE = 2.6,
+        STEP_MS = 25,
+        FOLD_MS = 750,
+        TRAVEL_MS = 1100,
+        MAX_START_SPEED_KMH = 0.15,
+        REPOSITION_DISTANCE = 0.12,
+        REPOSITION_ANGLE_DEGREES = 10
+    },
+
 -- ==========================================================
 --                       HAND TOOLS
 -- ==========================================================
@@ -4033,8 +4077,8 @@ ADS_Config = {
             TRIGGER_DURATION_MS = 90,
             SOCKET_TURNS_PER_SECOND = 2.5,
             VIBRATION_FREQUENCY_HZ = 14,
-            VIBRATION_DEGREES = 0.7,
-            RECOIL_METERS = 0.003
+            VIBRATION_DEGREES = 0.48,
+            RECOIL_METERS = 0.002
         },
 
         -- Grease gun: the lubrication point follows the side of the vehicle

@@ -62,8 +62,8 @@ local function componentIds(vehicle)
     return ids
 end
 
--- Bundled product entries declare hydraulic data only, so construction
--- defaults of real machines are still unchanged by the catalog.
+-- Bundled entries tune hydraulics and can locate manual service points.
+-- Other construction defaults remain unchanged.
 local reviewedMotorDrives = {
     ["basegame:data/vehicles/amazone/zats3200/zats3200.xml"] = true,
     ["basegame:data/vehicles/amazone/zgts10001/zgts10001.xml"] = true,
@@ -73,7 +73,11 @@ local reviewedMotorDrives = {
 }
 for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
     for group in pairs(entry.features or {}) do
-        equal(group, "hydraulics", "bundled entry declares hydraulics only: " .. identity)
+        if group == "servicePoints" then
+            equal(type(entry.features.servicePoints.motorOilDrain), "table", "motor oil drain coordinates: " .. identity)
+        else
+            equal(group, "hydraulics", "bundled entry declares only supported feature groups: " .. identity)
+        end
     end
     for _, variant in ipairs(entry.variants or {}) do
         for group in pairs(variant.features or {}) do
@@ -357,6 +361,22 @@ local specific = makeVehicle({configurations = {motor = 2, design = 3}})
 equal(M.getTransmissionType(specific), "variable", "most specific variant")
 equal(M.getConsumableGrade(specific, "battery"), "L", "inherit less specific field")
 equal(caps(specific).hasTurbocharger, false, "inherit general field")
+local servicePointPath = "servicePoints.motorOilDrain"
+local catalog = ADS_VehicleCatalog.vehicles[key]
+catalog.features.servicePoints = {motorOilDrain = {0, 0.5, 1}}
+catalog.variants[1].features.servicePoints = {motorOilDrain = {0.1, 0.6, 1.1}}
+catalog.variants[#catalog.variants + 1] = {
+    configurations = {design = 3},
+    features = {servicePoints = {motorOilDrain = {0.1, 0.6, 1.1}}}
+}
+M.refreshCatalog(specific)
+equal(M.getCatalogValue(specific, servicePointPath)[3], 1.1, "identical variants agree on service point")
+catalog.variants[#catalog.variants].features.servicePoints.motorOilDrain = {0.1, 0.6, 1.2}
+M.refreshCatalog(specific)
+equal(M.getCatalogValue(specific, servicePointPath)[3], 1, "conflicting vectors fall back as a whole")
+catalog.variants[#catalog.variants].features.servicePoints.motorOilDrain = {0.1, math.huge, 1.2}
+M.refreshCatalog(specific)
+equal(M.getCatalogValue(specific, servicePointPath)[3], 1.1, "malformed vector is ignored")
 equal(ADS_VehicleCatalog.vehicles[key].features.transmission.type, "powershift", "source table immutable")
 equal(M.getTransmissionType(makeVehicle({configurations = {design = 3}})), "powershift", "missing selector is not 1 or 2")
 specific.configurations = {motor = 1}

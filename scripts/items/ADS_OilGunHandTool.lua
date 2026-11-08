@@ -23,7 +23,8 @@ local M = ADS_OilGunHandTool
 -- trolley's pump box display shows the drum's remaining litres, ADS_OilBarrels
 -- LITRE METER); the trigger is pulled while pouring (OIL_METER.TRIGGER_*). In
 -- first person the gun is turned so its LCD faces the camera (OIL_METER.HOLD_*).
--- The prototype is currently disabled by HAND_TOOLS.OIL_GUN_HOSE.ENABLED.
+-- The dispenser's held hose is gated by HAND_TOOLS.OIL_GUN_HOSE.ENABLED.
+-- The drain cart uses the same model as a carry-only tool and swaps its parked hose for this hose while held.
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
 
@@ -53,6 +54,13 @@ local function getSpec(handTool)
     return handTool[SPEC_NAME]
 end
 
+local function getCarryCart(handTool)
+    if ADS_PushCart ~= nil then
+        return ADS_PushCart.getGunCarrier(handTool)
+    end
+    return nil
+end
+
 local function isLocalOwner(handTool)
     local player = handTool:getCarryingPlayer()
     return player ~= nil and g_localPlayer ~= nil and player == g_localPlayer
@@ -62,17 +70,26 @@ end
 --                       DELIVERY HOSE
 -- ----------------------------------------------------------
 
+local function setHoseVisibility(node, visible)
+    if node ~= nil and node ~= 0 and entityExists(node) then
+        setVisibility(node, visible)
+    end
+end
+
 local function deleteHose(handTool)
     local spec = getSpec(handTool)
     if spec.hose ~= nil then
         ADS_Cables.deleteCable(spec.hose)
         spec.hose = nil
     end
+    setHoseVisibility(spec.stowedHose, true)
+    setHoseVisibility(spec.stowedHoseUpper, true)
+    spec.stowedHose, spec.stowedHoseUpper = nil, nil
 end
 
-local function updateHose(handTool)
+local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUpper)
     local spec = getSpec(handTool)
-    if ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED ~= true then
+    if trolley == nil and ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED ~= true then
         deleteHose(handTool)
         return
     end
@@ -90,12 +107,17 @@ local function updateHose(handTool)
         return
     end
 
-    local trolley = ADS_OilBarrels.getGunTrolley(handTool)
-    local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
-    local startNode = dispenser ~= nil and dispenser.hoseNode or nil
+    if trolley == nil then
+        trolley = ADS_OilBarrels.getGunTrolley(handTool)
+        local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
+        startNode = dispenser ~= nil and dispenser.hoseNode or nil
+    end
     if startNode == nil or startNode == 0 or not entityExists(startNode) then
         return
     end
+    setHoseVisibility(stowedHose, false)
+    setHoseVisibility(stowedHoseUpper, false)
+    spec.stowedHose, spec.stowedHoseUpper = stowedHose, stowedHoseUpper
 
     local endNode = spec.hoseEndNode
     local config = ADS_Config.HAND_TOOLS.OIL_GUN_HOSE
@@ -462,9 +484,9 @@ end
 function M:onHeldStart()
     getSpec(self).hoseAttempted = false
     if self.isClient then
-        updateMeter(self, 0)
-    end
-    if self.isClient then
+        if getCarryCart(self) == nil then
+            updateMeter(self, 0)
+        end
         self:raiseActive()
     end
     -- Starts the owner's hint refresh loop (updateActionHint keeps it alive).
@@ -483,6 +505,9 @@ function M:onHeldEnd()
         self:raiseActive()
     end
     resetPourAnimation(self)
+    if getCarryCart(self) ~= nil then
+        return
+    end
     if isLocalOwner(self) then
         ADS_OilBarrels.requestGunPourStop(self)
     end
@@ -552,7 +577,7 @@ end
 
 function M:onRegisterActionEvents()
     local spec = getSpec(self)
-    if not self:getIsActiveForInput(true) then
+    if getCarryCart(self) ~= nil or not self:getIsActiveForInput(true) then
         return
     end
 
@@ -589,6 +614,12 @@ end
 
 function M:onUpdate(dt)
     local spec = getSpec(self)
+    local cart, startNode, stowedHose, stowedHoseUpper = getCarryCart(self)
+    if cart ~= nil then
+        applyHoldPose(self)
+        updateHose(self, cart, startNode, stowedHose, stowedHoseUpper)
+        return
+    end
 
     if isLocalOwner(self) then
         ADS_OilBarrels.updateGunPourClient(self)
@@ -611,7 +642,7 @@ function M:onUpdate(dt)
 end
 
 function M:onDraw()
-    if not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
+    if not self:getIsHeld() or not isLocalOwner(self) or getCarryCart(self) ~= nil or g_currentMission == nil
         or g_currentMission.addExtraPrintText == nil then
         return
     end
@@ -644,6 +675,19 @@ end
 
 function M.prerequisitesPresent(specializations)
     return true
+end
+
+function M:setHolder(superFunc, holder, noEventSend)
+    -- Keep the drain gun docked while its use is disabled. The native
+    -- tether still handles spawning, returning and removal.
+    if holder ~= nil and getCarryCart(self) ~= nil and holder ~= self.spec_tethered.attachedHolder then
+        return
+    end
+    return superFunc(self, holder, noEventSend)
+end
+
+function M.registerOverwrittenFunctions(handToolType)
+    SpecializationUtil.registerOverwrittenFunction(handToolType, "setHolder", M.setHolder)
 end
 
 function M.registerEventListeners(handToolType)

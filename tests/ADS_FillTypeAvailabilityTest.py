@@ -80,7 +80,7 @@ InfoDialog = { INSTANCE = {}, show = function(text) dialogs[#dialogs + 1] = text
 g_gui = { visible = false, getIsGuiVisible = function(self) return self.visible end }
 g_currentMission = { client = true, getIsClient = function(self) return self.client end }
 StoreItemUtil = { getDefaultConfigId = function(item, name)
-    return name == 'fillUnit' and (item.defaultFillUnit or 1) or 1
+    return item.configurations[name] or 1
 end }
 Utils = { getFilename = function(filename, directory) return directory .. filename end }
 getWarnings = function() return warnings end
@@ -98,10 +98,14 @@ for entry in ET.parse(ROOT / "modDesc.xml").findall("storeItems/storeItem"):
     filename = entry.get("xmlFilename")
     root = ET.parse(ROOT / filename).getroot()
     default = 1
-    for index, config in enumerate(root.findall("fillUnit/fillUnitConfigurations/fillUnitConfiguration"), 1):
+    fill_configs = root.findall("fillUnit/fillUnitConfigurations/fillUnitConfiguration")
+    for index, config in enumerate(fill_configs, 1):
         if config.get("isDefault") == "true":
             default = index
-    items[filename] = lua.table_from({"xmlFilename": "/mod/" + filename, "defaultFillUnit": default})
+    item = lua.table_from({"xmlFilename": "/mod/" + filename})
+    if fill_configs:
+        item.configurations = lua.table_from({"fillUnit": default})
+    items[filename] = item
 lua.globals().items = items
 
 lua.execute("""
@@ -165,6 +169,11 @@ screen.storeItem = item('objects/battery/battery.xml')
 assert(M.onShopBuy(screen, purchase, 'ok') == 'ok' and calls == 1)
 assert(M.isPurchaseValid(screen, function() return true end))
 assert(not M.isPurchaseValid(screen, function() return false end), 'base validation remains authoritative')
+screen.storeItem = item('objects/tractorJack/tractorJack.xml')
+screen.configurations = {}
+assert(screen.storeItem.configurations == nil, 'jack has no shop configurations')
+assert(M.onShopBuy(screen, purchase, 'ok') == 'ok' and calls == 2)
+assert(M.isPurchaseValid(screen, function() return true end))
 
 -- Partial registration: allow other qualities and tools with a usable material.
 registered.ADS_GREASE_LIZARD = 10; registered.ADS_GREASE_PREMIUM = 12

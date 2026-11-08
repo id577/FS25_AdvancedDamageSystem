@@ -4,14 +4,24 @@
         <Export program="i3dConverter" version="1.0" />
     </Asset>
     <Files>
-  </Files>
+        <File fileId="20" filename="$data/shaders/vehicleShader.xml"/>
+        <File fileId="21" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+        <File fileId="22" filename="$data/shared/default_normal.dds"/>
+        <File fileId="23" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    </Files>
     <Materials>
         <Material name="acCollision" materialId="5" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
     </Material>
         <Material name="ADS | bone-white ink" materialId="11" diffuseColor="0.870588 0.886275 0.886275 1" specularColor="0.529412 1 0">
     </Material>
-        <Material name="ADS | Graphite powder coat" materialId="6" diffuseColor="0.0745098 0.0862745 0.101961 1" specularColor="0.631373 1 0.290196">
-    </Material>
+        <Material name="ADS | powder coat" materialId="6" customShaderId="20">
+          <CustomParameter name="colorScale" value="0.077 0.089 0.105"/>
+          <CustomParameter name="smoothnessScale" value="0.631373"/>
+          <CustomParameter name="metalnessScale" value="0.290196"/>
+          <Custommap name="detailDiffuse" fileId="21"/>
+          <Custommap name="detailNormal" fileId="22"/>
+          <Custommap name="detailSpecular" fileId="23"/>
+        </Material>
         <Material name="ADS | signal red" materialId="8" diffuseColor="0.545098 0.0392157 0.0352941 1" specularColor="0.658824 1 0.101961">
     </Material>
         <Material name="ADS | slate ink" materialId="10" diffuseColor="0.419608 0.478431 0.52549 1" specularColor="0.478431 1 0.0196078">
@@ -66,7 +76,7 @@
                 <Shape name="playerTrigger" shapeId="9" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="5" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" visibility="false" nonRenderable="true" translation="0.34 0.86 0.18" />
             </TransformGroup>
             <TransformGroup name="visual" nodeId="16">
-                <Shape name="compressorVisual" shapeId="6" clipDistance="180" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="6,4,7,8,9,10,11,12,13,4,1,2,1,14,3,14,3,15,16,17" />
+                <Shape name="compressorVisual" shapeId="6" clipDistance="180" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="6,15,3,1,16,4,7,8,9,10,11,12,13,2,14,17" />
                 <Shape name="stowedHose" shapeId="13" clipDistance="180" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="14" />
                 <TransformGroup name="hoseStart" translation="0.141 1.054 0.2569999" rotation="5.008956e-06 0 -180" nodeId="19" />
             </TransformGroup>
@@ -81,15 +91,15 @@
                 <TransformGroup name="raycast02" translation="0 0.757 -5.96046e-08" rotation="10 -0 0" nodeId="26" />
             </TransformGroup>
             <TransformGroup name="wheels" nodeId="27">
-                <Shape name="rearWheelR" shapeId="12" clipDistance="180" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="2,3,15,1,18" translation="0.261 0.104 -0.093" />
-                <Shape name="rearWheelL" shapeId="11" clipDistance="180" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="2,3,15,1,18" translation="-0.261 0.104 -0.093" />
-                <TransformGroup name="casterSteerR" translation="0.153 0.044 0.221" nodeId="30">
-                    <Shape name="casterWheelR" shapeId="4" clipDistance="180" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="2,3,4,1" />
-                    <Shape name="casterForkR" shapeId="2" clipDistance="180" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="1" />
+                <Shape name="rearWheelR" shapeId="12" clipDistance="180" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="2,3,15,1,18" translation="0.261 0.104 -0.143" />
+                <Shape name="rearWheelL" shapeId="11" clipDistance="180" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="2,3,15,1,18" translation="-0.261 0.104 -0.143" />
+                <TransformGroup name="casterSteerR" translation="0.187 0.152 0.283" nodeId="30">
+                    <Shape name="casterWheelR" shapeId="4" clipDistance="180" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="2,15,3,1" translation="0 -0.086 -0.020" />
+                    <Shape name="casterForkR" shapeId="2" clipDistance="180" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="1,3" />
                 </TransformGroup>
-                <TransformGroup name="casterSteerL" translation="-0.153 0.044 0.221" nodeId="33">
-                    <Shape name="casterWheelL" shapeId="3" clipDistance="180" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="2,3,4,1" />
-                    <Shape name="casterForkL" shapeId="1" clipDistance="180" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="1" />
+                <TransformGroup name="casterSteerL" translation="-0.187 0.152 0.283" nodeId="33">
+                    <Shape name="casterWheelL" shapeId="3" clipDistance="180" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="2,15,3,1" translation="0 -0.086 -0.020" />
+                    <Shape name="casterForkL" shapeId="1" clipDistance="180" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="1,3" />
                 </TransformGroup>
             </TransformGroup>
         </Shape>

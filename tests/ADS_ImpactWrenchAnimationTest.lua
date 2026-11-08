@@ -52,9 +52,16 @@ local lastVariant = nil
 dofile("scripts/core/ADS_Audio.lua")
 local accentDefinition = ADS_Audio.getDefinition("vehicle.repair.accent")
 assert(#accentDefinition.variants == 25, "all repair accents are registered")
+local pointDefinition = ADS_Audio.getDefinition("player.servicePoint.impact")
+assert(#pointDefinition.variants > 1, "point preview has a choice of wrench sounds")
+for _, sample in ipairs(pointDefinition.variants) do
+    assert(config.SOUND_TEMPLATES[sample], "point preview plays only wrench samples")
+end
 local soundDefinition = accentDefinition
 ADS_Audio = {
-    getDefinition = function() return soundDefinition end,
+    getDefinition = function(id)
+        return id == "player.servicePoint.impact" and pointDefinition or soundDefinition
+    end,
     updateLoop = function() end,
     play = function(_, _, options)
         lastVariant = options.variant
@@ -254,6 +261,58 @@ confirmStart()
 M.updateClient(config.RAISE_DURATION_MS)
 player.currentHandTool = nil
 M.updateClient(0)
+checkRest(21)
+
+-- A point click uses the existing pose without creating a work session or
+-- changing any service state. The clip's duration determines the impact phase.
+confirmStop()
+player.currentHandTool = other
+local previewConfig = ADS_Config.SERVICE_POINTS.WRENCH_PREVIEW
+local impactDuration = 750
+local previewLength = previewConfig.RAISE_MS + impactDuration + previewConfig.RETURN_MS
+local previewPlays, previewStops = 0, 0
+local durationVariant, playingVariant
+ADS_Audio.getDuration = function(_, id, options)
+    assert(id == "player.servicePoint.impact")
+    durationVariant = options.variant
+    return impactDuration
+end
+ADS_Audio.play2D = function(id, options)
+    assert(id == "player.servicePoint.impact")
+    assert(options.variant == durationVariant, "use the duration of the selected clip")
+    playingVariant = options.variant
+    previewPlays = previewPlays + 1
+    return true
+end
+ADS_Audio.stop = function(_, id, options)
+    assert(id == "player.servicePoint.impact")
+    assert(options.variant == playingVariant, "stop the same clip")
+    previewStops = previewStops + 1
+end
+local requestCount = #requests
+assert(M.startPointWrenchPreview(vehicle, other))
+assert(not M.startPointWrenchPreview(vehicle, other), "a repeated click does not restart the preview")
+M.updateClient(previewConfig.RAISE_MS / 2)
+assert(previewPlays == 0 and poses[21].rotation[1] < restR[1], "raise comes before the impact sound")
+M.updateClient(previewConfig.RAISE_MS / 2 + 15)
+assert(previewPlays == 1)
+near(M.getPointWrenchProgress(), previewConfig.RAISE_MS / previewLength, "progress starts the impact clock with audio")
+M.updateClient(impactDuration)
+assert(previewStops == 1, "sound and impact phase finish together")
+M.updateClient(previewConfig.RETURN_MS)
+checkRest(21)
+assert(M.getPointWrenchProgress() == 1, "finished ring briefly stays full")
+M.updateClient(previewConfig.COMPLETE_MS)
+assert(M.getPointWrenchProgress() == nil and #requests == requestCount)
+assert(order.procedures[1].remainingTime == 4000, "preview never changes the order")
+
+local firstVariant = playingVariant
+assert(M.startPointWrenchPreview(vehicle, other))
+M.updateClient(previewConfig.RAISE_MS)
+assert(playingVariant ~= firstVariant, "consecutive previews do not repeat the clip")
+player.currentHandTool = nil
+M.updateClient(0)
+assert(M.getPointWrenchProgress() == nil and previewStops == 2, "tool removal stops the local clip")
 checkRest(21)
 
 print("ADS_ImpactWrenchAnimationTest: PASS")

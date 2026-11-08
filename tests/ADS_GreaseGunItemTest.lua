@@ -70,6 +70,10 @@ assert(#registered == 2 and registered[1] == "SECONDARY" and registered[2] == "D
 -- Each hand proxy takes its own item's shop material without changing other guns.
 I3DUtil.indexToObject = function(_, id, mappings) return mappings[id] end
 setMaterialSlotName = function(node, index, name) assert(index == 0); node.slot = name end
+ClassIds = { SHAPE = 1 }
+getHasClassId = function(_, id) return id == ClassIds.SHAPE end
+getNumOfChildren = function() return 0 end
+StoreManager = { loadCategoryFromXML = function() end }
 StoreItemUtil, EconomyManager = { getCosts = function() end }, { getBuyPrice = function() end }
 ShopConfigScreen = { onClickOk = function() end, onYesNoBuy = function() end }
 BuyVehicleData = { isValid = function() return true end }
@@ -77,11 +81,13 @@ Utils = { overwrittenFunction = function(base, callback)
   return function(object, ...) return callback(object, base, ...) end
 end, prependedFunction = function(base, callback)
   return function(...) callback(...); return base(...) end
+end, appendedFunction = function(base, callback)
+  return function(...) base(...); return callback(...) end
 end }
 local nativeMaterialCalls = 0
 VehicleConfigurationDataMaterial = { onLoadFinished = function(vehicle, config)
   nativeMaterialCalls = nativeMaterialCalls + 1
-  if M.isToolItem(vehicle) and config.configName == "design" then
+  if M.isToolItem(vehicle) and config.configName == "baseColor" then
     assert(vehicle.i3dMappings.body.slot == "adsGreaseGun_mat", "slot is prepared before native texture application")
   end
 end }
@@ -89,11 +95,11 @@ M.installShopHooks()
 local shopGun = newItem("objects/greaseGun/greaseGunItem.xml")
 shopGun.components = {}
 shopGun.i3dMappings = { body = {} }
-VehicleConfigurationDataMaterial.onLoadFinished(shopGun, { configName = "design" }, 2)
+VehicleConfigurationDataMaterial.onLoadFinished(shopGun, { configName = "baseColor" }, 2)
 local foreignGun = newItem("objects/greaseGun/greaseGunItem.xml", "OtherMod")
 foreignGun.components = {}
 foreignGun.i3dMappings = { body = {} }
-VehicleConfigurationDataMaterial.onLoadFinished(foreignGun, { configName = "design" }, 3)
+VehicleConfigurationDataMaterial.onLoadFinished(foreignGun, { configName = "baseColor" }, 3)
 assert(foreignGun.i3dMappings.body.slot == nil and nativeMaterialCalls == 2,
   "foreign items keep their slots and the native configuration loader still runs")
 getMaterial = function(node, index) assert(index == 0); return node.material end

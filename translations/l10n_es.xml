@@ -1668,6 +1668,14 @@
         <text name="ads_drain_remaining" text="Restante tras vaciar: %s"/>
         <text name="ads_drain_nothing" text="No hay nada que vaciar."/>
         <text name="ads_drain_not_applicable" text="Este vehículo no tiene ese sistema de fluidos."/>
+        <text name="ads_service_point_drain_oil" text="Drenar el aceite del motor"/>
+        <text name="ads_service_point_drain_coolant" text="Drenar el refrigerante"/>
+        <text name="ads_service_point_drain_utto" text="Drenar el UTTO"/>
+        <text name="ads_service_point_drain_transmission_oil" text="Drenar el aceite de transmisión"/>
+        <text name="ads_service_point_drain_hydraulic_oil" text="Drenar el aceite hidráulico"/>
+        <text name="ads_service_point_coolant_hot" text="Deja enfriar el motor antes de drenar el refrigerante."/>
+        <text name="ads_service_point_park_and_stop" text="Estaciona el vehículo y apaga el motor."/>
+        <text name="ads_service_point_unavailable" text="Este punto de mantenimiento ya no está disponible."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
         <text name="ads_tutorial_welcome_subtitle" text="Renovación completa de los sistemas de desgaste y mantenimiento de vehículos"/>
@@ -1691,7 +1699,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalo de servicio"/>
         <text name="ads_tutorial_service_interval_message" text="¿Sabías que? Puedes configurar un intervalo de servicio personalizado en la inspección preoperativa o en el menú del taller. Es un contador de horas de funcionamiento: cuando vence, el salpicadero te recuerda que el vehículo toca servicio.&#10;&#10;El intervalo suele ajustarse al cambio de aceite del motor. Con tus ajustes actuales, el intervalo recomendado es de unas %s horas de funcionamiento.&#10;&#10;Importante: el contador no comprueba el estado del aceite ni de otros consumibles. Inspecciónalos por separado y adelanta el servicio cuando haga falta."/>
         <text name="ads_tutorial_self_service_title" text="Autoservicio de mantenimiento"/>
-        <text name="ads_tutorial_self_service_message" text="Por cierto, en ADS puedes mantener algunas partes de tu vehículo por tu cuenta: sustituir los consumibles aptos, rellenar fluidos y lubricar componentes. Sale más barato que ir al taller, pero lleva tu tiempo. Puedes comprar los materiales, piezas y herramientas que necesites en la tienda."/>
+        <text name="ads_tutorial_self_service_message" text="Por cierto, en ADS puedes mantener algunas partes de tu vehículo por tu cuenta: sustituir los consumibles aptos, rellenar fluidos y lubricar componentes. Sale más barato que ir al taller, pero lleva tu tiempo. Puedes comprar los materiales, piezas y herramientas que necesites en la tienda.&#10;&#10;Con la llave de impacto en la mano, mira un punto de mantenimiento y pulsa el botón principal de la herramienta para aflojar el tapón."/>
         <text name="ads_tutorial_grease_selection_title" text="¿Qué grasa elegir?"/>
         <text name="ads_tutorial_grease_selection_message" text="¿Sabía que cada grasa de ADS tiene su propia función?&#10;&#10;Universal — sirve para todo, cómoda para tareas variadas.&#10;Alta presión (MoS2) — para cargas y humedad: pivotes de dirección, eje delantero, brazos de la cargadora y enganches. Menos adecuada para el uso a alta velocidad.&#10;Rodamientos — para piezas en rotación rápida: unidades de trabajo de las cosechadoras y juntas de la TDF. Menos adecuada para impactos.&#10;&#10;Una grasa inadecuada se consume más rápido que la universal. Para reemplazarla, siga bombeando en el punto ya saturado: la grasa nueva expulsará la antigua."/>
         <text name="ads_tutorial_part_tiers_title" text="¿En qué se diferencian los repuestos?"/>
@@ -1817,6 +1825,10 @@
         <text name="ads_grease_box5_name" text="Cartuchos de grasa, caja de 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartuchos para la engrasadora de palanca. La engrasadora se carga directamente de la caja"/>
         <text name="ads_air_blower_name" text="Soplador de Aire"/>
+        <text name="ads_oil_drain_cart_name" text="Bandeja móvil para drenaje de líquidos"/>
+        <text name="ads_oil_drain_cart_insert" text="Introducir la bandeja de drenaje" />
+        <text name="ads_oil_drain_cart_retract" text="Retirar la bandeja y levantar el asa" />
+        <text name="ads_oil_drain_cart_moving" text="Bandeja en movimiento" />
         <text name="ads_air_compressor_name" text="Compresor de aire"/>
         <text name="ads_air_gun_name" text="Pistola de soplado"/>
         <text name="ads_air_blower_function" text="Se usa para limpiar radiadores, entradas de aire y filtros de aire desmontados"/>

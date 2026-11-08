@@ -1,5 +1,5 @@
 -- ==========================================================
---  ADS_PushCart: the oil dispenser, mobile charger and air compressor.
+--  ADS_PushCart: shared movement support for workshop carts.
 --  These are vanilla pushHandTool vehicles, so they have a motor.
 --
 --  Motor: pushing a cart must not need a manual engine start. With the
@@ -17,6 +17,8 @@
 --  Client only; the speed comes from the cart's own movement, so every
 --  player near it hears it, pushed or rolling free. Nothing is saved or
 --  synced.
+--  Carts with a carry-only oil gun supply the pump outlet and parked hose
+--  nodes. The hand tool owns the visual change when it leaves its holder.
 -- ==========================================================
 
 ADS_PushCart = {}
@@ -46,6 +48,9 @@ function ADS_PushCart.initSpecialization()
     schema:register(XMLValueType.FLOAT, "vehicle.adsPushCart#maxSpeed", "Speed (km/h) of full volume and pitch", 5)
     schema:register(XMLValueType.FLOAT, "vehicle.adsPushCart#minPitch", "Pitch offset at minSpeed", -0.15)
     schema:register(XMLValueType.FLOAT, "vehicle.adsPushCart#maxPitch", "Pitch offset at maxSpeed", 0.05)
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsPushCart#gunHoseStart", "Pump outlet for a carry-only oil gun")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsPushCart#gunStowedHose", "Visible hose when the oil gun is docked")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsPushCart#gunStowedHoseUpper", "Docked hose section that folds with the handle")
     schema:setXMLSpecializationType()
 end
 
@@ -67,6 +72,9 @@ function ADS_PushCart:onLoad(savegame)
     spec.maxPitch = self.xmlFile:getValue(key .. "#maxPitch", 0.05)
     spec.factor = 0
     spec.isPlaying = false
+    spec.gunHoseStart = self.xmlFile:getValue(key .. "#gunHoseStart", nil, self.components, self.i3dMappings)
+    spec.gunStowedHose = self.xmlFile:getValue(key .. "#gunStowedHose", nil, self.components, self.i3dMappings)
+    spec.gunStowedHoseUpper = self.xmlFile:getValue(key .. "#gunStowedHoseUpper", nil, self.components, self.i3dMappings)
 
     if not self.isClient or spec.soundId == nil or ADS_Audio == nil then
         spec.soundId = nil
@@ -83,6 +91,17 @@ function ADS_PushCart:onDelete()
     if spec ~= nil and spec.soundId ~= nil and ADS_Audio ~= nil then
         ADS_Audio.releaseToolSamples(self)
     end
+end
+
+function ADS_PushCart.getGunCarrier(handTool)
+    local tethered = handTool.spec_tethered
+    local holder = tethered ~= nil and tethered.attachedHolder or nil
+    local cart = holder ~= nil and holder.parent or nil
+    local spec = cart ~= nil and cart[SPEC] or nil
+    if spec ~= nil and spec.gunHoseStart ~= nil and spec.gunHoseStart ~= 0 then
+        return cart, spec.gunHoseStart, spec.gunStowedHose, spec.gunStowedHoseUpper
+    end
+    return nil
 end
 
 -- ----------------------------------------------------------

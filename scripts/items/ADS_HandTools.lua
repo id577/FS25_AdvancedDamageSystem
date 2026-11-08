@@ -146,18 +146,68 @@ end
 --                         TOOL BOX
 -- ----------------------------------------------------------
 
--- The case's native design configuration owns both textures. The tethered
--- wrench is a separate object, so apply its material after either load order
--- and after shop configuration changes; no extra saved or streamed state.
--- Storage can delete a temporary box inside its loading callback. Its holder
--- must finish without registering itself again after that callback returns.
+-- The vehicle's native base color drives the case atlas or the painted mesh
+-- slots. Tethered tools are separate objects, so apply their finish after
+-- either load order. The holder and vehicle configuration already synchronize.
 local TOOL_BOX_FILENAME = string.lower(g_currentModDirectory .. "objects/toolBox/toolBox.xml"):gsub("\\", "/")
 local TOOL_BOX_MATERIAL_SLOT = "adsToolBox_mat"
 local WRENCH_MATERIAL_SLOT = "adsImpactWrench_mat"
+local GREASE_GUN_ITEM_FILENAME = string.lower(g_currentModDirectory .. "objects/greaseGun/greaseGunItem.xml"):gsub("\\", "/")
+
+-- The cart and gun slots are zero-based subsets of their respective body meshes.
+local TETHERED_PAINT = {
+    [string.lower(g_currentModDirectory .. "objects/airCompressor/airCompressor.xml"):gsub("\\", "/")] = {
+        body = "compressorVisual", bodyMaterial = 0, tool = "gunVisual", toolMaterial = 1
+    },
+    [string.lower(g_currentModDirectory .. "objects/oilDispenser/oilDispenser.xml"):gsub("\\", "/")] = {
+        body = "body", bodyMaterial = 1, tool = "gun_body", toolMaterial = 2
+    },
+    [string.lower(g_currentModDirectory .. "objects/oilDrainCart/oilDrainCart.xml"):gsub("\\", "/")] = {
+        body = "cartVisual", bodyMaterial = 2, tool = "gun_body", toolMaterial = 2
+    }
+}
+
+local LEGACY_PAINT_IDS = {
+    [TOOL_BOX_FILENAME] = { ["1"] = "GRAPHITE", ["2"] = "NAVY", ["3"] = "OLIVE" },
+    [GREASE_GUN_ITEM_FILENAME] = { ["1"] = "SAFETY_YELLOW", ["2"] = "SIGNAL_RED", ["3"] = "COBALT_BLUE" }
+}
+
+local function getEquipmentFilename(vehicle)
+    local filename = vehicle ~= nil and vehicle.configFileName or nil
+    if type(filename) == "string" then
+        return string.lower(filename):gsub("\\", "/")
+    end
+    return nil
+end
 
 local function isToolBox(vehicle)
-    local filename = vehicle ~= nil and vehicle.configFileName or nil
-    return type(filename) == "string" and string.lower(filename):gsub("\\", "/") == TOOL_BOX_FILENAME
+    return getEquipmentFilename(vehicle) == TOOL_BOX_FILENAME
+end
+
+local function migrateEquipmentPaint(loadingData, savegame)
+    local storeItem = loadingData.storeItem
+    local filename = storeItem ~= nil and storeItem.xmlFilename or nil
+    local legacyIds = filename ~= nil and LEGACY_PAINT_IDS[string.lower(filename):gsub("\\", "/")] or nil
+    if legacyIds == nil or savegame == nil or savegame.xmlFile == nil or loadingData.configurations.baseColor ~= nil then
+        return
+    end
+
+    -- The stock loader skips the retired design category. Recover its choices
+    -- before the vehicle fills in the default base color.
+    for _, key in savegame.xmlFile:iterator(savegame.key .. ".configuration") do
+        if savegame.xmlFile:getValue(key .. "#name") == "design" then
+            local saveId = legacyIds[savegame.xmlFile:getValue(key .. "#id")]
+            local configId = saveId ~= nil and ConfigurationUtil.getConfigIdBySaveId(filename, "baseColor", saveId) or nil
+            if configId ~= nil then
+                local bought = loadingData.boughtConfigurations
+                bought.baseColor = bought.baseColor or {}
+                bought.baseColor[configId] = true
+                if savegame.xmlFile:getValue(key .. "#isActive", true) then
+                    loadingData.configurations.baseColor = configId
+                end
+            end
+        end
+    end
 end
 
 --- Calls fn for node and every shape below it (the case and the wrench are
@@ -175,7 +225,7 @@ local function forEachShape(node, fn)
 end
 
 local function prepareToolBoxMaterialSlots(vehicle, configItem)
-    if not isToolBox(vehicle) or configItem.configName ~= "design" then
+    if configItem.configName ~= "baseColor" or not isToolBox(vehicle) then
         return
     end
 
@@ -184,19 +234,13 @@ local function prepareToolBoxMaterialSlots(vehicle, configItem)
     end)
 end
 
-local function applyToolBoxWrenchMaterial(vehicle, handTool)
-    if not isToolBox(vehicle) or handTool == nil then
-        return
-    end
-
+local function applyToolBoxWrenchMaterial(vehicle, handTool, configItem)
     local node = resolveMappedNode(handTool, "wrench_vis")
-    if node == nil then
+    if node == nil or configItem.configKey == "" then
         return
     end
 
-    local designId = vehicle.configurations ~= nil and vehicle.configurations.design or 1
-    local configKey = string.format("vehicle.designConfigurations.designConfiguration(%d)", (designId or 1) - 1)
-    vehicle.xmlFile:iterate(configKey .. ".material", function(_, materialKey)
+    vehicle.xmlFile:iterate(configItem.configKey .. ".material", function(_, materialKey)
         if vehicle.xmlFile:getValue(materialKey .. "#materialSlotName") == WRENCH_MATERIAL_SLOT then
             local material = VehicleMaterial.new(vehicle.baseDirectory)
             material:loadFromXML(vehicle.xmlFile, materialKey, vehicle.customEnvironment)
@@ -208,19 +252,52 @@ local function applyToolBoxWrenchMaterial(vehicle, handTool)
     end)
 end
 
-local function updateToolBoxWrenchMaterials(vehicle, configItem)
-    if not isToolBox(vehicle) or configItem.configName ~= "design" then
-        return
-    end
-
-    local spec = vehicle.spec_handToolHolders
-    for _, holder in ipairs(spec ~= nil and spec.handToolHolders or {}) do
-        applyToolBoxWrenchMaterial(vehicle, holder.spawnedHandTool)
+local function applyEquipmentPaint(object, mapping, materialIndex, color)
+    local node = resolveMappedNode(object, mapping)
+    if node ~= nil then
+        setShaderParameter(node, "colorScale", color[1], color[2], color[3], nil, false, materialIndex)
     end
 end
 
-local function onToolBoxWrenchLoaded(holder, handTool)
-    applyToolBoxWrenchMaterial(holder.parent, handTool)
+local function updateEquipmentPaint(vehicle, configItem)
+    if configItem.configName ~= "baseColor" then
+        return
+    end
+
+    local filename = getEquipmentFilename(vehicle)
+    local paint = TETHERED_PAINT[filename]
+    local spec = vehicle.spec_handToolHolders
+    local holders = spec ~= nil and spec.handToolHolders or {}
+    if paint ~= nil then
+        local color = configItem:getColorAndMaterialFromVehicle(vehicle)
+        applyEquipmentPaint(vehicle, paint.body, paint.bodyMaterial, color)
+        for _, holder in ipairs(holders) do
+            applyEquipmentPaint(holder.spawnedHandTool, paint.tool, paint.toolMaterial, color)
+        end
+    elseif filename == TOOL_BOX_FILENAME then
+        for _, holder in ipairs(holders) do
+            applyToolBoxWrenchMaterial(vehicle, holder.spawnedHandTool, configItem)
+        end
+    end
+end
+
+local function onEquipmentToolLoaded(holder, handTool)
+    local vehicle = holder.parent
+    local filename = getEquipmentFilename(vehicle)
+    local paint = TETHERED_PAINT[filename]
+    if handTool == nil or (paint == nil and filename ~= TOOL_BOX_FILENAME) then
+        return
+    end
+
+    local configId = vehicle.configurations ~= nil and vehicle.configurations.baseColor or 1
+    local configItem = ConfigurationUtil.getConfigItemByConfigId(vehicle.configFileName, "baseColor", configId)
+    if configItem ~= nil then
+        if paint ~= nil then
+            applyEquipmentPaint(handTool, paint.tool, paint.toolMaterial, configItem:getColorAndMaterialFromVehicle(vehicle))
+        else
+            applyToolBoxWrenchMaterial(vehicle, handTool, configItem)
+        end
+    end
 end
 
 local function onToolBoxHolderFinishedLoading(holder, superFunc, ...)
@@ -251,15 +328,19 @@ local function isConnectedChargerHolder(holder)
 end
 
 function M.installToolBoxColorHooks()
+    if VehicleLoadingData ~= nil then
+        VehicleLoadingData.setSavegameData = Utils.appendedFunction(VehicleLoadingData.setSavegameData, migrateEquipmentPaint)
+    end
     VehicleConfigurationDataMaterial.onLoadFinished = Utils.prependedFunction(
         VehicleConfigurationDataMaterial.onLoadFinished, prepareToolBoxMaterialSlots)
     VehicleConfigurationDataMaterial.onLoadFinished = Utils.appendedFunction(
-        VehicleConfigurationDataMaterial.onLoadFinished, updateToolBoxWrenchMaterials)
+        VehicleConfigurationDataMaterial.onLoadFinished, updateEquipmentPaint)
     HandToolHolder.onSpawnedHandToolLoaded = Utils.appendedFunction(
-        HandToolHolder.onSpawnedHandToolLoaded, onToolBoxWrenchLoaded)
+        HandToolHolder.onSpawnedHandToolLoaded, onEquipmentToolLoaded)
     HandToolHolder.onFinishedLoading = Utils.overwrittenFunction(
         HandToolHolder.onFinishedLoading, onToolBoxHolderFinishedLoading)
     HandToolHolderActivatable.run = Utils.overwrittenFunction(HandToolHolderActivatable.run, function(activatable, superFunc)
+        if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.blocksHolderAction(activatable, g_localPlayer) then return end
         if isConnectedChargerHolder(activatable.handToolHolder) then
             local tool = activatable.handToolHolder:getHandTool()
             M.requestParkedChargerAction(tool, "jumperStore", tool[SPEC_NAME].connectedVehicleA)
@@ -286,6 +367,7 @@ function M.installToolBoxColorHooks()
                     activatable.activateText = activatable.adsTakeText
                     activatable.adsTakeText = nil
                 end
+                if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.blocksHolderAction(activatable, g_localPlayer) then return false end
                 return superFunc(activatable)
             end)
     end
@@ -297,6 +379,7 @@ function M.installToolBoxColorHooks()
                 local object = node ~= nil and node ~= 0 and g_currentMission ~= nil
                     and g_currentMission:getNodeObject(node) or nil
                 if ADS_MobileCharger.getIsConnected(object) then return false end
+                if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.getIsMoving(object) then return false end
                 return superFunc(hands, node)
             end)
     end

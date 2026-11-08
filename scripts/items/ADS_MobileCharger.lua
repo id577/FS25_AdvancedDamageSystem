@@ -95,7 +95,7 @@ function ADS_MobileCharger:onLoad(savegame)
     if body ~= nil then
         -- The i3d body has no named slots. Bind just materials 200 and 204 before the game applies the color configuration.
         setMaterialSlotName(body, 0, "adsMobileChargerHousing")
-        setMaterialSlotName(body, 4, "adsMobileChargerHousing")
+        setMaterialSlotName(body, 4, "adsMobileChargerCovers")
     end
 
     spec.digits = {}

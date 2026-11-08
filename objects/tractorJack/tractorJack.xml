@@ -28,6 +28,30 @@
             <component centerOfMass="0 0.09 0" solverIterationCount="10" mass="42" />
         </components>
     </base>
+
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="0.0685 0.0886 0.1087" saveId="GRAPHITE" isDefault="true">
+            <material materialSlotName="adsJackLiftArm">
+                <colorScale value="0.1007 0.1249 0.1530"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+        <material materialSlotName="adsJackFrame" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="adsJackLiftArm" materialTemplateUseColorOnly="true"/>
+    </baseColorConfigurations>
+
     <!-- The hydraulic cylinder and leveling links follow the AJ-10 HC lift arm. -->
     <animations>
         <animation name="jackLift">
@@ -78,6 +102,9 @@
         </animation>
     </animations>
     <i3dMappings>
+        <i3dMapping id="chassisMesh" node="0&gt;0" />
+        <i3dMapping id="liftArmMesh" node="0&gt;1|0" />
+        <i3dMapping id="pumpHandleMesh" node="0&gt;6|0" />
         <i3dMapping id="liftArm" node="0&gt;1" />
         <i3dMapping id="levelingLinks" node="0&gt;2" />
         <i3dMapping id="hydraulicBarrel" node="0&gt;3" />

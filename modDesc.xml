@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.11.1.0</version>
+    <version>0.11.2.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -367,6 +367,22 @@ Changelog 0.9.0.0:
 - De nombreuses améliorations mineures d'équilibrage et d'interface]]></fr>
         
     </description>
+    <materialTemplates>
+        <template name="ADS_EQUIPMENT_GRAPHITE" colorScale="0.059 0.064 0.078"/>
+        <template name="ADS_EQUIPMENT_NAVY" colorScale="0.017 0.043 0.119"/>
+        <template name="ADS_EQUIPMENT_OLIVE" colorScale="0.073 0.084 0.030"/>
+        <template name="ADS_EQUIPMENT_SLATE_BLUE" colorScale="0.070 0.135 0.200"/>
+        <template name="ADS_EQUIPMENT_OXBLOOD" colorScale="0.178 0.059 0.061"/>
+        <template name="ADS_EQUIPMENT_WARM_SAND" colorScale="0.290 0.236 0.172"/>
+        <template name="ADS_EQUIPMENT_BLACK" colorScale="0.024 0.027 0.032"/>
+        <template name="ADS_EQUIPMENT_SILVER" colorScale="0.360 0.390 0.420"/>
+        <template name="ADS_EQUIPMENT_PETROL" colorScale="0.026 0.165 0.157"/>
+        <template name="ADS_EQUIPMENT_MOSS" colorScale="0.123 0.178 0.101"/>
+        <template name="ADS_EQUIPMENT_COPPER" colorScale="0.315 0.137 0.084"/>
+        <template name="ADS_EQUIPMENT_PLUM" colorScale="0.168 0.098 0.172"/>
+        <template name="ADS_EQUIPMENT_OCHRE" colorScale="0.360 0.237 0.066"/>
+        <template name="ADS_EQUIPMENT_IVORY" colorScale="0.590 0.553 0.470"/>
+    </materialTemplates>
     <storeCategories>
         <!-- ADS_Canisters inherits the section type from the native PALLETS category. -->
         <storeCategory name="adsVehicleMaintenance" title="$l10n_ads_shop_category_maintenance" image="images/pictures/store/toolBox.dds" insertAfter="pallets"/>
@@ -390,6 +406,7 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/canister/canister30UttoHand.xml"/>
         <storeItem xmlFilename="objects/canister/canister30HydraulicHand.xml"/>
         <storeItem xmlFilename="objects/canister/canister30CoolantHand.xml"/>
+        <storeItem xmlFilename="objects/oilDrainCart/oilDrainCart.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilDispenser.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilDispenser_placeable.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilGun.xml"/>
@@ -464,6 +481,7 @@ Changelog 0.9.0.0:
         <specialization name="adsOilDispenser" className="ADS_OilDispenser" filename="scripts/items/ADS_OilDispenser.lua"/>
         <specialization name="adsBarrelPallet" className="ADS_BarrelPallet" filename="scripts/items/ADS_BarrelPallet.lua"/>
         <specialization name="adsPushCart" className="ADS_PushCart" filename="scripts/items/ADS_PushCart.lua"/>
+        <specialization name="adsOilDrainCart" className="ADS_OilDrainCart" filename="scripts/items/ADS_OilDrainCart.lua"/>
         <specialization name="adsConsumablePack" className="ADS_ConsumablePack" filename="scripts/items/ADS_ConsumablePack.lua"/>
         <specialization name="adsGreaseBox" className="ADS_GreaseBox" filename="scripts/items/ADS_GreaseBox.lua"/>
         <specialization name="adsGreasePurchase" className="ADS_GreasePurchase" filename="scripts/items/ADS_GreasePurchase.lua"/>
@@ -497,6 +515,11 @@ Changelog 0.9.0.0:
         <type name="adsPushableAirCompressor" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
             <specialization name="adsPushCart"/>
+        </type>
+        <type name="adsPushableOilDrainCart" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
+            <specialization name="pushHandTool"/>
+            <specialization name="adsPushCart"/>
+            <specialization name="adsOilDrainCart"/>
         </type>
         <type name="adsPushableTractorJack" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="base">
             <specialization name="adsTractorJack"/>

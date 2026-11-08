@@ -101,6 +101,11 @@ local function adsActivateCurrentObject(expectedActivatable)
     end
 end
 
+local function adsHasDrainCartAction(player)
+    if ADS_OilDrainCart == nil then return false end
+    return ADS_OilDrainCart.getLookAction(player) ~= nil
+end
+
 -- ==========================================================
 --                         VEHICLE TARGETING
 -- ==========================================================
@@ -500,13 +505,20 @@ local function adsSetWorkAction(targetVehicle)
         return
     end
     local working = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isLocalWorking()
-    g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil)
+    local point, blockKey, pointLabel
+    if ADS_ServicePointHud ~= nil then
+        point, blockKey, pointLabel = ADS_ServicePointHud.getFocus()
+    end
+    local canUsePoint = point ~= nil and blockKey == nil
+    g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil or canUsePoint)
     if working then
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_self_repair_stop_work"))
     elseif targetVehicle ~= nil then
         local order = ADS_PlayerWorkshop.getRunningSelfServiceOrder(targetVehicle)
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(
             ADS_PlayerWorkshop.hasWorkProgress(order) and "ads_self_repair_resume_work" or "ads_self_repair_start_work"))
+    elseif canUsePoint then
+        g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(pointLabel))
     end
 end
 
@@ -548,6 +560,8 @@ local function adsOnInputSelfRepairWork(inputComponent, actionName, inputValue, 
             ADS_PlayerWorkshop.STOP_REASONS.PLAYER)
     elseif adsWorkTargetVehicle ~= nil then
         ADS_PlayerWorkshop.requestSession(adsWorkTargetVehicle, true)
+    elseif ADS_ServicePointHud ~= nil then
+        ADS_ServicePointHud.startAction(inputComponent.player)
     end
 end
 
@@ -585,6 +599,10 @@ end
 
 local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog)
     adsSyncInspectionHandTool(inputComponent.player)
+    if adsHasDrainCartAction(inputComponent.player) then
+        adsResetInspectionHoldState()
+        return
+    end
     if inputValue == 0 then
         local activateObject = not adsInspectionConsumeUntilRelease and not adsSelfRepairNeedsRelease
             and adsGetHeldWrench(inputComponent.player) == adsSelfRepairWrench
@@ -651,6 +669,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         if inputComponent.player.isOwner then
             adsChargerPressTarget, adsChargerTarget = nil, nil
             adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
+            if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
         end
         if inputComponent.player.isOwner and adsActiveInspectionVehicle ~= nil then
             adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
@@ -681,12 +700,14 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
 
     if adsActiveInspectionVehicle ~= nil then
+        if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
         g_inputBinding:setActionEventActive(adsInspectionActionId, true)
         adsUpdateActiveInspection(inputComponent, dt)
         return
     end
 
     if adsSelfRepairPreparation ~= nil then
+        if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
         g_inputBinding:setActionEventActive(adsInspectionActionId, false)
         adsSetWorkAction(nil)
         adsUpdateSelfRepairPreparation(inputComponent, dt)
@@ -735,9 +756,13 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         and ADS_PlayerWorkshop.getRunningSelfServiceOrder(adsInspectionVehicle) ~= nil then
         workTarget = adsInspectionVehicle
     end
+    if ADS_ServicePointHud ~= nil then
+        ADS_ServicePointHud.update(player, wrench,
+            wrench ~= nil and workTarget == nil and not ADS_PlayerWorkshop.isLocalWorking())
+    end
     adsSetWorkAction(workTarget)
 
-    local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil)
+    local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil and not adsHasDrainCartAction(player))
         or adsInspectionConsumeUntilRelease
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
 
@@ -778,6 +803,7 @@ local function adsOnPlayerEnterVehicle(player)
     end
     adsChargerPressTarget, adsChargerTarget = nil, nil
     adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
+    if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
 
     -- On-foot input stops updating in the cab. Cancel on entry itself so
     -- neither the inspection state nor its HUD waits for the player to exit.

@@ -1668,6 +1668,14 @@
         <text name="ads_drain_remaining" text="Restante após a drenagem: %s"/>
         <text name="ads_drain_nothing" text="Não há nada para drenar."/>
         <text name="ads_drain_not_applicable" text="Este veículo não tem esse sistema de fluido."/>
+        <text name="ads_service_point_drain_oil" text="Drenar o óleo do motor"/>
+        <text name="ads_service_point_drain_coolant" text="Drenar o líquido de arrefecimento"/>
+        <text name="ads_service_point_drain_utto" text="Drenar o UTTO"/>
+        <text name="ads_service_point_drain_transmission_oil" text="Drenar o óleo da transmissão"/>
+        <text name="ads_service_point_drain_hydraulic_oil" text="Drenar o óleo hidráulico"/>
+        <text name="ads_service_point_coolant_hot" text="Deixe o motor esfriar antes de drenar o líquido."/>
+        <text name="ads_service_point_park_and_stop" text="Estacione o veículo e desligue o motor."/>
+        <text name="ads_service_point_unavailable" text="Este ponto de manutenção não está mais disponível."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
         <text name="ads_tutorial_welcome_subtitle" text="Reforma completa dos sistemas de desgaste e manutenção de veículos"/>
@@ -1691,7 +1699,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalo de manutenção"/>
         <text name="ads_tutorial_service_interval_message" text="Você sabia? É possível definir um intervalo de manutenção personalizado na inspeção pré-operação ou no menu da oficina. É um contador de horas de operação: quando expira, o painel avisa que o veículo precisa de manutenção.&#10;&#10;O intervalo costuma ser definido de acordo com a troca do óleo do motor. Com suas configurações atuais, o intervalo recomendado é de cerca de %s horas de operação.&#10;&#10;Importante: o contador não verifica o estado do óleo ou de outros consumíveis. Inspecione-os separadamente e faça a manutenção do veículo antes, quando necessário."/>
         <text name="ads_tutorial_self_service_title" text="Autosserviço de manutenção"/>
-        <text name="ads_tutorial_self_service_message" text="A propósito, você mesmo pode cuidar de algumas partes do veículo no ADS: substituir consumíveis elegíveis, completar fluidos e lubrificar componentes. Custa menos do que ir à oficina, mas toma o seu tempo. Você pode comprar os materiais, peças e ferramentas necessários na loja."/>
+        <text name="ads_tutorial_self_service_message" text="A propósito, você mesmo pode cuidar de algumas partes do veículo no ADS: substituir consumíveis elegíveis, completar fluidos e lubrificar componentes. Custa menos do que ir à oficina, mas toma o seu tempo. Você pode comprar os materiais, peças e ferramentas necessários na loja.&#10;&#10;Com a chave de impacto em mãos, olhe para um ponto de manutenção e pressione o botão principal da ferramenta para soltar o bujão."/>
         <text name="ads_tutorial_grease_selection_title" text="Qual grasa escolher?"/>
         <text name="ads_tutorial_grease_selection_message" text="Você sabia? Cada graxa no ADS tem sua finalidade.&#10;&#10;Universal — serve para tudo, prática em tarefas variadas.&#10;Extrema pressão (MoS2) — para cargas e umidade: pivôs, eixo dianteiro, braços do carregador e enganches. Menos indicada para operação em alta velocidade.&#10;Rolamentos — para peças em rotação rápida: unidades de trabalho de colheitadeiras e juntas do TDP. Menos indicada para impactos.&#10;&#10;Uma graxa inadequada é consumida mais rápido que a universal. Para substituí-la, continue bombeando no ponto já saturado: a graxa nova empurrará a antiga para fora."/>
         <text name="ads_tutorial_part_tiers_title" text="Qual é a diferença entre as peças de reposição?"/>
@@ -1817,6 +1825,10 @@
         <text name="ads_grease_box5_name" text="Cartuchos de graxa, caixa com 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartuchos para a pistola de graxa de alavanca. A pistola é carregada diretamente da caixa"/>
         <text name="ads_air_blower_name" text="Soprador de ar comprimido"/>
+        <text name="ads_oil_drain_cart_name" text="Bandeja móvel para drenagem de fluidos"/>
+        <text name="ads_oil_drain_cart_insert" text="Avançar a bandeja de drenagem" />
+        <text name="ads_oil_drain_cart_retract" text="Recuar a bandeja e levantar a alça" />
+        <text name="ads_oil_drain_cart_moving" text="Bandeja em movimento" />
         <text name="ads_air_compressor_name" text="Compressor de ar"/>
         <text name="ads_air_gun_name" text="Pistola de ar"/>
         <text name="ads_air_blower_function" text="Usado para limpar radiadores, entradas de ar e filtros de ar removidos"/>

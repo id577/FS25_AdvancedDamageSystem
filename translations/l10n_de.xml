@@ -1668,6 +1668,14 @@
         <text name="ads_drain_remaining" text="Verbleibend nach dem Ablassen: %s"/>
         <text name="ads_drain_nothing" text="Es gibt nichts abzulassen."/>
         <text name="ads_drain_not_applicable" text="Dieses Fahrzeug hat kein solches Flüssigkeitssystem."/>
+        <text name="ads_service_point_drain_oil" text="Motoröl ablassen"/>
+        <text name="ads_service_point_drain_coolant" text="Kühlmittel ablassen"/>
+        <text name="ads_service_point_drain_utto" text="UTTO ablassen"/>
+        <text name="ads_service_point_drain_transmission_oil" text="Getriebeöl ablassen"/>
+        <text name="ads_service_point_drain_hydraulic_oil" text="Hydrauliköl ablassen"/>
+        <text name="ads_service_point_coolant_hot" text="Motor vor dem Ablassen abkühlen lassen."/>
+        <text name="ads_service_point_park_and_stop" text="Fahrzeug abstellen und Motor ausschalten."/>
+        <text name="ads_service_point_unavailable" text="Dieser Wartungspunkt ist nicht mehr verfügbar."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
         <text name="ads_tutorial_welcome_subtitle" text="Komplette Überarbeitung von Verschleiß- und Wartungssystemen"/>
@@ -1691,7 +1699,7 @@
         <text name="ads_tutorial_service_interval_title" text="Wartungsintervall"/>
         <text name="ads_tutorial_service_interval_message" text="Schon gewusst? Sie können ein eigenes Wartungsintervall in der Inspektion vor Schichtbeginn oder im Werkstattmenü festlegen. Es ist ein Betriebsstundenzähler: Läuft er ab, erinnert Sie die Instrumententafel daran, dass das Fahrzeug fällig ist.&#10;&#10;Das Intervall orientiert sich meist am Motorölwechsel. Mit Ihren aktuellen Einstellungen liegt das empfohlene Intervall bei etwa %s Betriebsstunden.&#10;&#10;Wichtig: Der Zähler prüft nicht den Zustand von Öl oder anderem Verbrauchsmaterial. Prüfen Sie dieses separat und warten Sie das Fahrzeug bei Bedarf früher."/>
         <text name="ads_tutorial_self_service_title" text="Selbstwartung"/>
-        <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop."/>
+        <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop.&#10;&#10;Schauen Sie mit dem Schlagschrauber in der Hand auf einen Wartungspunkt und drücken Sie die Haupttaste des Werkzeugs, um den Stopfen zu lösen."/>
         <text name="ads_tutorial_grease_selection_title" text="Welches Fett sollen Sie wählen?"/>
         <text name="ads_tutorial_grease_selection_message" text="Wussten Sie? Jedes Fett in ADS hat seinen eigenen Zweck.&#10;&#10;Universal — überall einsetzbar, praktisch für unterschiedliche Aufgaben.&#10;Hochdruck (MoS2) — für Lasten und Nässe: Königszapfen, Vorderachse, Laderarme und Anbaugeräte. Weniger geeignet für schnellen Betrieb.&#10;Lagerfett — für schnell rotierende Teile: Mähdrescher-Aggregate und Gelenke der Zapfwelle. Weniger geeignet für Stoßlasten.&#10;&#10;Ungeeignetes Fett wird schneller verbraucht als Universal. Zum Austausch weiter in den bereits fetten Schmierpunkt pumpen: frisches Fett verdrängt das alte."/>
         <text name="ads_tutorial_part_tiers_title" text="Wie unterscheiden sich Ersatzteile?"/>
@@ -1817,6 +1825,10 @@
         <text name="ads_grease_box5_name" text="Fettkartuschen, Karton 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 Kartuschen für die Hebelfettpresse. Die Presse wird direkt aus dem Karton geladen"/>
         <text name="ads_air_blower_name" text="Druckluftgebläse"/>
+        <text name="ads_oil_drain_cart_name" text="Fahrbare Flüssigkeitsauffangwanne"/>
+        <text name="ads_oil_drain_cart_insert" text="Auffangwanne einschieben" />
+        <text name="ads_oil_drain_cart_retract" text="Wanne herausziehen und Griff anheben" />
+        <text name="ads_oil_drain_cart_moving" text="Wanne bewegt sich" />
         <text name="ads_air_compressor_name" text="Luftkompressor"/>
         <text name="ads_air_gun_name" text="Ausblaspistole"/>
         <text name="ads_air_blower_function" text="Zum Reinigen von Kühlern, Lufteinlässen und ausgebauten Luftfiltern"/>

@@ -100,7 +100,7 @@ function ADS_DrainFluidDialog.new(target, customMt)
     return dialog
 end
 
-function ADS_DrainFluidDialog.show(vehicle, consumableKey, fluidTitle)
+function ADS_DrainFluidDialog.show(vehicle, consumableKey, fluidTitle, fromServicePoint)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(vehicle) then return end
     if vehicle == nil or consumableKey == nil or ADS_Consumables == nil then
         return
@@ -126,6 +126,7 @@ function ADS_DrainFluidDialog.show(vehicle, consumableKey, fluidTitle)
     dialog.vehicle = vehicle
     dialog.consumableKey = consumableKey
     dialog.fluidTitle = fluidTitle
+    dialog.fromServicePoint = fromServicePoint
     dialog.capacity = capacity
     dialog.currentLiters = currentLiters
     dialog:updateContent()
@@ -188,6 +189,7 @@ function ADS_DrainFluidDialog:onClickDrain()
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
     local vehicle, consumableKey, liters = self.vehicle, self.consumableKey, self.selectedLiters
     local currentLiters = self.currentLiters
+    local fromServicePoint = self.fromServicePoint
     self:close()
     if vehicle == nil or consumableKey == nil or liters == nil then
         return
@@ -197,7 +199,16 @@ function ADS_DrainFluidDialog:onClickDrain()
     -- never leaves a trace of fluid in the system.
     local isAll = liters >= currentLiters
     local function drain()
-        ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, "drain", isAll and -1 or liters)
+        local operation = "drain"
+        if fromServicePoint then
+            local blockKey = ADS_ServicePoints.getDrainBlockKey(vehicle, g_localPlayer, consumableKey)
+            if blockKey ~= nil then
+                InfoDialog.show(g_i18n:getText(blockKey))
+                return
+            end
+            operation = ADS_ConsumableActionRequestEvent.FIELD_DRAIN
+        end
+        ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, operation, isAll and -1 or liters)
     end
 
     -- No waste drum nearby and no free spot for one: the fluid would be lost.
@@ -219,5 +230,6 @@ end
 function ADS_DrainFluidDialog:onClose()
     self.vehicle = nil
     self.consumableKey = nil
+    self.fromServicePoint = nil
     ADS_DrainFluidDialog:superClass().onClose(self)
 end

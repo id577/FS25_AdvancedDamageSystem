@@ -656,6 +656,7 @@ function ADS_Hud:draw()
     self:drawFieldInspectionActivity()
     self:drawHandActivity()
     self:drawHandActionHint()
+    if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.draw() end
 
     if self.vehicle ~= nil then
         self:drawThrottlePedalLimit()

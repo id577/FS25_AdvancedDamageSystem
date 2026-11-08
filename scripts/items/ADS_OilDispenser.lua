@@ -645,6 +645,7 @@ end
 
 function M.isGun(handTool)
     return handTool ~= nil and not handTool.isDeleted and handTool[M.GUN_SPEC] ~= nil
+        and (ADS_PushCart == nil or ADS_PushCart.getGunCarrier(handTool) == nil)
 end
 
 --- The trolley the gun hangs on (its tethered hand tool holder's vehicle).

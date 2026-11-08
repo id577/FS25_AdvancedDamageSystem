@@ -510,6 +510,24 @@ H.getState(rex).flowRatios.motor = 1
 equal(H.limitWorkingSpeed(rex, 20), 20, "healthy flow leaves the limit alone")
 precea.getIsTurnedOn = function() return false end
 
+-- The motor consumer can be the self-propelled machine whose limit is being computed.
+Vehicle = {DAMAGED_SPEEDLIMIT_REDUCTION = 0.3}
+local baler = {
+    working = true,
+    getSpeedLimit = function() error("self motor re-entered getSpeedLimit") end,
+    doCheckSpeedLimit = function(self) return self.working end,
+    getRawSpeedLimit = function() return 15 end,
+    getVehicleDamage = function() return 0.5 end
+}
+baler.spec_AdvancedDamageSystem = {hydraulicState = {
+    flowRatios = {motor = 0.5}, consumers = {{functionId = H.FUNCTIONS.MOTOR, object = baler}}
+}}
+near(H.limitWorkingSpeed(baler, 12.75), 12.75 * FS.MOTOR_MIN_SPEED_FACTOR, nil,
+    "self motor scales the machine's damage-adjusted working limit")
+equal(H.limitWorkingSpeed(baler, 2), 2, "self motor does not scale a lower attachment limit")
+baler.working = false
+equal(H.limitWorkingSpeed(baler, 20), 20, "self motor leaves the limit alone outside work")
+
 -- ----------------------------------------------------------
 --                       STEERING
 -- ----------------------------------------------------------

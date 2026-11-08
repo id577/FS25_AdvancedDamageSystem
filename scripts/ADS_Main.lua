@@ -25,6 +25,7 @@ source(modDirectory .. "scripts/ADS_Leasing.lua")
 source(modDirectory .. "scripts/ADS_Tutorial.lua")
 source(modDirectory .. "scripts/items/ADS_Canisters.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
+source(modDirectory .. "scripts/core/ADS_ServicePoints.lua")
 source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
 source(modDirectory .. "scripts/items/ADS_Cables.lua")
 
@@ -60,6 +61,7 @@ source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
 source(modDirectory .. "scripts/input/ADS_ThrottleControl.lua")
 source(modDirectory .. "gui/hud/ADS_DebugPanel.lua")
 source(modDirectory .. "gui/hud/ADS_Hud.lua")
+source(modDirectory .. "gui/hud/ADS_ServicePointHud.lua")
 source(modDirectory .. "scripts/input/ADS_PlayerInput.lua")
 
 -- ----------------------------------------------------------
@@ -99,6 +101,7 @@ source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_BatteryTesterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_TractorJackEvent.lua")
+source(modDirectory .. "scripts/events/ADS_OilDrainCartEvent.lua")
 source(modDirectory .. "scripts/events/ADS_CanisterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_OilDispenserEvent.lua")
 
@@ -1152,6 +1155,7 @@ end
 function M:deleteMap()
     ADS_Canisters.resetFillTypeAvailability()
     ADS_UsedFluids.reset()
+    ADS_ServicePointHud.delete()
     ADS_Config.unloadTutorialSettings()
     M.hud = nil
     workshopUpdateElapsed = nil

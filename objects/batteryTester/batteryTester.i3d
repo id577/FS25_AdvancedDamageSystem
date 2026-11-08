@@ -56,7 +56,7 @@
           <TransformGroup name="parkedPositive" translation="-0.1 0.017 -0.04" rotation="0 175 0" nodeId="73">
             <Shape name="parkedPositiveMesh" shapeId="2" nodeId="74" castsShadows="true" receiveShadows="true" materialIds="1,2,7,8,5,6" collision="false" clipDistance="35" />
           </TransformGroup>
-          <TransformGroup name="parkedNegative" translation="-0.135 0.018 -0.014" rotation="0 175 0" nodeId="75">
+          <TransformGroup name="parkedNegative" translation="-0.155 0.018 -0.014" rotation="0 175 0" nodeId="75">
             <Shape name="parkedNegativeMesh" shapeId="1" nodeId="76" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6" collision="false" clipDistance="35" />
           </TransformGroup>
         </TransformGroup>

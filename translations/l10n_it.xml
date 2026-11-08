@@ -1668,6 +1668,14 @@
         <text name="ads_drain_remaining" text="Rimanente dopo lo svuotamento: %s"/>
         <text name="ads_drain_nothing" text="Non c&apos;è nulla da svuotare."/>
         <text name="ads_drain_not_applicable" text="Questo veicolo non ha un tale impianto di fluidi."/>
+        <text name="ads_service_point_drain_oil" text="Scarica l’olio motore"/>
+        <text name="ads_service_point_drain_coolant" text="Scarica il liquido refrigerante"/>
+        <text name="ads_service_point_drain_utto" text="Scarica l’UTTO"/>
+        <text name="ads_service_point_drain_transmission_oil" text="Scarica l’olio della trasmissione"/>
+        <text name="ads_service_point_drain_hydraulic_oil" text="Scarica l’olio idraulico"/>
+        <text name="ads_service_point_coolant_hot" text="Lascia raffreddare il motore prima dello scarico."/>
+        <text name="ads_service_point_park_and_stop" text="Parcheggia il veicolo e spegni il motore."/>
+        <text name="ads_service_point_unavailable" text="Questo punto di manutenzione non è più disponibile."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
         <text name="ads_tutorial_welcome_subtitle" text="Rinnovamento completo dei sistemi di usura e manutenzione dei veicoli"/>
@@ -1691,7 +1699,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervallo di manutenzione"/>
         <text name="ads_tutorial_service_interval_message" text="Lo sapevi? Puoi impostare un intervallo di manutenzione personalizzato nell&apos;ispezione pre-turno o nel menu dell&apos;officina. È un contatore di ore di lavoro: quando scade, il cruscotto ti ricorda che il veicolo deve passare in manutenzione.&#10;&#10;L&apos;intervallo si calcola di solito sul cambio dell&apos;olio motore. Con le tue impostazioni attuali, l&apos;intervallo consigliato è di circa %s ore di lavoro.&#10;&#10;Importante: il contatore non controlla lo stato dell&apos;olio o di altri materiali di consumo. Ispezionali separatamente e anticipa il servizio quando necessario."/>
         <text name="ads_tutorial_self_service_title" text="Auto-manutenzione"/>
-        <text name="ads_tutorial_self_service_message" text="A proposito: in ADS puoi mantenere alcune parti del veicolo da te: sostituire i materiali di consumo idonei, rabboccare i fluidi e lubrificare i componenti. Costa meno che andare in officina, ma richiede il tuo tempo. Puoi comprare materiali, ricambi e attrezzi nel negozio."/>
+        <text name="ads_tutorial_self_service_message" text="A proposito: in ADS puoi mantenere alcune parti del veicolo da te: sostituire i materiali di consumo idonei, rabboccare i fluidi e lubrificare i componenti. Costa meno che andare in officina, ma richiede il tuo tempo. Puoi comprare materiali, ricambi e attrezzi nel negozio.&#10;&#10;Con l’avvitatore a impulsi in mano, guarda un punto di manutenzione e premi il pulsante principale dell’utensile per allentare il tappo."/>
         <text name="ads_tutorial_grease_selection_title" text="Quale grasso scegliere?"/>
         <text name="ads_tutorial_grease_selection_message" text="Lo sapevate? Ogni grasso in ADS ha la sua funzione.&#10;&#10;Universale — adatto ovunque, comodo per lavori vari.&#10;Alta pressione (MoS2) — per carichi e umidità: perni di sterzo, assale anteriore, bracci del caricatore e agganci. Meno adatto per l&apos;uso ad alta velocità.&#10;Cuscinetti — per parti a rotazione rapida: unità lavorative delle trebbie e giunti della PTO. Meno adatto per urti.&#10;&#10;Un grasso inadeguato si consuma più in fretta di quello universale. Per sostituirlo, continuate a pompare nel punto saturo: il grasso nuovo spingerà via quello vecchio."/>
         <text name="ads_tutorial_part_tiers_title" text="Quali sono le differenze tra i ricambi?"/>
@@ -1817,6 +1825,10 @@
         <text name="ads_grease_box5_name" text="Cartucce di grasso, scatola da 5 × 400 g"/>
         <text name="ads_grease_box5_function" text="5 cartucce per la grassatrice a leva. La grassatrice si carica direttamente dalla scatola"/>
         <text name="ads_air_blower_name" text="Soffiatore ad aria"/>
+        <text name="ads_oil_drain_cart_name" text="Vasca mobile per lo scarico dei fluidi"/>
+        <text name="ads_oil_drain_cart_insert" text="Spingi la vasca di scarico" />
+        <text name="ads_oil_drain_cart_retract" text="Estrai la vasca e solleva la maniglia" />
+        <text name="ads_oil_drain_cart_moving" text="Vasca in movimento" />
         <text name="ads_air_compressor_name" text="Compressore d’aria"/>
         <text name="ads_air_gun_name" text="Pistola di soffiaggio"/>
         <text name="ads_air_blower_function" text="Usato per pulire radiatori, prese d’aria e filtri aria rimossi"/>

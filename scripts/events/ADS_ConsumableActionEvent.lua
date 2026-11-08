@@ -1,6 +1,6 @@
 -- ADS_ConsumableActionEvent
 -- Client request and server confirmation for consumable actions started from the
--- pre-shift inspection dialog: draining a fluid or recording the operating hours
+-- pre-shift inspection or a wrench point: draining a fluid or recording the operating hours
 -- of its last replacement by hand. A dismantled part goes into the hands
 -- (ADS_ConsumablePack.dismantleToHandServer, with the part rules); only its
 -- confirmation to the clients uses the "remove" sync operation here. The module
@@ -16,6 +16,8 @@ local ADS_ConsumableActionSyncEvent_mt = Class(ADS_ConsumableActionSyncEvent, Ev
 InitEventClass(ADS_ConsumableActionSyncEvent, "ADS_ConsumableActionSyncEvent")
 
 local OPERATION_DRAIN = "drain"
+local OPERATION_FIELD_DRAIN = "fieldDrain"
+ADS_ConsumableActionRequestEvent.FIELD_DRAIN = OPERATION_FIELD_DRAIN
 local OPERATION_REMOVE = "remove"
 local OPERATION_SET_REPLACEMENT_HOURS = "setReplacementHours"
 
@@ -27,7 +29,18 @@ end
 -- Operations a client may request. A removal without the part rules (engine,
 -- ignition, access) would destroy the part, so it is not requestable.
 local function isRequestableOperation(operation)
-    return operation == OPERATION_DRAIN or operation == OPERATION_SET_REPLACEMENT_HOURS
+    return operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN or operation == OPERATION_SET_REPLACEMENT_HOURS
+end
+
+-- Both entry points use the same mutation and sync. Only the new wrench
+-- action needs point-specific checks on the acting player.
+local function getDrainOperation(vehicle, consumableKey, operation, amount, player)
+    if operation ~= OPERATION_FIELD_DRAIN then return operation end
+    if amount ~= amount or math.abs(amount) == math.huge or (amount <= 0 and amount ~= -1)
+        or ADS_ServicePoints.getDrainBlockKey(vehicle, player, consumableKey) ~= nil then
+        return nil
+    end
+    return OPERATION_DRAIN
 end
 
 --- Refreshes the open inspection and workshop dialogs of the vehicle after a
@@ -57,7 +70,7 @@ local function canManageVehicle(connection, vehicle, operation)
     local userId = g_currentMission.userManager:getUserIdByConnection(connection)
     local farm = g_farmManager:getFarmByUserId(userId)
     return farm ~= nil and (farm.farmId == vehicle:getOwnerFarmId()
-        or (operation == OPERATION_DRAIN and ADS_Workshop ~= nil
+        or ((operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN) and ADS_Workshop ~= nil
             and ADS_Workshop.hasServicePartner(vehicle, farm.farmId)))
 end
 
@@ -163,8 +176,11 @@ function ADS_ConsumableActionRequestEvent:run(connection)
         return
     end
 
-    if applyConsumableAction(self.vehicle, self.consumableKey, self.operation, self.amount) then
-        broadcastAction(self.vehicle, self.consumableKey, self.operation)
+    local players = g_currentMission.connectionsToPlayer
+    local operation = getDrainOperation(self.vehicle, self.consumableKey, self.operation, self.amount,
+        players ~= nil and players[connection] or nil)
+    if operation ~= nil and applyConsumableAction(self.vehicle, self.consumableKey, operation, self.amount) then
+        broadcastAction(self.vehicle, self.consumableKey, operation)
     end
 end
 
@@ -179,16 +195,17 @@ function ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, operation
     end
 
     amount = tonumber(amount) or -1
-
-    if operation == OPERATION_DRAIN and ADS_Audio ~= nil then
+    local resolvedOperation = getDrainOperation(vehicle, consumableKey, operation, amount, g_localPlayer)
+    if resolvedOperation == nil then return false end
+    if resolvedOperation == OPERATION_DRAIN and ADS_Audio ~= nil then
         -- The draining sound belongs to the vehicle that loses the fluid.
         ADS_Audio.play(vehicle, "vehicle.fluidDrain")
     end
 
     if g_server ~= nil then
-        local changed = applyConsumableAction(vehicle, consumableKey, operation, amount)
+        local changed = applyConsumableAction(vehicle, consumableKey, resolvedOperation, amount)
         if changed then
-            broadcastAction(vehicle, consumableKey, operation)
+            broadcastAction(vehicle, consumableKey, resolvedOperation)
             refreshDialogs(vehicle)
         end
         return changed

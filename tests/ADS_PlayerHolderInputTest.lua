@@ -23,7 +23,7 @@ g_inputBinding = {
         return true, name
     end,
     setActionEventActive = function() end, setActionEventText = function() end,
-    setActionEventTextPriority = function() end
+    setActionEventTextPriority = function() end, setActionEventTextVisibility = function() end
 }
 g_i18n = {getText = function(_, key) return key end}
 local vehicle = {rootNode = 1, spec_AdvancedDamageSystem = {}}
@@ -33,6 +33,14 @@ local player = {isOwner = true, isControlled = true,
     getIsHoldingHandTool = function(self) return self.currentHandTool ~= nil end,
     getHeldHandTool = function(self) return self.currentHandTool end}
 local input = {player = player}
+local cart, aimedCart = {}, nil
+ADS_OilDrainCart = {
+    getLookAction = function(owner)
+        if aimedCart == cart and owner == player then
+            return cart, "ads_oil_drain_cart_insert"
+        end
+    end
+}
 g_currentMission = {activatableObjectsSystem = {}}
 g_time = 0
 local function tick(dt)
@@ -122,4 +130,14 @@ end
 callbacks.inspection(0)
 equal(inspections, 1, "long press still requests inspection once")
 equal(holderActivations, beforeReturn + 2, "inspection hold never takes clamps on release")
+
+-- The drain cart now owns the native holder action even when the player
+-- has an inspectable vehicle behind it.
+aimedCart = cart
+for _ = 1, 6 do
+    tick(100)
+    callbacks.inspection(1)
+end
+callbacks.inspection(0)
+equal(inspections, 1, "the native drain cart action does not also start inspection")
 print("ADS_PlayerHolderInputTest: PASS")

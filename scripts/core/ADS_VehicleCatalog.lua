@@ -38,6 +38,9 @@ local M = ADS_VehicleCatalog
 --       transmissionHydraulicOilLiters = number, coolantLiters = number,
 --       hydraulicOilLiters = number (tank of separate work hydraulics)}
 --   consumableGrades = {airFilter = "S" | "M" | "L", battery = "S" | "M" | "L"}
+--   servicePoints = {motorOilDrain, coolantDrain, transmissionHydraulicOilDrain, hydraulicOilDrain}
+--       Each optional point is {x, y, z} in metres in the vehicle root's local space.
+--       The corresponding *Marker fields override HUD placement separately.
 --   equipment = {hasThreePointHitch = bool, hasWorkEquipment = bool,
 --       hasFrontDrivenAxle = bool}
 --   capabilities = {requiresBlowOut = bool, hydraulicsEnabled = bool,

@@ -1454,8 +1454,8 @@ function M.getMotorSpeedFactor(ratio)
     return C.MOTOR_MIN_SPEED_FACTOR + (1 - C.MOTOR_MIN_SPEED_FACTOR) * t
 end
 
--- Lowers the working speed limit set by an implement whose hydraulic motor is
--- short of flow; the other implements' limits stay as they are. Server only.
+-- Lowers the working speed limit of the machine or implement whose hydraulic
+-- motor is short of flow. Server only.
 function M.limitWorkingSpeed(vehicle, speedLimit)
     local state = M.getState(vehicle)
     if state == nil or state.flowRatios == nil or state.flowRatios[M.FUNCTIONS.MOTOR] == nil then
@@ -1467,7 +1467,17 @@ function M.limitWorkingSpeed(vehicle, speedLimit)
         local object = consumer.object
         if consumer.functionId == M.FUNCTIONS.MOTOR and object ~= nil and object.isDeleted ~= true
             and object.getSpeedLimit ~= nil then
-            local objectLimit = object:getSpeedLimit(true)
+            local objectLimit
+            if object ~= vehicle then
+                objectLimit = object:getSpeedLimit(true)
+            elseif object:doCheckSpeedLimit() then
+                -- The full getter would re-enter this hook and include other implements' limits.
+                objectLimit = object:getRawSpeedLimit()
+                local damage = object:getVehicleDamage()
+                if damage > 0 then
+                    objectLimit = objectLimit * (1 - damage * Vehicle.DAMAGED_SPEEDLIMIT_REDUCTION)
+                end
+            end
             if type(objectLimit) == "number" and objectLimit < math.huge then
                 speedLimit = math.min(speedLimit, objectLimit * factor)
             end

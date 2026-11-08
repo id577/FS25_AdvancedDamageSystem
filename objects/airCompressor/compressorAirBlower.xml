@@ -27,6 +27,7 @@
     <tethered warningText="$l10n_ads_oil_gun_range_warning" actionRange="4" range="6" />
     <i3dMappings>
         <i3dMapping id="graphics" node="0&gt;0" />
+        <i3dMapping id="gunVisual" node="0&gt;0|0" />
         <i3dMapping id="handNode" node="0&gt;1" />
         <i3dMapping id="firstPersonNode" node="0&gt;2" />
         <i3dMapping id="holderNode" node="0&gt;3" />

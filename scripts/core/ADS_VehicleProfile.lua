@@ -136,6 +136,14 @@ local FEATURE_RULES = {
     ["engine.turbocharger"] = {kind = "boolean"},
     ["engine.electronicControl"] = {kind = "boolean"},
     ["engine.fuelType"] = {values = enum("diesel", "petrol", "methane", "electric", "unknown")},
+    ["servicePoints.motorOilDrain"] = {kind = "vector3"},
+    ["servicePoints.coolantDrain"] = {kind = "vector3"},
+    ["servicePoints.transmissionHydraulicOilDrain"] = {kind = "vector3"},
+    ["servicePoints.hydraulicOilDrain"] = {kind = "vector3"},
+    ["servicePoints.motorOilMarker"] = {kind = "vector3"},
+    ["servicePoints.coolantMarker"] = {kind = "vector3"},
+    ["servicePoints.transmissionHydraulicOilMarker"] = {kind = "vector3"},
+    ["servicePoints.hydraulicOilMarker"] = {kind = "vector3"},
     ["transmission.type"] = {values = enum("manual", "manual_powershift", "powershift", "automatic", "variable", "unknown")},
     ["cooling.thermostatType"] = {values = enum("mechanical", "electronic")},
     ["cooling.fanDrive"] = {values = enum("direct", "thermostatic", "electronic")},
@@ -507,12 +515,27 @@ end
 
 local function validFeature(value, rule)
     if rule.values ~= nil then return rule.values[value] == true end
+    if rule.kind == "vector3" then
+        if type(value) ~= "table" or #value ~= 3 then return false end
+        for index = 1, 3 do
+            local coordinate = value[index]
+            if type(coordinate) ~= "number" or coordinate ~= coordinate or math.abs(coordinate) == math.huge then
+                return false
+            end
+        end
+        return true
+    end
     if type(value) ~= rule.kind then return false end
     if rule.kind ~= "number" then return true end
     if value ~= value or value == math.huge or value == -math.huge then return false end
     if rule.minimum ~= nil and (value < rule.minimum or rule.exclusiveMinimum and value == rule.minimum) then return false end
     if rule.maximum ~= nil and value > rule.maximum then return false end
     return not rule.integer or value == math.floor(value)
+end
+
+local function sameFeatureValue(a, b)
+    if a == b then return true end
+    return type(a) == "table" and type(b) == "table" and a[1] == b[1] and a[2] == b[2] and a[3] == b[3]
 end
 
 local function collectFeatures(vehicle, features, prefix, result)
@@ -581,7 +604,7 @@ local function resolveCatalogInto(vehicle, profile)
             layers[specificity] = layers[specificity] or {}
             for path, value in pairs(values) do
                 local previous = layers[specificity][path]
-                if previous ~= nil and previous ~= value then
+                if previous ~= nil and not sameFeatureValue(previous, value) then
                     layers[specificity][path] = "__conflict"
                     M.addProfileWarning(vehicle, "conflicting variants for " .. path .. " at specificity " .. specificity)
                 else

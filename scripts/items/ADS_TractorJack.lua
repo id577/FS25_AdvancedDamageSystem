@@ -3,6 +3,7 @@
 -- ==========================================================
 -- Native hands move the lowered jack. The server anchors the chassis
 -- while the hydraulic linkage moves through the authored animation.
+-- The shop color applies to the painted frame, lift arm and pump handle.
 
 ADS_TractorJack = ADS_TractorJack or {}
 local M = ADS_TractorJack
@@ -14,8 +15,18 @@ local function config()
     return ADS_Config.TRACTOR_JACK
 end
 
+local function setLiftCollision(spec, active)
+    if spec.liftCollisionActive == active then return end
+    spec.liftCollisionActive = active
+    for _, body in ipairs(spec.liftBodies) do
+        setCollisionFilter(body.node, active and body.group or 0, active and body.mask or 0)
+    end
+end
+
 local function setAnchored(self, anchored)
     if not self.isServer then return end
+    local spec = self[SPEC]
+    if not anchored then setLiftCollision(spec, false) end
     local component = self.components[1]
     local inPhysics = self.isAddedToPhysics
     if inPhysics then self:removeFromPhysics() end
@@ -23,6 +34,7 @@ local function setAnchored(self, anchored)
     component.isKinematic = anchored
     component.isDynamic = not anchored
     if inPhysics then self:addToPhysics() end
+    if anchored then setLiftCollision(spec, true) end
 end
 
 local function updatePose(self, spec, extension, handle)
@@ -157,6 +169,33 @@ function M:onLoad(savegame)
     spec.dirtyFlag = self:getNextDirtyFlag()
     spec.anchored, spec.lowering, spec.stroke = false, false, 0
     spec.lowerStart = 0
+
+    -- Name the paint subsets before the native base-color configuration runs.
+    local chassis = I3DUtil.indexToObject(self.components, "chassisMesh", self.i3dMappings)
+    local arm = I3DUtil.indexToObject(self.components, "liftArmMesh", self.i3dMappings)
+    local handle = I3DUtil.indexToObject(self.components, "pumpHandleMesh", self.i3dMappings)
+    if chassis ~= nil and chassis ~= 0 then
+        setMaterialSlotName(chassis, 9, "adsJackFrame") -- material 11
+        setMaterialSlotName(chassis, 13, "adsJackLiftArm") -- material 20
+    end
+    if arm ~= nil and arm ~= 0 then
+        setMaterialSlotName(arm, 6, "adsJackLiftArm")
+    end
+    if handle ~= nil and handle ~= 0 then
+        setMaterialSlotName(handle, 11, "adsJackFrame")
+    end
+
+    -- Separate kinematic bodies share the animation pivots. While carrying
+    -- the jack, the chassis remains the sole collision and pickup target.
+    spec.liftBodies = {}
+    for _, name in ipairs({"liftArm", "saddle"}) do
+        local node = I3DUtil.indexToObject(self.components, name, self.i3dMappings)
+        if node ~= nil and node ~= 0 then
+            table.insert(spec.liftBodies, {node = node, group = getCollisionFilterGroup(node),
+                mask = getCollisionFilterMask(node)})
+        end
+    end
+    setLiftCollision(spec, false)
     if self.isServer and savegame ~= nil and not savegame.resetVehicles then
         local key = savegame.key .. "." .. SAVE_KEY
         spec.anchored = savegame.xmlFile:getValue(key .. "#anchored", false)
@@ -171,14 +210,23 @@ function M:onLoadFinished()
     local spec = self[SPEC]
     spec.inWorld = true
     jackCount = jackCount + 1
-    if spec.anchored then setAnchored(self, true) end
+    for _, body in ipairs(spec.liftBodies) do
+        g_currentMission:addNodeObject(body.node, self)
+    end
     if spec.extension == nil then updatePose(self, spec, spec.stroke / config().PUMP_STROKES, 0) end
+    if spec.anchored then setAnchored(self, true) end
 end
 
 function M:onDelete()
-    if self[SPEC] ~= nil and self[SPEC].inWorld then
+    local spec = self[SPEC]
+    if spec ~= nil and spec.inWorld then
         jackCount = jackCount - 1
-        self[SPEC].inWorld = false
+        spec.inWorld = false
+        if g_currentMission ~= nil then
+            for _, body in ipairs(spec.liftBodies) do
+                g_currentMission:removeNodeObject(body.node)
+            end
+        end
     end
 end
 
@@ -238,6 +286,7 @@ local function readState(self, streamId)
         startMotion(self, spec, nil)
         updatePose(self, spec, spec.lowering and 0 or spec.stroke / config().PUMP_STROKES, 0)
     end
+    setLiftCollision(spec, spec.anchored)
 end
 
 function M:onWriteStream(streamId, connection)

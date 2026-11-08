@@ -33,13 +33,27 @@
         <mapHotspot type="TOOL"/>
     </base>
 
-    <baseColorConfigurations>
-        <baseColorConfiguration name="$l10n_ui_colorGrey" color="0.088 0.104 0.126667" saveId="GRAPHITE" isDefault="true"/>
-        <baseColorConfiguration name="$l10n_ui_colorBlue" color="0.085 0.164 0.243" saveId="SLATE_BLUE"/>
-        <baseColorConfiguration name="$l10n_ui_colorGreen" color="0.166 0.186 0.108" saveId="OLIVE"/>
-        <baseColorConfiguration name="$l10n_ui_colorRed" color="0.218 0.073 0.075" saveId="OXBLOOD"/>
-        <baseColorConfiguration name="$l10n_ui_colorBeige" color="0.344 0.280 0.200" saveId="WARM_SAND"/>
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ui_colorGrey" color="0.068 0.080 0.098" saveId="GRAPHITE" isDefault="true">
+            <material materialSlotName="adsMobileChargerCovers">
+                <colorScale value="0.086 0.100 0.120"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBlue" color="0.070 0.135 0.200" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorGreen" color="0.130 0.152 0.089" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRed" color="0.178 0.059 0.061" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="0.290 0.236 0.172" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
         <material materialSlotName="adsMobileChargerHousing" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="adsMobileChargerCovers" materialTemplateUseColorOnly="true"/>
     </baseColorConfigurations>
 
     <wheels>

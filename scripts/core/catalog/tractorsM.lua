@@ -10,6 +10,8 @@ local vehicles = ADS_VehicleCatalog.vehicles
 -- rear lift 10463 kg at the ends. The largest model can have the higher-flow pump as standard.
 vehicles["basegame:data/vehicles/caseIH/puma/puma.xml"] = {
     features = {
+        -- Under the engine, below and behind componentJointAxle in puma.i3d.
+        servicePoints = {motorOilDrain = {0, 0.54, 0.85}},
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 215, rearLiftCapacityKg = 10463,
             separateSteeringPump = true, sharedTransmissionCircuit = true
