@@ -13,14 +13,30 @@ ADS_Config = {
         DISPLAY_DISTANCE = 7, -- m from player to point
         USE_DISTANCE = 2.25,
         AIM_RADIUS = 0.047, -- fraction of screen height, corrected for aspect ratio
+        MENU_OPEN_MS = 115,
         VEHICLE_AIM_RADIUS = 0.13, -- acquire or retain the vehicle around its projected service points
-        WRENCH_PREVIEW = {
-            RAISE_MS = 115,
-            FALLBACK_IMPACT_MS = 1027,
-            RETURN_MS = 125,
-            COMPLETE_MS = 90
+        RATCHET = {
+            DURATION_MS = 3600,
+            RAISE_MS = 160,
+            RETURN_MS = 180,
+            FINISH_GRACE_MS = 2000,
+            SWING_DEGREES = 29,
+            REACH_METERS = 0.045,
+            LIFT_METERS = 0.022,
+            -- Pull start, return start and return end in the edited ratchet clip.
+            STROKES_MS = {{0, 440, 1080}, {1080, 1530, 2160}, {2160, 2610, 3240}}
         },
         MAX_DRAIN_SPEED_KMH = 0.5,
+        FIELD_FILTER = {
+            REMOVE_MS = 4800,
+            INSTALL_MS = 5600,
+            FINISH_GRACE_MS = 2000,
+            PLIER_STROKE_MS = 1570,
+            PLIER_STROKES = 3,
+            PLIER_SWING_DEGREES = 40,
+            FILTER_TURNS = 3,
+            START_WARNING_MS = 2500
+        },
         FIELD_DRAIN = {
             UPDATE_MS = 100,
             SYNC_MS = 300,
@@ -3941,6 +3957,15 @@ ADS_Config = {
             DIRT_EXPONENT = 1.3,
             LABEL_DIRT_SCALE = 0.55,
             DIRT_COLOR = {0.20, 0.14, 0.08}
+        },
+        -- Battery health drives case dirt and terminal oxidation independently of charge.
+        BATTERY_VISUALS = {
+            ENABLED = true,
+            DIRT_SCALE = 0.70,
+            DIRT_EXPONENT = 1.3,
+            LABEL_DIRT_SCALE = 0.50,
+            DIRT_COLOR = {0.20, 0.14, 0.08},
+            OXIDATION_SCALE = 0.75
         }
     },
 
@@ -4066,6 +4091,8 @@ ADS_Config = {
         RAYCAST_DISTANCE = 2.0,
         AIR_GUN = {
             MOTOR_RUN_ON_MS = 4500, -- reservoir refill after taking the gun or using air
+            FILTER_DUST_SCALE = 0.28, -- size and emission rate relative to fan dust
+            FILTER_DUST_SURFACE_OFFSET = 0.035, -- keep the cloud just outside the filter (m)
             HOSE_DIAMETER_SCALE = 0.48, -- 9.6 mm hose from the 20 mm mesh
             HOSE_START_LEAD_LENGTH = 0.045, -- straight section at the compressor fitting (m)
             HOSE_END_LEAD_LENGTH = 0.035, -- straight section at the gun fitting (m)
@@ -4144,12 +4171,16 @@ ADS_Config = {
             MAX_QUEUED_STROKES = 2
         },
         -- Impact wrench case: open before taking the wrench, close on return.
-        -- LATCH_SHARE is the part of the travel in which the front latches
-        -- flip down before the lid lifts.
+        -- Latches release first, the lid opens, then the shallow drawer slides.
         TOOL_CASE = {
-            OPEN_DEGREES = 100,
+            OPEN_DEGREES = 105,
             LATCH_DEGREES = 70,
-            LATCH_SHARE = 0.3,
+            LATCH_SHARE = 0.24,
+            DRAWER_START = 0.68,
+            DRAWER_TRAVEL = 0.195,
+            USE_DISTANCE = 2.4,
+            MENU_REFRESH_MS = 100,
+            MENU_TRANSFER_TIMEOUT_MS = 2000,
             OPEN_MS = 1500,
             CLOSE_MS = 650
         },

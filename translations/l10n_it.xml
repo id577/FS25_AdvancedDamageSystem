@@ -239,6 +239,7 @@
         <text name="input_ADS_CANISTER_GRIP" text="Prendere / posare il bidone"/>
         <text name="input_ADS_ITEM_DESTROY" text="Distruggi l&apos;oggetto tenuto"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Vendi / smaltisci oggetti"/>
+        <text name="input_ADS_TOOL_CASE_SELECT" text="Selezione attrezzo"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_service_partners_title" text="Partner di assistenza"/>
@@ -1675,6 +1676,9 @@
         <text name="ads_service_point_drain_hydraulic_oil" text="Scarica l’olio idraulico"/>
         <text name="ads_service_point_coolant_hot" text="Lascia raffreddare il motore prima dello scarico."/>
         <text name="ads_service_point_park_and_stop" text="Parcheggia il veicolo e spegni il motore."/>
+        <text name="ads_field_filter_remove" text="Svitare il filtro"/>
+        <text name="ads_field_filter_install" text="Installare il filtro"/>
+        <text name="ads_engine_start_missing_filter" text="Impossibile avviare il motore. Manca: %s."/>
         <text name="ads_service_point_unavailable" text="Questo punto di manutenzione non è più disponibile."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
@@ -1699,7 +1703,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervallo di manutenzione"/>
         <text name="ads_tutorial_service_interval_message" text="Lo sapevi? Puoi impostare un intervallo di manutenzione personalizzato nell&apos;ispezione pre-turno o nel menu dell&apos;officina. È un contatore di ore di lavoro: quando scade, il cruscotto ti ricorda che il veicolo deve passare in manutenzione.&#10;&#10;L&apos;intervallo si calcola di solito sul cambio dell&apos;olio motore. Con le tue impostazioni attuali, l&apos;intervallo consigliato è di circa %s ore di lavoro.&#10;&#10;Importante: il contatore non controlla lo stato dell&apos;olio o di altri materiali di consumo. Ispezionali separatamente e anticipa il servizio quando necessario."/>
         <text name="ads_tutorial_self_service_title" text="Auto-manutenzione"/>
-        <text name="ads_tutorial_self_service_message" text="A proposito: in ADS puoi mantenere alcune parti del veicolo da te: sostituire i materiali di consumo idonei, rabboccare i fluidi e lubrificare i componenti. Costa meno che andare in officina, ma richiede il tuo tempo. Puoi comprare materiali, ricambi e attrezzi nel negozio.&#10;&#10;Con l’avvitatore a impulsi in mano, guarda un punto di manutenzione e premi il pulsante principale dell’utensile per allentare il tappo."/>
+        <text name="ads_tutorial_self_service_message" text="A proposito: in ADS puoi mantenere alcune parti del veicolo da te: sostituire i materiali di consumo idonei, rabboccare i fluidi e lubrificare i componenti. Costa meno che andare in officina, ma richiede il tuo tempo. Puoi comprare materiali, ricambi e attrezzi nel negozio.&#10;&#10;Con la chiave a cricchetto in mano, guarda un punto di manutenzione e premi il pulsante principale dell’utensile per allentare il tappo."/>
         <text name="ads_tutorial_grease_selection_title" text="Quale grasso scegliere?"/>
         <text name="ads_tutorial_grease_selection_message" text="Lo sapevate? Ogni grasso in ADS ha la sua funzione.&#10;&#10;Universale — adatto ovunque, comodo per lavori vari.&#10;Alta pressione (MoS2) — per carichi e umidità: perni di sterzo, assale anteriore, bracci del caricatore e agganci. Meno adatto per l&apos;uso ad alta velocità.&#10;Cuscinetti — per parti a rotazione rapida: unità lavorative delle trebbie e giunti della PTO. Meno adatto per urti.&#10;&#10;Un grasso inadeguato si consuma più in fretta di quello universale. Per sostituirlo, continuate a pompare nel punto saturo: il grasso nuovo spingerà via quello vecchio."/>
         <text name="ads_tutorial_part_tiers_title" text="Quali sono le differenze tra i ricambi?"/>
@@ -1839,8 +1843,17 @@
         <text name="ads_oil_dispenser_function" text="Fusto mobile da 200 l con pompa e pistola distributore per rabboccare i fluidi del veicolo"/>
         <text name="ads_mobile_charger_name" text="Avviatore d&apos;emergenza"/>
         <text name="ads_mobile_charger_function" text="Carica batterie e avviatore d&apos;emergenza su ruote"/>
-        <text name="ads_tool_box_name" text="Cassetta degli attrezzi"/>
-        <text name="ads_tool_box_function" text="Valigetta attrezzi: avvitatore a impulsi a batteria, bussole, cricchetto e chiavi"/>
+        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_function" text="Valigetta portatile con tre attrezzi e spazio per ingrassatori"/>
+        <text name="ads_tool_case_open" text="Apri valigetta"/>
+        <text name="ads_tool_case_tools" text="Selezione attrezzo"/>
+        <text name="ads_tool_case_close" text="Chiudi valigetta"/>
+        <text name="ads_tool_case_ratchet" text="Cricchetto"/>
+        <text name="ads_tool_case_filter_pliers" text="Pinza per filtri"/>
+        <text name="ads_tool_case_return" text="Riponi %s"/>
+        <text name="ads_tool_case_gun_slot" text="Ingrassatore %d"/>
+        <text name="ads_tool_case_empty_slot" text="Posto libero %d"/>
+        <text name="ads_tool_case_store_gun" text="Riponi ingrassatore %d"/>
         <text name="ads_impact_wrench_name" text="Avvitatore a impulsi a batteria"/>
         <text name="ads_impact_wrench_range_warning" text="Troppo lontano dalla cassetta degli attrezzi! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="I cavi sono troppo corti! (%d m)"/>

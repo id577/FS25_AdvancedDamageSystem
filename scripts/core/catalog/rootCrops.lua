@@ -3,7 +3,8 @@
 -- ==========================================================
 
 -- Data entries only; the format is documented in ADS_VehicleCatalog.lua.
--- Trailed potato and beet harvesters, potato and vegetable planters and belt conveyors: motorFlowLpm is the
+-- Trailed potato and beet harvesters, potato and vegetable planters, conveyors and grain handling equipment.
+-- For the implement hydraulics below, motorFlowLpm is the
 -- elevator, topper, belt or fan drive that runs while the machine is turned on, strokeFlowLpm the lift, fold
 -- and axle cylinders. Manufacturers publish no flows, so every value is a Claude estimate by machine class.
 local vehicles = ADS_VehicleCatalog.vehicles
@@ -99,23 +100,112 @@ vehicles["basegame:data/vehicles/grimme/rh2460/rh2460.xml"] = {
 -- Grimme SL 8022 belt/loading conveyor.
 vehicles["basegame:data/vehicles/grimme/sl8022/sl8022.xml"] = {
     features = {
-        hydraulics = {motorFlowLpm = 40, strokeFlowLpm = 25}
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true, motorFlowLpm = 40, strokeFlowLpm = 25}
     },
-    references = {"Claude estimate: machine class"}
+    references = {
+        "Grimme SL 80-22 Quantum brochure: electric input power and hydraulic wheel positioning; FS25 models a steering cylinder: https://www.grimme.dk/assets/files/pdf/produkter/lagring/GB_Prodcut-range-storage-technology.pdf",
+        "Claude estimate: machine class"
+    }
 }
 
 -- Grimme TC 816 belt/transfer conveyor.
 vehicles["basegame:data/vehicles/grimme/tc816/tc816.xml"] = {
     features = {
-        hydraulics = {motorFlowLpm = 40, strokeFlowLpm = 25}
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = false, motorFlowLpm = 40, strokeFlowLpm = 25}
     },
-    references = {"Claude estimate: machine class"}
+    references = {
+        "Grimme TC 816 standard equipment: electro-hydraulic belt drive and lockable swivelling rollers; FS25 does not depict a powered steering mechanism: https://products.grimme.com/en/p/tc-800",
+        "Claude estimate: machine class"
+    }
 }
 
 -- Lizard S710 belt conveyor.
 vehicles["basegame:data/vehicles/lizard/s710/s710.xml"] = {
     features = {
-        hydraulics = {motorFlowLpm = 40, strokeFlowLpm = 25}
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = false, motorFlowLpm = 40, strokeFlowLpm = 25}
     },
-    references = {"Claude estimate: machine class"}
+    references = {
+        "FS25 fictional pickup conveyor: no fuel system, steering actuator or service-air connection is depicted.",
+        "Claude estimate: machine class"
+    }
+}
+
+-- Convey-All 1690 mobile bin-fill conveyor.
+vehicles["basegame:data/vehicles/meridian/conveyAll1690/conveyAll1690.xml"] = {
+    features = {
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true},
+    },
+    references = {
+        "Convey-All 1600-SP operator manual: diesel-powered hydraulic system, with the hydraulic valve bank controlling travel and steering. Engine ECU and service air are not documented for the game configuration: https://www.convey-all.com/wp-content/uploads/2020/01/Convey-All-1600-SP-OperatorManual-65050864-REV4.pdf",
+    }
+}
+
+-- Meridian TL 12-39 auger with a powered mover.
+vehicles["basegame:data/vehicles/meridian/tl1239/tl1239.xml"] = {
+    features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true},
+    },
+    references = {
+        "Meridian TL12-39: both listed gasoline engines use EFI; the frame-mount mover includes hydraulic steering. ADS uses the gasoline mover configuration because FS25 does not identify the engine: https://meridianmfg.com/product/truck-load-augers/",
+    }
+}
+
+-- AGI Batco BCX3 grain conveyor.
+vehicles["basegame:data/vehicles/agi/bcx3/bcx3.xml"] = {
+    features = {
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true},
+    },
+    references = {
+        "AGI BCX3 operator manual: FS25's 32 hp rating matches the Kohler option; AGI lists the 33 hp Vanguard EFI separately: https://www.aggrowth.com/globalassets/brands-section/field-loader-manuals/8210-00019_033121.pdf",
+        "AGI BCX3 mover kit assembly manual: hydraulic wheel mover; FS25 depicts a cylinder at the steerable wheel: https://www.aggrowth.com/globalassets/brands-section/batco/support-literature/8210-00020_r1.pdf",
+    }
+}
+
+-- AGI STORM FX mobile seed treater.
+vehicles["basegame:data/vehicles/agi/stormFX/stormFX.xml"] = {
+    features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true},
+    },
+    references = {
+        "AGI STORM FX brochure: 33 hp EFI gasoline engine and hydraulic four-wheel steering; no service-air outlet documented: https://www.aggrowth.com/globalassets/brands-section/storm/support-resources/storm_fx_2019.pdf",
+    }
+}
+
+-- AGI Westfield STX2 truck auger.
+vehicles["basegame:data/vehicles/agi/stx2/stx2.xml"] = {
+    features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true},
+    },
+    references = {
+        "AGI STX2 operator manual: 38 hp Kohler EFI and a hydraulic steering cylinder on the mover, matching FS25's power rating and steering cylinder: https://manualzz.com/doc/84686421/westfield-stx2-and-xta-10-61-owner-s-manual",
+    }
+}
+
+-- AGI UTX 44 U-trough auger.
+vehicles["basegame:data/vehicles/agi/utx44/utx44.xml"] = {
+    features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true},
+    },
+    references = {
+        "FS25's 40 hp rating matches the 40 hp Vanguard EFI option listed for the UTX 44; FS25 models a hydraulic steering cylinder on the mover: https://www.flaman.com/pdfs/2024FlamanProductGuide.pdf",
+        "Vanguard BIG BLOCK data: 40 hp option uses electronic fuel injection: https://www.vanguardpower.com/content/dam/vanguardengines/na/en_us/files/product-literature/2023/VAN_Big_Block_Brochure_2023.pdf",
+    }
 }

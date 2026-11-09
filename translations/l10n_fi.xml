@@ -239,6 +239,7 @@
         <text name="input_ADS_CANISTER_GRIP" text="Ota / laske kanisteri"/>
         <text name="input_ADS_ITEM_DESTROY" text="Tuhoa kädessä oleva esine"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Myy / hävitä tavaroita"/>
+        <text name="input_ADS_TOOL_CASE_SELECT" text="Valitse työkalu"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_service_partners_title" text="Huoltokumppanit"/>
@@ -1675,6 +1676,9 @@
         <text name="ads_service_point_drain_hydraulic_oil" text="Tyhjennä hydrauliöljy"/>
         <text name="ads_service_point_coolant_hot" text="Anna moottorin jäähtyä ennen tyhjennystä."/>
         <text name="ads_service_point_park_and_stop" text="Pysäköi ajoneuvo ja sammuta moottori."/>
+        <text name="ads_field_filter_remove" text="Kierrä suodatin irti"/>
+        <text name="ads_field_filter_install" text="Asenna suodatin"/>
+        <text name="ads_engine_start_missing_filter" text="Moottori ei käynnisty. Puuttuu: %s."/>
         <text name="ads_service_point_unavailable" text="Tämä huoltopiste ei ole enää käytettävissä."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
@@ -1699,7 +1703,7 @@
         <text name="ads_tutorial_service_interval_title" text="Huoltoväli"/>
         <text name="ads_tutorial_service_interval_message" text="Tiesitkö? Voit asettaa oman huoltovälin vuoroa edeltävässä tarkastuksessa tai korjaamon valikossa. Se on käyttötuntien laskuri: sen umpeutuessa kojelauta muistuttaa, että ajoneuvo on huollettava.&#10;&#10;Väli asetetaan yleensä moottoriöljyn vaihdon mukaan. Nykyisillä asetuksilla suositeltu väli on noin %s käyttötuntia.&#10;&#10;Tärkeää: laskuri ei tarkista öljyn tai muiden kuluvien tarvikkeiden kuntoa. Tarkista ne erikseen ja huollo ajoneuvo tarvittaessa aiemmin."/>
         <text name="ads_tutorial_self_service_title" text="Omatoiminen huolto"/>
-        <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta.&#10;&#10;Katso huoltopistettä mutterinväännin kädessä ja löysää tulppa työkalun ensisijaisella painikkeella."/>
+        <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta.&#10;&#10;Katso huoltopistettä räikkäväännin kädessä ja löysää tulppa työkalun ensisijaisella painikkeella."/>
         <text name="ads_tutorial_grease_selection_title" text="Minkä rasvan valita?"/>
         <text name="ads_tutorial_grease_selection_message" text="Tiesitkö? Jokaisella ADS:n rasvalla on oma tarkoituksensa.&#10;&#10;Yleisrasva — sopii kaikkeen, kätevä monipuolisiin töihin.&#10;Raskas (MoS2) — kuormitukseen ja kosteuteen: ohjaustapit, etuakseli, kuormaakkain varret ja kytkimet. Sopii huonommin nopeaan ajoon.&#10;Laakerirasva — nopeasti pyöriville osille: leikkuupuimurien työyksiköt ja VTO:n nivelit. Sopii huonommin iskukuormiin.&#10;&#10;Sopimaton rasva kuluu nopeammin kuin yleisrasva. Vaihtaaksesi jatka pumppausta myös täyteen pisteeseen: tuore rasva työntää vanhan pois."/>
         <text name="ads_tutorial_part_tiers_title" text="Miten varaosat eroavat toisistaan?"/>
@@ -1839,8 +1843,17 @@
         <text name="ads_oil_dispenser_function" text="Liikkuva 200 litran tynnyri pumpulla ja jakelupistoolilla ajoneuvon nesteiden täydentämiseen"/>
         <text name="ads_mobile_charger_name" text="Käynnistysavustin"/>
         <text name="ads_mobile_charger_function" text="Pyörillä varustettu akunlaturi ja käynnistysavustin"/>
-        <text name="ads_tool_box_name" text="Työkalulaatikko"/>
-        <text name="ads_tool_box_function" text="Työkalusalkku: akkukäyttöinen iskuruuvinväännin, hylsyt, räikkä ja kiintoavaimet"/>
+        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_function" text="Kannettava työkalulaukku kolmelle työkalulle ja rasvapuristimille"/>
+        <text name="ads_tool_case_open" text="Avaa työkalulaukku"/>
+        <text name="ads_tool_case_tools" text="Valitse työkalu"/>
+        <text name="ads_tool_case_close" text="Sulje työkalulaukku"/>
+        <text name="ads_tool_case_ratchet" text="Räikkäväännin"/>
+        <text name="ads_tool_case_filter_pliers" text="Suodatinpihdit"/>
+        <text name="ads_tool_case_return" text="Palauta %s"/>
+        <text name="ads_tool_case_gun_slot" text="Rasvapuristin %d"/>
+        <text name="ads_tool_case_empty_slot" text="Tyhjä paikka %d"/>
+        <text name="ads_tool_case_store_gun" text="Säilytä rasvapuristin %d"/>
         <text name="ads_impact_wrench_name" text="Akkukäyttöinen iskuruuvinväännin"/>
         <text name="ads_impact_wrench_range_warning" text="Liian kaukana työkalulaatikosta! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Johtovet ovat liian lyhyet! (%d m)"/>

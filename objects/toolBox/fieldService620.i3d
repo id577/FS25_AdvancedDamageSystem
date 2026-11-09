@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="fieldService620" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="3" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="5" filename="$data/shared/default_normal.dds"/>
+    <File fileId="6" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="4" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="16" filename="../../images/textures/toolBox/filterPliers_grain_normal.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="620 | black oxide" materialId="3" diffuseColor="0.054902 0.0627451 0.0745098 1" specularColor="0.568627 1 0.721569">
+    </Material>
+    <Material name="620 | brushed steel" materialId="4" diffuseColor="0.431373 0.470588 0.509804 1" specularColor="0.701961 1 0.819608">
+    </Material>
+    <Material name="620 | foam insert" materialId="5" diffuseColor="0.0117647 0.0117647 0.0156863 1" specularColor="0.0705882 1 0">
+      <Normalmap fileId="16"/>
+    </Material>
+    <Material name="620 | graphite hardware" materialId="6" diffuseColor="0.0313726 0.0352941 0.0470588 1" specularColor="0.529412 1 0.34902">
+    </Material>
+    <Material name="620 | graphite interior" materialId="7" diffuseColor="0.0196078 0.0235294 0.027451 1" specularColor="0.329412 1 0.129412">
+    </Material>
+    <Material name="620 | grip insert blue" materialId="8" diffuseColor="0.0117647 0.054902 0.219608 1" specularColor="0.490196 1 0.14902">
+    </Material>
+    <Material name="620 | molded dark polymer" materialId="9" diffuseColor="0.0117647 0.0156863 0.0235294 1" specularColor="0.290196 1 0">
+    </Material>
+    <Material name="620 | red drawer release" materialId="10" diffuseColor="0.45098 0.0235294 0.0117647 1" specularColor="0.580392 1 0.121569">
+    </Material>
+    <Material name="620 | white legends" materialId="11" diffuseColor="0.819608 0.85098 0.878431 1" specularColor="0.431373 1 0.0509804">
+    </Material>
+    <Material name="adsCasePaint" materialId="2" customShaderId="3">
+      <Custommap name="detailSpecular" fileId="4"/>
+      <Custommap name="detailNormal" fileId="5"/>
+      <Custommap name="detailDiffuse" fileId="6"/>
+      <CustomParameter name="colorScale" value="0.0725 0.0886 0.1128"/>
+      <CustomParameter name="smoothnessScale" value="0.6"/>
+      <CustomParameter name="metalnessScale" value="0.32"/>
+    </Material>
+    <Material name="collision" materialId="1" diffuseColor="0.25098 0.25098 0.25098 1" specularColor="0.65098 1 0">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="fieldService620.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="fieldService620" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" nodeId="48" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+      <TransformGroup name="wrenchNode" translation="0.0335 0.354 0.005" rotation="180 -0 90" nodeId="49"/>
+      <TransformGroup name="ratchetNode" translation="-0.209 0.3408 0" rotation="-0 90 0" nodeId="50"/>
+      <TransformGroup name="filterPliersNode" translation="0.198 0.3483 0.02" rotation="-0 90 0" nodeId="51"/>
+      <TransformGroup name="interactionPoint" translation="0 0.349 0.14" nodeId="52"/>
+      <TransformGroup name="toolBox_vis" nodeId="53">
+        <Shape name="casePaint_fieldService620_powder_coat" shapeId="2" nodeId="54" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="drawerPivot" translation="0 0.235 0" nodeId="55">
+          <Shape name="casePaint_drawerPivot_powder_coat" translation="0 0.008 0.18" shapeId="3" nodeId="56" castsShadows="true" receiveShadows="true" materialIds="2"/>
+          <Shape name="drawerPivot_black_oxide" translation="-0.226 0.018 0.107" rotation="-0 -180 -0" shapeId="4" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="drawerPivot_brushed_steel" translation="0.015 0.001 -0.017" shapeId="5" nodeId="58" castsShadows="true" receiveShadows="true" materialIds="4"/>
+          <Shape name="drawerPivot_foam_insert" translation="0 0.001 0.013" shapeId="6" nodeId="59" castsShadows="true" receiveShadows="true" materialIds="5"/>
+          <Shape name="drawerPivot_graphite_hardware" translation="-0.268 0.007 0.005" shapeId="7" nodeId="60" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          <Shape name="drawerPivot_graphite_interior" translation="0 -0.02 0.005" shapeId="8" nodeId="61" castsShadows="true" receiveShadows="true" materialIds="7"/>
+          <Shape name="drawerPivot_grip_insert_blue" translation="0.194 0.012 -0.017" shapeId="9" nodeId="62" castsShadows="true" receiveShadows="true" materialIds="8"/>
+          <Shape name="drawerPivot_molded_dark_polymer" translation="-0.137 -0.005 0.107" shapeId="10" nodeId="63" castsShadows="true" receiveShadows="true" materialIds="9"/>
+        </TransformGroup>
+        <Shape name="fieldService620_black_oxide" translation="-0.277 0.104 0.003" shapeId="11" nodeId="64" castsShadows="true" receiveShadows="true" materialIds="3"/>
+        <Shape name="fieldService620_brushed_steel" translation="-0.079 0.318 0.1912" rotation="-90 8.65142e-06 180" shapeId="12" nodeId="65" castsShadows="true" receiveShadows="true" materialIds="4"/>
+        <Shape name="fieldService620_foam_insert" shapeId="13" nodeId="66" castsShadows="true" receiveShadows="true" materialIds="5"/>
+        <Shape name="fieldService620_graphite_hardware" translation="0 0.318 0.1887" shapeId="14" nodeId="67" castsShadows="true" receiveShadows="true" materialIds="6"/>
+        <Shape name="fieldService620_graphite_interior" translation="0 0.156 -0.159" shapeId="15" nodeId="68" castsShadows="true" receiveShadows="true" materialIds="7"/>
+        <Shape name="fieldService620_molded_dark_polymer" shapeId="16" nodeId="69" castsShadows="true" receiveShadows="true" materialIds="9"/>
+        <Shape name="fieldService620_red_drawer_release" translation="0.236 0.317 0.2067" shapeId="17" nodeId="70" castsShadows="true" receiveShadows="true" materialIds="10"/>
+        <Shape name="fieldService620_white_legends" translation="-0.3141 0.232 0.01" rotation="90 -90 0" shapeId="18" nodeId="71" castsShadows="true" receiveShadows="true" materialIds="11"/>
+        <TransformGroup name="latchPivotL" translation="-0.191 0.327 0.192" nodeId="72">
+          <Shape name="latchPivotL_black_oxide" translation="0 0.024 0.012" rotation="90 90 0" shapeId="19" nodeId="73" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="latchPivotL_graphite_hardware" translation="0 0.01 0.011" shapeId="20" nodeId="74" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          <Shape name="latchPivotL_molded_dark_polymer" translation="0 -0.00599998 0.02" shapeId="21" nodeId="75" castsShadows="true" receiveShadows="true" materialIds="9"/>
+        </TransformGroup>
+        <TransformGroup name="latchPivotR" translation="0.191 0.327 0.192" nodeId="76">
+          <Shape name="latchPivotR_black_oxide" translation="0 0.024 0.012" rotation="90 90 0" shapeId="22" nodeId="77" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="latchPivotR_graphite_hardware" translation="0 0.01 0.011" shapeId="23" nodeId="78" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          <Shape name="latchPivotR_molded_dark_polymer" translation="0 -0.00599998 0.02" shapeId="21" nodeId="79" castsShadows="true" receiveShadows="true" materialIds="9"/>
+        </TransformGroup>
+        <TransformGroup name="lidPivot" translation="0 0.348 -0.167" nodeId="80">
+          <Shape name="casePaint_lidPivot_powder_coat" translation="0 -0.348 0.167" shapeId="24" nodeId="81" castsShadows="true" receiveShadows="true" materialIds="2"/>
+          <Shape name="lidPivot_black_oxide" translation="-0.109 0.104 0.167" rotation="-90 8.65142e-06 180" shapeId="25" nodeId="82" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="lidPivot_brushed_steel" translation="-0.318 0.06 0.318" rotation="90 90 0" shapeId="26" nodeId="83" castsShadows="true" receiveShadows="true" materialIds="4"/>
+          <Shape name="lidPivot_graphite_hardware" translation="-0.109 0.102 0.167" shapeId="27" nodeId="84" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          <Shape name="lidPivot_molded_dark_polymer" translation="0 -0.348 0.167" shapeId="28" nodeId="85" castsShadows="true" receiveShadows="true" materialIds="9"/>
+          <Shape name="lidPivot_white_legends" translation="-0.064 0.04866 0.171" rotation="-180 -0 0" shapeId="29" nodeId="86" castsShadows="true" receiveShadows="true" materialIds="11"/>
+        </TransformGroup>
+        <TransformGroup name="lowerDrawerPivot" translation="0 0.109 0" nodeId="87">
+          <Shape name="casePaint_lowerDrawerPivot_powder_coat" translation="0 0.0055 0.18" shapeId="30" nodeId="88" castsShadows="true" receiveShadows="true" materialIds="2"/>
+          <Shape name="lowerDrawerPivot_black_oxide" translation="-0.2805 -0.053 0.011" shapeId="31" nodeId="89" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="lowerDrawerPivot_brushed_steel" translation="-0.282 -0.055 0.139" rotation="90 90 0" shapeId="32" nodeId="90" castsShadows="true" receiveShadows="true" materialIds="4"/>
+          <Shape name="lowerDrawerPivot_graphite_hardware" translation="-0.268 0.0085 0.005" shapeId="33" nodeId="91" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          <Shape name="lowerDrawerPivot_graphite_interior" translation="0 -0.063 0.005" shapeId="34" nodeId="92" castsShadows="true" receiveShadows="true" materialIds="7"/>
+        </TransformGroup>
+        <Shape name="topAccessories_black_oxide" shapeId="35" nodeId="93" castsShadows="true" receiveShadows="true" materialIds="3"/>
+        <Shape name="topAccessories_brushed_steel" shapeId="36" nodeId="94" castsShadows="true" receiveShadows="true" materialIds="4"/>
+        <Shape name="topAccessories_molded_dark_polymer" shapeId="37" nodeId="95" castsShadows="true" receiveShadows="true" materialIds="9"/>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

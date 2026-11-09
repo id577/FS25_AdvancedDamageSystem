@@ -239,6 +239,7 @@
         <text name="input_ADS_CANISTER_GRIP" text="Jerrycan oppakken / neerzetten"/>
         <text name="input_ADS_ITEM_DESTROY" text="Vastgehouden voorwerp vernietigen"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Voorwerpen verkopen / afvoeren"/>
+        <text name="input_ADS_TOOL_CASE_SELECT" text="Gereedschap kiezen"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_service_partners_title" text="Servicepartners"/>
@@ -1675,6 +1676,9 @@
         <text name="ads_service_point_drain_hydraulic_oil" text="Hydrauliekolie aftappen"/>
         <text name="ads_service_point_coolant_hot" text="Laat de motor afkoelen voordat je de koelvloeistof aftapt."/>
         <text name="ads_service_point_park_and_stop" text="Parkeer het voertuig en zet de motor uit."/>
+        <text name="ads_field_filter_remove" text="Filter losschroeven"/>
+        <text name="ads_field_filter_install" text="Filter monteren"/>
+        <text name="ads_engine_start_missing_filter" text="De motor kan niet starten. Ontbreekt: %s."/>
         <text name="ads_service_point_unavailable" text="Dit onderhoudspunt is niet meer beschikbaar."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
@@ -1699,7 +1703,7 @@
         <text name="ads_tutorial_service_interval_title" text="Onderhoudsinterval"/>
         <text name="ads_tutorial_service_interval_message" text="Wist je dat? Je kunt een eigen onderhoudsinterval instellen in de inspectie vóór gebruik of in het werkplaatsmenu. Het is een teller van bedrijfsuren: wanneer die afloopt, herinnert het dashboard je eraan dat het voertuig onderhoud nodig heeft.&#10;&#10;Het interval wordt meestal afgestemd op het olieverversingsschema van de motor. Met je huidige instellingen is het aanbevolen interval ongeveer %s bedrijfsuren.&#10;&#10;Belangrijk: de teller controleert de staat van de olie of andere verbruiksmiddelen niet. Inspecteer ze apart en onderhoud het voertuig eerder als dat nodig is."/>
         <text name="ads_tutorial_self_service_title" text="Zelf onderhoud doen"/>
-        <text name="ads_tutorial_self_service_message" text="Trouwens, in ADS kun je sommige delen van je voertuig zelf onderhouden: geschikte verbruiksmiddelen vervangen, vloeistoffen bijvullen en onderdelen smeren. Dat is goedkoper dan naar een werkplaats gaan, maar kost je tijd. De benodigde materialen, onderdelen en gereedschappen kun je in de winkel kopen.&#10;&#10;Kijk met de slagmoersleutel in je hand naar een onderhoudspunt en druk op de primaire knop van het gereedschap om de plug los te draaien."/>
+        <text name="ads_tutorial_self_service_message" text="Trouwens, in ADS kun je sommige delen van je voertuig zelf onderhouden: geschikte verbruiksmiddelen vervangen, vloeistoffen bijvullen en onderdelen smeren. Dat is goedkoper dan naar een werkplaats gaan, maar kost je tijd. De benodigde materialen, onderdelen en gereedschappen kun je in de winkel kopen.&#10;&#10;Kijk met de ratelsleutel in je hand naar een onderhoudspunt en druk op de primaire knop van het gereedschap om de plug los te draaien."/>
         <text name="ads_tutorial_grease_selection_title" text="Welk vet moet je kiezen?"/>
         <text name="ads_tutorial_grease_selection_message" text="Wist je dat? Elk vet in ADS heeft een eigen doel.&#10;&#10;Universeel — overal geschikt, handig voor uiteenlopende taken.&#10;Zwaar belast (MoS2) — voor belasting en natte omstandigheden: fuseepennen, de vooras, laderarmen en hefinrichtingen. Minder geschikt voor hoge snelheden.&#10;Lagervet — voor snel draaiende delen: werkeenheden van maaidorsers en aftakasgewrichten. Minder geschikt voor schokbelasting.&#10;&#10;Ongeschikt vet wordt sneller verbruikt dan universeel vet. Om het te vervangen, blijf je pompen in het volle smeerpunt: het nieuwe vet duwt het oude eruit."/>
         <text name="ads_tutorial_part_tiers_title" text="Wat is het verschil tussen reserveonderdelen?"/>
@@ -1839,8 +1843,17 @@
         <text name="ads_oil_dispenser_function" text="Mobiel vat van 200 l met pomp en tappistool voor het bijvullen van voertuigvloeistoffen"/>
         <text name="ads_mobile_charger_name" text="Mobiele starthulp"/>
         <text name="ads_mobile_charger_function" text="Acculader en starthulp op wielen"/>
-        <text name="ads_tool_box_name" text="Gereedschapskist"/>
-        <text name="ads_tool_box_function" text="Gereedschapskoffer: snoerloze slagsleutel, doppen, ratel en sleutels"/>
+        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_function" text="Draagbare koffer met drie gereedschappen en ruimte voor vetspuiten"/>
+        <text name="ads_tool_case_open" text="Gereedschapskoffer openen"/>
+        <text name="ads_tool_case_tools" text="Gereedschap kiezen"/>
+        <text name="ads_tool_case_close" text="Gereedschapskoffer sluiten"/>
+        <text name="ads_tool_case_ratchet" text="Ratel"/>
+        <text name="ads_tool_case_filter_pliers" text="Filtertang"/>
+        <text name="ads_tool_case_return" text="%s terugleggen"/>
+        <text name="ads_tool_case_gun_slot" text="Vetspuit %d"/>
+        <text name="ads_tool_case_empty_slot" text="Lege plek %d"/>
+        <text name="ads_tool_case_store_gun" text="Vetspuit %d opbergen"/>
         <text name="ads_impact_wrench_name" text="Snoerloze slagsleutel"/>
         <text name="ads_impact_wrench_range_warning" text="Te ver van de gereedschapskist! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="De kabels zijn te kort! (%d m)"/>

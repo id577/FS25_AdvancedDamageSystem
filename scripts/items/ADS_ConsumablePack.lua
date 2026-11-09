@@ -34,6 +34,8 @@
 --  filter: current and permanent clogging); grade and quality come from the
 --  shop configurations and are never stored on the part.
 --  Info panels use pre-shift visual condition text and hide battery charge.
+--  Cached condition visuals show filter dust or battery dirt and terminal
+--  oxidation on both the world model and the hand proxy.
 --  Air-filter clogging also drives shader dirt on the box, bare element and
 --  their hand proxies. Clean material colors are defined in the shared I3D
 --  materials; shader dirt blends over them as clogging increases.
@@ -326,7 +328,9 @@ end
 
 local function getConditionVisualSettings(spec)
     local config = ADS_Config ~= nil and ADS_Config.CONSUMABLE_PACK or nil
-    return spec.targetId == "airFilter" and config ~= nil and config.AIR_FILTER_VISUALS or nil
+    if config == nil then return nil end
+    if spec.targetId == "battery" then return config.BATTERY_VISUALS end
+    return spec.targetId == "airFilter" and config.AIR_FILTER_VISUALS or nil
 end
 
 local function collectConditionNodes(node, labelsNode, entries, isLabel)
@@ -343,18 +347,20 @@ local function collectConditionNodes(node, labelsNode, entries, isLabel)
 end
 
 local function applyConditionToNodes(visuals, spec, settings)
-    local clogging = sanitizeStateValue(spec.state.clogging, 0)
-    local amount = settings.ENABLED and math.clamp(clogging ^ settings.DIRT_EXPONENT * settings.DIRT_SCALE, 0, 1) or 0
-    if visuals.amount == amount then
+    local wear = spec.targetId == "battery" and 1 - sanitizeStateValue(spec.state.health, 1)
+        or sanitizeStateValue(spec.state.clogging, 0)
+    local amount = settings.ENABLED and math.clamp(wear ^ settings.DIRT_EXPONENT * settings.DIRT_SCALE, 0, 1) or 0
+    local oxidation = settings.ENABLED and wear * (settings.OXIDATION_SCALE or 0) or 0
+    if visuals.amount == amount and visuals.oxidation == oxidation then
         return
     end
-    visuals.amount = amount
+    visuals.amount, visuals.oxidation = amount, oxidation
     local color = settings.DIRT_COLOR
     for _, entry in ipairs(visuals.nodes) do
         local dirt = entry.isLabel and amount * settings.LABEL_DIRT_SCALE or amount
-        -- Parameters belong to this shape instance, so other filters stay clean.
-        -- Part condition drives dust only, without scratches, snow or wetness.
-        setShaderParameter(entry.node, CONDITION_SHADER_PARAMETER, 0, dirt, 0, 0, false)
+        -- Battery materials use the scratch mask for deposits around the posts.
+        local deposits = entry.isLabel and 0 or oxidation
+        setShaderParameter(entry.node, CONDITION_SHADER_PARAMETER, deposits, dirt, 0, 0, false)
         setShaderParameter(entry.node, "dirtColor", color[1], color[2], color[3], nil, false)
     end
 end

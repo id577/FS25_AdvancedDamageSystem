@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd" name="hydraulicOilFilterBeltHull" version="1.6">
+    <Files />
+    <Materials>
+        <Material name="beltHull" materialId="1" />
+    </Materials>
+    <Shapes externalShapesFile="hydraulicOilFilterBeltHull.i3d.shapes" />
+    <Scene>
+        <Shape name="hydraulicOilFilterBeltHull" nodeId="1" shapeId="1" collision="false" nonRenderable="true" castsShadows="false" receiveShadows="false" materialIds="1" />
+    </Scene>
+</i3D>

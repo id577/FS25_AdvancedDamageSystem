@@ -88,9 +88,15 @@ vehicles["basegame:data/vehicles/kuhn/sw4014/sw4014.xml"] = {
 -- unit.
 vehicles["basegame:data/vehicles/andersonGroup/hybridX/hybridX.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 35}
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true, strokeFlowLpm = 35}
     },
-    references = {"Anderson Hybrid X: own 13 hp or optional 20 hp engine (https://grpanderson.com/en/wrappers/inline/hybrid-x/)", "Claude estimate: internal strokeFlowLpm; auxiliary-circuit isolation not represented"}
+    references = {
+        "Anderson Hybrid X: 13 hp Honda or optional 20 hp engine and powered remote steering; FS25 depicts a steering cylinder: https://grpanderson.com/en/wrappers/inline/hybrid-x/",
+        "Review assumption: conventional small gasoline engine for the 20 hp option; EFI and service air are not documented.",
+        "Claude estimate: internal strokeFlowLpm; auxiliary-circuit isolation not represented"
+    }
 }
 
 -- Arcusin FSX 63.72 bale stacker, not a film wrapper: independent PTO-powered hydraulic system for pickup and

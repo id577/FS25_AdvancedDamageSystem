@@ -51,9 +51,9 @@
 
     <!-- The trigger shape is a unit cube; ADS_ConsumablePack scales it to the grade size. -->
     <adsConsumablePack mountTriggerSize="1 1 1" targetId="airFilter" handTool="objects/airFilter/airFilterHand.xml">
-        <grade name="S" mass="1.2" size="0.248 0.124 0.124" single="single_S" singleCollision="colSingle_S" beltHulls="beltHulls_S"/>
-        <grade name="M" mass="1.8" size="0.3 0.15 0.15" single="single_M" singleCollision="colSingle_M" beltHulls="beltHulls_M"/>
-        <grade name="L" mass="2.5" size="0.352 0.176 0.176" single="single_L" singleCollision="colSingle_L" beltHulls="beltHulls_L"/>
+        <grade name="S" mass="1.2" size="0.248 0.124 0.124" single="single_S" singleLabels="single_S_labels" singleCollision="colSingle_S" beltHulls="beltHulls_S"/>
+        <grade name="M" mass="1.8" size="0.3 0.15 0.15" single="single_M" singleLabels="single_M_labels" singleCollision="colSingle_M" beltHulls="beltHulls_M"/>
+        <grade name="L" mass="2.5" size="0.352 0.176 0.176" single="single_L" singleLabels="single_L_labels" singleCollision="colSingle_L" beltHulls="beltHulls_L"/>
     </adsConsumablePack>
 
     <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.35" jointTransY="0.062" jointLimitToRotY="true"/>
@@ -76,5 +76,8 @@
         <i3dMapping id="single_L" node="0>3|0|0"/>
         <i3dMapping id="single_M" node="0>3|0|1"/>
         <i3dMapping id="single_S" node="0>3|0|2"/>
+        <i3dMapping id="single_L_labels" node="0>3|0|0|2"/>
+        <i3dMapping id="single_M_labels" node="0>3|0|1|2"/>
+        <i3dMapping id="single_S_labels" node="0>3|0|2|2"/>
     </i3dMappings>
 </vehicle>

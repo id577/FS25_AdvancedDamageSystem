@@ -74,6 +74,10 @@ end
 
 local function updateVisuals(handTool)
     local spec = getSpec(handTool)
+    if spec.filterGripNode ~= nil then
+        ADS_SparePartsBox.applyHandVisuals(spec.vehicle, handTool, spec.filterGripNode)
+        return
+    end
     if spec.isToolProxy then
         local vehicle = spec.vehicle
         if handTool.isClient and vehicle ~= nil and not vehicle.isDeleted
@@ -803,6 +807,7 @@ function M:onLoad(xmlFile, baseDirectory)
 
     -- A tool proxy has its own function (adsHandTools on the same type).
     spec.isToolProxy = hasToolFunction(self)
+    spec.filterGripNode = resolveMappedNode(self, "filterGrip")
 
     -- Only the canister proxy (it has the fluid bodies and labels) pours;
     -- part proxies (battery, air filter) just carry.
@@ -843,6 +848,9 @@ function M:onDelete()
     local spec = getSpec(self)
     if spec == nil then
         return
+    end
+    if spec.filterGripNode ~= nil then
+        ADS_SparePartsBox.clearHandVisuals(spec.vehicle, self)
     end
 
     if self.isServer then ADS_Canisters.stopPourServer(self, nil) end
@@ -1055,8 +1063,8 @@ function M:onRegisterActionEvents()
         g_inputBinding:setActionEventActive(destroyEventId, true)
     end
 
-    -- A tool proxy's primary action is registered by adsHandTools.
-    if spec.isToolProxy then
+    -- Loose filters use the service-point primary action registered by ADS_PlayerInput.
+    if spec.isToolProxy or spec.filterGripNode ~= nil then
         return
     end
 
@@ -1154,7 +1162,7 @@ function M:onUpdate(dt)
         end
     end
 
-    if isLocalOwner(self) and not spec.isToolProxy then
+    if isLocalOwner(self) and not spec.isToolProxy and spec.filterGripNode == nil then
         ADS_Canisters.updatePourClient(self)
         updatePrimaryActionTarget(self, dt)
         ADS_Canisters.updateInstallClient(self, dt)
@@ -1202,7 +1210,7 @@ end
 function M:onDraw()
     local spec = getSpec(self)
     -- A tool proxy's hint line is drawn by adsHandTools.
-    if spec.isToolProxy or not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
+    if spec.isToolProxy or spec.filterGripNode ~= nil or not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
         or g_currentMission.addExtraPrintText == nil then
         return
     end

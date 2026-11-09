@@ -46,6 +46,7 @@
 -- driver starts each cycle manually. Cycle and cooldown timers are transient,
 -- server-owned state; existing clogging fields are saved and synchronized.
 -- Client dust reuses the independent exhaust renderer, never vehicle meshes.
+-- A hand blower aimed at a loose air filter emits smaller puffs of the same dust.
 -- Each birth captures world position, vehicle motion and weather wind; short
 -- launch/momentum decay gives way to air drift, growth and fading at speed.
 -- Front/rear outlets progressively split toward the hood edges above 10 km/h,
@@ -127,6 +128,23 @@ M.DISMANTLE_KEYS = {
     airFilter = true,
     battery = true
 }
+
+M.FIELD_FILTER_KEYS = {"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter", "hydraulicOilFilter"}
+local fieldFilterNameKeys = {
+    oilFilter = "ads_ws_consumable_oil_filter",
+    fuelFilter = "ads_ws_consumable_fuel_filter",
+    transmissionHydraulicOilFilter = "ads_ws_consumable_transmission_hydraulic_filter",
+    hydraulicOilFilter = "ads_ws_consumable_hydraulic_filter"
+}
+local function canTransferPart(key)
+    return M.DISMANTLE_KEYS[key] == true or fieldFilterNameKeys[key] ~= nil
+end
+
+function M.getFieldFilterNameKey(key, vehicle)
+    local nameKey = fieldFilterNameKeys[key]
+    if nameKey ~= nil and vehicle ~= nil then return M.getConsumableNameKey(vehicle, key, nameKey) end
+    return nameKey
+end
 
 -- Why a part cannot be installed. The same rules run on the client (to
 -- explain the refusal) and on the server (to validate the install).
@@ -952,6 +970,9 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.airFilter#permanentClogging", "Permanent air filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.airFilter#tier", "Air filter tier")
     schemaSavegame:register(XMLValueType.BOOL, baseKey .. ".consumables.airFilter#installed", "Air filter installed on the vehicle")
+    for _, filterKey in ipairs(M.FIELD_FILTER_KEYS) do
+        schemaSavegame:register(XMLValueType.BOOL, baseKey .. ".consumables." .. filterKey .. "#installed", "Filter installed")
+    end
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.fuelFilter#clogging", "Fuel filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.fuelFilter#tier", "Fuel filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.battery#health", "Battery health")
@@ -1977,6 +1998,12 @@ function M.isConsumableInstalled(vehicle, consumableKey)
     return state == nil or state.installed ~= false
 end
 
+function M.getMissingFieldFilter(vehicle)
+    for _, key in ipairs(M.FIELD_FILTER_KEYS) do
+        if not M.isConsumableInstalled(vehicle, key) and M.isConsumableApplicable(vehicle, key) then return key end
+    end
+end
+
 function M.setConsumableInstalled(vehicle, consumableKey, installed)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil or state.installed == nil then
@@ -1993,7 +2020,7 @@ end
 
 function M.dismantleConsumable(vehicle, consumableKey)
     if vehicle == nil or not vehicle.isServer
-        or M.DISMANTLE_KEYS[consumableKey] ~= true
+        or not canTransferPart(consumableKey)
         or not M.isConsumableApplicable(vehicle, consumableKey) then
         return false
     end
@@ -2097,12 +2124,15 @@ end
 --- allowed. The same rules run on the client (presentation) and on the
 --- server (validation). player: the acting player (required on a server).
 function M.getPartInstallBlockReason(vehicle, consumableKey, partState, player)
-    if vehicle == nil or type(partState) ~= "table" or M.DISMANTLE_KEYS[consumableKey] ~= true
+    if vehicle == nil or type(partState) ~= "table" or not canTransferPart(consumableKey)
         or (partState.targetId ~= nil and partState.targetId ~= consumableKey)
         or not M.isConsumableApplicable(vehicle, consumableKey) then
         return M.PART_BLOCK_REASONS.NOT_APPLICABLE
     end
 
+    if fieldFilterNameKeys[consumableKey] ~= nil and M.isConsumableInstalled(vehicle, consumableKey) then
+        return M.PART_BLOCK_REASONS.NOT_APPLICABLE
+    end
     if normalizePartGrade(partState.grade) ~= normalizePartGrade(getPartGrade(vehicle, consumableKey)) then
         return M.PART_BLOCK_REASONS.WRONG_GRADE
     end
@@ -2113,7 +2143,7 @@ end
 --- Why the installed part cannot be removed, or nil when it can. Same work
 --- rules as the install (engine, ignition, access); the slot must hold a part.
 function M.getPartRemoveBlockReason(vehicle, consumableKey, player)
-    if vehicle == nil or M.DISMANTLE_KEYS[consumableKey] ~= true
+    if vehicle == nil or not canTransferPart(consumableKey)
         or not M.isConsumableApplicable(vehicle, consumableKey)
         or not M.isConsumableInstalled(vehicle, consumableKey) then
         return M.PART_BLOCK_REASONS.NOT_APPLICABLE
@@ -2128,7 +2158,7 @@ end
 --- dismantle zeroes it.
 function M.extractPartState(vehicle, consumableKey)
     local state = M.getConsumableState(vehicle, consumableKey)
-    if state == nil or M.DISMANTLE_KEYS[consumableKey] ~= true
+    if state == nil or not canTransferPart(consumableKey)
         or not M.isConsumableInstalled(vehicle, consumableKey) then
         return nil
     end
@@ -2151,7 +2181,7 @@ end
 --- player: the requesting player, used for the access check.
 --- Returns true, or false and a PART_BLOCK_REASONS code.
 function M.installPart(vehicle, consumableKey, partState, player)
-    if vehicle == nil or not vehicle.isServer or M.DISMANTLE_KEYS[consumableKey] ~= true
+    if vehicle == nil or not vehicle.isServer or not canTransferPart(consumableKey)
         or type(partState) ~= "table" then
         return false, M.PART_BLOCK_REASONS.NOT_APPLICABLE
     end
@@ -2169,6 +2199,9 @@ function M.installPart(vehicle, consumableKey, partState, player)
             AdvancedDamageSystem.flushInactiveSimulation(vehicle)
         end
         state.installed = true
+        state.tier = normalizeOilTier(partState.quality)
+    elseif fieldFilterNameKeys[consumableKey] ~= nil and partState.isUsed == true then
+        M.setConsumableInstalled(vehicle, consumableKey, true)
         state.tier = normalizeOilTier(partState.quality)
     elseif not M.replaceConsumable(vehicle, consumableKey, partState.quality) then
         return false
@@ -2210,7 +2243,7 @@ end
 --- install apply (getPartRemoveBlockReason).
 --- Returns the part state, or nil and a PART_BLOCK_REASONS code.
 function M.removePartToState(vehicle, consumableKey, player)
-    if vehicle == nil or not vehicle.isServer or M.DISMANTLE_KEYS[consumableKey] ~= true then
+    if vehicle == nil or not vehicle.isServer or not canTransferPart(consumableKey) then
         return nil, M.PART_BLOCK_REASONS.NOT_APPLICABLE
     end
     local reason = M.getPartRemoveBlockReason(vehicle, consumableKey, player)
@@ -2479,6 +2512,9 @@ function M.saveState(vehicle, xmlFile, key)
         sanitizeNumber(consumables.airFilter.permanentClogging, consumables.airFilter.clogging, 0, 1))
     xmlFile:setValue(consumablesKey .. ".airFilter#tier", consumables.airFilter.tier or "ORIGINAL")
     xmlFile:setValue(consumablesKey .. ".airFilter#installed", consumables.airFilter.installed ~= false)
+    for _, filterKey in ipairs(M.FIELD_FILTER_KEYS) do
+        xmlFile:setValue(consumablesKey .. "." .. filterKey .. "#installed", consumables[filterKey].installed ~= false)
+    end
     xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".fuelFilter#clogging", sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".fuelFilter#tier", consumables.fuelFilter.tier or "ORIGINAL")
@@ -2661,6 +2697,9 @@ function M.loadState(vehicle, xmlFile, key)
         consumablesKey .. ".airFilter#installed",
         true
     ) ~= false
+    for _, filterKey in ipairs(M.FIELD_FILTER_KEYS) do
+        consumables[filterKey].installed = xmlFile:getValue(consumablesKey .. "." .. filterKey .. "#installed", true) ~= false
+    end
     local derivedAirSupplyLevel = 1.0 - math.max(spec.airIntakeClogging, consumables.airFilter.clogging)
     spec.engineAirSupplyLevel = sanitizeNumber(
         xmlFile:getValue(key .. "#engineAirSupplyLevel", derivedAirSupplyLevel),
@@ -2736,6 +2775,21 @@ end
 --                       INITIAL STREAM
 -- ----------------------------------------------------------
 
+-- The high bit of the existing filter-tier byte carries an empty slot.
+-- An old save/stream supplies a plain tier, which means the filter is fitted.
+local FIELD_FILTER_MISSING_BIT = 128
+
+local function writeFieldFilterTier(streamId, filter)
+    local tier = M.OIL_TIERS[filter.tier or "ORIGINAL"] or 2
+    streamWriteUInt8(streamId, filter.installed == false and tier + FIELD_FILTER_MISSING_BIT or tier)
+end
+
+local function readFieldFilterTier(streamId, filter)
+    local tier = streamReadUInt8(streamId)
+    filter.installed = tier < FIELD_FILTER_MISSING_BIT
+    filter.tier = M.OIL_TIERS[tier % FIELD_FILTER_MISSING_BIT] or "ORIGINAL"
+end
+
 function M.writeStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     local consumables = spec.consumables
@@ -2759,7 +2813,7 @@ function M.writeStream(vehicle, streamId)
     streamWriteUInt8(streamId, M.OIL_TIERS[motorOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.engineDeposits.level, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.oilFilter.clogging, 0.0, 0.0, 1.0))
-    streamWriteUInt8(streamId, M.OIL_TIERS[consumables.oilFilter.tier or "ORIGINAL"] or 2)
+    writeFieldFilterTier(streamId, consumables.oilFilter)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId,
         sanitizeNumber(consumables.airFilter.permanentClogging, consumables.airFilter.clogging, 0, 1))
@@ -2769,9 +2823,9 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[transmissionHydraulicOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.transmissionHydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
-    streamWriteUInt8(streamId, M.OIL_TIERS[consumables.transmissionHydraulicOilFilter.tier or "ORIGINAL"] or 2)
+    writeFieldFilterTier(streamId, consumables.transmissionHydraulicOilFilter)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
-    streamWriteUInt8(streamId, M.OIL_TIERS[consumables.fuelFilter.tier or "ORIGINAL"] or 2)
+    writeFieldFilterTier(streamId, consumables.fuelFilter)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[consumables.battery.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
@@ -2782,7 +2836,7 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(hydraulicOil.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[hydraulicOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(hydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
-    streamWriteUInt8(streamId, M.OIL_TIERS[hydraulicOilFilter.tier or "ORIGINAL"] or 2)
+    writeFieldFilterTier(streamId, hydraulicOilFilter)
     streamWriteBool(streamId, consumables.airFilter.installed ~= false)
     streamWriteBool(streamId, consumables.battery.installed ~= false)
     for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
@@ -2818,8 +2872,7 @@ function M.readStream(vehicle, streamId)
     consumables.motorOil.tier = M.OIL_TIERS[tierIndex] or "ORIGINAL"
     consumables.engineDeposits.level = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.oilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-    local oilFilterTierIndex = streamReadUInt8(streamId)
-    consumables.oilFilter.tier = M.OIL_TIERS[oilFilterTierIndex] or "ORIGINAL"
+    readFieldFilterTier(streamId, consumables.oilFilter)
     consumables.airFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.airFilter.permanentClogging = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
     M.normalizeAirFilterState(consumables.airFilter)
@@ -2831,11 +2884,9 @@ function M.readStream(vehicle, streamId)
     local transmissionTierIndex = streamReadUInt8(streamId)
     consumables.transmissionHydraulicOil.tier = M.OIL_TIERS[transmissionTierIndex] or "ORIGINAL"
     consumables.transmissionHydraulicOilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-    local transmissionOilFilterTierIndex = streamReadUInt8(streamId)
-    consumables.transmissionHydraulicOilFilter.tier = M.OIL_TIERS[transmissionOilFilterTierIndex] or "ORIGINAL"
+    readFieldFilterTier(streamId, consumables.transmissionHydraulicOilFilter)
     consumables.fuelFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-    local fuelFilterTierIndex = streamReadUInt8(streamId)
-    consumables.fuelFilter.tier = M.OIL_TIERS[fuelFilterTierIndex] or "ORIGINAL"
+    readFieldFilterTier(streamId, consumables.fuelFilter)
     consumables.battery.health = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0001, 1.0)
     local batteryTierIndex = streamReadUInt8(streamId)
     consumables.battery.tier = M.OIL_TIERS[batteryTierIndex] or "ORIGINAL"
@@ -2847,7 +2898,7 @@ function M.readStream(vehicle, streamId)
     consumables.hydraulicOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.hydraulicOil.tier = M.OIL_TIERS[streamReadUInt8(streamId)] or "ORIGINAL"
     consumables.hydraulicOilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-    consumables.hydraulicOilFilter.tier = M.OIL_TIERS[streamReadUInt8(streamId)] or "ORIGINAL"
+    readFieldFilterTier(streamId, consumables.hydraulicOilFilter)
     consumables.airFilter.installed = streamReadBool(streamId) ~= false
     consumables.battery.installed = streamReadBool(streamId) ~= false
     for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
@@ -2917,6 +2968,9 @@ function M.initializeSyncState(vehicle)
     syncState.airFilterPermanentClogging = consumables.airFilter.permanentClogging
     syncState.airFilterTier = consumables.airFilter.tier or "ORIGINAL"
     syncState.airFilterInstalled = consumables.airFilter.installed ~= false
+    for _, filterKey in ipairs(M.FIELD_FILTER_KEYS) do
+        syncState[filterKey] = consumables[filterKey].installed ~= false
+    end
     syncState.engineAirSupplyLevel = spec.engineAirSupplyLevel
     syncState.transmissionHydraulicOilLevel = transmissionHydraulicOil.level
     syncState.transmissionHydraulicOilQuality = transmissionHydraulicOil.quality
@@ -2983,6 +3037,11 @@ function M.markDirty(vehicle)
     local transmissionHydraulicOil = consumables.transmissionHydraulicOil
     local coolant = consumables.coolant
     local syncState = consumables._lastSync or {}
+    for _, filterKey in ipairs(M.FIELD_FILTER_KEYS) do
+        if syncState[filterKey] ~= (consumables[filterKey].installed ~= false) then
+            return M.raiseDirty(vehicle)
+        end
+    end
     if syncFloatChanged(syncState.radiatorClogging, spec.radiatorClogging, M.SYNC_EPSILON)
         or greaseSharesChanged(syncState, consumables)
         or syncFloatChanged(
@@ -4768,6 +4827,7 @@ end
 local function emitFanDustPuff(state, outlet, dt, birthSeconds, ax, ay, az, bx, by, bz, dx, dy, dz, vx, vy, vz)
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST
     local puffs = ADS_ExhaustPuffs
+    local sizeScale = state.sizeScale or 1
     local random = puffs.randomUnit
     local fraction = birthSeconds * 1000 / dt
     local energy = 1 + (random(state) * 2 - 1) * config.JET_SPEED_VARIATION
@@ -4818,16 +4878,67 @@ local function emitFanDustPuff(state, outlet, dt, birthSeconds, ax, ay, az, bx, 
         driftX = windX, driftZ = windZ, driftTau = config.WIND_RESPONSE_SECONDS / drag,
         riseSpeed = config.SETTLING_SPEED_MPS, riseTau = config.WIND_RESPONSE_SECONDS,
         curlStartSeconds = hold, curlRampSeconds = config.CURL_RAMP_SECONDS,
-        curlRadius = config.CURL_RADIUS_M + math.min(airflow, 20) * config.AIRFLOW_CURL_GAIN,
+        curlRadius = sizeScale * (config.CURL_RADIUS_M + math.min(airflow, 20) * config.AIRFLOW_CURL_GAIN),
         curlOmega = math.pi * 2 * config.CURL_FREQUENCY_HZ * (0.8 + random(state) * 0.4),
         curlPhase = random(state) * math.pi * 2, curlVerticalPhase = random(state) * math.pi * 2,
         curlVerticalShare = 0.25,
-        startSize = config.START_SIZE_M * (0.85 + random(state) * 0.30),
-        growth = config.GROWTH_MPS * (1 + math.min(airflow * config.AIRFLOW_GROWTH_GAIN, 1.2)),
+        startSize = sizeScale * config.START_SIZE_M * (0.85 + random(state) * 0.30),
+        growth = sizeScale * config.GROWTH_MPS * (1 + math.min(airflow * config.AIRFLOW_GROWTH_GAIN, 1.2)),
         opacity = state.opacity, fadeInMs = config.FADE_IN_MS, fadeStart = config.FADE_OUT_SHARE,
         red = config.COLOR[1], green = config.COLOR[2], blue = config.COLOR[3]
     }
     return puffs.emitPuff(state, puff)
+end
+
+--- Advance the hand blower's world-space dust. A missing hit lets existing puffs fade.
+function M.updateAirFilterDustPresentation(state, dt, demand, x, y, z, nx, ny, nz)
+    local puffs = ADS_ExhaustPuffs
+    if puffs == nil then return nil end
+    local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST
+    local settings = ADS_Config.HAND_TOOLS.AIR_GUN
+    if state == nil then
+        if demand == nil then return nil end
+        state = puffs.createPuffLayer(config, "Air filter dust")
+        state.sizeScale = settings.FILTER_DUST_SCALE
+        state.speedScale = math.sqrt(state.sizeScale)
+        state.lifespan = config.LIFESPAN * state.speedScale
+        state.outlet = {width = 0, height = 0, remainder = 0}
+    end
+    if state.failed then return demand ~= nil and state or nil end
+    puffs.updatePuffLayer(state, dt)
+    local outlet = state.outlet
+    if demand ~= nil and dt > 0 and dt <= config.MAX_EMISSION_GAP_MS then
+        nx, ny, nz = nx or 0, ny or 0, nz or 0
+        local length = math.sqrt(nx * nx + ny * ny + nz * nz)
+        if length > 0.000001 then
+            nx, ny, nz = nx / length, ny / length, nz / length
+        else
+            nx, ny, nz = 0, 1, 0
+        end
+        local offset = settings.FILTER_DUST_SURFACE_OFFSET
+        x, y, z = x + nx * offset, y + ny * offset, z + nz * offset
+        state.opacity = config.COLOR[4] * (0.35 + 0.65 * math.clamp(demand, 0, 1))
+        local rate = config.SPAWN_RATE * state.sizeScale
+        local remainder = outlet.remainder
+        local total = remainder + rate * dt / 1000
+        local births = math.floor(total)
+        outlet.remainder = total - births
+        for i = 1, math.min(births, config.MAX_BIRTHS_PER_FRAME) do
+            local birthSeconds = (i - remainder) / rate
+            if not emitFanDustPuff(state, outlet, dt, birthSeconds, x, y, z, x, y, z,
+                nx, ny, nz, 0, 0, 0) then break end
+        end
+    else
+        outlet.remainder = 0
+    end
+    if state.failed then
+        -- Wait for the next spray before retrying a failed renderer load.
+        puffs.releasePuffLayer(state)
+    elseif demand == nil and #state.active == 0 then
+        puffs.releasePuffLayer(state)
+        return nil
+    end
+    return state
 end
 
 function M.updateRadiatorFanDustPresentation(vehicle, dt)

@@ -276,6 +276,16 @@ function M.getDuration(owner, id, options)
     return sample ~= nil and sample.duration or nil
 end
 
+function M.getPlaybackElapsed(owner, id, options)
+    local sample = resolveSample(owner, id, options)
+    if getSamplePlayTimeLeft == nil or sample == nil or sample.soundSample == nil
+        or sample.soundSample == 0 or sample.duration == nil or sample.duration <= 0 then return nil end
+    local remaining = getSamplePlayTimeLeft(sample.soundSample)
+    if remaining ~= nil and remaining > 0 then
+        return math.max(sample.duration - remaining, 0)
+    end
+end
+
 function M.playRandom(owner, id, options)
     options = options or {}; options.variant = "random"
     return M.play(owner, id, options)
@@ -384,6 +394,8 @@ for _, entry in ipairs({
     {id = "tool.canister.pourOil", xmlKey = "oilTopUpTool", linkNode = 0, toolKind = "canister"},
     {id = "tool.canister.pourCoolant", xmlKey = "coolantTopUpTool", linkNode = 0, toolKind = "canister"},
     {id = "tool.oilDispenser.pump", xmlKey = "oilDispenserTool", linkNode = 0, toolKind = "oilGun"},
+    {id = "tool.toolCase.open", xmlKey = "toolCaseOpen", toolKind = "toolCase"},
+    {id = "tool.toolCase.close", xmlKey = "toolCaseClose", toolKind = "toolCase"},
     -- Rolling loops of the push carts (ADS_PushCart): toolKind = the id named in the cart XML.
     {id = "tool.pushCart.oilDispenser", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDispenser"},
     {id = "tool.pushCart.airCompressor", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
@@ -400,15 +412,16 @@ M.register({id = "vehicle.brakes", scope = "vehicle", variants = {"brakes1", "br
 M.register({id = "vehicle.repair.background", xmlKey = "repairBackground", scope = "vehicle"})
 do
     local repairAccents = {}
-    local pointAccents = {}
-    local wrenchSounds = ADS_Config.HAND_TOOLS.IMPACT_WRENCH_ANIMATION.SOUND_TEMPLATES
     for index = 1, 25 do
         local name = "repair" .. index
         repairAccents[index] = name
-        if wrenchSounds[name] then pointAccents[#pointAccents + 1] = name end
     end
     M.register({id = "vehicle.repair.accent", scope = "vehicle", variants = repairAccents})
-    M.register({id = "player.servicePoint.impact", scope = "global2D", is2D = true, variants = pointAccents})
 end
+M.register({id = "player.servicePoint.ratchet", xmlKey = "drainRatchet2D", scope = "global2D", is2D = true})
+M.register({id = "player.servicePoint.filterUnscrew", xmlKey = "filterUnscrew2D", scope = "global2D", is2D = true})
+M.register({id = "player.servicePoint.filterScrewIn", xmlKey = "filterScrewIn2D", scope = "global2D", is2D = true})
 M.register({id = "ui.notification", xmlKey = "notification2D", scope = "global2D", is2D = true})
 M.register({id = "ui.maintenance.completed", xmlKey = "maintenanceCompleted2D", scope = "global2D", is2D = true})
+M.register({id = "ui.toolCase.take", xmlKey = "toolCaseTake2D", scope = "global2D", is2D = true})
+M.register({id = "ui.toolCase.return", xmlKey = "toolCaseReturn2D", scope = "global2D", is2D = true})

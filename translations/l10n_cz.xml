@@ -239,6 +239,7 @@
         <text name="input_ADS_CANISTER_GRIP" text="Vzít / položit kanystr"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zničit držený předmět"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Prodej / likvidace předmětů"/>
+        <text name="input_ADS_TOOL_CASE_SELECT" text="Výběr nástroje"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_service_partners_title" text="Servisní partneři"/>
@@ -1675,6 +1676,9 @@
         <text name="ads_service_point_drain_hydraulic_oil" text="Vypustit hydraulický olej"/>
         <text name="ads_service_point_coolant_hot" text="Před vypuštěním nechte motor vychladnout."/>
         <text name="ads_service_point_park_and_stop" text="Zaparkujte vozidlo a vypněte motor."/>
+        <text name="ads_field_filter_remove" text="Odšroubovat filtr"/>
+        <text name="ads_field_filter_install" text="Namontovat filtr"/>
+        <text name="ads_engine_start_missing_filter" text="Motor nelze nastartovat. Chybí %s."/>
         <text name="ads_service_point_unavailable" text="Toto servisní místo již není dostupné."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
@@ -1699,7 +1703,7 @@
         <text name="ads_tutorial_service_interval_title" text="Servisní interval"/>
         <text name="ads_tutorial_service_interval_message" text="Věděli jste? Vlastní servisní interval si můžete nastavit v předprovozní prohlídce nebo v menu dílny. Jde o čítadlo provozních hodin: až vyprší, přístrojový panel vás upozorní, že vozidlo potřebuje servis.&#10;&#10;Interval se obvykle nastavuje podle výměny motorového oleje. Při vašem aktuálním nastavení je doporučený interval asi %s provozních hodin.&#10;&#10;Důležité: čítadlo nekontroluje stav oleje ani jiného spotřebního materiálu. Ten kontrolujte samostatně a v případě potřeby servis proveďte dříve."/>
         <text name="ads_tutorial_self_service_title" text="Samooobslužná údržba"/>
-        <text name="ads_tutorial_self_service_message" text="Mimochodem, v ADS si některé části vozidla můžete udržovat sami: vyměnit vybraný spotřební materiál, dolít kapaliny a mazat komponenty. Vyjde to levněji než návštěva dílny, ale zabere to váš čas. Potřebné materiály, díly a nástroje koupíte v obchodě.&#10;&#10;S rázovým utahovákem v ruce se podívejte na servisní bod a stiskněte hlavní tlačítko nástroje, abyste povolili zátku."/>
+        <text name="ads_tutorial_self_service_message" text="Mimochodem, v ADS si některé části vozidla můžete udržovat sami: vyměnit vybraný spotřební materiál, dolít kapaliny a mazat komponenty. Vyjde to levněji než návštěva dílny, ale zabere to váš čas. Potřebné materiály, díly a nástroje koupíte v obchodě.&#10;&#10;S ráčnou v ruce se podívejte na servisní bod a stiskněte hlavní tlačítko nástroje, abyste povolili zátku."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaké mazivo zvolit?"/>
         <text name="ads_tutorial_grease_selection_message" text="Věděli jste? Každé mazivo v ADS má svůj účel.&#10;&#10;Univerzální — hodí se všude, praktické pro různorodé úkoly.&#10;Vysokotlaké (MoS2) — pro zátěž a vlhkost: čepy řízení, přední náprava, ramena nakladače a závěsy. Méně vhodné pro provoz ve vysokých rychlostech.&#10;Ložiskové — pro rychle se otáčející díly: pracovní ústrojí kombajnů a klouby vývodového hřídele. Méně vhodné pro rázové zatížení.&#10;&#10;Nevhodné mazivo se spotřebovává rychleji než univerzální. Při výměně pokračujte v mazání i v plném bodě: čerstvé mazivo vytlačí to staré."/>
         <text name="ads_tutorial_part_tiers_title" text="Jak se liší náhradní díly?"/>
@@ -1839,8 +1843,17 @@
         <text name="ads_oil_dispenser_function" text="Pojízdný sud 200 l s čerpadlem a výdejní pistolí pro dolévání kapalin vozidla"/>
         <text name="ads_mobile_charger_name" text="Startovací nabíječka"/>
         <text name="ads_mobile_charger_function" text="Pojízdná nabíječka baterií se startovacím zařízením"/>
-        <text name="ads_tool_box_name" text="Box na nářadí"/>
-        <text name="ads_tool_box_function" text="Kufr s nářadím: aku rázový utahovák, hlavice, ráčna a klíče"/>
+        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_function" text="Přenosný kufr se třemi nástroji a místem na mazací lisy"/>
+        <text name="ads_tool_case_open" text="Otevřít kufr"/>
+        <text name="ads_tool_case_tools" text="Výběr nástroje"/>
+        <text name="ads_tool_case_close" text="Zavřít kufr"/>
+        <text name="ads_tool_case_ratchet" text="Ráčna"/>
+        <text name="ads_tool_case_filter_pliers" text="Kleště na filtry"/>
+        <text name="ads_tool_case_return" text="Vrátit: %s"/>
+        <text name="ads_tool_case_gun_slot" text="Mazací lis %d"/>
+        <text name="ads_tool_case_empty_slot" text="Volné místo %d"/>
+        <text name="ads_tool_case_store_gun" text="Uložit mazací lis %d"/>
         <text name="ads_impact_wrench_name" text="Aku rázový utahovák"/>
         <text name="ads_impact_wrench_range_warning" text="Příliš daleko od boxu na nářadí! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Kabely jsou příliš krátké! (%d m)"/>

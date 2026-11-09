@@ -16,43 +16,145 @@
     <File fileId="11" filename="../../images/textures/battery/battery_label_S_lizard.dds"/>
     <File fileId="12" filename="../../images/textures/battery/battery_label_S_original.dds"/>
     <File fileId="13" filename="../../images/textures/battery/battery_label_S_premium.dds"/>
-    <File fileId="6" filename="../../images/textures/battery/battery_normal.dds"/>
+    <File fileId="6" filename="$data/shared/default_normal.png"/>
     <File fileId="7" filename="../../images/textures/battery/battery_specular.dds"/>
+    <File fileId="90" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="91" filename="$data/shared/detailLibrary/nonMetallic/default_specular.png"/>
+    <File fileId="92" filename="$data/shared/white_diffuse.png"/>
+    <File fileId="93" filename="../../images/textures/airFilterBox/airFilterBox_label_vmask.dds"/>
   </Files>
 
 
   <Materials>
-    <Material name="mat_battery" materialId="5">
+    <Material name="mat_battery" materialId="5" customShaderId="90">
       <Texture fileId="5"/>
       <Normalmap fileId="6"/>
       <Glossmap fileId="7"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.52"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.28"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_hand_label_L_lizard" materialId="6" specularColor="0.45098 1 0">
+    <Material name="mat_battery_hand_label_L_lizard" materialId="6" customShaderId="90">
       <Texture fileId="1"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_hand_label_L_original" materialId="7" specularColor="0.45098 1 0">
+    <Material name="mat_battery_hand_label_L_original" materialId="7" customShaderId="90">
       <Texture fileId="3"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_hand_label_L_premium" materialId="8" specularColor="0.45098 1 0">
+    <Material name="mat_battery_hand_label_L_premium" materialId="8" customShaderId="90">
       <Texture fileId="4"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_hand_label_M_lizard" materialId="9" specularColor="0.45098 1 0">
+    <Material name="mat_battery_hand_label_M_lizard" materialId="9" customShaderId="90">
       <Texture fileId="8"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_hand_label_M_original" materialId="10" specularColor="0.45098 1 0">
+    <Material name="mat_battery_hand_label_M_original" materialId="10" customShaderId="90">
       <Texture fileId="9"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_hand_label_M_premium" materialId="11" specularColor="0.45098 1 0">
+    <Material name="mat_battery_hand_label_M_premium" materialId="11" customShaderId="90">
       <Texture fileId="10"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_hand_label_S_lizard" materialId="12" specularColor="0.45098 1 0">
+    <Material name="mat_battery_hand_label_S_lizard" materialId="12" customShaderId="90">
       <Texture fileId="11"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_hand_label_S_original" materialId="13" specularColor="0.45098 1 0">
+    <Material name="mat_battery_hand_label_S_original" materialId="13" customShaderId="90">
       <Texture fileId="12"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_hand_label_S_premium" materialId="14" specularColor="0.45098 1 0">
+    <Material name="mat_battery_hand_label_S_premium" materialId="14" customShaderId="90">
       <Texture fileId="13"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="6"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
   </Materials>
 

@@ -156,7 +156,7 @@ end
 for _, key in ipairs(M.GRADED_CONSUMABLES) do
     FEATURE_RULES["consumableGrades." .. key] = {values = enum("S", "M", "L")}
 end
-for _, key in ipairs({"hasThreePointHitch", "hasWorkEquipment", "hasFrontDrivenAxle"}) do
+for _, key in ipairs({"hasThreePointHitch", "hasWorkEquipment", "hasFrontDrivenAxle", "hasAirCompressor"}) do
     FEATURE_RULES["equipment." .. key] = {kind = "boolean"}
 end
 for _, key in ipairs({"requiresBlowOut", "hydraulicsEnabled", "workProcessEnabled", "ptoSharpAngleWearEnabled",
@@ -1250,6 +1250,16 @@ function M.getHasElectronicEngineControl(vehicle)
         return ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL)
     end
     return nil
+end
+
+function M.getHasAirCompressor(vehicle)
+    local hoses = vehicle ~= nil and vehicle.spec_connectionHoses or nil
+    local targets = hoses ~= nil and hoses.targetNodesByType or nil
+    local supply = targets ~= nil and targets.airDoubleRed or nil
+    local estimated = supply ~= nil and #supply > 0
+        and vehicle.getMotor ~= nil and vehicle:getMotor() ~= nil
+    return M.resolveFeature(vehicle, "equipment.hasAirCompressor", estimated,
+        estimated and "heuristic:airDoubleRed" or "default")
 end
 
 -- ==========================================================

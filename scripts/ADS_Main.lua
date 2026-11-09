@@ -27,6 +27,7 @@ source(modDirectory .. "scripts/items/ADS_Canisters.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
 source(modDirectory .. "scripts/core/ADS_ServicePoints.lua")
 source(modDirectory .. "scripts/core/ADS_FieldDrain.lua")
+source(modDirectory .. "scripts/core/ADS_FieldFilters.lua")
 source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
 source(modDirectory .. "scripts/items/ADS_Cables.lua")
 
@@ -103,6 +104,7 @@ source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_BatteryTesterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_TractorJackEvent.lua")
 source(modDirectory .. "scripts/events/ADS_OilDrainCartEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ToolCaseEvent.lua")
 source(modDirectory .. "scripts/events/ADS_CanisterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_OilDispenserEvent.lua")
 
@@ -1071,7 +1073,11 @@ function M:update(dt)
         ADS_PlayerWorkshop.updateServer(dt)
     end
     if g_server ~= nil then ADS_FieldDrain.updateServer(dt) end
-    if g_client ~= nil then ADS_FieldDrain.updateClient(dt) end
+    if g_client ~= nil then
+        ADS_FieldDrain.updateClient(dt)
+        ADS_FieldFilters.updateClient()
+    end
+    if g_server ~= nil then ADS_FieldFilters.updateServer() end
 
     if not g_currentMission:getIsServer() or self.numVehicles == 0 then
         self.previousKey = nil
@@ -1160,6 +1166,7 @@ function M:deleteMap()
     ADS_UsedFluids.reset()
     ADS_ServicePointHud.delete()
     ADS_FieldDrain.reset()
+    ADS_FieldFilters.reset()
     ADS_Config.unloadTutorialSettings()
     M.hud = nil
     workshopUpdateElapsed = nil

@@ -8,21 +8,43 @@
   <Files>
     <File fileId="3" filename="../../images/textures/battery/battery_diffuse.dds"/>
     <File fileId="6" filename="../../images/textures/battery/battery_label_M.dds"/>
-    <File fileId="4" filename="../../images/textures/battery/battery_normal.dds"/>
+    <File fileId="4" filename="$data/shared/default_normal.png"/>
     <File fileId="5" filename="../../images/textures/battery/battery_specular.dds"/>
+    <File fileId="90" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="91" filename="$data/shared/detailLibrary/nonMetallic/default_specular.png"/>
+    <File fileId="92" filename="$data/shared/white_diffuse.png"/>
+    <File fileId="93" filename="../../images/textures/airFilterBox/airFilterBox_label_vmask.dds"/>
   </Files>
 
 
   <Materials>
     <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
     </Material>
-    <Material name="mat_battery" materialId="2">
+    <Material name="mat_battery" materialId="2" customShaderId="90">
       <Texture fileId="3"/>
       <Normalmap fileId="4"/>
       <Glossmap fileId="5"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.52"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.28"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="4"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
-    <Material name="mat_battery_label_M" materialId="3" specularColor="0.45098 1 0">
+    <Material name="mat_battery_label_M" materialId="3" customShaderId="90">
       <Texture fileId="6"/>
+      <Normalmap fileId="4"/>
+      <Glossmap fileId="93"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.20 0.14 0.08"/>
+      <CustomParameter name="smoothnessScale" value="0.36"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <CustomParameter name="porosity" value="0.52"/>
+      <Custommap name="detailDiffuse" fileId="92"/>
+      <Custommap name="detailNormal" fileId="4"/>
+      <Custommap name="detailSpecular" fileId="91"/>
     </Material>
   </Materials>
 

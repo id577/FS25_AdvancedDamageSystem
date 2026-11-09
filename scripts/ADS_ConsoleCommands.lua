@@ -1051,6 +1051,7 @@ function AdvancedDamageSystem.ConsoleCommands:vehicleProfileInfo()
     local spec = vehicle.spec_AdvancedDamageSystem
     local profile = spec ~= nil and spec.vehicleProfile or nil
     if profile == nil then return end
+    ADS_VehicleProfile.getHasAirCompressor(vehicle)
     print(string.format("ADS Profile: %s | key=%s | catalog=%s | variants=%s", vehicle:getFullName(),
         tostring(profile.catalogKey or "unresolved"), tostring(profile.catalogMatched == true),
         table.concat(profile.catalogVariants or {}, ",")))

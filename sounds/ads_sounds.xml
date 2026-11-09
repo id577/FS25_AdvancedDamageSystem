@@ -382,6 +382,13 @@
     </boomPivot>
     <notification2D file="sounds/notification.ogg" volume="1.0" pitch="1.0" />
     <maintenanceCompleted2D file="sounds/maintenanceCompleted.ogg" volume="1.0" pitch="1.0" />
+    <toolCaseTake2D file="sounds/toolCaseTake.ogg" volume="1.0" pitch="1.0" />
+    <drainRatchet2D file="sounds/drainRatchet.ogg" volume="1.0" pitch="1.0" />
+    <filterUnscrew2D file="sounds/filterUnscrew.ogg" volume="1.0" pitch="1.0" />
+    <filterScrewIn2D file="sounds/filterScrewIn.ogg" volume="1.0" pitch="1.0" />
+    <toolCaseReturn2D file="sounds/toolCaseReturn.ogg" volume="1.0" pitch="1.0" />
+    <toolCaseOpen file="sounds/toolCaseOpen.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
+    <toolCaseClose file="sounds/toolCaseClose.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
     <!-- Self-service work (ADS_PlayerWorkshop): a quiet loop while the player works and short
          accents played at random by the script (repair1..repair25, variant, volume and pitch). -->
     <repairBackground file="sounds/repairProcess/repairBackground.ogg" linkNode="0" innerRadius="3.0" outerRadius="15.0" loops="0" >

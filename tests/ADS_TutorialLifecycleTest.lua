@@ -356,6 +356,11 @@ local unloadStart = assert(mainSource:find("function M:deleteMap()", 1, true))
 local unloadEnd = assert(mainSource:find("--                         BOOTSTRAP", unloadStart, true))
 ADS_SettingsPage = {reset = function() end}
 ADS_Canisters = {releaseAssets = function() end, resetFillTypeAvailability = function() end}
+ADS_UsedFluids = {reset = function() end}
+ADS_ServicePointHud = {delete = function() end}
+ADS_FieldDrain = {reset = function() end}
+ADS_FieldFilters = {reset = function() end}
+ADS_Cables = {deleteAll = function() end}
 for _, tutorialFirst in ipairs({true, false}) do
     fresh("NEEDS_REPAIR")
     assert(compile("local M = ADS_Main; local workshopUpdateElapsed;\n"

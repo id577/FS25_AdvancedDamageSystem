@@ -791,6 +791,18 @@ equal(v.spec_AdvancedDamageSystem.radiatorFanDust.emitting, true, "client cannot
 ADS_EffectSyncEvent.new(v, "RADIATOR_FAN_DUST", "STOP", 0, 0, 0):run(server)
 equal(v.spec_AdvancedDamageSystem.radiatorFanDust.emitting, false, "server stop is applied")
 M.releaseRadiatorFanDust(v)
-equal(next(outstanding), nil, "all presentation packets leave balanced shared emitter ownership")
+
+local filterDust = M.updateAirFilterDustPresentation(nil, 100, 0.6, 1, 2, 3, 0, 1, 0)
+local filterSettings = ADS_Config.HAND_TOOLS.AIR_GUN
+equal(#filterDust.active, math.floor(config.SPAWN_RATE * filterSettings.FILTER_DUST_SCALE * 0.1), "filter uses a lower birth rate")
+local puff = filterDust.active[1].puff
+near(puff.originX, 1, "filter puff starts at the world hit point")
+near(puff.originY, 2 + filterSettings.FILTER_DUST_SURFACE_OFFSET, "filter puff starts outside the surface")
+near(puff.red, config.COLOR[1], "filter uses the fan dust tint")
+assert(puff.jetY > 0 and puff.startSize < config.START_SIZE_M and puff.lifespanMs < config.LIFESPAN)
+filterDust = M.updateAirFilterDustPresentation(filterDust, 100, nil)
+assert(filterDust ~= nil and filterDust.active[1].puff == puff, "existing puffs stay in the world after release")
+equal(M.updateAirFilterDustPresentation(filterDust, config.LIFESPAN, nil), nil, "the filter renderer drains and releases its slots")
+equal(next(outstanding), nil, "all presentation paths leave balanced shared emitter ownership")
 for node in pairs(nodes) do assert(node <= 1000, "fan dust leaves no owned scene nodes after release") end
 print("ADS radiator fan dust tests passed")

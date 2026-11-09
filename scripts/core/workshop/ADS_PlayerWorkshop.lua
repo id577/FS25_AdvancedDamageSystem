@@ -1675,6 +1675,7 @@ end)
 -- ----------------------------------------------------------
 
 local updateImpactWrenchAnimation
+local updateDrainRatchet
 
 local function getLocalPlayer()
     if g_localPlayer ~= nil then
@@ -1818,6 +1819,7 @@ end
 function M.updateClient(dt)
     M.updateWorkSounds(dt)
     updateImpactWrenchAnimation(dt)
+    updateDrainRatchet(dt)
     updateMenuPause()
     local session = M.localSession
     if session == nil then
@@ -2038,11 +2040,11 @@ end
 -- Keep this presentation in the owning client cycle, without changing the
 -- work order, parked tool box, sound schedule or saved/networked state.
 local wrenchAnimation = nil
-local pointWrenchPreview, lastPointWrenchVariant
-local SOUND_POINT_WRENCH = "player.servicePoint.impact"
+local drainRatchet
+local SOUND_DRAIN_RATCHET = "player.servicePoint.ratchet"
 
-local function captureWrenchNode(handTool, mappingKey)
-    if handTool.i3dMappings[mappingKey] == nil then
+local function captureToolNode(handTool, mappingKey)
+    if handTool.components == nil or handTool.i3dMappings == nil or handTool.i3dMappings[mappingKey] == nil then
         return nil
     end
     local node = I3DUtil.indexToObject(handTool.components, mappingKey, handTool.i3dMappings)
@@ -2070,79 +2072,82 @@ local function resetImpactWrenchAnimation()
     wrenchAnimation = nil
 end
 
--- A point preview shares the pose, but lives entirely on the local client.
-function M.startPointWrenchPreview(vehicle, handTool, onComplete)
-    if vehicle == nil or vehicle.isDeleted or pointWrenchPreview ~= nil
-        or M.isLocalWorking() or not M.isImpactWrench(handTool) then return false end
-    local config = ADS_Config.SERVICE_POINTS.WRENCH_PREVIEW
-    local count = #ADS_Audio.getDefinition(SOUND_POINT_WRENCH).variants
-    local variant
-    if count > 1 and lastPointWrenchVariant ~= nil then
-        variant = math.random(count - 1)
-        if variant >= lastPointWrenchVariant then variant = variant + 1 end
-    else
-        variant = math.random(count)
-    end
-    lastPointWrenchVariant = variant
-    local soundOptions = {variant = variant}
-    local duration = ADS_Audio.getDuration(nil, SOUND_POINT_WRENCH, soundOptions)
-    local impactMs = duration ~= nil and duration > 0 and duration or config.FALLBACK_IMPACT_MS
-    resetImpactWrenchAnimation()
-    pointWrenchPreview = {
-        vehicle = vehicle, handTool = handTool, elapsed = 0, soundOptions = soundOptions,
-        onComplete = onComplete,
-        raiseMs = config.RAISE_MS,
-        impactEnd = config.RAISE_MS + impactMs,
-        duration = config.RAISE_MS + impactMs + config.RETURN_MS
-    }
+function M.startDrainRatchet(vehicle, handTool, onComplete)
+    if vehicle == nil or vehicle.isDeleted or drainRatchet ~= nil
+        or M.isLocalWorking() or not ADS_ServicePoints.isDrainTool(handTool) then return false end
+    local graphics = captureToolNode(handTool, "graphics")
+    local pivot = captureToolNode(handTool, "drainPivot")
+    if graphics == nil or pivot == nil then return false end
+    drainRatchet = {vehicle = vehicle, handTool = handTool, elapsed = 0, graphics = graphics,
+        pivot = pivot, onComplete = onComplete, stroke = 1}
     return true
 end
 
-function M.getPointWrenchProgress()
-    local preview = pointWrenchPreview
-    if preview ~= nil then return math.min(preview.elapsed / preview.duration, 1) end
+function M.getDrainRatchetProgress()
+    if drainRatchet ~= nil then return drainRatchet.elapsed / ADS_Config.SERVICE_POINTS.RATCHET.DURATION_MS end
 end
 
-function M.stopPointWrenchPreview()
-    local preview = pointWrenchPreview
-    if preview == nil then return end
-    if preview.playing then ADS_Audio.stop(nil, SOUND_POINT_WRENCH, preview.soundOptions) end
-    pointWrenchPreview = nil
-    resetImpactWrenchAnimation()
+function M.stopDrainRatchet()
+    local animation = drainRatchet
+    if animation == nil then return end
+    if animation.playing then ADS_Audio.stop(nil, SOUND_DRAIN_RATCHET) end
+    if not animation.handTool.isDeleted then
+        local graphics, pivot = animation.graphics, animation.pivot
+        setTranslation(graphics.node, graphics.x, graphics.y, graphics.z)
+        setRotation(pivot.node, pivot.rx, pivot.ry, pivot.rz)
+    end
+    drainRatchet = nil
 end
 
-local function updatePointWrenchPreview(handTool, held, dt)
-    local preview = pointWrenchPreview
-    if preview == nil then return nil end
-    if not held or handTool ~= preview.handTool or preview.vehicle.isDeleted or isGuiOpen() or M.isLocalWorking() then
-        M.stopPointWrenchPreview()
-        return nil
-    end
+local function easeRatchet(progress)
+    progress = math.max(0, math.min(progress, 1))
+    return progress * progress * (3 - 2 * progress)
+end
 
-    local elapsed = preview.elapsed + math.max(dt or 0, 0)
-    if preview.elapsed < preview.raiseMs and elapsed >= preview.raiseMs then
-        -- Start the impact clock on the frame that actually starts audio.
-        elapsed = preview.raiseMs
-        preview.playing = ADS_Audio.play2D(SOUND_POINT_WRENCH, preview.soundOptions)
-    elseif preview.playing and elapsed >= preview.impactEnd then
-        ADS_Audio.stop(nil, SOUND_POINT_WRENCH, preview.soundOptions)
-        preview.playing = false
+updateDrainRatchet = function(dt)
+    local animation = drainRatchet
+    if animation == nil then return end
+    local player = getLocalPlayer()
+    if player == nil or player:getIsInVehicle() or getHeldHandTool(player) ~= animation.handTool
+        or animation.handTool.isDeleted or animation.vehicle.isDeleted or isGuiOpen() or M.isLocalWorking() then
+        M.stopDrainRatchet()
+        return
     end
-    preview.elapsed = elapsed
-
-    if elapsed >= preview.duration then
-        resetImpactWrenchAnimation()
-        if preview.onComplete ~= nil then
-            local onComplete = preview.onComplete
-            preview.onComplete = nil
-            onComplete()
+    local config = ADS_Config.SERVICE_POINTS.RATCHET
+    local clipEnd = config.DURATION_MS - config.RETURN_MS
+    local elapsed = animation.elapsed + math.max(dt or 0, 0)
+    if animation.elapsed < config.RAISE_MS and elapsed >= config.RAISE_MS then
+        -- The stroke cues start at the frame that starts the recording.
+        elapsed = config.RAISE_MS
+        animation.playing = ADS_Audio ~= nil and ADS_Audio.play2D(SOUND_DRAIN_RATCHET)
+    elseif animation.playing and animation.elapsed < clipEnd then
+        local playbackElapsed = ADS_Audio.getPlaybackElapsed(nil, SOUND_DRAIN_RATCHET)
+        if playbackElapsed ~= nil then
+            elapsed = math.max(animation.elapsed, math.min(config.RAISE_MS + playbackElapsed, clipEnd))
         end
-        if elapsed >= preview.duration + ADS_Config.SERVICE_POINTS.WRENCH_PREVIEW.COMPLETE_MS then
-            M.stopPointWrenchPreview()
-        end
-        return nil
     end
-    return preview
+    animation.elapsed = elapsed
+    if elapsed >= config.DURATION_MS then
+        M.stopDrainRatchet()
+        if animation.onComplete ~= nil then animation.onComplete() end
+        return
+    end
+    local clipTime = elapsed - config.RAISE_MS
+    local strokes = config.STROKES_MS
+    while strokes[animation.stroke + 1] ~= nil and clipTime >= strokes[animation.stroke][3] do
+        animation.stroke = animation.stroke + 1
+    end
+    local stroke = strokes[animation.stroke]
+    local swing
+    if clipTime < stroke[2] then
+        swing = easeRatchet((clipTime - stroke[1]) / (stroke[2] - stroke[1]))
+    else
+        swing = easeRatchet((stroke[3] - clipTime) / (stroke[3] - stroke[2]))
+    end
+    local reach = easeRatchet(math.min(elapsed / config.RAISE_MS, (config.DURATION_MS - elapsed) / config.RETURN_MS))
+    local graphics, pivot = animation.graphics, animation.pivot
+    setTranslation(graphics.node, graphics.x - config.REACH_METERS * reach, graphics.y + config.LIFT_METERS * reach, graphics.z)
+    setRotation(pivot.node, pivot.rx, pivot.ry + math.rad(config.SWING_DEGREES) * swing, pivot.rz)
 end
 
 local function createImpactWrenchAnimation(handTool)
@@ -2174,8 +2179,8 @@ local function createImpactWrenchAnimation(handTool)
         recoil = config.RECOIL_METERS,
         -- Moving parts of the wrench model: the trigger slides into the grip
         -- and the socket turns while an impact accent plays.
-        trigger = captureWrenchNode(handTool, "triggerNode"),
-        socket = captureWrenchNode(handTool, "socketNode"),
+        trigger = captureToolNode(handTool, "triggerNode"),
+        socket = captureToolNode(handTool, "socketNode"),
         triggerPress = 0, socketAngle = 0,
         triggerTravel = config.TRIGGER_TRAVEL_METERS or 0,
         triggerDuration = math.max(config.TRIGGER_DURATION_MS or 1, 1),
@@ -2196,14 +2201,13 @@ updateImpactWrenchAnimation = function(dt)
         resetImpactWrenchAnimation()
     end
 
-    local preview = updatePointWrenchPreview(handTool, held, dt)
     local session = M.localSession
     local vehicle = session ~= nil and session.vehicle or nil
     local order = vehicle ~= nil and M.getRunningSelfServiceOrder(vehicle) or nil
     local working = held and order ~= nil and order.hold == nil
         and not localStopRequested and not isGuiOpen()
     if wrenchAnimation == nil then
-        if not working and preview == nil then
+        if not working then
             return
         end
         wrenchAnimation = createImpactWrenchAnimation(handTool)
@@ -2220,12 +2224,6 @@ updateImpactWrenchAnimation = function(dt)
     local sound = working and soundStates[vehicle] or nil
     local impact = sound ~= nil and sound.playing ~= nil and sound.isWrenchAccent == true
     local impactElapsed = impact and sound.playElapsed or 0
-    if preview ~= nil then
-        local returnMs = preview.duration - preview.impactEnd
-        nextProgress = math.min(preview.elapsed / preview.raiseMs, 1, (preview.duration - preview.elapsed) / returnMs)
-        impact = preview.elapsed >= preview.raiseMs and preview.elapsed < preview.impactEnd
-        impactElapsed = preview.elapsed - preview.raiseMs
-    end
     if nextProgress == progress and not impact and not animation.hadImpact and animation.triggerPress == 0 then
         return
     end

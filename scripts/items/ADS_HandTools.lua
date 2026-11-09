@@ -12,10 +12,9 @@ local LEGACY_GREASE_GUN_FILENAME = string.lower(g_currentModDirectory .. "object
 local LEGACY_AIR_BLOWER_FILENAME = string.lower(g_currentModDirectory .. "objects/airBlower/airBlower.xml"):gsub("\\", "/")
 
 -- The air blower uses the remote carrier's requested target on the server.
--- Only a current local raycast supplies the dust hit distance; otherwise
--- the emitter stays at the nozzle.
--- Loose air filters share the blower's aiming, sound and dust path; only
--- the server removes their current clogging, retaining the permanent floor.
+-- Radiator dust uses the raycast distance or stays at the nozzle. Loose
+-- filters use smaller fan dust puffs at the contact point, or at the part
+-- on a listen server. Only the server removes their releasable clogging.
 -- Call the part's registered methods: its vehicle specialization class may
 -- live in a different script environment from this hand-tool specialization.
 -- The compressor's native tether handles holder transfer. Each client draws
@@ -230,12 +229,14 @@ local function prepareToolBoxMaterialSlots(vehicle, configItem)
     end
 
     forEachShape(resolveMappedNode(vehicle, "toolBox_vis"), function(node)
-        setMaterialSlotName(node, 0, TOOL_BOX_MATERIAL_SLOT)
+        if getName(node):sub(1, 10) == "casePaint_" then
+            setMaterialSlotName(node, 0, TOOL_BOX_MATERIAL_SLOT)
+        end
     end)
 end
 
 local function applyToolBoxWrenchMaterial(vehicle, handTool, configItem)
-    local node = resolveMappedNode(handTool, "wrench_vis")
+    local node = handTool ~= nil and resolveMappedNode(handTool, "wrench_vis") or nil
     if node == nil or configItem.configKey == "" then
         return
     end
@@ -259,6 +260,15 @@ local function applyEquipmentPaint(object, mapping, materialIndex, color)
     end
 end
 
+local function applyToolBoxToolPaint(vehicle, tool, configItem)
+    applyToolBoxWrenchMaterial(vehicle, tool, configItem)
+    local mappings = tool ~= nil and tool.i3dMappings or nil
+    if mappings == nil or mappings.accentUpper == nil then return end
+    local color = configItem:getColorAndMaterialFromVehicle(vehicle)
+    applyEquipmentPaint(tool, "accentUpper", 0, color)
+    if mappings.accentLower ~= nil then applyEquipmentPaint(tool, "accentLower", 0, color) end
+end
+
 local function updateEquipmentPaint(vehicle, configItem)
     if configItem.configName ~= "baseColor" then
         return
@@ -276,7 +286,7 @@ local function updateEquipmentPaint(vehicle, configItem)
         end
     elseif filename == TOOL_BOX_FILENAME then
         for _, holder in ipairs(holders) do
-            applyToolBoxWrenchMaterial(vehicle, holder.spawnedHandTool, configItem)
+            applyToolBoxToolPaint(vehicle, holder.spawnedHandTool, configItem)
         end
     end
 end
@@ -295,7 +305,7 @@ local function onEquipmentToolLoaded(holder, handTool)
         if paint ~= nil then
             applyEquipmentPaint(handTool, paint.tool, paint.toolMaterial, configItem:getColorAndMaterialFromVehicle(vehicle))
         else
-            applyToolBoxWrenchMaterial(vehicle, handTool, configItem)
+            applyToolBoxToolPaint(vehicle, handTool, configItem)
         end
     end
 end
@@ -340,17 +350,21 @@ function M.installToolBoxColorHooks()
     HandToolHolder.onFinishedLoading = Utils.overwrittenFunction(
         HandToolHolder.onFinishedLoading, onToolBoxHolderFinishedLoading)
     HandToolHolderActivatable.run = Utils.overwrittenFunction(HandToolHolderActivatable.run, function(activatable, superFunc)
+        if ADS_ToolCase ~= nil and ADS_ToolCase.blocksHolderAction ~= nil
+            and ADS_ToolCase.blocksHolderAction(activatable) then return end
         if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.blocksHolderAction(activatable, g_localPlayer) then return end
         if isConnectedChargerHolder(activatable.handToolHolder) then
             local tool = activatable.handToolHolder:getHandTool()
             M.requestParkedChargerAction(tool, "jumperStore", tool[SPEC_NAME].connectedVehicleA)
             return
         end
-        return ADS_ToolCase.runHolderAction(activatable, superFunc)
+        return superFunc(activatable)
     end)
     if HandToolHolderActivatable.getIsActivatable ~= nil then
         HandToolHolderActivatable.getIsActivatable = Utils.overwrittenFunction(
             HandToolHolderActivatable.getIsActivatable, function(activatable, superFunc)
+                if ADS_ToolCase ~= nil and ADS_ToolCase.blocksHolderAction ~= nil
+                    and ADS_ToolCase.blocksHolderAction(activatable) then return false end
                 if isConnectedChargerHolder(activatable.handToolHolder) then
                     local player = g_localPlayer
                     local isActivatable = activatable.handToolHolder.isPlayerInRange == true and player ~= nil
@@ -386,9 +400,6 @@ function M.installToolBoxColorHooks()
 
     -- Wake the case interaction and charger display after holder changes.
     local function onHolderChanged(holder)
-        if ADS_ToolCase ~= nil then
-            ADS_ToolCase.onHolderChanged(holder)
-        end
         if ADS_MobileCharger ~= nil then
             ADS_MobileCharger.onHolderChanged(holder)
         end
@@ -558,6 +569,31 @@ local function setDustEmitterDistance(handTool, distance)
         spec.dustEmitterBaseY or 0,
         -clampedDistance
     )
+end
+
+local function updateFilterDust(handTool, dt, vehicle, dust)
+    local spec = ensureSpec(handTool)
+    if vehicle == nil and spec.filterDust == nil then return end
+    local x, y, z, nx, ny, nz
+    if vehicle ~= nil then
+        x, y, z = spec.raycastHitX, spec.raycastHitY, spec.raycastHitZ
+        nx, ny, nz = spec.raycastHitNX, spec.raycastHitNY, spec.raycastHitNZ
+        if x == nil or handTool:getCarryingPlayer() ~= g_localPlayer then
+            -- A listen server knows the remote carrier's target, but not their hit point.
+            x, y, z = getWorldTranslation(vehicle.rootNode)
+            y = y + (vehicle.size ~= nil and vehicle.size.height or 0.15)
+            nx, ny, nz = 0, 1, 0
+        end
+    end
+    spec.filterDust = ADS_Consumables.updateAirFilterDustPresentation(spec.filterDust, dt, dust, x, y, z, nx, ny, nz)
+    if spec.filterDust ~= nil then handTool:raiseActive() end
+end
+
+local function stopAirBlowerDust(handTool, dt)
+    local spec = ensureSpec(handTool)
+    if spec.dustParticleSystem ~= nil then ParticleUtil.setEmittingState(spec.dustParticleSystem, false) end
+    resetDustEmitterPosition(handTool)
+    updateFilterDust(handTool, dt)
 end
 
 -- ----------------------------------------------------------
@@ -3408,10 +3444,7 @@ function M:onUpdate(dt)
         spec.lastAirBlowerHintKey = nil
         setToolSoundState(self, false)
         setAirResistanceSoundState(self, false)
-        if spec.dustParticleSystem ~= nil then
-            ParticleUtil.setEmittingState(spec.dustParticleSystem, false)
-        end
-        resetDustEmitterPosition(self)
+        stopAirBlowerDust(self, dt)
         return
     end
 
@@ -3419,10 +3452,7 @@ function M:onUpdate(dt)
         spec.lastAirBlowerHintKey = nil
         setToolSoundState(self, false)
         setAirResistanceSoundState(self, false)
-        if spec.dustParticleSystem ~= nil then
-            ParticleUtil.setEmittingState(spec.dustParticleSystem, false)
-        end
-        resetDustEmitterPosition(self)
+        stopAirBlowerDust(self, dt)
         return
     end
 
@@ -3451,10 +3481,7 @@ function M:onUpdate(dt)
         spec.lastAirBlowerHintKey = nil
         setActionText(self, spec.activateText)
         setAirResistanceSoundState(self, false)
-        if spec.dustParticleSystem ~= nil then
-            ParticleUtil.setEmittingState(spec.dustParticleSystem, false)
-        end
-        resetDustEmitterPosition(self)
+        stopAirBlowerDust(self, dt)
         return
     end
 
@@ -3514,25 +3541,26 @@ function M:onUpdate(dt)
         if self.isClient then
             local _, _, cleaningDust = getAirBlowerTargetState(vehicle)
             local hasCleaningDust = not forSale and needsBlowOut and cleaningDust > 0
-            local dustScale = math.max(cleaningDust / 20, 0.01)
-            local dustLifespan = math.clamp(cleaningDust * 1200, 600, 1200)
 
-            if spec.dustParticleSystem ~= nil and hasCleaningDust then
+            if isFilter and hasCleaningDust then
+                if spec.dustParticleSystem ~= nil then ParticleUtil.setEmittingState(spec.dustParticleSystem, false) end
+                resetDustEmitterPosition(self)
+                updateFilterDust(self, dt, vehicle, cleaningDust)
+            elseif not isFilter and spec.dustParticleSystem ~= nil and hasCleaningDust then
+                local dustScale = math.max(cleaningDust / 20, 0.01)
+                local dustLifespan = math.clamp(cleaningDust * 1200, 600, 1200)
                 setDustEmitterDistance(self, targetDistance)
                 ParticleUtil.setEmitCountScale(spec.dustParticleSystem, dustScale)
                 ParticleUtil.setParticleLifespan(spec.dustParticleSystem, dustLifespan)
                 ParticleUtil.setEmittingState(spec.dustParticleSystem, true)
-            elseif spec.dustParticleSystem ~= nil then
-                ParticleUtil.setEmittingState(spec.dustParticleSystem, false)
-                resetDustEmitterPosition(self)
+                updateFilterDust(self, dt)
+            else
+                stopAirBlowerDust(self, dt)
             end
         end
     else
         setAirResistanceSoundState(self, false)
-        if spec.dustParticleSystem ~= nil then
-            ParticleUtil.setEmittingState(spec.dustParticleSystem, false)
-        end
-        resetDustEmitterPosition(self)
+        stopAirBlowerDust(self, dt)
         return
     end
 end
@@ -3662,6 +3690,10 @@ function M:onDelete()
     if spec.dustParticleSystem ~= nil then
         ParticleUtil.deleteParticleSystem(spec.dustParticleSystem)
         spec.dustParticleSystem = nil
+    end
+    if spec.filterDust ~= nil then
+        ADS_ExhaustPuffs.releasePuffLayer(spec.filterDust)
+        spec.filterDust = nil
     end
 end
 

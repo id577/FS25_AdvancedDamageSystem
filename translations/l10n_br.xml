@@ -239,6 +239,7 @@
         <text name="input_ADS_CANISTER_GRIP" text="Pegar / largar galão"/>
         <text name="input_ADS_ITEM_DESTROY" text="Destruir item na mão"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Vender / descartar objetos"/>
+        <text name="input_ADS_TOOL_CASE_SELECT" text="Seleção de ferramenta"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_service_partners_title" text="Parceiros de serviço"/>
@@ -1675,6 +1676,9 @@
         <text name="ads_service_point_drain_hydraulic_oil" text="Drenar o óleo hidráulico"/>
         <text name="ads_service_point_coolant_hot" text="Deixe o motor esfriar antes de drenar o líquido."/>
         <text name="ads_service_point_park_and_stop" text="Estacione o veículo e desligue o motor."/>
+        <text name="ads_field_filter_remove" text="Soltar filtro"/>
+        <text name="ads_field_filter_install" text="Instalar filtro"/>
+        <text name="ads_engine_start_missing_filter" text="Não é possível ligar o motor. Falta: %s."/>
         <text name="ads_service_point_unavailable" text="Este ponto de manutenção não está mais disponível."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
@@ -1699,7 +1703,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalo de manutenção"/>
         <text name="ads_tutorial_service_interval_message" text="Você sabia? É possível definir um intervalo de manutenção personalizado na inspeção pré-operação ou no menu da oficina. É um contador de horas de operação: quando expira, o painel avisa que o veículo precisa de manutenção.&#10;&#10;O intervalo costuma ser definido de acordo com a troca do óleo do motor. Com suas configurações atuais, o intervalo recomendado é de cerca de %s horas de operação.&#10;&#10;Importante: o contador não verifica o estado do óleo ou de outros consumíveis. Inspecione-os separadamente e faça a manutenção do veículo antes, quando necessário."/>
         <text name="ads_tutorial_self_service_title" text="Autosserviço de manutenção"/>
-        <text name="ads_tutorial_self_service_message" text="A propósito, você mesmo pode cuidar de algumas partes do veículo no ADS: substituir consumíveis elegíveis, completar fluidos e lubrificar componentes. Custa menos do que ir à oficina, mas toma o seu tempo. Você pode comprar os materiais, peças e ferramentas necessários na loja.&#10;&#10;Com a chave de impacto em mãos, olhe para um ponto de manutenção e pressione o botão principal da ferramenta para soltar o bujão."/>
+        <text name="ads_tutorial_self_service_message" text="A propósito, você mesmo pode cuidar de algumas partes do veículo no ADS: substituir consumíveis elegíveis, completar fluidos e lubrificar componentes. Custa menos do que ir à oficina, mas toma o seu tempo. Você pode comprar os materiais, peças e ferramentas necessários na loja.&#10;&#10;Com a chave de catraca em mãos, olhe para um ponto de manutenção e pressione o botão principal da ferramenta para soltar o bujão."/>
         <text name="ads_tutorial_grease_selection_title" text="Qual grasa escolher?"/>
         <text name="ads_tutorial_grease_selection_message" text="Você sabia? Cada graxa no ADS tem sua finalidade.&#10;&#10;Universal — serve para tudo, prática em tarefas variadas.&#10;Extrema pressão (MoS2) — para cargas e umidade: pivôs, eixo dianteiro, braços do carregador e enganches. Menos indicada para operação em alta velocidade.&#10;Rolamentos — para peças em rotação rápida: unidades de trabalho de colheitadeiras e juntas do TDP. Menos indicada para impactos.&#10;&#10;Uma graxa inadequada é consumida mais rápido que a universal. Para substituí-la, continue bombeando no ponto já saturado: a graxa nova empurrará a antiga para fora."/>
         <text name="ads_tutorial_part_tiers_title" text="Qual é a diferença entre as peças de reposição?"/>
@@ -1839,8 +1843,17 @@
         <text name="ads_oil_dispenser_function" text="Tambor móvel de 200 l com bomba e pistola de abastecimento para completar fluidos do veículo"/>
         <text name="ads_mobile_charger_name" text="Auxiliar de partida portátil"/>
         <text name="ads_mobile_charger_function" text="Carregador de bateria rodoviário com partida assistida"/>
-        <text name="ads_tool_box_name" text="Caixa de ferramentas"/>
-        <text name="ads_tool_box_function" text="Maleta de ferramentas: chave de impacto a bateria, soquetes, catraca e chaves"/>
+        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_function" text="Maleta portátil com três ferramentas e espaço para engraxadeiras"/>
+        <text name="ads_tool_case_open" text="Abrir maleta"/>
+        <text name="ads_tool_case_tools" text="Seleção de ferramenta"/>
+        <text name="ads_tool_case_close" text="Fechar maleta"/>
+        <text name="ads_tool_case_ratchet" text="Chave catraca"/>
+        <text name="ads_tool_case_filter_pliers" text="Alicate para filtros"/>
+        <text name="ads_tool_case_return" text="Guardar %s"/>
+        <text name="ads_tool_case_gun_slot" text="Engraxadeira %d"/>
+        <text name="ads_tool_case_empty_slot" text="Espaço vazio %d"/>
+        <text name="ads_tool_case_store_gun" text="Guardar engraxadeira %d"/>
         <text name="ads_impact_wrench_name" text="Chave de impacto a bateria"/>
         <text name="ads_impact_wrench_range_warning" text="Longe demais da caixa de ferramentas! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Os cabos são curtos demais! (%d m)"/>

@@ -189,7 +189,7 @@ for _, value in ipairs({ math.huge, -math.huge, 0 / 0, "invalid", false, 0, -1, 
 end
 
 -- A removed filter is a part item rather than an ADS vehicle. Reuse the same
--- targeting/event/particle path and validate its carrier's reach and access.
+-- targeting and events, with fan dust at the contact point.
 dofile("scripts/items/ADS_ConsumablePack.lua")
 -- Hand-tool specializations can run outside the vehicle class environment.
 -- The raycast object must expose its own API; a global class lookup is optional.
@@ -207,6 +207,11 @@ g_currentMission.accessHandler = {canPlayerAccess = function(_, _, player)
     return accessAllowed
 end}
 local PART_SPEC = "spec_ADS.adsConsumablePack"
+local dustHit
+ADS_Consumables.updateAirFilterDustPresentation = function(_, _, demand, x, y, z, nx, ny, nz)
+    dustHit = demand ~= nil and {demand, x, y, z, nx, ny, nz} or nil
+    return dustHit
+end
 local function newFilter()
     nextNode = nextNode + 1
     local part = {
@@ -237,14 +242,16 @@ for _, mode in ipairs({{true, true}, {true, false}, {false, true}}) do
     M.onUpdate(tool, 1000)
     near(part[PART_SPEC].state.clogging, isServer and 0.65 or 0.7, "only server cleans loose filter")
     near(part[PART_SPEC].state.permanentClogging, 0.3, "permanent clogging never changes")
-    assert(emitting, "filter emits the existing cleaning dust")
-    near(poses[2][3], isLocal and -0.8 or spec.dustEmitterBaseZ, "filter shares safe dust positioning")
+    assert(not emitting and dustHit ~= nil, "filter uses fan dust instead of the wheel particle system")
+    near(dustHit[1], isServer and 0.35 or 0.4, "filter emission uses its fractional clogging range")
+    near(dustHit[2], isLocal and 0 or part.distance, "dust uses the contact point or remote filter position")
+    near(dustHit[6], isLocal and 0 or 1, "remote filter dust rises from its surface")
     if not isServer then
         assert(#sent == 1 and sent[1].targetVehicle == part, "client sends filter as cleaning target")
     else
         M.onUpdate(tool, 20000)
         near(part[PART_SPEC].state.clogging, 0.3, "cleaning stops at permanent floor")
-        assert(not emitting, "dust stops at permanent floor")
+        assert(dustHit == nil, "dust stops at permanent floor")
         local count = dirty
         M.onUpdate(tool, 1000)
         assert(dirty == count, "clean filter does not keep raising dirty flags")
@@ -255,7 +262,7 @@ for _, mode in ipairs({{true, true}, {true, false}, {false, true}}) do
         request(tool, "use", nil)
     end
     M.onUpdate(tool, 1000)
-    assert(not emitting, "aiming away stops filter dust")
+    assert(dustHit == nil, "aiming away stops filter dust")
 end
 
 tool, spec = newTool(true, true, false)

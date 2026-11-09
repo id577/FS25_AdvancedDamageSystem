@@ -38,7 +38,8 @@ g_i18n = {getText = function(_, key) return key end}
 XMLFile = {loadIfExists = function()
     local values = {ads_component_alternator = "Alternator", ads_spare_parts_for_model = "FOR MODEL",
         ads_spec_part_types_oem = "OEM", ads_spec_part_types_premium = "Premium",
-        ads_spec_part_types_aftermarket = "Aftermarket"}
+        ads_spec_part_types_aftermarket = "Aftermarket", ads_ws_consumable_hydraulic_filter = "Hydraulic filter",
+        ads_ws_consumable_transmission_hydraulic_filter = "Trans./hyd. filter"}
     return {
         iterate = function(_, _, callback)
             for key in pairs(values) do callback(0, key) end
@@ -57,11 +58,11 @@ local shaderValues, shaderCalls = {}, 0
 function getHasShaderParameter(node, name)
     return not dynamicNodes[node] and name == "scratches_dirt_snow_wetness"
 end
-function setShaderParameter(node, name, x, y, z, w, shared)
+function setShaderParameter(node, name, x, y, z, w, shared, materialIndex)
     equal(shared, false, "condition parameters remain per shape")
     shaderCalls = shaderCalls + 1
     shaderValues[node] = shaderValues[node] or {}
-    shaderValues[node][name] = {x, y, z, w}
+    shaderValues[node][name] = {x, y, z, w, materialIndex = materialIndex}
 end
 function setHasCollision() error("Baked dynamic bodies must retain their collision") end
 function setScale(node, x, y, z)
@@ -69,6 +70,7 @@ function setScale(node, x, y, z)
     scales[node] = {x, y, z}
 end
 function setTranslation(node, x, y, z) positions[node] = {x, y, z} end
+function getTranslation(node) return unpack(positions[node] or {0, 0, 0}) end
 function setMass(node, mass) masses[node] = mass end
 function setCenterOfMass(node, x, y, z) centers[node] = {x, y, z} end
 function localToWorld(_, x, y, z) return x, y, z end
@@ -442,6 +444,39 @@ equal(loading.custom.adsSparePartsBox.isPreview, false, "real part is no sample"
 equal(loading.custom.adsSparePartsBox.tier, "PREMIUM", "requested tier")
 equal(loading.custom.adsSparePartsBox.vehicleModel, "$moddir$FS25_Fendt/fendt942.xml", "fits the target model")
 near(loading.custom.adsServiceMaterialCost, 812.5, "purchase cost handed to the material")
+do
+    local filename = "objects/engineOilFilter/engineOilFilter.xml"
+    equal(ADS_SparePartsBox.spawnBox(server, "oilFilter", "OEM"), true, "tractor oil filter requested")
+    equal(loading.filename, filename, "oil filter ships in its own body")
+    equal(loading.custom.adsSparePartsBox.vehicleName, "Fendt 942 Vario", "tractor gets its own lettering")
+
+    local combine = {
+        configFileName = "C:/mods/FS25_Claas/lexion8900.xml",
+        getFullName = function() return "Claas Lexion 8900" end,
+        getOwnerFarmId = function() return 1 end
+    }
+    equal(ADS_SparePartsBox.spawnBox(combine, "oilFilter", "PREMIUM", {position = {1, 2, 3}}), true,
+        "combine oil filter requested")
+    equal(loading.filename, filename, "combine and tractor share the filter body")
+    local combineFilter = box(loading.custom.adsSparePartsBox)
+    equal(ADS_SparePartsBox.getState(combineFilter).vehicleName, "Claas Lexion 8900", "combine gets its own lettering")
+    equal(ADS_SparePartsBox.isCompatible(combineFilter, combine, "oilFilter"), true, "filter fits its combine")
+    equal(ADS_SparePartsBox.isCompatible(combineFilter, server, "oilFilter"), false, "shared body keeps model compatibility")
+    equal(ADS_SparePartsBox.spawnBox(combine, "fuelFilter", "OEM", {position = {1, 2, 3}}), true,
+        "fuel filter requested through the same parts flow")
+    equal(loading.filename, "objects/fuelFilter/fuelFilter.xml", "fuel filter ships in its own body")
+    equal(loading.custom.adsSparePartsBox.vehicleName, "Claas Lexion 8900", "fuel filter keeps its target model name")
+
+    local hydraulicFilename = "objects/hydraulicOilFilter/hydraulicOilFilter.xml"
+    equal(ADS_SparePartsBox.spawnBox(server, "hydraulicOilFilter", "OEM"), true, "separate hydraulic filter requested")
+    equal(loading.filename, hydraulicFilename, "separate hydraulic filter has its own body")
+    local hydraulic = box(loading.custom.adsSparePartsBox)
+    equal(ADS_SparePartsBox.spawnBox(server, "transmissionHydraulicOilFilter", "OEM"), true, "shared circuit filter requested")
+    equal(loading.filename, hydraulicFilename, "both circuits share the same filter body")
+    equal(loading.custom.adsSparePartsBox.componentId, "transmissionHydraulicOilFilter", "shared circuit keeps its identity")
+    equal(ADS_SparePartsBox.isCompatible(hydraulic, server, "transmissionHydraulicOilFilter"), false,
+        "shared geometry does not make filters interchangeable")
+end
 local spawnRolls = 0
 math.random = function()
     spawnRolls = spawnRolls + 1
@@ -536,6 +571,7 @@ function utf8Substr(text, start, length)
 end
 local nodeId, textLines, materials, groups, texturePaths, lineStyles = 1000, {}, {}, {}, {}, {}
 function createTransformGroup(name) nodeId = nodeId + 1; groups[nodeId] = name; return nodeId end
+function clone() return createTransformGroup("badgeClone") end
 local parents, layers, clips, deleted, fontColors, materialTextures = {}, {}, {}, {}, {}, {}
 function link(parent, child) parents[child] = parent end
 function setRotation() end
@@ -590,8 +626,9 @@ end}
 local labelFont
 CharacterLine = {new = function(_, font, count)
     labelFont = font
-    local line = {holder = _, characters = {}, emissiveScale = 0}
-    for i = 1, count do line.characters[i] = font:getClonedShape(_) end
+    local line = {holder = _, rootNode = createTransformGroup("characterLine"), characters = {}, emissiveScale = 0}
+    link(_, line.rootNode)
+    for i = 1, count do line.characters[i] = font:getClonedShape(line.rootNode) end
     function line:setUseNormalMap() end
     function line:setColor(color, hiddenColor, emissiveScale)
         self.color, self.emissiveScale = color, emissiveScale or self.emissiveScale
@@ -612,7 +649,9 @@ CharacterLine = {new = function(_, font, count)
         lineStyles[#lineStyles + 1] = self
         for i, char in ipairs(characters(text)) do
             font:setFontCharacter(self.characters[i], char, self.color)
+            setTranslation(self.characters[i], -(i - 0.5) * self.size * self.scaleX, self.size * 0.5, 0)
         end
+        setTranslation(self.rootNode, count * self.size * self.scaleX * 0.5, -self.size * 0.5, 0)
     end
     return line
 end}
@@ -747,12 +786,14 @@ verifyLabelLayers(client[SPEC].labelRoot, true)
 
 -- A long part title wraps at a word boundary and stays in the title cell.
 -- Use a multiword missing key as the fallback title without adding a fake translation.
+local originalDefinition = ADS_Components.getComponentDefinition
 ADS_Components.getComponentDefinition = function() return {name = "TRANSMISSION HYDRAULIC CONTROL"} end
 textLines = {}
 client[SPEC].labelsPending = true
 ADS_SparePartsBox.onUpdate(client, 16)
 equal(textLines[1], "TRANSMISSION", "long part title wraps first line at word")
 equal(textLines[2], "HYDRAULIC CONTROL", "long part title wraps second line at word")
+ADS_Components.getComponentDefinition = originalDefinition
 
 -- Verify the real assets as well: a Lua-only mock cannot establish whether a
 -- dynamic TransformGroup has a collision mesh or whether it is scaled.
@@ -799,6 +840,129 @@ for name, profile in pairs(ADS_Config.SPARE_PARTS_BOX.PREVIEW_SIZES) do
     equal(string.find(contents, '<supportsPickUp>true</supportsPickUp>', 1, true) ~= nil, true, "hand pickup enabled " .. name)
 end
 print("ADS_SparePartsBox: physical size, save/network symmetry, preview ownership and dynamic labels passed")
+
+do
+    local radius = 0.0655
+    for _, tier in ipairs({"OEM", "AFTERMARKET", "PREMIUM", "USED"}) do
+        local componentId = tier == "OEM" and "oilFilter" or "fuelFilter"
+        local height = componentId == "oilFilter" and 0.184 or 0.226
+        local resource = tier == "OEM" and 1 or 0.25
+        local filter = box({componentId = componentId, vehicleName = "Case IH AF11", tier = tier,
+            isPreview = false, resource = resource, stress = 0}, nil, true, {0.134, height, 0.134})
+        local spec = filter[SPEC]
+        spec.labelRadius = radius
+        spec.labelSurfaceNode = createTransformGroup("labelSurface")
+        spec.beltHullNode = createTransformGroup("filterBeltHull")
+        equal(ADS_SparePartsBox.getMeshNodes(filter)[1], spec.beltHullNode, "filter straps use the simplified hull")
+        textLines, lineStyles = {}, {}
+        local previousTextures = #texturePaths
+        ADS_SparePartsBox.onLoadFinished(filter)
+        local settings = ADS_Config.SPARE_PARTS_BOX.VISUALS
+        local dirt = (1 - resource) ^ settings.DIRT_EXPONENT * settings.DIRT_SCALE
+        near(shaderValues[spec.visualNode].scratches_dirt_snow_wetness[2], dirt, "filter body uses the box wear curve")
+        near(shaderValues[spec.labelSurfaceNode].scratches_dirt_snow_wetness[2], dirt * settings.LABEL_DIRT_SCALE,
+            "filter print area uses the gentler label dirt")
+        local hasBadge = tier ~= "USED"
+        equal(#textLines, hasBadge and 6 or 4, "cylinder shows title, model and optional tier on each side")
+        equal(textLines[2], "CASE IH AF11", "filter front shows the target model directly below its title")
+        equal(textLines[hasBadge and 5 or 4], "CASE IH AF11", "filter back shows the same target model")
+        equal(#texturePaths - previousTextures, hasBadge and 1 or 0, "badge material is shared by the two faces")
+        if hasBadge then
+            equal(texturePaths[#texturePaths], "images/textures/sparePartsBox/label_" .. string.lower(tier) .. ".dds",
+                "filter reuses the box badge texture")
+            equal(textLines[3], tier, "tier is printed on the badge")
+            near(lineStyles[3].emissiveScale, 0.5, "badge text uses the box emission")
+        end
+        equal(#spec.conditionLabelNodes, hasBadge and 2 or 0, "both tier badges are tracked for condition")
+        for _, badge in ipairs(spec.conditionLabelNodes) do
+            near(shaderValues[badge].scratches_dirt_snow_wetness[2], dirt * settings.LABEL_DIRT_SCALE,
+                "tier badge dirt matches the print area")
+        end
+        local modelLine = lineStyles[2]
+        for _, glyph in ipairs(modelLine.characters) do
+            local x, _, z = getTranslation(glyph)
+            local _, _, holderZ = getTranslation(modelLine.holder)
+            near(math.sqrt(x * x + (z + holderZ) ^ 2), radius, "glyph follows the cylindrical print surface")
+        end
+    end
+end
+
+do
+    local function readVariant(componentId, title)
+        local source = box({componentId = componentId, vehicleName = "Case IH AF11", isPreview = false,
+            resource = 0.3, stress = 0}, nil, nil, {0.134, 0.208, 0.134})
+        local client = box(nil, nil, true, {0.134, 0.208, 0.134})
+        local spec = client[SPEC]
+        spec.labelRadius = 0.0655
+        spec.beltHullNode = createTransformGroup("hydraulicBeltHull")
+        stream, cursor, textLines = {}, 0, {}
+        ADS_SparePartsBox.onWriteStream(source, 1)
+        ADS_SparePartsBox.onReadStream(client, 1)
+        equal(cursor, #stream, "shared filter needs no extra network fields")
+        equal(textLines[1], title, "hydraulic filter label uses the streamed circuit")
+        equal(textLines[4], title, "both sides show the same circuit")
+        equal(ADS_SparePartsBox.getMeshNodes(client)[1], spec.beltHullNode, "hydraulic filter uses its belt proxy")
+        local color = shaderValues[spec.visualNode].colorScale
+        equal(color.materialIndex, 0, "only the enamel shell gets the circuit paint")
+        return color
+    end
+    local hydraulic = readVariant("hydraulicOilFilter", "HYDRAULIC FILTER")
+    local transmission = readVariant("transmissionHydraulicOilFilter", "TRANS./HYD. FILTER")
+    equal(hydraulic[3] > transmission[3], true, "hydraulic and shared circuit filters have distinct paint")
+end
+
+do
+    local source = box({componentId = "hydraulicOilFilter", vehicleName = "Case IH AF11", tier = "PREMIUM",
+        isPreview = false, vehicleModel = ADS_SparePartsBox.getVehicleModelKey(server), resource = 0.3, stress = 0})
+    source[SPEC].labelRadius = 0.0655
+    equal(ADS_SparePartsBox.isGrippable(source), true, "loose filter can be gripped")
+    equal(ADS_SparePartsBox.isGrippable(server), false, "boxed parts keep their existing interaction")
+    equal(ADS_SparePartsBox.reserve(source, "vehicle-1", 1), true, "loose filter can still be reserved")
+    equal(ADS_SparePartsBox.isGrippable(source), false, "reserved filter cannot be gripped")
+    ADS_SparePartsBox.release(source)
+    local previousCanisters = ADS_Canisters
+    ADS_Canisters = {isParked = function(object) return object == source end}
+    equal(ADS_SparePartsBox.reserve(source, "vehicle-1", 1), false, "held filter cannot be reserved")
+    equal(ADS_SparePartsBox.isCompatible(source, server, "hydraulicOilFilter"), false, "workshop skips the held filter")
+    equal(ADS_SparePartsBox.getIsInUse(source, function() return false end), true, "held filter cannot be sold")
+    ADS_Canisters = previousCanisters
+
+    local client = box(nil, nil, true, {0.134, 0.208, 0.134})
+    local spec = client[SPEC]
+    spec.labelRadius = 0.0655
+    local previousClone, previousChildAt = clone, getChildAt
+    local sleeves = {}
+    function clone(node)
+        local copy = previousClone(node)
+        if node == spec.visualNode then
+            sleeves[copy] = createTransformGroup("clonedSleeve")
+            link(copy, sleeves[copy])
+        end
+        return copy
+    end
+    function getChildAt(node, index) return index == 0 and sleeves[node] or nil end
+
+    local tool = {isClient = true}
+    local grip = createTransformGroup("filterGrip")
+    ADS_SparePartsBox.applyHandVisuals(client, tool, grip)
+    local hand = spec.handVisuals
+    equal(parents[hand.root], grip, "hand gets its own visible filter subtree")
+    equal(hand.labelSurfaceNode, sleeves[hand.visualNode], "the sleeve comes from the body clone")
+    ADS_SparePartsBox.applyHandVisuals(client, tool, grip)
+    equal(spec.handVisuals, hand, "a repeated proxy update does not duplicate the model")
+    stream, cursor, textLines = {}, 0, {}
+    ADS_SparePartsBox.onWriteStream(source, 1)
+    ADS_SparePartsBox.onReadStream(client, 1)
+    equal(textLines[8], "CASE IH AF11", "held filter picks up the target name from late state")
+    equal(textLines[9], "PREMIUM", "held filter picks up the tier from late state")
+    equal(shaderValues[hand.visualNode].colorScale[3], shaderValues[spec.visualNode].colorScale[3], "hand retains the circuit paint")
+    equal(shaderValues[hand.visualNode].scratches_dirt_snow_wetness[2],
+        shaderValues[spec.visualNode].scratches_dirt_snow_wetness[2], "hand retains the resource dirt")
+    ADS_SparePartsBox.clearHandVisuals(client, tool)
+    equal(spec.handVisuals, nil, "release clears the filter's proxy reference")
+    equal(deleted[hand.root], true, "release deletes the cloned visuals")
+    clone, getChildAt = previousClone, previousChildAt
+end
 
 -- Condition is applied on events, with full-resolution paper masks and
 -- untouched text/logo materials. Both new and loaded objects use one curve.

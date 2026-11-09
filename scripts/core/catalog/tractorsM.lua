@@ -10,9 +10,12 @@ local vehicles = ADS_VehicleCatalog.vehicles
 -- rear lift 10463 kg at the ends. The largest model can have the higher-flow pump as standard.
 vehicles["basegame:data/vehicles/caseIH/puma/puma.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         -- Under the engine, below and behind componentJointAxle in puma.i3d.
         servicePoints = {motorOilDrain = {0, 0.54, 0.85}},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 215, rearLiftCapacityKg = 10463,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -25,13 +28,16 @@ vehicles["basegame:data/vehicles/caseIH/puma/puma.xml"] = {
 -- model aggregate flow is rounded to 110 l/min including steering; estimated front lift is 4000 kg.
 vehicles["basegame:data/vehicles/challenger/mt655/mt655.xml"] = {
     features = {
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200, rearLiftCapacityKg = 8935,
             frontLiftCapacityKg = 4000,
             separateSteeringPump = false, sharedTransmissionCircuit = true
         }
     },
-    references = {"TractorData: Challenger MT655, 2002-2003 (PFC, 200 bar, total flow 109.8/147.6 l/min, rear lift 8935 kg): https://www.tractordata.com/farm-tractors/003/8/3/3831-challenger-mt655.html", "Review estimate: aggregate supply 110 l/min from published standard total 109.8, steering shares this budget; front lift 4000 kg for the original medium-heavy tractor, not a borrowed MT655C specification", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {"TractorData: Challenger MT655, 2002-2003 (PFC, 200 bar, total flow 109.8/147.6 l/min, rear lift 8935 kg): https://www.tractordata.com/farm-tractors/003/8/3/3831-challenger-mt655.html", "Review estimate: aggregate supply 110 l/min from published standard total 109.8, steering shares this budget; front lift 4000 kg for the original medium-heavy tractor, not a borrowed MT655C specification", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "Sisu 634DS workshop manual, fuel system (Bosch in-line pump and mechanical governor): https://manualzz.com/doc/73500234/sisu-diesel-620d--634--634ds-workshop-manual", "Engine-control estimate for the original MT600: mechanical Sisu 634DS and analogous 645DS; exact 645DS governor for MT655/MT665 not confirmed"}
 }
 
 -- Deutz-Fahr AgroStar 8.31 (230 hp): 87 l/min, 180 bar, rear lift about 10500 kg.
@@ -40,19 +46,25 @@ vehicles["basegame:data/vehicles/challenger/mt655/mt655.xml"] = {
 -- Oil sharing is estimated as common for the original powershift tractor; a reservoir diagram is still needed.
 vehicles["basegame:data/vehicles/deutzFahr/agroStar831/agroStar831.xml"] = {
     features = {
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 87, reliefPressureBar = 180, rearLiftCapacityKg = 10500,
             separateSteeringPump = false, sharedTransmissionCircuit = true
         }
     },
-    references = {"profi original AgroStar 8.31 driving report: 87 l/min, 180 bar, lift 10300 daN: https://www.profi.de/panorama/profi-damals/profi-damals-fahrbericht-deutz-fahr-agrostar-831-agrostar-aus-usa-mit-230-ps-32247.html", "Review model approximation: constant-pressure variable pump represented by loadSensing", "Review estimate: sharedTransmissionCircuit true by original powershift architecture; oil reservoir separation unverified", "Claude estimate: separateSteeringPump"}
+    references = {"profi original AgroStar 8.31 driving report: 87 l/min, 180 bar, lift 10300 daN: https://www.profi.de/panorama/profi-damals/profi-damals-fahrbericht-deutz-fahr-agrostar-831-agrostar-aus-usa-mit-230-ps-32247.html", "Review model approximation: constant-pressure variable pump represented by loadSensing", "Review estimate: sharedTransmissionCircuit true by original powershift architecture; oil reservoir separation unverified", "Claude estimate: separateSteeringPump", "Deutz B/FL 513 workshop manual, mechanical injection pump and governor: https://de.scribd.com/document/464266196/432112481-Deutz-513-Workshop-Manual-pdf"}
 }
 
 -- Deutz-Fahr 7250 TTV HD: LS pump 120 l/min (160/210 optional), separate 58 l/min steering pump.
 -- The Clean Oil system separates transmission oil from working hydraulics; retained hitch values are regional specifications.
 vehicles["basegame:data/vehicles/deutzFahr/series7/series7.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 120, reliefPressureBar = 200, rearLiftCapacityKg = 11000,
             frontLiftCapacityKg = 5500,
             separateSteeringPump = true, sharedTransmissionCircuit = false
@@ -65,7 +77,10 @@ vehicles["basegame:data/vehicles/deutzFahr/series7/series7.xml"] = {
 -- The Clean Oil system separates transmission oil from working hydraulics; retained hitch values are regional specifications.
 vehicles["basegame:data/vehicles/deutzFahr/series8/series8.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 120, reliefPressureBar = 200, rearLiftCapacityKg = 11100,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
@@ -77,7 +92,10 @@ vehicles["basegame:data/vehicles/deutzFahr/series8/series8.xml"] = {
 -- 155 optional (retained). Rear lift 4200 kg through the full OECD 610 mm range; front about 3300 kg through range.
 vehicles["basegame:data/vehicles/johnDeere/series6R/series6RLarge.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 155, rearLiftCapacityKg = 4200, frontLiftCapacityKg = 3299,
             separateSteeringPump = false, sharedTransmissionCircuit = true
         }
@@ -89,7 +107,10 @@ vehicles["basegame:data/vehicles/johnDeere/series6R/series6RLarge.xml"] = {
 -- rear lift 6999 kg at 610 mm, front 4399 kg.
 vehicles["basegame:data/vehicles/johnDeere/series6R/series6RExtraLarge.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 160, reliefPressureBar = 205, rearLiftCapacityKg = 6999,
             frontLiftCapacityKg = 4399,
             separateSteeringPump = false, sharedTransmissionCircuit = true
@@ -102,7 +123,10 @@ vehicles["basegame:data/vehicles/johnDeere/series6R/series6RExtraLarge.xml"] = {
 -- Rear lift 5660 kg at 610 mm is retained from early M8 specifications; later brochures list a different hitch rating.
 vehicles["basegame:data/vehicles/kubota/seriesM8/seriesM8.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 120, rearLiftCapacityKg = 5660, frontLiftCapacityKg = 3999,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -114,7 +138,10 @@ vehicles["basegame:data/vehicles/kubota/seriesM8/seriesM8.xml"] = {
 -- Dyna-VT has separate transmission/hydraulic oil; Dyna-6 specifications must not determine this flag.
 vehicles["basegame:data/vehicles/masseyFerguson/series7S/series7S.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200, rearLiftCapacityKg = 9600,
             separateSteeringPump = false, sharedTransmissionCircuit = false
         }
@@ -126,7 +153,10 @@ vehicles["basegame:data/vehicles/masseyFerguson/series7S/series7S.xml"] = {
 -- Rear lift 12000 kg, front 5000 kg; transmission and working hydraulic reservoirs are separate.
 vehicles["basegame:data/vehicles/mcCormick/x8VTDrive/x8VTDrive.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 157, reliefPressureBar = 206, rearLiftCapacityKg = 12000,
             frontLiftCapacityKg = 5000,
             separateSteeringPump = true, sharedTransmissionCircuit = false
@@ -139,7 +169,10 @@ vehicles["basegame:data/vehicles/mcCormick/x8VTDrive/x8VTDrive.xml"] = {
 -- (10463 kg for the upper models). 150 l/min and 10463 kg are used as the typical upper-range specification.
 vehicles["basegame:data/vehicles/newHolland/t7/t7.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 215, rearLiftCapacityKg = 10463,
             separateSteeringPump = false, sharedTransmissionCircuit = true
         }
@@ -151,7 +184,10 @@ vehicles["basegame:data/vehicles/newHolland/t7/t7.xml"] = {
 -- Retained 205 bar and 9902 kg lift differ by less than 10% from the current 215 bar / 10464 kg specification.
 vehicles["basegame:data/vehicles/steyr/absolut/absolut.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 205, rearLiftCapacityKg = 9902,
             separateSteeringPump = false, sharedTransmissionCircuit = true
         }
@@ -163,7 +199,10 @@ vehicles["basegame:data/vehicles/steyr/absolut/absolut.xml"] = {
 -- rear lift 8100 kg (9500 optional). These variants have separate transmission and hydraulic oil.
 vehicles["basegame:data/vehicles/valtra/tSeries/tSeries.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 115, reliefPressureBar = 210, rearLiftCapacityKg = 8100,
             separateSteeringPump = false, sharedTransmissionCircuit = false
         }
@@ -174,7 +213,10 @@ vehicles["basegame:data/vehicles/valtra/tSeries/tSeries.xml"] = {
 -- Zetor Crystal HD (170 HD, 171 hp): open-centre 85 l/min, rear lift 7953 kg. The source lists no pressure.
 vehicles["basegame:data/vehicles/zetor/crystal/crystal.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 85, rearLiftCapacityKg = 7953,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -187,13 +229,43 @@ vehicles["basegame:data/vehicles/zetor/crystal/crystal.xml"] = {
 -- Lift ratings are maximum forces converted from daN, not permissible transported implement masses.
 vehicles["basegame:data/vehicles/fendt/vario700/vario700.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 165, ratedRpm = 1700,
             rearLiftCapacityKg = 11268, frontLiftCapacityKg = 5404,
             separateSteeringPump = false, sharedTransmissionCircuit = false
         }
     },
     references = {"Fendt 700 Vario Gen7 technical data (165/220 l/min, 11050/5300 daN), converted with g=9.80665: https://www.fendt.com/uk/geneva-assets/article/150812/905890-fendt700variogen7-2201-td-en-web-v4.pdf", "Fendt Gen7 brochure (1700 rpm, separate oil supplies): https://www.fendt.com/int/geneva-assets/article/154383/904139-fendt700variogen7-2201-en-web-v4.pdf", "Claude estimate: separateSteeringPump"}
+}
+
+-- AGCO White 8510-8810: Cummins 6CT/6CTA engine family and hydraulic steering.
+vehicles["basegame:data/vehicles/agco/series8000/series8000.xml"] = {
+    features = {
+        engine = {electronicControl = false},
+        hydraulics = {powerSteering = true},
+        equipment = {hasAirCompressor = true}
+    },
+    references = {
+        "Engine-control estimate based on the agricultural 6CT/6CTA8.3 and its mechanical governor; exact White pump calibration not confirmed",
+        "Cummins C-series engine architecture: https://www.cummins.com/rs-eu/mp-resource/en-na/engines/products/6ct6cta83",
+        "FS25 series8000.xml inherits the Challenger MT600 red air supply coupling"
+    }
+}
+
+-- Fiat 160-90 DT and 180-90 DT: mechanical governor and hydrostatic steering.
+vehicles["basegame:data/vehicles/fiat/series90/series90.xml"] = {
+    features = {
+        engine = {electronicControl = false},
+        hydraulics = {powerSteering = true},
+        equipment = {hasAirCompressor = true}
+    },
+    references = {
+        "DLG/OECD Fiat 180-90 test, fuel system and steering: https://pruefberichte.dlg.org/filestorage/FIAT_180-90_Nr995_1985-englisch.pdf",
+        "FS25 series90.xml declares the red air supply coupling"
+    }
 }
 
 -- ==========================================================

@@ -435,11 +435,12 @@ function M.isToolItem(vehicle)
 end
 
 --- Objects that can be taken into a firm grip: ADS canisters, single
---- fixed-size parts (battery, air filter; ADS_ConsumablePack) and tool items.
+--- consumable parts and tool items.
 function M.isGrippable(vehicle)
     return M.isCanister(vehicle)
         or M.isToolItem(vehicle)
         or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isGrippable(vehicle))
+        or (ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isGrippable(vehicle))
 end
 
 local function isGripTarget(vehicle)
@@ -451,6 +452,9 @@ end
 function M.getHandToolFilenameFor(vehicle)
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
         return ADS_ConsumablePack.getHandToolFilename(vehicle)
+    end
+    if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isLooseFilter(vehicle) then
+        return ADS_SparePartsBox.FILTER_HAND_FILENAME
     end
     local toolItem = getToolItemDefinition(vehicle)
     if toolItem ~= nil then
@@ -1350,6 +1354,22 @@ local function finishProxy(handTool)
     M.deleteProxyDeferred(handTool)
 end
 
+--- Move a firmly held grease gun into case storage. The caller records the
+--- gun's fill and color first. The old proxy must never unpark the world item.
+function M.consumeStoredGreaseGun(player, handTool, vehicle)
+    local entry = serverParked[vehicle]
+    if g_server == nil or entry == nil or entry.player ~= player or entry.handTool ~= handTool
+        or vehicle.isDeleted or M.getHandToolFilenameFor(vehicle) ~= MOD_DIRECTORY .. TOOL_ITEMS["objects/greaseGun/greaseGunItem.xml"].handTool
+        or handTool:getCarryingPlayer() ~= player then
+        return false
+    end
+    M.stopPourServer(handTool, nil)
+    finishProxy(handTool)
+    serverParked[vehicle] = nil
+    vehicle:delete()
+    return true
+end
+
 function M.releaseServer(player, handTool, x, y, z, rotY)
     if g_server == nil or not M.isCanisterHandTool(handTool) or handTool.isDeleted then
         return false
@@ -2191,6 +2211,55 @@ end
 --                       SERVER: INSTALL
 -- ----------------------------------------------------------
 
+function M.isFieldFilterHandTool(handTool)
+    local spec = handTool ~= nil and not handTool.isDeleted and handTool[M.HAND_TOOL_SPEC_NAME] or nil
+    return spec ~= nil and not spec.isReleased and spec.filterGripNode ~= nil
+end
+
+function M.getHeldFieldFilter(handTool)
+    if not M.isFieldFilterHandTool(handTool) then return nil end
+    local filter = handTool[M.HAND_TOOL_SPEC_NAME].vehicle
+    if ADS_SparePartsBox == nil or not ADS_SparePartsBox.isLooseFilter(filter) or ADS_SparePartsBox.isReserved(filter) then
+        return nil
+    end
+    local state = ADS_SparePartsBox.getState(filter)
+    if not state.isPreview and ADS_Consumables.getFieldFilterNameKey(state.componentId) ~= nil then
+        return filter, state
+    end
+end
+
+local function finishPartInstall(player, handTool, vehicle, detail, partState, connection)
+    -- The part is in the vehicle now: the parked item goes for good and the
+    -- hand proxy ends without a regular release (nothing to put back).
+    local materialCost = ADS_ServiceMaterial.consumeCost(detail, 1, 1)
+    ADS_Maintenance.recordManualService(vehicle, ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE,
+        partState.targetId, partState.quality, materialCost)
+    serverParked[detail] = nil
+    detail:delete()
+    finishProxy(handTool)
+
+    if ADS_ConsumableActionEvent ~= nil and ADS_ConsumableActionEvent.refreshDialogs ~= nil then
+        ADS_ConsumableActionEvent.refreshDialogs(vehicle)
+    end
+
+    sendFeedback(player, connection, M.FEEDBACK.INSTALL_SUCCESS)
+end
+
+function M.installFieldFilterServer(player, handTool, vehicle, key, connection)
+    if g_server == nil or ADS_FieldFilters.getPointBlockKey(vehicle, player, key, handTool) ~= nil then return false end
+
+    local filter, state = M.getHeldFieldFilter(handTool)
+    if filter == nil or handTool:getCarryingPlayer() ~= player then return false end
+    local partState = ADS_FieldFilters.getInstallState(state)
+    local installed, reason = ADS_Consumables.installPart(vehicle, key, partState, player)
+    if not installed then
+        sendFeedback(player, connection, blockFeedback(reason))
+        return false
+    end
+    finishPartInstall(player, handTool, vehicle, filter, partState, connection)
+    return true
+end
+
 --- Server: installs the part carried by the hand proxy into the vehicle. The
 --- parked part and its hand proxy end without returning anything.
 function M.installServer(player, handTool, vehicle, connection)
@@ -2234,20 +2303,7 @@ function M.installServer(player, handTool, vehicle, connection)
         return false
     end
 
-    -- The part is in the vehicle now: the parked item goes for good and the
-    -- hand proxy ends without a regular release (nothing to put back).
-    local materialCost = ADS_ServiceMaterial.consumeCost(detail, 1, 1)
-    ADS_Maintenance.recordManualService(vehicle, ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE,
-        partState.targetId, partState.quality, materialCost)
-    serverParked[detail] = nil
-    detail:delete()
-    finishProxy(handTool)
-
-    if ADS_ConsumableActionEvent ~= nil and ADS_ConsumableActionEvent.refreshDialogs ~= nil then
-        ADS_ConsumableActionEvent.refreshDialogs(vehicle)
-    end
-
-    sendFeedback(player, connection, M.FEEDBACK.INSTALL_SUCCESS)
+    finishPartInstall(player, handTool, vehicle, detail, partState, connection)
 
     if previousState ~= nil and ADS_ConsumablePack ~= nil then
         ADS_ConsumablePack.spawnPartIntoHandsServer(player, vehicle, partState.targetId, previousState, connection)

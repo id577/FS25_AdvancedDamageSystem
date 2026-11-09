@@ -21,3 +21,16 @@ vehicles["basegame:data/vehicles/amazone/precea4500/precea4500.xml"] = {
     },
     references = {"top agrar: Amazone Precea test (logisch kombiniert)"}
 }
+
+-- Iseki PRJ8D diesel rice transplanter.
+vehicles["basegame:data/vehicles/iseki/prj8d/prj8d.xml"] = {
+    features = {
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true},
+    },
+    references = {
+        "Iseki PRJ8 brochure: E3112 diesel and Ackermann power steering; no service-air outlet documented: https://products.iseki.co.jp/cms/upload/pdf/catalog/PRJ8.pdf",
+        "Iseki E3112 service manual: centrifugal governor drives the injection-pump rack: https://www.manualslib.com/manual/3791153/Iseki-E3112.html?page=80",
+    }
+}

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<handTool type="adsRatchet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <storeData>
+        <name>$l10n_ads_tool_case_ratchet</name>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base canCrouch="true" mustBeHeld="true" canBeSaved="false">
+        <typeDesc>$l10n_ads_tool_case_ratchet</typeDesc>
+        <filename>objects/toolBox/ratchet.i3d</filename>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <storable>
+        <holderType type="ADSRATCHET" node="holderNode"/>
+    </storable>
+
+    <tethered warningText="$l10n_ads_impact_wrench_range_warning" actionRange="10" range="15"/>
+
+    <i3dMappings>
+        <i3dMapping id="graphics" node="0&gt;0"/>
+        <i3dMapping id="drainPivot" node="0&gt;0|0"/>
+        <i3dMapping id="handNode" node="0&gt;1"/>
+        <i3dMapping id="firstPersonNode" node="0&gt;2"/>
+        <i3dMapping id="holderNode" node="0&gt;3"/>
+        <i3dMapping id="accentUpper" node="0&gt;0|0|0|3"/>
+    </i3dMappings>
+</handTool>

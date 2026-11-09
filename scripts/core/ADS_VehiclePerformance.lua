@@ -13093,6 +13093,20 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         return
     end
 
+    local missingFilter = ADS_Consumables ~= nil and ADS_Consumables.getMissingFieldFilter ~= nil
+        and ADS_Consumables.getMissingFieldFilter(self)
+    if missingFilter then
+        if g_client ~= nil and g_currentMission ~= nil and g_currentMission.controlledVehicle == self
+            and g_i18n ~= nil and (spec.nextMissingFilterWarning == nil or g_time >= spec.nextMissingFilterWarning) then
+            local duration = ADS_Config.SERVICE_POINTS.FIELD_FILTER.START_WARNING_MS
+            spec.nextMissingFilterWarning = g_time + duration
+            local filterName = g_i18n:getText(ADS_Consumables.getFieldFilterNameKey(missingFilter, self))
+            g_currentMission:showBlinkingWarning(
+                string.format(g_i18n:getText("ads_engine_start_missing_filter"), filterName), duration)
+        end
+        return
+    end
+
     -- Hired worker, Courseplay or AutoDrive. AutoDrive has no AIJob, so
     -- getIsAIActive() alone misses it, yet it calls startMotor() every frame
     -- until the motor state is ON (DrivePathModule, SpecialDrivingModule).

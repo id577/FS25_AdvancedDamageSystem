@@ -43,7 +43,8 @@ local nativeCalls = 0
 VehicleConfigurationDataMaterial = {onLoadFinished = function(vehicle, item)
     nativeCalls = nativeCalls + 1
     if vehicle.configFileName == "objects/toolBox/toolBox.xml" and item.configName == "baseColor" then
-        for _, node in ipairs({1, 2, 3}) do equal(slots[node], "adsToolBox_mat", "slot prepared before native loader") end
+        for _, node in ipairs({1, 2}) do equal(slots[node], "adsToolBox_mat", "slot prepared before native loader") end
+        equal(slots[3], nil, "dark trim is excluded from recoloring")
     end
 end}
 HandToolHolder = {onSpawnedHandToolLoaded = function(holder, handTool)
@@ -53,12 +54,15 @@ HandToolHolderActivatable = { run = function() end }
 getNumOfChildren = function(node) return node == 1 and 2 or 0 end
 getChildAt = function(_, index) return index + 2 end
 getHasClassId = function() return true end
+getName = function(node) return node == 3 and "darkTrim" or "casePaint_panel" end
 ClassIds = { SHAPE = 1 }
 
 local configs, paths = {}, {}
 for index, color in ipairs({"graphite", "navy", "olive"}) do
     local configKey = string.format("vehicle.baseColorConfigurations.baseColorConfiguration(%d)", index - 1)
-    configs[index] = {configName = "baseColor", configKey = configKey}
+    local colorValue = index / 10
+    configs[index] = {configName = "baseColor", configKey = configKey,
+        getColorAndMaterialFromVehicle = function() return {colorValue, 0.2, 0.3} end}
     local key = configKey .. ".material(1)"
     paths[key .. "#materialSlotName"] = "adsImpactWrench_mat"
     paths[key .. ".textures#diffuse"] = "impactWrench_" .. color .. "_diffuse.dds"
@@ -97,17 +101,27 @@ local box = {
 }
 local wrench = {components = {}, i3dMappings = {wrench_vis = 4}}
 local holder = {parent = box}
-box.spec_handToolHolders = {handToolHolders = {holder}}
+local ratchet = {components = {}, i3dMappings = {accentUpper = 7}}
+local pliers = {components = {}, i3dMappings = {accentUpper = 8, accentLower = 9}}
+local ratchetHolder, pliersHolder = {parent = box}, {parent = box}
+box.spec_handToolHolders = {handToolHolders = {holder, ratchetHolder, pliersHolder}}
 
 -- Configuration first, then async wrench spawn.
 VehicleConfigurationDataMaterial.onLoadFinished(box, configs[2])
 HandToolHolder.onSpawnedHandToolLoaded(holder, wrench)
 equal(applied[4], "impactWrench_navy_diffuse.dds", "late wrench takes selected color")
+HandToolHolder.onSpawnedHandToolLoaded(ratchetHolder, ratchet)
+HandToolHolder.onSpawnedHandToolLoaded(pliersHolder, pliers)
+for node = 7, 9 do
+    equal(paint[node][1], 0.2, "late tool accent takes selected case color")
+    equal(paint[node][4], 0, "only the accent subset is painted")
+end
 
 -- Wrench first, then configuration change (also the shop preview path).
 box.configurations.baseColor = 3
 VehicleConfigurationDataMaterial.onLoadFinished(box, configs[3])
 equal(applied[4], "impactWrench_olive_diffuse.dds", "existing wrench follows color change")
+for node = 7, 9 do equal(paint[node][1], 0.3, "existing accent follows the case color change") end
 
 box.configurations = {}
 HandToolHolder.onSpawnedHandToolLoaded(holder, wrench)

@@ -9,7 +9,10 @@ local vehicles = ADS_VehicleCatalog.vehicles
 -- standard (318 optional), 204 bar, rear hitch 9072 kg at 610 mm.
 vehicles["basegame:data/vehicles/johnDeere/series8R/series8R.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 227, reliefPressureBar = 204,
             ratedRpm = 2100, rearLiftCapacityKg = 9072,
             separateSteeringPump = false, sharedTransmissionCircuit = true
@@ -22,7 +25,10 @@ vehicles["basegame:data/vehicles/johnDeere/series8R/series8R.xml"] = {
 -- 210 bar, rear lift 9026 kg, front 4275 kg.
 vehicles["basegame:data/vehicles/caseIH/magnumT4B/magnumT4B.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 166, reliefPressureBar = 210, rearLiftCapacityKg = 9026,
             frontLiftCapacityKg = 4275,
             separateSteeringPump = true, sharedTransmissionCircuit = true
@@ -35,7 +41,10 @@ vehicles["basegame:data/vehicles/caseIH/magnumT4B/magnumT4B.xml"] = {
 -- The source lists no pressure.
 vehicles["basegame:data/vehicles/caseIH/quadtrac715/quadtrac715.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 216, rearLiftCapacityKg = 10092,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -48,7 +57,10 @@ vehicles["basegame:data/vehicles/caseIH/quadtrac715/quadtrac715.xml"] = {
 -- the game XML has no front three-point implement joint.
 vehicles["basegame:data/vehicles/claas/xerion12/xerion12.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 200, rearLiftCapacityKg = 13600,
             separateSteeringPump = false, sharedTransmissionCircuit = false
         }
@@ -61,7 +73,10 @@ vehicles["basegame:data/vehicles/claas/xerion12/xerion12.xml"] = {
 -- Steering is represented as separate from implement hydraulics because turning is part of the tracked drivetrain.
 vehicles["basegame:data/vehicles/fendt/mt1100/mt1100.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 200, rearLiftCapacityKg = 9072,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
@@ -73,7 +88,10 @@ vehicles["basegame:data/vehicles/fendt/mt1100/mt1100.xml"] = {
 -- 200 bar, front lift 5697 kg. Rear lift 12500 kg remains an estimate; hydraulic oil is separate from transmission oil.
 vehicles["basegame:data/vehicles/fendt/vario1000/vario1000.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 165, reliefPressureBar = 200, rearLiftCapacityKg = 12500,
             frontLiftCapacityKg = 5697,
             separateSteeringPump = false, sharedTransmissionCircuit = false
@@ -86,7 +104,10 @@ vehicles["basegame:data/vehicles/fendt/vario1000/vario1000.xml"] = {
 -- front about 5690 kg. Hydraulic and transmission oils are separate; 200 bar remains an analogy.
 vehicles["basegame:data/vehicles/fendt/vario900/vario900.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 165, reliefPressureBar = 200, rearLiftCapacityKg = 12650,
             frontLiftCapacityKg = 5690,
             separateSteeringPump = false, sharedTransmissionCircuit = false
@@ -99,7 +120,10 @@ vehicles["basegame:data/vehicles/fendt/vario900/vario900.xml"] = {
 -- at 610 mm (7847 kg optional), front 3488 kg at the ends.
 vehicles["basegame:data/vehicles/johnDeere/series7R/series7R.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 163, reliefPressureBar = 204, rearLiftCapacityKg = 6894,
             frontLiftCapacityKg = 3488,
             separateSteeringPump = false, sharedTransmissionCircuit = true
@@ -112,7 +136,10 @@ vehicles["basegame:data/vehicles/johnDeere/series7R/series7R.xml"] = {
 -- The hydrostatic tracked steering drive is represented as independent of the implement pump.
 vehicles["basegame:data/vehicles/johnDeere/series8RT/series8RT.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 227, reliefPressureBar = 204, rearLiftCapacityKg = 9072,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -124,7 +151,10 @@ vehicles["basegame:data/vehicles/johnDeere/series8RT/series8RT.xml"] = {
 -- The game has a rear three-point hitch; this is not a drawbar-only machine.
 vehicles["basegame:data/vehicles/johnDeere/series8RX/series8RX.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             rearLiftCapacityKg = 9072,
             pumpType = "loadSensing", pumpFlowLpm = 227, reliefPressureBar = 204,
             separateSteeringPump = false, sharedTransmissionCircuit = true
@@ -136,7 +166,10 @@ vehicles["basegame:data/vehicles/johnDeere/series8RX/series8RX.xml"] = {
 -- John Deere 9R (440-640 hp, wheeled): 208 l/min standard (416 optional), 200 bar, rear lift 6804 kg at 610 mm.
 vehicles["basegame:data/vehicles/johnDeere/series9R/series9R.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 208, reliefPressureBar = 200, rearLiftCapacityKg = 6804,
             separateSteeringPump = false, sharedTransmissionCircuit = true
         }
@@ -148,7 +181,10 @@ vehicles["basegame:data/vehicles/johnDeere/series9R/series9R.xml"] = {
 -- The game inherits the 9R rear-hitch options; use the smaller published 6804 kg hitch (9072 kg also offered).
 vehicles["basegame:data/vehicles/johnDeere/series9RX/series9RX.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             rearLiftCapacityKg = 6804,
             pumpType = "loadSensing", pumpFlowLpm = 208, reliefPressureBar = 200,
             separateSteeringPump = false, sharedTransmissionCircuit = true
@@ -161,7 +197,10 @@ vehicles["basegame:data/vehicles/johnDeere/series9RX/series9RX.xml"] = {
 -- 200 bar; drawbar only.
 vehicles["basegame:data/vehicles/johnDeere/series9RX830/series9RX830.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 212, reliefPressureBar = 200,
             separateSteeringPump = false, sharedTransmissionCircuit = true
         }
@@ -173,7 +212,10 @@ vehicles["basegame:data/vehicles/johnDeere/series9RX830/series9RX830.xml"] = {
 -- Dedicated steering supply is estimated from the large-frame CNH tractor architecture; exact game transmission unverified.
 vehicles["basegame:data/vehicles/newHolland/t8/t8.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 166, reliefPressureBar = 224, rearLiftCapacityKg = 10927,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -185,7 +227,10 @@ vehicles["basegame:data/vehicles/newHolland/t8/t8.xml"] = {
 -- 200 bar, rear lift 12000 kg. Transmission and hydraulic oil supplies are separate.
 vehicles["basegame:data/vehicles/valtra/sSeries/sSeries.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 200, reliefPressureBar = 200, rearLiftCapacityKg = 12000,
             separateSteeringPump = false, sharedTransmissionCircuit = false
         }
@@ -198,7 +243,10 @@ vehicles["basegame:data/vehicles/valtra/sSeries/sSeries.xml"] = {
 -- The solver uses a single flow/rpm pair and does not reproduce both points of the ECO hydraulic curve.
 vehicles["basegame:data/vehicles/masseyFerguson/series9S/series9S.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             ratedRpm = 1850,
             pumpType = "loadSensing", pumpFlowLpm = 270, reliefPressureBar = 200,
             rearLiftCapacityKg = 12000, frontLiftCapacityKg = 5000,

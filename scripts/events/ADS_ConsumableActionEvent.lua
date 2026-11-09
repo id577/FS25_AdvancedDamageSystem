@@ -1,6 +1,6 @@
 -- ADS_ConsumableActionEvent
 -- Client request and server confirmation for consumable actions started from the
--- pre-shift inspection or a wrench point: draining a fluid or recording the operating hours
+-- pre-shift inspection or a drain point: draining a fluid or recording the operating hours
 -- of its last replacement by hand. A dismantled part goes into the hands
 -- (ADS_ConsumablePack.dismantleToHandServer, with the part rules); only its
 -- confirmation to the clients uses the "remove" sync operation here. The module
@@ -17,9 +17,15 @@ InitEventClass(ADS_ConsumableActionSyncEvent, "ADS_ConsumableActionSyncEvent")
 
 local OPERATION_DRAIN = "drain"
 local OPERATION_FIELD_DRAIN = "fieldDrain"
+local OPERATION_BEGIN_SPILL_DRAIN = "beginSpillDrain"
 local OPERATION_SPILL_DRAIN = "spillDrain"
 ADS_ConsumableActionRequestEvent.FIELD_DRAIN = OPERATION_FIELD_DRAIN
+ADS_ConsumableActionRequestEvent.BEGIN_SPILL_DRAIN = OPERATION_BEGIN_SPILL_DRAIN
 ADS_ConsumableActionRequestEvent.SPILL_DRAIN = OPERATION_SPILL_DRAIN
+local OPERATION_BEGIN_FILTER = "beginFilter"
+local OPERATION_FINISH_FILTER = "finishFilter"
+ADS_ConsumableActionRequestEvent.BEGIN_FILTER = OPERATION_BEGIN_FILTER
+ADS_ConsumableActionRequestEvent.FINISH_FILTER = OPERATION_FINISH_FILTER
 local OPERATION_REMOVE = "remove"
 local OPERATION_SET_REPLACEMENT_HOURS = "setReplacementHours"
 
@@ -30,13 +36,20 @@ end
 
 -- Operations a client may request. A removal without the part rules (engine,
 -- ignition, access) would destroy the part, so it is not requestable.
-local function isRequestableOperation(operation)
-    return operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN
-        or operation == OPERATION_SPILL_DRAIN or operation == OPERATION_SET_REPLACEMENT_HOURS
+local function isSpillOperation(operation)
+    return operation == OPERATION_BEGIN_SPILL_DRAIN or operation == OPERATION_SPILL_DRAIN
 end
 
--- Both entry points use the same mutation and sync. Only the new wrench
--- action needs point-specific checks on the acting player.
+local function isFilterOperation(operation)
+    return operation == OPERATION_BEGIN_FILTER or operation == OPERATION_FINISH_FILTER
+end
+
+local function isRequestableOperation(operation)
+    return operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN
+        or isSpillOperation(operation) or isFilterOperation(operation) or operation == OPERATION_SET_REPLACEMENT_HOURS
+end
+
+-- Both immediate drain entry points use the same mutation and sync.
 local function getDrainOperation(vehicle, consumableKey, operation, amount, player)
     if operation ~= OPERATION_FIELD_DRAIN then return operation end
     if amount ~= amount or math.abs(amount) == math.huge or (amount <= 0 and amount ~= -1)
@@ -73,9 +86,17 @@ local function canManageVehicle(connection, vehicle, operation)
     local userId = g_currentMission.userManager:getUserIdByConnection(connection)
     local farm = g_farmManager:getFarmByUserId(userId)
     return farm ~= nil and (farm.farmId == vehicle:getOwnerFarmId()
-        or ((operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN or operation == OPERATION_SPILL_DRAIN)
+        or ((operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN
+            or isSpillOperation(operation) or isFilterOperation(operation))
             and ADS_Workshop ~= nil
             and ADS_Workshop.hasServicePartner(vehicle, farm.farmId)))
+end
+
+local function requestPlugWork(vehicle, key, operation, player)
+    if operation == OPERATION_BEGIN_SPILL_DRAIN then
+        return ADS_FieldDrain.beginPlugServer(vehicle, key, player)
+    end
+    return ADS_FieldDrain.finishPlugServer(vehicle, key, player)
 end
 
 -- amount: liters to drain (negative = everything) for a drain, the new
@@ -182,8 +203,13 @@ function ADS_ConsumableActionRequestEvent:run(connection)
 
     local players = g_currentMission.connectionsToPlayer
     local player = players ~= nil and players[connection] or nil
-    if self.operation == OPERATION_SPILL_DRAIN then
-        ADS_FieldDrain.startServer(self.vehicle, self.consumableKey, player)
+    if isFilterOperation(self.operation) then
+        ADS_FieldFilters.requestServer(self.vehicle, self.consumableKey, player,
+            self.operation == OPERATION_BEGIN_FILTER, connection)
+        return
+    end
+    if isSpillOperation(self.operation) then
+        requestPlugWork(self.vehicle, self.consumableKey, self.operation, player)
         return
     end
     local operation = getDrainOperation(self.vehicle, self.consumableKey, self.operation, self.amount, player)
@@ -201,8 +227,17 @@ function ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, operation
     if vehicle == nil or ADS_Consumables == nil or not isRequestableOperation(operation) then
         return false
     end
-    if operation == OPERATION_SPILL_DRAIN then
-        if g_server ~= nil then return ADS_FieldDrain.startServer(vehicle, consumableKey, g_localPlayer) end
+    if isFilterOperation(operation) then
+        if g_server ~= nil then
+            return ADS_FieldFilters.requestServer(vehicle, consumableKey, g_localPlayer, operation == OPERATION_BEGIN_FILTER)
+        elseif g_client ~= nil then
+            g_client:getServerConnection():sendEvent(ADS_ConsumableActionRequestEvent.new(vehicle, consumableKey, operation))
+            return true
+        end
+        return false
+    end
+    if isSpillOperation(operation) then
+        if g_server ~= nil then return requestPlugWork(vehicle, consumableKey, operation, g_localPlayer) end
         if ADS_ServicePoints.getDrainBlockKey(vehicle, g_localPlayer, consumableKey) ~= nil then return false end
     end
 

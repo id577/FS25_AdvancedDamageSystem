@@ -11,7 +11,7 @@ local M = ADS_FieldDrain
 local EFFECT_ID = "FIELD_DRAIN"
 local PUDDLE_ASSET = "effects/fieldDrain/puddle.i3d"
 local modDirectory = g_currentModDirectory
-local serverFlows, clientFlows, puddles = {}, {}, {}
+local serverFlows, pendingPlugs, clientFlows, puddles = {}, {}, {}, {}
 local serial = 0
 local puddleAsset, puddleRequest
 
@@ -72,7 +72,7 @@ local function updateReceiver(flow)
     return cart
 end
 
-function M.startServer(vehicle, key, player)
+local function startFlow(vehicle, key, player)
     if vehicle == nil or not vehicle.isServer or ADS_ServicePoints.getDrainBlockKey(vehicle, player, key) ~= nil then
         return false
     end
@@ -95,6 +95,36 @@ function M.startServer(vehicle, key, player)
     updateReceiver(flow)
     syncFlow(vehicle, flow, true)
     return true
+end
+
+function M.beginPlugServer(vehicle, key, player)
+    if vehicle == nil or not vehicle.isServer or getConfig().LITERS_PER_SECOND[key] == nil
+        or ADS_ServicePoints.getDrainBlockKey(vehicle, player, key) ~= nil then return false end
+    local config = ADS_Config.SERVICE_POINTS.RATCHET
+    local readyAt = g_time + config.DURATION_MS
+    pendingPlugs[player] = {vehicle = vehicle, key = key, tool = player:getHeldHandTool(),
+        readyAt = readyAt, expiresAt = readyAt + config.FINISH_GRACE_MS, nextCheck = g_time}
+    return true
+end
+
+local function isPlugWorkValid(player, pending)
+    return g_time < pending.expiresAt and not player.isDeleted and player:getHeldHandTool() == pending.tool
+        and ADS_ServicePoints.getDrainBlockKey(pending.vehicle, player, pending.key) == nil
+end
+
+function M.finishPlugServer(vehicle, key, player)
+    local pending = player ~= nil and pendingPlugs[player] or nil
+    if pending == nil or pending.vehicle ~= vehicle or pending.key ~= key then return false end
+    if not isPlugWorkValid(player, pending) then
+        pendingPlugs[player] = nil
+        return false
+    end
+    if g_time < pending.readyAt then
+        pending.confirmed = true
+        return true
+    end
+    pendingPlugs[player] = nil
+    return startFlow(vehicle, key, player)
 end
 
 local function finishFlow(vehicle, flow)
@@ -127,7 +157,7 @@ local function stepFlow(vehicle, flow, config)
 end
 
 function M.updateServer(dt)
-    if next(serverFlows) == nil then return end
+    if next(serverFlows) == nil and next(pendingPlugs) == nil then return end
     local config = getConfig()
     for vehicle, flow in pairs(serverFlows) do
         flow.elapsed = flow.elapsed + dt
@@ -142,6 +172,17 @@ function M.updateServer(dt)
                 end
             else
                 finishFlow(vehicle, flow)
+            end
+        end
+    end
+    for player, pending in pairs(pendingPlugs) do
+        if pending.confirmed and g_time >= pending.readyAt then
+            M.finishPlugServer(pending.vehicle, pending.key, player)
+        elseif g_time >= pending.nextCheck then
+            if isPlugWorkValid(player, pending) then
+                pending.nextCheck = g_time + config.UPDATE_MS
+            else
+                pendingPlugs[player] = nil
             end
         end
     end
@@ -267,6 +308,6 @@ function M.reset()
     for _, puddle in ipairs(puddles) do delete(puddle.node) end
     if puddleAsset ~= nil and puddleAsset ~= 0 then delete(puddleAsset) end
     if puddleRequest ~= nil then g_i3DManager:releaseSharedI3DFile(puddleRequest) end
-    serverFlows, clientFlows, puddles = {}, {}, {}
+    serverFlows, pendingPlugs, clientFlows, puddles = {}, {}, {}, {}
     puddleAsset, puddleRequest, serial = nil, nil, 0
 end

@@ -1,153 +1,359 @@
--- Case interaction: open before the native take, close on return, and cancel
--- delayed takes when the player leaves or the holder becomes unavailable.
-g_currentModName, g_currentModDirectory = "ADS_TEST", ""
+-- One case, three native holders and three persistent grease-gun slots.
+g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
+HandToolHands = {onDraw = function(hands) hands.spec_hands.crosshair:render() end}
 dofile("scripts/ADS_Config.lua")
-local config = ADS_Config.HAND_TOOLS.TOOL_CASE
-local specKey = "spec_ADS_TEST.adsToolCase"
-local poses, writes, nativeCalls = {}, 0, 0
-I3DUtil = { indexToObject = function(_, key, mappings) return mappings[key] end }
-getRotation = function() return 0, 0, 0 end
-setRotation = function(node, x) poses[node], writes = x, writes + 1 end
-Utils = {
-    prependedFunction = function(original, before)
-        return function(...) before(...); return original(...) end
-    end,
-    appendedFunction = function(original, after)
-        return function(...) original(...); return after(...) end
-    end,
-    overwrittenFunction = function(original, replacement)
-        return function(self, ...) return replacement(self, original, ...) end
-    end
-}
-VehicleConfigurationDataMaterial = { onLoadFinished = function() end }
-HandToolHolder = {
-    onSpawnedHandToolLoaded = function() end,
-    onFinishedLoading = function() end,
-    setPlayerInRange = function(holder, value) holder.isPlayerInRange = value end,
-    onPickupHandTool = function(holder, tool) holder.handTool = tool; return true end,
-    onDropHandTool = function(holder)
-        local tool = holder.handTool
-        holder.handTool = nil
-        return tool
-    end,
-    getHandTool = function(holder) return holder.handTool end,
-    getSpawnsHandTool = function() return true end,
-    getSpawnedHandTool = function(holder) return holder.spawnedHandTool end
-}
-local player = {
-    getHeldHandTool = function(self) return self.tool end,
-    getIsInVehicle = function(self) return self.inVehicle == true end
-}
-g_localPlayer = player
-HandToolHolderActivatable = {
-    getIsActivatable = function(self)
-        return self.allowed ~= false
-    end,
-    run = function(self)
-        nativeCalls = nativeCalls + 1
-        local holder = self.handToolHolder
-        if holder.handTool ~= nil then
-            player.tool = holder:onDropHandTool()
-        else
-            holder:onPickupHandTool(player.tool)
-            player.tool = nil
-        end
-        return "native"
-    end
-}
 dofile("scripts/items/ADS_ToolCase.lua")
-dofile("scripts/items/ADS_HandTools.lua")
-adsHandTools.installToolBoxColorHooks()
-local function newCase()
-    local box = {
-        isClient = true, components = {}, i3dMappings = { lidPivot = 1, latchPivotL = 2, latchPivotR = 3 },
-        [specKey] = {}, raiseActive = function(self) self.wakes = (self.wakes or 0) + 1 end
+dofile("gui/hud/ADS_ServicePointHud.lua")
+-- The game clears these globals once mod loading is over.
+g_currentModName, g_currentModDirectory = nil, nil
+local M = ADS_ToolCase
+local hud = ADS_ServicePointHud
+local cfg = ADS_Config.HAND_TOOLS.TOOL_CASE
+local key = "spec_ADS_TEST.adsToolCase"
+local pose = {}
+I3DUtil = {indexToObject = function(_, name, mappings) return mappings[name] end}
+getWorldTranslation = function() return 0, 0, 0 end
+worldToLocal = function() return 0, 0, 0 end
+getTranslation = function() return 0, 0, 0 end
+setTranslation = function(node, _, _, z) pose[node] = z end
+setRotation = function(node, x) pose[node] = x end
+ADS_Workshop = {canUseServiceTools = function(_, player) return not player.denied end}
+ADS_ObjectStorage = {getSavegame = function(_, savegame) return savegame end}
+g_i18n = {getText = function(_, text)
+    return text == "ads_tool_case_return" and "Return: %s" or text
+end}
+g_gui = {getIsGuiVisible = function() return false end}
+g_cameraManager = {getActiveCamera = function() return 9 end}
+g_screenAspectRatio, g_time = 2, 0
+CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TERRAIN = 4, TREE = 8, VEHICLE = 16}
+local sx, sy, occluded = 0.5, 0.5, false
+local takeSounds, returnSounds, lidSounds = 0, 0, {}
+ADS_Audio = {
+    loadToolSamples = function(owner) assert(owner.adsAudioToolKind == "toolCase") end,
+    releaseToolSamples = function() end,
+    play = function(_, id) lidSounds[#lidSounds + 1] = id end,
+    play2D = function(id)
+        if id == "ui.toolCase.take" then
+            takeSounds = takeSounds + 1
+        else
+            assert(id == "ui.toolCase.return")
+            returnSounds = returnSounds + 1
+        end
+    end
+}
+local renderedSector, renderedReturn, lastDraw
+local crosshairDraws = 0
+Overlay = {new = function(filename)
+    return {
+        setUVs = function(self, uv) self.uv = uv end,
+        setDimension = function(self, _, height) self.height = height end,
+        setPosition = function() end,
+        setColor = function() end,
+        setRotation = function() end,
+        render = function(self)
+            lastDraw = filename
+            if filename:find("servicePointWheel.dds", 1, true) then renderedSector = self.height end
+            if filename:find("toolCase.dds", 1, true) and self.uv[1] == 128 and self.uv[2] == 128 then
+                renderedReturn = true
+            end
+        end
     }
-    local tool = {}
-    local holder = setmetatable({ parent = box, handTool = tool, spawnedHandTool = tool,
-        activationTrigger = 10, isPlayerInRange = true }, { __index = HandToolHolder })
-    holder.activatable = setmetatable({ handToolHolder = holder }, { __index = HandToolHolderActivatable })
-    box.spec_handToolHolders = { handToolHolders = { holder } }
-    ADS_ToolCase.onLoad(box)
-    return box, holder, tool
+end}
+GuiUtils = {getUVs = function(uv) return uv end}
+RenderText = {ALIGN_CENTER = 1, ALIGN_LEFT = 0}
+getTextWidth = function() return 0.1 end
+setTextAlignment, setTextColor, renderText = function() end, function() end, function() end
+project = function() return sx, sy, 0.5 end
+getWorldTranslation = function(node) return node, 0, 0 end
+getParent = function() return 0 end
+raycastAll = function(_, _, _, _, _, _, _, method, probe)
+    if occluded then probe[method](probe, 42) end
 end
-local function update(box, dt) ADS_ToolCase.onUpdate(box, dt) end
-local box, holder, tool = newCase()
-update(box, 5000)
-assert(box[specKey].progress == 0 and writes == 0, "approaching never opens the case")
-holder.activatable:run()
-holder.activatable:run()
-update(box, config.OPEN_MS - 1)
-assert(player.tool == nil and holder.handTool == tool and nativeCalls == 0, "tool stays stored until opening finishes")
-assert(poses[1] < 0 and poses[2] > 0 and poses[3] > 0, "lid and both latches animate")
-update(box, 1)
-assert(player.tool == tool and holder.handTool == nil and nativeCalls == 1, "one take completes after 1500 ms")
-assert(config.OPEN_MS == 1500, "configured interaction lasts 1.5 seconds")
-holder:setPlayerInRange(false)
-local settledWrites = writes
-update(box, 5000)
-assert(box[specKey].progress == 1 and writes == settledWrites, "case stays open while the tool is out")
-holder:setPlayerInRange(true)
-assert(holder.activatable:run() == "native", "return still uses the native action immediately")
-update(box, config.CLOSE_MS)
-assert(box[specKey].progress == 0 and poses[1] == 0 and player.tool == nil, "return closes the case even with the player nearby")
 
-holder.activatable:run()
-update(box, config.OPEN_MS / 2)
-holder:setPlayerInRange(false)
-update(box, config.CLOSE_MS)
-assert(holder.handTool == tool and player.tool == nil and box[specKey].pendingTake == nil, "leaving cancels the delayed take")
-assert(box[specKey].progress == 0, "cancelled take closes the lid")
-holder:setPlayerInRange(true)
-holder.activatable:run()
-holder.activatable.allowed = false
-update(box, 5000)
-assert(holder.handTool == tool and box[specKey].pendingTake == nil, "native eligibility is rechecked")
-holder.activatable.allowed = true
-holder.activatable:run()
-g_localPlayer = nil
-update(box, 5000)
-assert(holder.handTool == tool and box[specKey].pendingTake == nil, "lost player cancels safely")
+local player = {
+    rootNode = 7,
+    isOwner = true,
+    isControlled = true,
+    camera = {isFirstPerson = true},
+    getIsInVehicle = function(self) return self.seated end,
+    getAreHandsHoldingObject = function() return false end,
+    getHeldHandTool = function(self) return self.held end,
+    getCanPickupHandTool = function() return true end,
+    setCurrentHandTool = function(self, tool) self.held = tool end
+}
+player.hands = {
+    getCarryingPlayer = function() return player end,
+    spec_hands = {crosshair = {render = function()
+        lastDraw = "crosshair"
+        crosshairDraws = crosshairDraws + 1
+    end}}
+}
 g_localPlayer = player
-holder.activatable:run()
-player.inVehicle = true
-update(box, 5000)
-assert(holder.handTool == tool and box[specKey].pendingTake == nil, "entering a vehicle cancels the take")
-player.inVehicle = false
-holder.activatable:run()
-box.isDeleted = true
-update(box, 5000)
-assert(holder.handTool == tool and box[specKey].pendingTake == nil, "deleted cases cannot transfer a tool")
-box.isDeleted = false
+local case = {
+    [key] = {}, components = {}, rootNode = 8, isServer = true, isClient = true, isAddedToPhysics = true,
+    i3dMappings = {lidPivot = 1, drawerPivot = 2, latchPivotL = 3, latchPivotR = 4, interactionPoint = 5},
+    raiseActive = function() end, getNextDirtyFlag = function() return 16 end,
+    raiseDirtyFlags = function(self, flag) assert(flag == 16); self.dirty = true end,
+    getOwnerFarmId = function() return 1 end,
+    spec_handToolHolders = {handToolHolders = {}}
+}
+local aimedNode, lookAction
+local otherHands = {spec_hands = {}}
+PlayerInputComponent = {}
+player.targeter = {getClosestTargetedNodeFromType = function(_, targetType)
+    assert(targetType == PlayerInputComponent)
+    return aimedNode
+end}
+entityExists = function(node) return node == case.rootNode end
+g_server = {}
+g_currentMission = {
+    hud = {isVisible = true},
+    playerSystem = {getPlayerCount = function() return 1 end,
+        getPlayerByIndex = function() return {hands = otherHands} end},
+    getNodeObject = function(_, node) return node == case.rootNode and case or nil end,
+    activatableObjectsSystem = {
+        addActivatable = function(_, action)
+            assert(action.activateText ~= nil, "FS25 rejects actions without text at registration")
+            lookAction = action
+        end,
+        removeActivatable = function(_, action)
+            assert(lookAction == action)
+            lookAction = nil
+        end
+    }
+}
+for slot, name in ipairs({"adsImpactWrench", "adsRatchet", "adsFilterPliers"}) do
+    local tool, holder = {typeName = "ADS_TEST." .. name}, {}
+    function tool:setHolder(newHolder)
+        holder.tool = newHolder == holder and self or nil
+        player.held = newHolder == player and self or nil
+    end
+    holder.parent, holder.tool = case, tool
+    holder.getSpawnedHandTool = function() return tool end
+    holder.getHandTool = function(self) return self.tool end
+    holder.getCanPickupHandTool = function(self, candidate) return self.tool == nil and candidate == tool end
+    case.spec_handToolHolders.handToolHolders[slot] = holder
+end
+M.onLoad(case)
+M.onRegistered(case)
+HandToolHands.onDraw(player.hands)
+assert(crosshairDraws == 1, "the native crosshair still draws when no service overlay is visible")
+local function nativePickup(_, byPlayer) return byPlayer == player end
+assert(M.getCanBePickedUp(case, nativePickup, player), "closed case uses the native pickup rules")
+assert(not M.getCanBePickedUp(case, nativePickup, {}), "the base permission check still applies")
+M.onUpdate(case, 5000)
+assert(next(pose) == nil, "approaching a closed case leaves it closed")
+assert(not M.requestServer(case, player, 1), "closed case refuses take")
+player.denied = true
+assert(not M.requestServer(case, player, M.ACTION.TOGGLE), "server enforces farm access")
+player.denied = false
+assert(not lookAction:getIsActivatable(), "looking away hides the action")
+aimedNode = case.rootNode
+assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_open")
+otherHands.spec_hands.heldItemNode = case.rootNode
+lookAction:run()
+assert(not case[key].open, "the server cannot open a case already being carried")
+otherHands.spec_hands.heldItemNode = nil
+lookAction:run()
+assert(case[key].open and case.dirty, "opening through the native action is synchronized")
+assert(not M.getCanBePickedUp(case, nativePickup, player), "pickup is blocked before the first animation step")
+assert(M.getMarker(case, player) == nil and not M.requestServer(case, player, 1), "tools wait for the lid to open")
+M.onUpdate(case, cfg.OPEN_MS * cfg.DRAWER_START)
+assert(pose[1] < 0 and pose[2] == 0 and pose[3] > 0, "latch and lid lead the drawer")
+M.onUpdate(case, cfg.OPEN_MS)
+assert(#lidSounds == 1 and lidSounds[1] == "tool.toolCase.open", "the lid sounds once at the start of opening")
+assert(pose[2] == cfg.DRAWER_TRAVEL, "drawer reaches its open stop")
+assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")
+assert(M.getMarker(case, player) == case.i3dMappings.interactionPoint)
+sx = 0.55
+hud.updateCase(player)
+assert(hud.getOpenCase(player) == nil, "aiming at the body does not expand the wheel")
+sx = 0.5
+hud.updateCase(player)
+assert(hud.getOpenCase(player) == case and hud.getCaseChoice(player) == nil, "aiming at the marker expands the wheel")
+aimedNode, sy = nil, 0.4
+hud.updateCase(player)
+assert(hud.getCaseChoice(player) == nil, "a sector cannot be selected before it has appeared")
+local wheelDuration = ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+g_time = g_time + wheelDuration
+hud.updateCase(player)
+assert(hud.getCaseChoice(player) == "ads_impact_wrench_name", "the top slot remains selectable off the case collider")
+assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close", "R still closes from a wheel slot")
+local beforeWheel = crosshairDraws
+HandToolHands.onDraw(player.hands)
+assert(crosshairDraws == beforeWheel, "the native hands reticle is deferred while the wheel is visible")
+hud.draw()
+assert(crosshairDraws == beforeWheel + 1 and lastDraw == "crosshair", "the native reticle draws once, over the wheel")
+local fullSector = assert(renderedSector)
+hud.selectCaseChoice(player)
+assert(player.held == case.spec_handToolHolders.handToolHolders[1]:getSpawnedHandTool() and takeSounds == 1)
+assert(hud.getCaseChoice(player) == nil, "taking disables the wheel immediately")
+sy = 0.5
+g_time = g_time + wheelDuration / 2
+hud.updateCase(player)
+assert(hud.getCaseChoice(player) == nil, "the return point waits for the reverse animation")
+local beforeHeldDraw = crosshairDraws
+hud.draw()
+assert(renderedSector < fullSector and not renderedReturn, "sectors contract before the return icon appears")
+assert(crosshairDraws == beforeHeldDraw + 1 and lastDraw == "crosshair", "a held tool keeps the crosshair over the menu")
+g_time = g_time + wheelDuration / 2
+hud.updateCase(player)
+assert(hud.getCaseChoice(player) == "Return: ads_impact_wrench_name")
+renderedSector = nil
+hud.draw()
+assert(renderedSector == nil and renderedReturn, "the return icon replaces the wheel")
+hud.selectCaseChoice(player)
+assert(player.held == nil and takeSounds == 1 and returnSounds == 1, "the return point plays its own sound")
+aimedNode = case.rootNode
+hud.updateCase(player)
+assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")
+g_time, sy = g_time + wheelDuration, 0.4
+hud.updateCase(player)
+local sentAction
+ADS_ToolCaseEvent = {sendRequest = function(target, action) assert(target == case); sentAction = action end}
+g_server = nil
+hud.selectCaseChoice(player)
+assert(sentAction == 1 and takeSounds == 1, "sending a client request alone does not play a sound")
+g_server = {}
+assert(M.requestServer(case, player, sentAction))
+sy = 0.5
+hud.updateCase(player)
+assert(takeSounds == 2, "a delayed transfer plays the sound once the tool is held")
+g_time = g_time + wheelDuration
+hud.updateCase(player)
+hud.selectCaseChoice(player)
+assert(player.held == nil and takeSounds == 2 and returnSounds == 2)
+hud.updateCase(player)
+occluded, g_time = true, g_time + cfg.MENU_REFRESH_MS
+hud.updateCase(player)
+assert(hud.getOpenCase(player) == nil, "the wheel disappears if a solid object occludes the marker")
+occluded, aimedNode, sy = false, case.rootNode, 0.5
+hud.updateCase(player)
+g_time = g_time + wheelDuration
+hud.updateCase(player)
+sx = 0.8
+hud.updateCase(player)
+assert(hud.getCaseChoice(player) == nil)
+g_time = g_time + wheelDuration
+hud.updateCase(player)
+assert(hud.getOpenCase(player) == nil, "the wheel collapses when the player looks away")
+local beforeToolDraw = crosshairDraws
+for _, name in ipairs({"adsImpactWrench", "adsRatchet", "adsFilterPliers", "adsGreaseGunHand"}) do
+    player.held = {typeName = "ADS_TEST." .. name}
+    hud.draw()
+end
+assert(crosshairDraws == beforeToolDraw + 4, "all case tools keep the first-person reticle away from the case")
+player.held = {typeName = "chainsaw"}
+hud.draw()
+assert(crosshairDraws == beforeToolDraw + 4, "unrelated tools keep their own reticle behavior")
+player.held = nil
+for slot = 1, 3 do
+    local holder = case.spec_handToolHolders.handToolHolders[slot]
+    assert(M.blocksHolderAction({handToolHolder = holder}), "native R goes through case selection")
+    assert(M.requestServer(case, player, slot) and player.held == holder:getSpawnedHandTool(), "selected tool goes in hand")
+    assert(not M.requestServer(case, player, slot % 3 + 1), "a second tool cannot replace a held tool")
+    assert(M.requestServer(case, player, slot) and player.held == nil and holder.tool ~= nil, "repeat choice returns tool")
+end
+local gun = {
+    configFileName = "objects/greaseGun/greaseGunItem.xml", configurations = {baseColor = 8},
+    getOwnerFarmId = function() return 1 end, getFillUnitFillLevel = function() return 125.75 end,
+    getFillUnitFillType = function() return 91 end
+}
+g_fillTypeManager = {
+    getFillTypeNameByIndex = function(_, index) assert(index == 91); return "ADS_GREASE_PREMIUM" end,
+    getFillTypeIndexByName = function(_, name) assert(name == "ADS_GREASE_PREMIUM"); return 91 end
+}
+local consumed = 0
+ADS_Canisters = {consumeStoredGreaseGun = function(p, tool, v)
+    assert(p == player and p.held == tool and v == gun)
+    p.held = nil
+    consumed = consumed + 1
+    return true
+end}
+local function holdGun()
+    player.held = {getCanisterVehicle = function() return gun end}
+end
+for _ = 1, 3 do
+    holdGun()
+    assert(M.getReturnChoice(case, player) == M.ACTION.STORE_GUN)
+    assert(M.requestServer(case, player, M.ACTION.STORE_GUN), "store gun")
+end
+holdGun()
+assert(M.getReturnChoice(case, player) == nil, "a full case offers no return marker")
+assert(not M.requestServer(case, player, M.ACTION.STORE_GUN) and consumed == 3, "full case leaves fourth gun in hand")
+player.held = nil
+assert(not M.getCanBeSold(case, function() return true end), "stored tools cannot be sold with the case")
+assert(not M.getCanBeReset(case, function() return true end), "stored tools cannot be discarded by a reset")
 
--- A remote/native transfer wakes the client animation without a local request.
-holder:onDropHandTool(tool)
-update(box, config.OPEN_MS)
-assert(box[specKey].progress == 1, "remote takes open the lid")
-holder:onPickupHandTool(tool)
--- Taking again before the first closing frame must still complete once.
-holder.activatable:run()
-update(box, 0)
-assert(player.tool == tool and box[specKey].pendingTake == nil, "already open case transfers without getting stuck")
-holder.activatable:run()
-update(box, config.CLOSE_MS)
+local values = {}
+local xml = {
+    setValue = function(_, k, v) values[k] = v end,
+    hasProperty = function(_, k) return values[k .. "#grams"] ~= nil end,
+    getValue = function(_, k, fallback) return values[k] == nil and fallback or values[k] end
+}
+M.saveToXMLFile(case, xml, "vehicles.vehicle(0).ADS_TEST.adsToolCase")
+M.onLoad(case, {key = "vehicles.vehicle(0)", xmlFile = xml})
+for i = 1, 3 do
+    local item = case[key].guns[i]
+    assert(item.grams == 125.75 and item.color == 8 and item.fillType == "ADS_GREASE_PREMIUM" and item.farmId == 1)
+end
+assert(not case[key].open, "the case loads closed with its tools")
+assert(M.requestServer(case, player, M.ACTION.TOGGLE))
+M.onUpdate(case, cfg.OPEN_MS)
 
--- Equal elapsed time gives the same pose for different frame sizes.
-holder.activatable:run()
-update(box, 450)
-local largeFramePose = poses[1]
-holder:setPlayerInRange(false)
-update(box, 5000)
-holder:setPlayerInRange(true)
-holder.activatable:run()
-for _ = 1, 9 do update(box, 50) end
-assert(math.abs(poses[1] - largeFramePose) < 1e-9, "animation is independent of frame count")
-update(box, 5000)
-assert(player.tool == tool, "large time steps finish the take")
-holder.activatable:run()
-update(box, config.CLOSE_MS)
+local payload = {}
+streamWriteBool = function(_, value) payload[#payload + 1] = value end
+streamReadBool = function() return table.remove(payload, 1) end
+M.onWriteStream(case, 0)
+local receiver = {isClient = true, [key] = {guns = {}, latches = {}}}
+M.onReadStream(receiver, 0)
+assert(#payload == 0 and receiver[key].open and #receiver[key].guns == 3, "stream has symmetrical open and slot fields")
+local beforeJoin = #lidSounds
+M.onUpdate(receiver, 0)
+assert(#lidSounds == beforeJoin, "a joining client does not play the sound of an already open case")
 
-local foreign = setmetatable({ handToolHolder = setmetatable({ parent = {}, handTool = {} },
-    { __index = HandToolHolder }) }, { __index = HandToolHolderActivatable })
-assert(foreign:run() == "native" and player.tool ~= nil, "other holders keep their native action and result")
-print("ADS_ToolCaseTest: PASS")
+ADS_Utils = {getDropPositionBesideVehicle = function() return 1, 2, 3 end}
+VehiclePropertyState = {OWNED = 1}
+VehicleLoadingState = {OK = 1}
+ToolType = {UNDEFINED = 0}
+local pending
+VehicleLoadingData = {new = function()
+    local loader = {}
+    for _, name in ipairs({"setOwnerFarmId", "setPosition", "setPropertyState"}) do
+        loader[name] = function() end
+    end
+    loader.setFilename = function(_, path)
+        assert(path == "mods/ADS_TEST/objects/greaseGun/greaseGunItem.xml", "the loader retains the mod path outside initialization")
+    end
+    loader.setConfigurations = function(_, config) assert(config.baseColor == 8) end
+    loader.load = function(_, callback, target, args)
+        pending = function(loaded, state) callback(target, loaded, state, args) end
+    end
+    return loader
+end}
+ADS_Canisters.gripServer = function(p, item)
+    assert(p == player and item == gun)
+    holdGun()
+end
+gun.addFillUnitFillLevel = function(_, farm, index, grams, fill)
+    assert(farm == 1 and index == 1 and grams == 125.75 and fill == 91)
+end
+assert(M.requestServer(case, player, 4))
+assert(not M.requestServer(case, player, 4), "duplicate take is blocked during load")
+pending(nil, 0)
+assert(case[key].guns[1] ~= nil, "failed load keeps the gun in storage")
+assert(M.requestServer(case, player, 4))
+pending(gun, 1)
+assert(case[key].guns[1] == nil and player.held ~= nil, "successful load restores and grips the gun")
+assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")
+lookAction:run()
+assert(not case[key].open and not M.getCanBePickedUp(case, nativePickup, player), "R closes the case and pickup waits for the animation")
+local beforeClose = #lidSounds
+M.onUpdate(case, cfg.CLOSE_MS)
+assert(pose[1] == 0 and pose[2] == 0, "lid and drawer return to the closed pose")
+assert(#lidSounds == beforeClose + 1 and lidSounds[#lidSounds] == "tool.toolCase.close")
+assert(M.getCanBePickedUp(case, nativePickup, player), "pickup returns at the closed stop")
+M.onDelete(case)
+assert(lookAction == nil, "deleting the last case removes the native action")
+
+print("ADS_ToolCaseTest: passed")

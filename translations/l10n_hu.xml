@@ -239,6 +239,7 @@
         <text name="input_ADS_CANISTER_GRIP" text="Kanna felvétele / letétele"/>
         <text name="input_ADS_ITEM_DESTROY" text="Kézben lévő tárgy megsemmisítése"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Tárgyak eladása / ártalmatlanítása"/>
+        <text name="input_ADS_TOOL_CASE_SELECT" text="Szerszám kiválasztása"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_service_partners_title" text="Szervizpartnerek"/>
@@ -1675,6 +1676,9 @@
         <text name="ads_service_point_drain_hydraulic_oil" text="Hidraulikaolaj leeresztése"/>
         <text name="ads_service_point_coolant_hot" text="Leeresztés előtt hagyd lehűlni a motort."/>
         <text name="ads_service_point_park_and_stop" text="Állj meg a járművel, és állítsd le a motort."/>
+        <text name="ads_field_filter_remove" text="Szűrő lecsavarása"/>
+        <text name="ads_field_filter_install" text="Szűrő beszerelése"/>
+        <text name="ads_engine_start_missing_filter" text="A motor nem indítható. Hiányzik: %s."/>
         <text name="ads_service_point_unavailable" text="Ez a szervizpont már nem érhető el."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
@@ -1699,7 +1703,7 @@
         <text name="ads_tutorial_service_interval_title" text="Szervizintervallum"/>
         <text name="ads_tutorial_service_interval_message" text="Tudtad? Egyéni szervizintervallumot állíthatsz be a műszak előtti átvizsgálásnál vagy a műhely menüjében. Ez egy üzemóra-számláló: ha lejár, a műszerfal emlékeztet, hogy a jármű szervizre szorul.&#10;&#10;Az intervallumot általában a motorolajcsere üteméhez igazítják. A jelenlegi beállításaidnál a javasolt intervallum körülbelül %s üzemóra.&#10;&#10;Fontos: a számláló nem ellenőrzi az olaj vagy más fogyóeszközök állapotát. Ezeket külön vizsgáld át, és szükség esetén korábban szervizeld a járművet."/>
         <text name="ads_tutorial_self_service_title" text="Önálló karbantartás"/>
-        <text name="ads_tutorial_self_service_message" text="Egyébként az ADS-ben a jármű egyes részeit magad is karbantarthatod: kicserélheted a megfelelő fogyóeszközöket, utántöltheted a folyadékokat és kenheted az alkatrészeket. Ez olcsóbb, mint a műhely, de a te idődet veszi igénybe. A szükséges anyagokat, alkatrészeket és szerszámokat megveheted a boltban.&#10;&#10;Ütvecsavarozóval a kezedben nézz egy szervizpontra, és nyomd meg a szerszám elsődleges gombját a dugó meglazításához."/>
+        <text name="ads_tutorial_self_service_message" text="Egyébként az ADS-ben a jármű egyes részeit magad is karbantarthatod: kicserélheted a megfelelő fogyóeszközöket, utántöltheted a folyadékokat és kenheted az alkatrészeket. Ez olcsóbb, mint a műhely, de a te idődet veszi igénybe. A szükséges anyagokat, alkatrészeket és szerszámokat megveheted a boltban.&#10;&#10;Racsnis kulccsal a kezedben nézz egy szervizpontra, és nyomd meg a szerszám elsődleges gombját a dugó meglazításához."/>
         <text name="ads_tutorial_grease_selection_title" text="Melyik zsírt válassza?"/>
         <text name="ads_tutorial_grease_selection_message" text="Tudta? Az ADS minden zsírjának megvan a maga célja.&#10;&#10;Univerzális — mindenhol jó, változatos munkákhoz kényelmes.&#10;Nagynyomású (MoS2) — terheléshez és nedvességhez: kormánycsapszegek, első tengely, rakodógémek és vonószerkezetek. Kevésbé alkalmas gyors üzemeltetéshez.&#10;Csapágyzsír — gyorsan forgó alkatrészekhez: kombájn munkagépek és a TLT csuklói. Kevésbé alkalmas ütésszerű terhelésre.&#10;&#10;A nem megfelelő zsír gyorsabban fogy, mint az univerzális. A cseréhez pumpáljon tovább a teljes pontra: a friss zsír kinyomja a régit."/>
         <text name="ads_tutorial_part_tiers_title" text="Miben különböznek a pótalkatrészek?"/>
@@ -1839,8 +1843,17 @@
         <text name="ads_oil_dispenser_function" text="Mozgó 200 l-es hordó szivattyúval és adagolópisztollyal a jármű folyadékainak utántöltéséhez"/>
         <text name="ads_mobile_charger_name" text="Indító-segédberendezés"/>
         <text name="ads_mobile_charger_function" text="Kerekes akkumulátortöltő és indító-segédberendezés"/>
-        <text name="ads_tool_box_name" text="Szerszámosláda"/>
-        <text name="ads_tool_box_function" text="Szerszámkoffer: akkus ütvecsavarozó, dugókulcsok, racsni és villáskulcsok"/>
+        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_function" text="Hordozható láda három szerszámmal és tárolóval a zsírzópisztolyoknak"/>
+        <text name="ads_tool_case_open" text="Szerszámosláda kinyitása"/>
+        <text name="ads_tool_case_tools" text="Szerszám kiválasztása"/>
+        <text name="ads_tool_case_close" text="Szerszámosláda bezárása"/>
+        <text name="ads_tool_case_ratchet" text="Racsnis hajtókar"/>
+        <text name="ads_tool_case_filter_pliers" text="Szűrőfogó"/>
+        <text name="ads_tool_case_return" text="%s visszarakása"/>
+        <text name="ads_tool_case_gun_slot" text="Zsírzópisztoly %d"/>
+        <text name="ads_tool_case_empty_slot" text="Üres hely %d"/>
+        <text name="ads_tool_case_store_gun" text="Zsírzópisztoly elrakása: %d"/>
         <text name="ads_impact_wrench_name" text="Akkumulátoros ütvecsavarozó"/>
         <text name="ads_impact_wrench_range_warning" text="Túl messze a szerszámosládától! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="A kábelek túl rövidek! (%d m)"/>

@@ -9,6 +9,7 @@
     <File fileId="1" filename="../../images/textures/greaseCartridge/greaseCartridge_label_lizard.dds"/>
     <File fileId="2" filename="../../images/textures/greaseCartridge/greaseCartridge_label_original.dds"/>
     <File fileId="3" filename="../../images/textures/greaseCartridge/greaseCartridge_label_premium.dds"/>
+    <File fileId="4" filename="greaseCartridgeBeltHull.i3d"/>
   </Files>
 
 
@@ -46,6 +47,7 @@
         <Shape name="capFront" shapeId="4" clipDistance="40" nodeId="8" castsShadows="true" receiveShadows="true" materialIds="6"/>
         <Shape name="capBack" shapeId="4" rotation="0 180 0" clipDistance="40" nodeId="9" castsShadows="true" receiveShadows="true" materialIds="6"/>
       </TransformGroup>
+      <ReferenceNode name="greaseCartridgeBeltHull" referenceId="4" referenceRuntimeLoaded="true" nodeId="10"/>
     </Shape>
   </Scene>
 

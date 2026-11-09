@@ -2,7 +2,9 @@
 -- pose, sound-driven recoil, pauses and cleanup when a held tool disappears.
 -- Run: python tests/run_tests.py ADS_ImpactWrenchAnimationTest.lua
 
+g_currentModName = "ADS_TEST"
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
 local config = ADS_Config.HAND_TOOLS.IMPACT_WRENCH_ANIMATION
 ADS_Workshop = { EVENTS = { PROCEDURE_COMPLETED = "procedure", WORK_ORDER_FINISHED = "finished" } }
 for _, name in ipairs({ "registerModifierProvider", "registerEquipmentLevelResolver", "registerKitResolver",
@@ -52,16 +54,11 @@ local lastVariant = nil
 dofile("scripts/core/ADS_Audio.lua")
 local accentDefinition = ADS_Audio.getDefinition("vehicle.repair.accent")
 assert(#accentDefinition.variants == 25, "all repair accents are registered")
-local pointDefinition = ADS_Audio.getDefinition("player.servicePoint.impact")
-assert(#pointDefinition.variants > 1, "point preview has a choice of wrench sounds")
-for _, sample in ipairs(pointDefinition.variants) do
-    assert(config.SOUND_TEMPLATES[sample], "point preview plays only wrench samples")
-end
+local pointDefinition = ADS_Audio.getDefinition("player.servicePoint.ratchet")
+assert(pointDefinition.xmlKey == "drainRatchet2D")
 local soundDefinition = accentDefinition
 ADS_Audio = {
-    getDefinition = function(id)
-        return id == "player.servicePoint.impact" and pointDefinition or soundDefinition
-    end,
+    getDefinition = function() return soundDefinition end,
     updateLoop = function() end,
     play = function(_, _, options)
         lastVariant = options.variant
@@ -263,59 +260,65 @@ player.currentHandTool = nil
 M.updateClient(0)
 checkRest(21)
 
--- A point click uses the existing pose without creating a work session or
--- changing any service state. The clip's duration determines the impact phase.
+-- Ratchet presentation uses its own pivot and the recording clock.
 confirmStop()
-player.currentHandTool = other
-local previewConfig = ADS_Config.SERVICE_POINTS.WRENCH_PREVIEW
-local impactDuration = 750
-local previewLength = previewConfig.RAISE_MS + impactDuration + previewConfig.RETURN_MS
-local previewPlays, previewStops = 0, 0
-local durationVariant, playingVariant
-ADS_Audio.getDuration = function(_, id, options)
-    assert(id == "player.servicePoint.impact")
-    durationVariant = options.variant
-    return impactDuration
-end
-ADS_Audio.play2D = function(id, options)
-    assert(id == "player.servicePoint.impact")
-    assert(options.variant == durationVariant, "use the duration of the selected clip")
-    playingVariant = options.variant
-    previewPlays = previewPlays + 1
+local ratchet = {typeName = "ADS_TEST.adsRatchet", components = {},
+    i3dMappings = {graphics = 51, drainPivot = 52}}
+poses[51] = {translation = {unpack(restT)}, rotation = {unpack(restR)}}
+poses[52] = {translation = {unpack(restT)}, rotation = {unpack(restR)}}
+player.currentHandTool = ratchet
+local ratchetConfig = ADS_Config.SERVICE_POINTS.RATCHET
+local plays, stops, completed = 0, 0, 0
+local playbackElapsed
+ADS_Audio.play2D = function(id)
+    assert(id == "player.servicePoint.ratchet")
+    plays = plays + 1
     return true
 end
-ADS_Audio.stop = function(_, id, options)
-    assert(id == "player.servicePoint.impact")
-    assert(options.variant == playingVariant, "stop the same clip")
-    previewStops = previewStops + 1
+ADS_Audio.getPlaybackElapsed = function(_, id)
+    assert(id == "player.servicePoint.ratchet")
+    return playbackElapsed
+end
+ADS_Audio.stop = function(_, id)
+    assert(id == "player.servicePoint.ratchet")
+    stops = stops + 1
 end
 local requestCount = #requests
-local completed = 0
 local function onComplete() completed = completed + 1 end
-assert(M.startPointWrenchPreview(vehicle, other, onComplete))
-assert(not M.startPointWrenchPreview(vehicle, other), "a repeated click does not restart the preview")
-M.updateClient(previewConfig.RAISE_MS / 2)
-assert(previewPlays == 0 and poses[21].rotation[1] < restR[1], "raise comes before the impact sound")
-M.updateClient(previewConfig.RAISE_MS / 2 + 15)
-assert(previewPlays == 1)
-near(M.getPointWrenchProgress(), previewConfig.RAISE_MS / previewLength, "progress starts the impact clock with audio")
-M.updateClient(impactDuration)
-assert(previewStops == 1 and completed == 0, "impact ends before the plug action is confirmed")
-M.updateClient(previewConfig.RETURN_MS)
-checkRest(21)
-assert(M.getPointWrenchProgress() == 1, "finished ring briefly stays full")
-M.updateClient(previewConfig.COMPLETE_MS)
-assert(M.getPointWrenchProgress() == nil and #requests == requestCount and completed == 1)
-assert(order.procedures[1].remainingTime == 4000, "preview never changes the order")
-
-local firstVariant = playingVariant
-assert(M.startPointWrenchPreview(vehicle, other, onComplete))
-M.updateClient(previewConfig.RAISE_MS)
-assert(playingVariant ~= firstVariant, "consecutive previews do not repeat the clip")
-player.currentHandTool = nil
+assert(not M.startDrainRatchet(vehicle, other, onComplete), "the impact wrench cannot loosen a drain plug")
+assert(M.startDrainRatchet(vehicle, ratchet, onComplete))
+assert(not M.startDrainRatchet(vehicle, ratchet), "a repeated click cannot restart the operation")
+M.updateClient(ratchetConfig.RAISE_MS / 2)
+assert(plays == 0 and poses[51].translation[1] < restT[1], "reach happens before the recording starts")
+M.updateClient(ratchetConfig.RAISE_MS / 2 + 15)
+assert(plays == 1)
+near(M.getDrainRatchetProgress(), ratchetConfig.RAISE_MS / ratchetConfig.DURATION_MS, "audio and stroke clock start together")
+local _, click, reset = unpack(ratchetConfig.STROKES_MS[1])
+playbackElapsed = click / 2
+M.updateClient(click)
+near(poses[52].rotation[2], restR[2] + math.rad(ratchetConfig.SWING_DEGREES) / 2,
+    "the handle follows the audio position even when the frame clock advances faster")
+playbackElapsed = click
 M.updateClient(0)
-assert(M.getPointWrenchProgress() == nil and previewStops == 2, "tool removal stops the local clip")
-assert(completed == 1, "cancellation does not open the plug")
-checkRest(21)
+near(poses[52].rotation[2], restR[2] + math.rad(ratchetConfig.SWING_DEGREES), "the handle turns about the socket at the first click")
+playbackElapsed = reset
+M.updateClient(0)
+near(poses[52].rotation[2], restR[2], "the handle has reset at the end of the clicking burst")
+playbackElapsed = nil
+M.updateClient(ratchetConfig.DURATION_MS - ratchetConfig.RAISE_MS - reset - 1)
+assert(completed == 0, "no confirmation before the action ends")
+M.updateClient(1)
+assert(M.getDrainRatchetProgress() == nil and #requests == requestCount and completed == 1 and stops == 1)
+assert(order.procedures[1].remainingTime == 4000, "drain animation never changes a work order")
+checkRest(51)
+checkRest(52)
+
+assert(M.startDrainRatchet(vehicle, ratchet, onComplete))
+M.updateClient(ratchetConfig.RAISE_MS)
+player.currentHandTool = other
+M.updateClient(0)
+assert(M.getDrainRatchetProgress() == nil and stops == 2 and completed == 1, "tool switching restores the pose without opening the plug")
+checkRest(51)
+checkRest(52)
 
 print("ADS_ImpactWrenchAnimationTest: PASS")

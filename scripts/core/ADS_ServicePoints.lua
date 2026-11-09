@@ -1,13 +1,20 @@
 -- ==========================================================
 --                      SERVICE POINTS
 -- ==========================================================
--- Shared geometry and access rules for wrench interactions. The HUD anchors
--- markers to the body; physical drain offsets govern reach and fluid work.
+-- Shared geometry and access rules for drain and filter interactions.
+-- Body anchors place HUD markers; physical drain offsets govern fluid work.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
+local RATCHET_TYPE = (g_currentModName or "") .. ".adsRatchet"
 M.MOTOR_OIL = "motorOil"
 M.DRAIN_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"}
+local filterAnchors = {
+    oilFilter = {"motorOil", 0.22, 0.17, 0.04, 0.24},
+    fuelFilter = {"coolant", -0.22, 0.14, -0.22, 0.16},
+    transmissionHydraulicOilFilter = {"transmissionHydraulicOil", -0.24, 0.18, 0.05, -0.15},
+    hydraulicOilFilter = {"hydraulicOil", 0.15, 0.18, -0.04, -0.23}
+}
 local drainCatalogPaths = {}
 for _, key in ipairs(M.DRAIN_KEYS) do
     drainCatalogPaths[key] = "servicePoints." .. key .. "Drain"
@@ -103,6 +110,22 @@ function M.getMarkerOffset(vehicle, key)
     return marker, drain
 end
 
+function M.getFilterOffset(vehicle, key)
+    local anchor = filterAnchors[key]
+    if anchor == nil or vehicle == nil or vehicle.isDeleted or vehicle.rootNode == nil or vehicle.rootNode == 0
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
+        or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
+
+    local marker = M.getMarkerOffset(vehicle, anchor[1])
+    if marker ~= nil then
+        return {marker[1] + anchor[2], marker[2] + anchor[3], marker[3] + anchor[4]}
+    end
+
+    local size = vehicle.size or {}
+    local side = anchor[2] < 0 and -1 or 1
+    return {side * (size.width or 2) * 0.40, (size.height or 2) * 0.37, (size.length or 3) * anchor[5]}
+end
+
 function M.getDrainPosition(vehicle, key)
     local offset = M.getDrainOffset(vehicle, key)
     if offset ~= nil then return localToWorld(vehicle.rootNode, offset[1], offset[2], offset[3]) end
@@ -160,11 +183,15 @@ function M.canAccess(vehicle, player)
         and not (ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle))
 end
 
+function M.isDrainTool(tool)
+    return tool ~= nil and not tool.isDeleted and tool.typeName == RATCHET_TYPE
+end
+
 function M.getDrainBlockKey(vehicle, player, key)
     key = key or M.MOTOR_OIL
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
         or player:getIsInVehicle() or vehicle == nil or not M.canAccess(vehicle, player)
-        or not player:getIsHoldingHandTool() or not ADS_PlayerWorkshop.isImpactWrench(player:getHeldHandTool()) then
+        or not player:getIsHoldingHandTool() or not M.isDrainTool(player:getHeldHandTool()) then
         return "ads_service_point_unavailable"
     end
 

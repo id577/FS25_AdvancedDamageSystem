@@ -62,8 +62,7 @@ local function componentIds(vehicle)
     return ids
 end
 
--- Bundled entries tune hydraulics and can locate manual service points.
--- Other construction defaults remain unchanged.
+-- Bundled entries can describe tractor hardware, hydraulics and service points.
 local reviewedMotorDrives = {
     ["basegame:data/vehicles/amazone/zats3200/zats3200.xml"] = true,
     ["basegame:data/vehicles/amazone/zgts10001/zgts10001.xml"] = true,
@@ -79,13 +78,25 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
                 local coordinates = M.getObjectCatalogValue(object, "servicePoints." .. point)
                 equal(type(coordinates), "table", "service point coordinates: " .. identity .. " " .. point)
             end
+        elseif group == "engine" or group == "equipment" then
+            local object = {configFileName = identity:gsub("^basegame:", "")}
+            local path = group == "engine" and "engine.electronicControl" or "equipment.hasAirCompressor"
+            equal(type(M.getObjectCatalogValue(object, path)), "boolean", "bundled hardware field: " .. identity)
         else
             equal(group, "hydraulics", "bundled entry declares only supported feature groups: " .. identity)
         end
     end
     for _, variant in ipairs(entry.variants or {}) do
         for group in pairs(variant.features or {}) do
-            equal(group, "hydraulics", "bundled variant declares hydraulics only: " .. identity)
+            if group == "engine" then
+                equal(type(variant.features.engine.electronicControl), "boolean",
+                    "bundled variant declares engine control: " .. identity)
+            elseif group == "equipment" then
+                equal(type(variant.features.equipment.hasAirCompressor), "boolean",
+                    "bundled variant declares air supply: " .. identity)
+            else
+                equal(group, "hydraulics", "bundled variant declares a supported feature group: " .. identity)
+            end
         end
     end
 
@@ -112,6 +123,28 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             equal(state.isReliefOpen, false, "working motor does not hold relief open: " .. identity)
         end
     end
+end
+
+do
+    local path = "data/vehicles/sennebogen/series835G/series835G.xml"
+    local diesel = makeVehicle({configFileName = path, configurations = {motor = 1}})
+    local electric = makeVehicle({
+        configFileName = path,
+        configurations = {motor = 2},
+        spec_motorized = {consumers = {{fillType = FillType.ELECTRICCHARGE}}}
+    })
+    equal(M.getHasElectronicEngineControl(diesel), true, "835 G diesel has an ECU")
+    equal(M.getHasElectronicEngineControl(electric), false, "835 G electric has no combustion engine ECU")
+    equal(profile(electric).featureSources["engine.electronicControl"], "catalog:variant(1)",
+        "835 G electric uses the explicit motor declaration")
+
+    local pmTracPath = "data/vehicles/pfanzelt/pmTraclll/pmTraclll.xml"
+    local shield = makeVehicle({configFileName = pmTracPath, configurations = {attacherJoint = 1}})
+    local hitch = makeVehicle({configFileName = pmTracPath, configurations = {attacherJoint = 4}})
+    local air, source = M.getHasAirCompressor(shield)
+    equal(air, false, "Pm Trac shield configuration has no supply coupling")
+    equal(source, "catalog:variant(1)", "Pm Trac shield uses the hitch declaration")
+    equal(M.getHasAirCompressor(hitch), true, "Pm Trac standard hitch has an air supply")
 end
 
 -- Real ModHub identities must resolve independently of the local installation,
@@ -295,6 +328,21 @@ equal(baseline.spec_AdvancedDamageSystem.year, 2010, "store year remains")
 equal(M.getTransmissionType(baseline), "manual", "ordinary transmission")
 equal(M.getThermostatType(baseline), "electronic", "ordinary thermostat")
 equal(caps(baseline).hasTurbocharger, true, "ordinary turbo")
+equal(M.getHasAirCompressor(baseline), false, "no evidence of onboard air")
+local modWithAir = makeVehicle({
+    configFileName = "C:/Mods/FS25_A/data/vehicles/fendt/vario200/vario200.xml",
+    spec_connectionHoses = {targetNodesByType = {airDoubleRed = {{}}}}
+})
+local hasAir, airSource = M.getHasAirCompressor(modWithAir)
+equal(hasAir, true, "mod uses supply coupling heuristic")
+equal(airSource, "heuristic:airDoubleRed", "mod air provenance")
+local vanillaWithoutAir = makeVehicle({
+    configFileName = "data/vehicles/fendt/vario200/vario200.xml",
+    spec_connectionHoses = modWithAir.spec_connectionHoses
+})
+hasAir, airSource = M.getHasAirCompressor(vanillaWithoutAir)
+equal(hasAir, false, "explicit catalog false overrides a supply coupling")
+equal(airSource, "catalog:vehicle", "catalog air provenance")
 local baseCapacities = baseline.spec_AdvancedDamageSystem.fluidCapacities
 local baseGrade = M.getConsumableGrade(baseline, "airFilter")
 local baseComponents = table.concat(componentIds(baseline), ",")

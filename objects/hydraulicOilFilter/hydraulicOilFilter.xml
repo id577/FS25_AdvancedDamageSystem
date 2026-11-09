@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsSparePartsBox" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_ws_consumable_hydraulic_filter</name>
+        <image>images/icons/service/consumables/hydraulicOilFilter.dds</image>
+        <price>0</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <showInStore>false</showInStore>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_ws_consumable_hydraulic_filter</typeDesc>
+        <filename>objects/hydraulicOilFilter/hydraulicOilFilter.i3d</filename>
+        <size width="0.134" height="0.208" length="0.134" />
+        <input allowed="false" />
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>false</canBeReset>
+        <components>
+            <component centerOfMass="0 0.104 0" solverIterationCount="10" mass="15" />
+        </components>
+    </base>
+    <adsSparePartsBox visualNode="visual" collisionNode="collision" beltHullNode="beltHull" panelTemplate="badgeTemplate"
+        labelSurfaceNode="labelSurface" sourceSize="0.134 0.208 0.134" physicalSize="0.134 0.208 0.134" labelRadius="0.0655" />
+    <i3dMappings>
+        <i3dMapping id="collision" node="0>" />
+        <i3dMapping id="visual" node="0>0" />
+        <i3dMapping id="beltHull" node="0>1" />
+        <i3dMapping id="badgeTemplate" node="0>2|0" />
+        <i3dMapping id="labelSurface" node="0>0|0" />
+    </i3dMappings>
+</vehicle>

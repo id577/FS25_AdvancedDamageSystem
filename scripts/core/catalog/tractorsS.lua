@@ -9,7 +9,10 @@ local vehicles = ADS_VehicleCatalog.vehicles
 -- valves, a separate 28 l/min steering pump. The brochure states no pressure.
 vehicles["basegame:data/vehicles/landini/seriesREX4/seriesREX4.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 50,
             ratedRpm = 2200, rearLiftCapacityKg = 2700,
             separateSteeringPump = true, sharedTransmissionCircuit = true
@@ -22,7 +25,10 @@ vehicles["basegame:data/vehicles/landini/seriesREX4/seriesREX4.xml"] = {
 -- The retained 55 l/min is a class estimate, within 10% of that option; standard pump flow is unverified.
 vehicles["basegame:data/vehicles/antonioCarraro/mach4R/mach4R.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
         hydraulics = {
+            powerSteering = true,
             reliefPressureBar = 160,
             pumpType = "gear", pumpFlowLpm = 55, rearLiftCapacityKg = 2400,
             separateSteeringPump = true, sharedTransmissionCircuit = true
@@ -35,7 +41,10 @@ vehicles["basegame:data/vehicles/antonioCarraro/mach4R/mach4R.xml"] = {
 -- The same Aggregat 2 pump supplies the lift, remotes and steering; rear lift remains a 2400 kg analogy.
 vehicles["basegame:data/vehicles/antonioCarraro/tony10900TTR/tony10900TTR.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
         hydraulics = {
+            powerSteering = true,
             reliefPressureBar = 160, ratedRpm = 2400,
             pumpType = "gear", pumpFlowLpm = 44.4, rearLiftCapacityKg = 2400,
             separateSteeringPump = false, sharedTransmissionCircuit = true
@@ -48,7 +57,10 @@ vehicles["basegame:data/vehicles/antonioCarraro/tony10900TTR/tony10900TTR.xml"] 
 -- rear lift 4700 kg at the ball ends.
 vehicles["basegame:data/vehicles/caseIH/farmall120C/farmall120C.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 82, rearLiftCapacityKg = 4700,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -60,7 +72,10 @@ vehicles["basegame:data/vehicles/caseIH/farmall120C/farmall120C.xml"] = {
 -- The listed Vestrum 130 CVX has a separate 36 l/min steering pump; steering evidence is dealer specification.
 vehicles["basegame:data/vehicles/caseIH/vestrum130/vestrum130.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200, rearLiftCapacityKg = 5600,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -72,7 +87,10 @@ vehicles["basegame:data/vehicles/caseIH/vestrum130/vestrum130.xml"] = {
 -- The base 410/420 rear lift is 4500 kg; larger-model and LS lift options are not represented by this shared entry.
 vehicles["basegame:data/vehicles/claas/arion400/arion400.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 60, reliefPressureBar = 195, rearLiftCapacityKg = 4500,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -84,7 +102,10 @@ vehicles["basegame:data/vehicles/claas/arion400/arion400.xml"] = {
 -- rear lift 5000 kg (7000 optional), front 3000 kg, independent steering pump. Common oil is a model estimate.
 vehicles["basegame:data/vehicles/deutzFahr/series6C/series6C.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 90, rearLiftCapacityKg = 5000, frontLiftCapacityKg = 3000,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -96,7 +117,10 @@ vehicles["basegame:data/vehicles/deutzFahr/series6C/series6C.xml"] = {
 -- Transmission and working hydraulics have separate oil supplies.
 vehicles["basegame:data/vehicles/fendt/vario200/vario200.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 75, rearLiftCapacityKg = 2828, frontLiftCapacityKg = 2426,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
@@ -108,7 +132,10 @@ vehicles["basegame:data/vehicles/fendt/vario200/vario200.xml"] = {
 -- rear lift 6078 kg, front 3192 kg. Transmission and hydraulic oil supplies are separate.
 vehicles["basegame:data/vehicles/fendt/vario300/vario300.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, rearLiftCapacityKg = 6078, frontLiftCapacityKg = 3192,
             separateSteeringPump = false, sharedTransmissionCircuit = false
         }
@@ -120,7 +147,10 @@ vehicles["basegame:data/vehicles/fendt/vario300/vario300.xml"] = {
 -- Rear lift 7890 kg; transmission and hydraulic oil supplies are separate.
 vehicles["basegame:data/vehicles/fendt/vario500/vario500.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200, rearLiftCapacityKg = 7890,
             separateSteeringPump = false, sharedTransmissionCircuit = false
         }
@@ -132,7 +162,10 @@ vehicles["basegame:data/vehicles/fendt/vario500/vario500.xml"] = {
 -- The 66 l/min open-centre pump remains a TJW105 analogy, not a published TJW1233 specification.
 vehicles["basegame:data/vehicles/iseki/seriesTJW/seriesTJW.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 66, rearLiftCapacityKg = 5500,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -146,19 +179,25 @@ vehicles["basegame:data/vehicles/iseki/seriesTJW/seriesTJW.xml"] = {
 -- Steering is estimated as priority-fed from the main high-pressure circuit, rather than a dedicated steering pump.
 vehicles["basegame:data/vehicles/johnDeere/series3650/series3650.xml"] = {
     features = {
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 84, reliefPressureBar = 190, rearLiftCapacityKg = 5690,
             separateSteeringPump = false, sharedTransmissionCircuit = true
         }
     },
-    references = {"John Deere TM4443 (December 1988), hydraulic specifications: https://www.powershow.com/view0/9bfb74-ZTNlN/JOHN_DEERE_3650_TRACTOR_Service_Repair_Manual_Instant_Download_tm4443_powerpoint_ppt_presentation", "Konedata: John Deere 3050-3650 (84 l/min, 190 bar, 5690 kg)", "TractorData (different pump/lift specification): https://www.tractordata.com/farm-tractors/005/0/0/5000-john-deere-3650.html", "Review model approximation: constant-pressure variable pump represented by loadSensing", "Review estimate: separateSteeringPump false, priority steering from main supply; precise circuit diagram not found", "Claude estimate: sharedTransmissionCircuit"}
+    references = {"John Deere TM4443 (December 1988), hydraulic specifications: https://www.powershow.com/view0/9bfb74-ZTNlN/JOHN_DEERE_3650_TRACTOR_Service_Repair_Manual_Instant_Download_tm4443_powerpoint_ppt_presentation", "Konedata: John Deere 3050-3650 (84 l/min, 190 bar, 5690 kg)", "TractorData (different pump/lift specification): https://www.tractordata.com/farm-tractors/005/0/0/5000-john-deere-3650.html", "Review model approximation: constant-pressure variable pump represented by loadSensing", "Review estimate: separateSteeringPump false, priority steering from main supply; precise circuit diagram not found", "Claude estimate: sharedTransmissionCircuit", "John Deere TM4443, fuel and steering systems: https://jdservicemanual.com/pdf/JOHN%20DEERE%203050%203350%203650%20TRACTOR%20Service%20Manual.pdf"}
 }
 
 -- John Deere 6M (110-155 hp): pressure and flow compensated (load sensing) 80 l/min, 114 l/min optional;
 -- rear hitch 6000 kg (6125M, optional) and front hitch 4000 kg. Pressure is not published.
 vehicles["basegame:data/vehicles/johnDeere/series6M/series6M.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 114, rearLiftCapacityKg = 6000, frontLiftCapacityKg = 4000,
             separateSteeringPump = false, sharedTransmissionCircuit = true
         }
@@ -169,7 +208,10 @@ vehicles["basegame:data/vehicles/johnDeere/series6M/series6M.xml"] = {
 -- Lindner Lintrac 130 (136 hp): Bosch variable-displacement pump 88 l/min (100 optional), rear lift 4900 kg.
 vehicles["basegame:data/vehicles/lindner/lintrac130/lintrac130.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 88, rearLiftCapacityKg = 4900,
             separateSteeringPump = false, sharedTransmissionCircuit = false
         }
@@ -181,9 +223,12 @@ vehicles["basegame:data/vehicles/lindner/lintrac130/lintrac130.xml"] = {
 -- sensing), 200 bar, lift 5200 kg.
 vehicles["basegame:data/vehicles/masseyFerguson/series5700S/series5700S.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         -- Near the lower edge of the front grille (gridB1).
         servicePoints = {coolantMarker = {0, 1.24, 1.97}},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 58, reliefPressureBar = 200, rearLiftCapacityKg = 5200,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -196,19 +241,25 @@ vehicles["basegame:data/vehicles/masseyFerguson/series5700S/series5700S.xml"] = 
 -- The methane prototype hydraulic specification has not been independently confirmed.
 vehicles["basegame:data/vehicles/newHolland/tk4/tk4.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 36, rearLiftCapacityKg = 3535,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
     },
-    references = {"New Holland diesel TK4.80V: 36 l/min implement pump, separate steering pump, lift 3535 kg: https://agriculture.newholland.com/en/asiapacific/products/agricultural-tractors/tk4", "Review estimate: diesel TK4.80V hydraulics applied to Methane Power prototype; not manufacturer-confirmed for methane", "Claude estimate: sharedTransmissionCircuit"}
+    references = {"New Holland diesel TK4.80V: 36 l/min implement pump, separate steering pump, lift 3535 kg: https://agriculture.newholland.com/en/asiapacific/products/agricultural-tractors/tk4", "Review estimate: diesel TK4.80V hydraulics applied to Methane Power prototype; not manufacturer-confirmed for methane", "Claude estimate: sharedTransmissionCircuit", "New Holland biomethane TK prototype derived from TK crawler: https://agriculture.newholland.com/en-us/nar/our-vision/special-projects", "Engine ECU inferred from the dedicated methane engine; hydraulic steering clutch assist inferred from the production TK4"}
 }
 
 -- Rigitrac SKH 60: LS axial-piston pump 60 l/min at 1900 rpm, 200 bar; separate steering pump 25 l/min.
 -- Front and rear lift use the published continuous 2000 kg ratings; peak lift is not specified.
 vehicles["basegame:data/vehicles/rigitrac/skh60/skh60.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
         hydraulics = {
+            powerSteering = true,
             ratedRpm = 1900, frontLiftCapacityKg = 2000,
             pumpType = "loadSensing", pumpFlowLpm = 60, rearLiftCapacityKg = 2000,
             separateSteeringPump = true, sharedTransmissionCircuit = true
@@ -221,7 +272,10 @@ vehicles["basegame:data/vehicles/rigitrac/skh60/skh60.xml"] = {
 -- rear lift 5000 kg (7000 optional). The game inherits Deutz-Fahr 6C; common oil is estimated for both.
 vehicles["basegame:data/vehicles/same/virtus135RVShift/virtus135RVShift.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 90, reliefPressureBar = 200, rearLiftCapacityKg = 5000,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
@@ -233,43 +287,55 @@ vehicles["basegame:data/vehicles/same/virtus135RVShift/virtus135RVShift.xml"] = 
 -- rear lift 4000 kg at lower-link ends. The separate PTO-speed micropump is not added to implement flow.
 vehicles["basegame:data/vehicles/zetor/crystal16045/crystal16045.xml"] = {
     features = {
+        engine = {electronicControl = false},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             ratedRpm = 1870,
             pumpType = "gear", pumpFlowLpm = 31, reliefPressureBar = 157, rearLiftCapacityKg = 4000,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
     },
-    references = {"Zetor 10011/10045/16045 operator manual, section VII (31 l/min at 1870 rpm, 15.7 MPa, 4000 kgf): https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {"Zetor 10011/10045/16045 operator manual, section VII (31 l/min at 1870 rpm, 15.7 MPa, 4000 kgf): https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "OECD test 665 (1979), injection pump and power steering: https://pruefberichte.dlg.org/filestorage/ZETOR-16045_Nr665_1979-engl.pdf"}
 }
 
 -- Zetor Forterra HSX 120-140: gear pump 70 l/min, retained 190 bar; maximum rear lift 85 kN
 -- (about 8670 kgf). Lift force is not the same as permissible transported implement mass.
 vehicles["basegame:data/vehicles/zetor/forterraHSX140/forterraHSX140.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 70, reliefPressureBar = 190, rearLiftCapacityKg = 8670,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
     },
-    references = {"Zetor Forterra brochure, pp. 2/14: HSX maximum lift 85 kN, converted with g=9.80665: https://www.zetor.co.uk/data/files/traktor-forterra-en.pdf", "Konedata: Forterra HSX/HD (flow, retained pressure)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {"Zetor Forterra brochure, pp. 2/14: HSX maximum lift 85 kN, converted with g=9.80665: https://www.zetor.co.uk/data/files/traktor-forterra-en.pdf", "Konedata: Forterra HSX/HD (flow, retained pressure)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "Zetor Forterra HSX operator manual (02/2018), electronic engine speed governor on 120/130/140: https://www.manualslib.com/manual/1592351/Zetor-Forterra-Hsx-Series.html"}
 }
 
 -- Zetor Proxima HS (76-117 hp): 50 l/min (60 in Finland), 190 bar, lift 3970 kg.
 vehicles["basegame:data/vehicles/zetor/proximaHS120/proximaHS120.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "gear", pumpFlowLpm = 50, reliefPressureBar = 190, rearLiftCapacityKg = 3970,
             separateSteeringPump = true, sharedTransmissionCircuit = true
         }
     },
-    references = {"Konedata: Zetor Proxima HS 80-120", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {"Konedata: Zetor Proxima HS 80-120", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "Zetor Proxima HS operator manual (06/2017), electronic engine speed governor on Stage IV HS 100-120: https://manualzz.com/doc/35483188/zetor-proxima-hs-series-operator-s-manual", "FS25 models DEF for every motor option; electronic engine regulation is inferred for the game HS 80/90 from that shared SCR configuration"}
 }
 
 -- Claas Arion 550 (145-165 hp, shop category tractorsS): load sensing, 110 l/min standard (150 optional),
 -- 200 bar, rear hitch 5100 kg at 610 mm.
 vehicles["basegame:data/vehicles/claas/arion550/arion550.xml"] = {
     features = {
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = true},
         hydraulics = {
+            powerSteering = true,
             pumpType = "loadSensing", pumpFlowLpm = 110, reliefPressureBar = 200,
             rearLiftCapacityKg = 5100,
             separateSteeringPump = false, sharedTransmissionCircuit = true

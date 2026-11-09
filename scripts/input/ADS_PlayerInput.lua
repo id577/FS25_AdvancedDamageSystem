@@ -35,6 +35,8 @@ local adsCanisterActionId = nil
 local adsCanisterTarget = nil
 local adsCanisterHeldTool = nil
 local adsHandoverActionId = nil
+local adsCaseActionId = nil
+local adsCaseClickTime = nil
 -- Holding R with the impact wrench opens the self-service window instead of
 -- starting the pre-shift inspection (ADS_PlayerWorkshop).
 local adsSelfRepairWrench = nil
@@ -101,9 +103,43 @@ local function adsActivateCurrentObject(expectedActivatable)
     end
 end
 
-local function adsHasDrainCartAction(player)
-    if ADS_OilDrainCart == nil then return false end
-    return ADS_OilDrainCart.getLookAction(player) ~= nil
+local function adsHasCaseAction(player)
+    return ADS_ToolCase ~= nil and ADS_ToolCase.getLookAction(player) ~= nil
+end
+
+local function adsHasEquipmentAction(player)
+    return (ADS_OilDrainCart ~= nil and ADS_OilDrainCart.getLookAction(player) ~= nil) or adsHasCaseAction(player)
+end
+
+local function adsGetCaseChoice(player)
+    return ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getCaseChoice(player) or nil
+end
+
+local function adsOnInputCaseSelect(inputComponent, _, inputValue)
+    if inputValue > 0 and adsGetCaseChoice(inputComponent.player) ~= nil then
+        adsCaseClickTime = g_time
+        ADS_ServicePointHud.selectCaseChoice(inputComponent.player)
+    end
+end
+
+local function adsCaseOwnsPrimary(player)
+    return player ~= nil and player == g_localPlayer
+        and ((adsCaseClickTime ~= nil and adsCaseClickTime == g_time) or adsGetCaseChoice(player) ~= nil)
+end
+
+local function adsUpdateCaseAction(player)
+    if ADS_ServicePointHud == nil then return end
+    ADS_ServicePointHud.updateCase(player)
+    if adsCaseActionId == nil then return end
+    local text = adsGetCaseChoice(player)
+    g_inputBinding:setActionEventActive(adsCaseActionId, text ~= nil)
+    if text ~= nil then g_inputBinding:setActionEventText(adsCaseActionId, text) end
+end
+
+local function adsClearCaseAction()
+    adsCaseClickTime = nil
+    if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clearCase() end
+    if adsCaseActionId ~= nil then g_inputBinding:setActionEventActive(adsCaseActionId, false) end
 end
 
 -- ==========================================================
@@ -325,7 +361,7 @@ local function adsUpdateCanisterAction(player)
         return
     end
 
-    if adsActiveInspectionVehicle ~= nil then
+    if adsActiveInspectionVehicle ~= nil or adsHasCaseAction(player) then
         g_inputBinding:setActionEventActive(adsCanisterActionId, false)
         return
     end
@@ -366,7 +402,7 @@ local function adsIsCtrlPressed()
 end
 
 local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, callbackState, isAnalog)
-    if adsIsCtrlPressed() then
+    if adsIsCtrlPressed() or adsHasCaseAction(inputComponent.player) then
         return
     end
 
@@ -490,6 +526,11 @@ local function adsGetHeldWrench(player)
     return ADS_PlayerWorkshop.isImpactWrench(handTool) and handTool or nil
 end
 
+local function adsIsPointTool(tool)
+    return (ADS_ServicePoints ~= nil and ADS_ServicePoints.isDrainTool(tool))
+        or (ADS_FieldFilters ~= nil and ADS_FieldFilters.isServiceTool(tool))
+end
+
 -- The left click action: stop the local work, or start it on the vehicle
 -- in front of the player.
 local function adsSetWorkAction(targetVehicle)
@@ -504,21 +545,21 @@ local function adsSetWorkAction(targetVehicle)
         adsWorkHandTool = nil
         return
     end
-    local working = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isLocalWorking()
-    local point, blockKey, pointLabel
-    if ADS_ServicePointHud ~= nil then
-        point, blockKey, pointLabel = ADS_ServicePointHud.getFocus()
+    if adsIsPointTool(adsWorkHandTool) then
+        local point, blockKey, pointLabel = ADS_ServicePointHud.getFocus()
+        local canUsePoint = point ~= nil and blockKey == nil
+        g_inputBinding:setActionEventActive(adsWorkActionId, canUsePoint)
+        if canUsePoint then g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(pointLabel)) end
+        return
     end
-    local canUsePoint = point ~= nil and blockKey == nil
-    g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil or canUsePoint)
+    local working = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isLocalWorking()
+    g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil)
     if working then
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_self_repair_stop_work"))
     elseif targetVehicle ~= nil then
         local order = ADS_PlayerWorkshop.getRunningSelfServiceOrder(targetVehicle)
         g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(
             ADS_PlayerWorkshop.hasWorkProgress(order) and "ads_self_repair_resume_work" or "ads_self_repair_start_work"))
-    elseif canUsePoint then
-        g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(pointLabel))
     end
 end
 
@@ -560,15 +601,14 @@ local function adsOnInputSelfRepairWork(inputComponent, actionName, inputValue, 
             ADS_PlayerWorkshop.STOP_REASONS.PLAYER)
     elseif adsWorkTargetVehicle ~= nil then
         ADS_PlayerWorkshop.requestSession(adsWorkTargetVehicle, true)
-    elseif ADS_ServicePointHud ~= nil then
-        ADS_ServicePointHud.startAction(inputComponent.player)
     end
 end
 
--- Register primary work input on the wrench itself, so the native hand-tool
+-- Register primary work input on the held tool itself, so the native hand-tool
 -- lifecycle removes it before another held item's primary action is added.
 local function adsOnHandToolRegisterActionEvents(handTool)
-    if ADS_PlayerWorkshop == nil or not ADS_PlayerWorkshop.isImpactWrench(handTool)
+    local isPointTool = adsIsPointTool(handTool)
+    if ADS_PlayerWorkshop == nil or (not isPointTool and not ADS_PlayerWorkshop.isImpactWrench(handTool))
         or not handTool:getIsActiveForInput(true) then
         return
     end
@@ -579,7 +619,11 @@ local function adsOnHandToolRegisterActionEvents(handTool)
         handTool,
         function(tool, actionName, inputValue, callbackState, isAnalog)
             local player = tool:getCarryingPlayer()
-            if player ~= nil and player.inputComponent ~= nil then
+            if isPointTool then
+                if inputValue > 0 and player ~= nil and player:getHeldHandTool() == tool then
+                    ADS_ServicePointHud.startAction(player)
+                end
+            elseif player ~= nil and player.inputComponent ~= nil then
                 adsOnInputSelfRepairWork(player.inputComponent, actionName, inputValue, callbackState, isAnalog)
             end
         end,
@@ -599,7 +643,7 @@ end
 
 local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog)
     adsSyncInspectionHandTool(inputComponent.player)
-    if adsHasDrainCartAction(inputComponent.player) then
+    if adsHasEquipmentAction(inputComponent.player) then
         adsResetInspectionHoldState()
         return
     end
@@ -670,6 +714,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
             adsChargerPressTarget, adsChargerTarget = nil, nil
             adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
             if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
+            adsClearCaseAction()
         end
         if inputComponent.player.isOwner and adsActiveInspectionVehicle ~= nil then
             adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
@@ -682,6 +727,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
 
     adsSyncInspectionHandTool(inputComponent.player)
+    adsUpdateCaseAction(inputComponent.player)
     if ADS_TractorJack ~= nil and g_time >= adsJackNextAimTime then
         adsJackNextAimTime = g_time + ADS_Config.TRACTOR_JACK.AIM_INTERVAL_MS
         adsJackTarget = ADS_TractorJack.getTarget(inputComponent.player)
@@ -757,13 +803,15 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         workTarget = adsInspectionVehicle
     end
     if ADS_ServicePointHud ~= nil then
-        ADS_ServicePointHud.update(player, wrench,
-            wrench ~= nil and workTarget == nil and not ADS_PlayerWorkshop.isLocalWorking())
+        local held = player.isControlled and not player:getIsInVehicle()
+            and (player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool) or nil
+        local pointTool = adsIsPointTool(held) and held or nil
+        ADS_ServicePointHud.update(player, pointTool, pointTool ~= nil and not ADS_PlayerWorkshop.isLocalWorking())
     end
     adsSetWorkAction(workTarget)
 
-    local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil and not adsHasDrainCartAction(player))
-        or adsInspectionConsumeUntilRelease
+    local isActive = not adsHasEquipmentAction(player)
+        and ((adsInspectionVehicle ~= nil and adsCanisterTarget == nil) or adsInspectionConsumeUntilRelease)
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
 
     if isActive then
@@ -804,6 +852,7 @@ local function adsOnPlayerEnterVehicle(player)
     adsChargerPressTarget, adsChargerTarget = nil, nil
     adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
     if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
+    adsClearCaseAction()
 
     -- On-foot input stops updating in the cab. Cancel on entry itself so
     -- neither the inspection state nor its HUD waits for the player to exit.
@@ -833,6 +882,16 @@ local function adsOnPlayerInputComponentRegisterActionEvents(inputComponent)
     end
 
     g_inputBinding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)
+
+    if InputAction.ADS_TOOL_CASE_SELECT ~= nil then
+        local registered, caseEventId = g_inputBinding:registerActionEvent(
+            InputAction.ADS_TOOL_CASE_SELECT, inputComponent, adsOnInputCaseSelect,
+            false, true, false, false, nil)
+        adsCaseActionId = registered and caseEventId or nil
+        if adsCaseActionId ~= nil then
+            g_inputBinding:setActionEventTextPriority(adsCaseActionId, GS_PRIO_HIGH)
+        end
+    end
 
     local _, eventId = g_inputBinding:registerActionEvent(
         InputAction.ADS_FIELD_INSPECTION,
@@ -925,11 +984,25 @@ local function installHooks()
         HandTool.addActionEvent = Utils.overwrittenFunction(HandTool.addActionEvent,
             function(handTool, superFunc, actionName, eventTarget, callback, triggerUp, triggerDown,
                 triggerAlways, startActive, callbackState, ...)
-                if handTool.spec_hands == nil or actionName ~= InputAction.ACTIVATE_HANDTOOL then
+                if actionName ~= InputAction.ACTIVATE_HANDTOOL then
                     return superFunc(handTool, actionName, eventTarget, callback, triggerUp, triggerDown,
                         triggerAlways, startActive, callbackState, ...)
                 end
+                if handTool.spec_hands == nil then
+                    local function onToolPrimary(target, name, value, ...)
+                        -- Let release callbacks finish any action started before the case was in focus.
+                        if value <= 0 or not adsCaseOwnsPrimary(handTool:getCarryingPlayer()) then
+                            return callback(target, name, value, ...)
+                        end
+                    end
+                    return superFunc(handTool, actionName, eventTarget, onToolPrimary, triggerUp, triggerDown,
+                        triggerAlways, startActive, callbackState, ...)
+                end
                 local function onPrimary(hands, name, value, ...)
+                    if adsCaseOwnsPrimary(hands:getCarryingPlayer()) then
+                        if value <= 0 then adsJackPressTarget, adsChargerPressTarget = nil, nil end
+                        return
+                    end
                     return adsOnHandsPrimaryAction(hands, callback, name, value, ...)
                 end
                 local success, eventId = superFunc(handTool, actionName, eventTarget, onPrimary,

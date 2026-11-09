@@ -1,5 +1,6 @@
--- A network request from the wrench must pass the same checks as a local
+-- A network request from the ratchet must pass the same checks as a local
 -- confirmation before it can enter the existing drain and sync paths.
+g_currentModName, g_time = "ADS_TEST", 0
 dofile("scripts/ADS_Config.lua")
 Class = function(class) return {__index = class} end
 Event = {new = function(mt) return setmetatable({}, mt) end}
@@ -40,9 +41,10 @@ local vehicle = {
     getLastSpeed = function(self) return self.speed end,
     getIsMotorStarted = function(self) return self.running end
 }
-local wrench = {}
+local ratchet = {typeName = "ADS_TEST.adsRatchet"}
+local wrench = {typeName = "ADS_TEST.adsImpactWrench"}
 local player = {
-    farmId = 1, rootNode = 2, held = wrench,
+    farmId = 1, rootNode = 2, held = ratchet,
     getIsInVehicle = function(self) return self.inVehicle end,
     getHeldHandTool = function(self) return self.held end,
     getIsHoldingHandTool = function(self) return self.held ~= nil end
@@ -67,7 +69,6 @@ vehicle.spec_wheels = {wheels = {wheel(-1, 1.4), wheel(1, 1.4), wheel(-1, -1.4),
 localToLocal = function(_, _, x, y, z) return x, y, z end
 ADS_Workshop = {hasServicePartner = function(_, farmId) return farmId == 2 end}
 ADS_PlayerWorkshop = {
-    isImpactWrench = function(tool) return tool == wrench end,
     hasActiveWork = function(target) return target.busy end
 }
 ADS_Consumables = {
@@ -108,9 +109,9 @@ vehicle.busy = false
 player.inVehicle = true
 request(5)
 player.inVehicle = false
-player.held = {}
-request(5)
 player.held = wrench
+request(5)
+player.held = ratchet
 position[2][3] = 6
 request(5)
 position[2][3] = 1
@@ -132,7 +133,7 @@ player.held = nil
 request(5, key, "drain")
 assert(applied == 3 and level == 0.75, "inspection drain preserves its original rules")
 
-player.held, coolantEnabled = wrench, true
+player.held, coolantEnabled = ratchet, true
 local _, _, coolantZ = ADS_ServicePoints.getDrainPosition(vehicle, "coolant")
 local _, _, gearboxZ = ADS_ServicePoints.getDrainPosition(vehicle, "transmissionHydraulicOil")
 assert(coolantZ > 1.4 and gearboxZ < 0, "coolant and gearbox points are at opposite ends")
@@ -184,15 +185,37 @@ ADS_EffectSyncEvent = {send = function(target, id, fluid, liters, token, cartDro
 end}
 dofile("scripts/core/ADS_FieldDrain.lua")
 local config = ADS_Config.SERVICE_POINTS.FIELD_DRAIN
+local duration = ADS_Config.SERVICE_POINTS.RATCHET.DURATION_MS
+local begin = ADS_ConsumableActionRequestEvent.BEGIN_SPILL_DRAIN
 local spill = ADS_ConsumableActionRequestEvent.SPILL_DRAIN
+local function openPlug()
+    request(-1, key, begin)
+    g_time = g_time + duration
+    request(-1, key, spill)
+end
 vehicle.isServer = true
 position[2], level = {0, 0, 1}, 1
 player.farmId = 3
-request(-1, key, spill)
+openPlug()
 assert(#snapshots == 0, "another farm cannot open the plug")
 player.farmId = 2
 request(-1, key, spill)
+assert(#snapshots == 0, "completion requires the matching start request")
+request(-1, key, begin)
+player.held = wrench
+g_time = g_time + config.UPDATE_MS
+ADS_FieldDrain.updateServer(config.UPDATE_MS)
+player.held = ratchet
+request(-1, key, spill)
+assert(#snapshots == 0, "switching tools during loosening cancels the server request")
+request(-1, key, begin)
 request(-1, "coolant", spill)
+request(-1, key, spill)
+g_time = g_time + duration - 1
+ADS_FieldDrain.updateServer(duration - 1)
+assert(#snapshots == 0, "an early confirmation cannot open the plug before the server timer")
+g_time = g_time + 1
+ADS_FieldDrain.updateServer(1)
 assert(#snapshots == 1 and snapshots[1][2] == 0 and snapshots[1][3] > 0 and level == 1,
     "start announces one flow and leaves the starting volume intact")
 ADS_FieldDrain.updateServer(config.UPDATE_MS - 1)
@@ -207,7 +230,7 @@ position[1][1] = 0.5
 ADS_FieldDrain.updateServer(config.UPDATE_MS)
 assert(level == partial and snapshots[3][3] == -snapshots[1][3], "vehicle movement stops the flow")
 position[1][1] = 0
-request(-1, key, spill)
+openPlug()
 ADS_FieldDrain.updateServer(config.MAX_DURATION_MS)
 assert(level == 0 and not ADS_FieldDrain.isActive(vehicle), "uninterrupted flow drains the circuit completely")
 assert(snapshots[#snapshots][3] < 0 and math.abs(snapshots[#snapshots][2] - partial * 20) < 0.000001)
@@ -226,7 +249,7 @@ ADS_OilDrainCart = {
     end
 }
 level = 1
-request(-1, key, spill)
+openPlug()
 assert(snapshots[#snapshots][4] == 0.4, "clients receive the tray impact distance")
 ADS_FieldDrain.updateServer(config.SYNC_MS)
 assert(room < 3 and room > 0 and snapshots[#snapshots][2] == 0, "collected oil creates no puddle")
@@ -243,7 +266,7 @@ local outlet = ADS_ServicePoints.getDrainOutletOffset(vehicle, key)
 local expectedHeight = 0.6 + 0.25 + config.OUTLET_OVERLAP_METERS + 0.5
 assert(math.abs(outlet[2] + 0.5 - expectedHeight) < 0.000001,
     "the outlet is inside the nearest underside of the lifted vehicle, ignoring foreign bodies and upward-facing surfaces")
-request(-1, key, spill)
+openPlug()
 ADS_FieldDrain.updateServer(4000)
 assert(math.abs(level - 0.8) < 0.000001 and ADS_FieldDrain.isActive(vehicle),
     "a 20 liter motor oil drain is still running after its former four-second duration")

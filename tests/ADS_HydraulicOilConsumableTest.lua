@@ -240,4 +240,25 @@ near(client.spec_AdvancedDamageSystem.consumables.hydraulicOilFilter.clogging, 0
 equal(client.spec_AdvancedDamageSystem.consumables.hydraulicOil.lastReplacementOperatingHours, 120,
     "client receives the replacement hours")
 
+-- Field work persists every slot flag and preserves the stream layout.
+local fittedStreamLength = #queue
+for _, key in ipairs(M.FIELD_FILTER_KEYS) do
+    equal(M.isConsumableInstalled(reloaded, key), true, "legacy save defaults to fitted: " .. key)
+    M.getConsumableState(old, key).installed = false
+end
+M.saveState(old, saveXml, "v")
+M.loadState(reloaded, saveXml, "v")
+M.finalizeLoadedState(reloaded)
+queue, readIndex = {}, 0
+M.writeStream(old, 1)
+M.readStream(client, 1)
+equal(#queue, fittedStreamLength, "the filter flag does not append a stream field")
+equal(readIndex, #queue, "the stream still reads exactly what was written")
+for _, key in ipairs(M.FIELD_FILTER_KEYS) do
+    equal(M.isConsumableInstalled(reloaded, key), false, "save preserves empty slot: " .. key)
+    equal(M.isConsumableInstalled(client, key), false, "stream preserves empty slot: " .. key)
+end
+equal(M.getConsumableState(client, "hydraulicOilFilter").tier, M.getConsumableState(old, "hydraulicOilFilter").tier,
+    "a missing filter still carries its quality tier")
+
 print(string.format("ADS_HydraulicOilConsumableTest: PASS (%d checks)", checks))

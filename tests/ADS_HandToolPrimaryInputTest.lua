@@ -7,7 +7,7 @@ dofile("scripts/items/ADS_CanisterHandTool.lua")
 dofile("scripts/items/ADS_OilGunHandTool.lua")
 InputAction = {ACTIVATE_HANDTOOL = "primary", ACTIVATE_HANDTOOL_SECONDARY = "secondary",
     ADS_ITEM_DESTROY = "destroy", ADS_FIELD_INSPECTION = "inspection", ADS_CANISTER_GRIP = "grip",
-    ADS_ITEM_HANDOVER = "handover"}
+    ADS_ITEM_HANDOVER = "handover", ADS_TOOL_CASE_SELECT = "caseSelect"}
 GS_PRIO_NORMAL, GS_PRIO_HIGH, GS_PRIO_VERY_HIGH, GS_PRIO_LOW = 1,2,3,0
 Utils = {
     overwrittenFunction = function(old, replacement)
@@ -21,6 +21,16 @@ local player = {isOwner = true, isControlled = true,
     getAreHandsHoldingObject = function() return false end,
     getIsHoldingHandTool = function(self) return self.currentHandTool ~= nil and self.currentHandTool.spec_hands == nil end,
     getHeldHandTool = function(self) if self:getIsHoldingHandTool() then return self.currentHandTool end end}
+local caseChoice, caseSelections
+caseSelections = 0
+ADS_ServicePointHud = {
+    updateCase = function() end,
+    clearCase = function() caseChoice = nil end,
+    getCaseChoice = function(p) if p == player then return caseChoice end end,
+    selectCaseChoice = function(p) assert(p == player); caseSelections = caseSelections + 1 end,
+    update = function() end,
+    getFocus = function() end
+}
 local input = {player = player}
 player.inputComponent = input
 g_currentMission, g_localPlayer = {}, player
@@ -125,6 +135,20 @@ pressed.callback(grease, "primary", 1)
 assert(grease["spec_ADS_TEST.adsHandTools"].activatePressed, "grease gun receives held press")
 pressed.callback(grease, "primary", 0)
 assert(not grease["spec_ADS_TEST.adsHandTools"].activatePressed, "grease gun receives release")
+caseChoice = "Store grease gun"
+tick()
+pressed.callback(grease, "primary", 1)
+assert(not grease["spec_ADS_TEST.adsHandTools"].activatePressed, "the case choice consumes primary input from the held tool")
+local caseEvent
+for id = nextEvent, 1, -1 do
+    if events[id] and events[id].action == "caseSelect" then caseEvent = events[id]; break end
+end
+assert(caseEvent and caseEvent.active and caseEvent.text == caseChoice)
+caseEvent.callback(input, "caseSelect", 1)
+assert(caseSelections == 1)
+caseChoice = nil
+tick()
+assert(not caseEvent.active, "primary input goes back to the held tool when the wheel loses focus")
 local cables = newTool(adsHandTools.onRegisterActionEvents)
 cables["spec_ADS_TEST.adsHandTools"] = {toolKind = "jumperCables", isActive = true,
     activateText = "connect", raycastNode = 1}
@@ -177,4 +201,38 @@ assert(pumps == 1 and pickups == 1, "looking away mid-click neither pumps nor pi
 ADS_TractorJack = nil
 equip(canister); click(canister)
 assert(pourStart == 2 and pourStop == 2, "returning from hands restores canister primary input")
+
+dofile("scripts/core/ADS_ServicePoints.lua")
+ADS_PlayerWorkshop = {isImpactWrench = function() return false end, isLocalWorking = function() return false end}
+local aimedRatchet, drainClicks
+drainClicks = 0
+ADS_ServicePointHud.update = function(_, held) aimedRatchet = held end
+ADS_ServicePointHud.getFocus = function()
+    if aimedRatchet ~= nil then return vehicle, nil, "ads_service_point_drain_oil" end
+end
+ADS_ServicePointHud.startAction = function(p)
+    assert(p == player and p.currentHandTool == aimedRatchet)
+    drainClicks = drainClicks + 1
+end
+local ratchet = newTool(function() end)
+ratchet.typeName = "ADS_TEST.adsRatchet"
+equip(ratchet); click(ratchet)
+assert(drainClicks == 1, "the held ratchet owns the drain point primary action")
+ADS_Canisters.isFieldFilterHandTool = function(tool)
+    local spec = tool ~= nil and tool["spec_ADS_TEST.adsCanisterHandTool"] or nil
+    return spec ~= nil and spec.filterGripNode ~= nil
+end
+dofile("scripts/core/ADS_FieldFilters.lua")
+local pliers = newTool(function() end)
+pliers.typeName = "ADS_TEST.adsFilterPliers"
+local filter = newTool(adsCanisterHandTool.onRegisterActionEvents)
+filter["spec_ADS_TEST.adsCanisterHandTool"] = {filterGripNode = 1}
+for _, tool in ipairs({pliers, filter}) do
+    ADS_ServicePointHud.getFocus = function()
+        if aimedRatchet == tool then return vehicle, nil, ADS_FieldFilters.getActionLabel(tool) end
+    end
+    equip(tool)
+    click(tool)
+end
+assert(drainClicks == 3, "pliers and the filter each own a single point action")
 print("ADS_HandToolPrimaryInputTest: PASS")

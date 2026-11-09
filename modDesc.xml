@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.11.2.1</version>
+    <version>0.11.3.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -416,6 +416,8 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
         <storeItem xmlFilename="objects/toolBox/toolBox.xml"/>
         <storeItem xmlFilename="objects/toolBox/impactWrench.xml"/>
+        <storeItem xmlFilename="objects/toolBox/ratchet.xml"/>
+        <storeItem xmlFilename="objects/toolBox/filterPliers.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/buy_motorOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/buy_uttoOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/buy_hydraulicOil.xml"/>
@@ -438,6 +440,7 @@ Changelog 0.9.0.0:
         <!-- Bare air filter element (hidden): what comes out of a vehicle; new filters stay boxed. -->
         <storeItem xmlFilename="objects/airFilter/airFilter.xml"/>
         <storeItem xmlFilename="objects/airFilter/airFilterHand.xml"/>
+        <storeItem xmlFilename="objects/sparePartsBox/looseFilterHand.xml"/>
         <!-- Legacy per-quality canisters: hidden, kept so canisters in existing savegames still load. -->
         <storeItem xmlFilename="objects/canister/items/motorOil_lizard.xml"/>
         <storeItem xmlFilename="objects/canister/items/motorOil_original.xml"/>
@@ -475,6 +478,9 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/sparePartsBox/sparePartsBox.xml"/>
         <storeItem xmlFilename="objects/sparePartsBox/sparePartsBoxS.xml"/>
         <storeItem xmlFilename="objects/sparePartsBox/sparePartsBoxL.xml"/>
+        <storeItem xmlFilename="objects/engineOilFilter/engineOilFilter.xml"/>
+        <storeItem xmlFilename="objects/fuelFilter/fuelFilter.xml"/>
+        <storeItem xmlFilename="objects/hydraulicOilFilter/hydraulicOilFilter.xml"/>
     </storeItems>
     <specializations>
         <specialization name="adsSparePartsBox" className="ADS_SparePartsBox" filename="scripts/items/ADS_SparePartsBox.lua"/>
@@ -525,7 +531,7 @@ Changelog 0.9.0.0:
         <type name="adsPushableTractorJack" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="base">
             <specialization name="adsTractorJack"/>
         </type>
-        <!-- tool case: pallet that holds the impact wrench in a foam pocket (hand tool holder inside, animated lid) -->
+        <!-- Field service case with tethered hand tools and a grease gun drawer. -->
         <type name="adsToolBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="handToolHolders"/>
             <specialization name="adsToolCase"/>
@@ -557,6 +563,7 @@ Changelog 0.9.0.0:
         <action name="ADS_CANISTER_GRIP" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_ITEM_DESTROY" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_ITEM_HANDOVER" displayCategory="PLAYER_INTERACTIVE"/>
+        <action name="ADS_TOOL_CASE_SELECT" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_FULL_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_ADJUST_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_RADIATOR_FAN_REVERSAL" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
@@ -573,6 +580,10 @@ Changelog 0.9.0.0:
         </actionBinding>
         <actionBinding action="ADS_ITEM_HANDOVER">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_g"/>
+        </actionBinding>
+        <actionBinding action="ADS_TOOL_CASE_SELECT">
+            <binding device="KB_MOUSE_DEFAULT" input="MOUSE_BUTTON_LEFT"/>
+            <binding device="0_XINPUT_GAMEPAD" input="BUTTON_1"/>
         </actionBinding>
         <actionBinding action="ADS_CLOSE_NOTIFICATION">
             <binding device="KB_MOUSE_DEFAULT" input="MOUSE_BUTTON_LEFT"/>

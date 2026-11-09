@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd" name="filterTierBadge" version="1.6">
+    <Files>
+        <File fileId="50" filename="$data/shaders/vehicleShader.xml" />
+        <File fileId="51" filename="$data/shared/white_diffuse.png" />
+        <File fileId="52" filename="$data/shared/default_normal.png" />
+        <File fileId="53" filename="../../images/textures/filters/filter_vmask.dds" />
+        <File fileId="54" filename="$data/shared/detailLibrary/nonMetallic/default_specular.png" />
+        <File fileId="55" filename="$data/shared/detailLibrary/metallic/metalGalvanized_specular.png" />
+        <File fileId="56" filename="../../images/textures/sparePartsBox/label_oem.dds" />
+        <File fileId="57" filename="../../images/textures/airFilterBox/airFilterBox_label_vmask.dds" />
+    </Files>
+    <Materials>
+        <Material name="Filter tier badge" materialId="1" customShaderId="50">
+            <Texture fileId="56" />
+            <Normalmap fileId="52" />
+            <Glossmap fileId="57" />
+            <CustomParameter name="colorScale" value="1 1 1" />
+            <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+            <CustomParameter name="dirtColor" value="0.20 0.14 0.08" />
+            <CustomParameter name="smoothnessScale" value="0.4" />
+            <CustomParameter name="metalnessScale" value="0" />
+            <CustomParameter name="porosity" value="0.2" />
+            <Custommap name="detailDiffuse" fileId="51" />
+            <Custommap name="detailNormal" fileId="52" />
+            <Custommap name="detailSpecular" fileId="54" />
+        </Material>
+    </Materials>
+    <Shapes externalShapesFile="filterTierBadge.i3d.shapes" />
+    <Scene>
+        <Shape name="badgeTemplate" nodeId="1" shapeId="1" materialIds="1" collision="false" decalLayer="1" clipDistance="25" castsShadows="false" receiveShadows="false" />
+    </Scene>
+</i3D>

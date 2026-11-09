@@ -33,5 +33,8 @@
         <i3dMapping id="grade_M" node="0>1|1"/>
         <i3dMapping id="grade_S" node="0>1|2"/>
         <i3dMapping id="handNode" node="0>2"/>
+        <i3dMapping id="grade_L_labels" node="0>1|0|2"/>
+        <i3dMapping id="grade_M_labels" node="0>1|1|2"/>
+        <i3dMapping id="grade_S_labels" node="0>1|2|2"/>
     </i3dMappings>
 </handTool>

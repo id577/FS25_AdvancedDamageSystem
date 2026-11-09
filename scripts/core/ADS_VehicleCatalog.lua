@@ -42,7 +42,13 @@ local M = ADS_VehicleCatalog
 --       Each optional point is {x, y, z} in metres in the vehicle root's local space.
 --       The corresponding *Marker fields override HUD placement separately.
 --   equipment = {hasThreePointHitch = bool, hasWorkEquipment = bool,
---       hasFrontDrivenAxle = bool}
+--       hasFrontDrivenAxle = bool, hasAirCompressor = bool}
+--   hasAirCompressor describes onboard compressed air with a reservoir and an
+--   external supply outlet. A red trailer supply coupling counts with an adapter.
+--   Base-game tractor declarations follow the fittings in the game XML, including
+--   parent files, as real machines can have different regional brake options.
+--   Without a declaration, a native airDoubleRed target on a motorized machine
+--   is used as evidence. Compressor sounds alone do not establish a supply outlet.
 --   capabilities = {requiresBlowOut = bool, hydraulicsEnabled = bool,
 --       workProcessEnabled = bool, ptoSharpAngleWearEnabled = bool,
 --       workUnitLubricationEnabled = bool, frontAxleSteeringLubricationEnabled = bool,

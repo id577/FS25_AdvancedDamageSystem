@@ -4,6 +4,9 @@
 -- One visible filter-box mesh serves all sizes. S/M/L bodies have baked mesh
 -- collisions: FS25 forbids scaling a dynamic root, and scaling a cooked compound
 -- child does not safely resize its physics. Only the visible mesh is scaled.
+-- Loose filters use dedicated bodies with curved lettering and tier badges.
+-- All bodies use the same saved identity, part condition and reservation.
+-- A hand proxy reuses the loose filter's visual shapes and builds its own labels.
 -- Labels live in unscaled space to preserve lettering and brand proportions.
 -- A landscape label shares one layout across parts/brands. Tier selects its
 -- badge artwork; Used leaves that area empty. All lettering remains English.
@@ -19,7 +22,7 @@
 -- Resource and stress are generated on the server by ADS_Components, once
 -- when the box is created or an old save lacks them. Boxed consumables start
 -- new (resource 1, stress 0). Defects remain part of the installation rules.
--- Lost resource drives per-instance cardboard and paper dirt, applied only
+-- Lost resource drives per-instance body and label dirt, applied only
 -- on load, initial synchronization and label creation. Lettering and logos
 -- keep their own materials; no per-frame condition scans are needed.
 -- A real box (isPreview false) is the physical package of one part: it
@@ -45,11 +48,24 @@ local MOD_DIRECTORY = g_currentModDirectory
 local SPEC = "spec_" .. g_currentModName .. ".adsSparePartsBox"
 local SAVE_KEY = g_currentModName .. ".adsSparePartsBox"
 local LOAD_PARAMETER = "adsSparePartsBox"
+M.FILTER_HAND_FILENAME = MOD_DIRECTORY .. "objects/sparePartsBox/looseFilterHand.xml"
 local PREVIEW_XML_FILES = {
     S = "objects/sparePartsBox/sparePartsBoxS.xml",
     M = "objects/sparePartsBox/sparePartsBox.xml",
     L = "objects/sparePartsBox/sparePartsBoxL.xml"
 }
+local HYDRAULIC_FILTER_XML = "objects/hydraulicOilFilter/hydraulicOilFilter.xml"
+local PART_XML_FILES = {
+    oilFilter = "objects/engineOilFilter/engineOilFilter.xml",
+    fuelFilter = "objects/fuelFilter/fuelFilter.xml",
+    hydraulicOilFilter = HYDRAULIC_FILTER_XML,
+    transmissionHydraulicOilFilter = HYDRAULIC_FILTER_XML
+}
+local FILTER_BODY_PAINT = {
+    hydraulicOilFilter = {0.048, 0.158, 0.170},
+    transmissionHydraulicOilFilter = {0.143, 0.171, 0.073}
+}
+local MODEL_NODES = {"visualNode", "collisionNode", "panelTemplate", "logoTemplate", "beltHullNode", "labelSurfaceNode"}
 local LABEL_TEXTURES = {
     OEM = "label_oem.dds",
     AFTERMARKET = "label_aftermarket.dds",
@@ -231,11 +247,12 @@ function M.initSpecialization()
     local schema = Vehicle.xmlSchema
     local key = "vehicle.adsSparePartsBox"
     schema:setXMLSpecializationType("ADS_SparePartsBox")
-    for _, field in ipairs({"visualNode", "collisionNode", "panelTemplate", "logoTemplate", "beltHullNode"}) do
+    for _, field in ipairs(MODEL_NODES) do
         schema:register(XMLValueType.NODE_INDEX, key .. "#" .. field, "Box " .. field)
     end
     schema:register(XMLValueType.VECTOR_3, key .. "#sourceSize", "Source mesh width, height and length [m]")
     schema:register(XMLValueType.VECTOR_3, key .. "#physicalSize", "Baked collider width, height and length [m]")
+    schema:register(XMLValueType.FLOAT, key .. "#labelRadius", "Radius of cylindrical lettering [m]")
     schema:setXMLSpecializationType()
     for _, field in ipairs(STATE_FIELDS) do
         Vehicle.xmlSchemaSavegame:register(XMLValueType[field.type],
@@ -304,15 +321,16 @@ end
 
 local CONDITION_SHADER_PARAMETER = "scratches_dirt_snow_wetness"
 
-local function applyConditionVisuals(vehicle)
-    if not vehicle.isClient then
-        return
+local function applyConditionVisuals(spec)
+    local paint = FILTER_BODY_PAINT[spec.state.componentId]
+    if spec.labelRadius ~= nil and paint ~= nil then
+        -- The shared hydraulic filter's first material slot is its enamel shell.
+        setShaderParameter(spec.visualNode, "colorScale", paint[1], paint[2], paint[3], nil, false, 0)
     end
     local settings = getConfig().VISUALS
     if settings == nil then
         return
     end
-    local spec = vehicle[SPEC]
     -- A joining client has no condition until the initial stream arrives.
     local resource = spec.state.resource < 0 and 1 or spec.state.resource
     local amount = settings.ENABLED
@@ -327,6 +345,7 @@ local function applyConditionVisuals(vehicle)
         setShaderParameter(node, "dirtColor", color[1], color[2], color[3], nil, false)
     end
     applyToNode(spec.visualNode, amount)
+    applyToNode(spec.labelSurfaceNode, amount * settings.LABEL_DIRT_SCALE)
     for _, node in ipairs(spec.conditionLabelNodes or {}) do
         applyToNode(node, amount * settings.LABEL_DIRT_SCALE)
     end
@@ -340,6 +359,8 @@ local LABEL_CLIP_DISTANCE = 25
 local LABEL_LAYERS = {PANEL = 1, BACKING = 2, LOGO = 3, TEXT = 3}
 local LABEL_BACKING_OFFSET = 0.001
 local LABEL_CONTENT_OFFSET = 0.002
+local TIER_TEXT_COLOR = {1, 1, 1, 1}
+local TIER_TEXT_EMISSION = 0.5
 
 local function getLabelFont()
     local base = g_materialManager ~= nil and g_materialManager:getFontMaterial("GENERIC_BOLD") or nil
@@ -420,6 +441,94 @@ local function createText(parent, font, text, x, y, width, height, color, center
     line:setCharacterSpacing(CHARACTER_SPACING)
     line:setSizeAndScale(math.min(height, width / getTextWidthRatio(font, text)), TEXT_SCALE_X, 1)
     line:setText(text)
+    return line
+end
+
+local function createCurvedText(face, font, text, height, size, radius, color, emission)
+    local line = createText(face, font, text, 0, height, radius * 1.85, size, color, true, emission)
+    if line == nil then return end
+    local offsetX, offsetY = getTranslation(line.rootNode)
+    setTranslation(line.rootNode, 0, offsetY, 0)
+    -- CharacterLine has already fitted and centered the line. Bend the
+    -- glyph centers around the can and keep each plane tangent to the sleeve.
+    for _, glyph in ipairs(line.characters) do
+        local x, y = getTranslation(glyph)
+        local angle = (x + offsetX) / radius
+        setTranslation(glyph, radius * math.sin(angle), y, radius * math.cos(angle) - LABEL_CONTENT_OFFSET)
+        setRotation(glyph, 0, angle, 0)
+    end
+end
+
+local function getLabelMaterial(spec)
+    return setMaterialDiffuseMapFromFile(getMaterial(spec.panelTemplate, 0),
+        MOD_DIRECTORY .. "images/textures/sparePartsBox/" .. LABEL_TEXTURES[spec.state.tier], true, true, false)
+end
+
+local function buildFilterLabels(spec, font)
+    local state, radius = spec.state, spec.labelRadius
+    local title = string.upper(getPartName(state))
+    local model = string.upper(state.vehicleName)
+    local badgeMaterial, tier
+    if state.tier ~= "USED" then
+        badgeMaterial = getLabelMaterial(spec)
+        tier = string.upper(getEnglishText("ads_spec_part_types_" .. string.lower(state.tier)))
+    end
+    for _, rotation in ipairs({0, math.pi}) do
+        local face = createGroup(spec.labelRoot, "filterLabel", 0, 0, 0)
+        setRotation(face, 0, rotation, 0)
+        createCurvedText(face, font, title, state.height * 0.69, 0.017, radius)
+        createCurvedText(face, font, model, state.height * 0.525, 0.012, radius)
+        if badgeMaterial ~= nil then
+            local badgeHeight = state.height * 0.39
+            local badge = clone(spec.panelTemplate, false, false, false)
+            link(face, badge)
+            setTranslation(badge, 0, badgeHeight, 0)
+            setMaterial(badge, badgeMaterial, 0)
+            setVisibility(badge, true)
+            spec.conditionLabelNodes[#spec.conditionLabelNodes + 1] = badge
+            createCurvedText(face, font, tier, badgeHeight, 0.008, radius + 0.001, TIER_TEXT_COLOR, TIER_TEXT_EMISSION)
+        end
+    end
+end
+
+local function updateHandLabels(spec, font)
+    local hand = spec.handVisuals
+    if hand == nil or hand.tool.isDeleted then return end
+    if hand.labelRoot ~= nil then delete(hand.labelRoot) end
+    hand.state = spec.state
+    hand.conditionLabelNodes = {}
+    hand.labelRoot = createGroup(hand.root, "filterLabels", 0, 0, 0)
+    buildFilterLabels(hand, font)
+    applyConditionVisuals(hand)
+end
+
+function M.applyHandVisuals(filter, handTool, gripNode)
+    if not handTool.isClient or not M.isLooseFilter(filter) then return end
+    local spec = filter[SPEC]
+    if spec.handVisuals ~= nil and spec.handVisuals.tool == handTool then return end
+
+    -- clone includes the visual's sleeve child, but no collision or belt nodes.
+    local visual = clone(spec.visualNode, false, false, false)
+    if visual == nil or visual == 0 then return end
+    local root = createGroup(gripNode, "heldFilter", 0, -spec.state.height * 0.5, 0)
+    link(root, visual)
+    spec.handVisuals = {tool = handTool, root = root, visualNode = visual, labelSurfaceNode = getChildAt(visual, 0),
+        panelTemplate = spec.panelTemplate, labelRadius = spec.labelRadius, state = spec.state}
+    local font = getLabelFont()
+    if font ~= nil then
+        updateHandLabels(spec, font)
+    else
+        applyConditionVisuals(spec.handVisuals)
+    end
+end
+
+function M.clearHandVisuals(filter, handTool)
+    if not M.isLooseFilter(filter) then return end
+    local spec = filter[SPEC]
+    if spec.handVisuals ~= nil and spec.handVisuals.tool == handTool then
+        delete(spec.handVisuals.root)
+        spec.handVisuals = nil
+    end
 end
 
 local function createPartTitle(face, font, title, width, height)
@@ -473,10 +582,15 @@ local function buildLabels(vehicle)
     local state = spec.state
     spec.conditionLabelNodes = {}
     spec.labelRoot = createGroup(vehicle.components[1].node, "partsLabels", 0, 0, 0)
+    if spec.labelRadius ~= nil then
+        buildFilterLabels(spec, font)
+        applyConditionVisuals(spec)
+        updateHandLabels(spec, font)
+        return true
+    end
     local width = state.width * 0.90
     local height = width / LABEL_ASPECT
-    local panelMaterial = setMaterialDiffuseMapFromFile(getMaterial(spec.panelTemplate, 0),
-        MOD_DIRECTORY .. "images/textures/sparePartsBox/" .. LABEL_TEXTURES[state.tier], true, true, false)
+    local panelMaterial = getLabelMaterial(spec)
     local brand = g_brandManager ~= nil and g_brandManager:getBrandByName(state.brandName) or nil
     local logoImage, needsBacking = getBrandImage(state, brand)
     local logoMaterial, backingMaterial
@@ -514,10 +628,10 @@ local function buildLabels(vehicle)
             -height * 0.36, width * 0.60, height * 0.18)
         if state.tier ~= "USED" then
             createText(face, font, string.upper(getEnglishText("ads_spec_part_types_" .. string.lower(state.tier))),
-                width * 0.35, -height * 0.325, width * 0.225, height * 0.205, {1, 1, 1, 1}, true, 0.5)
+                width * 0.35, -height * 0.325, width * 0.225, height * 0.205, TIER_TEXT_COLOR, true, TIER_TEXT_EMISSION)
         end
     end
-    applyConditionVisuals(vehicle)
+    applyConditionVisuals(spec)
     return true
 end
 
@@ -537,12 +651,13 @@ end
 function M:onLoad(savegame)
     if ADS_ObjectStorage ~= nil then savegame = ADS_ObjectStorage.getSavegame(self, savegame) end
     local spec = self[SPEC]
-    for _, field in ipairs({"visualNode", "collisionNode", "panelTemplate", "logoTemplate", "beltHullNode"}) do
+    for _, field in ipairs(MODEL_NODES) do
         spec[field] = self.xmlFile:getValue("vehicle.adsSparePartsBox#" .. field, nil, self.components, self.i3dMappings)
     end
     -- XML VECTOR_3 values are returned as three numbers, not as a table.
     spec.sourceSize = {self.xmlFile:getValue("vehicle.adsSparePartsBox#sourceSize")}
     spec.physicalSize = {self.xmlFile:getValue("vehicle.adsSparePartsBox#physicalSize")}
+    spec.labelRadius = self.xmlFile:getValue("vehicle.adsSparePartsBox#labelRadius")
     local initialState = self.vehicleLoadingData ~= nil
         and self.vehicleLoadingData:getCustomParameter(LOAD_PARAMETER) or nil
     spec.state = normalizeState(initialState)
@@ -567,7 +682,7 @@ function M:onLoad(savegame)
     end
     spec.dirtyFlag = self.getNextDirtyFlag ~= nil and self:getNextDirtyFlag() or 0
     applyGeometry(self)
-    applyConditionVisuals(self)
+    if self.isClient then applyConditionVisuals(spec) end
     spec.labelsPending = self.isClient
 end
 
@@ -635,7 +750,7 @@ function M:onReadStream(streamId, connection)
     self[SPEC].reservation = readReservation(streamId)
     updateHandoverRegistration(self)
     applyGeometry(self)
-    applyConditionVisuals(self)
+    if self.isClient then applyConditionVisuals(self[SPEC]) end
     self[SPEC].labelsPending = not buildLabels(self)
 end
 
@@ -678,7 +793,7 @@ function M:showInfo(superFunc, box)
 end
 
 --- Tension belts need CPU mesh data, which a cooked collider no longer has
---- in the game: each size ships a box outline (<size>BeltHull.i3d).
+--- in the game. Each box size and filter body ships a simplified belt outline.
 function M:getMeshNodes(superFunc)
     local spec = self[SPEC]
     return {spec.beltHullNode or spec.collisionNode}
@@ -687,7 +802,7 @@ end
 --- A reserved box belongs to a running work order: reporting it in use makes
 --- the server refuse to sell it (SellVehicleEvent checks getIsInUse).
 function M:getIsInUse(superFunc, connection)
-    if M.isReserved(self) then
+    if M.isReserved(self) or M.isHeld(self) then
         return true
     end
     return superFunc(self, connection)
@@ -727,6 +842,19 @@ function M.isBox(object)
     return type(object) == "table" and object[SPEC] ~= nil and object[SPEC].state ~= nil
 end
 
+function M.isLooseFilter(object)
+    return M.isBox(object) and not object.isDeleted and object[SPEC].labelRadius ~= nil
+end
+
+function M.isHeld(object)
+    return M.isLooseFilter(object) and ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil
+        and ADS_Canisters.isParked(object)
+end
+
+function M.isGrippable(object)
+    return M.isLooseFilter(object) and not object[SPEC].state.isPreview and not M.isReserved(object)
+end
+
 --- The immutable identity and part condition of a box
 --- (componentId, tier, vehicleModel, resource, stress, ...).
 --- The returned table is shared and must not be changed.
@@ -749,7 +877,7 @@ end
 --- model; tier (OEM, AFTERMARKET, PREMIUM, USED) is checked when given.
 function M.isCompatible(box, vehicle, componentId, tier)
     local state = M.getState(box)
-    if state == nil or state.isPreview or state.componentId ~= componentId then
+    if state == nil or state.isPreview or state.componentId ~= componentId or M.isHeld(box) then
         return false
     end
     local modelKey = M.getVehicleModelKey(vehicle)
@@ -793,7 +921,7 @@ end
 --- another order, or a preview sample, cannot be reserved.
 function M.reserve(box, vehicleUniqueId, workOrderId)
     local state = M.getState(box)
-    if state == nil or state.isPreview then
+    if state == nil or state.isPreview or M.isHeld(box) then
         return false, "invalidPartsBox"
     elseif type(vehicleUniqueId) ~= "string" or vehicleUniqueId == ""
         or (tonumber(workOrderId) or 0) <= 0 then
@@ -870,7 +998,8 @@ end
 local function loadBox(state, sizeName, farmId, position, cost, callback, atStore)
     initializePartCondition(state)
     local data = VehicleLoadingData.new()
-    data:setFilename(MOD_DIRECTORY .. PREVIEW_XML_FILES[sizeName])
+    local filename = not state.isPreview and PART_XML_FILES[state.componentId] or PREVIEW_XML_FILES[sizeName]
+    data:setFilename(MOD_DIRECTORY .. filename)
     data:setCustomParameter(LOAD_PARAMETER, state)
     if cost ~= nil and ADS_ServiceMaterial ~= nil then
         data:setCustomParameter(ADS_ServiceMaterial.LOAD_PARAMETER, math.max(tonumber(cost) or 0, 0))

@@ -615,6 +615,9 @@ barrelCarrier[barrelSpec].barrels[2].tensionBeltNode = 0
 assertEqual(#ADS_BarrelPallet.getMeshNodes(barrelCarrier, function() return baseMeshes end), 3,
     "missing belt hulls do not fall back to non-CPU colliders")
 dofile("scripts/items/ADS_Canisters.lua")
+ADS_Workshop = { canUseServiceTools = function()
+    return g_currentMission.accessHandler:canPlayerAccess()
+end }
 HandToolHands = {}
 local targetPallet = makeVehicle(1, 2, true)
 nodePositions[targetPallet.rootNode] = { 1, 0, 0 }
@@ -902,9 +905,29 @@ local dedicatedFilter = visualVehicle(1)
 dedicatedFilter.isClient = false
 ADS_ConsumablePack.applyConfiguration(dedicatedFilter)
 assertEqual(dedicatedFilter[SPEC].conditionVisuals, nil, "dedicated server does not scan render nodes")
-local battery = visualVehicle(1, "battery")
-ADS_ConsumablePack.applyConfiguration(battery)
-assertEqual(battery[SPEC].conditionVisuals, nil, "air filter effect does not affect batteries")
+do
+    local battery = visualVehicle(1, "battery")
+    battery[SPEC].state.health = 1
+    local grade = battery[SPEC].grades[1]
+    local batteryProxy = { isClient = true, components = {}, i3dMappings = {}, [handSpecKey] = { vehicle = battery } }
+    local hand, handLabels, handBody = visualGrade("hand_battery_S")
+    batteryProxy.i3dMappings.grade_S, batteryProxy.i3dMappings.grade_S_labels = hand, handLabels
+    ADS_ConsumablePack.applyConfiguration(battery)
+    ADS_ConsumablePack.applyHandVisuals(batteryProxy, battery)
+    assertEqual(dirt(grade.testBody), 0, "a new battery starts clean even when unrelated filter state is present")
+    local function oxidation(node) return shaderValues[node].scratches_dirt_snow_wetness[1] end
+    assertEqual(oxidation(grade.testBody), 0, "new battery terminals are clean")
+    assertEqual(ADS_ConsumablePack.setPartState(battery, { health = 0.4, soc = 0.2 }), true, "used battery state applies")
+    assert(dirt(grade.testBody) > 0, "battery health drives visible dirt")
+    assert(oxidation(grade.testBody) > 0, "battery health drives terminal deposits")
+    assertEqual(dirt(handBody), dirt(grade.testBody), "held battery matches the ground model")
+    assertEqual(oxidation(handBody), oxidation(grade.testBody), "held battery keeps terminal deposits")
+    assertEqual(dirt(grade.slots[1].testBody), dirt(grade.testBody), "pallet models also receive battery dirt")
+    assertEqual(oxidation(grade.testLabel), 0, "battery label does not receive terminal deposits")
+    writesBefore = shaderWrites
+    ADS_ConsumablePack.setPartState(battery, { soc = 1 })
+    assertEqual(shaderWrites, writesBefore, "charging does not change battery appearance")
+end
 
 -- Cleaning refreshes condition visuals and preserves both saved/networked scales.
 local cleaningFilter = visualVehicle(0.8)

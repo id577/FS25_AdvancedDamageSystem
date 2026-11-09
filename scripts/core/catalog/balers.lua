@@ -124,7 +124,13 @@ vehicles["basegame:data/vehicles/johnDeere/c441R/c441R.xml"] = {
 -- and reserve; traction hydrostat is excluded.
 vehicles["basegame:data/vehicles/vermeer/zr5/zr5.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 50, pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 250, ratedRpm = 2200, motorFlowLpm = 140, motorPressureBar = 180}
+        engine = {electronicControl = true},
+        equipment = {hasAirCompressor = false},
+        hydraulics = {powerSteering = true, strokeFlowLpm = 50, pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 250, ratedRpm = 2200, motorFlowLpm = 140, motorPressureBar = 180}
     },
-    references = {"Vermeer ZR5-1200 launch: 200 hp engine, hydraulic baler drive and hydrostatic travel (https://www.vermeer.com/na/news/vermeer-builds-first-five-zr5-1200-self-propelled)", "FS25 zr5.xml: engine maximum 2200 rpm; baler without baleWrapper specialization", "Review estimate: load-sensing equivalent work pump 220 l/min, relief 250 bar; baler motor 140 l/min at 180 bar; cylinder flow 50 l/min retained; actual pump specification not found"}
+    references = {
+        "Vermeer ZR5-1200: Cummins 4.5 L Tier 4 Final or Stage V diesel and hydrostatic zero-turn drive; service air not documented: https://www.vermeer.com/na/self-propelled-balers/zr5",
+        "FS25 zr5.xml: engine maximum 2200 rpm; baler without baleWrapper specialization",
+        "Review estimate: load-sensing equivalent work pump 220 l/min, relief 250 bar; baler motor 140 l/min at 180 bar; cylinder flow 50 l/min retained; actual pump specification not found"
+    }
 }

@@ -239,6 +239,7 @@
         <text name="input_ADS_CANISTER_GRIP" text="Kanister aufnehmen / abstellen"/>
         <text name="input_ADS_ITEM_DESTROY" text="Gehaltenen Gegenstand zerstören"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Gegenstände verkaufen / entsorgen"/>
+        <text name="input_ADS_TOOL_CASE_SELECT" text="Werkzeugauswahl"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_service_partners_title" text="Servicepartner"/>
@@ -1675,6 +1676,9 @@
         <text name="ads_service_point_drain_hydraulic_oil" text="Hydrauliköl ablassen"/>
         <text name="ads_service_point_coolant_hot" text="Motor vor dem Ablassen abkühlen lassen."/>
         <text name="ads_service_point_park_and_stop" text="Fahrzeug abstellen und Motor ausschalten."/>
+        <text name="ads_field_filter_remove" text="Filter abschrauben"/>
+        <text name="ads_field_filter_install" text="Filter montieren"/>
+        <text name="ads_engine_start_missing_filter" text="Motorstart nicht möglich. Es fehlt: %s."/>
         <text name="ads_service_point_unavailable" text="Dieser Wartungspunkt ist nicht mehr verfügbar."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
@@ -1699,7 +1703,7 @@
         <text name="ads_tutorial_service_interval_title" text="Wartungsintervall"/>
         <text name="ads_tutorial_service_interval_message" text="Schon gewusst? Sie können ein eigenes Wartungsintervall in der Inspektion vor Schichtbeginn oder im Werkstattmenü festlegen. Es ist ein Betriebsstundenzähler: Läuft er ab, erinnert Sie die Instrumententafel daran, dass das Fahrzeug fällig ist.&#10;&#10;Das Intervall orientiert sich meist am Motorölwechsel. Mit Ihren aktuellen Einstellungen liegt das empfohlene Intervall bei etwa %s Betriebsstunden.&#10;&#10;Wichtig: Der Zähler prüft nicht den Zustand von Öl oder anderem Verbrauchsmaterial. Prüfen Sie dieses separat und warten Sie das Fahrzeug bei Bedarf früher."/>
         <text name="ads_tutorial_self_service_title" text="Selbstwartung"/>
-        <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop.&#10;&#10;Schauen Sie mit dem Schlagschrauber in der Hand auf einen Wartungspunkt und drücken Sie die Haupttaste des Werkzeugs, um den Stopfen zu lösen."/>
+        <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop.&#10;&#10;Schauen Sie mit der Ratsche in der Hand auf einen Wartungspunkt und drücken Sie die Haupttaste des Werkzeugs, um den Stopfen zu lösen."/>
         <text name="ads_tutorial_grease_selection_title" text="Welches Fett sollen Sie wählen?"/>
         <text name="ads_tutorial_grease_selection_message" text="Wussten Sie? Jedes Fett in ADS hat seinen eigenen Zweck.&#10;&#10;Universal — überall einsetzbar, praktisch für unterschiedliche Aufgaben.&#10;Hochdruck (MoS2) — für Lasten und Nässe: Königszapfen, Vorderachse, Laderarme und Anbaugeräte. Weniger geeignet für schnellen Betrieb.&#10;Lagerfett — für schnell rotierende Teile: Mähdrescher-Aggregate und Gelenke der Zapfwelle. Weniger geeignet für Stoßlasten.&#10;&#10;Ungeeignetes Fett wird schneller verbraucht als Universal. Zum Austausch weiter in den bereits fetten Schmierpunkt pumpen: frisches Fett verdrängt das alte."/>
         <text name="ads_tutorial_part_tiers_title" text="Wie unterscheiden sich Ersatzteile?"/>
@@ -1839,8 +1843,17 @@
         <text name="ads_oil_dispenser_function" text="Fahrbares 200-l-Fass mit Pumpe und Zapfpistole zum Nachfüllen von Betriebsflüssigkeiten"/>
         <text name="ads_mobile_charger_name" text="Mobiles Starthilfegerät"/>
         <text name="ads_mobile_charger_function" text="Fahrbares Batterieladegerät mit Starthilfefunktion"/>
-        <text name="ads_tool_box_name" text="Werkzeugkasten"/>
-        <text name="ads_tool_box_function" text="Werkzeugkoffer: Akku-Schlagschrauber, Nüsse, Ratsche und Schlüssel"/>
+        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_function" text="Tragbarer Werkzeugkoffer mit drei Werkzeugen und Platz für Fettpressen"/>
+        <text name="ads_tool_case_open" text="Werkzeugkoffer öffnen"/>
+        <text name="ads_tool_case_tools" text="Werkzeugauswahl"/>
+        <text name="ads_tool_case_close" text="Werkzeugkoffer schließen"/>
+        <text name="ads_tool_case_ratchet" text="Ratsche"/>
+        <text name="ads_tool_case_filter_pliers" text="Filterzange"/>
+        <text name="ads_tool_case_return" text="%s zurücklegen"/>
+        <text name="ads_tool_case_gun_slot" text="Fettpresse %d"/>
+        <text name="ads_tool_case_empty_slot" text="Freier Platz %d"/>
+        <text name="ads_tool_case_store_gun" text="Fettpresse %d verstauen"/>
         <text name="ads_impact_wrench_name" text="Akku-Schlagschrauber"/>
         <text name="ads_impact_wrench_range_warning" text="Zu weit vom Werkzeugkasten entfernt! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Die Kabel sind zu kurz! (%d m)"/>

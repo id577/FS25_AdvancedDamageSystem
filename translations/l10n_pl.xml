@@ -239,6 +239,7 @@
         <text name="input_ADS_CANISTER_GRIP" text="Podnieś / odłóż kanister"/>
         <text name="input_ADS_ITEM_DESTROY" text="Zniszcz trzymany przedmiot"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Sprzedaż / utylizacja przedmiotów"/>
+        <text name="input_ADS_TOOL_CASE_SELECT" text="Wybór narzędzia"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_service_partners_title" text="Partnerzy serwisowi"/>
@@ -1675,6 +1676,9 @@
         <text name="ads_service_point_drain_hydraulic_oil" text="Spuść olej hydrauliczny"/>
         <text name="ads_service_point_coolant_hot" text="Przed spuszczeniem płynu poczekaj, aż silnik ostygnie."/>
         <text name="ads_service_point_park_and_stop" text="Zaparkuj pojazd i wyłącz silnik."/>
+        <text name="ads_field_filter_remove" text="Odkręć filtr"/>
+        <text name="ads_field_filter_install" text="Zamontuj filtr"/>
+        <text name="ads_engine_start_missing_filter" text="Nie można uruchomić silnika. Brakuje części: %s."/>
         <text name="ads_service_point_unavailable" text="Ten punkt obsługi jest już niedostępny."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
@@ -1699,7 +1703,7 @@
         <text name="ads_tutorial_service_interval_title" text="Interwał serwisowy"/>
         <text name="ads_tutorial_service_interval_message" text="Czy wiesz, że możesz ustawić własny interwał serwisowy w inspekcji przed pracą lub w menu warsztatu? To licznik godzin pracy: po jego upływie deska rozdzielcza przypomni, że pojazd wymaga serwisu.&#10;&#10;Interwał ustawia się zwykle według wymiany oleju silnikowego. Przy twoich aktualnych ustawieniach zalecany interwał to około %s godzin pracy.&#10;&#10;Ważne: licznik nie sprawdza stanu oleju ani innych materiałów eksploatacyjnych. Kontroluj je osobno i w razie potrzeby przeprowadź serwis wcześniej."/>
         <text name="ads_tutorial_self_service_title" text="Samodzielny serwis"/>
-        <text name="ads_tutorial_self_service_message" text="Nawiasem mówiąc, w ADS niektóre części pojazdu możesz serwisować sam: wymieniać odpowiednie materiały eksploatacyjne, uzupełniać płyny i smarować komponenty. Kosztuje to mniej niż wizyta w warsztacie, ale zajmuje twój czas. Materiały, części i narzędzia kupisz w sklepie.&#10;&#10;Trzymając klucz udarowy, spójrz na punkt obsługi i naciśnij główny przycisk narzędzia, aby poluzować korek."/>
+        <text name="ads_tutorial_self_service_message" text="Nawiasem mówiąc, w ADS niektóre części pojazdu możesz serwisować sam: wymieniać odpowiednie materiały eksploatacyjne, uzupełniać płyny i smarować komponenty. Kosztuje to mniej niż wizyta w warsztacie, ale zajmuje twój czas. Materiały, części i narzędzia kupisz w sklepie.&#10;&#10;Trzymając klucz grzechotkowy, spójrz na punkt obsługi i naciśnij główny przycisk narzędzia, aby poluzować korek."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaki smar wybrać?"/>
         <text name="ads_tutorial_grease_selection_message" text="Czy wiesz? Każdy smar w ADS ma swoje zastosowanie.&#10;&#10;Uniwersalny — sprawdza się wszędzie, wygodny przy różnych zadaniach.&#10;Wysokociśnieniowy (MoS2) — do obciążeń i wilgoci: czopy skrętu, oś przednia, ramiona ładowarki i zaczepy. Mniej odpowiedni do jazdy z dużą prędkością.&#10;Łożyskowy — do szybko obracających się części: zespoły robocze kombajnów i przegłady WOM. Mniej odpowiedni na obciążenia udarowe.&#10;&#10;Niewłaściwy smar zużywa się szybciej niż uniwersalny. Aby go wymienić, pompuj dalej w pełny punkt: świeży smar wypchnie stary."/>
         <text name="ads_tutorial_part_tiers_title" text="Czym różnią się części zamienne?"/>
@@ -1839,8 +1843,17 @@
         <text name="ads_oil_dispenser_function" text="Mobilna beczka 200 l z pompą i pistoletem do uzupełniania płynów pojazdu"/>
         <text name="ads_mobile_charger_name" text="Prostownik rozruchowy"/>
         <text name="ads_mobile_charger_function" text="Kołowy prostownik akumulatorowy z rozruchem"/>
-        <text name="ads_tool_box_name" text="Skrzynka narzędziowa"/>
-        <text name="ads_tool_box_function" text="Walizka narzędziowa: akumulatorowy klucz udarowy, nasadki, grzechotka i klucze"/>
+        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_function" text="Przenośna skrzynka z trzema narzędziami i miejscem na smarownice"/>
+        <text name="ads_tool_case_open" text="Otwórz skrzynkę"/>
+        <text name="ads_tool_case_tools" text="Wybór narzędzia"/>
+        <text name="ads_tool_case_close" text="Zamknij skrzynkę"/>
+        <text name="ads_tool_case_ratchet" text="Grzechotka"/>
+        <text name="ads_tool_case_filter_pliers" text="Szczypce do filtrów"/>
+        <text name="ads_tool_case_return" text="Odłóż %s"/>
+        <text name="ads_tool_case_gun_slot" text="Smarownica %d"/>
+        <text name="ads_tool_case_empty_slot" text="Wolne miejsce %d"/>
+        <text name="ads_tool_case_store_gun" text="Schowaj smarownicę %d"/>
         <text name="ads_impact_wrench_name" text="Akumulatorowy klucz udarowy"/>
         <text name="ads_impact_wrench_range_warning" text="Za daleko od skrzynki narzędziowej! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Przewody są za krótkie! (%d m)"/>

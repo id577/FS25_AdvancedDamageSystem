@@ -42,6 +42,12 @@
         <type name="adsImpactWrench" parent="base" xmlFile="objects/toolBox/impactWrench.xml">
             <specialization name="tethered"/>
         </type>
+        <type name="adsRatchet" parent="base" xmlFile="objects/toolBox/ratchet.xml">
+            <specialization name="tethered"/>
+        </type>
+        <type name="adsFilterPliers" parent="base" xmlFile="objects/toolBox/filterPliers.xml">
+            <specialization name="tethered"/>
+        </type>
     </types>
 
     <specializations>

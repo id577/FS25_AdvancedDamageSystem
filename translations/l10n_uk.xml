@@ -239,6 +239,7 @@
         <text name="input_ADS_CANISTER_GRIP" text="Взяти / поставити каністру"/>
         <text name="input_ADS_ITEM_DESTROY" text="Знищити предмет у руках"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Продаж / утилізація предметів"/>
+        <text name="input_ADS_TOOL_CASE_SELECT" text="Вибір інструмента"/>
 
         <!-- ===== IN-GAME MENU (gui/pages/ADS_InGameMenuFrame.lua|xml) ===== -->
         <text name="ads_service_partners_title" text="Сервісні партнери"/>
@@ -1675,6 +1676,9 @@
         <text name="ads_service_point_drain_hydraulic_oil" text="Злити гідравлічну оливу"/>
         <text name="ads_service_point_coolant_hot" text="Зачекайте, поки двигун охолоне."/>
         <text name="ads_service_point_park_and_stop" text="Зупиніть техніку та заглушіть двигун."/>
+        <text name="ads_field_filter_remove" text="Відкрутити фільтр"/>
+        <text name="ads_field_filter_install" text="Установити фільтр"/>
+        <text name="ads_engine_start_missing_filter" text="Запуск неможливий. Відсутня деталь: %s."/>
         <text name="ads_service_point_unavailable" text="Ця точка обслуговування більше недоступна."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
@@ -1699,7 +1703,7 @@
         <text name="ads_tutorial_service_interval_title" text="Інтервал обслуговування"/>
         <text name="ads_tutorial_service_interval_message" text="Чи знали ви? Власний інтервал обслуговування можна задати в меню передексплуатаційного огляду або в майстерні. Це лічильник мотогодин: коли він спливає, панель приладів нагадає, що техніку потрібно обслуговувати.&#10;&#10;Зазвичай інтервал встановлюють близько до графіка заміни моторної оливи. За вашими поточними налаштуваннями рекомендований інтервал — близько %s мотогодин.&#10;&#10;Важливо: лічильник не перевіряє стан оливи чи інших витратних матеріалів. Перевіряйте їх окремо та обслуговуйте техніку раніше, коли потрібно."/>
         <text name="ads_tutorial_self_service_title" text="Самостійне обслуговування"/>
-        <text name="ads_tutorial_self_service_message" text="До речі, в ADS деякі вузли техніки можна обслуговувати самостійно: замінювати доступні витратні матеріали, доливати рідини та змащувати вузли. Це дешевше, ніж візит до майстерні, але забирає ваш час. Матеріали, деталі та інструменти можна купити в магазині.&#10;&#10;З гайковертом у руках наведіть погляд на точку обслуговування й натисніть основну кнопку інструмента, щоб відкрутити пробку."/>
+        <text name="ads_tutorial_self_service_message" text="До речі, в ADS деякі вузли техніки можна обслуговувати самостійно: замінювати доступні витратні матеріали, доливати рідини та змащувати вузли. Це дешевше, ніж візит до майстерні, але забирає ваш час. Матеріали, деталі та інструменти можна купити в магазині.&#10;&#10;З тріскачкою у руках наведіть погляд на точку обслуговування й натисніть основну кнопку інструмента, щоб відкрутити пробку."/>
         <text name="ads_tutorial_grease_selection_title" text="Яке мастило обрати?"/>
         <text name="ads_tutorial_grease_selection_message" text="Чи знали ви? Кожне мастило в ADS має своє призначення.&#10;&#10;Універсальне — підходить всюди, зручне для різноманітних задач.&#10;Важке (MoS2) — для навантажень і вологи: шкворні, передній міст, стріла навантажувача та навіска. Менше підходить для роботи на високих швидкостях.&#10;Підшипникове — для швидкообертових деталей: робочі агрегати комбайнів і шарніри ВВП. Менше підходить для ударних навантажень.&#10;&#10;Невідповідне мастило витрачається швидше за універсальне. Щоб замінити його, продовжуйте нагнітати в переповнену точку: свіже мастило витіснить старе."/>
         <text name="ads_tutorial_part_tiers_title" text="Чим відрізняються запчастини?"/>
@@ -1839,8 +1843,17 @@
         <text name="ads_oil_dispenser_function" text="Пересувна бочка 200 л з насосом і роздавальним пістолетом для доливання рідин у техніку"/>
         <text name="ads_mobile_charger_name" text="Мобільний пускозарядний пристрій"/>
         <text name="ads_mobile_charger_function" text="Пересувний зарядний пристрій і пускозарядний пристрій на колесах"/>
-        <text name="ads_tool_box_name" text="Ящик для інструментів"/>
-        <text name="ads_tool_box_function" text="Кейс з інструментом: акумуляторний гайковерт, головки, тріскачка та ключі"/>
+        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_function" text="Переносна валіза з трьома інструментами й відсіком для мастильних шприців"/>
+        <text name="ads_tool_case_open" text="Відкрити валізу"/>
+        <text name="ads_tool_case_tools" text="Вибір інструмента"/>
+        <text name="ads_tool_case_close" text="Закрити валізу"/>
+        <text name="ads_tool_case_ratchet" text="Тріскачка"/>
+        <text name="ads_tool_case_filter_pliers" text="Знімач фільтрів"/>
+        <text name="ads_tool_case_return" text="Повернути: %s"/>
+        <text name="ads_tool_case_gun_slot" text="Мастильний шприц %d"/>
+        <text name="ads_tool_case_empty_slot" text="Вільне місце %d"/>
+        <text name="ads_tool_case_store_gun" text="Покласти шприц %d"/>
         <text name="ads_impact_wrench_name" text="Акумуляторний гайковерт"/>
         <text name="ads_impact_wrench_range_warning" text="Занадто далеко від ящика з інструментами! (%d м)"/>
         <text name="ads_charger_cables_range_warning" text="Кабелі завкороткі! (%d м)"/>

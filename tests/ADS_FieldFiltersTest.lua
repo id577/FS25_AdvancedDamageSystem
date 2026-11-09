@@ -1,0 +1,148 @@
+-- Field work must transfer one filter, and an empty slot must block the starter.
+local function equal(actual, expected, label)
+    assert(actual == expected, label .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
+end
+
+g_currentModDirectory, g_currentModName = "", "ADS"
+g_time, g_server, g_client = 0, {}, {}
+MotorState = {OFF = 0, IGNITION = 1, STARTING = 2, ON = 3}
+getWorldTranslation = function() return 0, 0, 0 end
+localToWorld = function(_, x, y, z) return x, y, z end
+math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
+AdvancedDamageSystem = {
+    sanitizeNumber = function(value, fallback, minimum, maximum)
+        return math.clamp(tonumber(value) or fallback, minimum or -math.huge, maximum or math.huge)
+    end,
+    getVehicleCapability = function() return false end
+}
+ADS_Components = {hasComponentSystem = function() return true end}
+ADS_Workshop = {canUseServiceTools = function() return true end, hasServicePartner = function() return false end}
+ADS_PlayerWorkshop = {hasActiveWork = function() return false end}
+ADS_VehicleProfile = {
+    getCatalogValue = function() return {0, 0, 0} end,
+    getConsumableGrade = function() return nil end
+}
+local removed, serviceRecords
+ADS_ConsumableActionEvent = {
+    broadcastRemoval = function(_, key) removed = key end,
+    refreshDialogs = function() end
+}
+ADS_Maintenance = {
+    PROCEDURE_TYPES = {REPLACE_CONSUMABLE = "replace"},
+    recordManualService = function(_, _, key) serviceRecords = key end
+}
+ADS_ServiceMaterial = {consumeCost = function() return 0 end}
+
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/core/ADS_Consumables.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
+dofile("scripts/items/ADS_Canisters.lua")
+dofile("scripts/core/ADS_FieldFilters.lua")
+local parts, field = ADS_Consumables, ADS_FieldFilters
+local key = "oilFilter"
+local vehicle = {
+    rootNode = 1, isServer = true, spec_AdvancedDamageSystem = {}, model = "tractor.xml",
+    getOwnerFarmId = function() return 1 end, getLastSpeed = function() return 0 end,
+    getMotorState = function(self) return self.motorState end,
+    getIsMotorStarted = function() return false end, motorState = MotorState.OFF
+}
+parts.initializeState(vehicle)
+local installed = parts.getConsumableState(vehicle, key)
+installed.clogging, installed.tier, installed.lastReplacementOperatingHours = 0.36, "PREMIUM", 120
+local tool, holder, player, loadFilter
+player = {
+    farmId = 1, rootNode = 2, getIsInVehicle = function() return false end,
+    getHeldHandTool = function() return tool end
+}
+local pliers = {typeName = "ADS.adsFilterPliers", setHolder = function(self, target) target.stored, tool = self, nil end}
+holder = {
+    getSpawnedHandTool = function() return pliers end, getHandTool = function(self) return self.stored end,
+    getCanPickupHandTool = function() return true end
+}
+pliers.spec_tethered = {attachedHolder = holder}
+ADS_SparePartsBox = {
+    isLooseFilter = function(item) return item ~= nil and not item.isDeleted end,
+    isReserved = function() return false end,
+    getState = function(item) return item.state end,
+    getVehicleModelKey = function(target) return target.model end,
+    spawnBox = function(target, targetKey, tier, options)
+        assert(loadFilter == nil, "only one loose item can load per vehicle")
+        local item = {state = {
+            componentId = targetKey, vehicleModel = target.model, tier = tier,
+            resource = options.partState.resource, isUsed = options.isUsed
+        }, delete = function(self) self.isDeleted = true end}
+        loadFilter = function(loaded)
+            loadFilter = nil
+            options.callback(loaded and item or nil)
+            return item
+        end
+        return true
+    end
+}
+ADS_Canisters.gripServer = function(_, item)
+    equal(tool, nil, "pliers are put away before gripping")
+    tool = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {vehicle = item, filterGripNode = 3},
+        getCarryingPlayer = function() return player end}
+end
+ADS_Canisters.deleteProxyDeferred = function() tool = nil end
+local cfg = ADS_Config.SERVICE_POINTS.FIELD_FILTER
+
+tool = pliers
+equal(field.getPointOffset(vehicle, "hydraulicOilFilter", tool), nil, "no filter for a shared hydraulic circuit")
+vehicle.motorState = MotorState.IGNITION
+equal(field.requestServer(vehicle, key, player, true), false, "no work with ignition on")
+vehicle.motorState = MotorState.OFF
+equal(field.requestServer(vehicle, key, player, true), true, "begin removal")
+equal(field.requestServer(vehicle, key, player, false), true, "early completion is held")
+field.updateServer()
+equal(loadFilter, nil, "duration is enforced on the server")
+g_time = cfg.REMOVE_MS
+field.updateServer()
+equal(installed.installed, true, "asset load happens before removal")
+loadFilter(false)
+equal(installed.installed, true, "failed asset load keeps slot fitted")
+
+equal(field.requestServer(vehicle, key, player, true), true, "retry removal")
+g_time = g_time + cfg.REMOVE_MS
+equal(field.requestServer(vehicle, key, player, false), true, "finish removal")
+local filter = loadFilter(true)
+equal(holder.stored, pliers, "pliers returned to their holder")
+equal(removed, key, "removal broadcast")
+equal(parts.getMissingFieldFilter(vehicle), key, "engine sees missing filter")
+equal(installed.installed, false, "slot is empty")
+equal(filter.state.tier, "PREMIUM", "removed filter retains quality")
+equal(filter.state.resource, 0.64, "removed filter retains condition")
+equal(#field.getPointKeys(tool), 1, "handheld filter has one point")
+equal(field.getPointKeys(tool)[1], key, "handheld filter only matches its own slot")
+
+local performanceFile = assert(io.open("scripts/core/ADS_VehiclePerformance.lua", "r"))
+local source = performanceFile:read("*a")
+performanceFile:close()
+local start = assert(source:find("function ADS_VehiclePerformance.startMotor", 1, true))
+local finish = assert(source:find("--               GEAR_SHIFT_FAILURE_CHANCE", start, true))
+ADS_VehiclePerformance = {resolveEffect = function() return nil end}
+assert(loadstring("local M = ADS_VehiclePerformance; local getEffectState = function() end\n"
+    .. source:sub(start, finish - 1)))()
+local warning, nativeCalls = nil, 0
+g_i18n = {getText = function(_, name) return name == "ads_engine_start_missing_filter" and "Missing: %s" or name end}
+g_currentMission = {controlledVehicle = vehicle, showBlinkingWarning = function(_, message) warning = message end}
+local function nativeStart() nativeCalls = nativeCalls + 1 end
+ADS_VehiclePerformance.startMotor(vehicle, nativeStart, false, true)
+equal(nativeCalls, 0, "engine must not start with a missing filter")
+equal(warning, "Missing: ads_ws_consumable_oil_filter", "warning identifies the missing filter")
+
+vehicle.model = "other.xml"
+equal(field.getPointOffset(vehicle, key, tool), nil, "wrong model cannot use filter")
+vehicle.model = "tractor.xml"
+equal(field.requestServer(vehicle, key, player, true), true, "begin installation")
+g_time = g_time + cfg.INSTALL_MS
+equal(field.requestServer(vehicle, key, player, false), true, "finish installation")
+equal(parts.getMissingFieldFilter(vehicle), nil, "start interlock is released")
+equal(filter.isDeleted, true, "physical filter is consumed")
+equal(tool, nil, "hand proxy is released")
+equal(serviceRecords, key, "installation is recorded")
+equal(installed.clogging, 0.36, "reinstallation retains clogging")
+equal(installed.lastReplacementOperatingHours, 120, "reinstallation does not reset the replacement interval")
+ADS_VehiclePerformance.startMotor(vehicle, nativeStart, false, true)
+equal(nativeCalls, 1, "normal starter resumes")
+print("ADS_FieldFiltersTest: PASS")

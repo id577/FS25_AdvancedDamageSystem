@@ -1,0 +1,265 @@
+-- ==========================================================
+--                      FIELD FILTER SERVICE
+-- ==========================================================
+-- The selected tool determines the usable points. The server times the work
+-- and transfers the physical filter using the existing loose-part hand proxy.
+
+ADS_FieldFilters = ADS_FieldFilters or {}
+local M = ADS_FieldFilters
+local PLIERS_TYPE = (g_currentModName or "") .. ".adsFilterPliers"
+local REMOVE_SOUND = "player.servicePoint.filterUnscrew"
+local INSTALL_SOUND = "player.servicePoint.filterScrewIn"
+local tierToPart = {ORIGINAL = "OEM", LIZARD = "AFTERMARKET", PREMIUM = "PREMIUM"}
+local tierToConsumable = {OEM = "ORIGINAL", AFTERMARKET = "LIZARD", PREMIUM = "PREMIUM"}
+local installPointKeys = {}
+local pending, removing = {}, {}
+local animation, nextServerCheck
+
+local function config()
+    return ADS_Config.SERVICE_POINTS.FIELD_FILTER
+end
+
+local function isPliers(tool)
+    return tool ~= nil and not tool.isDeleted and tool.typeName == PLIERS_TYPE
+end
+
+function M.isServiceTool(tool)
+    return isPliers(tool) or ADS_Canisters.isFieldFilterHandTool(tool)
+end
+
+function M.getPointKeys(tool)
+    if isPliers(tool) then return ADS_Consumables.FIELD_FILTER_KEYS end
+    local _, state = ADS_Canisters.getHeldFieldFilter(tool)
+    if state == nil then return nil end
+    local key = state.componentId
+    if installPointKeys[key] == nil then installPointKeys[key] = {key} end
+    return installPointKeys[key]
+end
+
+function M.getActionLabel(tool)
+    return isPliers(tool) and "ads_field_filter_remove" or "ads_field_filter_install"
+end
+
+function M.getInstallState(state)
+    local isUsed = state.isUsed == true or state.tier == "USED"
+    return {
+        targetId = state.componentId,
+        quality = tierToConsumable[state.tier] or "ORIGINAL",
+        clogging = isUsed and 1 - state.resource or 0,
+        isUsed = isUsed
+    }
+end
+
+function M.getPointOffset(vehicle, key, tool)
+    local offset = ADS_ServicePoints.getFilterOffset(vehicle, key)
+    if offset == nil then return nil end
+    local installed = ADS_Consumables.isConsumableInstalled(vehicle, key)
+    if isPliers(tool) then
+        if installed then return offset, offset end
+    elseif not installed then
+        local _, state = ADS_Canisters.getHeldFieldFilter(tool)
+        if state ~= nil and state.componentId == key and state.vehicleModel ~= ""
+            and state.vehicleModel == ADS_SparePartsBox.getVehicleModelKey(vehicle) then
+            return offset, offset
+        end
+    end
+end
+
+local function getPliersHolder(tool)
+    local tethered = tool.spec_tethered
+    local holder = tethered ~= nil and tethered.attachedHolder or nil
+    if holder ~= nil and holder:getSpawnedHandTool() == tool and holder:getHandTool() == nil
+        and holder:getCanPickupHandTool(tool) then return holder end
+end
+
+function M.getPointBlockKey(vehicle, player, key, tool)
+    if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
+        or player:getIsInVehicle() or vehicle == nil or not ADS_ServicePoints.canAccess(vehicle, player)
+        or tool == nil or player:getHeldHandTool() ~= tool then return "ads_service_point_unavailable" end
+
+    local offset = M.getPointOffset(vehicle, key, tool)
+    if offset == nil or not ADS_ServicePoints.isDrainWithinReach(vehicle, offset, getWorldTranslation(player.rootNode)) then
+        return "ads_service_point_unavailable"
+    end
+    local vehicleBlock = ADS_ServicePoints.getDrainVehicleBlockKey(vehicle, key)
+    if vehicleBlock ~= nil then return vehicleBlock end
+
+    local reason
+    if isPliers(tool) then
+        if getPliersHolder(tool) == nil or not ADS_Canisters.canTakeIntoHands(player) then
+            return "ads_service_point_unavailable"
+        end
+        reason = ADS_Consumables.getPartRemoveBlockReason(vehicle, key, player)
+    else
+        local _, state = ADS_Canisters.getHeldFieldFilter(tool)
+        reason = ADS_Consumables.getPartInstallBlockReason(vehicle, key, M.getInstallState(state), player)
+    end
+    if reason ~= nil then return ADS_Consumables.getPartBlockTextKey(reason) end
+end
+
+-- ==========================================================
+--                         SERVER WORK
+-- ==========================================================
+
+local function removeFilter(work, player)
+    local vehicle, key, tool = work.vehicle, work.key, work.tool
+    if removing[vehicle] ~= nil then return false end
+    local state = ADS_Consumables.extractPartState(vehicle, key)
+    if state == nil then return false end
+
+    local x, y, z = getWorldTranslation(player.rootNode)
+    removing[vehicle] = work
+    local started = ADS_SparePartsBox.spawnBox(vehicle, key, tierToPart[state.quality] or "OEM", {
+        position = {x, y + 0.2, z},
+        farmId = vehicle:getOwnerFarmId(),
+        isUsed = true,
+        partState = {resource = 1 - state.clogging, stress = 0},
+        callback = function(filter)
+            if removing[vehicle] ~= work then
+                if filter ~= nil then filter:delete() end
+                return
+            end
+            removing[vehicle] = nil
+            if filter == nil then return end
+
+            local holder = not tool.isDeleted and getPliersHolder(tool) or nil
+            if holder == nil or M.getPointBlockKey(vehicle, player, key, tool) ~= nil
+                or ADS_Consumables.removePartToState(vehicle, key, player) == nil then
+                filter:delete()
+                return
+            end
+
+            ADS_ConsumableActionEvent.broadcastRemoval(vehicle, key)
+            ADS_ConsumableActionEvent.refreshDialogs(vehicle)
+            tool:setHolder(holder)
+            -- If the hand proxy cannot load, the same filter stays on the ground.
+            ADS_Canisters.gripServer(player, filter, work.connection)
+        end
+    })
+    if not started then removing[vehicle] = nil end
+    return started
+end
+
+local function finishWork(player, work)
+    pending[player] = nil
+    if isPliers(work.tool) then return removeFilter(work, player) end
+    return ADS_Canisters.installFieldFilterServer(player, work.tool, work.vehicle, work.key, work.connection)
+end
+
+function M.requestServer(vehicle, key, player, begin, connection)
+    if vehicle == nil or not vehicle.isServer or player == nil then return false end
+    local tool = player:getHeldHandTool()
+    if M.getPointBlockKey(vehicle, player, key, tool) ~= nil then return false end
+
+    if begin then
+        if removing[vehicle] ~= nil then return false end
+        local duration = isPliers(tool) and config().REMOVE_MS or config().INSTALL_MS
+        pending[player] = {
+            vehicle = vehicle, key = key, tool = tool, connection = connection,
+            readyAt = g_time + duration, expiresAt = g_time + duration + config().FINISH_GRACE_MS
+        }
+        return true
+    end
+
+    local work = pending[player]
+    if work == nil or work.vehicle ~= vehicle or work.key ~= key or work.tool ~= tool
+        or g_time > work.expiresAt then return false end
+    if g_time >= work.readyAt then return finishWork(player, work) end
+    work.finished = true
+    return true
+end
+
+function M.updateServer()
+    if next(pending) == nil or (nextServerCheck ~= nil and g_time < nextServerCheck) then return end
+    nextServerCheck = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
+    for player, work in pairs(pending) do
+        if g_time > work.expiresAt or M.getPointBlockKey(work.vehicle, player, work.key, work.tool) ~= nil then
+            pending[player] = nil
+        elseif work.finished and g_time >= work.readyAt then
+            finishWork(player, work)
+        end
+    end
+end
+
+-- ==========================================================
+--                       LOCAL ANIMATION
+-- ==========================================================
+
+function M.startClient(vehicle, key, player, tool)
+    if animation ~= nil or M.getPointBlockKey(vehicle, player, key, tool) ~= nil then return false end
+    local removingFilter = isPliers(tool)
+    local mapping = removingFilter and "filterPivot" or "filterGrip"
+    local pivot = tool.i3dMappings ~= nil and tool.i3dMappings[mapping] ~= nil
+        and I3DUtil.indexToObject(tool.components, mapping, tool.i3dMappings) or nil
+    if pivot == nil or pivot == 0 then return false end
+
+    local request = ADS_ConsumableActionRequestEvent
+    if not request.send(vehicle, key, request.BEGIN_FILTER) then return false end
+    local rx, ry, rz = getRotation(pivot)
+    local sound = removingFilter and REMOVE_SOUND or INSTALL_SOUND
+    animation = {
+        vehicle = vehicle, key = key, player = player, tool = tool, pivot = pivot,
+        rx = rx, ry = ry, rz = rz, startAt = g_time, elapsed = 0, removing = removingFilter,
+        duration = removingFilter and config().REMOVE_MS or config().INSTALL_MS,
+        sound = sound, playing = ADS_Audio.play2D(sound), checkAt = g_time
+    }
+    return true
+end
+
+function M.getProgress()
+    if animation ~= nil then return animation.elapsed / animation.duration end
+end
+
+function M.stopClient()
+    local work = animation
+    if work == nil then return end
+    animation = nil
+    if work.playing then ADS_Audio.stop(nil, work.sound) end
+    if not work.tool.isDeleted then setRotation(work.pivot, work.rx, work.ry, work.rz) end
+end
+
+function M.updateClient()
+    local work = animation
+    if work == nil then return end
+    if work.player.isDeleted or work.player:getHeldHandTool() ~= work.tool or work.tool.isDeleted
+        or work.vehicle.isDeleted or g_gui:getIsGuiVisible() then
+        M.stopClient()
+        return
+    end
+    if g_time >= work.checkAt then
+        work.checkAt = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
+        if M.getPointBlockKey(work.vehicle, work.player, work.key, work.tool) ~= nil then
+            M.stopClient()
+            return
+        end
+    end
+
+    local wallTime = g_time - work.startAt
+    local clipTime = work.playing and ADS_Audio.getPlaybackElapsed(nil, work.sound) or nil
+    work.elapsed = math.min(work.duration, math.max(work.elapsed, clipTime or wallTime))
+    if wallTime >= work.duration and work.elapsed >= work.duration then
+        M.stopClient()
+        local request = ADS_ConsumableActionRequestEvent
+        request.send(work.vehicle, work.key, request.FINISH_FILTER)
+        return
+    end
+
+    local cfg = config()
+    local angle
+    if work.removing then
+        local stroke = work.elapsed / cfg.PLIER_STROKE_MS
+        local phase = stroke - math.floor(stroke)
+        if stroke >= cfg.PLIER_STROKES then phase = 0 end
+        local swing = phase < 0.46 and phase / 0.46 or (1 - phase) / 0.54
+        angle = math.rad(cfg.PLIER_SWING_DEGREES) * swing * swing * (3 - 2 * swing)
+    else
+        angle = -2 * math.pi * cfg.FILTER_TURNS * work.elapsed / work.duration
+    end
+    setRotation(work.pivot, work.rx, work.ry + angle, work.rz)
+end
+
+function M.reset()
+    M.stopClient()
+    pending, removing = {}, {}
+    nextServerCheck = nil
+end
