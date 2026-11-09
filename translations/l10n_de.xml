@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Raucheffekte"/>
         <text name="ads_exhaustSmoke_tooltip" text="Aktiviert oder deaktiviert den ADS-Abgasrauch. Bei Deaktivierung bleibt der normale Fahrzeugauspuff aktiv."/>
         <text name="ads_usedFluids_label" text="Abgelassene Flüssigkeiten sammeln"/>
-        <text name="ads_usedFluids_tooltip" text="Abgelassenes Öl und Kühlmittel kommen in Fässer neben dem Fahrzeug. Aus: Die abgelassene Flüssigkeit verschwindet einfach."/>
+        <text name="ads_usedFluids_tooltip" text="Steuert die automatische Sammlung beim Ablassen über das Menü und bei der Wartung."/>
+        <text name="ads_manualDrain_label" text="Flüssigkeiten manuell ablassen"/>
+        <text name="ads_manualDrain_tooltip" text="Flüssigkeiten über Ablassschrauben ablassen und gekaufte Fässer nach der Abgabe wiederverwenden. Ausgeschaltet ist der Ablass im Menü verfügbar und der Händler nimmt die gekauften Fässer mit."/>
         <text name="ads_smokeSettings_title" text="Raucheinstellungen"/>
         <text name="ads_smokeSettings_open" text="Anpassen"/>
         <text name="ads_smokeSettings_tooltip" text="Lebensdauer, Größe und Ausstoßrate des Rauchs einstellen."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Koordiniert die Arbeit an drei Arbeitsplätzen&#10;Sorgt für einen klaren Arbeitsablauf"/>
         <text name="ads_own_staff_receptionist_level3" text="Behält vier Arbeitsplätze im Blick&#10;Sorgt für ein eingespieltes Werkstattteam"/>
         <text name="ads_own_staff_storekeeper_level1" text="Bestellt fehlende Teile aus dem Katalog&#10;Gibt Altflüssigkeiten nach dem eigenen Service selbst ab&#10;Kann ausgebaute Teile automatisch verkaufen"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Handelt mit Lieferanten Rabatte auf Teile aus&#10;Erzielt mehr für Altöl und zahlt weniger für die Kühlmittelentsorgung&#10;Verkauft ausgebaute Teile für 5% mehr"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Nutzt seine Kontakte für bessere Teilepreise&#10;Erzielt den besten Preis für Altöl und entsorgt Kühlmittel kostenlos&#10;Verkauft ausgebaute Teile für 10% mehr"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Handelt mit Lieferanten Rabatte auf Teile aus&#10;Erzielt mehr für Altöl und zahlt weniger für die Entsorgung gebrauchter Flüssigkeiten&#10;Verkauft ausgebaute Teile für 5% mehr"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Nutzt seine Kontakte für bessere Teilepreise&#10;Erzielt den besten Preis für Altöl und entsorgt gebrauchte Flüssigkeiten kostenlos&#10;Verkauft ausgebaute Teile für 10% mehr"/>
         <text name="ads_own_staff_bodyworker_level1" text="Übernimmt Karosseriearbeiten und Lackierung&#10;Trägt Schutzbeschichtungen auf&#10;Arbeitet langsam und übt noch sein Handwerk"/>
         <text name="ads_own_staff_bodyworker_level2" text="Erledigt Karosseriearbeiten sicher&#10;Arbeitet im Tempo eines erfahrenen Fachmanns&#10;Lackiert deutlich günstiger als der Händler"/>
         <text name="ads_own_staff_bodyworker_level3" text="Erledigt Karosseriearbeiten und Lackierung zügig&#10;Lackiert für einen Bruchteil des Händlerpreises"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Verbleibend nach dem Ablassen: %s"/>
         <text name="ads_drain_nothing" text="Es gibt nichts abzulassen."/>
         <text name="ads_drain_not_applicable" text="Dieses Fahrzeug hat kein solches Flüssigkeitssystem."/>
+        <text name="ads_drain_manual_instructions" text="Stelle die Auffangwanne unter die Ablassschraube. Nimm die Ratsche aus dem Koffer, ziele auf die Schraube und starte den Ablass. Pumpe die aufgefangene Flüssigkeit mit der Pistole in ein gekauftes Fass. Deaktiviere Flüssigkeiten manuell ablassen in den Spieleinstellungen, um dieses Menü zu verwenden."/>
         <text name="ads_service_point_drain_oil" text="Motoröl ablassen"/>
         <text name="ads_service_point_drain_coolant" text="Kühlmittel ablassen"/>
         <text name="ads_service_point_drain_utto" text="UTTO ablassen"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Auffangwanne einschieben" />
         <text name="ads_oil_drain_cart_retract" text="Wanne herausziehen und Griff anheben" />
         <text name="ads_oil_drain_cart_moving" text="Wanne bewegt sich" />
+        <text name="ads_oil_drain_cart_take_gun" text="Pistole nehmen" />
+        <text name="ads_oil_drain_cart_return_gun" text="Pistole zurückhängen" />
+        <text name="ads_oil_drain_cart_hold" text="%s (halten)" />
         <text name="ads_air_compressor_name" text="Luftkompressor"/>
         <text name="ads_air_gun_name" text="Ausblaspistole"/>
         <text name="ads_air_blower_function" text="Zum Reinigen von Kühlern, Lufteinlässen und ausgebauten Luftfiltern"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Betriebsflüssigkeit in 200-l-Fässern auf Palette, für den Ölausgabewagen"/>
         <text name="ads_barrel_pallet_used_oil" text="Altöl-Fass"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Abgelassenes Motor- und UTTO-Öl in 200-l-Fässern. Zur Aufbereitung, frei von Kühlmittel halten"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Altkühlmittel-Fass"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Abgelassenes Kühlmittel in 200-l-Fässern. Wird getrennt entsorgt, frei von Öl halten"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Fass für gebrauchte Flüssigkeiten"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="200-l-Fass zum Sammeln und Entsorgen gebrauchter Flüssigkeiten"/>
+        <text name="ads_waste_drum_name" text="Leeres Sammelfass"/>
+        <text name="ads_waste_drum_function" text="Leere 200-l-Fässer zum Sammeln von Altöl und gebrauchten Flüssigkeiten"/>
+        <text name="ads_waste_drum_count" text="Fässer auf der Palette"/>
+        <text name="ads_waste_pump_action" text="Abfallflüssigkeit pumpen"/>
+        <text name="ads_waste_pump_progress" text="Abfallflüssigkeit wird gepumpt…"/>
+        <text name="ads_waste_pump_target" text="Fass %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_empty" text="Die Auffangwanne ist leer"/>
+        <text name="ads_waste_pump_full" text="Dieses Fass ist voll"/>
         <text name="ads_filltype_used_oil" text="Altöl"/>
-        <text name="ads_filltype_used_coolant" text="Altkühlmittel"/>
+        <text name="ads_filltype_used_coolant" text="Gebrauchte Flüssigkeiten"/>
         <text name="ads_used_fluids_no_spot_title" text="Kein Platz für ein Fass"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Neben dem Fahrzeug (5 m) ist kein freier Platz für ein Altflüssigkeits-Fass. Trotzdem ablassen? Die Flüssigkeit geht verloren!"/>
         <text name="ads_used_fluids_pickup_action" text="Händler zur Abholung rufen"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Fettpresse leer"/>
         <text name="ads_activity_source_canister" text="Kanister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Fass %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Auffangwanne %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Dieser Kanister kann gerade nicht aufgenommen werden"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Palette mit Fässern"/>
         <text name="ads_infohud_pallet_empty" text="Leere Palette"/>
         <text name="ads_infohud_pallet_used_oil" text="Palette mit Altöl"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Palette mit Altkühlmittel"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Palette mit gebrauchten Flüssigkeiten"/>
         <text name="ads_part_info_count" text="Anzahl"/>
         <text name="ads_part_info_charge" text="Ladung"/>
         <text name="ads_part_info_condition" text="Zustand"/>

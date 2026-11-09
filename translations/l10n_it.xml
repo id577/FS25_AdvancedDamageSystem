@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Effetti fumo"/>
         <text name="ads_exhaustSmoke_tooltip" text="Attiva o disattiva il fumo di scarico ADS. Se disattivato, lo scarico standard del veicolo rimane attivo."/>
         <text name="ads_usedFluids_label" text="Raccogli i fluidi scaricati"/>
-        <text name="ads_usedFluids_tooltip" text="Olio e refrigerante scaricati finiscono in fusti accanto al veicolo. Disattivato: il fluido scaricato scompare semplicemente."/>
+        <text name="ads_usedFluids_tooltip" text="Gestisce la raccolta automatica durante lo scarico dal menu e la manutenzione."/>
+        <text name="ads_manualDrain_label" text="Scarico manuale dei fluidi"/>
+        <text name="ads_manualDrain_tooltip" text="Scarica dai tappi e riutilizza i fusti acquistati dopo la consegna. Se disattivato, lo scarico è disponibile nel menu e il concessionario ritira i fusti acquistati."/>
         <text name="ads_smokeSettings_title" text="Impostazioni fumo"/>
         <text name="ads_smokeSettings_open" text="Configura"/>
         <text name="ads_smokeSettings_tooltip" text="Regola durata, dimensioni e frequenza di emissione del fumo."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Coordina il lavoro su tre postazioni&#10;Stabilisce un ordine di lavoro chiaro"/>
         <text name="ads_own_staff_receptionist_level3" text="Tiene sotto controllo quattro postazioni&#10;Fa lavorare tutta l&#x27;officina in sintonia"/>
         <text name="ads_own_staff_storekeeper_level1" text="Ordina dal catalogo i ricambi mancanti&#10;Consegna da solo i fluidi esausti dopo il servizio dell'officina&#10;Può vendere automaticamente i ricambi rimossi"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negozia sconti sui ricambi con i fornitori&#10;Ottiene un prezzo migliore per l'olio esausto e paga meno lo smaltimento del refrigerante&#10;Vende i ricambi rimossi al 5% in più"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Ottiene prezzi migliori grazie ai suoi contatti&#10;Ottiene il prezzo migliore per l'olio esausto e smaltisce il refrigerante gratis&#10;Vende i ricambi rimossi al 10% in più"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negozia sconti sui ricambi con i fornitori&#10;Ottiene un prezzo migliore per l'olio esausto e paga meno per lo smaltimento dei fluidi esausti&#10;Vende i ricambi rimossi al 5% in più"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Ottiene prezzi migliori grazie ai suoi contatti&#10;Ottiene il prezzo migliore per l'olio esausto e smaltisce i fluidi esausti gratis&#10;Vende i ricambi rimossi al 10% in più"/>
         <text name="ads_own_staff_bodyworker_level1" text="Esegue lavori di carrozzeria e verniciatura&#10;Applica trattamenti protettivi&#10;Lavora lentamente mentre impara il mestiere"/>
         <text name="ads_own_staff_bodyworker_level2" text="Esegue lavori di carrozzeria con sicurezza&#10;Lavora al ritmo di un artigiano esperto&#10;Vernicia a un prezzo ben inferiore al concessionario"/>
         <text name="ads_own_staff_bodyworker_level3" text="Esegue rapidamente carrozzeria e verniciatura&#10;Vernicia a una frazione del prezzo del concessionario"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Rimanente dopo lo svuotamento: %s"/>
         <text name="ads_drain_nothing" text="Non c&apos;è nulla da svuotare."/>
         <text name="ads_drain_not_applicable" text="Questo veicolo non ha un tale impianto di fluidi."/>
+        <text name="ads_drain_manual_instructions" text="Posiziona la vasca sotto il tappo. Prendi il cricchetto dalla valigetta, mira al tappo e avvia lo scarico. Usa la pistola per pompare il liquido raccolto in un fusto acquistato. Per scaricare da questo menu, disattiva Scarico manuale dei fluidi nelle impostazioni di gioco."/>
         <text name="ads_service_point_drain_oil" text="Scarica l’olio motore"/>
         <text name="ads_service_point_drain_coolant" text="Scarica il liquido refrigerante"/>
         <text name="ads_service_point_drain_utto" text="Scarica l’UTTO"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Spingi la vasca di scarico" />
         <text name="ads_oil_drain_cart_retract" text="Estrai la vasca e solleva la maniglia" />
         <text name="ads_oil_drain_cart_moving" text="Vasca in movimento" />
+        <text name="ads_oil_drain_cart_take_gun" text="Prendi la pistola" />
+        <text name="ads_oil_drain_cart_return_gun" text="Riponi la pistola" />
+        <text name="ads_oil_drain_cart_hold" text="%s (tieni premuto)" />
         <text name="ads_air_compressor_name" text="Compressore d’aria"/>
         <text name="ads_air_gun_name" text="Pistola di soffiaggio"/>
         <text name="ads_air_blower_function" text="Usato per pulire radiatori, prese d’aria e filtri aria rimossi"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Fluido di servizio in fusti da 200 l su pallet, per il carrello distributore d&apos;olio"/>
         <text name="ads_barrel_pallet_used_oil" text="Fusto di olio esausto"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Olio motore e UTTO scaricato in fusti da 200 l. Per la rigenerazione, senza refrigerante"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Fusto di refrigerante esausto"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Refrigerante scaricato in fusti da 200 l. Smaltito separatamente, senza olio"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Fusto per fluidi esausti"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Fusto da 200 L per raccogliere e smaltire i fluidi esausti"/>
+        <text name="ads_waste_drum_name" text="Fusto vuoto per fluidi esausti"/>
+        <text name="ads_waste_drum_function" text="Fusti vuoti da 200 L per raccogliere olio e fluidi esausti"/>
+        <text name="ads_waste_drum_count" text="Fusti sul pallet"/>
+        <text name="ads_waste_pump_action" text="Pompa i fluidi esausti"/>
+        <text name="ads_waste_pump_progress" text="Pompaggio dei fluidi esausti…"/>
+        <text name="ads_waste_pump_target" text="Fusto %d · %.1f / %.0f L"/>
+        <text name="ads_waste_pump_empty" text="La vasca di scarico è vuota"/>
+        <text name="ads_waste_pump_full" text="Questo fusto è pieno"/>
         <text name="ads_filltype_used_oil" text="Olio esausto"/>
-        <text name="ads_filltype_used_coolant" text="Refrigerante esausto"/>
+        <text name="ads_filltype_used_coolant" text="Fluidi esausti"/>
         <text name="ads_used_fluids_no_spot_title" text="Nessuno spazio per un fusto"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Nessuno spazio libero per un fusto di fluidi esausti vicino al veicolo (5 m). Scaricare comunque? Il fluido andrà perso!"/>
         <text name="ads_used_fluids_pickup_action" text="Chiama il concessionario per il ritiro"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Vasca di scarico %.0f L"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Questo bidone non può essere preso al momento"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Pallet di fusti"/>
         <text name="ads_infohud_pallet_empty" text="Pallet vuoto"/>
         <text name="ads_infohud_pallet_used_oil" text="Pallet di olio esausto"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Pallet di refrigerante esausto"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Pallet di fluidi esausti"/>
         <text name="ads_part_info_count" text="Quantità"/>
         <text name="ads_part_info_charge" text="Carica"/>
         <text name="ads_part_info_condition" text="Stato"/>

@@ -361,7 +361,7 @@ local function adsUpdateCanisterAction(player)
         return
     end
 
-    if adsActiveInspectionVehicle ~= nil or adsHasCaseAction(player) then
+    if adsActiveInspectionVehicle ~= nil or adsHasEquipmentAction(player) then
         g_inputBinding:setActionEventActive(adsCanisterActionId, false)
         return
     end
@@ -402,7 +402,7 @@ local function adsIsCtrlPressed()
 end
 
 local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, callbackState, isAnalog)
-    if adsIsCtrlPressed() or adsHasCaseAction(inputComponent.player) then
+    if adsIsCtrlPressed() or adsHasEquipmentAction(inputComponent.player) then
         return
     end
 
@@ -711,6 +711,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     if not inputComponent.player.isOwner
         or g_inputBinding:getContextName() ~= PlayerInputComponent.INPUT_CONTEXT_NAME then
         if inputComponent.player.isOwner then
+            if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
             adsChargerPressTarget, adsChargerTarget = nil, nil
             adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
             if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
@@ -727,6 +728,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
 
     adsSyncInspectionHandTool(inputComponent.player)
+    if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(inputComponent.player) end
     adsUpdateCaseAction(inputComponent.player)
     if ADS_TractorJack ~= nil and g_time >= adsJackNextAimTime then
         adsJackNextAimTime = g_time + ADS_Config.TRACTOR_JACK.AIM_INTERVAL_MS
@@ -849,6 +851,7 @@ local function adsOnPlayerEnterVehicle(player)
     if not player.isOwner then
         return
     end
+    if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
     adsChargerPressTarget, adsChargerTarget = nil, nil
     adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
     if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end

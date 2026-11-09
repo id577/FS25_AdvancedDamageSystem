@@ -38,6 +38,7 @@ local defaults = ADS_SettingsSyncEvent.captureConfig()
 assertEqual(defaults.lubricationDryingSpeed, 1, "grease drying participates in 100 percent defaults")
 assertEqual(defaults.exhaustSmokeEnabled, true, "smoke toggle participates in enabled defaults")
 assertEqual(defaults.exhaustSmokeSize, 1.2, "smoke size participates in 120 percent defaults")
+assertEqual(defaults.manualDrainEnabled, true, "manual draining participates in enabled defaults")
 local tutorialDefault = ADS_Config.TUTORIAL.MODE
 local tutorialSaves = 0
 ADS_Config.saveTutorialSettings = function() tutorialSaves = tutorialSaves + 1; return true end

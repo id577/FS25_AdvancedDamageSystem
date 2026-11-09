@@ -1,12 +1,14 @@
 -- ==========================================================
 --                       OIL DRAIN CART
 -- ==========================================================
--- Looking at the cart exposes the action to roll it in or retract it.
+-- A short activation takes the gun; holding rolls the cart. While holding
+-- the gun, activation returns it to its dock from anywhere on foot.
 -- The server owns motion and clearance. Native vehicle sync moves the
 -- chassis, while this specialization streams the handle transition.
 -- Scripted travel controls the chassis pose only between the start and
 -- stop of a slide. At rest the cart uses its normal wheel physics.
--- The intake follows the tray; captured waste oil uses a native fill unit.
+-- The intake follows the tray; captured oil and coolant share a native fill unit.
+-- The tethered gun pumps that fill unit into the aimed purchased waste drum.
 
 ADS_OilDrainCart = ADS_OilDrainCart or {}
 local M = ADS_OilDrainCart
@@ -14,7 +16,7 @@ local SPEC = "spec_" .. g_currentModName .. ".adsOilDrainCart"
 local SAVE_KEY = g_currentModName .. ".adsOilDrainCart"
 local IDLE, LOWER, INSERT, RETRACT, RAISE = 0, 1, 2, 3, 4
 local POSITION_TOLERANCE = 0.002 -- scene transforms use single precision
-local WASTE_OIL_FILL_UNIT = 1
+local WASTE_FILL_UNIT = 1
 local lookActivatable, lookSystem, clientCarts = {activateText = ""}, nil, {}
 local registeredCarts = {}
 
@@ -27,7 +29,7 @@ local function getSpec(cart)
 end
 
 -- ----------------------------------------------------------
---                       OIL INTAKE
+--                       FLUID INTAKE
 -- ----------------------------------------------------------
 
 function M.findStreamReceiver(x, y, z, maxDrop)
@@ -57,12 +59,230 @@ function M.getStreamOverflowPosition(cart, x, y, z)
 end
 
 function M.collectStreamServer(cart, key, liters)
-    if getSpec(cart) == nil or not cart.isServer or ADS_UsedFluids.getStreamForConsumable(key) ~= "oil" then
-        return 0
+    if getSpec(cart) == nil then return 0 end
+    local stream = ADS_UsedFluids.getStreamForConsumable(key)
+    return ADS_UsedFluids.addWasteToFillUnitServer(cart, WASTE_FILL_UNIT, ADS_UsedFluids.getFillTypeIndex(stream), liters)
+end
+
+-- ----------------------------------------------------------
+--                         WASTE PUMP
+-- ----------------------------------------------------------
+
+function M.getWasteFluid(cart)
+    return cart:getFillUnitFillType(WASTE_FILL_UNIT), cart:getFillUnitFillLevel(WASTE_FILL_UNIT),
+        cart:getFillUnitCapacity(WASTE_FILL_UNIT)
+end
+
+function M.getLocalPourDisplay()
+    local player = g_localPlayer
+    local gun = player ~= nil and player:getHeldHandTool() or nil
+    local spec = gun ~= nil and gun[ADS_OilBarrels.GUN_SPEC] or nil
+    if spec == nil or not spec.isPouring or (spec.pourCapacity or 0) <= 0 then return nil end
+    local cart = ADS_PushCart.getGunCarrier(gun)
+    if getSpec(cart) == nil then return nil end
+    local _, liters, capacity = M.getWasteFluid(cart)
+    return {sourceKind = "drainCart", sourceLiters = liters, sourceCapacity = capacity,
+        consumableKey = spec.pourConsumableKey, level = spec.pourLevel, capacity = spec.pourCapacity}
+end
+
+local pumpRay = {}
+
+function pumpRay:hit(actor, x, y, z, distance, nx, ny, nz, subShapeIndex, shape)
+    if distance < self.distance then
+        self.actor, self.shape, self.distance = actor, shape, distance
+        self.x, self.y, self.z = x, y, z
     end
-    local fillType = ADS_UsedFluids.getFillTypeIndex("oil")
-    if fillType == nil or (cart:getFillUnitFreeCapacity(WASTE_OIL_FILL_UNIT, fillType) or 0) <= 0 then return 0 end
-    return cart:addFillUnitFillLevel(cart:getOwnerFarmId(), WASTE_OIL_FILL_UNIT, liters, fillType, ToolType.UNDEFINED, nil)
+    return true
+end
+
+local function getRayPallet(node)
+    while node ~= nil and node ~= 0 and entityExists(node) do
+        local object = g_currentMission:getNodeObject(node)
+        if object ~= nil then return ADS_UsedFluids.isPurchasedPallet(object) and object or nil end
+        node = getParent(node)
+    end
+end
+
+local function findPumpTarget(player)
+    if player == nil or player.targeter == nil then return nil end
+    local x, y, z, dx, dy, dz = player.targeter:getLastLookRay()
+    if x == nil then return nil end
+    local mask = CollisionFlag.STATIC_OBJECT + CollisionFlag.BUILDING + CollisionFlag.TREE + CollisionFlag.VEHICLE
+        + CollisionFlag.VEHICLE_FORK + CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.TERRAIN + CollisionFlag.ROAD
+    pumpRay.actor, pumpRay.shape, pumpRay.distance = nil, nil, math.huge
+    raycastAll(x, y, z, dx, dy, dz, config().PUMP_AIM_DISTANCE, "hit", pumpRay, mask, false, true)
+    local pallet = getRayPallet(pumpRay.shape) or getRayPallet(pumpRay.actor)
+    if pallet == nil then return nil end
+    for index in ipairs(pallet:getFillUnits()) do
+        local collider = ADS_BarrelPallet.getWasteDrumCollider(pallet, index)
+        if collider ~= nil and collider ~= 0 then
+            if collider == pumpRay.shape or collider == pumpRay.actor then return pallet, index end
+            -- Some compound hits report only the actor. The two drum
+            -- colliders are 0.556 m across and 0.911 m tall.
+            local hx, hy, hz = worldToLocal(collider, pumpRay.x, pumpRay.y, pumpRay.z)
+            if math.abs(hy) <= 0.46 and hx * hx + hz * hz <= 0.28^2 then return pallet, index end
+        end
+    end
+end
+
+local function getPumpSource(gun, player, pallet, index)
+    if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
+        or gun:getCarryingPlayer() ~= player or player:getHeldHandTool() ~= gun or player:getIsInVehicle()
+        or (index ~= 1 and index ~= 2) or not ADS_UsedFluids.isPurchasedPallet(pallet)
+        or not pallet.isAddedToPhysics then return nil end
+    local cart = ADS_PushCart.getGunCarrier(gun)
+    if getSpec(cart) == nil or not cart.isAddedToPhysics or M.getIsMoving(cart) then return nil end
+    local access = g_currentMission.accessHandler
+    if not access:canPlayerAccess(cart, player) or not access:canPlayerAccess(pallet, player) then return nil end
+    local collider = ADS_BarrelPallet.getWasteDrumCollider(pallet, index)
+    if collider == nil or collider == 0 then return nil end
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    local x, y, z = getWorldTranslation(collider)
+    if (px-x)^2 + (py-y)^2 + (pz-z)^2 > config().PUMP_PLAYER_DISTANCE^2 then return nil end
+    local tether = gun.spec_tethered
+    local hx, hy, hz = getWorldTranslation(tether.attachedHolder.holderNode)
+    if (px-hx)^2 + (py-hy)^2 + (pz-hz)^2 > tether.maximumRange^2 then return nil end
+    return cart
+end
+
+local function getPumpRoom(pallet, index, fillType)
+    return pallet:getFillUnitFreeCapacity(index, fillType) or 0
+end
+
+local function updatePumpDisplay(gun, spec, pump, fillType)
+    spec.pourConsumableKey = fillType == ADS_UsedFluids.getFillTypeIndex("coolant") and "coolant" or "motorOil"
+    spec.pourCapacity = pump.pallet:getFillUnitCapacity(pump.index)
+    spec.pourLevel = pump.pallet:getFillUnitFillLevel(pump.index) / spec.pourCapacity
+    gun:raiseDirtyFlags(spec.dirtyFlag)
+    gun:raiseActive()
+end
+
+function M.startPumpServer(gun, player, pallet, index)
+    local spec = gun ~= nil and not gun.isDeleted and gun[ADS_OilBarrels.GUN_SPEC] or nil
+    if spec == nil or not gun.isServer or spec.isPouring then return false end
+    local cart = getPumpSource(gun, player, pallet, index)
+    if cart == nil then return false end
+    local fillType, liters = M.getWasteFluid(cart)
+    if liters <= 0 or getPumpRoom(pallet, index, fillType) <= 0 then return false end
+    local pump = {player = player, pallet = pallet, index = index, elapsed = 0,
+        expiresAt = g_time + config().PUMP_REQUEST_TIMEOUT_MS}
+    spec.wastePump, spec.isPouring = pump, true
+    updatePumpDisplay(gun, spec, pump, fillType)
+    return true
+end
+
+function M.renewPumpServer(gun, player)
+    local spec = gun ~= nil and gun[ADS_OilBarrels.GUN_SPEC] or nil
+    local pump = spec ~= nil and spec.wastePump or nil
+    if pump ~= nil and player == pump.player and g_time < pump.expiresAt then
+        pump.expiresAt = g_time + config().PUMP_REQUEST_TIMEOUT_MS
+    end
+end
+
+function M.stopPumpServer(gun, player)
+    local spec = gun[ADS_OilBarrels.GUN_SPEC]
+    local pump = spec ~= nil and spec.wastePump or nil
+    if pump == nil or (player ~= nil and player ~= pump.player) then return end
+    spec.wastePump, spec.isPouring, spec.pourConsumableKey = nil, false, nil
+    if not gun.isDeleted then gun:raiseDirtyFlags(spec.dirtyFlag) end
+end
+
+function M.updatePumpServer(gun, dt)
+    local spec = gun[ADS_OilBarrels.GUN_SPEC]
+    local pump = spec.wastePump
+    if pump == nil then return end
+    if g_time >= pump.expiresAt then M.stopPumpServer(gun); return end
+    pump.elapsed = pump.elapsed + dt
+    if pump.elapsed < config().PUMP_STEP_MS then return end
+    local elapsed = pump.elapsed
+    pump.elapsed = 0
+    local pallet, index = pump.pallet, pump.index
+    local cart = getPumpSource(gun, pump.player, pallet, index)
+    if cart == nil then M.stopPumpServer(gun); return end
+    local fillType, sourceLiters = M.getWasteFluid(cart)
+    local amount = math.min(config().PUMP_LITERS_PER_SECOND * elapsed * 0.001, sourceLiters,
+        getPumpRoom(pallet, index, fillType))
+    if amount <= 0 then M.stopPumpServer(gun); return end
+
+    -- Withdraw first so a refused source operation cannot create fluid. A
+    -- receiving fill unit may still reject or limit the addition (e.g. mass).
+    local farmId = cart:getOwnerFarmId()
+    local taken = -(cart:addFillUnitFillLevel(farmId, WASTE_FILL_UNIT, -amount, fillType, ToolType.UNDEFINED, nil) or 0)
+    local added = ADS_UsedFluids.addWasteToFillUnitServer(pallet, index, fillType, taken)
+    if added < taken then
+        cart:addFillUnitFillLevel(farmId, WASTE_FILL_UNIT, taken - added, fillType, ToolType.UNDEFINED, nil)
+    end
+    if added <= 0 or cart:getFillUnitFillLevel(WASTE_FILL_UNIT) <= 0 or getPumpRoom(pallet, index, fillType) <= 0 then
+        M.stopPumpServer(gun)
+    else
+        updatePumpDisplay(gun, spec, pump, fillType)
+    end
+end
+
+function M.requestPumpStop(gun)
+    local spec = gun[ADS_OilBarrels.GUN_SPEC]
+    if spec.wastePumpRequest == nil then return end
+    spec.wastePumpRequest, spec.pourRequested = nil, false
+    if gun.isServer then
+        M.stopPumpServer(gun)
+    else
+        ADS_OilDrainCartPumpEvent.sendRequest(gun, ADS_OilDrainCartPumpEvent.ACTION.STOP)
+    end
+end
+
+local function updatePumpHint(gun, cart, pallet, index)
+    local spec = gun[ADS_OilBarrels.GUN_SPEC]
+    local fillType, liters = M.getWasteFluid(cart)
+    local action, notice
+    if liters <= 0 then
+        notice = g_i18n:getText("ads_waste_pump_empty")
+    elseif pallet ~= nil and getPumpSource(gun, gun:getCarryingPlayer(), pallet, index) ~= nil then
+        if getPumpRoom(pallet, index, fillType) <= 0 then
+            notice = g_i18n:getText("ads_waste_pump_full")
+        else
+            action = string.format(g_i18n:getText("ads_waste_pump_target"), index, pallet:getFillUnitFillLevel(index),
+                pallet:getFillUnitCapacity(index))
+        end
+    end
+    spec.actionHintText, spec.actionNoticeText = action, notice
+end
+
+function M.requestPumpStart(gun, cart)
+    local spec = gun[ADS_OilBarrels.GUN_SPEC]
+    if spec.wastePumpRequest ~= nil then return end
+    local player = gun:getCarryingPlayer()
+    local pallet, index = findPumpTarget(player)
+    updatePumpHint(gun, cart, pallet, index)
+    if spec.actionHintText == nil then return end
+    if gun.isServer and not M.startPumpServer(gun, player, pallet, index) then return end
+    spec.wastePumpRequest = {pallet = pallet, index = index, acknowledgeBy = g_time + config().PUMP_REQUEST_TIMEOUT_MS}
+    spec.pourRequested = true
+    if not gun.isServer then
+        ADS_OilDrainCartPumpEvent.sendRequest(gun, ADS_OilDrainCartPumpEvent.ACTION.START, pallet, index)
+    end
+    gun:raiseActive()
+end
+
+function M.updatePumpClient(gun, cart)
+    local spec = gun[ADS_OilBarrels.GUN_SPEC]
+    if not gun:getIsHeld() or (g_gui ~= nil and g_gui:getIsGuiVisible()) then M.requestPumpStop(gun); return end
+    gun:raiseActive()
+    if g_time < (spec.wasteAimAt or 0) then return end
+    spec.wasteAimAt = g_time + config().PUMP_AIM_INTERVAL_MS
+    local player = gun:getCarryingPlayer()
+    local pallet, index = findPumpTarget(player)
+    updatePumpHint(gun, cart, pallet, index)
+    local request = spec.wastePumpRequest
+    if request == nil then return end
+    if spec.isPouring then request.acknowledged = true end
+    if pallet ~= request.pallet or index ~= request.index or spec.actionHintText == nil
+        or (not spec.isPouring and (request.acknowledged or g_time >= request.acknowledgeBy)) then
+        M.requestPumpStop(gun)
+    elseif gun.isServer then
+        M.renewPumpServer(gun, player)
+    else
+        ADS_OilDrainCartPumpEvent.sendRequest(gun, ADS_OilDrainCartPumpEvent.ACTION.RENEW)
+    end
 end
 
 -- ----------------------------------------------------------
@@ -189,7 +409,7 @@ end
 
 local function canUse(cart, player)
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
-        or player:getIsInVehicle() or player:getIsHoldingHandTool() or player:getAreHandsHoldingObject()
+        or player:getIsInVehicle() or player:getAreHandsHoldingObject()
         or not cart.isAddedToPhysics or cart:getIsControlled() or cart.dynamicMountObject ~= nil
         or cart.tensionMountObject ~= nil then
         return false
@@ -221,23 +441,36 @@ function M.getIsEntryBlocked(cart)
     return spec ~= nil and (spec.lowered == true or M.getIsMoving(cart))
 end
 
-function M.blocksHolderAction(activatable, player)
+function M.blocksHolderAction(activatable)
     local holder = activatable ~= nil and activatable.handToolHolder or nil
-    local cart = holder ~= nil and holder.parent or nil
-    if getSpec(cart) == nil then return false end
-    if holder:getHandTool() ~= nil or player == nil then return true end
-    local gun = holder:getSpawnedHandTool()
-    return gun == nil or player:getHeldHandTool() ~= gun
+    return holder ~= nil and getSpec(holder.parent) ~= nil
+end
+
+local function getGunHolder(cart)
+    local holders = cart.spec_handToolHolders
+    return holders ~= nil and holders.handToolHolders ~= nil and holders.handToolHolders[1] or nil
 end
 
 local function hasDockedGun(cart)
-    local holders = cart.spec_handToolHolders
-    local holder = holders ~= nil and holders.handToolHolders ~= nil and holders.handToolHolders[1] or nil
+    local holder = getGunHolder(cart)
     return holder ~= nil and holder:getHandTool() ~= nil
 end
 
+local function getGunForPickup(cart, player)
+    local holder = getGunHolder(cart)
+    local gun = holder ~= nil and holder:getSpawnedHandTool() or nil
+    if gun ~= nil and holder:getHandTool() == gun and player:getHeldHandTool() == nil
+        and player:getCanPickupHandTool(gun) then
+        return gun
+    end
+end
+
 function M.getLookAction(player)
-    if player == nil or not player.isControlled or player.targeter == nil or g_currentMission == nil then return nil end
+    if player == nil or not player.isControlled or player:getIsInVehicle() or g_currentMission == nil then return nil end
+    local held = player:getHeldHandTool()
+    local gunCart = held ~= nil and ADS_PushCart ~= nil and ADS_PushCart.getGunCarrier(held) or nil
+    if getSpec(gunCart) ~= nil then return gunCart, nil, "ads_oil_drain_cart_return_gun" end
+    if player.targeter == nil then return nil end
     -- Use the game's cached aim ray. Resolve compound shapes back to their
     -- vehicle so a hit on a handle or on either end of the tray works.
     local node = player.targeter:getClosestTargetedNodeFromType(PlayerInputComponent)
@@ -250,28 +483,124 @@ function M.getLookAction(player)
         node = parent
     end
     local spec = getSpec(cart)
-    if spec == nil or not hasDockedGun(cart) or not canUse(cart, player) then return nil end
+    if spec == nil or not canUse(cart, player) then return nil end
     if spec.phase ~= IDLE then return cart, "ads_oil_drain_cart_moving" end
-    if spec.lowered then return cart, "ads_oil_drain_cart_retract" end
-    return cart, "ads_oil_drain_cart_insert"
+    if held == nil and hasDockedGun(cart) then
+        local moveKey = spec.lowered and "ads_oil_drain_cart_retract" or "ads_oil_drain_cart_insert"
+        local gunKey = getGunForPickup(cart, player) ~= nil and "ads_oil_drain_cart_take_gun" or nil
+        return cart, moveKey, gunKey
+    end
 end
 
 function lookActivatable:getIsActivatable()
-    local _, key = M.getLookAction(g_localPlayer)
-    if key == nil then return false end
-    self.activateText = g_i18n:getText(key)
+    local cart, moveKey, gunKey = M.getLookAction(g_localPlayer)
+    if cart == nil then return false end
+    if moveKey == self.moveKey and gunKey == self.gunKey then return true end
+    self.moveKey, self.gunKey = moveKey, gunKey
+    local text = moveKey ~= nil and g_i18n:getText(moveKey) or nil
+    if moveKey ~= nil and moveKey ~= "ads_oil_drain_cart_moving" then
+        text = string.format(g_i18n:getText("ads_oil_drain_cart_hold"), text)
+    end
+    if gunKey ~= nil then
+        local gunText = g_i18n:getText(gunKey)
+        text = text ~= nil and (gunText .. " / " .. text) or gunText
+    end
+    if text ~= self.activateText then
+        self.activateText = text
+        if self.actionEventId ~= nil then g_inputBinding:setActionEventText(self.actionEventId, text) end
+    end
     return true
 end
 
 function lookActivatable:getDistance()
-    return 0 -- an aimed-at cart takes priority over proximity-only actions
+    -- Returning the held gun wins even when another tool or case is aimed at.
+    return self.gunKey == "ads_oil_drain_cart_return_gun" and -1 or 0
 end
 
-function lookActivatable:run()
-    local player = g_localPlayer
-    local cart, key = M.getLookAction(player)
-    if key == "ads_oil_drain_cart_insert" or key == "ads_oil_drain_cart_retract" then
-        M.request(cart, player, key == "ads_oil_drain_cart_retract")
+local function requestGun(cart, player, returning)
+    if g_server ~= nil then
+        M.requestGunServer(cart, player, returning)
+    else
+        ADS_OilDrainCartGunEvent.sendRequest(cart, returning)
+    end
+end
+
+local function dispatchPress(activatable, player, released)
+    local press = activatable.press
+    if press == nil then return end
+    local cart, moveKey, gunKey = M.getLookAction(player)
+    if cart ~= press.cart or moveKey ~= press.moveKey or gunKey ~= press.gunKey then
+        activatable.press = nil
+        return
+    end
+    if g_time >= press.holdAt then
+        activatable.press = nil
+        if moveKey == "ads_oil_drain_cart_insert" or moveKey == "ads_oil_drain_cart_retract" then
+            M.request(cart, player, moveKey == "ads_oil_drain_cart_retract")
+        end
+    elseif released then
+        activatable.press = nil
+        if gunKey == "ads_oil_drain_cart_take_gun" then requestGun(cart, player, false) end
+    end
+end
+
+function lookActivatable:onInput(_, value)
+    if value <= 0 then
+        dispatchPress(self, g_localPlayer, true)
+    elseif self.press == nil then
+        local cart, moveKey, gunKey = M.getLookAction(g_localPlayer)
+        if gunKey == "ads_oil_drain_cart_return_gun" then
+            requestGun(cart, g_localPlayer, true)
+        elseif cart ~= nil then
+            self.press = {cart = cart, moveKey = moveKey, gunKey = gunKey, holdAt = g_time + config().INPUT_HOLD_MS}
+        end
+    end
+end
+
+function lookActivatable:registerCustomInput()
+    local _, eventId = g_inputBinding:registerActionEvent(InputAction.ACTIVATE_OBJECT, self, self.onInput,
+        true, true, false, true, nil, true)
+    self.actionEventId = eventId
+    if eventId ~= nil then
+        g_inputBinding:setActionEventText(eventId, self.activateText)
+        g_inputBinding:setActionEventTextPriority(eventId, GS_PRIO_VERY_HIGH)
+        g_inputBinding:setActionEventTextVisibility(eventId, true)
+    end
+end
+
+function lookActivatable:removeCustomInput()
+    g_inputBinding:removeActionEventsByTarget(self)
+    self.actionEventId, self.press = nil, nil
+end
+
+function M.updateLookInput(player)
+    dispatchPress(lookActivatable, player, false)
+end
+
+function M.requestGunServer(cart, player, returning, connection)
+    local spec = getSpec(cart)
+    if spec == nil or not cart.isServer or player == nil or player.isDeleted then return end
+    if returning then
+        local holder = getGunHolder(cart)
+        local gun = holder ~= nil and holder:getSpawnedHandTool() or nil
+        -- Returning releases the gun already owned by this player. It must
+        -- work outside pickup range and regardless of the cart's position.
+        if gun ~= nil and gun:getCarryingPlayer() == player and holder:getCanPickupHandTool(gun) then
+            gun:setHolder(holder)
+        end
+        return
+    end
+    if spec.phase ~= IDLE or not canUse(cart, player)
+        or cart:getLastSpeed() > config().MAX_START_SPEED_KMH or isCarried(cart) then return end
+    local gun = getGunForPickup(cart, player)
+    if gun == nil then return end
+    gun:setHolder(player)
+    if gun:getCarryingPlayer() == player then
+        if player == g_localPlayer then
+            player:setCurrentHandTool(gun)
+        elseif connection ~= nil then
+            ADS_OilDrainCartGunEvent.sendEquip(connection, gun)
+        end
     end
 end
 
@@ -293,7 +622,7 @@ function M.requestServer(cart, player, retract)
     local spec = getSpec(cart)
     if spec == nil or not cart.isServer or spec.phase ~= IDLE or spec.lowered ~= retract
         or cart:getLastSpeed() > config().MAX_START_SPEED_KMH
-        or not canUse(cart, player) or isCarried(cart) then return end
+        or not canUse(cart, player) or player:getIsHoldingHandTool() or isCarried(cart) then return end
     if not hasDockedGun(cart) then return end
     spec.stepTime = 0
     if retract then

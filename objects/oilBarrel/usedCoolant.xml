@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsBarrelPallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- ADS: one euro pallet with up to 2 x 200 l green waste drums of drained coolant (ADS_USED_COOLANT).
-         Same rules as usedOil.xml (ADS_UsedFluids, ADS_BarrelPallet); oil and coolant are never mixed. -->
+    <!-- ADS: one euro pallet with up to 2 x 200 l green used fluids drums.
+         Uses the original ADS_USED_COOLANT fill type for savegame compatibility. -->
     <storeData>
         <name>$l10n_ads_barrel_pallet_used_coolant</name>
         <functions>

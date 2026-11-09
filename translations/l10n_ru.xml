@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Эффекты дыма"/>
         <text name="ads_exhaustSmoke_tooltip" text="Включает или отключает дым из выхлопной трубы ADS. При отключении остаётся стандартный выхлоп техники."/>
         <text name="ads_usedFluids_label" text="Сбор слитых жидкостей"/>
-        <text name="ads_usedFluids_tooltip" text="Слитое масло и антифриз собираются в бочки рядом с техникой. Если выключено, слитая жидкость просто исчезает."/>
+        <text name="ads_usedFluids_tooltip" text="Управляет автоматическим сбором отработки при сливе через меню и при обслуживании."/>
+        <text name="ads_manualDrain_label" text="Ручной слив жидкостей"/>
+        <text name="ads_manualDrain_tooltip" text="Сливайте через пробки и используйте купленные бочки повторно. Если выключить настройку, слив доступен через меню, а дилер забирает купленные бочки."/>
         <text name="ads_smokeSettings_title" text="Настройка дыма"/>
         <text name="ads_smokeSettings_open" text="Настроить"/>
         <text name="ads_smokeSettings_tooltip" text="Настройка времени жизни, размера и частоты выброса дыма."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Координирует работу трёх постов&#10;Выстраивает чёткий порядок работ"/>
         <text name="ads_own_staff_receptionist_level3" text="Держит под контролем четыре поста&#10;Добивается слаженной работы всей мастерской"/>
         <text name="ads_own_staff_storekeeper_level1" text="Заказывает недостающие детали по каталогу&#10;Сам сдаёт отработку после обслуживания в мастерской&#10;Может автоматически продавать снятые запчасти"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Договаривается с поставщиками о скидках на детали&#10;Сдаёт масло дороже и дешевле утилизирует антифриз&#10;Продаёт снятые запчасти на 5% дороже"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Благодаря связям закупает детали по лучшим ценам&#10;Сдаёт масло по лучшей цене, антифриз утилизирует бесплатно&#10;Продаёт снятые запчасти на 10% дороже"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Договаривается с поставщиками о скидках на детали&#10;Сдаёт масло дороже и дешевле утилизирует отработанные жидкости&#10;Продаёт снятые запчасти на 5% дороже"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Благодаря связям закупает детали по лучшим ценам&#10;Сдаёт масло по лучшей цене, отработанные жидкости утилизирует бесплатно&#10;Продаёт снятые запчасти на 10% дороже"/>
         <text name="ads_own_staff_bodyworker_level1" text="Выполняет кузовные работы и покраску&#10;Наносит защитное покрытие&#10;Работает медленно — пока набивает руку"/>
         <text name="ads_own_staff_bodyworker_level2" text="Уверенно справляется с кузовными работами&#10;Работает в темпе опытного мастера&#10;Красит технику заметно дешевле дилера"/>
         <text name="ads_own_staff_bodyworker_level3" text="Быстро выполняет кузовные работы и покраску&#10;Красит технику за небольшую часть дилерской цены"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Останется после слива: %s"/>
         <text name="ads_drain_nothing" text="Сливать нечего."/>
         <text name="ads_drain_not_applicable" text="У этой техники нет такой системы."/>
+        <text name="ads_drain_manual_instructions" text="Поставьте сливную ванну под пробку. Возьмите трещотку из кейса, наведитесь на пробку и запустите слив. Собранную отработку перекачайте пистолетом в купленную бочку. Чтобы сливать через это меню, отключите «Ручной слив жидкостей» в разделе «Геймплей»."/>
         <text name="ads_service_point_drain_oil" text="Слить моторное масло"/>
         <text name="ads_service_point_drain_coolant" text="Слить антифриз"/>
         <text name="ads_service_point_drain_utto" text="Слить UTTO"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Задвинуть сливную ванну" />
         <text name="ads_oil_drain_cart_retract" text="Вытянуть ванну и поднять ручку" />
         <text name="ads_oil_drain_cart_moving" text="Ванна перемещается" />
+        <text name="ads_oil_drain_cart_take_gun" text="Взять пистолет" />
+        <text name="ads_oil_drain_cart_return_gun" text="Вернуть пистолет" />
+        <text name="ads_oil_drain_cart_hold" text="%s (удерживать)" />
         <text name="ads_air_compressor_name" text="Воздушный компрессор"/>
         <text name="ads_air_gun_name" text="Продувочный пистолет"/>
         <text name="ads_air_blower_function" text="Используется для очистки радиаторов, воздухозаборников и снятых воздушных фильтров"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Сервисная жидкость в бочках 200 л на паллете, для раздаточной тележки"/>
         <text name="ads_barrel_pallet_used_oil" text="Бочка отработанного масла"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Слитое моторное и трансмиссионное масло в бочках по 200 л. Сдаётся на переработку, не смешивать с антифризом"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Бочка отработанного антифриза"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Слитый антифриз в бочках по 200 л. Утилизируется отдельно, не смешивать с маслом"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Бочка для отработанных жидкостей"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Бочка на 200 л для сбора и утилизации отработанных жидкостей"/>
+        <text name="ads_waste_drum_name" text="Пустая бочка для отработки"/>
+        <text name="ads_waste_drum_function" text="Пустые бочки по 200 л для сбора отработанного масла и отработанных жидкостей"/>
+        <text name="ads_waste_drum_count" text="Бочки на палете"/>
+        <text name="ads_waste_pump_action" text="Перекачать отработку"/>
+        <text name="ads_waste_pump_progress" text="Перекачка отработки…"/>
+        <text name="ads_waste_pump_target" text="Бочка %d · %.1f / %.0f л"/>
+        <text name="ads_waste_pump_empty" text="Сливная ванна пуста"/>
+        <text name="ads_waste_pump_full" text="Эта бочка полная"/>
         <text name="ads_filltype_used_oil" text="Отработанное масло"/>
-        <text name="ads_filltype_used_coolant" text="Отработанный антифриз"/>
+        <text name="ads_filltype_used_coolant" text="Отработанные жидкости"/>
         <text name="ads_used_fluids_no_spot_title" text="Нет места для бочки"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Рядом с техникой (5 м) нет свободного места для бочки с отработкой. Всё равно слить? Жидкость будет утеряна!"/>
         <text name="ads_used_fluids_pickup_action" text="Вызвать дилера для вывоза"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Шприц пуст"/>
         <text name="ads_activity_source_canister" text="Канистра %.0f л"/>
         <text name="ads_activity_source_dispenser" text="Бочка %.0f л"/>
+        <text name="ads_activity_source_drain_cart" text="Сливная ванна %.0f л"/>
         <text name="ads_activity_source_grams" text="%d г"/>
         <text name="ads_activity_source_liters" text="%.1f л"/>
         <text name="ads_canister_unavailable" text="Сейчас эту канистру взять нельзя"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Паллета с бочками"/>
         <text name="ads_infohud_pallet_empty" text="Пустая паллета"/>
         <text name="ads_infohud_pallet_used_oil" text="Паллета с отработанным маслом"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Паллета с отработанным антифризом"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Паллета с отработанными жидкостями"/>
         <text name="ads_part_info_count" text="Количество"/>
         <text name="ads_part_info_charge" text="Заряд"/>
         <text name="ads_part_info_condition" text="Состояние"/>

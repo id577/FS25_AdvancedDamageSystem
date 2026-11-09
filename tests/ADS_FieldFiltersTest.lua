@@ -134,9 +134,47 @@ equal(warning, "Missing: ads_ws_consumable_oil_filter", "warning identifies the 
 vehicle.model = "other.xml"
 equal(field.getPointOffset(vehicle, key, tool), nil, "wrong model cannot use filter")
 vehicle.model = "tractor.xml"
-equal(field.requestServer(vehicle, key, player, true), true, "begin installation")
+tool.firstPersonNode, tool.i3dMappings = 4, {filterGrip = 3}
+I3DUtil = {indexToObject = function(_, name, mappings) return mappings[name] end}
+getParent = function() return 5 end
+local x, y, z, yaw = 0, 0.067, 0, 2.3
+getRotation = function() return 0, yaw, 0 end
+setRotation = function(_, _, value) yaw = value end
+getTranslation = function() return x, y, z end
+setTranslation = function(_, tx, ty, tz) x, y, z = tx, ty, tz end
+localDirectionToLocal = function(view, parent, dx, dy, dz)
+    assert(view == 4 and parent == 5 and dx == 0 and dy == 0 and dz == -1, "view axis in the grip's parent")
+    return 0.6, 0, -0.8
+end
+g_gui = {getIsGuiVisible = function() return false end}
+local played
+ADS_Audio = {
+    play2D = function(sound) played = sound; return true end,
+    getPlaybackElapsed = function() end,
+    stop = function(_, sound) equal(sound, played, "stop the installation sound") end
+}
+ADS_ConsumableActionRequestEvent = {
+    BEGIN_FILTER = "begin",
+    FINISH_FILTER = "finish",
+    send = function(target, filterKey, operation)
+        return field.requestServer(target, filterKey, player, operation == "begin")
+    end
+}
+equal(field.startClient(vehicle, key, player, tool), true, "begin installation")
+equal(played, "player.servicePoint.filterScrewIn", "installation requests the screw-in sample")
+g_time = g_time + cfg.INSTALL_MS / 2
+field.updateClient()
+equal(x, cfg.INSTALL_REACH_METERS / 2 * 0.6, "filter moves along the view axis")
+equal(y, 0.067, "filter stays at the same height")
+equal(z, cfg.INSTALL_REACH_METERS / 2 * -0.8, "filter moves away from the player")
+assert(yaw ~= 2.3, "filter also rotates")
+field.stopClient()
+equal(x, 0, "cancellation resets translation")
+equal(z, 0, "cancellation resets depth")
+equal(yaw, 2.3, "cancellation resets rotation")
+equal(field.startClient(vehicle, key, player, tool), true, "restart installation")
 g_time = g_time + cfg.INSTALL_MS
-equal(field.requestServer(vehicle, key, player, false), true, "finish installation")
+field.updateClient()
 equal(parts.getMissingFieldFilter(vehicle), nil, "start interlock is released")
 equal(filter.isDeleted, true, "physical filter is consumed")
 equal(tool, nil, "hand proxy is released")

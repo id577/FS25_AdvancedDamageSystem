@@ -35,6 +35,7 @@ local player = {isOwner = true, isControlled = true,
 local input = {player = player}
 local cart, aimedCart = {}, nil
 ADS_OilDrainCart = {
+    updateLookInput = function() end,
     getLookAction = function(owner)
         if aimedCart == cart and owner == player then
             return cart, "ads_oil_drain_cart_insert"

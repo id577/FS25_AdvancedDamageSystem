@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Rookeffecten"/>
         <text name="ads_exhaustSmoke_tooltip" text="Schakelt ADS-uitlaatrook in of uit. Bij uitschakeling blijft de standaarduitlaat van het voertuig actief."/>
         <text name="ads_usedFluids_label" text="Afgetapte vloeistoffen opvangen"/>
-        <text name="ads_usedFluids_tooltip" text="Afgetapte olie en koelvloeistof gaan in vaten naast het voertuig. Uit: de afgetapte vloeistof verdwijnt gewoon."/>
+        <text name="ads_usedFluids_tooltip" text="Bepaalt of afval automatisch wordt opgevangen bij aftappen via het menu en bij onderhoud."/>
+        <text name="ads_manualDrain_label" text="Vloeistoffen handmatig aftappen"/>
+        <text name="ads_manualDrain_tooltip" text="Tap af via de pluggen en hergebruik gekochte vaten na inlevering. Uitgeschakeld kun je via het menu aftappen en neemt de dealer de gekochte vaten mee."/>
         <text name="ads_smokeSettings_title" text="Rookinstellingen"/>
         <text name="ads_smokeSettings_open" text="Instellen"/>
         <text name="ads_smokeSettings_tooltip" text="Pas de levensduur, grootte en uitstootfrequentie van rook aan."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Coördineert het werk op drie werkplekken&#10;Zorgt voor een duidelijke werkvolgorde"/>
         <text name="ads_own_staff_receptionist_level3" text="Houdt vier werkplekken onder controle&#10;Laat de hele werkplaats als één team werken"/>
         <text name="ads_own_staff_storekeeper_level1" text="Bestelt ontbrekende onderdelen uit de catalogus&#10;Levert afgewerkte vloeistoffen na de eigen service zelf in&#10;Kan verwijderde onderdelen automatisch verkopen"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Bedingt korting op onderdelen bij leveranciers&#10;Krijgt meer voor afgewerkte olie en betaalt minder voor afvoer van koelvloeistof&#10;Verkoopt verwijderde onderdelen voor 5% meer"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Koopt voordeliger in dankzij zijn contacten&#10;Krijgt de beste prijs voor afgewerkte olie en voert koelvloeistof gratis af&#10;Verkoopt verwijderde onderdelen voor 10% meer"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Bedingt korting op onderdelen bij leveranciers&#10;Krijgt meer voor afgewerkte olie en betaalt minder voor afvoer van afgewerkte vloeistoffen&#10;Verkoopt verwijderde onderdelen voor 5% meer"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Koopt voordeliger in dankzij zijn contacten&#10;Krijgt de beste prijs voor afgewerkte olie en voert afgewerkte vloeistoffen gratis af&#10;Verkoopt verwijderde onderdelen voor 10% meer"/>
         <text name="ads_own_staff_bodyworker_level1" text="Voert carrosseriewerk en spuitwerk uit&#10;Brengt beschermende coatings aan&#10;Werkt langzaam terwijl hij het vak leert"/>
         <text name="ads_own_staff_bodyworker_level2" text="Voert carrosseriewerk met vertrouwen uit&#10;Werkt in het tempo van een ervaren vakman&#10;Spuit machines veel goedkoper dan de dealer"/>
         <text name="ads_own_staff_bodyworker_level3" text="Voert carrosserie- en spuitwerk snel uit&#10;Spuit voor een fractie van de dealerprijs"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Resterend na aftappen: %s"/>
         <text name="ads_drain_nothing" text="Er is niets om af te tappen."/>
         <text name="ads_drain_not_applicable" text="Dit voertuig heeft zo'n vloeistofsysteem niet."/>
+        <text name="ads_drain_manual_instructions" text="Zet de opvangbak onder de aftapplug. Pak de ratel uit de koffer, richt op de plug en start het aftappen. Pomp de vloeistof met het pistool in een gekocht vat. Schakel Vloeistoffen handmatig aftappen uit in de spelinstellingen om via dit menu af te tappen."/>
         <text name="ads_service_point_drain_oil" text="Motorolie aftappen"/>
         <text name="ads_service_point_drain_coolant" text="Koelvloeistof aftappen"/>
         <text name="ads_service_point_drain_utto" text="UTTO aftappen"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Opvangbak inschuiven" />
         <text name="ads_oil_drain_cart_retract" text="Bak uittrekken en handgreep optillen" />
         <text name="ads_oil_drain_cart_moving" text="Opvangbak beweegt" />
+        <text name="ads_oil_drain_cart_take_gun" text="Pistool pakken" />
+        <text name="ads_oil_drain_cart_return_gun" text="Pistool terughangen" />
+        <text name="ads_oil_drain_cart_hold" text="%s (vasthouden)" />
         <text name="ads_air_compressor_name" text="Luchtcompressor"/>
         <text name="ads_air_gun_name" text="Blaaspistool"/>
         <text name="ads_air_blower_function" text="Voor het reinigen van radiatoren, luchtinlaten en verwijderde luchtfilters"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Onderhoudsvloeistof in vaten van 200 l op een pallet, voor de olieverdeelwagen"/>
         <text name="ads_barrel_pallet_used_oil" text="Vat afgewerkte olie"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Afgetapte motor- en UTTO-olie in vaten van 200 l. Voor herraffinage, vrij van koelvloeistof"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Vat afgewerkte koelvloeistof"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Afgetapte koelvloeistof in vaten van 200 l. Wordt apart afgevoerd, vrij van olie"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Vat voor afgewerkte vloeistoffen"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Vat van 200 L voor het inzamelen en afvoeren van afgewerkte vloeistoffen"/>
+        <text name="ads_waste_drum_name" text="Leeg afvalvat"/>
+        <text name="ads_waste_drum_function" text="Lege vaten van 200 L voor afgewerkte olie en vloeistoffen"/>
+        <text name="ads_waste_drum_count" text="Vaten op het pallet"/>
+        <text name="ads_waste_pump_action" text="Afgewerkte vloeistof pompen"/>
+        <text name="ads_waste_pump_progress" text="Afgewerkte vloeistof pompen…"/>
+        <text name="ads_waste_pump_target" text="Vat %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_empty" text="De opvangbak is leeg"/>
+        <text name="ads_waste_pump_full" text="Dit vat is vol"/>
         <text name="ads_filltype_used_oil" text="Afgewerkte olie"/>
-        <text name="ads_filltype_used_coolant" text="Afgewerkte koelvloeistof"/>
+        <text name="ads_filltype_used_coolant" text="Afgewerkte vloeistoffen"/>
         <text name="ads_used_fluids_no_spot_title" text="Geen plek voor een vat"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Geen vrije plek voor een vat afgewerkte vloeistoffen bij het voertuig (5 m). Toch aftappen? De vloeistof gaat verloren!"/>
         <text name="ads_used_fluids_pickup_action" text="Dealer bellen voor ophalen"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Opvangbak %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Deze jerrycan kan nu niet worden opgepakt"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Pallet vaten"/>
         <text name="ads_infohud_pallet_empty" text="Lege pallet"/>
         <text name="ads_infohud_pallet_used_oil" text="Pallet afgewerkte olie"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Pallet afgewerkte koelvloeistof"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Pallet afgewerkte vloeistoffen"/>
         <text name="ads_part_info_count" text="Aantal"/>
         <text name="ads_part_info_charge" text="Lading"/>
         <text name="ads_part_info_condition" text="Staat"/>

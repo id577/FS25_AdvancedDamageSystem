@@ -1,7 +1,7 @@
 -- ==========================================================
 --                     FIELD FLUID DRAIN
 -- ==========================================================
--- The server meters fluid through the plug and sends any oil that reaches
+-- The server meters fluid through the plug and sends any fluid that reaches
 -- a tray into its fill unit. Client snapshots drive the gravity stream and
 -- floor stain. Consumable and cart levels use their existing sync and saving;
 -- open drains and stains are transient.

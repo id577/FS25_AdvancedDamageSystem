@@ -313,7 +313,7 @@ update(failed)
 assert(failed[specName].hose ~= nil, "a new pickup can recover from a failed load")
 M.onDelete(failed)
 
--- The drain cart uses the dispenser gun as a carry-only tool with its own hose.
+-- The drain cart shares the gun model but has its own hose and pump controls.
 dofile("scripts/items/ADS_PushCart.lua")
 ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED = false
 local stowedHose = node("parkedHose", nil, 0.12, 0.43, -0.28)
@@ -326,13 +326,30 @@ drainGun.spec_tethered = {attachedHolder = {parent = drainCart}}
 local function nativeSetHolder(_, holder)
     return holder
 end
-assert(M.setHolder(drainGun, nativeSetHolder, g_localPlayer) == nil, "the drain gun cannot be taken")
+g_localPlayer.getHeldHandTool = function() return nil end
+assert(M.setHolder(drainGun, nativeSetHolder, g_localPlayer) == g_localPlayer, "the drain gun can be equipped")
+assert(M.setHolder(drainGun, nativeSetHolder, {}) == nil, "the drain gun cannot be stored in another holder")
 assert(M.setHolder(drainGun, nativeSetHolder, drainGun.spec_tethered.attachedHolder) == drainGun.spec_tethered.attachedHolder,
     "the drain gun can be docked by the native holder")
 assert(M.setHolder(localTool, nativeSetHolder, g_localPlayer) == g_localPlayer, "the dispenser gun still goes into the hands")
 ADS_OilBarrels.updateGunPourClient = function() error("drain gun entered the dispenser pour flow") end
 ADS_OilBarrels.requestGunPourStop = function() error("drain gun sent a dispenser request") end
+local pumpPressed, pumpReleased = false, false
+ADS_OilDrainCart = {
+    getWasteFluid = function() return 0, 0, 65 end,
+    updatePumpClient = function() end,
+    requestPumpStart = function() pumpPressed = true end,
+    requestPumpStop = function() pumpReleased = true end,
+}
+InputAction = {ACTIVATE_HANDTOOL = 1}
+drainGun.getIsActiveForInput = function() return true end
+drainGun.addActionEvent = function(self, action, target, callback, up, down)
+    assert(action == InputAction.ACTIVATE_HANDTOOL and up and down)
+    callback(target, action, 1)
+    callback(target, action, 0)
+end
 M.onRegisterActionEvents(drainGun)
+assert(pumpPressed and pumpReleased, "primary input starts and stops the waste pump")
 M.onHeldStart(drainGun)
 update(drainGun)
 assert(drainGun[specName].hose ~= nil and nodes[stowedHose].visible == false and nodes[stowedHoseUpper].visible == false,

@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Effets de fumée"/>
         <text name="ads_exhaustSmoke_tooltip" text="Active ou désactive la fumée d’échappement ADS. Si désactivée, l’échappement standard du véhicule reste actif."/>
         <text name="ads_usedFluids_label" text="Collecter les fluides vidangés"/>
-        <text name="ads_usedFluids_tooltip" text="L'huile et le liquide de refroidissement vidangés vont dans des fûts près du véhicule. Désactivé : le fluide vidangé disparaît simplement."/>
+        <text name="ads_usedFluids_tooltip" text="Gère la collecte automatique des fluides vidangés depuis le menu et lors de l’entretien."/>
+        <text name="ads_manualDrain_label" text="Vidange manuelle des fluides"/>
+        <text name="ads_manualDrain_tooltip" text="Vidange par les bouchons et réutilisation des fûts achetés après la remise. Une fois désactivée, la vidange se fait depuis le menu et le concessionnaire emporte les fûts achetés."/>
         <text name="ads_smokeSettings_title" text="Réglages de fumée"/>
         <text name="ads_smokeSettings_open" text="Configurer"/>
         <text name="ads_smokeSettings_tooltip" text="Règle la durée de vie, la taille et la fréquence d’émission de la fumée."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Coordonne le travail sur trois postes&#10;Établit un déroulement clair des travaux"/>
         <text name="ads_own_staff_receptionist_level3" text="Supervise quatre postes de travail&#10;Fait travailler tout l&#x27;atelier en harmonie"/>
         <text name="ads_own_staff_storekeeper_level1" text="Commande les pièces manquantes sur catalogue&#10;Remet lui-même les fluides usagés après l'entretien de l'atelier&#10;Peut vendre automatiquement les pièces démontées"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Négocie des remises sur les pièces avec les fournisseurs&#10;Obtient un meilleur prix pour l'huile usagée et paie moins l'élimination du liquide de refroidissement&#10;Vend les pièces démontées 5% plus cher"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Obtient de meilleurs prix grâce à ses contacts&#10;Obtient le meilleur prix pour l'huile usagée et élimine le liquide de refroidissement gratuitement&#10;Vend les pièces démontées 10% plus cher"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Négocie des remises sur les pièces avec les fournisseurs&#10;Obtient un meilleur prix pour l'huile usagée et paie moins pour l’élimination des fluides usagés&#10;Vend les pièces démontées 5% plus cher"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Obtient de meilleurs prix grâce à ses contacts&#10;Obtient le meilleur prix pour l'huile usagée et élimine les fluides usagés gratuitement&#10;Vend les pièces démontées 10% plus cher"/>
         <text name="ads_own_staff_bodyworker_level1" text="Réalise les travaux de carrosserie et de peinture&#10;Applique des traitements protecteurs&#10;Travaille lentement pour apprendre le métier"/>
         <text name="ads_own_staff_bodyworker_level2" text="Réalise les travaux de carrosserie avec assurance&#10;Travaille au rythme d&#x27;un artisan expérimenté&#10;Peint bien moins cher que le concessionnaire"/>
         <text name="ads_own_staff_bodyworker_level3" text="Réalise rapidement les travaux de carrosserie et de peinture&#10;Peint pour une fraction du prix du concessionnaire"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Restant après vidange : %s"/>
         <text name="ads_drain_nothing" text="Il n&apos;y a rien à vidanger."/>
         <text name="ads_drain_not_applicable" text="Ce véhicule n&apos;a pas un tel système de fluides."/>
+        <text name="ads_drain_manual_instructions" text="Placez le bac sous le bouchon. Prenez le cliquet dans la mallette, visez le bouchon et lancez la vidange. Pompez les fluides récupérés dans un fût acheté avec le pistolet. Pour vidanger depuis ce menu, désactivez Vidange manuelle des fluides dans les paramètres de jeu."/>
         <text name="ads_service_point_drain_oil" text="Vidanger l’huile moteur"/>
         <text name="ads_service_point_drain_coolant" text="Vidanger le liquide de refroidissement"/>
         <text name="ads_service_point_drain_utto" text="Vidanger l’UTTO"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Avancer le bac de vidange" />
         <text name="ads_oil_drain_cart_retract" text="Retirer le bac et relever la poignée" />
         <text name="ads_oil_drain_cart_moving" text="Bac en mouvement" />
+        <text name="ads_oil_drain_cart_take_gun" text="Prendre le pistolet" />
+        <text name="ads_oil_drain_cart_return_gun" text="Ranger le pistolet" />
+        <text name="ads_oil_drain_cart_hold" text="%s (maintenir)" />
         <text name="ads_air_compressor_name" text="Compresseur d’air"/>
         <text name="ads_air_gun_name" text="Soufflette"/>
         <text name="ads_air_blower_function" text="Permet de nettoyer les radiateurs, les prises d’air et les filtres à air démontés"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Fluide de service en fûts de 200 l sur palette, pour le chariot distributeur d&apos;huile"/>
         <text name="ads_barrel_pallet_used_oil" text="Fût d'huile usagée"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Huile moteur et UTTO vidangée en fûts de 200 l. Destinée à la régénération, sans liquide de refroidissement"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Fût de liquide de refroidissement usagé"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Liquide de refroidissement vidangé en fûts de 200 l. Éliminé séparément, sans huile"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Fût pour fluides usagés"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Fût de 200 L pour la collecte et l’élimination des fluides usagés"/>
+        <text name="ads_waste_drum_name" text="Fût de collecte vide"/>
+        <text name="ads_waste_drum_function" text="Fûts vides de 200 L pour collecter les huiles et fluides usagés"/>
+        <text name="ads_waste_drum_count" text="Fûts sur la palette"/>
+        <text name="ads_waste_pump_action" text="Pomper les fluides usagés"/>
+        <text name="ads_waste_pump_progress" text="Pompage des fluides usagés…"/>
+        <text name="ads_waste_pump_target" text="Fût %d · %.1f / %.0f L"/>
+        <text name="ads_waste_pump_empty" text="Le bac de vidange est vide"/>
+        <text name="ads_waste_pump_full" text="Ce fût est plein"/>
         <text name="ads_filltype_used_oil" text="Huile usagée"/>
-        <text name="ads_filltype_used_coolant" text="Liquide de refroidissement usagé"/>
+        <text name="ads_filltype_used_coolant" text="Fluides usagés"/>
         <text name="ads_used_fluids_no_spot_title" text="Pas de place pour un fût"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Aucune place libre pour un fût de fluides usagés près du véhicule (5 m). Vidanger quand même ? Le fluide sera perdu !"/>
         <text name="ads_used_fluids_pickup_action" text="Appeler le concessionnaire pour la collecte"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Bac de vidange %.0f L"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Ce bidon ne peut pas être pris pour l&apos;instant"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Palette de fûts"/>
         <text name="ads_infohud_pallet_empty" text="Palette vide"/>
         <text name="ads_infohud_pallet_used_oil" text="Palette d'huile usagée"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Palette de liquide de refroidissement usagé"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Palette de fluides usagés"/>
         <text name="ads_part_info_count" text="Quantité"/>
         <text name="ads_part_info_charge" text="Charge"/>
         <text name="ads_part_info_condition" text="État"/>

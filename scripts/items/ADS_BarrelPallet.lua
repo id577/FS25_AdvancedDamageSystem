@@ -17,6 +17,8 @@
 --  * The used fluids pallets (usedOil.xml, usedCoolant.xml, ADS_UsedFluids)
 --    reuse this specialization: they start empty, accept only their waste
 --    fill type and name themselves through infoTitleKey.
+--  * Purchased waste drums are fixed cargo. Each has a separate native
+--    fill unit and label, and all use the pallet's configured paint color.
 --    Hand carrying also respects USED_FLUIDS.MAX_CARRY_MASS_KG for the whole
 --    pallet, including drums and fluid; ordinary fluid pallets are unaffected.
 -- ==========================================================
@@ -25,6 +27,7 @@ ADS_BarrelPallet = {}
 
 local SPEC = "spec_" .. g_currentModName .. ".adsBarrelPallet"
 local EPSILON = 0.01
+local WASTE_DRUM_PAINT = "waste_paint"
 
 function ADS_BarrelPallet.prerequisitesPresent(specializations)
     return SpecializationUtil.hasSpecialization(FillUnit, specializations)
@@ -35,6 +38,7 @@ function ADS_BarrelPallet.initSpecialization()
     schema:setXMLSpecializationType("ADS_BarrelPallet")
     schema:register(XMLValueType.FLOAT, "vehicle.adsBarrelPallet#litersPerBarrel", "Litres per drum", 200)
     schema:register(XMLValueType.STRING, "vehicle.adsBarrelPallet#infoTitleKey", "l10n key of the info box title while drums are on the pallet")
+    schema:register(XMLValueType.BOOL, "vehicle.adsBarrelPallet#independentWasteDrums", "Use one waste fill unit per drum", false)
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#node", "Drum visual root")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#labels", "Parent of the drum label shapes")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#collision", "Drum collider")
@@ -52,6 +56,7 @@ end
 function ADS_BarrelPallet.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMeshNodes", ADS_BarrelPallet.getMeshNodes)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", ADS_BarrelPallet.getCanBePickedUp)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeSold", ADS_BarrelPallet.getCanBeSold)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getFillUnitCapacity", ADS_BarrelPallet.getFillUnitCapacity)
 end
 
@@ -79,10 +84,21 @@ function ADS_BarrelPallet.getCanBePickedUp(self, superFunc, byPlayer)
     return true
 end
 
+function ADS_BarrelPallet.getCanBeSold(self, superFunc)
+    if self[SPEC].independentWasteDrums then
+        -- Filled drums must go through the dealer's waste rates.
+        for index in ipairs(self:getFillUnits()) do
+            if self:getFillUnitFillLevel(index) > 0 then return false end
+        end
+    end
+    return superFunc(self)
+end
+
 function ADS_BarrelPallet:onLoad(savegame)
     local spec = self[SPEC]
     spec.litersPerBarrel = self.xmlFile:getValue("vehicle.adsBarrelPallet#litersPerBarrel", 200)
     spec.infoTitleKey = self.xmlFile:getValue("vehicle.adsBarrelPallet#infoTitleKey")
+    spec.independentWasteDrums = self.xmlFile:getValue("vehicle.adsBarrelPallet#independentWasteDrums", false)
     spec.barrels = {}
     for _, key in self.xmlFile:iterator("vehicle.adsBarrelPallet.barrel") do
         local barrel = {
@@ -94,7 +110,21 @@ function ADS_BarrelPallet:onLoad(savegame)
         if barrel.node ~= nil then
             ADS_OilBarrels.initCollision(barrel)
             table.insert(spec.barrels, barrel)
+            if spec.independentWasteDrums and self.isClient and barrel.labels ~= nil and barrel.labels ~= 0 then
+                for i = 0, getNumOfChildren(barrel.labels) - 1 do
+                    local child = getChildAt(barrel.labels, i)
+                    if getName(child) == "barrel_drum_" .. WASTE_DRUM_PAINT then
+                        setMaterialSlotName(child, 0, "adsWasteDrumPaint")
+                        break
+                    end
+                end
+            end
         end
+    end
+
+    if spec.independentWasteDrums then
+        ADS_BarrelPallet.updateBarrels(self)
+        return
     end
 
     -- the amount configuration names are "1".."4": the configuration id is the drum count
@@ -128,7 +158,7 @@ function ADS_BarrelPallet:onDelete()
 end
 
 function ADS_BarrelPallet:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDelta, fillTypeIndex, toolType, fillPositionData, appliedDelta)
-    if fillUnitIndex == 1 then
+    if fillUnitIndex == 1 or self[SPEC].independentWasteDrums then
         ADS_BarrelPallet.updateBarrels(self)
     end
 end
@@ -170,11 +200,19 @@ function ADS_BarrelPallet.getBarrelCount(vehicle)
     if spec == nil then
         return 0
     end
+    if spec.independentWasteDrums then return #vehicle:getFillUnits() end
     if vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG then
         return spec.count
     end
     local liters = vehicle.getFillUnitFillLevel ~= nil and vehicle:getFillUnitFillLevel(1) or 0
     return math.clamp(math.ceil((liters - EPSILON) / spec.litersPerBarrel), 0, #spec.barrels)
+end
+
+function ADS_BarrelPallet.getWasteDrumCollider(vehicle, index)
+    local spec = vehicle[SPEC]
+    if spec == nil or not spec.independentWasteDrums or index > ADS_BarrelPallet.getBarrelCount(vehicle) then return nil end
+    local barrel = spec.barrels[index]
+    return barrel ~= nil and barrel.collision or nil
 end
 
 function ADS_BarrelPallet.updateBarrels(vehicle)
@@ -184,6 +222,16 @@ function ADS_BarrelPallet.updateBarrels(vehicle)
         return
     end
     local count = ADS_BarrelPallet.getBarrelCount(vehicle)
+    if spec.independentWasteDrums then
+        for i, barrel in ipairs(spec.barrels) do
+            local visible = i <= count
+            local fillType = visible and vehicle:getFillUnitFillLevel(i) > 0 and vehicle:getFillUnitFillType(i) or nil
+            setVisibility(barrel.node, visible)
+            ADS_OilBarrels.setLabels(barrel.labels, ADS_OilBarrels.getLabelKey(fillType), visible, WASTE_DRUM_PAINT)
+            ADS_OilBarrels.setCollisionEnabled(barrel, visible)
+        end
+        return
+    end
     local fillTypeIndex = vehicle:getFillUnitFillType(1)
     if fillTypeIndex == nil or fillTypeIndex == FillType.UNKNOWN then
         -- shop preview / empty pallet: the configured fluid and quality

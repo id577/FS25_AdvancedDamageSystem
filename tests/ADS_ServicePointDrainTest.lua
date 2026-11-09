@@ -93,6 +93,23 @@ local function request(amount, consumableKey, requestOperation)
     ADS_ConsumableActionRequestEvent.new(vehicle, consumableKey or key, requestOperation or operation, amount):run(connection)
 end
 
+assert(ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED, "manual drainage defaults on")
+request(5)
+request(5, key, "drain")
+assert(applied == 0 and not ADS_ConsumableActionRequestEvent.send(vehicle, key, "drain", 5),
+    "advanced mode blocks both immediate drain requests on the server and host")
+
+local notice
+InfoDialog = {show = function(text) notice = text end}
+g_i18n = {getText = function(_, text) return text end}
+dofile("gui/dialogs/ADS_DrainFluidDialog.lua")
+ADS_DrainFluidDialog.show(vehicle, key, "Oil")
+assert(notice == "ads_drain_manual_instructions", "the menu opens instructions instead of draining")
+notice = nil
+ADS_DrainFluidDialog.onClickDrain({vehicle = vehicle, consumableKey = key, selectedLiters = 5, close = function() end})
+assert(notice == "ads_drain_manual_instructions" and applied == 0, "a stale open dialog cannot drain")
+
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
 request(5)
 assert(applied == 1 and level == 0.75 and sync.operation == "drain" and sync.value == level)
 
@@ -184,6 +201,7 @@ ADS_EffectSyncEvent = {send = function(target, id, fluid, liters, token, cartDro
     snapshots[#snapshots + 1] = {fluid, liters, token, cartDrop}
 end}
 dofile("scripts/core/ADS_FieldDrain.lua")
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
 local config = ADS_Config.SERVICE_POINTS.FIELD_DRAIN
 local duration = ADS_Config.SERVICE_POINTS.RATCHET.DURATION_MS
 local begin = ADS_ConsumableActionRequestEvent.BEGIN_SPILL_DRAIN
@@ -295,5 +313,10 @@ ADS_FieldDrain.updateClient(16)
 assert(math.abs(outletY - expectedHeight - 0.1) < 0.000001 and drop == outletY,
     "the stream follows a changing chassis height while its end stays on the floor")
 ADS_FieldDrain.reset()
+
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
+level = 1
+assert(ADS_ConsumableActionRequestEvent.send(vehicle, key, "drain", 5))
+assert(level == 0.75 and collect == nil, "simplified menu drain uses the existing automatic waste path")
 
 print("ADS_ServicePointDrainTest: PASS")

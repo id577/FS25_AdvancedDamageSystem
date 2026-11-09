@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Savutehosteet"/>
         <text name="ads_exhaustSmoke_tooltip" text="Ottaa ADS-pakokaasusavun käyttöön tai poistaa sen käytöstä. Kun se on pois käytöstä, ajoneuvon tavallinen pakokaasu pysyy käytössä."/>
         <text name="ads_usedFluids_label" text="Kerää lasketut nesteet"/>
-        <text name="ads_usedFluids_tooltip" text="Laskettu öljy ja jäähdytysneste kerätään tynnyreihin ajoneuvon viereen. Pois päältä: laskettu neste yksinkertaisesti katoaa."/>
+        <text name="ads_usedFluids_tooltip" text="Määrittää, kerätäänkö jäte automaattisesti valikkotyhjennyksessä ja huollossa."/>
+        <text name="ads_manualDrain_label" text="Nesteiden tyhjennys käsin"/>
+        <text name="ads_manualDrain_tooltip" text="Tyhjennä nesteet tulppien kautta ja käytä ostetut tynnyrit uudelleen luovutuksen jälkeen. Kun asetus on pois, tyhjennys onnistuu valikosta ja jälleenmyyjä vie ostetut tynnyrit."/>
         <text name="ads_smokeSettings_title" text="Savuasetukset"/>
         <text name="ads_smokeSettings_open" text="Säädä"/>
         <text name="ads_smokeSettings_tooltip" text="Säädä savun kestoa, kokoa ja päästötiheyttä."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Koordinoi kolmen työpisteen työt&#10;Luo selkeän työjärjestyksen"/>
         <text name="ads_own_staff_receptionist_level3" text="Pitää neljä työpistettä hallinnassa&#10;Saa koko korjaamon toimimaan yhtenä tiiminä"/>
         <text name="ads_own_staff_storekeeper_level1" text="Tilaa puuttuvat osat luettelosta&#10;Luovuttaa jätenesteet itse korjaamon oman huollon jälkeen&#10;Voi myydä irrotetut osat automaattisesti"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Neuvottelee toimittajilta alennuksia osiin&#10;Saa jäteöljystä paremman hinnan ja maksaa vähemmän jäähdytysnesteen hävityksestä&#10;Myy irrotetut osat 5% kalliimmalla"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Hankkii osat edullisemmin yhteyksiensä avulla&#10;Saa jäteöljystä parhaan hinnan ja hävittää jäähdytysnesteen ilmaiseksi&#10;Myy irrotetut osat 10% kalliimmalla"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Neuvottelee toimittajilta alennuksia osiin&#10;Saa jäteöljystä paremman hinnan ja maksaa vähemmän käytettyjen nesteiden hävityksestä&#10;Myy irrotetut osat 5% kalliimmalla"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Hankkii osat edullisemmin yhteyksiensä avulla&#10;Saa jäteöljystä parhaan hinnan ja hävittää käytetyt nesteet ilmaiseksi&#10;Myy irrotetut osat 10% kalliimmalla"/>
         <text name="ads_own_staff_bodyworker_level1" text="Tekee korityöt ja maalaukset&#10;Levittää suojapinnoitteet&#10;Työskentelee hitaasti ammattia opetellen"/>
         <text name="ads_own_staff_bodyworker_level2" text="Tekee korityöt varmasti&#10;Työskentelee kokeneen ammattilaisen tahdissa&#10;Maalaa koneet selvästi jälleenmyyjää halvemmalla"/>
         <text name="ads_own_staff_bodyworker_level3" text="Tekee korityöt ja maalaukset nopeasti&#10;Maalaa murto-osalla jälleenmyyjän hinnasta"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Jäljellä tyhjennyksen jälkeen: %s"/>
         <text name="ads_drain_nothing" text="Ei mitään tyhjennettävää."/>
         <text name="ads_drain_not_applicable" text="Tässä ajoneuvossa ei ole tällaista nestejärjestelmää."/>
+        <text name="ads_drain_manual_instructions" text="Aseta valutusallas tulpan alle. Ota räikkä työkalulaukusta, tähtää tulppaan ja aloita tyhjennys. Pumppaa kerätty neste pistoolilla ostettuun tynnyriin. Voit tyhjentää tästä valikosta poistamalla Nesteiden tyhjennys käsin -asetuksen käytöstä peliasetuksissa."/>
         <text name="ads_service_point_drain_oil" text="Tyhjennä moottoriöljy"/>
         <text name="ads_service_point_drain_coolant" text="Tyhjennä jäähdytysneste"/>
         <text name="ads_service_point_drain_utto" text="Tyhjennä UTTO"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Työnnä valutusallas alle" />
         <text name="ads_oil_drain_cart_retract" text="Vedä vaunu ulos ja nosta kahva" />
         <text name="ads_oil_drain_cart_moving" text="Vaunu liikkuu" />
+        <text name="ads_oil_drain_cart_take_gun" text="Ota pistooli" />
+        <text name="ads_oil_drain_cart_return_gun" text="Palauta pistooli" />
+        <text name="ads_oil_drain_cart_hold" text="%s (pidä painettuna)" />
         <text name="ads_air_compressor_name" text="Ilmakompressori"/>
         <text name="ads_air_gun_name" text="Puhalluspistooli"/>
         <text name="ads_air_blower_function" text="Jäähdyttimien, ilmanottoaukkojen ja irrotettujen ilmansuodattimien puhdistamiseen"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Huoltonestettä 200 litran tynnyreissä lavalla, öljynjakelukärryyn"/>
         <text name="ads_barrel_pallet_used_oil" text="Jäteöljytynnyri"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Laskettu moottori- ja UTTO-öljy 200 litran tynnyreissä. Uudelleenjalostukseen, ei jäähdytysnestettä"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Jäähdytysnestejätteen tynnyri"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Laskettu jäähdytysneste 200 litran tynnyreissä. Hävitetään erikseen, ei öljyä"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Käytettyjen nesteiden tynnyri"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="200 litran tynnyri käytettyjen nesteiden keräykseen ja hävittämiseen"/>
+        <text name="ads_waste_drum_name" text="Tyhjä jätetynnyri"/>
+        <text name="ads_waste_drum_function" text="Tyhjät 200 litran tynnyrit jäteöljyn ja käytettyjen nesteiden keräykseen"/>
+        <text name="ads_waste_drum_count" text="Tynnyrit lavalla"/>
+        <text name="ads_waste_pump_action" text="Pumppaa jätenestettä"/>
+        <text name="ads_waste_pump_progress" text="Pumpataan jätenestettä…"/>
+        <text name="ads_waste_pump_target" text="Tynnyri %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_empty" text="Valutusallas on tyhjä"/>
+        <text name="ads_waste_pump_full" text="Tämä tynnyri on täynnä"/>
         <text name="ads_filltype_used_oil" text="Jäteöljy"/>
-        <text name="ads_filltype_used_coolant" text="Käytetty jäähdytysneste"/>
+        <text name="ads_filltype_used_coolant" text="Käytetyt nesteet"/>
         <text name="ads_used_fluids_no_spot_title" text="Ei tilaa tynnyrille"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Ajoneuvon lähellä (5 m) ei ole vapaata paikkaa jätenestetynnyrille. Lasketaanko silti? Neste menetetään!"/>
         <text name="ads_used_fluids_pickup_action" text="Kutsu jälleenmyyjä noutamaan"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Valutusallas %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Tätä kanisteria ei voi juuri nyt ottaa"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Tynnyrilava"/>
         <text name="ads_infohud_pallet_empty" text="Tyhjä lava"/>
         <text name="ads_infohud_pallet_used_oil" text="Jäteöljylava"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Jäähdytysnestejätelava"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Käytettyjen nesteiden lava"/>
         <text name="ads_part_info_count" text="Määrä"/>
         <text name="ads_part_info_charge" text="Lataus"/>
         <text name="ads_part_info_condition" text="Kunto"/>

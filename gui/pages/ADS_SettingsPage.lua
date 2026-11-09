@@ -240,6 +240,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_debugMode"},
     {"ads_exhaustSmoke"},
     {"ads_smokeSettings", "exhaustSmoke"},
+    {"ads_manualDrain"},
     {"ads_usedFluids"},
     {"ads_workshopOpenHour", "dealerSchedule"},
     {"ads_workshopCloseHour", "dealerSchedule"},
@@ -535,6 +536,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_smokeSettings_tooltip")
     )
     ]]
+    page.ads_manualDrain = M:addBinaryOption(
+        page,
+        "onManualDrainChanged",
+        g_i18n:getText("ads_manualDrain_label"),
+        g_i18n:getText("ads_manualDrain_tooltip")
+    )
     page.ads_usedFluids = M:addBinaryOption(
         page,
         "onUsedFluidsChanged",
@@ -1010,6 +1017,9 @@ function M:updateADSSettings(currentPage)
     if currentPage.ads_usedFluids ~= nil then
         currentPage.ads_usedFluids:setIsChecked(pending.usedFluidsEnabled ~= false, false, false)
     end
+    if currentPage.ads_manualDrain ~= nil then
+        currentPage.ads_manualDrain:setIsChecked(pending.manualDrainEnabled ~= false, false, false)
+    end
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
     currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
@@ -1370,6 +1380,10 @@ end
 
 function M:onUsedFluidsChanged(state)
     setPendingValue("usedFluidsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
+end
+
+function M:onManualDrainChanged(state)
+    setPendingValue("manualDrainEnabled", state == BinaryOptionElement.STATE_RIGHT)
 end
 
 -- ----------------------------------------------------------

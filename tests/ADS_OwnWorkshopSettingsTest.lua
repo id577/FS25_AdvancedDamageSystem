@@ -151,13 +151,17 @@ setXMLFloat = function(_, key, value) xmlValues[key] = value end
 setXMLBool = setXMLFloat
 getXMLFloat = function(_, key) return xmlValues[key] end
 getXMLBool = getXMLFloat
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
 equal(ADS_Config.saveToXMLFile(), true)
+equal(xmlValues["advancedDamageSystem.MANUAL_DRAIN_ENABLED"], false)
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
 config.MANAGEMENT_ENABLED = true
 config.SALARY_MULTIPLIER = 1
 config.CONTRACTOR_STAFF_ENABLED = true
 config.EQUIPMENT_PRICE_MULTIPLIER = 1
 config.UPGRADE_TIME_MULTIPLIER = 3
 ADS_Config.loadFromXMLFile()
+equal(ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED, false)
 equal(config.MANAGEMENT_ENABLED, false)
 equal(config.CONTRACTOR_STAFF_ENABLED, false)
 equal(config.SALARY_MULTIPLIER, 0)
@@ -169,7 +173,10 @@ for _, key in ipairs({"MANAGEMENT_ENABLED", "CONTRACTOR_STAFF_ENABLED", "SALARY_
     config[key] = ADS_Config.getDefaultSettingValue("MAINTENANCE.OWN_WORKSHOP." .. key)
 end
 ADS_Config._loaded = false
+xmlValues["advancedDamageSystem.MANUAL_DRAIN_ENABLED"] = nil
+ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = ADS_Config.getDefaultSettingValue("USED_FLUIDS.MANUAL_DRAIN_ENABLED")
 ADS_Config.loadFromXMLFile()
+equal(ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED, true)
 equal(config.MANAGEMENT_ENABLED, true)
 equal(config.CONTRACTOR_STAFF_ENABLED, true)
 equal(config.SALARY_MULTIPLIER, 1)

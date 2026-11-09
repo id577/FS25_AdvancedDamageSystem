@@ -79,7 +79,7 @@
             <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
         </fillType>
         <!-- Drained service fluids in waste drums (ADS_UsedFluids), two separate streams: motor, UTTO and hydraulic oil
-             (yellow drums) and coolant (green drums). Not consumables: no oil dispenser, canister or
+             (yellow drums) and used fluids (green drums). Not consumables: no oil dispenser, canister or
              ADS_Canisters.FLUIDS entry accepts them. Prices are nominal; disposal charges and buy-back come
              from ADS_Config.USED_FLUIDS. -->
         <fillType name="ADS_USED_OIL" title="$l10n_ads_filltype_used_oil" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">

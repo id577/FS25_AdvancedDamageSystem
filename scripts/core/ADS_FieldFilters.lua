@@ -203,6 +203,12 @@ function M.startClient(vehicle, key, player, tool)
         duration = removingFilter and config().REMOVE_MS or config().INSTALL_MS,
         sound = sound, playing = ADS_Audio.play2D(sound), checkAt = g_time
     }
+    if not removingFilter then
+        animation.x, animation.y, animation.z = getTranslation(pivot)
+        -- The model is yawed relative to the view. Advance along the view axis.
+        animation.forwardX, animation.forwardY, animation.forwardZ = localDirectionToLocal(
+            tool.firstPersonNode or tool.rootNode, getParent(pivot), 0, 0, -1)
+    end
     return true
 end
 
@@ -215,7 +221,10 @@ function M.stopClient()
     if work == nil then return end
     animation = nil
     if work.playing then ADS_Audio.stop(nil, work.sound) end
-    if not work.tool.isDeleted then setRotation(work.pivot, work.rx, work.ry, work.rz) end
+    if not work.tool.isDeleted then
+        setRotation(work.pivot, work.rx, work.ry, work.rz)
+        if not work.removing then setTranslation(work.pivot, work.x, work.y, work.z) end
+    end
 end
 
 function M.updateClient()
@@ -253,7 +262,11 @@ function M.updateClient()
         local swing = phase < 0.46 and phase / 0.46 or (1 - phase) / 0.54
         angle = math.rad(cfg.PLIER_SWING_DEGREES) * swing * swing * (3 - 2 * swing)
     else
-        angle = -2 * math.pi * cfg.FILTER_TURNS * work.elapsed / work.duration
+        local progress = work.elapsed / work.duration
+        local reach = cfg.INSTALL_REACH_METERS * progress
+        angle = -2 * math.pi * cfg.FILTER_TURNS * progress
+        setTranslation(work.pivot, work.x + reach * work.forwardX, work.y + reach * work.forwardY,
+            work.z + reach * work.forwardZ)
     end
     setRotation(work.pivot, work.rx, work.ry + angle, work.rz)
 end

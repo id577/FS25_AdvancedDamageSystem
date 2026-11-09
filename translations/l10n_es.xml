@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Efectos de humo"/>
         <text name="ads_exhaustSmoke_tooltip" text="Activa o desactiva el humo de escape ADS. Al desactivarlo, el escape estándar del vehículo permanece activo."/>
         <text name="ads_usedFluids_label" text="Recoger los fluidos drenados"/>
-        <text name="ads_usedFluids_tooltip" text="El aceite y el refrigerante drenados van a bidones junto al vehículo. Desactivado: el fluido drenado simplemente desaparece."/>
+        <text name="ads_usedFluids_tooltip" text="Controla la recogida automática de residuos al drenar desde el menú y durante el mantenimiento."/>
+        <text name="ads_manualDrain_label" text="Drenaje manual de fluidos"/>
+        <text name="ads_manualDrain_tooltip" text="Drena por los tapones y reutiliza los bidones comprados tras la entrega. Si se desactiva, se puede drenar desde el menú y el concesionario se lleva los bidones comprados."/>
         <text name="ads_smokeSettings_title" text="Ajustes de humo"/>
         <text name="ads_smokeSettings_open" text="Configurar"/>
         <text name="ads_smokeSettings_tooltip" text="Ajusta la duración, el tamaño y la frecuencia de emisión del humo."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Coordina el trabajo en tres puestos&#10;Establece un orden de trabajo claro"/>
         <text name="ads_own_staff_receptionist_level3" text="Supervisa cuatro puestos&#10;Logra que todo el taller trabaje en armonía"/>
         <text name="ads_own_staff_storekeeper_level1" text="Pide las piezas que faltan del catálogo&#10;Entrega él mismo los fluidos usados tras el servicio del taller&#10;Puede vender automáticamente las piezas retiradas"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negocia descuentos en piezas con los proveedores&#10;Consigue mejor precio por el aceite usado y paga menos por eliminar el refrigerante&#10;Vende las piezas retiradas por un 5% más"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Consigue mejores precios gracias a sus contactos&#10;Consigue el mejor precio por el aceite usado y elimina el refrigerante gratis&#10;Vende las piezas retiradas por un 10% más"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negocia descuentos en piezas con los proveedores&#10;Consigue mejor precio por el aceite usado y paga menos por desechar los fluidos usados&#10;Vende las piezas retiradas por un 5% más"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Consigue mejores precios gracias a sus contactos&#10;Consigue el mejor precio por el aceite usado y desecha los fluidos usados gratis&#10;Vende las piezas retiradas por un 10% más"/>
         <text name="ads_own_staff_bodyworker_level1" text="Realiza trabajos de carrocería y pintura&#10;Aplica tratamientos protectores&#10;Trabaja despacio mientras aprende el oficio"/>
         <text name="ads_own_staff_bodyworker_level2" text="Realiza trabajos de carrocería con confianza&#10;Trabaja al ritmo de un profesional experimentado&#10;Pinta por mucho menos que el concesionario"/>
         <text name="ads_own_staff_bodyworker_level3" text="Realiza trabajos de carrocería y pintura con rapidez&#10;Pinta por una pequeña parte del precio del concesionario"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Restante tras vaciar: %s"/>
         <text name="ads_drain_nothing" text="No hay nada que vaciar."/>
         <text name="ads_drain_not_applicable" text="Este vehículo no tiene ese sistema de fluidos."/>
+        <text name="ads_drain_manual_instructions" text="Coloca la bandeja bajo el tapón. Saca la carraca del maletín, apunta al tapón e inicia el drenaje. Bombea los residuos con la pistola a un bidón comprado. Para drenar desde este menú, desactiva Drenaje manual de fluidos en los ajustes de juego."/>
         <text name="ads_service_point_drain_oil" text="Drenar el aceite del motor"/>
         <text name="ads_service_point_drain_coolant" text="Drenar el refrigerante"/>
         <text name="ads_service_point_drain_utto" text="Drenar el UTTO"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Introducir la bandeja de drenaje" />
         <text name="ads_oil_drain_cart_retract" text="Retirar la bandeja y levantar el asa" />
         <text name="ads_oil_drain_cart_moving" text="Bandeja en movimiento" />
+        <text name="ads_oil_drain_cart_take_gun" text="Tomar la pistola" />
+        <text name="ads_oil_drain_cart_return_gun" text="Devolver la pistola" />
+        <text name="ads_oil_drain_cart_hold" text="%s (mantener pulsado)" />
         <text name="ads_air_compressor_name" text="Compresor de aire"/>
         <text name="ads_air_gun_name" text="Pistola de soplado"/>
         <text name="ads_air_blower_function" text="Se usa para limpiar radiadores, entradas de aire y filtros de aire desmontados"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Fluido de servicio en bidones de 200 l sobre palé, para el carro distribuidor de aceite"/>
         <text name="ads_barrel_pallet_used_oil" text="Bidón de aceite usado"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Aceite de motor y UTTO drenado en bidones de 200 l. Para regeneración, sin refrigerante"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Bidón de refrigerante usado"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Refrigerante drenado en bidones de 200 l. Se elimina por separado, sin aceite"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Bidón para fluidos usados"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Bidón de 200 L para recoger y desechar fluidos usados"/>
+        <text name="ads_waste_drum_name" text="Bidón vacío para residuos"/>
+        <text name="ads_waste_drum_function" text="Bidones vacíos de 200 L para recoger aceite y fluidos usados"/>
+        <text name="ads_waste_drum_count" text="Bidones en el palé"/>
+        <text name="ads_waste_pump_action" text="Bombear fluidos usados"/>
+        <text name="ads_waste_pump_progress" text="Bombeando fluidos usados…"/>
+        <text name="ads_waste_pump_target" text="Bidón %d · %.1f / %.0f L"/>
+        <text name="ads_waste_pump_empty" text="La bandeja de drenaje está vacía"/>
+        <text name="ads_waste_pump_full" text="Este bidón está lleno"/>
         <text name="ads_filltype_used_oil" text="Aceite usado"/>
-        <text name="ads_filltype_used_coolant" text="Refrigerante usado"/>
+        <text name="ads_filltype_used_coolant" text="Fluidos usados"/>
         <text name="ads_used_fluids_no_spot_title" text="No hay sitio para un bidón"/>
         <text name="ads_used_fluids_no_spot_confirm" text="No hay sitio libre para un bidón de fluidos usados junto al vehículo (5 m). ¿Drenar de todos modos? ¡El fluido se perderá!"/>
         <text name="ads_used_fluids_pickup_action" text="Llamar al concesionario para la recogida"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Bandeja de drenaje %.0f L"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Este bidón no se puede coger ahora"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Palé de bidones"/>
         <text name="ads_infohud_pallet_empty" text="Palé vacío"/>
         <text name="ads_infohud_pallet_used_oil" text="Palé de aceite usado"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Palé de refrigerante usado"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Palé de fluidos usados"/>
         <text name="ads_part_info_count" text="Cantidad"/>
         <text name="ads_part_info_charge" text="Carga"/>
         <text name="ads_part_info_condition" text="Estado"/>

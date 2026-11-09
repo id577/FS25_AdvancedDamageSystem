@@ -24,7 +24,8 @@ local M = ADS_OilGunHandTool
 -- LITRE METER); the trigger is pulled while pouring (OIL_METER.TRIGGER_*). In
 -- first person the gun is turned so its LCD faces the camera (OIL_METER.HOLD_*).
 -- The dispenser's held hose is gated by HAND_TOOLS.OIL_GUN_HOSE.ENABLED.
--- The drain cart uses the same model as a carry-only tool and swaps its parked hose for this hose while held.
+-- The drain cart uses the same tool and effects. Its pump moves waste into
+-- individual purchased drums (ADS_OilDrainCart).
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
 
@@ -179,13 +180,18 @@ local function applyHoldPose(handTool)
     end
 end
 
-local function updateMeter(handTool, dt)
+local function updateMeter(handTool, dt, cart)
     local spec = getSpec(handTool)
     if not handTool.isClient then
         return
     end
-    local trolley = ADS_OilBarrels.getGunTrolley(handTool)
-    local _, drumLiters = ADS_OilBarrels.getTrolleyFluid(trolley)
+    local trolley = cart == nil and ADS_OilBarrels.getGunTrolley(handTool) or nil
+    local _, drumLiters
+    if cart ~= nil then
+        _, drumLiters = ADS_OilDrainCart.getWasteFluid(cart)
+    else
+        _, drumLiters = ADS_OilBarrels.getTrolleyFluid(trolley)
+    end
     drumLiters = drumLiters or 0
     -- count from the drum level at the start of the pour; keep the last count
     if spec.isPouring then
@@ -468,7 +474,10 @@ function M:onDelete()
 
     deleteHose(self)
     -- Flush the final material use before dropping the pour state.
-    if self.isServer then ADS_OilBarrels.stopGunPourServer(self, nil) end
+    if self.isServer then
+        if spec.wastePump ~= nil then ADS_OilDrainCart.stopPumpServer(self)
+        else ADS_OilBarrels.stopGunPourServer(self, nil) end
+    end
     spec.isPouring = false
     resetPourAnimation(self)
     if spec.pourStream ~= nil then
@@ -482,7 +491,8 @@ function M:onDelete()
 end
 
 function M:onHeldStart()
-    getSpec(self).hoseAttempted = false
+    local spec = getSpec(self)
+    spec.hoseAttempted = false
     if self.isClient then
         if getCarryCart(self) == nil then
             updateMeter(self, 0)
@@ -491,21 +501,24 @@ function M:onHeldStart()
     end
     -- Starts the owner's hint refresh loop (updateActionHint keeps it alive).
     if isLocalOwner(self) then
-        getSpec(self).actionHintTimer = 0
+        spec.actionHintTimer, spec.wasteAimAt = 0, 0
         self:raiseActive()
     end
 end
 
 function M:onHeldEnd()
     -- Hung back on the trolley, snapped back by the hose, or the player entered a vehicle.
-    getSpec(self).actionHintText = nil
+    local spec = getSpec(self)
+    spec.actionHintText, spec.actionNoticeText = nil, nil
     deleteHose(self)
     if self.isClient then
         -- LCD off; the trolley display stays lit for a while with the last count
         self:raiseActive()
     end
     resetPourAnimation(self)
-    if getCarryCart(self) ~= nil then
+    if getCarryCart(self) ~= nil or spec.wastePump ~= nil or spec.wastePumpRequest ~= nil then
+        if spec.wastePumpRequest ~= nil then ADS_OilDrainCart.requestPumpStop(self) end
+        if self.isServer then ADS_OilDrainCart.stopPumpServer(self) end
         return
     end
     if isLocalOwner(self) then
@@ -577,7 +590,7 @@ end
 
 function M:onRegisterActionEvents()
     local spec = getSpec(self)
-    if getCarryCart(self) ~= nil or not self:getIsActiveForInput(true) then
+    if not self:getIsActiveForInput(true) then
         return
     end
 
@@ -595,13 +608,18 @@ function M:onRegisterActionEvents()
     spec.pourActionEventId = pourEventId
     if pourEventId ~= nil then
         g_inputBinding:setActionEventTextPriority(pourEventId, GS_PRIO_VERY_HIGH)
-        g_inputBinding:setActionEventText(pourEventId, g_i18n:getText("ads_canister_pour"))
+        local key = getCarryCart(self) ~= nil and "ads_waste_pump_action" or "ads_canister_pour"
+        g_inputBinding:setActionEventText(pourEventId, g_i18n:getText(key))
         g_inputBinding:setActionEventActive(pourEventId, true)
     end
 end
 
 function M:onPourAction(actionName, inputValue)
-    if inputValue > 0 then
+    local cart = getCarryCart(self)
+    if cart ~= nil then
+        if inputValue > 0 then ADS_OilDrainCart.requestPumpStart(self, cart)
+        else ADS_OilDrainCart.requestPumpStop(self) end
+    elseif inputValue > 0 then
         ADS_OilBarrels.requestGunPourStart(self)
     else
         ADS_OilBarrels.requestGunPourStop(self)
@@ -615,26 +633,25 @@ end
 function M:onUpdate(dt)
     local spec = getSpec(self)
     local cart, startNode, stowedHose, stowedHoseUpper = getCarryCart(self)
-    if cart ~= nil then
-        applyHoldPose(self)
-        updateHose(self, cart, startNode, stowedHose, stowedHoseUpper)
-        return
-    end
-
     if isLocalOwner(self) then
-        ADS_OilBarrels.updateGunPourClient(self)
-        updateActionHint(self, dt)
+        if cart ~= nil then
+            ADS_OilDrainCart.updatePumpClient(self, cart)
+        else
+            ADS_OilBarrels.updateGunPourClient(self)
+            updateActionHint(self, dt)
+        end
     end
 
     if self.isServer then
-        ADS_OilBarrels.updateGunPourServer(self, dt)
+        if cart ~= nil or spec.wastePump ~= nil then ADS_OilDrainCart.updatePumpServer(self, dt)
+        else ADS_OilBarrels.updateGunPourServer(self, dt) end
     end
 
     updatePourSound(self)
     updatePourAnimation(self, dt)
     updatePourStream(self, dt)
-    updateHose(self)
-    updateMeter(self, dt)
+    updateHose(self, cart, startNode, stowedHose, stowedHoseUpper)
+    updateMeter(self, dt, cart)
     if spec.isPouring then
         -- Keep the looped pour sample maintained every frame while it runs.
         self:raiseActive()
@@ -642,31 +659,39 @@ function M:onUpdate(dt)
 end
 
 function M:onDraw()
-    if not self:getIsHeld() or not isLocalOwner(self) or getCarryCart(self) ~= nil or g_currentMission == nil
+    if not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
         or g_currentMission.addExtraPrintText == nil then
         return
     end
 
+    local cart = getCarryCart(self)
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
         local spec = getSpec(self)
         ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon, ADS_Hud.COLOR_HINT_WARNING)
     end
     if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         local spec = getSpec(self)
+        local key = cart ~= nil and "ads_waste_pump_action" or "ads_canister_pour"
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
-            g_i18n:getText("ads_canister_pour"))
+            g_i18n:getText(key), cart ~= nil)
     end
 
-    local fillTypeIndex, liters = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(self))
+    local fillTypeIndex, liters, capacity
+    if cart ~= nil then
+        fillTypeIndex, liters, capacity = ADS_OilDrainCart.getWasteFluid(cart)
+    else
+        fillTypeIndex, liters = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(self))
+        capacity = ADS_OilBarrels.LITERS_PER_BARREL
+    end
     if liters < 0.01 then
-        g_currentMission:addExtraPrintText(g_i18n:getText("ads_oil_gun_no_barrel"))
+        if cart == nil then g_currentMission:addExtraPrintText(g_i18n:getText("ads_oil_gun_no_barrel")) end
         return
     end
 
     local fillType = fillTypeIndex ~= nil and g_fillTypeManager:getFillTypeByIndex(fillTypeIndex) or nil
     local title = fillType ~= nil and fillType.title or "?"
     g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title,
-        liters, ADS_OilBarrels.LITERS_PER_BARREL))
+        liters, capacity))
 end
 
 -- ==========================================================
@@ -678,9 +703,9 @@ function M.prerequisitesPresent(specializations)
 end
 
 function M:setHolder(superFunc, holder, noEventSend)
-    -- Keep the drain gun docked while its use is disabled. The native
-    -- tether still handles spawning, returning and removal.
-    if holder ~= nil and getCarryCart(self) ~= nil and holder ~= self.spec_tethered.attachedHolder then
+    -- The tethered drain gun belongs to its own dock when it is not carried.
+    if holder ~= nil and getCarryCart(self) ~= nil and holder ~= self.spec_tethered.attachedHolder
+        and holder.getHeldHandTool == nil then
         return
     end
     return superFunc(self, holder, noEventSend)

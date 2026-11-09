@@ -51,6 +51,8 @@ end
 
 -- Both immediate drain entry points use the same mutation and sync.
 local function getDrainOperation(vehicle, consumableKey, operation, amount, player)
+    if (operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN)
+        and ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED then return nil end
     if operation ~= OPERATION_FIELD_DRAIN then return operation end
     if amount ~= amount or math.abs(amount) == math.huge or (amount <= 0 and amount ~= -1)
         or ADS_ServicePoints.getDrainBlockKey(vehicle, player, consumableKey) ~= nil then

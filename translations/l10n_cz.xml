@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Kouřové efekty"/>
         <text name="ads_exhaustSmoke_tooltip" text="Zapíná nebo vypíná výfukový kouř ADS. Po vypnutí zůstane aktivní standardní výfuk vozidla."/>
         <text name="ads_usedFluids_label" text="Sbírat vypuštěné kapaliny"/>
-        <text name="ads_usedFluids_tooltip" text="Vypuštěný olej a chladicí kapalina jdou do sudů vedle vozidla. Vypnuto: vypuštěná kapalina prostě zmizí."/>
+        <text name="ads_usedFluids_tooltip" text="Řídí automatický sběr odpadu při vypouštění v nabídce a při servisu."/>
+        <text name="ads_manualDrain_label" text="Ruční vypouštění kapalin"/>
+        <text name="ads_manualDrain_tooltip" text="Vypouštějte přes zátky a po odevzdání znovu použijte koupené sudy. Po vypnutí lze vypouštět v nabídce a prodejce si koupené sudy odveze."/>
         <text name="ads_smokeSettings_title" text="Nastavení kouře"/>
         <text name="ads_smokeSettings_open" text="Nastavit"/>
         <text name="ads_smokeSettings_tooltip" text="Nastavuje životnost, velikost a četnost vypouštění kouře."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Koordinuje práci na třech stanovištích&#10;Zavádí jasný pracovní postup"/>
         <text name="ads_own_staff_receptionist_level3" text="Dohlíží na čtyři stanoviště&#10;Zajišťuje sehranou práci celé dílny"/>
         <text name="ads_own_staff_storekeeper_level1" text="Objednává chybějící díly z katalogu&#10;Sám odevzdává upotřebené kapaliny po servisu dílny&#10;Může automaticky prodávat demontované díly"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Vyjednává s dodavateli slevy na díly&#10;Dostane za olej víc a platí méně za likvidaci chladicí kapaliny&#10;Prodává demontované díly o 5% dráže"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Díky svým kontaktům nakupuje díly výhodněji&#10;Dostane za olej nejlepší cenu a chladicí kapalinu likviduje zdarma&#10;Prodává demontované díly o 10% dráže"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Vyjednává s dodavateli slevy na díly&#10;Dostane za olej víc a platí méně za likvidaci použitých provozních kapalin&#10;Prodává demontované díly o 5% dráže"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Díky svým kontaktům nakupuje díly výhodněji&#10;Dostane za olej nejlepší cenu a použité provozní kapaliny likviduje zdarma&#10;Prodává demontované díly o 10% dráže"/>
         <text name="ads_own_staff_bodyworker_level1" text="Provádí karosářské práce a lakování&#10;Nanáší ochranné povlaky&#10;Pracuje pomalu, zatím se učí řemeslu"/>
         <text name="ads_own_staff_bodyworker_level2" text="Karosářské práce zvládá s jistotou&#10;Pracuje tempem zkušeného řemeslníka&#10;Lakuje výrazně levněji než prodejce"/>
         <text name="ads_own_staff_bodyworker_level3" text="Karosářské práce a lakování zvládá rychle&#10;Lakuje za zlomek ceny prodejce"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Zbude po vypuštění: %s"/>
         <text name="ads_drain_nothing" text="Není co vypouštět."/>
         <text name="ads_drain_not_applicable" text="Toto vozidlo nemá takový kapalinový systém."/>
+        <text name="ads_drain_manual_instructions" text="Postavte vypouštěcí vanu pod zátku. Vezměte z kufříku ráčnu, zamiřte na zátku a spusťte vypouštění. Odpad přečerpejte pistolí do koupeného sudu. Pro vypouštění z této nabídky vypněte Ruční vypouštění kapalin v nastavení hry."/>
         <text name="ads_service_point_drain_oil" text="Vypustit motorový olej"/>
         <text name="ads_service_point_drain_coolant" text="Vypustit chladicí kapalinu"/>
         <text name="ads_service_point_drain_utto" text="Vypustit UTTO"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Zasunout vypouštěcí vanu" />
         <text name="ads_oil_drain_cart_retract" text="Vysunout vanu a zvednout rukojeť" />
         <text name="ads_oil_drain_cart_moving" text="Vana se pohybuje" />
+        <text name="ads_oil_drain_cart_take_gun" text="Vzít pistoli" />
+        <text name="ads_oil_drain_cart_return_gun" text="Vrátit pistoli" />
+        <text name="ads_oil_drain_cart_hold" text="%s (podržet)" />
         <text name="ads_air_compressor_name" text="Vzduchový kompresor"/>
         <text name="ads_air_gun_name" text="Ofukovací pistole"/>
         <text name="ads_air_blower_function" text="Slouží k čištění chladičů, přívodů vzduchu a vyjmutých vzduchových filtrů"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Servisní kapalina v sudech 200 l na paletě, pro pojízdný výdejník oleje"/>
         <text name="ads_barrel_pallet_used_oil" text="Sud upotřebeného oleje"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Vypuštěný motorový a UTTO olej v sudech po 200 l. K regeneraci, bez chladicí kapaliny"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Sud upotřebené chladicí kapaliny"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Vypuštěná chladicí kapalina v sudech po 200 l. Likviduje se zvlášť, bez oleje"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Sud na použité provozní kapaliny"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Sud o objemu 200 l pro sběr a likvidaci použitých provozních kapalin"/>
+        <text name="ads_waste_drum_name" text="Prázdný sud na odpadní kapaliny"/>
+        <text name="ads_waste_drum_function" text="Prázdné sudy o objemu 200 l pro sběr použitého oleje a použitých provozních kapalin"/>
+        <text name="ads_waste_drum_count" text="Sudy na paletě"/>
+        <text name="ads_waste_pump_action" text="Přečerpat odpadní kapaliny"/>
+        <text name="ads_waste_pump_progress" text="Přečerpávání odpadních kapalin…"/>
+        <text name="ads_waste_pump_target" text="Sud %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_empty" text="Vypouštěcí vana je prázdná"/>
+        <text name="ads_waste_pump_full" text="Tento sud je plný"/>
         <text name="ads_filltype_used_oil" text="Upotřebený olej"/>
-        <text name="ads_filltype_used_coolant" text="Upotřebená chladicí kapalina"/>
+        <text name="ads_filltype_used_coolant" text="Použité provozní kapaliny"/>
         <text name="ads_used_fluids_no_spot_title" text="Není místo pro sud"/>
         <text name="ads_used_fluids_no_spot_confirm" text="U vozidla (5 m) není volné místo pro sud s upotřebenými kapalinami. Přesto vypustit? Kapalina bude ztracena!"/>
         <text name="ads_used_fluids_pickup_action" text="Zavolat prodejce pro odvoz"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Vypouštěcí vana %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Tento kanystr teď nelze vzít"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Paleta sudů"/>
         <text name="ads_infohud_pallet_empty" text="Prázdná paleta"/>
         <text name="ads_infohud_pallet_used_oil" text="Paleta upotřebeného oleje"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Paleta upotřebené chladicí kapaliny"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Paleta s použitými provozními kapalinami"/>
         <text name="ads_part_info_count" text="Množství"/>
         <text name="ads_part_info_charge" text="Nabití"/>
         <text name="ads_part_info_condition" text="Stav"/>

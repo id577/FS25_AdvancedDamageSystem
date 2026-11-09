@@ -1,10 +1,10 @@
 -- ==========================================================
 --  ADS_UsedFluids: drained service fluids go into waste drums instead of
---  disappearing. Two separate streams, as in real collection: oils can be
---  re-refined, coolant (glycol) is disposed of on its own.
+--  disappearing. Two waste streams: used oil for re-refining and used
+--  fluids for disposal. Drained coolant goes into the used fluids stream.
 --
 --  * Streams (M.STREAMS): "oil" = motor oil + UTTO oil in yellow drums
---    (ADS_USED_OIL, objects/oilBarrel/usedOil.xml); "coolant" in green drums
+--    (ADS_USED_OIL, objects/oilBarrel/usedOil.xml); used fluids in green drums
 --    (ADS_USED_COOLANT, objects/oilBarrel/usedCoolant.xml). The fill types live
 --    in objects/canister/ads_fillTypes.xml and are not consumables: the oil
 --    dispenser trolley, canisters and fresh fluid pallets never accept them.
@@ -29,6 +29,10 @@
 --    spawned pallet is a regular synchronized vehicle. No own events or state.
 --    Waste fill units send full float32 levels: compressed percentages can
 --    disagree with the confirmed disposal quote after a second drain.
+--  * Shop waste pallets use one native fill unit per drum. They are filled
+--    separately from the automatically spawned drums. Handover selects the
+--    pallet once and prices each of its drums by its own contents. With
+--    manual draining enabled the dealer empties and leaves the bought drums.
 --
 --  * Disposal (section DISPOSAL): dealer pickup at the pallet, delivery to a
 --    dealer workshop, and the own workshop storekeeper for its own service.
@@ -54,6 +58,7 @@ local EPSILON = 0.01
 
 M.STREAMS = {
     oil = { fillTypeName = "ADS_USED_OIL", palletFilename = "objects/oilBarrel/usedOil.xml" },
+    -- Keep the original fill type and pallet path for existing saves.
     coolant = { fillTypeName = "ADS_USED_COOLANT", palletFilename = "objects/oilBarrel/usedCoolant.xml" }
 }
 M.STREAM_ORDER = {"oil", "coolant"}
@@ -131,10 +136,15 @@ function M.getStreamForConsumable(consumableKey)
     return M.STREAM_BY_CONSUMABLE[consumableKey]
 end
 
---- Stream of a used fluids pallet, or nil for any other vehicle.
+function M.isPurchasedPallet(vehicle)
+    local spec = isValidVehicle(vehicle) and vehicle[PALLET_SPEC] or nil
+    return spec ~= nil and spec.independentWasteDrums == true and vehicle.customEnvironment == MOD_NAME
+end
+
+--- Stream of an automatically spawned used fluids pallet.
 function M.getPalletStream(vehicle)
     if not isValidVehicle(vehicle) or vehicle[PALLET_SPEC] == nil
-        or vehicle.customEnvironment ~= MOD_NAME then
+        or vehicle.customEnvironment ~= MOD_NAME or vehicle[PALLET_SPEC].independentWasteDrums then
         return nil
     end
     for _, stream in ipairs(M.STREAM_ORDER) do
@@ -148,12 +158,13 @@ end
 
 --- A used fluids pallet (of the given stream, or of any when stream is nil).
 function M.isPallet(vehicle, stream)
+    if M.isPurchasedPallet(vehicle) then return stream == nil end
     local palletStream = M.getPalletStream(vehicle)
     return palletStream ~= nil and (stream == nil or palletStream == stream)
 end
 
 function M.getFreeLiters(pallet)
-    if not M.isPallet(pallet) then
+    if M.getPalletStream(pallet) == nil then
         return 0
     end
     return math.max(pallet:getFillUnitCapacity(1) - (pallet:getFillUnitFillLevel(1) or 0), 0)
@@ -177,6 +188,36 @@ end
 -- ==========================================================
 --                     SERVER: FILL AND SPAWN
 -- ==========================================================
+
+--- Adds waste to a fill unit that can hold either waste type. Any accepted
+--- used fluids turn the entire contents into used fluids.
+function M.addWasteToFillUnitServer(container, fillUnitIndex, fillType, liters)
+    if not isValidVehicle(container) or not container.isServer or fillType == nil or not (liters > 0) then
+        return 0
+    end
+
+    local oil = M.getFillTypeIndex("oil")
+    local fluids = M.getFillTypeIndex("coolant")
+    if fillType ~= oil and fillType ~= fluids then return 0 end
+
+    local previousType = container:getFillUnitFillType(fillUnitIndex)
+    if previousType == nil then return 0 end
+    if previousType == fluids then fillType = fluids end
+    local mix = previousType == oil and fillType == fluids
+    if previousType ~= FillType.UNKNOWN and previousType ~= fillType and not mix then return 0 end
+    if not container:getFillUnitSupportsToolTypeAndFillType(fillUnitIndex, ToolType.UNDEFINED, fillType)
+        or (container:getFillUnitFreeCapacity(fillUnitIndex, fillType) or 0) <= 0 then
+        return 0
+    end
+
+    -- Adding a different fill type directly can reject it or discard the
+    -- existing volume. Change the type first, then let FillUnit add and sync.
+    if mix then container:setFillUnitFillType(fillUnitIndex, fillType) end
+    local added = container:addFillUnitFillLevel(container:getOwnerFarmId(), fillUnitIndex,
+        liters, fillType, ToolType.UNDEFINED, nil) or 0
+    if mix and added <= 0 then container:setFillUnitFillType(fillUnitIndex, previousType) end
+    return added
+end
 
 --- Adds up to liters of the pallet's own stream; returns the litres added.
 function M.addToPalletServer(pallet, liters)
@@ -613,7 +654,7 @@ end
 --  * storekeeper: the own workshop's service needs no drums; levels 1..3
 --    dispose of the fluid at better rates.
 -- One quote function serves the confirmation dialog and the server, which
--- recomputes it before money moves and pallets are removed.
+-- recomputes it before settling the contents and paying the farm.
 
 M.ACTION_PICKUP = "pickup"
 M.ACTION_DELIVER = "deliver"
@@ -651,10 +692,28 @@ local function roundMoney(amount)
     return -math.floor(-amount + 0.5)
 end
 
-local function getPalletLiters(pallet)
-    local liters = pallet ~= nil and pallet.getFillUnitFillLevel ~= nil and (pallet:getFillUnitFillLevel(1) or 0) or 0
+local function getPalletLiters(pallet, fillUnitIndex)
+    local liters = pallet ~= nil and pallet.getFillUnitFillLevel ~= nil
+        and (pallet:getFillUnitFillLevel(fillUnitIndex or 1) or 0) or 0
     if liters <= 0 then return 0 end
     return ADS_Utils.toFloat32(liters)
+end
+
+local function getPurchasedDrums(pallet)
+    local drums = {}
+    for index in ipairs(pallet:getFillUnits()) do
+        local liters = getPalletLiters(pallet, index)
+        if liters > 0 then
+            local fillType = pallet:getFillUnitFillType(index)
+            for _, stream in ipairs(M.STREAM_ORDER) do
+                if fillType ~= nil and fillType == M.getFillTypeIndex(stream) then
+                    drums[#drums + 1] = {index = index, stream = stream, liters = liters}
+                    break
+                end
+            end
+        end
+    end
+    return drums
 end
 
 -- ----------------------------------------------------------
@@ -706,7 +765,8 @@ end
 --- income, expense, total, dealerTotal, pickupLoss }. Amounts are rounded money;
 --- pickupLoss is informational and never charged again.
 local function newQuote()
-    return { pallets = {}, parts = {}, lines = {}, income = 0, expense = 0, total = 0, dealerTotal = 0, pickupLoss = 0 }
+    return { pallets = {}, parts = {}, lines = {}, income = 0, expense = 0, total = 0, dealerTotal = 0, pickupLoss = 0,
+        keepPurchasedDrums = ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED == true }
 end
 
 --- Parts and service canisters eligible for dealer delivery or collection. Reserved,
@@ -736,15 +796,26 @@ local function addQuoteLine(quote, stream, liters, palletCount, dealerRate, item
         dealerAmount = roundMoney(liters * dealerRate), items = items})
 end
 
+local function addPurchasedPalletLine(quote, pallet, drums, rates, isDelivery)
+    local line = {wastePallet = pallet, drums = drums, amount = 0, dealerAmount = 0, income = 0, expense = 0}
+    for _, drum in ipairs(drums) do
+        local dealerRate = tonumber(rates[drum.stream]) or 0
+        drum.rate = getHandoverPrice(dealerRate, isDelivery)
+        local amount = roundMoney(drum.liters * drum.rate)
+        line.amount = line.amount + amount
+        line.dealerAmount = line.dealerAmount + roundMoney(drum.liters * dealerRate)
+        line.income = line.income + math.max(amount, 0)
+        line.expense = line.expense + math.min(amount, 0)
+    end
+    table.insert(quote.lines, line)
+end
+
 local function finishQuote(quote)
     local income, expense, dealerTotal = 0, 0, 0
     for _, line in ipairs(quote.lines) do
         dealerTotal = dealerTotal + line.dealerAmount
-        if line.amount >= 0 then
-            income = income + line.amount
-        else
-            expense = expense + line.amount
-        end
+        income = income + (line.income or math.max(line.amount, 0))
+        expense = expense + (line.expense or math.min(line.amount, 0))
     end
     quote.income = income
     quote.expense = expense
@@ -757,7 +828,7 @@ end
 -- Both handovers share selection validation and stream aggregation. Only
 -- their collection area and prices differ.
 local function getHandoverQuote(pallet, selection, isDelivery)
-    if M.getPalletStream(pallet) == nil and not M.isPart(pallet) then
+    if not M.isPallet(pallet) and not M.isPart(pallet) then
         return nil
     end
     local site = M.getDealerSite(pallet)
@@ -788,18 +859,25 @@ local function getHandoverQuote(pallet, selection, isDelivery)
     end
     local litersByStream, itemsByStream = {}, {}
     local quote = newQuote()
+    local rates = getPrices().DELIVERY or {}
     local registry = ADS_OilBarrels ~= nil and ADS_OilBarrels.pallets or {}
     for candidate in pairs(registry) do
         local stream = M.getPalletStream(candidate)
         local liters = getPalletLiters(candidate)
         local selected = wanted == nil or wanted[candidate] == true
-        if selected and stream ~= nil and liters >= EPSILON and candidate:getOwnerFarmId() == farmId
+        local drums = selected and M.isPurchasedPallet(candidate) and getPurchasedDrums(candidate) or nil
+        if selected and ((stream ~= nil and liters >= EPSILON) or (drums ~= nil and #drums > 0))
+            and candidate:getOwnerFarmId() == farmId
             and isInCollectionArea(candidate) then
             table.insert(quote.pallets, candidate)
             matchedCount = matchedCount + 1
-            litersByStream[stream] = (litersByStream[stream] or 0) + liters
-            itemsByStream[stream] = itemsByStream[stream] or {}
-            table.insert(itemsByStream[stream], candidate)
+            if drums ~= nil then
+                addPurchasedPalletLine(quote, candidate, drums, rates, isDelivery)
+            else
+                litersByStream[stream] = (litersByStream[stream] or 0) + liters
+                itemsByStream[stream] = itemsByStream[stream] or {}
+                table.insert(itemsByStream[stream], candidate)
+            end
         elseif selected and M.isPart(candidate) and candidate:getOwnerFarmId() == farmId and isInCollectionArea(candidate) then
             local info = ADS_PartsShop.getResaleInfo(candidate)
             if info ~= nil then
@@ -814,7 +892,6 @@ local function getHandoverQuote(pallet, selection, isDelivery)
     if wanted == nil and #quote.pallets == 0 and #quote.parts == 0 then
         return nil
     end
-    local rates = getPrices().DELIVERY or {}
     for _, stream in ipairs(M.STREAM_ORDER) do
         if litersByStream[stream] ~= nil then
             addQuoteLine(quote, stream, litersByStream[stream], #itemsByStream[stream], tonumber(rates[stream]) or 0,
@@ -845,12 +922,19 @@ function M.getQuoteSignature(quote)
             or object.uniqueId or object)
     end
     for _, pallet in ipairs(quote.pallets) do
-        fields[#fields + 1] = "fluid:" .. objectKey(pallet) .. ":" .. string.format("%.3f", getPalletLiters(pallet))
+        if not M.isPurchasedPallet(pallet) then
+            fields[#fields + 1] = "fluid:" .. objectKey(pallet) .. ":" .. string.format("%.3f", getPalletLiters(pallet))
+        end
     end
     for _, line in ipairs(quote.lines) do
         if line.part ~= nil then
             fields[#fields + 1] = table.concat({"part", objectKey(line.part), tostring(line.amount),
                 tostring(line.info.tier), tostring(line.info.count), string.format("%.6f", line.info.resource)}, ":")
+        elseif line.wastePallet ~= nil then
+            for _, drum in ipairs(line.drums) do
+                fields[#fields + 1] = table.concat({"drum", objectKey(line.wastePallet), tostring(drum.index),
+                    drum.stream, string.format("%.3f", drum.liters), quote.keepPurchasedDrums and "keep" or "take"}, ":")
+            end
         end
     end
     table.sort(fields)
@@ -860,9 +944,9 @@ end
 --- What the pallet offers to the player standing at it: delivery inside a
 --- dealer zone, pickup elsewhere, nil for an empty or other pallet.
 function M.getPalletAction(pallet)
-    if M.getPalletStream(pallet) == nil or getPalletLiters(pallet) < EPSILON then
-        return nil
-    end
+    if M.isPurchasedPallet(pallet) then
+        if #getPurchasedDrums(pallet) == 0 then return nil end
+    elseif M.getPalletStream(pallet) == nil or getPalletLiters(pallet) < EPSILON then return nil end
     return M.getDealerSite(pallet) ~= nil and M.ACTION_DELIVER or M.ACTION_PICKUP
 end
 
@@ -885,10 +969,37 @@ local function changeBalance(farmId, amount)
     return ADS_Workshop.changeFarmBalance(farmId, amount, moneyType)
 end
 
+local function emptyPurchasedDrums(quote, farmId, drained)
+    for _, line in ipairs(quote.lines) do
+        local pallet = line.wastePallet
+        if pallet ~= nil then
+            if not isValidVehicle(pallet) then return false end
+            for _, drum in ipairs(line.drums) do
+                local index = drum.index
+                local liters, fillType = pallet:getFillUnitFillLevel(index), pallet:getFillUnitFillType(index)
+                local removed = -(pallet:addFillUnitFillLevel(farmId, index, -liters, fillType, ToolType.UNDEFINED, nil) or 0)
+                if removed > 0 then
+                    drained[#drained + 1] = {pallet = pallet, index = index, liters = removed, fillType = fillType}
+                end
+                if pallet:getFillUnitFillLevel(index) > 0 then return false end
+            end
+        end
+    end
+    return true
+end
+
 local function settleQuote(quote, farmId)
-    if not changeBalance(farmId, quote.total) then return false end
+    local drained = {}
+    -- Empty first so a fill unit that refuses removal cannot still pay out.
+    if (quote.keepPurchasedDrums and not emptyPurchasedDrums(quote, farmId, drained))
+        or not changeBalance(farmId, quote.total) then
+        for _, drum in ipairs(drained) do
+            drum.pallet:addFillUnitFillLevel(farmId, drum.index, drum.liters, drum.fillType, ToolType.UNDEFINED, nil)
+        end
+        return false
+    end
     for _, pallet in ipairs(quote.pallets) do
-        if isValidVehicle(pallet) then
+        if isValidVehicle(pallet) and not (quote.keepPurchasedDrums and M.isPurchasedPallet(pallet)) then
             pallet:delete()
         end
     end
@@ -899,7 +1010,7 @@ local function settleQuote(quote, farmId)
 end
 
 local function validateItemRequest(part, connection)
-    if (not M.isPart(part) and M.getPalletStream(part) == nil) or ADS_OilBarrels == nil
+    if (not M.isPart(part) and not M.isPallet(part)) or ADS_OilBarrels == nil
         or not ADS_OilBarrels.validatePalletRequest(part, connection) then return false end
     local mission = g_currentMission
     local player = connection ~= nil and mission ~= nil and mission.connectionsToPlayer ~= nil
@@ -1010,6 +1121,11 @@ local function formatRate(rate)
     return text
 end
 
+local function formatWasteVolume(stream, liters)
+    return string.format("%s: %.1f %s", g_i18n:getText(STREAM_NAME_KEYS[stream]), liters,
+        g_i18n:getText("ads_ws_liters_unit"))
+end
+
 -- Physical pallets stay separate in the catalog so opening one never
 -- selects other drums. Rates and part values come from the shared quote;
 -- fractional pallet prices remain visible before whole-money settlement.
@@ -1036,13 +1152,18 @@ local function buildCatalogRows(quote)
                 g_i18n:getText("ads_ws_liters_unit")) or ""
             table.insert(rows, {object = part, kind = "parts", icon = icon,
                 name = name, detail = detail, price = formatSignedMoney(line.amount)})
+        elseif line.wastePallet ~= nil then
+            local first, second = line.drums[1], line.drums[2]
+            local icon = second ~= nil and "images/icons/workshop/badge_used_fluids.dds" or STREAM_ICONS[first.stream]
+            local detail = second ~= nil and formatWasteVolume(second.stream, second.liters) or formatRate(first.rate)
+            table.insert(rows, {object = line.wastePallet, kind = "fluids", icon = MODULE_DIRECTORY .. icon,
+                name = formatWasteVolume(first.stream, first.liters), detail = detail, price = formatSignedMoney(line.amount)})
         else
             for _, pallet in ipairs(line.items) do
                 local liters = getPalletLiters(pallet)
                 local amount = liters * line.rate
                 table.insert(rows, {object = pallet, kind = "fluids", icon = MODULE_DIRECTORY .. STREAM_ICONS[line.stream],
-                    name = string.format("%s: %.1f %s", g_i18n:getText(STREAM_NAME_KEYS[line.stream]), liters,
-                        g_i18n:getText("ads_ws_liters_unit")),
+                    name = formatWasteVolume(line.stream, liters),
                     detail = formatRate(line.rate), price = formatSignedMoney(amount, amount ~= math.floor(amount) and 2 or 0)})
             end
         end

@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Smoke Effects"/>
         <text name="ads_exhaustSmoke_tooltip" text="Enables or disables ADS exhaust smoke. When disabled, the standard vehicle exhaust remains active."/>
         <text name="ads_usedFluids_label" text="Collect drained fluids"/>
-        <text name="ads_usedFluids_tooltip" text="Drained oil and coolant go into waste drums next to the vehicle. When off, drained fluid simply disappears."/>
+        <text name="ads_usedFluids_tooltip" text="Controls automatic waste collection when draining through the menu or during service."/>
+        <text name="ads_manualDrain_label" text="Manual fluid draining"/>
+        <text name="ads_manualDrain_tooltip" text="Drain through service plugs and reuse purchased drums after handover. When off, menu draining is available and the dealer takes the purchased drums."/>
         <text name="ads_smokeSettings_title" text="Smoke Settings"/>
         <text name="ads_smokeSettings_open" text="Configure"/>
         <text name="ads_smokeSettings_tooltip" text="Adjust the lifespan, size and emission rate of smoke."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Coordinates work across three bays&#10;Establishes a clear workflow"/>
         <text name="ads_own_staff_receptionist_level3" text="Keeps four bays under control&#10;Gets the whole workshop working in harmony"/>
         <text name="ads_own_staff_storekeeper_level1" text="Orders missing parts from the catalog&#10;Hands over used fluids after the workshop's own service&#10;Can sell removed parts automatically"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negotiates parts discounts with suppliers&#10;Gets a better price for used oil and pays less for coolant disposal&#10;Sells removed parts for 5% more"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Uses supplier contacts to secure better prices&#10;Gets the best price for used oil and disposes of coolant for free&#10;Sells removed parts for 10% more"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negotiates parts discounts with suppliers&#10;Gets a better price for used oil and pays less for waste fluid disposal&#10;Sells removed parts for 5% more"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Uses supplier contacts to secure better prices&#10;Gets the best price for used oil and disposes of waste fluids for free&#10;Sells removed parts for 10% more"/>
         <text name="ads_own_staff_bodyworker_level1" text="Handles bodywork and painting&#10;Applies protective coatings&#10;Works slowly while learning the craft"/>
         <text name="ads_own_staff_bodyworker_level2" text="Handles bodywork with confidence&#10;Works at an experienced craftsperson&#x27;s pace&#10;Paints machinery for much less than the dealer"/>
         <text name="ads_own_staff_bodyworker_level3" text="Handles bodywork and painting quickly&#10;Paints for a fraction of the dealer&#x27;s price"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Remaining after draining: %s"/>
         <text name="ads_drain_nothing" text="There is nothing to drain."/>
         <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
+        <text name="ads_drain_manual_instructions" text="Park the drain cart under the plug. Take the ratchet from the tool case, aim at the plug and activate the drain. Pump the collected waste into a purchased drum with the gun. To drain from this menu, turn off Manual fluid draining in Gameplay settings."/>
         <text name="ads_service_point_drain_oil" text="Drain engine oil"/>
         <text name="ads_service_point_drain_coolant" text="Drain coolant"/>
         <text name="ads_service_point_drain_utto" text="Drain UTTO"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Slide in drain cart" />
         <text name="ads_oil_drain_cart_retract" text="Pull out drain cart and raise handle" />
         <text name="ads_oil_drain_cart_moving" text="Drain cart moving" />
+        <text name="ads_oil_drain_cart_take_gun" text="Take gun" />
+        <text name="ads_oil_drain_cart_return_gun" text="Return gun" />
+        <text name="ads_oil_drain_cart_hold" text="%s (hold)" />
         <text name="ads_air_compressor_name" text="Air Compressor"/>
         <text name="ads_air_gun_name" text="Blow Gun"/>
         <text name="ads_air_blower_function" text="Used to clean radiators, air intakes and removed air filters"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Service fluid in 200 l drums on a pallet, for the oil dispenser trolley"/>
         <text name="ads_barrel_pallet_used_oil" text="Used Oil Drum"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Drained motor and UTTO oil in 200 l waste drums. Collected for re-refining, keep it free of coolant"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Used Coolant Drum"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Drained coolant in 200 l waste drums. Disposed of separately, keep it free of oil"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Used Fluids Drum"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="200 L drum for collecting and disposing of used fluids"/>
+        <text name="ads_waste_drum_name" text="Empty Waste Drum"/>
+        <text name="ads_waste_drum_function" text="Empty 200 L drums for collecting used oil and used fluids"/>
+        <text name="ads_waste_drum_count" text="Drums on pallet"/>
+        <text name="ads_waste_pump_action" text="Pump waste fluids"/>
+        <text name="ads_waste_pump_progress" text="Pumping waste fluids…"/>
+        <text name="ads_waste_pump_target" text="Drum %d · %.1f / %.0f L"/>
+        <text name="ads_waste_pump_empty" text="The drain cart is empty"/>
+        <text name="ads_waste_pump_full" text="This drum is full"/>
         <text name="ads_filltype_used_oil" text="Used oil"/>
-        <text name="ads_filltype_used_coolant" text="Used coolant"/>
+        <text name="ads_filltype_used_coolant" text="Used fluids"/>
         <text name="ads_used_fluids_no_spot_title" text="No room for a used fluids drum"/>
         <text name="ads_used_fluids_no_spot_confirm" text="There is no free spot for a used fluids drum near the vehicle (5 m). Drain anyway? The fluid will be lost!"/>
         <text name="ads_used_fluids_pickup_action" text="Call the dealer for collection"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Drain cart %.0f L"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="This canister can&apos;t be taken right now"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Pallet of Drums"/>
         <text name="ads_infohud_pallet_empty" text="Empty Pallet"/>
         <text name="ads_infohud_pallet_used_oil" text="Pallet of Used Oil"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Pallet of Used Coolant"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Pallet of Used Fluids"/>
         <text name="ads_part_info_count" text="Quantity"/>
         <text name="ads_part_info_charge" text="Charge"/>
         <text name="ads_part_info_condition" text="Condition"/>

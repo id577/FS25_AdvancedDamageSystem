@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Füsteffektusok"/>
         <text name="ads_exhaustSmoke_tooltip" text="Be- vagy kikapcsolja az ADS kipufogófüstöt. Kikapcsolva a jármű alapértelmezett kipufogója marad aktív."/>
         <text name="ads_usedFluids_label" text="Leeresztett folyadékok gyűjtése"/>
-        <text name="ads_usedFluids_tooltip" text="A leeresztett olaj és hűtőfolyadék hordókba kerül a jármű mellett. Kikapcsolva: a leeresztett folyadék egyszerűen eltűnik."/>
+        <text name="ads_usedFluids_tooltip" text="A menüs leeresztés és a szerviz során keletkező hulladék automatikus gyűjtését vezérli."/>
+        <text name="ads_manualDrain_label" text="Folyadékok kézi leeresztése"/>
+        <text name="ads_manualDrain_tooltip" text="A folyadék a leeresztőcsavaron át távozik, a vásárolt hordók leadás után újra használhatók. Kikapcsolva a menüből is leereszthetsz, a kereskedő pedig elviszi a vásárolt hordókat."/>
         <text name="ads_smokeSettings_title" text="Füstbeállítások"/>
         <text name="ads_smokeSettings_open" text="Beállítás"/>
         <text name="ads_smokeSettings_tooltip" text="A füst élettartamának, méretének és kibocsátási gyakoriságának beállítása."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Három munkaállás munkáját hangolja össze&#10;Világos munkarendet alakít ki"/>
         <text name="ads_own_staff_receptionist_level3" text="Négy munkaállást tart kézben&#10;Összehangolja az egész műhely munkáját"/>
         <text name="ads_own_staff_storekeeper_level1" text="Katalógusból rendeli meg a hiányzó alkatrészeket&#10;A műhely saját szervize után maga adja le a fáradt folyadékokat&#10;Automatikusan eladhatja a kiszerelt alkatrészeket"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Alkatrészkedvezményeket alkud ki a beszállítóknál&#10;Jobb árat kap a fáradt olajért, és kevesebbet fizet a hűtőfolyadékért&#10;5%-kal drágábban adja el a kiszerelt alkatrészeket"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Kapcsolatai révén jobb áron szerzi be az alkatrészeket&#10;A legjobb árat kapja a fáradt olajért, a hűtőfolyadékot ingyen ártalmatlanítja&#10;10%-kal drágábban adja el a kiszerelt alkatrészeket"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Alkatrészkedvezményeket alkud ki a beszállítóknál&#10;Jobb árat kap a fáradt olajért, és kevesebbet fizet a használt folyadékok ártalmatlanításáért&#10;5%-kal drágábban adja el a kiszerelt alkatrészeket"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Kapcsolatai révén jobb áron szerzi be az alkatrészeket&#10;A legjobb árat kapja a fáradt olajért, a használt folyadékokat ingyen ártalmatlanítja&#10;10%-kal drágábban adja el a kiszerelt alkatrészeket"/>
         <text name="ads_own_staff_bodyworker_level1" text="Karosszériajavítást és fényezést végez&#10;Védőbevonatot visz fel&#10;Lassan dolgozik, még tanulja a szakmát"/>
         <text name="ads_own_staff_bodyworker_level2" text="Magabiztosan végzi a karosszériamunkákat&#10;Tapasztalt szakember tempójában dolgozik&#10;A kereskedőnél jóval olcsóbban fényez"/>
         <text name="ads_own_staff_bodyworker_level3" text="Gyorsan javítja és fényezi a karosszériát&#10;A kereskedő árának töredékéért fényez"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Leeresztés után marad: %s"/>
         <text name="ads_drain_nothing" text="Nincs mit leereszteni."/>
         <text name="ads_drain_not_applicable" text="Ehhez a járműhöz nincs ilyen folyadékrendszer."/>
+        <text name="ads_drain_manual_instructions" text="Állítsd a tálcát a csavar alá. Vedd elő a racsnit a szerszámos táskából, célozz a csavarra, és indítsd el a leeresztést. A pisztollyal szivattyúzd a folyadékot vásárolt hordóba. A menüből való leeresztéshez kapcsold ki a Folyadékok kézi leeresztése beállítást."/>
         <text name="ads_service_point_drain_oil" text="Motorolaj leeresztése"/>
         <text name="ads_service_point_drain_coolant" text="Hűtőfolyadék leeresztése"/>
         <text name="ads_service_point_drain_utto" text="UTTO leeresztése"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Folyadékleeresztő tálca betolása" />
         <text name="ads_oil_drain_cart_retract" text="Tálca kihúzása és a fogantyú felemelése" />
         <text name="ads_oil_drain_cart_moving" text="A tálca mozog" />
+        <text name="ads_oil_drain_cart_take_gun" text="Pisztoly felvétele" />
+        <text name="ads_oil_drain_cart_return_gun" text="Pisztoly visszahelyezése" />
+        <text name="ads_oil_drain_cart_hold" text="%s (tartsd lenyomva)" />
         <text name="ads_air_compressor_name" text="Légkompresszor"/>
         <text name="ads_air_gun_name" text="Lefúvató pisztoly"/>
         <text name="ads_air_blower_function" text="Hűtők, légbeömlők és kiszerelt légszűrők tisztítására szolgál"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Szervizfolyadék 200 l-es hordókban, raklapon, az olajadagoló kocsihoz"/>
         <text name="ads_barrel_pallet_used_oil" text="Fáradtolajos hordó"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Leeresztett motor- és UTTO-olaj 200 literes hordókban. Újrafinomításra, hűtőfolyadék nélkül"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Használt hűtőfolyadékos hordó"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Leeresztett hűtőfolyadék 200 literes hordókban. Külön ártalmatlanítva, olaj nélkül"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Használt folyadékokhoz való hordó"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="200 literes hordó használt folyadékok gyűjtésére és ártalmatlanítására"/>
+        <text name="ads_waste_drum_name" text="Üres hulladékgyűjtő hordó"/>
+        <text name="ads_waste_drum_function" text="Üres, 200 literes hordók fáradt olaj és használt folyadékok gyűjtésére"/>
+        <text name="ads_waste_drum_count" text="Hordók a raklapon"/>
+        <text name="ads_waste_pump_action" text="Használt folyadék átszivattyúzása"/>
+        <text name="ads_waste_pump_progress" text="Használt folyadék szivattyúzása…"/>
+        <text name="ads_waste_pump_target" text="Hordó %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_empty" text="A leeresztőtálca üres"/>
+        <text name="ads_waste_pump_full" text="Ez a hordó tele van"/>
         <text name="ads_filltype_used_oil" text="Fáradt olaj"/>
-        <text name="ads_filltype_used_coolant" text="Használt hűtőfolyadék"/>
+        <text name="ads_filltype_used_coolant" text="Használt folyadékok"/>
         <text name="ads_used_fluids_no_spot_title" text="Nincs hely a hordónak"/>
         <text name="ads_used_fluids_no_spot_confirm" text="A jármű közelében (5 m) nincs szabad hely a fáradt folyadékos hordónak. Mégis leereszti? A folyadék elvész!"/>
         <text name="ads_used_fluids_pickup_action" text="Kereskedő hívása elszállításhoz"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Leeresztőtálca %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Ezt a kannát most nem lehet felvenni"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Hordós raklap"/>
         <text name="ads_infohud_pallet_empty" text="Üres raklap"/>
         <text name="ads_infohud_pallet_used_oil" text="Fáradtolajos raklap"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Használt hűtőfolyadékos raklap"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Használt folyadékokkal teli raklap"/>
         <text name="ads_part_info_count" text="Mennyiség"/>
         <text name="ads_part_info_charge" text="Töltés"/>
         <text name="ads_part_info_condition" text="Állapot"/>

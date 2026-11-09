@@ -5,7 +5,7 @@ dofile("scripts/items/ADS_OilDrainCart.lua")
 local M = ADS_OilDrainCart
 local specName = "spec_ADS.adsOilDrainCart"
 Vehicle = {INTERACTION_FLAG_ENTERABLE = 1}
-g_i18n = {getText = function(_, key) return key end}
+g_i18n = {getText = function(_, key) return key == "ads_oil_drain_cart_hold" and "%s (hold)" or key end}
 math.clamp = function(value, min, max) return math.max(min, math.min(max, value)) end
 
 local nodes = {}
@@ -72,16 +72,20 @@ function overlapBox(x, y, z, rx, ry, rz, sx, sy, sz, callback, target)
 end
 node("obstacle")
 
-local toolDocked, allowed = true, true
+local allowed = true
 local player = {
     rootNode = node("player", nil, -1.4),
     isControlled = true,
     getIsInVehicle = function() return false end,
-    getIsHoldingHandTool = function() return false end,
+    getIsHoldingHandTool = function(self) return self.currentHandTool ~= nil end,
+    getHeldHandTool = function(self) return self.currentHandTool end,
+    setCurrentHandTool = function(self, tool) self.currentHandTool = tool end,
+    getCanPickupHandTool = function() return true end,
     getAreHandsHoldingObject = function() return false end
 }
 PlayerInputComponent = {}
 g_localPlayer = player
+ADS_PushCart = {getGunCarrier = function(tool) return tool.spec_tethered.attachedHolder.parent end}
 local aimNode
 player.targeter = {getClosestTargetedNodeFromType = function(_, targetType)
     assert(targetType == PlayerInputComponent)
@@ -89,6 +93,20 @@ player.targeter = {getClosestTargetedNodeFromType = function(_, targetType)
 end}
 local objects, registeredCarts = {}, {}
 local lookAction
+local actionCallback
+g_time = 0
+InputAction, GS_PRIO_VERY_HIGH = {ACTIVATE_OBJECT = 1}, 4
+g_inputBinding = {
+    registerActionEvent = function(_, action, target, callback, up, down, always)
+        assert(action == InputAction.ACTIVATE_OBJECT and up and down and not always)
+        actionCallback = function(value) callback(target, action, value) end
+        return true, 1
+    end,
+    removeActionEventsByTarget = function() actionCallback = nil end,
+    setActionEventText = function() end,
+    setActionEventTextPriority = function() end,
+    setActionEventTextVisibility = function() end,
+}
 g_currentMission = {
     accessHandler = {canPlayerAccess = function() return allowed end},
     playerSystem = {getPlayerCount = function() return 1 end, getPlayerByIndex = function() return player end},
@@ -125,7 +143,6 @@ local function cart(name, isServer, z, savegame)
         interactionFlag = Vehicle.INTERACTION_FLAG_ENTERABLE,
         components = {{node = root, isDynamic = isServer, isKinematic = not isServer}},
         [specName] = {}, vehicleDirtyFlag = 4,
-        spec_handToolHolders = {handToolHolders = {{getHandTool = function() return toolDocked and {} or nil end}}},
         xmlFile = {getValue = function(_, _, default) return default end},
         getNextDirtyFlag = function() return 2 end,
         raiseActive = function() end, raiseDirtyFlags = function() end,
@@ -140,6 +157,26 @@ local function cart(name, isServer, z, savegame)
             end
         end
     }
+    local holder = {
+        parent = self,
+        getHandTool = function(h) return h.docked end,
+        getSpawnedHandTool = function(h) return h.gun end,
+        getCanPickupHandTool = function(h, gun) return h.docked == nil and h.gun == gun end,
+    }
+    local gun = {
+        spec_tethered = {attachedHolder = holder},
+        getCarryingPlayer = function(tool) return tool.carrier end,
+        setHolder = function(tool, target)
+            if target == holder then
+                if tool.carrier ~= nil then tool.carrier:setCurrentHandTool(nil) end
+                tool.carrier, holder.docked = nil, tool
+            else
+                tool.carrier, holder.docked = target, nil
+            end
+        end,
+    }
+    holder.gun, holder.docked = gun, gun
+    self.spec_handToolHolders = {handToolHolders = {holder}}
     objects[root] = self
     registeredCarts[#registeredCarts + 1] = self
     M.onLoad(self, savegame)
@@ -152,39 +189,68 @@ end
 local function close(a, b) return math.abs(a - b) < 1e-6 end
 
 local server, spec = cart("server", true)
+local holder = server.spec_handToolHolders.handToolHolders[1]
+local gun = holder.gun
 assert(not spec.lowered and not M.getIsMoving(server) and nodes.serverup.group == 1 and nodes.serverdown.group == 0)
 allowed = false
 M.requestServer(server, player, false)
-allowed, toolDocked = true, false
+allowed, holder.docked = true, nil
 M.requestServer(server, player, false)
-toolDocked = true
+holder.docked = gun
 assert(not M.getIsMoving(server), "permission and a docked gun are required")
 
 g_server = {}
-local action = {handToolHolder = server.spec_handToolHolders.handToolHolders[1]}
-action.handToolHolder.parent = server
-local spawnedGun = {}
-action.handToolHolder.getSpawnedHandTool = function() return spawnedGun end
-player.getHeldHandTool = function() return spawnedGun end
-toolDocked = false
-assert(not M.blocksHolderAction(action, player), "a gun already in hand can still be returned")
-toolDocked = true
-player.getHeldHandTool = function() return nil end
-assert(M.blocksHolderAction(action, player), "being near the docked gun does not enable its action")
+local action = {handToolHolder = holder}
+assert(M.blocksHolderAction(action), "only the aimed gesture may use the holder")
 aimNode = nodes.serveruprightCollision.children[1]
 for _, position in ipairs({{0, 1.4}, {1.4, 0}, {-1.4, 0}, {0, -1.4}}) do
     nodes.player.x, nodes.player.z = position[1], position[2]
     assert(M.getLookAction(player) == server, "the cart can be aimed at from every side")
 end
-assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_oil_drain_cart_insert")
+assert(lookAction:getIsActivatable() and lookAction.activateText:find("ads_oil_drain_cart_insert %(hold%)"))
+lookAction:registerCustomInput()
+local function holdR()
+    actionCallback(1)
+    g_time = g_time + ADS_Config.OIL_DRAIN_CART.INPUT_HOLD_MS
+    M.updateLookInput(player)
+    actionCallback(0)
+end
+local function tapR()
+    actionCallback(1)
+    actionCallback(0)
+end
+actionCallback(1)
 aimNode = "obstacle"
-lookAction:run()
-assert(not M.getIsMoving(server), "looking away before pressing R prevents insertion")
+M.updateLookInput(player)
 aimNode = "server"
-lookAction:run()
-assert(M.getIsMoving(server), "one native activation on the aimed-at cart starts insertion")
-lookAction:run()
-assert(M.getIsMoving(server) and M.blocksHolderAction(action, player), "repeated input during motion leaves the gun docked")
+actionCallback(0)
+assert(holder.docked == gun and not M.getIsMoving(server), "looking away cancels the pending press")
+actionCallback(1)
+lookAction:removeCustomInput()
+assert(actionCallback == nil, "leaving the native activation context removes its input")
+lookAction:registerCustomInput()
+actionCallback(0)
+assert(holder.docked == gun, "a release after re-entering the context does not take the gun")
+tapR()
+assert(player:getHeldHandTool() == gun and holder.docked == nil and not M.getIsMoving(server), "short R equips the gun")
+local otherCart = cart("otherCart", true, -4)
+nodes.player.z, aimNode = -4, "otherCart"
+assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_oil_drain_cart_return_gun"
+    and lookAction:getDistance() < 0, "returning the held gun takes priority over the aimed cart")
+allowed = false
+actionCallback(1)
+assert(player:getHeldHandTool() == nil and holder.docked == gun, "R returns the gun on press without looking at its cart or being in pickup range")
+nodes.player.z, aimNode, allowed = -1.4, "server", true
+g_time = g_time + ADS_Config.OIL_DRAIN_CART.INPUT_HOLD_MS
+M.updateLookInput(player)
+actionCallback(0)
+assert(not M.getIsMoving(server) and not M.getIsMoving(otherCart) and holder.docked == gun,
+    "holding or releasing the return press cannot move the cart or take the gun again")
+holdR()
+assert(M.getIsMoving(server) and holder.docked == gun, "holding R slides the cart without taking the gun on release")
+tapR()
+M.requestGunServer(server, player, false)
+assert(holder.docked == gun, "the gun cannot be taken while the cart is moving")
 advance(server, 350)
 assert(nodes.server.z == 0 and spec.progress > 0 and spec.progress < 1)
 assert(nodes.serverup.group == 0 and nodes.serverdown.group == 0, "no stale collision during folding")
@@ -202,6 +268,9 @@ assert(spec.lowered and M.getCanBePickedUp(server, allowedNative) and M.getIsEnt
 assert(not M.getIsEnterableFromMenu(server, allowedNative), "menu entry cannot bypass retraction")
 assert(M.getInteractionHelp(server, function() return "enter" end) == "ads_oil_drain_cart_retract")
 assert(nodes.serverpushStance.z < -0.38, "the player follows the grip away from the tray")
+tapR()
+assert(player:getHeldHandTool() == gun, "the gun remains accessible with the cart inserted")
+tapR()
 
 local save = {}
 local xml = {
@@ -241,8 +310,8 @@ assert(nodes.blocked.bodyType == RigidBodyType.DYNAMIC, "a blocked insertion res
 local partial = nodes.blocked.z
 blocker, blockReverse = nil, true
 aimNode = "blocked"
-assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_oil_drain_cart_retract")
-lookAction:run()
+assert(lookAction:getIsActivatable() and lookAction.activateText:find("ads_oil_drain_cart_retract %(hold%)"))
+holdR()
 advance(blocked, 2200)
 assert(blockedSpec.lowered and nodes.blocked.z < partial and nodes.blocked.z >= 0.4)
 assert(nodes.blocked.bodyType == RigidBodyType.DYNAMIC, "a blocked retraction restores wheel physics")
@@ -280,16 +349,58 @@ local clientConnection = {getIsServer = function() return false end}
 M.onWriteStream(server, 1, clientConnection)
 M.onReadStream(client, 1, serverConnection)
 assert(cursor == #values + 1 and clientSpec.lowered and nodes.clientdown.group == 1)
-Event = {}
-Class = function() return {} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+Class = function(class) return {__index = class} end
 InitEventClass = function() end
+NetworkUtil = {writeNodeObject = write, readNodeObject = read}
 Utils = {overwrittenFunction = function(original, wrapper)
     return function(self, ...) return wrapper(self, original, ...) end
 end}
 local nativeRequests = 0
+local nativeHolderRequests = 0
 VehicleEnterRequestEvent = {run = function() nativeRequests = nativeRequests + 1 end}
+HandToolSetHolderEvent = {run = function() nativeHolderRequests = nativeHolderRequests + 1 end}
 g_currentMission.connectionsToPlayer = {[clientConnection] = player}
 dofile("scripts/events/ADS_OilDrainCartEvent.lua")
+local gunEvent = ADS_OilDrainCartGunEvent
+local function roundTrip(event, outgoing, incoming)
+    values, cursor = {}, 1
+    event:writeStream(1, outgoing)
+    gunEvent:readStream(1, incoming)
+    assert(cursor == #values + 1, "gun event must read exactly what it writes")
+end
+local remoteHolder = reloaded.spec_handToolHolders.handToolHolders[1]
+local remoteGun = remoteHolder.gun
+local remoteEquip
+clientConnection.sendEvent = function(_, event) remoteEquip = event end
+local take = gunEvent.emptyNew()
+take.cart, take.returning = reloaded, false
+g_localPlayer, allowed = nil, false
+roundTrip(take, serverConnection, clientConnection)
+assert(remoteHolder.docked == remoteGun and remoteEquip == nil, "unauthorized clients cannot take a gun")
+allowed = true
+HandToolSetHolderEvent.run({handTool = remoteGun, hasHolder = true, holder = player}, clientConnection)
+assert(nativeHolderRequests == 0, "a native event cannot bypass the server pickup request")
+roundTrip(take, serverConnection, clientConnection)
+assert(remoteHolder.docked == nil and remoteGun:getCarryingPlayer() == player and remoteEquip ~= nil)
+g_localPlayer = player
+roundTrip(remoteEquip, clientConnection, serverConnection)
+assert(player:getHeldHandTool() == remoteGun, "the owner equips the gun after the server transfer")
+roundTrip(take, serverConnection, clientConnection)
+assert(player:getHeldHandTool() == remoteGun, "a repeated pickup cannot return the gun")
+HandToolSetHolderEvent.run({handTool = remoteGun, hasHolder = true, holder = remoteHolder}, clientConnection)
+assert(nativeHolderRequests == 1, "the carrying player can still return the gun via the native tether")
+local returnGun = gunEvent.emptyNew()
+returnGun.cart, returnGun.returning = reloaded, true
+g_currentMission.connectionsToPlayer[clientConnection] = {}
+roundTrip(returnGun, serverConnection, clientConnection)
+assert(player:getHeldHandTool() == remoteGun, "another client cannot return the player's gun")
+g_currentMission.connectionsToPlayer[clientConnection] = player
+nodes.player.z, aimNode, allowed = -4, nil, false
+roundTrip(returnGun, serverConnection, clientConnection)
+assert(remoteHolder.docked == remoteGun and player:getHeldHandTool() == nil, "remote return works outside pickup range")
+nodes.player.z, allowed = -1.4, true
+
 VehicleEnterRequestEvent.run({object = server}, clientConnection)
 assert(M.getIsMoving(server) and nativeRequests == 0, "the server converts stale native entry requests to retraction")
 VehicleEnterRequestEvent.run({object = reloaded}, clientConnection)
@@ -319,24 +430,60 @@ local lipX, lipY, lipZ = M.getStreamOverflowPosition(receiver, 0.5, 0.19, 4.2)
 assert(close(lipX, 0.5) and close(lipY, 0.19) and close(lipZ, 4.36), "overflow lands outside the tray wall")
 
 FillType, ToolType = {UNKNOWN = 0}, {UNDEFINED = 1}
-g_fillTypeManager = {getFillTypeIndexByName = function(_, name) assert(name == "ADS_USED_OIL"); return 90 end}
+local oil, fluids = 90, 91
+local fillTypes = {ADS_USED_OIL = oil, ADS_USED_COOLANT = fluids}
+g_fillTypeManager = {getFillTypeIndexByName = function(_, name) return fillTypes[name] end}
 dofile("scripts/items/ADS_UsedFluids.lua")
-local waste = 0
+local waste, wasteType, rejectFill = 0, FillType.UNKNOWN, false
 function receiver:getOwnerFarmId() return 2 end
-function receiver:getFillUnitFreeCapacity(index, fillType)
-    assert(index == 1 and fillType == 90)
+function receiver:getFillUnitFillType(index)
+    assert(index == 1)
+    return wasteType
+end
+function receiver:getFillUnitSupportsToolTypeAndFillType(index, tool, fillType)
+    return index == 1 and tool == ToolType.UNDEFINED and (fillType == oil or fillType == fluids)
+end
+function receiver:getFillUnitFreeCapacity(index)
+    assert(index == 1)
     return 65 - waste
+end
+function receiver:setFillUnitFillType(index, fillType)
+    assert(index == 1)
+    wasteType = fillType
 end
 function receiver:addFillUnitFillLevel(farm, index, liters, fillType, tool)
     assert(farm == 2 and tool == ToolType.UNDEFINED)
-    local added = math.min(liters, self:getFillUnitFreeCapacity(index, fillType))
-    waste = waste + added
-    return added
+    if rejectFill then return 0 end
+    -- Above the vanilla fill-type change threshold, a direct fill with a
+    -- different type would be refused.
+    assert(waste == 0 or fillType == wasteType, "native fill cannot add a different fluid to a loaded cart")
+    local previous = waste
+    waste = math.min(waste + liters, 65)
+    wasteType = fillType
+    return waste - previous
 end
-assert(M.collectStreamServer(receiver, "motorOil", 25) == 25)
+assert(M.collectStreamServer(receiver, "motorOil", 25) == 25 and wasteType == oil)
 assert(M.collectStreamServer(receiver, "transmissionHydraulicOil", 35) == 35)
-assert(M.collectStreamServer(receiver, "coolant", 10) == 0 and waste == 60)
-assert(M.collectStreamServer(receiver, "hydraulicOil", 10) == 5 and waste == 65)
+rejectFill = true
+assert(M.collectStreamServer(receiver, "coolant", 10) == 0 and waste == 60 and wasteType == oil,
+    "a rejected dose leaves the existing oil intact")
+rejectFill = false
+assert(M.collectStreamServer(receiver, "coolant", 0) == 0 and wasteType == oil)
+assert(close(M.collectStreamServer(receiver, "coolant", 0.01), 0.01) and close(waste, 60.01) and wasteType == fluids,
+    "a small accepted dose reclassifies all the oil and preserves the volume")
+assert(close(M.collectStreamServer(receiver, "hydraulicOil", 10), 4.99) and waste == 65 and wasteType == fluids,
+    "adding oil keeps the mixed type and returns only the volume that fits")
 assert(M.collectStreamServer(receiver, "motorOil", 10) == 0 and waste == 65)
+
+waste, wasteType = 0, FillType.UNKNOWN
+assert(M.collectStreamServer(receiver, "coolant", 15) == 15 and wasteType == fluids)
+assert(M.collectStreamServer(receiver, "motorOil", 20) == 20 and waste == 35 and wasteType == fluids)
+assert(M.collectStreamServer(receiver, "fuel", 5) == 0 and waste == 35)
+
+waste, wasteType = 60, oil
+assert(M.collectStreamServer(receiver, "hydraulicOil", 10) == 5 and waste == 65)
+assert(M.collectStreamServer(receiver, "coolant", 10) == 0 and wasteType == oil,
+    "coolant that overflows a full oil cart does not change its contents")
+assert(M.collectStreamServer(client, "coolant", 10) == 0, "only the server can collect fluid")
 M.onDelete(receiver)
 print("ADS_OilDrainCartTest: PASS")

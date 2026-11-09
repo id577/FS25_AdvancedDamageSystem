@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Duman Efektleri"/>
         <text name="ads_exhaustSmoke_tooltip" text="ADS egzoz dumanını açar veya kapatır. Kapatıldığında aracın standart egzozu etkin kalır."/>
         <text name="ads_usedFluids_label" text="Boşaltılan sıvıları topla"/>
-        <text name="ads_usedFluids_tooltip" text="Boşaltılan yağ ve antifriz aracın yanındaki varillere gider. Kapalıyken boşaltılan sıvı sadece kaybolur."/>
+        <text name="ads_usedFluids_tooltip" text="Menüden boşaltırken ve bakım sırasında atıkların otomatik toplanmasını yönetir."/>
+        <text name="ads_manualDrain_label" text="Sıvıları elle boşaltma"/>
+        <text name="ads_manualDrain_tooltip" text="Sıvıları tahliye tapalarından boşaltın ve teslimattan sonra satın alınan varilleri yeniden kullanın. Kapalıyken menüden boşaltabilirsiniz ve bayi satın alınan varilleri alır."/>
         <text name="ads_smokeSettings_title" text="Duman Ayarları"/>
         <text name="ads_smokeSettings_open" text="Ayarla"/>
         <text name="ads_smokeSettings_tooltip" text="Dumanın ömrünü, boyutunu ve yayılma sıklığını ayarlar."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Üç çalışma alanındaki işleri koordine eder&#10;Net bir iş düzeni kurar"/>
         <text name="ads_own_staff_receptionist_level3" text="Dört çalışma alanını kontrol altında tutar&#10;Tüm atölyenin uyum içinde çalışmasını sağlar"/>
         <text name="ads_own_staff_storekeeper_level1" text="Eksik parçaları katalogdan sipariş eder&#10;Atölyenin kendi bakımından sonra atık sıvıları kendisi teslim eder&#10;Sökülen parçaları otomatik satabilir"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Tedarikçilerden parça indirimleri alır&#10;Atık yağı daha iyi fiyata verir, antifriz imhasına daha az öder&#10;Sökülen parçaları %5 daha pahalı satar"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Bağlantıları sayesinde parçaları daha ucuza alır&#10;Atık yağı en iyi fiyata verir, antifrizi ücretsiz imha eder&#10;Sökülen parçaları %10 daha pahalı satar"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Tedarikçilerden parça indirimleri alır&#10;Atık yağı daha iyi fiyata verir, atık sıvıların bertarafına daha az öder&#10;Sökülen parçaları %5 daha pahalı satar"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Bağlantıları sayesinde parçaları daha ucuza alır&#10;Atık yağı en iyi fiyata verir, atık sıvıları ücretsiz bertaraf eder&#10;Sökülen parçaları %10 daha pahalı satar"/>
         <text name="ads_own_staff_bodyworker_level1" text="Kaporta işlerini ve boyamayı yapar&#10;Koruyucu kaplama uygular&#10;Mesleği öğrenirken yavaş çalışır"/>
         <text name="ads_own_staff_bodyworker_level2" text="Kaporta işlerini güvenle yapar&#10;Deneyimli bir ustanın temposunda çalışır&#10;Makineleri bayiden çok daha ucuza boyar"/>
         <text name="ads_own_staff_bodyworker_level3" text="Kaporta işlerini ve boyamayı hızla tamamlar&#10;Bayi fiyatının küçük bir kısmına boyar"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Boşaltmadan sonra kalan: %s"/>
         <text name="ads_drain_nothing" text="Boşaltılacak bir şey yok."/>
         <text name="ads_drain_not_applicable" text="Bu araçta böyle bir sıvı sistemi yok."/>
+        <text name="ads_drain_manual_instructions" text="Tahliye teknesini tapanın altına koyun. Cırcır anahtarını çantadan alın, tapaya doğrultun ve tahliyeyi başlatın. Toplanan sıvıyı tabancayla satın alınan varile pompalayın. Bu menüden boşaltmak için oyun ayarlarında Sıvıları elle boşaltma seçeneğini kapatın."/>
         <text name="ads_service_point_drain_oil" text="Motor yağını boşalt"/>
         <text name="ads_service_point_drain_coolant" text="Soğutma sıvısını boşalt"/>
         <text name="ads_service_point_drain_utto" text="UTTO’yu boşalt"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Tahliye teknesini ileri it" />
         <text name="ads_oil_drain_cart_retract" text="Tekneyi geri çek ve kolu kaldır" />
         <text name="ads_oil_drain_cart_moving" text="Tekne hareket ediyor" />
+        <text name="ads_oil_drain_cart_take_gun" text="Tabancayı al" />
+        <text name="ads_oil_drain_cart_return_gun" text="Tabancayı yerine koy" />
+        <text name="ads_oil_drain_cart_hold" text="%s (basılı tut)" />
         <text name="ads_air_compressor_name" text="Hava kompresörü"/>
         <text name="ads_air_gun_name" text="Hava tabancası"/>
         <text name="ads_air_blower_function" text="Radyatörleri, hava girişlerini ve sökülmüş hava filtrelerini temizlemek için kullanılır"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Palet üzerinde 200 l varillerde servis sıvısı; yağ dağıtım arabası için"/>
         <text name="ads_barrel_pallet_used_oil" text="Atık Yağ Varili"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Boşaltılmış motor ve UTTO yağı 200 litrelik varillerde. Yeniden rafinasyon için, antifriz karıştırmayın"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Atık Antifriz Varili"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Boşaltılmış antifriz 200 litrelik varillerde. Ayrı imha edilir, yağ karıştırmayın"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Atık Sıvı Varili"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Atık sıvıların toplanması ve bertarafı için 200 L varil"/>
+        <text name="ads_waste_drum_name" text="Boş Atık Varili"/>
+        <text name="ads_waste_drum_function" text="Atık yağ ve atık sıvıları toplamak için boş 200 L variller"/>
+        <text name="ads_waste_drum_count" text="Palet üzerindeki variller"/>
+        <text name="ads_waste_pump_action" text="Atık sıvıyı pompala"/>
+        <text name="ads_waste_pump_progress" text="Atık sıvı pompalanıyor…"/>
+        <text name="ads_waste_pump_target" text="Varil %d · %.1f / %.0f L"/>
+        <text name="ads_waste_pump_empty" text="Tahliye teknesi boş"/>
+        <text name="ads_waste_pump_full" text="Bu varil dolu"/>
         <text name="ads_filltype_used_oil" text="Atık yağ"/>
-        <text name="ads_filltype_used_coolant" text="Atık antifriz"/>
+        <text name="ads_filltype_used_coolant" text="Atık sıvılar"/>
         <text name="ads_used_fluids_no_spot_title" text="Varil için yer yok"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Aracın yakınında (5 m) atık sıvı varili için boş yer yok. Yine de boşaltılsın mı? Sıvı kaybolacak!"/>
         <text name="ads_used_fluids_pickup_action" text="Teslim almaya bayiyi çağır"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Tahliye teknesi %.0f L"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Bu bidon şu anda alınamıyor"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Varil Paleti"/>
         <text name="ads_infohud_pallet_empty" text="Boş Palet"/>
         <text name="ads_infohud_pallet_used_oil" text="Atık Yağ Paleti"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Atık Antifriz Paleti"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Atık Sıvı Paleti"/>
         <text name="ads_part_info_count" text="Miktar"/>
         <text name="ads_part_info_charge" text="Şarj"/>
         <text name="ads_part_info_condition" text="Durum"/>

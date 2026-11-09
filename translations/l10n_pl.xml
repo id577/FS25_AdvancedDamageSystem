@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Efekty dymu"/>
         <text name="ads_exhaustSmoke_tooltip" text="Włącza lub wyłącza dym z wydechu ADS. Po wyłączeniu standardowy wydech pojazdu pozostaje aktywny."/>
         <text name="ads_usedFluids_label" text="Zbieraj spuszczone płyny"/>
-        <text name="ads_usedFluids_tooltip" text="Spuszczony olej i płyn chłodniczy trafiają do beczek obok pojazdu. Wyłączone: spuszczony płyn po prostu znika."/>
+        <text name="ads_usedFluids_tooltip" text="Steruje automatycznym zbieraniem odpadów przy spuszczaniu z menu i podczas serwisu."/>
+        <text name="ads_manualDrain_label" text="Ręczne spuszczanie płynów"/>
+        <text name="ads_manualDrain_tooltip" text="Spuszczaj płyny przez korki i używaj kupionych beczek ponownie po oddaniu. Po wyłączeniu płyny można spuszczać z menu, a dealer zabiera kupione beczki."/>
         <text name="ads_smokeSettings_title" text="Ustawienia dymu"/>
         <text name="ads_smokeSettings_open" text="Dostosuj"/>
         <text name="ads_smokeSettings_tooltip" text="Reguluje czas trwania, rozmiar i częstotliwość emisji dymu."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Koordynuje pracę na trzech stanowiskach&#10;Ustala sprawny porządek prac"/>
         <text name="ads_own_staff_receptionist_level3" text="Nadzoruje cztery stanowiska&#10;Zapewnia zgrane działanie całego warsztatu"/>
         <text name="ads_own_staff_storekeeper_level1" text="Zamawia brakujące części z katalogu&#10;Sam oddaje zużyte płyny po serwisie w warsztacie&#10;Może automatycznie sprzedawać wymontowane części"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negocjuje z dostawcami rabaty na części&#10;Uzyskuje lepszą cenę za olej i płaci mniej za utylizację płynu chłodniczego&#10;Sprzedaje wymontowane części o 5% drożej"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Dzięki kontaktom kupuje części w lepszych cenach&#10;Uzyskuje najlepszą cenę za olej i utylizuje płyn chłodniczy za darmo&#10;Sprzedaje wymontowane części o 10% drożej"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negocjuje z dostawcami rabaty na części&#10;Uzyskuje lepszą cenę za olej i płaci mniej za utylizację zużytych płynów&#10;Sprzedaje wymontowane części o 5% drożej"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Dzięki kontaktom kupuje części w lepszych cenach&#10;Uzyskuje najlepszą cenę za olej i utylizuje zużyte płyny za darmo&#10;Sprzedaje wymontowane części o 10% drożej"/>
         <text name="ads_own_staff_bodyworker_level1" text="Wykonuje prace blacharskie i lakiernicze&#10;Nakłada powłoki ochronne&#10;Pracuje powoli, bo dopiero uczy się fachu"/>
         <text name="ads_own_staff_bodyworker_level2" text="Pewnie wykonuje prace blacharskie&#10;Pracuje w tempie doświadczonego fachowca&#10;Lakieruje znacznie taniej niż dealer"/>
         <text name="ads_own_staff_bodyworker_level3" text="Szybko wykonuje prace blacharskie i lakiernicze&#10;Lakieruje za niewielką część ceny dealera"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Pozostanie po spuszczeniu: %s"/>
         <text name="ads_drain_nothing" text="Nie ma czego spuszczać."/>
         <text name="ads_drain_not_applicable" text="Ten pojazd nie ma takiego układu płynowego."/>
+        <text name="ads_drain_manual_instructions" text="Ustaw wannę pod korkiem. Weź grzechotkę z walizki, wyceluj w korek i rozpocznij spuszczanie. Przepompuj zużyty płyn pistoletem do kupionej beczki. Aby spuszczać płyny z tego menu, wyłącz Ręczne spuszczanie płynów w ustawieniach rozgrywki."/>
         <text name="ads_service_point_drain_oil" text="Spuść olej silnikowy"/>
         <text name="ads_service_point_drain_coolant" text="Spuść płyn chłodzący"/>
         <text name="ads_service_point_drain_utto" text="Spuść UTTO"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Wsuń wannę do zlewania płynów" />
         <text name="ads_oil_drain_cart_retract" text="Wysuń wannę i podnieś uchwyt" />
         <text name="ads_oil_drain_cart_moving" text="Wanna w ruchu" />
+        <text name="ads_oil_drain_cart_take_gun" text="Weź pistolet" />
+        <text name="ads_oil_drain_cart_return_gun" text="Odłóż pistolet" />
+        <text name="ads_oil_drain_cart_hold" text="%s (przytrzymaj)" />
         <text name="ads_air_compressor_name" text="Sprężarka powietrza"/>
         <text name="ads_air_gun_name" text="Pistolet do przedmuchiwania"/>
         <text name="ads_air_blower_function" text="Do czyszczenia chłodnic, wlotów powietrza i wymontowanych filtrów powietrza"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Płyn serwisowy w beczkach 200 l na palecie, do wózka dystrybutora oleju"/>
         <text name="ads_barrel_pallet_used_oil" text="Beczka oleju przepracowanego"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Spuszczony olej silnikowy i UTTO w beczkach 200 l. Do regeneracji, bez płynu chłodniczego"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Beczka zużytego płynu chłodniczego"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Spuszczony płyn chłodniczy w beczkach 200 l. Utylizowany osobno, bez oleju"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Beczka na zużyte płyny"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Beczka 200 l do zbierania i utylizacji zużytych płynów"/>
+        <text name="ads_waste_drum_name" text="Pusta beczka na odpady"/>
+        <text name="ads_waste_drum_function" text="Puste beczki o pojemności 200 l na olej przepracowany i zużyte płyny"/>
+        <text name="ads_waste_drum_count" text="Beczki na palecie"/>
+        <text name="ads_waste_pump_action" text="Przepompuj zużyty płyn"/>
+        <text name="ads_waste_pump_progress" text="Przepompowywanie zużytego płynu…"/>
+        <text name="ads_waste_pump_target" text="Beczka %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_empty" text="Wanna spustowa jest pusta"/>
+        <text name="ads_waste_pump_full" text="Ta beczka jest pełna"/>
         <text name="ads_filltype_used_oil" text="Olej przepracowany"/>
-        <text name="ads_filltype_used_coolant" text="Zużyty płyn chłodniczy"/>
+        <text name="ads_filltype_used_coolant" text="Zużyte płyny"/>
         <text name="ads_used_fluids_no_spot_title" text="Brak miejsca na beczkę"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Brak wolnego miejsca na beczkę zużytych płynów przy pojeździe (5 m). Spuścić mimo to? Płyn zostanie utracony!"/>
         <text name="ads_used_fluids_pickup_action" text="Wezwij dealera po odbiór"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Smarownica pusta"/>
         <text name="ads_activity_source_canister" text="Kanister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Beczka %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Wanna spustowa %.0f l"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Tego kanistra teraz nie można wziąć"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Paleta z beczkami"/>
         <text name="ads_infohud_pallet_empty" text="Pusta paleta"/>
         <text name="ads_infohud_pallet_used_oil" text="Paleta oleju przepracowanego"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Paleta zużytego płynu chłodniczego"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Paleta zużytych płynów"/>
         <text name="ads_part_info_count" text="Ilość"/>
         <text name="ads_part_info_charge" text="Naładowanie"/>
         <text name="ads_part_info_condition" text="Kondycja"/>

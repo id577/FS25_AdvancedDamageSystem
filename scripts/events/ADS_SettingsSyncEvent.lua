@@ -63,7 +63,8 @@ local SETTINGS_SCHEMA = {
     { "exhaustSmokeSize", "float", { "VEHICLE_PERFORMANCE", "EXHAUST_SMOKE", "SIZE" } },
     { "exhaustSmokeRate", "float", { "VEHICLE_PERFORMANCE", "EXHAUST_SMOKE", "RATE" } },
     { "usedFluidsEnabled", "bool", { "USED_FLUIDS", "ENABLED" } },
-    { "ownWorkshopContractorStaff", "bool", { "MAINTENANCE", "OWN_WORKSHOP", "CONTRACTOR_STAFF_ENABLED" } }
+    { "ownWorkshopContractorStaff", "bool", { "MAINTENANCE", "OWN_WORKSHOP", "CONTRACTOR_STAFF_ENABLED" } },
+    { "manualDrainEnabled", "bool", { "USED_FLUIDS", "MANUAL_DRAIN_ENABLED" } }
 }
 
 local STREAM_WRITERS = {

@@ -35,6 +35,7 @@ ADS_Config = {
             PLIER_STROKES = 3,
             PLIER_SWING_DEGREES = 40,
             FILTER_TURNS = 3,
+            INSTALL_REACH_METERS = 0.045,
             START_WARNING_MS = 2500
         },
         FIELD_DRAIN = {
@@ -4070,6 +4071,13 @@ ADS_Config = {
 
     OIL_DRAIN_CART = {
         USE_DISTANCE = 2.6,
+        INPUT_HOLD_MS = 600,
+        PUMP_AIM_DISTANCE = 2.5,
+        PUMP_PLAYER_DISTANCE = 3.5,
+        PUMP_STEP_MS = 100,
+        PUMP_AIM_INTERVAL_MS = 150,
+        PUMP_REQUEST_TIMEOUT_MS = 750,
+        PUMP_LITERS_PER_SECOND = 2.5,
         STEP_MS = 25,
         FOLD_MS = 750,
         TRAVEL_MS = 1100,
@@ -4476,9 +4484,10 @@ ADS_Config = {
     -- Drained fluids go into waste drums (scripts/items/ADS_UsedFluids.lua).
     -- Distances are metres from the outline of the drained vehicle.
     USED_FLUIDS = {
-        -- Gameplay setting: drained fluids go into waste drums; off = the
-        -- fluid simply disappears (no drums, no question before a drain).
+        -- Automatic collection when draining through the menu or servicing.
         ENABLED = true,
+        -- Drain through the physical plugs and keep purchased drums at handover.
+        MANUAL_DRAIN_ENABLED = true,
         -- Maximum hand-carried mass of waste and consumable pallets, including cargo.
         MAX_CARRY_MASS_KG = 100,
         -- A pallet of the vehicle's farm this close takes the fluid first
@@ -4496,7 +4505,7 @@ ADS_Config = {
         -- Half footprint of the pallet checked for obstacles (x, y, z; y unused).
         PALLET_HALF_EXTENTS = {0.7, 0.5, 0.5},
         -- Disposal prices in money per litre: positive is paid to the farm
-        -- (used oil is re-refined), negative is charged (coolant disposal).
+        -- (used oil is re-refined), negative is charged (used fluids disposal).
         PRICES = {
             -- Drums delivered into the trigger of a dealer workshop.
             DELIVERY = {oil = 0.10, coolant = -0.30},
@@ -4843,6 +4852,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "EXHAUST_SMOKE_SIZE", valueType = "float", configPath = "VEHICLE_PERFORMANCE.EXHAUST_SMOKE.SIZE", normalize = function(value) return ADS_Config.normalizeExhaustSmokeSetting("SIZE", value) end },
     { xmlKey = "EXHAUST_SMOKE_RATE", valueType = "float", configPath = "VEHICLE_PERFORMANCE.EXHAUST_SMOKE.RATE", normalize = function(value) return ADS_Config.normalizeExhaustSmokeSetting("RATE", value) end },
     { xmlKey = "USED_FLUIDS_ENABLED", valueType = "bool", configPath = "USED_FLUIDS.ENABLED" },
+    { xmlKey = "MANUAL_DRAIN_ENABLED", valueType = "bool", configPath = "USED_FLUIDS.MANUAL_DRAIN_ENABLED" },
     { xmlKey = "AI_OVERLOAD_CONTROL", valueType = "bool", configPath = "AI_WORKER.ENABLED" },
     { xmlKey = "CONTRACT_VEHICLE_PROTECTION", valueType = "bool", configPath = "AI_WORKER.CONTRACT_VEHICLE_PROTECTION" },
     { xmlKey = "AI_WORKER_TARGET_STRESS", valueType = "float", configPath = "AI_WORKER.PID.TARGET_STRESS" },

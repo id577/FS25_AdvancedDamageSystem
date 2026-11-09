@@ -100,6 +100,12 @@ function ADS_DrainFluidDialog.new(target, customMt)
     return dialog
 end
 
+local function showManualDrainInstructions()
+    if not ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED then return false end
+    InfoDialog.show(g_i18n:getText("ads_drain_manual_instructions"))
+    return true
+end
+
 function ADS_DrainFluidDialog.show(vehicle, consumableKey, fluidTitle, fromServicePoint)
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(vehicle) then return end
     if vehicle == nil or consumableKey == nil or ADS_Consumables == nil then
@@ -110,6 +116,7 @@ function ADS_DrainFluidDialog.show(vehicle, consumableKey, fluidTitle, fromServi
         InfoDialog.show(g_i18n:getText("ads_drain_not_applicable"))
         return
     end
+    if showManualDrainInstructions() then return end
 
     local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, consumableKey)
     local currentLiters = capacity * level
@@ -194,11 +201,13 @@ function ADS_DrainFluidDialog:onClickDrain()
     if vehicle == nil or consumableKey == nil or liters == nil then
         return
     end
+    if showManualDrainInstructions() then return end
 
     -- The last option drains everything; sent as "all" so float rounding
     -- never leaves a trace of fluid in the system.
     local isAll = liters >= currentLiters
     local function drain()
+        if showManualDrainInstructions() then return end
         local operation = "drain"
         if fromServicePoint then
             local blockKey = ADS_ServicePoints.getDrainBlockKey(vehicle, g_localPlayer, consumableKey)

@@ -5,6 +5,10 @@
 g_currentModName = "ADS"
 dofile("scripts/ADS_Config.lua")
 local config = ADS_Config.HAND_TOOLS.OIL_GUN_POUR_ANIMATION
+-- Isolate the pour pose from the camera-only idle hold adjustment.
+local hold = ADS_Config.HAND_TOOLS.OIL_METER
+hold.HOLD_PITCH_DEGREES, hold.HOLD_YAW_DEGREES, hold.HOLD_ROLL_DEGREES = 0, 0, 0
+hold.HOLD_DROP_METERS, hold.HOLD_BACK_METERS = 0, 0
 local specName = "spec_ADS.adsOilGunHandTool"
 local restR = { 0.1, 0.2, 0.3 }
 local restT = { -0.000301807, -0.0432205, -0.150163 }
@@ -23,6 +27,9 @@ I3DUtil = { indexToObject = function(_, key, mappings) return mappings[key] end 
 local player = { camera = { isFirstPerson = true } }
 g_localPlayer = player
 ADS_OilBarrels = {
+    getGunTrolley = function() return nil end,
+    getTrolleyFluid = function() return nil, 0 end,
+    showMeter = function() end,
     updateGunPourClient = function() end,
     updateGunPourServer = function() end,
     getGunPourHint = function() return nil end,
@@ -99,6 +106,8 @@ local function checkRest(node)
 end
 
 local tool, spec, node = newTool()
+M.onUpdate(tool, 0)
+writes = 0
 M.onUpdate(tool, 100)
 assert(writes == 0, "idle tools do no per-frame pose work")
 spec.pourRequested = true

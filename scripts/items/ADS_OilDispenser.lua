@@ -136,16 +136,16 @@ end
 
 --- Among the children of labelsNode shows the label "..._label_<fluid>_<tier>" and the
 --- drum paint variant "..._drum_<fluid>" of the given key; hides everything else.
-function M.setLabels(labelsNode, key, visible)
+function M.setLabels(labelsNode, key, visible, paint)
     if labelsNode == nil or labelsNode == 0 then
         return
     end
-    local labelSuffix, drumSuffix = nil, nil
+    local labelSuffix = nil
     if key ~= nil then
         labelSuffix = "_label_" .. key
-        local fluid = string.gsub(key, "_[a-z]+$", "")   -- strip the quality tier
-        drumSuffix = "_drum_" .. fluid
+        paint = paint or string.gsub(key, "_[a-z]+$", "")   -- strip the quality tier
     end
+    local drumSuffix = paint ~= nil and "_drum_" .. paint or nil
     for i = 0, getNumOfChildren(labelsNode) - 1 do
         local child = getChildAt(labelsNode, i)
         local name = getName(child)
@@ -218,7 +218,7 @@ function M.isEmptyPallet(pallet)
         return false
     end
     if pallet[M.PALLET_SPEC] ~= nil then
-        return M.getPalletLiters(pallet) < EPSILON
+        return not pallet[M.PALLET_SPEC].independentWasteDrums and M.getPalletLiters(pallet) < EPSILON
     end
     return ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isEmptyPallet(pallet)
 end

@@ -352,7 +352,7 @@ function M.installToolBoxColorHooks()
     HandToolHolderActivatable.run = Utils.overwrittenFunction(HandToolHolderActivatable.run, function(activatable, superFunc)
         if ADS_ToolCase ~= nil and ADS_ToolCase.blocksHolderAction ~= nil
             and ADS_ToolCase.blocksHolderAction(activatable) then return end
-        if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.blocksHolderAction(activatable, g_localPlayer) then return end
+        if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.blocksHolderAction(activatable) then return end
         if isConnectedChargerHolder(activatable.handToolHolder) then
             local tool = activatable.handToolHolder:getHandTool()
             M.requestParkedChargerAction(tool, "jumperStore", tool[SPEC_NAME].connectedVehicleA)
@@ -381,7 +381,7 @@ function M.installToolBoxColorHooks()
                     activatable.activateText = activatable.adsTakeText
                     activatable.adsTakeText = nil
                 end
-                if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.blocksHolderAction(activatable, g_localPlayer) then return false end
+                if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.blocksHolderAction(activatable) then return false end
                 return superFunc(activatable)
             end)
     end

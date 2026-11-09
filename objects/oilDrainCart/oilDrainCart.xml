@@ -44,7 +44,7 @@
         <fillUnitConfigurations>
             <fillUnitConfiguration>
                 <fillUnits>
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL" capacity="65" synchronizeFullFillLevel="true" ignoreFillLimit="true">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="65" synchronizeFullFillLevel="true" ignoreFillLimit="true">
                         <fillRootNode node="oilCatchArea"/>
                         <fillLevelAnimation name="oilLevel"/>
                     </fillUnit>

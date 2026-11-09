@@ -2985,7 +2985,7 @@ function AdvancedDamageSystem.ConsoleCommands:handoverInfo(rawArgs, ...)
     print(string.format("ADS handover: %d objects within %.0f m.", found, radius))
 end
 
--- Nearest used fluids pallet within reach of the local player.
+-- Nearest automatically spawned waste pallet within reach of the local player.
 local function findNearestUsedFluidsPallet(maxDistance)
     local player = g_localPlayer
     if player == nil or player.getPosition == nil or g_currentMission == nil then
@@ -2994,7 +2994,7 @@ local function findNearestUsedFluidsPallet(maxDistance)
     local px, py, pz = player:getPosition()
     local nearest, nearestDistance = nil, maxDistance
     for _, object in pairs(g_currentMission.vehicleSystem.vehicles) do
-        if ADS_UsedFluids.isPallet(object) and object.rootNode ~= nil then
+        if ADS_UsedFluids.getPalletStream(object) ~= nil and object.rootNode ~= nil then
             local x, y, z = getWorldTranslation(object.rootNode)
             local distance = MathUtil.vector3Length(x - px, y - py, z - pz)
             if distance <= nearestDistance then

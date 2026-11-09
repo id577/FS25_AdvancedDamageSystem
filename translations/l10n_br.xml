@@ -306,7 +306,9 @@
         <text name="ads_exhaustSmoke_label" text="Efeitos de fumaça"/>
         <text name="ads_exhaustSmoke_tooltip" text="Ativa ou desativa a fumaça do escapamento ADS. Quando desativada, o escapamento padrão do veículo permanece ativo."/>
         <text name="ads_usedFluids_label" text="Coletar fluidos drenados"/>
-        <text name="ads_usedFluids_tooltip" text="O óleo e o fluido de arrefecimento drenados vão para tambores ao lado do veículo. Desligado: o fluido drenado simplesmente desaparece."/>
+        <text name="ads_usedFluids_tooltip" text="Controla a coleta automática de resíduos na drenagem pelo menu e durante a manutenção."/>
+        <text name="ads_manualDrain_label" text="Drenagem manual de fluidos"/>
+        <text name="ads_manualDrain_tooltip" text="Drene pelos bujões e reutilize os tambores comprados após a entrega. Quando desativado, drene pelo menu e a concessionária recolhe os tambores comprados."/>
         <text name="ads_smokeSettings_title" text="Configurações de fumaça"/>
         <text name="ads_smokeSettings_open" text="Configurar"/>
         <text name="ads_smokeSettings_tooltip" text="Ajusta a duração, o tamanho e a frequência de emissão da fumaça."/>
@@ -1243,8 +1245,8 @@
         <text name="ads_own_staff_receptionist_level2" text="Coordena o trabalho em três postos&#10;Define uma sequência clara de trabalho"/>
         <text name="ads_own_staff_receptionist_level3" text="Mantém quatro postos sob controle&#10;Faz toda a oficina trabalhar em sintonia"/>
         <text name="ads_own_staff_storekeeper_level1" text="Encomenda pelo catálogo as peças que faltam&#10;Entrega ele mesmo os fluidos usados após o serviço da oficina&#10;Pode vender automaticamente as peças removidas"/>
-        <text name="ads_own_staff_storekeeper_level2" text="Negocia descontos nas peças com os fornecedores&#10;Consegue preço melhor pelo óleo usado e paga menos pelo descarte do fluido de arrefecimento&#10;Vende peças removidas por mais 5%"/>
-        <text name="ads_own_staff_storekeeper_level3" text="Consegue preços melhores graças aos seus contatos&#10;Consegue o melhor preço pelo óleo usado e descarta o fluido de arrefecimento de graça&#10;Vende peças removidas por mais 10%"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Negocia descontos nas peças com os fornecedores&#10;Consegue preço melhor pelo óleo usado e paga menos pelo descarte dos fluidos usados&#10;Vende peças removidas por mais 5%"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Consegue preços melhores graças aos seus contatos&#10;Consegue o melhor preço pelo óleo usado e descarta os fluidos usados de graça&#10;Vende peças removidas por mais 10%"/>
         <text name="ads_own_staff_bodyworker_level1" text="Faz serviços de carroceria e pintura&#10;Aplica tratamentos de proteção&#10;Trabalha devagar enquanto aprende o ofício"/>
         <text name="ads_own_staff_bodyworker_level2" text="Faz serviços de carroceria com confiança&#10;Trabalha no ritmo de um profissional experiente&#10;Pinta por muito menos que a concessionária"/>
         <text name="ads_own_staff_bodyworker_level3" text="Faz serviços de carroceria e pintura com rapidez&#10;Pinta por uma pequena parte do preço da concessionária"/>
@@ -1669,6 +1671,7 @@
         <text name="ads_drain_remaining" text="Restante após a drenagem: %s"/>
         <text name="ads_drain_nothing" text="Não há nada para drenar."/>
         <text name="ads_drain_not_applicable" text="Este veículo não tem esse sistema de fluido."/>
+        <text name="ads_drain_manual_instructions" text="Posicione a bandeja sob o bujão. Pegue a catraca na maleta, aponte para o bujão e inicie a drenagem. Use a pistola para bombear o resíduo para um tambor comprado. Para drenar por este menu, desative Drenagem manual de fluidos nas configurações de jogo."/>
         <text name="ads_service_point_drain_oil" text="Drenar o óleo do motor"/>
         <text name="ads_service_point_drain_coolant" text="Drenar o líquido de arrefecimento"/>
         <text name="ads_service_point_drain_utto" text="Drenar o UTTO"/>
@@ -1833,6 +1836,9 @@
         <text name="ads_oil_drain_cart_insert" text="Avançar a bandeja de drenagem" />
         <text name="ads_oil_drain_cart_retract" text="Recuar a bandeja e levantar a alça" />
         <text name="ads_oil_drain_cart_moving" text="Bandeja em movimento" />
+        <text name="ads_oil_drain_cart_take_gun" text="Pegar a pistola" />
+        <text name="ads_oil_drain_cart_return_gun" text="Devolver a pistola" />
+        <text name="ads_oil_drain_cart_hold" text="%s (segure)" />
         <text name="ads_air_compressor_name" text="Compressor de ar"/>
         <text name="ads_air_gun_name" text="Pistola de ar"/>
         <text name="ads_air_blower_function" text="Usado para limpar radiadores, entradas de ar e filtros de ar removidos"/>
@@ -1867,10 +1873,18 @@
         <text name="ads_barrel_pallet_function" text="Fluido de serviço em tambores de 200 l em palete, para o carrinho distribuidor de óleo"/>
         <text name="ads_barrel_pallet_used_oil" text="Tambor de óleo usado"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Óleo de motor e UTTO drenado em tambores de 200 l. Para rerrefino, sem fluido de arrefecimento"/>
-        <text name="ads_barrel_pallet_used_coolant" text="Tambor de fluido de arrefecimento usado"/>
-        <text name="ads_barrel_pallet_used_coolant_function" text="Fluido de arrefecimento drenado em tambores de 200 l. Descartado separadamente, sem óleo"/>
+        <text name="ads_barrel_pallet_used_coolant" text="Tambor para fluidos usados"/>
+        <text name="ads_barrel_pallet_used_coolant_function" text="Tambor de 200 L para coleta e descarte de fluidos usados"/>
+        <text name="ads_waste_drum_name" text="Tambor vazio para resíduos"/>
+        <text name="ads_waste_drum_function" text="Tambores vazios de 200 L para coletar óleo e fluidos usados"/>
+        <text name="ads_waste_drum_count" text="Tambores no palete"/>
+        <text name="ads_waste_pump_action" text="Bombear resíduos"/>
+        <text name="ads_waste_pump_progress" text="Bombeando resíduos…"/>
+        <text name="ads_waste_pump_target" text="Tambor %d · %.1f / %.0f L"/>
+        <text name="ads_waste_pump_empty" text="A bandeja de drenagem está vazia"/>
+        <text name="ads_waste_pump_full" text="Este tambor está cheio"/>
         <text name="ads_filltype_used_oil" text="Óleo usado"/>
-        <text name="ads_filltype_used_coolant" text="Fluido de arrefecimento usado"/>
+        <text name="ads_filltype_used_coolant" text="Fluidos usados"/>
         <text name="ads_used_fluids_no_spot_title" text="Sem espaço para um tambor"/>
         <text name="ads_used_fluids_no_spot_confirm" text="Não há espaço livre para um tambor de fluidos usados perto do veículo (5 m). Drenar mesmo assim? O fluido será perdido!"/>
         <text name="ads_used_fluids_pickup_action" text="Chamar a concessionária para coleta"/>
@@ -1999,6 +2013,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
         <text name="ads_activity_source_canister" text="Canister %.0f l"/>
         <text name="ads_activity_source_dispenser" text="Drum %.0f l"/>
+        <text name="ads_activity_source_drain_cart" text="Bandeja de drenagem %.0f L"/>
         <text name="ads_activity_source_grams" text="%d g"/>
         <text name="ads_activity_source_liters" text="%.1f l"/>
         <text name="ads_canister_unavailable" text="Este galão não pode ser pego agora"/>
@@ -2025,7 +2040,7 @@
         <text name="ads_infohud_pallet_barrels" text="Palete de tambores"/>
         <text name="ads_infohud_pallet_empty" text="Palete vazio"/>
         <text name="ads_infohud_pallet_used_oil" text="Palete de óleo usado"/>
-        <text name="ads_infohud_pallet_used_coolant" text="Palete de fluido de arrefecimento usado"/>
+        <text name="ads_infohud_pallet_used_coolant" text="Palete de fluidos usados"/>
         <text name="ads_part_info_count" text="Quantidade"/>
         <text name="ads_part_info_charge" text="Carga"/>
         <text name="ads_part_info_condition" text="Estado"/>

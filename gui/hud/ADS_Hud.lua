@@ -1091,7 +1091,8 @@ local POUR_SOURCE_COLORS = {
 }
 local POUR_SOURCE_LABEL_KEYS = {
     canister = "ads_activity_source_canister",
-    dispenser = "ads_activity_source_dispenser"
+    dispenser = "ads_activity_source_dispenser",
+    drainCart = "ads_activity_source_drain_cart"
 }
 -- The panel stays up this long after the last pour frame or stroke.
 local REFILL_DISPLAY_HOLD_MS = 2000
@@ -1196,6 +1197,9 @@ function ADS_Hud:drawCanisterPour()
     if display == nil and ADS_OilBarrels ~= nil then
         display = ADS_OilBarrels.getLocalPourDisplay()
     end
+    if display == nil and ADS_OilDrainCart ~= nil then
+        display = ADS_OilDrainCart.getLocalPourDisplay()
+    end
     if display ~= nil then
         self.canisterPourDisplayCache = display
         self.canisterPourDisplayEndTime = now + REFILL_DISPLAY_HOLD_MS
@@ -1227,8 +1231,9 @@ function ADS_Hud:drawCanisterPour()
     end
 
     display.details = display.details or buildPourDetails(display)
-    local titleKey = POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
-    self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON, true,
+    local isWastePump = display.sourceKind == "drainCart"
+    local titleKey = isWastePump and "ads_waste_pump_progress" or POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
+    self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON, not isWastePump,
         display.details.fillColor, display.details)
 end
 
@@ -1245,7 +1250,7 @@ local HAND_ACTION_HINT_LIFETIME_MS = 250
 
 --- Submit every frame, like the game's attach context. Never replace a
 --- higher-priority native interaction (refuelling, unloading, etc.).
-function ADS_Hud.showHandActionContext(text, iconPath, inputAction, actionText)
+function ADS_Hud.showHandActionContext(text, iconPath, inputAction, actionText, keepDuringWastePump)
     local hud = ADS_Main ~= nil and ADS_Main.hud or nil
     local missionHud = g_currentMission ~= nil and g_currentMission.hud or nil
     local display = missionHud ~= nil and missionHud.contextActionDisplay or nil
@@ -1259,8 +1264,9 @@ function ADS_Hud.showHandActionContext(text, iconPath, inputAction, actionText)
         and (g_time or 0) < (notification.endTime or 0) then
         return
     end
+    local pour = hud.canisterPourDisplayCache
     if hud.fieldInspectionActivityProgress ~= nil or hud.handActivity ~= nil
-        or hud.canisterPourDisplayCache ~= nil then
+        or (pour ~= nil and not (keepDuringWastePump and pour.sourceKind == "drainCart")) then
         return
     end
 
