@@ -332,6 +332,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Opacidade do fundo atrás dos indicadores do velocímetro nos veículos com ADS. Aplica-se apenas à área dos indicadores. Configuração pessoal, não afeta outros jogadores."/>
         <text name="ads_hudHideEngineLoad_label" text="Ocultar Carga do Motor"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Oculta a leitura de carga do motor sob o ícone do motor no velocímetro. Configuração pessoal."/>
+        <text name="ads_hudShowLightSymbols_label" text="Mostrar Símbolos Das Luzes"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Mostra à esquerda do arco dos instrumentos uma faixa com as setas, farol baixo, farol alto, faróis de trabalho e giroflex. Configuração pessoal."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Leituras no Lugar de Luzes Apagadas"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Enquanto uma luz estiver apagada, sua leitura (carga, temperatura, tensão) aparece maior no centro da célula, no lugar do ícone. Quando a luz acende, o ícone e a leitura voltam às suas posições. Configuração pessoal."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Oficina da Concessionária 24/7"/>

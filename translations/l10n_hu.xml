@@ -332,6 +332,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="A sebességmérő jelzői mögötti háttér átlátszatlansága az ADS-es járműveken. Csak a jelzők területére vonatkozik. Személyes beállítás, nem érinti a többi játékost."/>
         <text name="ads_hudHideEngineLoad_label" text="Motor Terhelésének Elrejtése"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Elrejti a motor terhelésének kijelzését a sebességmérő motor jelzőlámpája alatt. Személyes beállítás."/>
+        <text name="ads_hudShowLightSymbols_label" text="Fényszimbólumok Megjelenítése"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="A műszerív bal oldalán megjeleníti az irányjelzők, a tompított és a távolsági fény, a munkalámpák és a villogó állapotát mutató sávot. Személyes beállítás."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Értékek a Kialudt Lámpák helyén"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Amíg egy lámpa nem világít, az értéke (terhelés, hőmérséklet, feszültség) az ikon helyett nagyobb méretben, a cellája közepén jelenik meg. Amikor a lámpa felgyullad, az ikon és az érték visszatér a helyére. Személyes beállítás."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Kereskedői Műhely 0–24"/>

@@ -332,6 +332,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Непрозорість фону за індикаторами спідометра у техніки з ADS. Налаштування впливає лише на область індикаторів. Особисте налаштування, на інших гравців не впливає."/>
         <text name="ads_hudHideEngineLoad_label" text="Приховати Навантаження Двигуна"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Прибирає показник навантаження під лампою двигуна на спідометрі. Особисте налаштування."/>
+        <text name="ads_hudShowLightSymbols_label" text="Показувати Символи Освітлення"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Показує ліворуч від дуги приладів смугу з покажчиками повороту, ближнім і дальнім світлом, робочими фарами та проблисковим маячком. Особисте налаштування."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Показники замість Згаслих Ламп"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Поки лампа не світиться, замість її іконки в центрі комірки великим шрифтом показується значення (навантаження, температура, напруга). Коли лампа загоряється, іконка і значення повертаються на свої місця. Особисте налаштування."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Майстерня Дилера 24/7"/>

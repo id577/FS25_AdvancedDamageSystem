@@ -332,6 +332,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Stopień krycia tła za wskaźnikami prędkościomierza w pojazdach z ADS. Dotyczy tylko obszaru wskaźników. Ustawienie osobiste, nie wpływa na innych graczy."/>
         <text name="ads_hudHideEngineLoad_label" text="Ukryj Obciążenie Silnika"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Ukrywa wskaźnik obciążenia silnika pod kontrolką silnika na prędkościomierzu. Ustawienie osobiste."/>
+        <text name="ads_hudShowLightSymbols_label" text="Pokaż Symbole Świateł"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Wyświetla po lewej stronie łuku wskaźników pasek z kierunkowskazami, światłami mijania i drogowymi, lampami roboczymi i kogutem. Ustawienie osobiste."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Wartości Zamiast Zgaszonych Kontrolek"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Gdy kontrolka nie świeci, jej wartość (obciążenie, temperatura, napięcie) jest wyświetlana w większym rozmiarze na środku pola zamiast ikony. Gdy kontrolka się zapala, ikona i wartość wracają na swoje miejsca. Ustawienie osobiste."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Warsztat Dealera 24/7"/>

@@ -332,6 +332,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Neprůhlednost pozadí za ukazateli rychloměru u vozidel s ADS. Platí pouze pro oblast ukazatelů. Osobní nastavení, neovlivňuje ostatní hráče."/>
         <text name="ads_hudHideEngineLoad_label" text="Skrýt Zatížení Motoru"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Skryje údaj o zatížení motoru pod kontrolkou motoru na rychloměru. Osobní nastavení."/>
+        <text name="ads_hudShowLightSymbols_label" text="Zobrazit Symboly Světel"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Zobrazí vlevo od oblouku přístrojů pás s blinkry, potkávacími a dálkovými světly, pracovními světly a majákem. Osobní nastavení."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Hodnoty Místo Zhasnutých Kontrolek"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Když kontrolka nesvítí, její hodnota (zatížení, teplota, napětí) se místo ikony zobrazí větší uprostřed jejího pole. Když se kontrolka rozsvítí, ikona a hodnota se vrátí na svá místa. Osobní nastavení."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dílna Prodejce 24/7"/>
