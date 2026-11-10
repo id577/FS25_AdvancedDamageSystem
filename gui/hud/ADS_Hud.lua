@@ -153,6 +153,89 @@ ADS_Hud.DASHBOARD_STATUS = {
     priorities = {fanReversal = 5, oil = 4, brakes = 3, warning = 2, service = 1}
 }
 
+local function isLightTypeActive(vehicle, lightType)
+    return bit32.band(vehicle.spec_lights.lightsTypesMask or 0, 2 ^ lightType) ~= 0
+end
+
+local function isTurnLightActive(vehicle, hud, turnLightState)
+    local state = vehicle.spec_lights.turnLightState
+    if state ~= turnLightState and state ~= Lights.TURNLIGHT_HAZARD then
+        return false
+    end
+    return hud.turnLightPhaseOn
+end
+
+-- A second band, a copy of the instrument arc shifted left by `shift` pixels
+-- and cut to the part the arc does not cover (baked into the texture by
+-- subtracting the shifted arc mask). It uses the same seven-row grid as the
+-- instrument arc, one light symbol per row; the symbols are drawn in the strip
+-- between both arcs. The textures are white masks tinted per state.
+ADS_Hud.LIGHT_SYMBOLS = {
+    shift = 48,
+    texture = "images/textures/ui/lightExtension.dds",
+    textureSize = {512, 512},
+    panelUVs = {0, 0, 321, 512},
+    iconSize = 22,
+    inactiveColor = {0.5, 0.5, 0.5, 1},
+    -- The vehicle counts one turn light period in turnLightRepetitionCount; the
+    -- symbols are lit for the first turnLightOnMs of each period.
+    turnLightPeriodMs = 1000,
+    turnLightOnMs = 500,
+    order = {
+        {
+            name = "blink_left",
+            color = {0.2, 1, 0.2, 1},
+            isActive = function(vehicle, hud)
+                return isTurnLightActive(vehicle, hud, Lights.TURNLIGHT_LEFT)
+            end
+        },
+        {
+            name = "low",
+            color = {0.2, 1, 0.2, 1},
+            isActive = function(vehicle)
+                return isLightTypeActive(vehicle, Lights.LIGHT_TYPE_DEFAULT)
+                    and not isLightTypeActive(vehicle, Lights.LIGHT_TYPE_HIGHBEAM)
+            end
+        },
+        {
+            name = "high",
+            color = {0.05, 0.4, 1, 1},
+            isActive = function(vehicle)
+                return isLightTypeActive(vehicle, Lights.LIGHT_TYPE_HIGHBEAM)
+            end
+        },
+        {
+            name = "work_front",
+            color = {0.2, 1, 0.2, 1},
+            isActive = function(vehicle)
+                return isLightTypeActive(vehicle, Lights.LIGHT_TYPE_WORK_FRONT)
+            end
+        },
+        {
+            name = "work_back",
+            color = {0.2, 1, 0.2, 1},
+            isActive = function(vehicle)
+                return isLightTypeActive(vehicle, Lights.LIGHT_TYPE_WORK_BACK)
+            end
+        },
+        {
+            name = "beacon",
+            color = {1, 0.55, 0, 1},
+            isActive = function(vehicle)
+                return vehicle.spec_lights.beaconLightsActive == true
+            end
+        },
+        {
+            name = "blink_right",
+            color = {0.2, 1, 0.2, 1},
+            isActive = function(vehicle, hud)
+                return isTurnLightActive(vehicle, hud, Lights.TURNLIGHT_RIGHT)
+            end
+        }
+    }
+}
+assert(#ADS_Hud.LIGHT_SYMBOLS.order == #ADS_Hud.DASHBOARD_ARC.order)
+
 -- The inline interval and bar keep the same layout while SERVICE is active.
 -- All coordinates stay above the speed readout (gauge-centre pixels).
 ADS_Hud.SERVICE_INTERVAL_READOUT = {
@@ -324,6 +407,23 @@ function ADS_Hud:new()
             self.dashboardSegments[slotIndex] = {segment = segment, glow = glow}
         end
         self.dashboardHalo = Overlay.new(self.modDirectory .. extension.haloTexture, 0, 0, 0, 0)
+    end
+    g_overlayManager:addTextureConfigFile(ADS_Hud.modDirectory .. "images/icons/hud/ads_lightSymbols.xml", "ads_LightSymbols")
+    local lights = ADS_Hud.LIGHT_SYMBOLS
+    self.lightExtensionPanel = Overlay.new(self.modDirectory .. lights.texture, 0, 0, 0, 0)
+    self.lightExtensionPanel:setUVs(GuiUtils.getUVs(lights.panelUVs, lights.textureSize))
+    self.lightExtensionPanel:setColor(unpack(extension.panelColor))
+    self.lightSymbols = {}
+    for slotIndex, definition in ipairs(lights.order) do
+        local segment = Overlay.new(self.modDirectory .. extension.segmentedTexture, 0, 0, 0, 0)
+        segment:setUVs(GuiUtils.getUVs(getDashboardBandUVs(slotIndex, extension.lineUVs[1],
+            extension.textureSize[2]), extension.textureSize))
+        table.insert(self.lightSymbols, {
+            icon = g_overlayManager:createOverlay("ads_LightSymbols." .. definition.name, 0, 0, 0, 0),
+            segment = segment,
+            color = definition.color,
+            isActive = definition.isActive
+        })
     end
     -- Vanilla filled circle (the selected gear marker), used as the empty-slot dot.
     self.emptySlotDot = g_overlayManager:createOverlay("gui.gearBg", 0, 0, 0, 0)
@@ -1907,6 +2007,28 @@ function ADS_Hud:storeScaledValues()
     if self.fanReversalIcon ~= nil then
         self.fanReversalIcon:setDimension(self:scalePixelValuesToScreenVector(arc.iconSize, arc.iconSize))
     end
+    local lights = ADS_Hud.LIGHT_SYMBOLS
+    local lightExtension = ADS_Hud.SPEEDMETER_EXTENSION
+    self.lightExtensionPanelWidth, self.lightExtensionPanelHeight = self:scalePixelValuesToScreenVector(
+        lightExtension.outerRadius + lights.shift, lightExtension.halfHeight * 2)
+    for slotIndex, lightSymbol in ipairs(self.lightSymbols) do
+        local bandBottomY = getDashboardSeparatorY(slotIndex)
+        local iconCenterY = getDashboardSlotCenterY(slotIndex)
+        -- Centre the symbol in the strip between both arcs at its own height.
+        local leftX = -math.sqrt(math.max(lightExtension.lineRadius ^ 2 - iconCenterY ^ 2, 0)) - lights.shift + arc.cellInset
+        local rightX = -math.sqrt(math.max(lightExtension.outerRadius ^ 2 - iconCenterY ^ 2, 0)) - arc.cellInset
+        local iconCenterX = (leftX + rightX) * 0.5
+        local haloHalf = lightExtension.haloSize * 0.5
+        lightSymbol.offsetX, lightSymbol.offsetY = self:scalePixelValuesToScreenVector(
+            iconCenterX - lights.iconSize * 0.5, iconCenterY - lights.iconSize * 0.5)
+        lightSymbol.haloOffsetX, lightSymbol.haloOffsetY = self:scalePixelValuesToScreenVector(
+            iconCenterX - haloHalf, iconCenterY - haloHalf)
+        lightSymbol.segmentOffsetX, lightSymbol.segmentOffsetY = self:scalePixelValuesToScreenVector(
+            -lightExtension.outerRadius - lights.shift, bandBottomY)
+        lightSymbol.icon:setDimension(self:scalePixelValuesToScreenVector(lights.iconSize, lights.iconSize))
+        lightSymbol.segment:setDimension(self:scalePixelValuesToScreenVector(
+            lightExtension.outerRadius, getDashboardSeparatorY(slotIndex - 1) - bandBottomY))
+    end
     self.indicatorValueTextSize = self:scalePixelToScreenHeight(arc.textSize)
     self.indicatorCaptionTextSize = self:scalePixelToScreenHeight(arc.captionSize)
     -- Status icons are positioned inside the live three-header span at draw.
@@ -2196,6 +2318,46 @@ function ADS_Hud:drawDashboardCellAccent(indicatorId, color, posX, posY, accente
     cell.segment:render()
 end
 
+-- One lit segment of the light band takes the symbol's colour with a soft halo
+-- behind it, like a lit instrument lamp; unlit symbols stay grey.
+-- Follows the vehicle's own turn light rhythm: each change of its repetition
+-- count starts a new period.
+function ADS_Hud:updateTurnLightPhase(vehicle)
+    local lights = ADS_Hud.LIGHT_SYMBOLS
+    local count = vehicle.spec_lights.turnLightRepetitionCount
+    local phase = self.turnLightPhase
+    if phase == nil or phase.vehicle ~= vehicle then
+        phase = {vehicle = vehicle, count = count}
+        self.turnLightPhase = phase
+    elseif phase.count ~= count then
+        phase.count = count
+        phase.startTime = g_time
+    end
+    self.turnLightPhaseOn = phase.startTime == nil or (g_time - phase.startTime) % lights.turnLightPeriodMs < lights.turnLightOnMs
+end
+
+function ADS_Hud:drawLightArc(vehicle, posX, posY)
+    local extension = ADS_Hud.SPEEDMETER_EXTENSION
+    self:updateTurnLightPhase(vehicle)
+    local inactiveColor = ADS_Hud.LIGHT_SYMBOLS.inactiveColor
+
+    for _, lightSymbol in ipairs(self.lightSymbols) do
+        local isLit = lightSymbol.isActive(vehicle, self)
+        local color = lightSymbol.color
+        lightSymbol.segment:setPosition(posX + lightSymbol.segmentOffsetX, posY + lightSymbol.segmentOffsetY)
+        lightSymbol.segment:setColor(unpack(isLit and color or extension.lineColor))
+        lightSymbol.segment:render()
+        if isLit and self.dashboardHalo ~= nil then
+            self.dashboardHalo:setPosition(posX + lightSymbol.haloOffsetX, posY + lightSymbol.haloOffsetY)
+            self.dashboardHalo:setColor(color[1], color[2], color[3], color[4] * extension.haloAlpha)
+            self.dashboardHalo:render()
+        end
+        lightSymbol.icon:setPosition(posX + lightSymbol.offsetX, posY + lightSymbol.offsetY)
+        lightSymbol.icon:setColor(unpack(isLit and color or inactiveColor))
+        lightSymbol.icon:render()
+    end
+end
+
 function ADS_Hud:drawDashboard()
     if self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystem == nil or self.vehicle:getIsADSExcluded() then
         return
@@ -2460,6 +2622,10 @@ function ADS_Hud:drawDashboard()
         end
     end
 
+    if ADS_Hud.getHasLightArc(vehicle) then
+        self:drawLightArc(vehicle, posX, posY)
+    end
+
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
     setTextBold(true)
@@ -2514,6 +2680,11 @@ local function getIsSpeedMeterExtended(vehicle)
         and not vehicle:getIsADSExcluded()
 end
 
+-- The light band is only shown for vehicles that have lights.
+function ADS_Hud.getHasLightArc(vehicle)
+    return getIsSpeedMeterExtended(vehicle) and vehicle.spec_lights ~= nil
+end
+
 local function getSpeedMeterExtensionRect(speedMeter)
     local extension = ADS_Hud.SPEEDMETER_EXTENSION
     local speedBg = speedMeter.speedBg
@@ -2532,6 +2703,9 @@ function ADS_Hud.getSpeedMeterLeftEdge(speedMeter)
 
     if getIsSpeedMeterExtended(speedMeter.vehicle) then
         local x = getSpeedMeterExtensionRect(speedMeter)
+        if ADS_Hud.getHasLightArc(speedMeter.vehicle) then
+            x = x - speedMeter:scalePixelToScreenWidth(ADS_Hud.LIGHT_SYMBOLS.shift)
+        end
         return math.min(x, speedMeter.speedBg.x)
     end
 
@@ -2578,6 +2752,13 @@ function ADS_Hud:drawSpeedMeterExtension(speedMeter)
     end
 
     local x, y, width, height = getSpeedMeterExtensionRect(speedMeter)
+    local hasLightArc = ADS_Hud.getHasLightArc(speedMeter.vehicle)
+    if hasLightArc then
+        local lightPanel = self.lightExtensionPanel
+        lightPanel:setPosition(x - speedMeter:scalePixelToScreenWidth(ADS_Hud.LIGHT_SYMBOLS.shift), y)
+        lightPanel:setDimension(self.lightExtensionPanelWidth, self.lightExtensionPanelHeight)
+        renderWithOpacityBoost(lightPanel, Overlay.render)
+    end
     local panel = self.speedMeterExtensionPanel
     panel:setPosition(x, y)
     panel:setDimension(width, height)
@@ -2591,11 +2772,14 @@ function ADS_Hud:drawSpeedMeterExtension(speedMeter)
     end
 
     self:drawDashboardSeparators(speedMeter)
+    if hasLightArc then
+        self:drawDashboardSeparators(speedMeter, ADS_Hud.LIGHT_SYMBOLS.shift)
+    end
 end
 
 -- A baked lit edge and soft cast shadow fade out towards the gradient.
 -- One reusable quad per rule avoids subdividing the fade every frame.
-function ADS_Hud:drawDashboardSeparators(speedMeter)
+function ADS_Hud:drawDashboardSeparators(speedMeter, lightShift)
     local arc = ADS_Hud.DASHBOARD_ARC
     local speedBg = speedMeter.speedBg
     local centerX = speedBg.x + speedMeter.speedGaugeCenterOffsetX
@@ -2606,6 +2790,11 @@ function ADS_Hud:drawDashboardSeparators(speedMeter)
     for lineIndex = 0, #arc.order do
         local lineY = getDashboardSeparatorY(lineIndex)
         local leftX, rightX = getDashboardSeparatorDrawBounds(lineY)
+        if lightShift ~= nil then
+            -- Light band: from its own arc to the instrument arc's outer edge.
+            leftX = leftX - lightShift
+            rightX = -math.sqrt(math.max(ADS_Hud.SPEEDMETER_EXTENSION.outerRadius ^ 2 - lineY ^ 2, 0)) - arc.separatorInset
+        end
 
         if rightX > leftX then
             local screenLeft, screenY = speedMeter:scalePixelValuesToScreenVector(leftX, lineY)
