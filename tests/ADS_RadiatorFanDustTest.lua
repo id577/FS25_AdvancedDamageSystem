@@ -297,6 +297,56 @@ near(outlets[1].offset[2], 1.6, "mesh pivot cannot pull dust down to the hitch")
 near(outlets[1].offset[3], 2.15, "mesh pivot cannot pull dust behind the tractor")
 delete(displaced)
 
+-- Coolant uses the same model search but sits inside the grille, not at the
+-- exterior dust outlet. Axle-identical short/long bonnets need different points.
+do
+    local consumables = ADS_Consumables
+    local getFamily = ADS_VehicleProfile.getFluidCapacityFamily
+    ADS_Consumables = {isConsumableApplicable = function() return true end}
+    ADS_VehicleProfile.getFluidCapacityFamily = function() return "tractor" end
+    dofile("scripts/core/ADS_ServicePoints.lua")
+    local function serviceVehicle()
+        local v = vehicle("unknown.xml")
+        v.rootNode, v.size = 1, {width = 2.5, height = 3, length = 8}
+        local function wheel(x, z)
+            return {node = 1, physics = {positionX = x, positionY = 0.9, positionZ = z, radius = 0.7}}
+        end
+        v.spec_wheels = {wheels = {wheel(-1, 1.4), wheel(1, 1.4), wheel(-1, -1.4), wheel(1, -1.4)}}
+        return v
+    end
+    local grille = attach("gridB1", {0, 1.4, 2})
+    local hidden = attach("hiddenDesign", {0, 0, 0})
+    data[hidden].visible = false
+    attach("frontGrille", {0, 1.5, 3.5}, hidden)
+    local hitch = attach("attacherJoints", {0, 0, 0})
+    attach("radiatorGrille", {0, 1.4, 3.4}, hitch)
+    local short = serviceVehicle()
+    local point = ADS_ServicePoints.getDrainOutletOffset(short, "coolant")
+    assert(point[3] > 1.4 and point[3] < 1.85,
+        "short bonnet drains behind the visible grille, ignoring hidden and hitch geometry")
+    local calls = nameCalls
+    ADS_ServicePoints.getDrainOutletOffset(short, "coolant")
+    equal(nameCalls, calls, "coolant geometry scan is cached")
+    -- A displaced mesh pivot must not drag the long tractor's point back to its axle.
+    data[grille].position = {0, 0, -2}
+    nodes[grille], data[grille].bounds = true, {0, 1.4, 5.2, 0.2}
+    local long = serviceVehicle()
+    local longPoint = ADS_ServicePoints.getDrainOutletOffset(long, "coolant")
+    assert(longPoint[3] > 2.8 and longPoint[3] < 3.1,
+        "long bonnet coolant follows grille geometry rather than the identical front axle")
+    near(longPoint[2], point[2], "coolant keeps the lower housing height rather than grille centre height")
+    local motor = ADS_ServicePoints.getDrainOffset(short, "motorOil")
+    local longMotor = ADS_ServicePoints.getDrainOffset(long, "motorOil")
+    for index = 1, 3 do near(motor[index], longMotor[index], "cooling refinement cannot move engine oil") end
+    delete(grille)
+    delete(hidden)
+    delete(hitch)
+    local fallback = ADS_ServicePoints.getDrainOutletOffset(serviceVehicle(), "coolant")
+    assert(fallback[3] > 1 and fallback[3] < 1.6, "missing cooling geometry retains axle-based fallback")
+    ADS_Consumables = consumables
+    ADS_VehicleProfile.getFluidCapacityFamily = getFamily
+end
+
 for _, example in ipairs({{"wheelLoader", "rear"}, {"telehandler", "side"}, {"tractor", "front"}}) do
     local target = vehicle("$data/vehicles/unknown/" .. example[1] .. ".xml")
     target.typeName = example[1]

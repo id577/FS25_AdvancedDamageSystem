@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Badanie stanu technicznego pojazdu"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Pokaż/ukryj punkty interakcji bez narzędzia"/>
+        <text name="ads_service_points_show" text="Pokaż punkty interakcji bez narzędzia"/>
+        <text name="ads_service_points_hide" text="Ukryj punkty interakcji bez narzędzia"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Zamknij powiadomienie"/>
         <text name="input_ADS_FULL_THROTTLE" text="Pełny gaz"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Regulacja ograniczenia gazu"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Regulacja ograniczenia gazu (kółko myszy)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Przedmuch chłodnicy (przytrzymaj)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Ograniczenie gazu"/>
         <text name="ads_fan_reversal_hint" text="ADS: Przedmuch chłodnicy"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="Spuść UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Spuść olej przekładniowy"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Spuść olej hydrauliczny"/>
-        <text name="ads_service_point_coolant_hot" text="Przed spuszczeniem płynu poczekaj, aż silnik ostygnie."/>
         <text name="ads_service_point_park_and_stop" text="Zaparkuj pojazd i wyłącz silnik."/>
         <text name="ads_field_filter_remove" text="Odkręć filtr"/>
         <text name="ads_field_filter_install" text="Zamontuj filtr"/>

@@ -316,13 +316,17 @@ local function getFanReferenceComponent(vehicle, node, fallback)
     return fallback
 end
 
-local function getAutomaticFanReference(vehicle, root, geometry)
+local function getAutomaticFanReference(vehicle, root, geometry, service)
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST.AUTO
     local stack, seen = {}, {}
-    for _, component in ipairs(vehicle.components or {}) do
-        if component.node ~= nil then stack[#stack + 1] = {node = component.node, context = ""} end
+    if service then
+        stack[1] = {node = root, context = ""}
+    else
+        for _, component in ipairs(vehicle.components or {}) do
+            if component.node ~= nil then stack[#stack + 1] = {node = component.node, context = ""} end
+        end
+        if #stack == 0 then stack[1] = {node = root, context = ""} end
     end
-    if #stack == 0 then stack[1] = {node = root, context = ""} end
     local best, bestScore, bestSurfaceDistance, count = nil, config.MIN_MATCH_SCORE - 1, -math.huge, 0
     while #stack > 0 and count < config.MAX_SCAN_NODES do
         local entry = table.remove(stack)
@@ -343,8 +347,9 @@ local function getAutomaticFanReference(vehicle, root, geometry)
                 if name:find("grill", 1, true) or name:find("grid", 1, true) then score = 110
                 elseif name:find("radiator", 1, true) then score = 100
                 elseif name:find("cooling", 1, true) or name:find("cooler", 1, true) then score = 95
-                elseif name:find("airfiltercleaner", 1, true) then score = 90
-                elseif name:find("fanengine", 1, true) or name:find("enginefan", 1, true) then score = 85 end
+                elseif service and (name:find("hood", 1, true) or name:find("bonnet", 1, true)) then score = 80
+                elseif not service and name:find("airfiltercleaner", 1, true) then score = 90
+                elseif not service and (name:find("fanengine", 1, true) or name:find("enginefan", 1, true)) then score = 85 end
             end
             local surfaceDistance = -math.huge
             if score >= config.MIN_MATCH_SCORE then
@@ -356,6 +361,7 @@ local function getAutomaticFanReference(vehicle, root, geometry)
                 -- A front-engine machine must not borrow a rear coupling's
                 -- cooling-like name, even if its pivot passes the height check.
                 if geometry.layout == "front" and z < -geometry.length * 0.05 then score = 0 end
+                if service and (z < geometry.minZ or z > geometry.maxZ) then score = 0 end
             end
             if score > bestScore or (score == bestScore and surfaceDistance > bestSurfaceDistance) then
                 best, bestScore, bestSurfaceDistance = node, score, surfaceDistance
@@ -370,6 +376,18 @@ local function getAutomaticFanReference(vehicle, root, geometry)
         end
     end
     return best
+end
+
+-- Front service work reuses the cooling scan, not the outward dust placement.
+-- Return the geometry centre in the frame component's space; callers cache it.
+function M.getFrontCoolingPosition(vehicle, root, axleZ, wheelbase, radius)
+    local config = ADS_Config.SERVICE_POINTS.TRACTOR_GEOMETRY.COOLANT
+    local size = vehicle.size or {}
+    local geometry = {layout = "front", width = size.width or 3, height = size.height or 3,
+        length = size.length or 6, minZ = axleZ - wheelbase * config.REAR_SEARCH_RATIO,
+        maxZ = axleZ + wheelbase * config.FRONT_SEARCH_RATIO + radius}
+    local reference = getAutomaticFanReference(vehicle, root, geometry, true)
+    if reference ~= nil then return getFanReferencePosition(reference, root) end
 end
 
 local function getInferredFanPlacement(reference, root, geometry)

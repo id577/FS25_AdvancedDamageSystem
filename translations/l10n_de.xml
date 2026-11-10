@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Fahrzeuginspektion"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Interaktionspunkte ohne Werkzeug ein-/ausblenden"/>
+        <text name="ads_service_points_show" text="Interaktionspunkte ohne Werkzeug einblenden"/>
+        <text name="ads_service_points_hide" text="Interaktionspunkte ohne Werkzeug ausblenden"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Benachrichtigung schließen"/>
         <text name="input_ADS_FULL_THROTTLE" text="Vollgas"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Gasbegrenzung einstellen"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Gasbegrenzung einstellen (Mausrad)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Kühler ausblasen (halten)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gasbegrenzung"/>
         <text name="ads_fan_reversal_hint" text="ADS: Kühler ausblasen"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="UTTO ablassen"/>
         <text name="ads_service_point_drain_transmission_oil" text="Getriebeöl ablassen"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Hydrauliköl ablassen"/>
-        <text name="ads_service_point_coolant_hot" text="Motor vor dem Ablassen abkühlen lassen."/>
         <text name="ads_service_point_park_and_stop" text="Fahrzeug abstellen und Motor ausschalten."/>
         <text name="ads_field_filter_remove" text="Filter abschrauben"/>
         <text name="ads_field_filter_install" text="Filter montieren"/>

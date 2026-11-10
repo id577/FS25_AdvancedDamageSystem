@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="drainHoseEnd" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="Black seal" materialId="3" diffuseColor="0.0156863 0.0156863 0.0156863 1" specularColor="0.501961 1 0">
+    </Material>
+    <Material name="Oil resistant black rubber" materialId="2" diffuseColor="0.0117647 0.0156863 0.0156863 1" specularColor="0.321569 1 0">
+    </Material>
+    <Material name="Zinc plated steel" materialId="1" diffuseColor="0.431373 0.45098 0.419608 1" specularColor="0.639216 1 0.878431">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="drainHoseEnd.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <!-- The root is at grip. Local +Z of drainOutlet and hoseAttach points out of each end. -->
+    <!-- capPivot carries the cap. capTether is the separate strap in the closed pose. -->
+    <TransformGroup name="drainHoseEnd" nodeId="14">
+      <TransformGroup name="capPivot" translation="0.001 0 0.083" nodeId="15">
+        <Shape name="sealingCap" shapeId="1" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <Shape name="tetherButton" shapeId="2" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <Shape name="capTether" translation="0.001 0 0.036" shapeId="3" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="2"/>
+      <Shape name="crimpSleeve" translation="0.001 0 0.036" shapeId="4" nodeId="19" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <TransformGroup name="drainOutlet" translation="0.001 0 0.083" nodeId="20"/>
+      <TransformGroup name="grip" nodeId="21"/>
+      <TransformGroup name="hoseAttach" translation="-0.014 0 -0.072" rotation="0 -168.701 0" nodeId="22"/>
+      <Shape name="hoseGrip" translation="0.001 0 0.036" shapeId="5" nodeId="23" castsShadows="true" receiveShadows="true" materialIds="2"/>
+      <Shape name="outletBody" translation="0.001 0 0.036" shapeId="6" nodeId="24" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="outletThread" translation="0.001 0 0.036" shapeId="7" nodeId="25" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="sealRing" translation="0.001 0 0.036" shapeId="8" nodeId="26" castsShadows="true" receiveShadows="true" materialIds="3"/>
+      <Shape name="tetherCollar" translation="0.001 0 0.036" shapeId="9" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="2"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

@@ -147,8 +147,9 @@ local function markChanged(case, spec)
     case:raiseActive()
 end
 
-local function onGreaseGunLoaded(case, gun, loadingState, args)
+local function onGreaseGunLoaded(case, vehicles, loadingState, args)
     local spec = getSpec(case)
+    local gun = vehicles ~= nil and vehicles[1] or nil
     local item = args.item
     if gun ~= nil and not gun.isDeleted and loadingState == VehicleLoadingState.OK then
         local fillType = g_fillTypeManager:getFillTypeIndexByName(item.fillType)
@@ -169,7 +170,9 @@ end
 local function takeGreaseGun(case, spec, slot, player, connection)
     local item = spec.guns[slot]
     if item == nil or spec.loadingGun ~= nil or player:getHeldHandTool() ~= nil then return false end
-    local x, y, z = ADS_Utils.getDropPositionBesideVehicle(case)
+    -- The player can open the case from either side. Spawn within grip range
+    -- even when they are standing on the opposite side of the case.
+    local x, y, z = localToWorld(player.rootNode, 0.8, 0.5, 0.6)
     local loading = VehicleLoadingData.new()
     loading:setFilename(modDirectory .. GREASE_GUN_XML)
     loading:setConfigurations({baseColor = item.color})
@@ -332,8 +335,17 @@ function M.getMenuOptions(case, player)
     for i = 1, GUN_SLOTS do
         local item = spec.guns[i]
         local key = item ~= nil and "ads_tool_case_gun_slot" or "ads_tool_case_empty_slot"
-        options[i + TOOL_COUNT] = {enabled = item ~= nil and spec.loadingGun == nil,
-            text = string.format(g_i18n:getText(key), i), empty = item == nil}
+        local text = string.format(g_i18n:getText(key), i)
+        if item ~= nil then
+            local amount = string.format(g_i18n:getText("ads_activity_source_grams"), math.floor(item.grams + 0.5))
+            local tier = item.grams > 0 and ADS_Consumables.GREASE_FILL_TYPES[item.fillType] or nil
+            local contents = amount
+            if tier ~= nil then
+                contents = g_i18n:getText("ads_grease_type_short_" .. string.lower(tier)) .. ", " .. amount
+            end
+            text = string.format("%s (%s)", text, contents)
+        end
+        options[i + TOOL_COUNT] = {enabled = item ~= nil and spec.loadingGun == nil, text = text, empty = item == nil}
     end
     return options
 end
@@ -425,7 +437,11 @@ end
 local function writeState(spec, streamId)
     streamWriteBool(streamId, spec.open)
     for i = 1, GUN_SLOTS do
-        streamWriteBool(streamId, spec.guns[i] ~= nil)
+        local item = spec.guns[i]
+        if streamWriteBool(streamId, item ~= nil) then
+            streamWriteFloat32(streamId, item.grams)
+            streamWriteString(streamId, item.fillType)
+        end
     end
 end
 
@@ -433,7 +449,13 @@ local function readState(case, streamId, initial)
     local spec = case[SPEC]
     spec.open = streamReadBool(streamId)
     for i = 1, GUN_SLOTS do
-        spec.guns[i] = streamReadBool(streamId) and true or nil
+        local item
+        if streamReadBool(streamId) then
+            local grams = streamReadFloat32(streamId)
+            local fillType = streamReadString(streamId)
+            item = {grams = grams, fillType = fillType}
+        end
+        spec.guns[i] = item
     end
     if initial then
         spec.progress = spec.open and 1 or 0

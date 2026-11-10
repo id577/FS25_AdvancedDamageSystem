@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Огляд техніки"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Показати/сховати точки взаємодії без інструмента"/>
+        <text name="ads_service_points_show" text="Показати точки взаємодії без інструмента"/>
+        <text name="ads_service_points_hide" text="Сховати точки взаємодії без інструмента"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Закрити сповіщення"/>
         <text name="input_ADS_FULL_THROTTLE" text="Повний газ"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Регулювання обмеження газу"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Регулювання обмеження газу (коліщатко миші)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продування радіатора (утримувати)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Обмеження газу"/>
         <text name="ads_fan_reversal_hint" text="ADS: Продування радіатора"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="Злити UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Злити трансмісійну оливу"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Злити гідравлічну оливу"/>
-        <text name="ads_service_point_coolant_hot" text="Зачекайте, поки двигун охолоне."/>
         <text name="ads_service_point_park_and_stop" text="Зупиніть техніку та заглушіть двигун."/>
         <text name="ads_field_filter_remove" text="Відкрутити фільтр"/>
         <text name="ads_field_filter_install" text="Установити фільтр"/>

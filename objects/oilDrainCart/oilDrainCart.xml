@@ -110,7 +110,7 @@
                     <torque normRpm="0.86" torque="0.88" />
                     <torque normRpm="1" torque="0.72" />
                 </motor>
-                <transmission minForwardGearRatio="118" maxForwardGearRatio="320" minBackwardGearRatio="165" maxBackwardGearRatio="320" />
+                <transmission minForwardGearRatio="103" maxForwardGearRatio="320" minBackwardGearRatio="165" maxBackwardGearRatio="320" />
             </motorConfiguration>
         </motorConfigurations>
         <motorStartDuration>0</motorStartDuration>

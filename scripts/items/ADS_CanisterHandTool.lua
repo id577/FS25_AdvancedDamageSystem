@@ -463,7 +463,8 @@ end
 --- speed (m/s); levelExit: the liquid leaves horizontally whatever the spout
 --- tilt (poured, not aimed). Returns true while the stream is visible, so the
 --- owner keeps its update running.
---- floorDistance: a fixed outlet can provide its precomputed vertical drop.
+--- floorDistance: a drain outlet supplies its drop and stays connected to that
+--- surface immediately; held tools retain their progressive ballistic pour.
 function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, levelExit, floorDistance)
     if stream == nil then
         return false
@@ -505,7 +506,7 @@ function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, level
     local step = config.FALL_SPEED * math.max(dt or 0, 0) / 1000
     if isFlowing then
         stream.tail = 0
-        stream.head = math.min(stream.head + step, pathEnd)
+        stream.head = floorDistance ~= nil and pathEnd or math.min(stream.head + step, pathEnd)
     else
         -- The flow stopped: the rest of the liquid falls away from the spout.
         local headStep = floorDistance ~= nil and step or 0

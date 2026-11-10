@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Ajoneuvon tarkastus"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Näytä/piilota vuorovaikutuspisteet ilman työkalua"/>
+        <text name="ads_service_points_show" text="Näytä vuorovaikutuspisteet ilman työkalua"/>
+        <text name="ads_service_points_hide" text="Piilota vuorovaikutuspisteet ilman työkalua"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Sulje ilmoitus"/>
         <text name="input_ADS_FULL_THROTTLE" text="Täysi kaasu"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Säädä kaasurajoitusta"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Säädä kaasurajoitusta (hiiren rulla)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Jäähdyttimen puhallus (pidä pohjassa)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Kaasuraja"/>
         <text name="ads_fan_reversal_hint" text="ADS: Jäähdyttimen puhallus"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="Tyhjennä UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Tyhjennä vaihteistoöljy"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Tyhjennä hydrauliöljy"/>
-        <text name="ads_service_point_coolant_hot" text="Anna moottorin jäähtyä ennen tyhjennystä."/>
         <text name="ads_service_point_park_and_stop" text="Pysäköi ajoneuvo ja sammuta moottori."/>
         <text name="ads_field_filter_remove" text="Kierrä suodatin irti"/>
         <text name="ads_field_filter_install" text="Asenna suodatin"/>

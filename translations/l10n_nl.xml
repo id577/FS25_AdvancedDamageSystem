@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Voertuiginspectie"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Interactiepunten zonder gereedschap tonen/verbergen"/>
+        <text name="ads_service_points_show" text="Interactiepunten zonder gereedschap tonen"/>
+        <text name="ads_service_points_hide" text="Interactiepunten zonder gereedschap verbergen"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Melding sluiten"/>
         <text name="input_ADS_FULL_THROTTLE" text="Volgas forceren"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Gaslimiet aanpassen"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Gaslimiet aanpassen (muiswiel)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiateur uitblazen (ingedrukt houden)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gaslimiet"/>
         <text name="ads_fan_reversal_hint" text="ADS: Radiateur uitblazen"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="UTTO aftappen"/>
         <text name="ads_service_point_drain_transmission_oil" text="Transmissieolie aftappen"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Hydrauliekolie aftappen"/>
-        <text name="ads_service_point_coolant_hot" text="Laat de motor afkoelen voordat je de koelvloeistof aftapt."/>
         <text name="ads_service_point_park_and_stop" text="Parkeer het voertuig en zet de motor uit."/>
         <text name="ads_field_filter_remove" text="Filter losschroeven"/>
         <text name="ads_field_filter_install" text="Filter monteren"/>

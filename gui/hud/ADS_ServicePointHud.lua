@@ -4,6 +4,8 @@
 -- Periodic look checks select one vehicle by its body or projected service points.
 -- Projection and aim follow the camera each frame. The case wheel uses the
 -- same projected markers and keeps the camera in control during selection.
+-- A held modifier plus R toggles bare-hand points; inspection reuses the player inspection lifecycle.
+-- The player input help reads the mode state to offer Show or Hide independently of focus.
 
 ADS_ServicePointHud = ADS_ServicePointHud or {}
 local M = ADS_ServicePointHud
@@ -50,6 +52,7 @@ for i, angle in ipairs(CASE_ANGLES) do
     caseOffsets[i] = {x = math.cos(radians), y = math.sin(radians)}
 end
 local points = {
+    inspection = {label = "ads_inspection_dialog_title", icon = "images/icons/workshop/workshop_log_inspection.dds"},
     motorOil = {label = "ads_service_point_drain_oil"},
     coolant = {label = "ads_service_point_drain_coolant", title = "ads_ws_consumable_coolant"},
     transmissionHydraulicOil = {label = "ads_service_point_drain_utto", title = "ads_ws_consumable_transmission_hydraulic_oil"},
@@ -58,6 +61,7 @@ local points = {
 for key, point in pairs(points) do point.key = key end
 local vehicle, focus, previewPoint, serviceTool, nextLook, nextNearbyLook
 local pointKeys, usingRatchet
+local handsEnabled = false
 local background, outline, caption, progressTrack, progressFill, progressFrame
 local probe = {}
 
@@ -105,7 +109,7 @@ local function isOccluded(vehicle, cx, cy, cz, x, y, z)
 end
 
 local function projectAnchor(target, offset, camera, px, py, pz)
-    local x, y, z = localToWorld(target.rootNode, offset[1], offset[2], offset[3])
+    local x, y, z = ADS_ServicePoints.getOffsetPosition(target, offset)
     local distance = math.sqrt((x - px)^2 + (y - py)^2 + (z - pz)^2)
     if distance > ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE then return end
 
@@ -116,20 +120,31 @@ local function projectAnchor(target, offset, camera, px, py, pz)
 end
 
 local function canTarget(target, player)
+    if serviceTool == nil then return ADS_ServicePoints.canInspect(target, player) end
     return target ~= nil and target.spec_AdvancedDamageSystem ~= nil and ADS_ServicePoints.canAccess(target, player)
 end
 
 local function getPointOffset(target, key)
+    if serviceTool == nil then return ADS_ServicePoints.getInspectionOffset(target) end
     if usingRatchet then return ADS_ServicePoints.getMarkerOffset(target, key) end
     return ADS_FieldFilters.getPointOffset(target, key, serviceTool)
 end
 
 local function getPointBlockKey(target, player, key)
+    if serviceTool == nil then
+        if not ADS_ServicePoints.canInspect(target, player) then return "ads_service_point_unavailable" end
+        if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
+            return "ads_field_inspection_engine_must_be_stopped"
+        end
+        if target:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then return "ads_ws_work_status_active" end
+        return
+    end
     if usingRatchet then return ADS_ServicePoints.getDrainBlockKey(target, player, key) end
     return ADS_FieldFilters.getPointBlockKey(target, player, key, serviceTool)
 end
 
 local function getProgress()
+    if serviceTool == nil then return ADS_PlayerInput.getInspectionProgress(vehicle) end
     if usingRatchet then return ADS_PlayerWorkshop.getDrainRatchetProgress() end
     return ADS_FieldFilters.getProgress()
 end
@@ -192,7 +207,9 @@ local function updateLook(player, held, camera, px, py, pz, config)
         usingRatchet = ADS_ServicePoints.isDrainTool(held)
     end
     if nextLook ~= nil and g_time < nextLook then return end
-    if usingRatchet then
+    if held == nil then
+        pointKeys = ADS_ServicePoints.HAND_KEYS
+    elseif usingRatchet then
         pointKeys = ADS_ServicePoints.DRAIN_KEYS
     else
         local keys = ADS_FieldFilters.getPointKeys(held)
@@ -221,12 +238,29 @@ end
 
 function M.clear()
     if previewPoint ~= nil then
-        if usingRatchet then ADS_PlayerWorkshop.stopDrainRatchet() else ADS_FieldFilters.stopClient() end
+        if serviceTool ~= nil then
+            if usingRatchet then ADS_PlayerWorkshop.stopDrainRatchet() else ADS_FieldFilters.stopClient() end
+        end
     end
     previewPoint = nil
     vehicle, focus, serviceTool, nextLook, nextNearbyLook = nil, nil, nil, nil, nil
     pointKeys, usingRatchet = nil, nil
     for _, point in pairs(points) do point.visible = false end
+end
+
+function M.toggleHands()
+    handsEnabled = not handsEnabled
+    M.clear()
+end
+
+function M.getHandsEnabled()
+    return handsEnabled
+end
+
+function M.isInspectionTarget(target)
+    local point = previewPoint or focus
+    return serviceTool == nil and vehicle == target and point ~= nil and point.visible
+        and ((0.5 - point.x) * g_screenAspectRatio)^2 + (0.5 - point.y)^2 <= ADS_Config.SERVICE_POINTS.AIM_RADIUS^2
 end
 
 function M.clearCase()
@@ -419,7 +453,8 @@ local function projectPoint(point, camera, px, py, pz)
 end
 
 function M.update(player, held, allowFocus)
-    if held == nil or player.rootNode == nil or player.rootNode == 0 or g_gui:getIsGuiVisible() then
+    if (held == nil and not handsEnabled) or not player.isControlled or player:getIsInVehicle()
+        or player:getAreHandsHoldingObject() or player.rootNode == nil or player.rootNode == 0 or g_gui:getIsGuiVisible() then
         M.clear()
         return
     end
@@ -489,6 +524,10 @@ function M.startAction(player)
         point.blockKey = blockKey
         return
     end
+    if point.key == "inspection" then
+        if ADS_PlayerInput.startInspection(target) then previewPoint, focus = point, nil end
+        return
+    end
     if point.filter then
         if ADS_FieldFilters.startClient(target, point.key, player, serviceTool) then previewPoint, focus = point, nil end
         return
@@ -544,7 +583,7 @@ end
 
 local function getIcon(point)
     if point.overlay == nil then
-        point.overlay = Overlay.new(modDirectory .. ICON_DIRECTORY .. point.key .. ".dds", 0, 0, 0, 0)
+        point.overlay = Overlay.new(modDirectory .. (point.icon or (ICON_DIRECTORY .. point.key .. ".dds")), 0, 0, 0, 0)
     end
     return point.overlay
 end
@@ -736,6 +775,7 @@ end
 
 function M.delete()
     M.clear()
+    handsEnabled = false
     M.clearCase()
     pendingTransfer = nil
     for row, masks in pairs(wheelMasks) do

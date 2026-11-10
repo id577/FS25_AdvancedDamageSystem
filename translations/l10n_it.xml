@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Ispezione del veicolo"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="Chiudi"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Mostra/nascondi punti di interazione a mani vuote"/>
+        <text name="ads_service_points_show" text="Mostra punti di interazione a mani vuote"/>
+        <text name="ads_service_points_hide" text="Nascondi punti di interazione a mani vuote"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Chiudi notifica"/>
         <text name="input_ADS_FULL_THROTTLE" text="Accelerazione massima"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Regola limite acceleratore"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Regola limite acceleratore (rotellina del mouse)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Soffiaggio radiatore (tenere premuto)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite acceleratore"/>
         <text name="ads_fan_reversal_hint" text="ADS: Soffiaggio radiatore"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="Scarica l’UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Scarica l’olio della trasmissione"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Scarica l’olio idraulico"/>
-        <text name="ads_service_point_coolant_hot" text="Lascia raffreddare il motore prima dello scarico."/>
         <text name="ads_service_point_park_and_stop" text="Parcheggia il veicolo e spegni il motore."/>
         <text name="ads_field_filter_remove" text="Svitare il filtro"/>
         <text name="ads_field_filter_install" text="Installare il filtro"/>

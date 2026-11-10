@@ -46,8 +46,6 @@ ADS_Config = {
             MAX_DURATION_MS = 60000,
             LITERS_PER_SECOND = {motorOil = 1, coolant = 1.6, transmissionHydraulicOil = 2.8, hydraulicOil = 2.4},
             MAX_MOVEMENT_METERS = 0.15,
-            OUTLET_PROBE_HEIGHT_METERS = 0.65,
-            OUTLET_OVERLAP_METERS = 0.035,
             MAX_DROP_METERS = 6,
             STREAM_RADIUS = 0.010,
             PUDDLE_LIFETIME_MS = 120000,
@@ -57,22 +55,41 @@ ADS_Config = {
             PUDDLE_RADIUS_PER_ROOT_LITER = 0.10,
             PUDDLE_SURFACE_OFFSET = 0.012
         },
-        MAX_COOLANT_DRAIN_TEMPERATURE = 50, -- °C, using ADS engine temperature as a proxy
-        DRAIN_AXLE_HEIGHT_RATIO = 0.45, -- height above the front tyre's nominal contact patch
-        DRAIN_AXLE_REAR_OFFSET = 0.35, -- m behind the front axle
-        COOLANT_DRAIN_FRONT_OFFSET = 0.55,
-        TRANSMISSION_DRAIN_WHEELBASE_RATIO = 0.20,
-        HYDRAULIC_DRAIN_WHEELBASE_RATIO = 0.39,
-        HYDRAULIC_DRAIN_SIDE_RATIO = 0.72,
-        BODY_MARKERS = {
-            MOTOR_OIL_HEIGHT_RATIO = 0.20, -- height above the front axle, in tyre radii
-            COOLANT_HEIGHT_RATIO = 0.45,
-            COOLANT_FRONT_RATIO = 0.55, -- offset ahead of the front axle, in tyre radii
-            TRANSMISSION_HEIGHT_RATIO = 0.08, -- height above the rear axle, in tyre radii
-            TRANSMISSION_WHEELBASE_RATIO = 0.30,
-            HYDRAULIC_HEIGHT_RATIO = 0.20,
-            HYDRAULIC_WHEELBASE_RATIO = 0.49,
-            HYDRAULIC_SIDE_RATIO = 0.44 -- fraction of half the track width
+        TRACTOR_GEOMETRY = {
+            MIN_WHEELBASE = 0.35,
+            ENGINE_REAR_WHEELBASE_RATIO = 0.30,
+            ENGINE_FRONT_RADIUS_RATIO = 0.20,
+            TRANSMISSION_FRONT_WHEELBASE_RATIO = 0.45,
+            BODY_HALF_WIDTH_TRACK_RATIO = 0.45, -- use the inner wheel centres, not dual-wheel width
+            BODY_HALF_WIDTH_MAX = 0.75,
+            REACH_HEIGHT_RADIUS_RATIO = -0.35,
+            OUTLET_HEIGHT_RADIUS_RATIO = 0.08, -- slightly above the axle, inside the estimated housing
+            FILTER_HEIGHT_RADIUS_RATIO = 0.35,
+            COOLANT = {
+                INSET_METERS = 0.28, -- behind the grille / cooling geometry centre, not outside it
+                REAR_SEARCH_RATIO = 0.30,
+                FRONT_SEARCH_RATIO = 0.65
+            },
+            -- Region, lateral fraction of body half-width, longitudinal fraction of region length.
+            DRAINS = {
+                motorOil = {"engine", 0, 0.40},
+                coolant = {"engine", 0, 0.88},
+                transmissionHydraulicOil = {"transmission", 0, 0.30},
+                hydraulicOil = {"transmission", 0.35, 0.78}
+            },
+            FILTERS = {
+                oilFilter = {"engine", 0.70, 0.35},
+                fuelFilter = {"engine", -0.70, 0.65},
+                transmissionHydraulicOilFilter = {"transmission", -0.70, 0.30},
+                hydraulicOilFilter = {"transmission", 0.70, 0.78}
+            }
+        },
+        -- Preserve the generic filter placement for non-tractor machines.
+        FILTER_FALLBACK = {
+            oilFilter = {0.40, 0.37, 0.24},
+            fuelFilter = {-0.40, 0.37, 0.16},
+            transmissionHydraulicOilFilter = {-0.40, 0.37, -0.15},
+            hydraulicOilFilter = {0.40, 0.37, -0.23}
         }
     },
 

@@ -1,0 +1,130 @@
+-- Exercise real drain presentation and shared stream geometry, not a mocked renderer.
+g_currentModName, g_currentModDirectory, g_time = "ADS_TEST", "", 0
+dofile("scripts/ADS_Config.lua")
+local nodes, nextNode = {}, 0
+local function node(name, parent)
+    nextNode = nextNode + 1
+    nodes[nextNode] = {name = name, parent = parent, children = {}, x = 0, y = 0, z = 0, visible = true}
+    if parent then table.insert(nodes[parent].children, nextNode) end
+    return nextNode
+end
+function createTransformGroup(name) return node(name) end
+function getRootNode() return 0 end
+function link(parent, child)
+    local old = nodes[child].parent
+    if old then
+        for i, id in ipairs(nodes[old].children) do
+            if id == child then table.remove(nodes[old].children, i); break end
+        end
+    end
+    nodes[child].parent = parent ~= 0 and parent or nil
+    if parent ~= 0 then table.insert(nodes[parent].children, child) end
+end
+function delete(id)
+    while #nodes[id].children > 0 do delete(nodes[id].children[1]) end
+    link(0, id)
+    nodes[id] = nil
+end
+function entityExists(id) return nodes[id] ~= nil end
+function getNumOfChildren(id) return #nodes[id].children end
+function getChildAt(id, index) return nodes[id].children[index + 1] end
+function getChild(id, name)
+    for _, child in ipairs(nodes[id].children) do if nodes[child].name == name then return child end end
+end
+function setTranslation(id, x, y, z) nodes[id].x, nodes[id].y, nodes[id].z = x, y, z end
+function getWorldTranslation(id)
+    local n = nodes[id]
+    local x, y, z = n.x, n.y, n.z
+    if n.parent then
+        local px, py, pz = getWorldTranslation(n.parent)
+        x, y, z = x + px, y + py, z + pz
+    end
+    return x, y, z
+end
+function localToWorld(id, x, y, z)
+    local px, py, pz = getWorldTranslation(id)
+    return px + x, py + y, pz + z
+end
+function worldDirectionToLocal(_, x, y, z) return x, y, z end
+function setVisibility(id, visible) nodes[id].visible = visible end
+function setDirection(id, x, y, z) nodes[id].direction = {x, y, z} end
+function setScale(id, x, y, z) nodes[id].scale = {x, y, z} end
+MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end}
+CollisionFlag = {TERRAIN = 1, STATIC_OBJECT = 2, BUILDING = 4, ROAD = 8, VEHICLE = 16}
+function raycastAll() end
+function getTerrainHeightAtWorldPos() return 0 end
+g_i3DManager = {
+    loadSharedI3DFile = function(_, filename)
+        assert(filename == ADS_Config.HAND_TOOLS.POUR_STREAM.FILENAME)
+        local root = node("root")
+        local stream = node("stream", root)
+        for _, name in ipairs({"streamMotorOil", "streamUtto", "streamHydraulic", "streamCoolant"}) do
+            local group = node(name, stream)
+            for i = 1, 10 do node("segment" .. i, group) end
+        end
+        return root, root
+    end,
+    releaseSharedI3DFile = function() end
+}
+local chassis = node("chassis")
+setTranslation(chassis, 3, 0.5, 4)
+local vehicle = {rootNode = chassis, spec_AdvancedDamageSystem = {}}
+local marker = {0.2, 1.4, 0.8}
+ADS_VehicleProfile = {getCatalogValue = function(_, path)
+    if path == "servicePoints.motorOilDrain" then return {0, 0.4, 1} end
+    if path == "servicePoints.motorOilMarker" then return marker end
+end}
+ADS_Consumables = {isConsumableApplicable = function() return true end}
+dofile("scripts/core/ADS_ServicePoints.lua")
+dofile("scripts/items/ADS_CanisterHandTool.lua")
+dofile("scripts/core/ADS_FieldDrain.lua")
+local function near(a, b, message) assert(math.abs(a - b) < 0.000001, message) end
+local function bounds()
+    local top, bottom, count = -math.huge, math.huge, 0
+    for id, n in pairs(nodes) do
+        if n.direction and n.visible and nodes[n.parent].visible then
+            local x, y, z = getWorldTranslation(id)
+            near(x, 3 + marker[1], "stream x stays at the displayed point")
+            near(z, 4 + marker[3], "stream z stays at the displayed point")
+            near(n.direction[2], -1, "drain falls vertically")
+            top, bottom, count = math.max(top, y), math.min(bottom, y - n.scale[3]), count + 1
+        end
+    end
+    assert(count > 0, "an active drain has visible geometry")
+    return top, bottom
+end
+ADS_FieldDrain.receive(vehicle, "motorOil", 0, 1, 0)
+ADS_FieldDrain.updateClient(16)
+local top, bottom = bounds()
+near(top, 0.5 + marker[2], "stream begins exactly at the body point")
+near(bottom, 0, "stream reaches the ground on its first visible frame")
+setTranslation(chassis, 3, 0.7, 4)
+ADS_FieldDrain.updateClient(16)
+top, bottom = bounds()
+near(top, 0.7 + marker[2], "stream follows chassis height without a top gap")
+near(bottom, 0, "changing chassis height does not lift the stream off the floor")
+ADS_FieldDrain.receive(vehicle, "motorOil", 0, 1, 0.6)
+ADS_FieldDrain.updateClient(16)
+top, bottom = bounds()
+near(bottom, top - 0.6, "a receiving tray ends the stream instead of the floor")
+ADS_FieldDrain.receive(vehicle, "motorOil", 0, -1, 0.6)
+ADS_FieldDrain.updateClient(16)
+local stoppedTop = bounds()
+assert(stoppedTop < top, "only a stopped flow detaches and falls away from the outlet")
+ADS_FieldDrain.updateClient(1000)
+assert(not ADS_FieldDrain.isActive(vehicle), "stopped liquid finishes falling")
+ADS_FieldDrain.reset()
+
+-- A held tool still grows its ballistic stream instead of appearing full-length.
+local spout = node("heldSpout")
+local stream = adsCanisterHandTool.createPourStream(spout)
+assert(adsCanisterHandTool.updatePourStream(stream, true, "coolant", 0.01, 0.4, 16, true))
+local length = 0
+for _, segment in ipairs(stream.segments.coolant) do
+    local n = nodes[segment]
+    if n.visible then length = length + n.scale[3] end
+end
+assert(length > 0 and length <= ADS_Config.HAND_TOOLS.POUR_STREAM.FALL_SPEED * 0.016 + 0.01,
+    "held canister preserves the progressive startup")
+adsCanisterHandTool.deletePourStream(stream)
+print("ADS_DrainStreamGeometryTest: PASS")

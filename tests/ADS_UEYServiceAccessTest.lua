@@ -340,6 +340,7 @@ wrench.addActionEvent = function(self, name, target, callback)
     callbacks[name] = function(value) callback(target, name, value) end
     return true, name
 end
+dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/input/ADS_PlayerInput.lua")
 PlayerInputComponent.registerActionEvents(player.inputComponent)
 PlayerInputComponent.registerActionEvents(player.inputComponent)

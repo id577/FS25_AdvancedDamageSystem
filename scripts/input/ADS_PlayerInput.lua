@@ -20,6 +20,7 @@ local adsInspectionVehicle = nil
 local adsInspectionActionId = nil
 local adsInspectionHoldVehicle = nil
 local adsInspectionHoldActivatable = nil
+local adsInspectionHoldKey = nil
 local adsInspectionHandTool = nil
 local adsInspectionHoldTime = 0
 local adsInspectionHoldTriggered = false
@@ -56,6 +57,11 @@ local RELEASE_TIMEOUT_MS = 200
 local adsWorkActionId = nil
 local adsWorkHandTool = nil
 local adsWorkTargetVehicle = nil
+local adsPointPress = false
+local adsServicePointsActionId, adsServicePointsTextKey
+local adsKeyDownOrder = {}
+local adsKeySequence, adsInputFrameSequence = 0, 0
+local adsServicePointsConsumedKey, adsServicePointsConsumedPress
 
 -- ==========================================================
 --                         HELPERS
@@ -64,9 +70,11 @@ local adsWorkTargetVehicle = nil
 local function adsResetInspectionHoldState()
     adsInspectionHoldVehicle = nil
     adsInspectionHoldActivatable = nil
+    adsInspectionHoldKey = nil
     adsInspectionHoldTime = 0
     adsInspectionHoldTriggered = false
 end
+
 
 -- Holder transfers can happen before either the next player tick or this
 -- action's release callback. Check the actual hand tool in both paths; a
@@ -161,18 +169,7 @@ local function adsGetInspectionVehicleFromTargeter(player)
         return nil
     end
 
-    local spec = object.spec_AdvancedDamageSystem
-    if spec == nil or object:getIsADSExcluded() then
-        return nil
-    end
-
-    local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(object)
-    if not forSale and g_currentMission ~= nil and g_currentMission.accessHandler ~= nil
-        and not (ADS_Workshop ~= nil and ADS_Workshop.canUseServiceTools ~= nil
-            and ADS_Workshop.canUseServiceTools(object, player))
-        and not g_currentMission.accessHandler:canPlayerAccess(object, player) then
-        return nil
-    end
+    if not ADS_ServicePoints.canInspect(object, player) then return nil end
 
     return object
 end
@@ -180,6 +177,85 @@ end
 -- ==========================================================
 --                         INSPECTION LIFECYCLE
 -- ==========================================================
+
+function M.startInspection(vehicle)
+    if adsActiveInspectionVehicle ~= nil or adsSelfRepairPreparation ~= nil then return false end
+    if vehicle ~= nil and vehicle.startFieldVisualInspectionProcess ~= nil
+        and vehicle:startFieldVisualInspectionProcess() then
+        adsActiveInspectionVehicle = vehicle
+        return true
+    end
+    return false
+end
+
+function M.getInspectionProgress(vehicle)
+    if vehicle == nil or vehicle ~= adsActiveInspectionVehicle then return nil end
+    local inspection = vehicle.spec_AdvancedDamageSystem.fieldInspection
+    if inspection ~= nil and inspection.isActive then
+        return inspection.elapsedTime / math.max(inspection.duration, 1)
+    end
+end
+
+local function adsUpdateServicePointsAction()
+    if adsServicePointsActionId == nil then return end
+    local key = ADS_ServicePointHud.getHandsEnabled() and "ads_service_points_hide" or "ads_service_points_show"
+    if key ~= adsServicePointsTextKey then
+        adsServicePointsTextKey = key
+        g_inputBinding:setActionEventText(adsServicePointsActionId, g_i18n:getText(key))
+    end
+end
+
+local function adsGetKeyboardKey(axis)
+    if axis ~= nil and axis:sub(1, 4) == "KEY_" then return Input[axis] end
+end
+
+local function adsGetBindingKey(binding)
+    local axes = binding ~= nil and binding.axisNames or nil
+    return axes ~= nil and adsGetKeyboardKey(axes[#axes]) or nil
+end
+
+function M.onKeyEvent(key, isDown)
+    if key == nil then return end
+    if not isDown then
+        adsKeyDownOrder[key] = nil
+    elseif adsKeyDownOrder[key] == nil then
+        adsKeySequence = adsKeySequence + 1
+        adsKeyDownOrder[key] = adsKeySequence
+    end
+end
+
+local function adsIsServicePointsKeyConsumed(binding, inputValue)
+    local key = adsGetBindingKey(binding)
+    return key ~= nil and key == adsServicePointsConsumedKey
+        and (inputValue <= 0 or adsKeyDownOrder[key] == adsServicePointsConsumedPress)
+end
+
+local function adsOnInputServicePoints(inputComponent, _, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
+    local player = inputComponent.player
+    if not player.isControlled or player:getIsInVehicle() or g_gui:getIsGuiVisible() then return end
+    if inputValue <= 0 then return end
+
+    local key = adsGetBindingKey(binding)
+    if key ~= nil then
+        local press = adsKeyDownOrder[key]
+        -- A shared inspection/grip key stays consumed even after the modifier is released.
+        adsServicePointsConsumedKey, adsServicePointsConsumedPress = key, press
+        if adsInspectionHoldKey == key then adsResetInspectionHoldState() end
+
+        local axes = binding.axisNames
+        if #axes > 1 then
+            -- GIANTS can activate a chord when either key completes it. Only a new
+            -- press of the binding's primary key may toggle the points.
+            if press == nil or press <= adsInputFrameSequence then return end
+            for i = 1, #axes - 1 do
+                local modifierPress = adsKeyDownOrder[adsGetKeyboardKey(axes[i])]
+                if modifierPress ~= nil and modifierPress > press then return end
+            end
+        end
+    end
+    ADS_ServicePointHud.toggleHands()
+    adsUpdateServicePointsAction()
+end
 
 local function adsCancelActiveInspection(reasonText)
     local vehicle = adsActiveInspectionVehicle
@@ -241,7 +317,8 @@ local function adsUpdateActiveInspection(inputComponent, dt)
     end
 
     local currentTargetVehicle = adsGetInspectionVehicleFromTargeter(player)
-    if currentTargetVehicle ~= vehicle then
+    if currentTargetVehicle ~= vehicle
+        and not (ADS_ServicePointHud ~= nil and ADS_ServicePointHud.isInspectionTarget(vehicle)) then
         adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
         return
     end
@@ -293,6 +370,17 @@ end
 -- own bindings; there is no extra ACTIVATE_HANDTOOL event on player input.
 local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inputValue, ...)
     local player = hands:getCarryingPlayer()
+    if adsPointPress then
+        if inputValue <= 0 then adsPointPress = false end
+        return
+    end
+    if player == g_localPlayer and ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getFocus() ~= nil then
+        if inputValue > 0 then
+            adsPointPress = true
+            ADS_ServicePointHud.startAction(player)
+        end
+        return
+    end
     if adsJackPressTarget ~= nil then
         if inputValue <= 0 then
             local pressed = adsJackPressTarget
@@ -328,6 +416,16 @@ local function adsUpdateHandsAction(player)
     local tool, target
     if ADS_MobileCharger ~= nil then tool, target = ADS_MobileCharger.getDisconnectTarget(player) end
     if tool == nil then
+        local pointVehicle, label
+        if ADS_ServicePointHud ~= nil then
+            local blockKey
+            pointVehicle, blockKey, label = ADS_ServicePointHud.getFocus()
+        end
+        if pointVehicle ~= nil then
+            g_inputBinding:setActionEventActive(adsChargerActionId, true)
+            g_inputBinding:setActionEventText(adsChargerActionId, g_i18n:getText(label))
+            return
+        end
         local jackKey = adsJackTarget ~= nil and ADS_TractorJack.getActionKey(adsJackTarget, true) or nil
         if adsChargerPressTarget ~= nil or adsJackPressTarget ~= nil or jackKey ~= nil then
             g_inputBinding:setActionEventActive(adsChargerActionId, true)
@@ -401,8 +499,9 @@ local function adsIsCtrlPressed()
         and (Input.isKeyPressed(Input.KEY_lctrl) or Input.isKeyPressed(Input.KEY_rctrl))
 end
 
-local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, callbackState, isAnalog)
-    if adsIsCtrlPressed() or adsHasEquipmentAction(inputComponent.player) then
+local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
+    if adsIsCtrlPressed() or adsIsServicePointsKeyConsumed(binding, inputValue)
+        or adsHasEquipmentAction(inputComponent.player) then
         return
     end
 
@@ -641,7 +740,11 @@ local function adsOnHandToolRegisterActionEvents(handTool)
     g_inputBinding:endActionEventsModification()
 end
 
-local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog)
+local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
+    if adsIsServicePointsKeyConsumed(binding, inputValue) then
+        adsResetInspectionHoldState()
+        return
+    end
     adsSyncInspectionHandTool(inputComponent.player)
     if adsHasEquipmentAction(inputComponent.player) then
         adsResetInspectionHoldState()
@@ -679,6 +782,7 @@ local function adsOnInputFieldInspection(inputComponent, actionName, inputValue,
     if adsInspectionHoldVehicle ~= adsInspectionVehicle then
         adsInspectionHoldVehicle = adsInspectionVehicle
         adsInspectionHoldActivatable = adsGetCurrentActivatable()
+        adsInspectionHoldKey = adsGetBindingKey(binding)
         adsInspectionHoldTime = 0
         adsInspectionHoldTriggered = false
     end
@@ -695,12 +799,8 @@ local function adsOnInputFieldInspection(inputComponent, actionName, inputValue,
 
         if adsSelfRepairWrench ~= nil then
             adsTriggerSelfRepair(adsInspectionHoldVehicle)
-        elseif adsInspectionHoldVehicle ~= nil and adsInspectionHoldVehicle.startFieldVisualInspectionProcess ~= nil then
-            local started = adsInspectionHoldVehicle:startFieldVisualInspectionProcess()
-
-            if started then
-                adsActiveInspectionVehicle = adsInspectionHoldVehicle
-            end
+        else
+            M.startInspection(adsInspectionHoldVehicle)
         end
     end
 end
@@ -708,6 +808,13 @@ end
 local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     superFunc(inputComponent, dt)
 
+    if inputComponent.player.isOwner then
+        adsInputFrameSequence = adsKeySequence
+        local key = adsServicePointsConsumedKey
+        if key ~= nil and not Input.isKeyPressed(key) then
+            adsServicePointsConsumedKey, adsServicePointsConsumedPress = nil, nil
+        end
+    end
     if not inputComponent.player.isOwner
         or g_inputBinding:getContextName() ~= PlayerInputComponent.INPUT_CONTEXT_NAME then
         if inputComponent.player.isOwner then
@@ -728,6 +835,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
 
     adsSyncInspectionHandTool(inputComponent.player)
+    adsUpdateServicePointsAction()
     if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(inputComponent.player) end
     adsUpdateCaseAction(inputComponent.player)
     if ADS_TractorJack ~= nil and g_time >= adsJackNextAimTime then
@@ -748,8 +856,16 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
 
     if adsActiveInspectionVehicle ~= nil then
-        if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear() end
+        if ADS_ServicePointHud ~= nil then
+            local player = inputComponent.player
+            if player:getHeldHandTool() == nil then
+                ADS_ServicePointHud.update(player, nil, true)
+            else
+                ADS_ServicePointHud.clear()
+            end
+        end
         g_inputBinding:setActionEventActive(adsInspectionActionId, true)
+        g_inputBinding:setActionEventTextVisibility(adsInspectionActionId, true)
         adsUpdateActiveInspection(inputComponent, dt)
         return
     end
@@ -805,16 +921,23 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         workTarget = adsInspectionVehicle
     end
     if ADS_ServicePointHud ~= nil then
-        local held = player.isControlled and not player:getIsInVehicle()
-            and (player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool) or nil
-        local pointTool = adsIsPointTool(held) and held or nil
-        ADS_ServicePointHud.update(player, pointTool, pointTool ~= nil and not ADS_PlayerWorkshop.isLocalWorking())
+        -- nil means native empty hands. Do not replace it with currentHandTool,
+        -- which can be the hands object rather than an equipped service tool.
+        local held = player:getHeldHandTool()
+        local pointTool = adsIsPointTool(held)
+        if held == nil or pointTool then
+            ADS_ServicePointHud.update(player, held, not ADS_PlayerWorkshop.isLocalWorking())
+        else
+            ADS_ServicePointHud.clear()
+        end
     end
     adsSetWorkAction(workTarget)
 
-    local isActive = not adsHasEquipmentAction(player)
-        and ((adsInspectionVehicle ~= nil and adsCanisterTarget == nil) or adsInspectionConsumeUntilRelease)
+    local hasInspectionTarget = adsInspectionVehicle ~= nil and adsCanisterTarget == nil
+    local isActive = not adsHasEquipmentAction(player) and (hasInspectionTarget or adsInspectionConsumeUntilRelease)
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
+    -- The action may be active solely to consume R. F1 needs a target.
+    g_inputBinding:setActionEventTextVisibility(adsInspectionActionId, isActive and hasInspectionTarget)
 
     if isActive then
         local textKey = adsSelfRepairWrench ~= nil and "ads_self_repair_hold_to_open"
@@ -851,6 +974,7 @@ local function adsOnPlayerEnterVehicle(player)
     if not player.isOwner then
         return
     end
+    adsInputFrameSequence = adsKeySequence
     if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
     adsChargerPressTarget, adsChargerTarget = nil, nil
     adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
@@ -885,6 +1009,18 @@ local function adsOnPlayerInputComponentRegisterActionEvents(inputComponent)
     end
 
     g_inputBinding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)
+
+    if InputAction.ADS_TOGGLE_SERVICE_POINTS ~= nil then
+        local registered, eventId = g_inputBinding:registerActionEvent(InputAction.ADS_TOGGLE_SERVICE_POINTS, inputComponent,
+            adsOnInputServicePoints, false, true, false, true, nil, true)
+        adsServicePointsActionId = registered and eventId or nil
+        adsServicePointsTextKey = nil
+        if adsServicePointsActionId ~= nil then
+            g_inputBinding:setActionEventTextVisibility(adsServicePointsActionId, true)
+            g_inputBinding:setActionEventTextPriority(adsServicePointsActionId, GS_PRIO_HIGH)
+            adsUpdateServicePointsAction()
+        end
+    end
 
     if InputAction.ADS_TOOL_CASE_SELECT ~= nil then
         local registered, caseEventId = g_inputBinding:registerActionEvent(
@@ -1013,6 +1149,7 @@ local function installHooks()
                 adsChargerHandTool, adsChargerActionId = handTool, eventId
                 adsChargerPressTarget = nil
                 adsJackPressTarget = nil
+                adsPointPress = false
                 return success, eventId
             end)
     end

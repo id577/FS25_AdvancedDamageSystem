@@ -66,7 +66,8 @@ If you do not want to read the full guide at the bottom of this page but still w
    Once the interval is reached, perform the `Maintenance` procedure in the workshop.
 
 2. **Inspect and prepare your machines every day.**  
-   Perform a daily inspection (hold `R` key) and basic pre-shift maintenance. Clean the vehicle with the `Air Compressor` and lubricate machines that require it with the `Grease Gun`. These simple routine actions greatly reduce the risk of avoidable failures.
+   Perform a daily inspection (hold `R`, or enable bare-hand points with `Alt+R` and left-click the inspection marker) and basic pre-shift maintenance. Clean the vehicle with the `Air Compressor` and lubricate machines that require it with the `Grease Gun`. These simple routine actions greatly reduce the risk of avoidable failures.
+   The `Alt+R` help entry remains available when looking at a vehicle: it offers **Show** while bare-hand points are disabled and **Hide** while they are enabled. Hold `Alt` and press `R` to toggle; you can keep `Alt` held for subsequent `R` presses. The modifier can be rebound in the controls; `R` remains the secondary key, like the fixed mouse wheel in throttle adjustment. Pressing the modifier while already holding `R` does not toggle. Releasing the modifier before `R` does not start an inspection.
 
 3. **Do not abuse your equipment.**  
    Avoid overloading, overheating, using implements that are too heavy or too demanding for the machine, excessive wheel slip in mud, hard work on a cold engine, and high-speed driving over rough terrain.  
@@ -567,7 +568,9 @@ ADS encourages you to spend a little time with your machines at the beginning of
 
 #### Pre-Shift Inspection
 
-You can start a pre-shift inspection by holding the `R` key near the vehicle you want to inspect.
+You can start a pre-shift inspection by holding the `R` key near the vehicle you want to inspect. With empty hands, you can also press `Alt+R` to show interaction points, aim at the inspection marker on the front of the vehicle, and left-click. The same inspection progress and sound run before the menu opens. Press `Alt+R` again to hide bare-hand points; tool-specific points remain tied to the held tool.
+
+You can reassign the full shortcut in the Advanced Damage System section of the controls menu. If `Alt+R` opens NVIDIA statistics, reassign either shortcut to free it for the game.
 
 - **What it does:** This quick routine check allows you to assess the level of technical fluids, the condition of radiator and air intake contamination, and potentially reveal active breakdowns that can realistically be identified through a visual inspection.
 

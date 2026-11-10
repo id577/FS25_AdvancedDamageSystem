@@ -4,7 +4,7 @@
 -- The server meters fluid through the plug and sends any fluid that reaches
 -- a tray into its fill unit. Client snapshots drive the gravity stream and
 -- floor stain. Consumable and cart levels use their existing sync and saving;
--- open drains and stains are transient.
+-- open drains and stains are transient. Each vehicle's points drain independently.
 
 ADS_FieldDrain = ADS_FieldDrain or {}
 local M = ADS_FieldDrain
@@ -40,14 +40,23 @@ local function findFloor(x, y, z)
     if y > terrainY and y - terrainY <= drop then return terrainY, 0, 1, 0 end
 end
 
-function M.isActive(vehicle)
-    local visual = clientFlows[vehicle]
-    return serverFlows[vehicle] ~= nil or (visual ~= nil and visual.active)
+function M.isActive(vehicle, key)
+    local flows, visuals = serverFlows[vehicle], clientFlows[vehicle]
+    if key ~= nil then
+        local visual = visuals ~= nil and visuals[key] or nil
+        return (flows ~= nil and flows[key] ~= nil) or (visual ~= nil and visual.active) or false
+    end
+    if flows ~= nil then return true end
+    if visuals ~= nil then
+        for _, flow in pairs(visuals) do
+            if flow.active then return true end
+        end
+    end
+    return false
 end
 
 local function updateOutlet(vehicle, flow)
-    local outlet = flow.outlet
-    flow.x, flow.y, flow.z = localToWorld(vehicle.rootNode, outlet[1], outlet[2], outlet[3])
+    flow.x, flow.y, flow.z = ADS_ServicePoints.getOffsetPosition(vehicle, flow.outlet)
     if flow.spout ~= nil then setTranslation(flow.spout, flow.x, flow.y, flow.z) end
 end
 
@@ -90,7 +99,12 @@ local function startFlow(vehicle, key, player)
     serial = serial + 1
     local flow = {key = key, serial = serial, outlet = outlet, startX = x, startY = y, startZ = z,
         rate = liters / duration, remaining = liters, spilled = 0, elapsed = 0, syncElapsed = 0}
-    serverFlows[vehicle] = flow
+    local flows = serverFlows[vehicle]
+    if flows == nil then
+        flows = {}
+        serverFlows[vehicle] = flows
+    end
+    flows[key] = flow
     updateOutlet(vehicle, flow)
     updateReceiver(flow)
     syncFlow(vehicle, flow, true)
@@ -128,7 +142,9 @@ function M.finishPlugServer(vehicle, key, player)
 end
 
 local function finishFlow(vehicle, flow)
-    serverFlows[vehicle] = nil
+    local flows = serverFlows[vehicle]
+    flows[flow.key] = nil
+    if next(flows) == nil then serverFlows[vehicle] = nil end
     if not vehicle.isDeleted then
         syncFlow(vehicle, flow, false)
         ADS_ConsumableActionEvent.refreshDialogs(vehicle)
@@ -159,19 +175,21 @@ end
 function M.updateServer(dt)
     if next(serverFlows) == nil and next(pendingPlugs) == nil then return end
     local config = getConfig()
-    for vehicle, flow in pairs(serverFlows) do
-        flow.elapsed = flow.elapsed + dt
-        if flow.elapsed >= config.UPDATE_MS then
-            if stepFlow(vehicle, flow, config) then
-                flow.syncElapsed = flow.syncElapsed + flow.elapsed
-                flow.elapsed = 0
-                if flow.syncElapsed >= config.SYNC_MS then
-                    flow.syncElapsed = flow.syncElapsed % config.SYNC_MS
-                    syncFlow(vehicle, flow, true)
-                    ADS_ConsumableActionEvent.refreshDialogs(vehicle)
+    for vehicle, flows in pairs(serverFlows) do
+        for _, flow in pairs(flows) do
+            flow.elapsed = flow.elapsed + dt
+            if flow.elapsed >= config.UPDATE_MS then
+                if stepFlow(vehicle, flow, config) then
+                    flow.syncElapsed = flow.syncElapsed + flow.elapsed
+                    flow.elapsed = 0
+                    if flow.syncElapsed >= config.SYNC_MS then
+                        flow.syncElapsed = flow.syncElapsed % config.SYNC_MS
+                        syncFlow(vehicle, flow, true)
+                        ADS_ConsumableActionEvent.refreshDialogs(vehicle)
+                    end
+                else
+                    finishFlow(vehicle, flow)
                 end
-            else
-                finishFlow(vehicle, flow)
             end
         end
     end
@@ -245,12 +263,15 @@ local function finishVisual(vehicle, flow)
         if #puddles >= config.PUDDLE_LIMIT then delete(table.remove(puddles, 1).node) end
         puddles[#puddles + 1] = {node = flow.puddle, expires = g_time + config.PUDDLE_LIFETIME_MS}
     end
-    clientFlows[vehicle] = nil
+    local flows = clientFlows[vehicle]
+    flows[flow.key] = nil
+    if next(flows) == nil then clientFlows[vehicle] = nil end
 end
 
 function M.receive(vehicle, key, liters, token, cartDrop)
     local active, sequence = token > 0, math.abs(token)
-    local flow = clientFlows[vehicle]
+    local flows = clientFlows[vehicle]
+    local flow = flows ~= nil and flows[key] or nil
     if flow ~= nil and flow.serial ~= sequence then
         finishVisual(vehicle, flow)
         flow = nil
@@ -258,7 +279,9 @@ function M.receive(vehicle, key, liters, token, cartDrop)
     if flow == nil then
         if not active and liters <= 0 then return end
         flow = {key = key, serial = sequence, visibleLiters = 0}
-        clientFlows[vehicle] = flow
+        if flows == nil then flows = {} end
+        flows[key] = flow
+        clientFlows[vehicle] = flows
     end
     flow.active, flow.liters, flow.lastSync, flow.cartDrop = active, liters, g_time, cartDrop or 0
     if flow.outlet == nil then
@@ -283,20 +306,22 @@ end
 function M.updateClient(dt)
     if next(clientFlows) == nil and #puddles == 0 then return end
     local config = getConfig()
-    for vehicle, flow in pairs(clientFlows) do
-        if vehicle.isDeleted or g_time - flow.lastSync > config.SYNC_TIMEOUT_MS then
-            flow.active = false
+    for vehicle, flows in pairs(clientFlows) do
+        for _, flow in pairs(flows) do
+            if vehicle.isDeleted or g_time - flow.lastSync > config.SYNC_TIMEOUT_MS then
+                flow.active = false
+            end
+            if flow.active and flow.spout ~= nil then updateOutlet(vehicle, flow) end
+            local drop = flow.impactY ~= nil and math.max(flow.y - flow.impactY, 0) or nil
+            local flowing = drop ~= nil and flow.stream ~= nil and adsCanisterHandTool.updatePourStream(
+                flow.stream, flow.active, flow.key, config.STREAM_RADIUS, 0, dt, false, drop)
+            if flow.x ~= nil and flow.liters > 0.000001 and (not flowing or flow.stream.head >= drop) then
+                if flow.puddle == nil then addPuddle(flow) end
+                flow.visibleLiters = flow.visibleLiters + (flow.liters - flow.visibleLiters) * math.min(dt / config.SYNC_MS, 1)
+                sizePuddle(flow, config)
+            end
+            if not flow.active and not flowing then finishVisual(vehicle, flow) end
         end
-        if flow.active and flow.spout ~= nil then updateOutlet(vehicle, flow) end
-        local drop = flow.impactY ~= nil and math.max(flow.y - flow.impactY, 0) or nil
-        local flowing = drop ~= nil and flow.stream ~= nil and adsCanisterHandTool.updatePourStream(
-            flow.stream, flow.active, flow.key, config.STREAM_RADIUS, 0, dt, false, drop)
-        if flow.x ~= nil and flow.liters > 0.000001 and (not flowing or flow.stream.head >= drop) then
-            if flow.puddle == nil then addPuddle(flow) end
-            flow.visibleLiters = flow.visibleLiters + (flow.liters - flow.visibleLiters) * math.min(dt / config.SYNC_MS, 1)
-            sizePuddle(flow, config)
-        end
-        if not flow.active and not flowing then finishVisual(vehicle, flow) end
     end
     while puddles[1] ~= nil and g_time >= puddles[1].expires do
         delete(table.remove(puddles, 1).node)
@@ -304,7 +329,9 @@ function M.updateClient(dt)
 end
 
 function M.reset()
-    for vehicle, flow in pairs(clientFlows) do finishVisual(vehicle, flow) end
+    for vehicle, flows in pairs(clientFlows) do
+        for _, flow in pairs(flows) do finishVisual(vehicle, flow) end
+    end
     for _, puddle in ipairs(puddles) do delete(puddle.node) end
     if puddleAsset ~= nil and puddleAsset ~= 0 then delete(puddleAsset) end
     if puddleRequest ~= nil then g_i3DManager:releaseSharedI3DFile(puddleRequest) end

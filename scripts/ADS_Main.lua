@@ -387,6 +387,10 @@ function M:onStartMission()
     end
 end
 
+function M:keyEvent(_, sym, _, isDown)
+    ADS_PlayerInput.onKeyEvent(sym, isDown)
+end
+
 function M:mouseEvent(posX, posY, isDown, isUp, button)
     local hud = M.hud
 

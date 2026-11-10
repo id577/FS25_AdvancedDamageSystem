@@ -1,20 +1,22 @@
 -- ==========================================================
 --                      SERVICE POINTS
 -- ==========================================================
--- Shared geometry and access rules for drain and filter interactions.
--- Body anchors place HUD markers; physical drain offsets govern fluid work.
+-- Shared geometry and access rules for inspection, drain and filter interactions.
+-- Tractor service regions keep outlets and screw-on filters inside the estimated
+-- housings; lower offsets govern reach. Geometry is built once, never per frame.
+-- Tractor shop categories also enable inferred geometry for custom vehicle types,
+-- without changing their fluid-capacity family or hydraulic-circuit rules.
+-- Articulated geometry is inferred in the components' original pose, then kept
+-- component-local so steering cannot detach markers, filters or the drain stream.
+-- Coolant alone refines its axle estimate from visible front cooling geometry,
+-- inset into the housing; the marker and stream retain the same position.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
 local RATCHET_TYPE = (g_currentModName or "") .. ".adsRatchet"
 M.MOTOR_OIL = "motorOil"
 M.DRAIN_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"}
-local filterAnchors = {
-    oilFilter = {"motorOil", 0.22, 0.17, 0.04, 0.24},
-    fuelFilter = {"coolant", -0.22, 0.14, -0.22, 0.16},
-    transmissionHydraulicOilFilter = {"transmissionHydraulicOil", -0.24, 0.18, 0.05, -0.15},
-    hydraulicOilFilter = {"hydraulicOil", 0.15, 0.18, -0.04, -0.23}
-}
+M.HAND_KEYS = {"inspection"}
 local drainCatalogPaths = {}
 for _, key in ipairs(M.DRAIN_KEYS) do
     drainCatalogPaths[key] = "servicePoints." .. key .. "Drain"
@@ -22,61 +24,120 @@ end
 
 local inferredGeometry = setmetatable({}, {__mode = "k"})
 
-local function inferGeometry(vehicle)
+local function inferGeometry(vehicle, references)
     local family = ADS_VehicleProfile.getFluidCapacityFamily(vehicle)
-    if family ~= "tractor" and family ~= "heavyTractor" then return nil end
-    if vehicle.spec_articulatedAxis ~= nil and vehicle.spec_articulatedAxis.componentJoint ~= nil then return nil end
+    if family ~= "tractor" and family ~= "heavyTractor"
+        and not AdvancedDamageSystem.hasStoreCategory(AdvancedDamageSystem.getVehicleCapabilities(vehicle),
+            "tractorsS", "tractorsM", "tractorsL") then return nil end
 
     local wheels = vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or nil
     if wheels == nil or #wheels < 4 then return nil end
-    local config = ADS_Config.SERVICE_POINTS
-    local frontY, frontZ, frontRadius, rearY, rearZ, rearRadius, halfTrack
+    local config = ADS_Config.SERVICE_POINTS.TRACTOR_GEOMETRY
+    local frontY, frontZ, frontRadius, rearY, rearZ, rearRadius, halfTrack, frontNode, rearNode
     for _, wheel in ipairs(wheels) do
         local physics = wheel.physics
         if physics ~= nil and physics.positionZ ~= nil and physics.radius ~= nil and physics.radius > 0
-            and wheel.node ~= nil and wheel.node ~= 0 then
-            local x, y, z = localToLocal(wheel.node, vehicle.rootNode, physics.positionX, physics.positionY, physics.positionZ)
+            and wheel.node ~= nil and wheel.node ~= 0 and (references == nil or references[wheel.node] ~= nil) then
+            local x, y, z = localToLocal(references and references[wheel.node] or wheel.node,
+                references and references[vehicle.rootNode] or vehicle.rootNode,
+                physics.positionX, physics.positionY, physics.positionZ)
             if frontZ == nil or z > frontZ then
                 frontY, frontZ, frontRadius = y, z, physics.radius
+                frontNode = wheel.node
             end
             if rearZ == nil or z < rearZ then
                 rearY, rearZ, rearRadius = y, z, physics.radius
+                rearNode = wheel.node
             end
-            halfTrack = math.max(halfTrack or 0, math.abs(x))
+            if math.abs(x) > 0.01 then halfTrack = math.min(halfTrack or math.huge, math.abs(x)) end
         end
     end
 
-    if frontZ ~= nil and frontZ - rearZ > config.DRAIN_AXLE_REAR_OFFSET then
+    if frontZ ~= nil and halfTrack ~= nil and frontZ - rearZ > config.MIN_WHEELBASE then
         local wheelbase = frontZ - rearZ
-        local frontDrainY = frontY - frontRadius * (1 - config.DRAIN_AXLE_HEIGHT_RATIO)
-        local rearDrainY = rearY - rearRadius * (1 - config.DRAIN_AXLE_HEIGHT_RATIO)
-        local motorZ = frontZ - config.DRAIN_AXLE_REAR_OFFSET
-        local body = config.BODY_MARKERS
-        return {
-            drains = {
-                motorOil = {0, frontDrainY, motorZ},
-                coolant = {0, frontDrainY, frontZ + config.COOLANT_DRAIN_FRONT_OFFSET},
-                transmissionHydraulicOil = {0, rearDrainY, rearZ + wheelbase * config.TRANSMISSION_DRAIN_WHEELBASE_RATIO},
-                hydraulicOil = {halfTrack * config.HYDRAULIC_DRAIN_SIDE_RATIO, rearDrainY,
-                    rearZ + wheelbase * config.HYDRAULIC_DRAIN_WHEELBASE_RATIO}
-            },
-            markers = {
-                motorOil = {0, frontY + frontRadius * body.MOTOR_OIL_HEIGHT_RATIO, motorZ},
-                coolant = {0, frontY + frontRadius * body.COOLANT_HEIGHT_RATIO,
-                    frontZ + math.min(config.COOLANT_DRAIN_FRONT_OFFSET, frontRadius * body.COOLANT_FRONT_RATIO)},
-                transmissionHydraulicOil = {0, rearY + rearRadius * body.TRANSMISSION_HEIGHT_RATIO,
-                    rearZ + wheelbase * body.TRANSMISSION_WHEELBASE_RATIO},
-                hydraulicOil = {halfTrack * body.HYDRAULIC_SIDE_RATIO, rearY + rearRadius * body.HYDRAULIC_HEIGHT_RATIO,
-                    rearZ + wheelbase * body.HYDRAULIC_WHEELBASE_RATIO}
-            }
+        local halfWidth = math.min(halfTrack * config.BODY_HALF_WIDTH_TRACK_RATIO, config.BODY_HALF_WIDTH_MAX)
+        local regions = {
+            engine = {frontZ - wheelbase * config.ENGINE_REAR_WHEELBASE_RATIO,
+                frontZ + frontRadius * config.ENGINE_FRONT_RADIUS_RATIO, frontY, frontRadius, frontNode},
+            transmission = {rearZ, rearZ + wheelbase * config.TRANSMISSION_FRONT_WHEELBASE_RATIO,
+                rearY, rearRadius, rearNode}
         }
+        local function place(definition, heightRatio)
+            local region = regions[definition[1]]
+            return {halfWidth * definition[2], region[3] + region[4] * heightRatio,
+                region[1] + (region[2] - region[1]) * definition[3]}
+        end
+        local geometry = {drains = {}, markers = {}, filters = {}}
+        for key, definition in pairs(config.DRAINS) do
+            geometry.drains[key] = place(definition, config.REACH_HEIGHT_RADIUS_RATIO)
+            geometry.markers[key] = place(definition, config.OUTLET_HEIGHT_RADIUS_RATIO)
+        end
+        for key, definition in pairs(config.FILTERS) do
+            geometry.filters[key] = place(definition, config.FILTER_HEIGHT_RADIUS_RATIO)
+        end
+        -- Scan the actual front frame, then express the result in the same
+        -- construction space as the axle estimate before anchoring the points.
+        local coolingNode = references and frontNode or vehicle.rootNode
+        local axleZ = select(3, localToLocal(references and references[vehicle.rootNode] or vehicle.rootNode,
+            references and references[coolingNode] or coolingNode, 0, frontY, frontZ))
+        local coolingX, coolingY, coolingZ = ADS_VehicleProfile.getFrontCoolingPosition(vehicle, coolingNode, axleZ, wheelbase, frontRadius)
+        if coolingZ ~= nil then
+            local _, _, z = localToLocal(references and references[coolingNode] or coolingNode,
+                references and references[vehicle.rootNode] or vehicle.rootNode,
+                coolingX, coolingY, coolingZ - config.COOLANT.INSET_METERS)
+            z = math.max(regions.engine[1], z)
+            geometry.drains.coolant[3], geometry.markers.coolant[3] = z, z
+        end
+        if references ~= nil then
+            if frontNode == rearNode then return nil end
+            for _, points in pairs(geometry) do
+                for key, point in pairs(points) do
+                    local definition = config.DRAINS[key] or config.FILTERS[key]
+                    local node = regions[definition[1]][5]
+                    point[1], point[2], point[3] = localToLocal(references[vehicle.rootNode], references[node],
+                        point[1], point[2], point[3])
+                    point.node = node
+                end
+            end
+        end
+        return geometry
     end
+end
+
+local function inferArticulatedGeometry(vehicle, joint)
+    local components, indices = vehicle.components, joint.componentIndices
+    if components == nil or indices == nil then return nil end
+    local first, second = components[indices[1]], components[indices[2]]
+    if first == nil or second == nil then return nil end
+    local references = {}
+    for _, component in ipairs({components[1], first, second}) do
+        if component.originalTranslation == nil or component.originalRotation == nil then return nil end
+    end
+    -- Temporary reference nodes avoid reading a steered/saved pose as construction
+    -- geometry. They are discarded immediately; only local offsets are cached.
+    for _, component in ipairs({components[1], first, second}) do
+        if references[component.node] == nil then
+            local node = createTransformGroup("adsServiceReference")
+            link(getRootNode(), node)
+            setTranslation(node, unpack(component.originalTranslation))
+            setRotation(node, unpack(component.originalRotation))
+            references[component.node] = node
+        end
+    end
+    local geometry = inferGeometry(vehicle, references)
+    for _, node in pairs(references) do delete(node) end
+    return geometry
 end
 
 local function getInferredGeometry(vehicle)
     local geometry = inferredGeometry[vehicle]
     if geometry == nil then
-        geometry = inferGeometry(vehicle) or false
+        local joint = vehicle.spec_articulatedAxis ~= nil and vehicle.spec_articulatedAxis.componentJoint or nil
+        if joint ~= nil then
+            geometry = inferArticulatedGeometry(vehicle, joint) or false
+        else
+            geometry = inferGeometry(vehicle) or false
+        end
         inferredGeometry[vehicle] = geometry
     end
     return geometry
@@ -111,66 +172,58 @@ function M.getMarkerOffset(vehicle, key)
 end
 
 function M.getFilterOffset(vehicle, key)
-    local anchor = filterAnchors[key]
-    if anchor == nil or vehicle == nil or vehicle.isDeleted or vehicle.rootNode == nil or vehicle.rootNode == 0
+    local fallback = ADS_Config.SERVICE_POINTS.FILTER_FALLBACK[key]
+    if fallback == nil or vehicle == nil or vehicle.isDeleted or vehicle.rootNode == nil or vehicle.rootNode == 0
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
         or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
 
-    local marker = M.getMarkerOffset(vehicle, anchor[1])
-    if marker ~= nil then
-        return {marker[1] + anchor[2], marker[2] + anchor[3], marker[3] + anchor[4]}
-    end
+    local geometry = getInferredGeometry(vehicle)
+    if geometry then return geometry.filters[key] end
 
     local size = vehicle.size or {}
-    local side = anchor[2] < 0 and -1 or 1
-    return {side * (size.width or 2) * 0.40, (size.height or 2) * 0.37, (size.length or 3) * anchor[5]}
+    return {(size.width or 2) * fallback[1], (size.height or 2) * fallback[2], (size.length or 3) * fallback[3]}
+end
+
+function M.getOffsetPosition(vehicle, offset)
+    return localToWorld(offset.node or vehicle.rootNode, offset[1], offset[2], offset[3])
 end
 
 function M.getDrainPosition(vehicle, key)
     local offset = M.getDrainOffset(vehicle, key)
-    if offset ~= nil then return localToWorld(vehicle.rootNode, offset[1], offset[2], offset[3]) end
+    if offset ~= nil then return M.getOffsetPosition(vehicle, offset) end
 end
 
-local function isVehicleShape(vehicle, node)
-    while node ~= nil and node ~= 0 do
-        if node == vehicle.rootNode then return true end
-        for _, component in ipairs(vehicle.components or {}) do
-            if node == component.node then return true end
-        end
-        node = getParent(node)
-    end
-    return false
-end
-
-local outletProbe = {}
-
-function outletProbe:hit(actor, x, y, z, distance, nx, ny, nz, subShape, shape)
-    if getHasTrigger ~= nil and ((actor ~= nil and actor ~= 0 and getHasTrigger(actor))
-        or (shape ~= nil and shape ~= 0 and getHasTrigger(shape))) then return true end
-    if distance >= 0 and distance < self.distance and ny < -0.1
-        and (isVehicleShape(self.vehicle, actor) or isVehicleShape(self.vehicle, shape)) then
-        self.distance, self.y = distance, y
-    end
-    return true
-end
-
--- Resolve the outlet once per drain. Keep the slight overlap inside the
--- underside so the rendered stream meets the body even on a lifted vehicle.
+-- Use the displayed body point for both collection and the visible stream.
+-- Collision meshes can sit below the body or omit it entirely; probing them
+-- must not move the outlet away from the point the player opened.
 function M.getDrainOutletOffset(vehicle, key)
-    local offset = M.getDrainOffset(vehicle, key)
-    if offset == nil then return nil end
-    local x, y, z = localToWorld(vehicle.rootNode, offset[1], offset[2], offset[3])
-    local config = ADS_Config.SERVICE_POINTS.FIELD_DRAIN
-    outletProbe.vehicle, outletProbe.distance, outletProbe.y = vehicle, math.huge, nil
-    raycastAll(x, y, z, 0, 1, 0, config.OUTLET_PROBE_HEIGHT_METERS, "hit", outletProbe, CollisionFlag.VEHICLE, false, true)
-    outletProbe.vehicle = nil
-    if outletProbe.y == nil then return offset end
-    return {worldToLocal(vehicle.rootNode, x, outletProbe.y + config.OUTLET_OVERLAP_METERS, z)}
+    return M.getMarkerOffset(vehicle, key)
 end
 
 function M.isDrainWithinReach(vehicle, offset, px, py, pz)
-    local x, y, z = localToWorld(vehicle.rootNode, offset[1], offset[2], offset[3])
+    local x, y, z = M.getOffsetPosition(vehicle, offset)
     return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= ADS_Config.SERVICE_POINTS.USE_DISTANCE^2
+end
+
+-- Inspections keep the existing access policy, including sale vehicles and
+-- repair contracts whose hands-on service is still locked.
+function M.canInspect(vehicle, player)
+    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
+        or vehicle:getIsADSExcluded() then return false end
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return true end
+    local access = g_currentMission ~= nil and g_currentMission.accessHandler or nil
+    return access == nil
+        or (ADS_Workshop ~= nil and ADS_Workshop.canUseServiceTools ~= nil
+            and ADS_Workshop.canUseServiceTools(vehicle, player))
+        or access:canPlayerAccess(vehicle, player)
+end
+
+function M.getInspectionOffset(vehicle)
+    local marker = ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints.inspectionMarker")
+    if marker ~= nil then return marker, marker end
+    local size = vehicle.size or {}
+    marker = {0, (size.height or 2) * 0.40, (size.length or 3) * 0.5}
+    return marker, marker
 end
 
 function M.canAccess(vehicle, player)
@@ -201,7 +254,7 @@ function M.getDrainBlockKey(vehicle, player, key)
     if not M.isDrainWithinReach(vehicle, drain, px, py, pz) then
         return "ads_service_point_unavailable"
     end
-    if ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle) then return "ads_ws_work_status_active" end
+    if ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle, key) then return "ads_ws_work_status_active" end
     local blockKey = M.getDrainVehicleBlockKey(vehicle, key)
     if blockKey ~= nil then return blockKey end
     local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, key)
@@ -215,8 +268,4 @@ function M.getDrainVehicleBlockKey(vehicle, key)
         return "ads_service_point_park_and_stop"
     end
     if ADS_PlayerWorkshop.hasActiveWork(vehicle) then return "ads_ws_work_status_active" end
-    if key == "coolant" and (vehicle.spec_AdvancedDamageSystem.engineTemperature or 0)
-        > ADS_Config.SERVICE_POINTS.MAX_COOLANT_DRAIN_TEMPERATURE then
-        return "ads_service_point_coolant_hot"
-    end
 end

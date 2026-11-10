@@ -5,6 +5,11 @@ dofile("scripts/ADS_Config.lua")
 Class = function(class) return {__index = class} end
 Event = {new = function(mt) return setmetatable({}, mt) end}
 InitEventClass = function() end
+-- Load the real category helpers without loading unrelated gameplay modules.
+g_currentModDirectory = ""
+source = function() end
+ADS_Consumables = {registerMaintenanceState = function() end}
+dofile("scripts/core/ADS_Specialization.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/events/ADS_ConsumableActionEvent.lua")
 
@@ -20,16 +25,8 @@ worldToLocal = function(node, x, y, z)
     local origin = position[node]
     return x - origin[1], y - origin[2], z - origin[3]
 end
-function getParent(node) return node == 4 and 1 or 0 end
 CollisionFlag = {TERRAIN = 1, STATIC_OBJECT = 2, BUILDING = 4, ROAD = 8, VEHICLE = 16}
-local hasUnderside = false
-function raycastAll(x, y, z, _, dy, _, _, callback, probe)
-    if not hasUnderside or dy ~= 1 then return end
-    probe[callback](probe, 3, x, y + 0.10, z, 0.10, 0, -1, 0)
-    probe[callback](probe, 1, x, y + 0.40, z, 0.40, 0, -1, 0)
-    probe[callback](probe, 1, x, y + 0.15, z, 0.15, 0, 1, 0)
-    probe[callback](probe, 4, x, y + 0.25, z, 0.25, 0, -1, 0)
-end
+function raycastAll() end
 function getTerrainHeightAtWorldPos() return 0 end
 
 local level, applied, sync = 1, 0, nil
@@ -58,10 +55,12 @@ g_currentMission = {
 g_farmManager = {getFarmByUserId = function() return {farmId = player.farmId} end}
 g_server = {broadcastEvent = function(_, event) sync = event end}
 local motorMarker
-ADS_VehicleProfile = {getCatalogValue = function(_, path)
+ADS_VehicleProfile = {getCatalogValue = function(target, path)
+    if target ~= vehicle then return nil end
     if path == "servicePoints.motorOilDrain" then return {0, 0.6, 1} end
     if path == "servicePoints.motorOilMarker" then return motorMarker end
-end, getFluidCapacityFamily = function() return "tractor" end}
+end, getFluidCapacityFamily = function(target) return target.family or "tractor" end,
+    getFrontCoolingPosition = function() end}
 local function wheel(x, z)
     return {node = 1, physics = {positionX = x, positionY = 0.9, positionZ = z, radius = 0.7}}
 end
@@ -88,6 +87,33 @@ ADS_Consumables = {
     end,
     getConsumableState = function() return {level = level} end
 }
+
+do
+    local function customVehicle(category, articulated)
+        return {
+            rootNode = 1, family = "agricultural", type = {name = "Mod.Case1455xl"},
+            spec_AdvancedDamageSystem = {adsVehicleCapabilities = {storeCategories = {category}}},
+            spec_wheels = vehicle.spec_wheels,
+            spec_articulatedAxis = articulated and {componentJoint = {}} or nil,
+            getOwnerFarmId = vehicle.getOwnerFarmId, owner = 1,
+            getLastSpeed = vehicle.getLastSpeed, speed = 0,
+            getIsMotorStarted = vehicle.getIsMotorStarted
+        }
+    end
+    local custom = customVehicle("tractorsS")
+    for _, fluid in ipairs({"motorOil", "transmissionHydraulicOil"}) do
+        local x, y, z = ADS_ServicePoints.getDrainPosition(custom, fluid)
+        assert(x ~= nil, "a custom tractor type in tractorsS has a physical " .. fluid .. " drain")
+        position[2] = {x, y, z}
+        assert(ADS_ServicePoints.getDrainBlockKey(custom, player, fluid) == nil,
+            "the ratchet can use the custom tractor's " .. fluid .. " drain")
+    end
+    assert(ADS_ServicePoints.getDrainOffset(customVehicle("harvesters"), key) == nil,
+        "non-tractor categories do not gain automatic tractor drains")
+    assert(ADS_ServicePoints.getDrainOffset(customVehicle("tractorsS", true), key) == nil,
+        "incomplete articulated construction data cannot produce automatic drain points")
+    position[2] = {0, 0, 1}
+end
 
 local function request(amount, consumableKey, requestOperation)
     ADS_ConsumableActionRequestEvent.new(vehicle, consumableKey or key, requestOperation or operation, amount):run(connection)
@@ -173,20 +199,10 @@ request(1, "transmissionHydraulicOil")
 assert(applied == 5, "a nearby coolant point cannot authorize a distant gearbox drain")
 vehicle.spec_AdvancedDamageSystem.engineTemperature = 80
 request(1, "coolant")
-assert(applied == 5, "hot coolant drain is refused")
+assert(applied == 6 and lastFluid == "coolant" and sync.consumableKey == lastFluid,
+    "hot coolant drains without waiting for the engine to cool")
 vehicle.spec_AdvancedDamageSystem.engineTemperature = 30
-request(1, "coolant")
-assert(applied == 6 and lastFluid == "coolant" and sync.consumableKey == lastFluid)
 
-for _, fluid in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
-    local marker, drain = ADS_ServicePoints.getMarkerOffset(vehicle, fluid)
-    assert(marker[2] > 0.9 and marker[2] < 1.25 and marker[2] > drain[2],
-        fluid .. " marker stays on the lower body above the axle and drain")
-end
-local coolantMarker, coolantDrain = ADS_ServicePoints.getMarkerOffset(vehicle, "coolant")
-assert(coolantMarker[3] < coolantDrain[3], "radiator marker sits back from the physical drain")
-local hydraulicMarker, hydraulicDrain = ADS_ServicePoints.getMarkerOffset(vehicle, "hydraulicOil")
-assert(math.abs(hydraulicMarker[1]) < math.abs(hydraulicDrain[1]), "hydraulic marker sits inward on the body")
 motorMarker = {0, 1.4, 1}
 local marker, drain = ADS_ServicePoints.getMarkerOffset(vehicle, key)
 assert(marker == motorMarker and drain[2] == 0.6, "catalog marker can override display without moving the drain")
@@ -256,7 +272,9 @@ assert(snapshots[#snapshots][3] < 0 and math.abs(snapshots[#snapshots][2] - part
 local cart, hasReceiver, room = {}, true, 3
 ADS_OilDrainCart = {
     findStreamReceiver = function(x, y, z)
-        assert(x == 0 and y == 0.6 and z == 1, "capture uses the physical drain position")
+        local expected = ADS_ServicePoints.getMarkerOffset(vehicle, key)
+        local ex, ey, ez = ADS_ServicePoints.getOffsetPosition(vehicle, expected)
+        assert(x == ex and y == ey and z == ez, "collection stays directly below the displayed drain point")
         if hasReceiver then return cart, 0.4 end
     end,
     collectStreamServer = function(receiver, fluid, liters)
@@ -279,11 +297,11 @@ assert(level == 0 and math.abs(snapshots[#snapshots][2] - 17) < 0.000001 and sna
     "moving the cart away sends all subsequent oil to the floor")
 
 ADS_OilDrainCart = nil
-position[1][2], level, hasUnderside = 0.5, 1, true
+position[1][2], level = 0.5, 1
 local outlet = ADS_ServicePoints.getDrainOutletOffset(vehicle, key)
-local expectedHeight = 0.6 + 0.25 + config.OUTLET_OVERLAP_METERS + 0.5
+local expectedHeight = motorMarker[2] + 0.5
 assert(math.abs(outlet[2] + 0.5 - expectedHeight) < 0.000001,
-    "the outlet is inside the nearest underside of the lifted vehicle, ignoring foreign bodies and upward-facing surfaces")
+    "a lifted vehicle emits exactly from its body point")
 openPlug()
 ADS_FieldDrain.updateServer(4000)
 assert(math.abs(level - 0.8) < 0.000001 and ADS_FieldDrain.isActive(vehicle),
@@ -307,12 +325,93 @@ adsCanisterHandTool = {
 }
 g_time = 0
 ADS_FieldDrain.receive(vehicle, key, 0, 99, 0)
-assert(math.abs(outletY - expectedHeight) < 0.000001, "the stream starts inside the lifted body")
+assert(math.abs(outletY - expectedHeight) < 0.000001, "the stream starts at the lifted body point")
 position[1][2], g_time = 0.6, 16
 ADS_FieldDrain.updateClient(16)
 assert(math.abs(outletY - expectedHeight - 0.1) < 0.000001 and drop == outletY,
     "the stream follows a changing chassis height while its end stays on the floor")
 ADS_FieldDrain.reset()
+
+do
+    local getRoom, drain = ADS_Consumables.getFluidRoomLiters, ADS_Consumables.drainFluid
+    local levels = {motorOil = 1, coolant = 0.5, transmissionHydraulicOil = 1, hydraulicOil = 1}
+    ADS_Consumables.getFluidRoomLiters = function(_, fluid)
+        return 20 * (1 - levels[fluid]), 20, levels[fluid]
+    end
+    ADS_Consumables.drainFluid = function(_, fluid, liters)
+        local before = levels[fluid]
+        levels[fluid] = liters == nil and 0 or math.max(before - liters / 20, 0)
+        return true, (before - levels[fluid]) * 20
+    end
+    position[1] = {0, 0, 0}
+    vehicle.spec_AdvancedDamageSystem.engineTemperature = 95
+    local tokens = {}
+    for _, fluid in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
+        position[2] = {ADS_ServicePoints.getDrainPosition(vehicle, fluid)}
+        request(-1, fluid, begin)
+        g_time = g_time + duration
+        request(-1, fluid, spill)
+        assert(ADS_FieldDrain.isActive(vehicle, fluid), "each point can open while other points drain")
+        tokens[fluid] = snapshots[#snapshots][3]
+        local count = #snapshots
+        request(-1, fluid, begin)
+        g_time = g_time + duration
+        request(-1, fluid, spill)
+        assert(#snapshots == count, "an already open point cannot restart or replace its flow")
+    end
+    ADS_FieldDrain.updateServer(1000)
+    for _, fluid in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
+        assert(levels[fluid] < (fluid == "coolant" and 0.5 or 1) and levels[fluid] > 0,
+            "all four circuits lose fluid during the same server step")
+    end
+    ADS_FieldDrain.updateServer(6000)
+    assert(levels.coolant == 0 and not ADS_FieldDrain.isActive(vehicle, "coolant"),
+        "hot coolant finishes independently")
+    assert(levels.motorOil > 0 and ADS_FieldDrain.isActive(vehicle, "motorOil"),
+        "finishing coolant leaves motor oil draining")
+    assert(levels.hydraulicOil > 0 and levels.transmissionHydraulicOil > 0,
+        "finishing coolant leaves both oil circuits draining")
+    ADS_FieldDrain.updateServer(config.MAX_DURATION_MS)
+    local ended = {}
+    for _, snapshot in ipairs(snapshots) do
+        if snapshot[3] == -tokens[snapshot[1]] then ended[snapshot[1]] = snapshot[2] end
+    end
+    for _, fluid in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
+        assert(levels[fluid] == 0 and math.abs(ended[fluid] - (fluid == "coolant" and 10 or 20)) < 0.000001,
+            "each circuit sends its own final token and spilled volume")
+    end
+    assert(not ADS_FieldDrain.isActive(vehicle), "vehicle stops draining after its final point finishes")
+    ADS_Consumables.getFluidRoomLiters, ADS_Consumables.drainFluid = getRoom, drain
+
+    local rendered, deleted, created = {}, 0, 0
+    adsCanisterHandTool.createPourStream = function()
+        created = created + 1
+        return {}
+    end
+    adsCanisterHandTool.updatePourStream = function(_, active, fluid)
+        if active then rendered[fluid] = (rendered[fluid] or 0) + 1 end
+        return active
+    end
+    adsCanisterHandTool.deletePourStream = function() deleted = deleted + 1 end
+    for _, fluid in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
+        ADS_FieldDrain.receive(vehicle, fluid, 0, tokens[fluid], 0)
+    end
+    ADS_FieldDrain.updateClient(16)
+    for _, fluid in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
+        assert(rendered[fluid] == 1, "the client renders every concurrent stream")
+    end
+    ADS_FieldDrain.receive(vehicle, "coolant", 0, -tokens.coolant, 0)
+    ADS_FieldDrain.updateClient(16)
+    assert(deleted == 1 and rendered.coolant == 1 and rendered.motorOil == 2,
+        "stopping coolant deletes only its stream and leaves oil rendering")
+    ADS_FieldDrain.receive(vehicle, "motorOil", 0, tokens.motorOil + 100, 0)
+    ADS_FieldDrain.updateClient(16)
+    assert(deleted == 2 and rendered.motorOil == 3 and rendered.hydraulicOil == 3,
+        "replacing one point's stream preserves other points")
+    ADS_FieldDrain.reset()
+    assert(deleted == created and not ADS_FieldDrain.isActive(vehicle),
+        "reset releases every concurrent stream")
+end
 
 ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
 level = 1

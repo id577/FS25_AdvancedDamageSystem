@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Inspection du véhicule"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Afficher/masquer les points d’interaction à mains nues"/>
+        <text name="ads_service_points_show" text="Afficher les points d’interaction à mains nues"/>
+        <text name="ads_service_points_hide" text="Masquer les points d’interaction à mains nues"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Fermer la notification"/>
         <text name="input_ADS_FULL_THROTTLE" text="Pleine accélération"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Régler la limite d'accélération"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Régler la limite d'accélération (molette de la souris)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Soufflage du radiateur (maintenir)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite d’accélération"/>
         <text name="ads_fan_reversal_hint" text="ADS : Soufflage du radiateur"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="Vidanger l’UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Vidanger l’huile de transmission"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Vidanger l’huile hydraulique"/>
-        <text name="ads_service_point_coolant_hot" text="Laissez refroidir le moteur avant la vidange."/>
         <text name="ads_service_point_park_and_stop" text="Immobilisez le véhicule et coupez le moteur."/>
         <text name="ads_field_filter_remove" text="Dévisser le filtre"/>
         <text name="ads_field_filter_install" text="Installer le filtre"/>

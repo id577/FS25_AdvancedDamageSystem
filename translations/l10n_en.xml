@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Vehicle inspection"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Show/hide bare-hand interaction points"/>
+        <text name="ads_service_points_show" text="Show bare-hand interaction points"/>
+        <text name="ads_service_points_hide" text="Hide bare-hand interaction points"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Close notification"/>
         <text name="input_ADS_FULL_THROTTLE" text="Full throttle override"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Adjust throttle limit"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Adjust throttle limit (mouse wheel)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiator blow-out (hold)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Throttle limit"/>
         <text name="ads_fan_reversal_hint" text="ADS: Radiator blow-out"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="Drain UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Drain transmission oil"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Drain hydraulic oil"/>
-        <text name="ads_service_point_coolant_hot" text="Let the engine cool before draining coolant."/>
         <text name="ads_service_point_park_and_stop" text="Park the vehicle and stop the engine."/>
         <text name="ads_field_filter_remove" text="Unscrew filter"/>
         <text name="ads_field_filter_install" text="Install filter"/>

@@ -2,6 +2,7 @@
 g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
 HandToolHands = {onDraw = function(hands) hands.spec_hands.crosshair:render() end}
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/core/ADS_Consumables.lua")
 dofile("scripts/items/ADS_ToolCase.lua")
 dofile("gui/hud/ADS_ServicePointHud.lua")
 -- The game clears these globals once mod loading is over.
@@ -20,7 +21,14 @@ setRotation = function(node, x) pose[node] = x end
 ADS_Workshop = {canUseServiceTools = function(_, player) return not player.denied end}
 ADS_ObjectStorage = {getSavegame = function(_, savegame) return savegame end}
 g_i18n = {getText = function(_, text)
-    return text == "ads_tool_case_return" and "Return: %s" or text
+    local labels = {
+        ads_tool_case_return = "Return: %s",
+        ads_tool_case_gun_slot = "Grease gun %d",
+        ads_tool_case_empty_slot = "Empty slot %d",
+        ads_activity_source_grams = "%d g",
+        ads_grease_type_short_premium = "Bearing"
+    }
+    return labels[text] or text
 end}
 g_gui = {getIsGuiVisible = function() return false end}
 g_cameraManager = {getActiveCamera = function() return 9 end}
@@ -302,17 +310,33 @@ assert(M.requestServer(case, player, M.ACTION.TOGGLE))
 M.onUpdate(case, cfg.OPEN_MS)
 
 local payload = {}
-streamWriteBool = function(_, value) payload[#payload + 1] = value end
+streamWriteBool = function(_, value)
+    payload[#payload + 1] = value
+    return value
+end
 streamReadBool = function() return table.remove(payload, 1) end
+streamWriteFloat32, streamReadFloat32 = streamWriteBool, streamReadBool
+streamWriteString, streamReadString = streamWriteBool, streamReadBool
+case[key].guns[2].grams = 0
+case[key].guns[3] = nil
 M.onWriteStream(case, 0)
-local receiver = {isClient = true, [key] = {guns = {}, latches = {}}}
+local receiver = {isClient = true, isAddedToPhysics = true, rootNode = case.rootNode,
+    [key] = {guns = {}, latches = {}, point = case[key].point}}
 M.onReadStream(receiver, 0)
-assert(#payload == 0 and receiver[key].open and #receiver[key].guns == 3, "stream has symmetrical open and slot fields")
+assert(#payload == 0 and receiver[key].open and receiver[key].guns[1].grams == 125.75,
+    "stream has symmetrical open and slot fields")
+local options = M.getMenuOptions(receiver, player)
+assert(options[4].enabled and options[4].text == "Grease gun 1 (Bearing, 126 g)")
+assert(options[5].enabled and options[5].text == "Grease gun 2 (0 g)")
+assert(not options[6].enabled and options[6].text == "Empty slot 3")
 local beforeJoin = #lidSounds
 M.onUpdate(receiver, 0)
 assert(#lidSounds == beforeJoin, "a joining client does not play the sound of an already open case")
 
-ADS_Utils = {getDropPositionBesideVehicle = function() return 1, 2, 3 end}
+localToWorld = function(node, x, y, z)
+    assert(node == player.rootNode, "spawn near the requesting player")
+    return x, y, z
+end
 VehiclePropertyState = {OWNED = 1}
 VehicleLoadingState = {OK = 1}
 ToolType = {UNDEFINED = 0}
@@ -343,8 +367,14 @@ assert(not M.requestServer(case, player, 4), "duplicate take is blocked during l
 pending(nil, 0)
 assert(case[key].guns[1] ~= nil, "failed load keeps the gun in storage")
 assert(M.requestServer(case, player, 4))
-pending(gun, 1)
+pending({gun}, VehicleLoadingState.OK)
 assert(case[key].guns[1] == nil and player.held ~= nil, "successful load restores and grips the gun")
+receiver.raiseActive = function() end
+bit32 = {btest = function(mask, flag) return mask == flag end}
+M.onWriteUpdateStream(case, 0, {getIsServer = function() return false end}, case[key].dirtyFlag)
+M.onReadUpdateStream(receiver, 0, 0, {getIsServer = function() return true end})
+assert(#payload == 0 and receiver[key].guns[1] == nil and receiver[key].guns[2].grams == 0,
+    "taking a gun clears the corresponding slot on clients")
 assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")
 lookAction:run()
 assert(not case[key].open and not M.getCanBePickedUp(case, nativePickup, player), "R closes the case and pickup waits for the animation")

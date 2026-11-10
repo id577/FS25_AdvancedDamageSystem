@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Araç muayenesi"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="Tamam"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Aletsiz etkileşim noktalarını göster/gizle"/>
+        <text name="ads_service_points_show" text="Aletsiz etkileşim noktalarını göster"/>
+        <text name="ads_service_points_hide" text="Aletsiz etkileşim noktalarını gizle"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Bildirimi kapat"/>
         <text name="input_ADS_FULL_THROTTLE" text="Tam gaz"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Gaz sınırını ayarla"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Gaz sınırını ayarla (fare tekerleği)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radyatör üfleme (basılı tut)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gaz sınırı"/>
         <text name="ads_fan_reversal_hint" text="ADS: Radyatör üfleme"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="UTTO’yu boşalt"/>
         <text name="ads_service_point_drain_transmission_oil" text="Şanzıman yağını boşalt"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Hidrolik yağı boşalt"/>
-        <text name="ads_service_point_coolant_hot" text="Soğutma sıvısını boşaltmadan önce motorun soğumasını bekle."/>
         <text name="ads_service_point_park_and_stop" text="Aracı park et ve motoru durdur."/>
         <text name="ads_field_filter_remove" text="Filtreyi sök"/>
         <text name="ads_field_filter_install" text="Filtreyi tak"/>

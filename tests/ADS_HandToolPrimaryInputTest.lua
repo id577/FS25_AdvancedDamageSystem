@@ -29,6 +29,7 @@ ADS_ServicePointHud = {
     getCaseChoice = function(p) if p == player then return caseChoice end end,
     selectCaseChoice = function(p) assert(p == player); caseSelections = caseSelections + 1 end,
     update = function() end,
+    clear = function() end,
     getFocus = function() end
 }
 local input = {player = player}
@@ -73,6 +74,7 @@ ADS_OilBarrels = {getHandoverActionText = function() return nil end, requestGunP
     requestGunPourStop = function() gunStop = gunStop + 1 end}
 ADS_JumperCablesEvent = {sendRequest = function(_, state) assert(state == "jumperInteract"); connections = connections + 1 end}
 ADS_MobileCharger = {getDisconnectTarget = function() return nil end}
+ADS_PlayerWorkshop = {isImpactWrench = function() return false end, isLocalWorking = function() return false end}
 local vehicle = {spec_AdvancedDamageSystem = {}}
 getWorldTranslation = function() return 0,0,0 end
 localDirectionToWorld = function() return 0,0,-1 end
@@ -203,7 +205,6 @@ equip(canister); click(canister)
 assert(pourStart == 2 and pourStop == 2, "returning from hands restores canister primary input")
 
 dofile("scripts/core/ADS_ServicePoints.lua")
-ADS_PlayerWorkshop = {isImpactWrench = function() return false end, isLocalWorking = function() return false end}
 local aimedRatchet, drainClicks
 drainClicks = 0
 ADS_ServicePointHud.update = function(_, held) aimedRatchet = held end
@@ -235,4 +236,20 @@ for _, tool in ipairs({pliers, filter}) do
     click(tool)
 end
 assert(drainClicks == 3, "pliers and the filter each own a single point action")
+-- A service-point press must consume its release even if the marker loses
+-- focus or opens a window before the native pickup callback runs.
+local pointFocused, pointClicks = true, 0
+ADS_ServicePointHud.getFocus = function()
+    if pointFocused then return vehicle, nil, "ads_inspection_dialog_title" end
+end
+ADS_ServicePointHud.startAction = function()
+    pointClicks = pointClicks + 1
+    pointFocused = false
+end
+equip(hands)
+local pickupBeforePoint = pickups
+click(hands)
+assert(pointClicks == 1 and pickups == pickupBeforePoint, "inspection click cannot also pick up an object")
+click(hands)
+assert(pickups == pickupBeforePoint + 1, "the next ordinary hands click still picks up")
 print("ADS_HandToolPrimaryInputTest: PASS")

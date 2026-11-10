@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="차량 점검"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="확인"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="맨손 상호작용 지점 표시/숨기기"/>
+        <text name="ads_service_points_show" text="맨손 상호작용 지점 표시"/>
+        <text name="ads_service_points_hide" text="맨손 상호작용 지점 숨기기"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="알림 닫기"/>
         <text name="input_ADS_FULL_THROTTLE" text="최대 가속"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="가속 제한 조정"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="가속 제한 조정 (마우스 휠)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="라디에이터 역송풍 (길게 누르기)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: 스로틀 제한"/>
         <text name="ads_fan_reversal_hint" text="ADS: 라디에이터 역송풍"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="UTTO 배출"/>
         <text name="ads_service_point_drain_transmission_oil" text="변속기 오일 배출"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="유압 오일 배출"/>
-        <text name="ads_service_point_coolant_hot" text="냉각수를 배출하기 전에 엔진을 식히세요."/>
         <text name="ads_service_point_park_and_stop" text="차량을 세우고 엔진을 끄세요."/>
         <text name="ads_field_filter_remove" text="필터 풀기"/>
         <text name="ads_field_filter_install" text="필터 설치"/>

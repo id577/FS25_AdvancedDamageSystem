@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Prohlídka vozidla"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Zobrazit/skrýt interakční body bez nástroje"/>
+        <text name="ads_service_points_show" text="Zobrazit interakční body bez nástroje"/>
+        <text name="ads_service_points_hide" text="Skrýt interakční body bez nástroje"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Zavřít oznámení"/>
         <text name="input_ADS_FULL_THROTTLE" text="Maximální plyn"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Nastavit omezení plynu"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Nastavit omezení plynu (kolečko myši)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Profouknutí chladiče (podržet)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Omezení plynu"/>
         <text name="ads_fan_reversal_hint" text="ADS: Profouknutí chladiče"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="Vypustit UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Vypustit převodový olej"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Vypustit hydraulický olej"/>
-        <text name="ads_service_point_coolant_hot" text="Před vypuštěním nechte motor vychladnout."/>
         <text name="ads_service_point_park_and_stop" text="Zaparkujte vozidlo a vypněte motor."/>
         <text name="ads_field_filter_remove" text="Odšroubovat filtr"/>
         <text name="ads_field_filter_install" text="Namontovat filtr"/>

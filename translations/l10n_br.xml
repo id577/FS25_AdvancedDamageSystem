@@ -221,9 +221,12 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Inspeção do veículo"/>
-        <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Mostrar/ocultar pontos de interação sem ferramenta"/>
+        <text name="ads_service_points_show" text="Mostrar pontos de interação sem ferramenta"/>
+        <text name="ads_service_points_hide" text="Ocultar pontos de interação sem ferramenta"/>
+        <text name="input_ADS_CLOSE_NOTIFICATION" text="Fechar notificação"/>
         <text name="input_ADS_FULL_THROTTLE" text="Aceleração máxima"/>
-        <text name="input_ADS_ADJUST_THROTTLE" text="Ajustar limite do acelerador"/>
+        <text name="input_ADS_ADJUST_THROTTLE" text="Ajustar limite do acelerador (roda do mouse)"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Sopro do radiador (segurar)"/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite do acelerador"/>
         <text name="ads_fan_reversal_hint" text="ADS: Sopro do radiador"/>
@@ -1677,7 +1680,6 @@
         <text name="ads_service_point_drain_utto" text="Drenar o UTTO"/>
         <text name="ads_service_point_drain_transmission_oil" text="Drenar o óleo da transmissão"/>
         <text name="ads_service_point_drain_hydraulic_oil" text="Drenar o óleo hidráulico"/>
-        <text name="ads_service_point_coolant_hot" text="Deixe o motor esfriar antes de drenar o líquido."/>
         <text name="ads_service_point_park_and_stop" text="Estacione o veículo e desligue o motor."/>
         <text name="ads_field_filter_remove" text="Soltar filtro"/>
         <text name="ads_field_filter_install" text="Instalar filtro"/>

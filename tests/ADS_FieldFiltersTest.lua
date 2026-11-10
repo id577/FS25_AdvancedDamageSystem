@@ -20,6 +20,8 @@ ADS_Workshop = {canUseServiceTools = function() return true end, hasServicePartn
 ADS_PlayerWorkshop = {hasActiveWork = function() return false end}
 ADS_VehicleProfile = {
     getCatalogValue = function() return {0, 0, 0} end,
+    getFluidCapacityFamily = function() return "tractor" end,
+    getFrontCoolingPosition = function() end,
     getConsumableGrade = function() return nil end
 }
 local removed, serviceRecords

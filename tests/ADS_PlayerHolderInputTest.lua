@@ -1,6 +1,7 @@
 -- Reproduce native holder transfers enabling ADS's shared R action during
 -- the tail of a press; only a fresh gesture may take a stored hand tool.
 local callbacks = {}
+dofile("scripts/core/ADS_ServicePoints.lua")
 InputAction = {ADS_FIELD_INSPECTION = "inspection", ADS_CANISTER_GRIP = "grip", ADS_ITEM_HANDOVER = "handover",
     ACTIVATE_OBJECT = "activateObject", ACTIVATE_HANDTOOL = "activate"}
 GS_PRIO_NORMAL, GS_PRIO_HIGH = 1, 2
