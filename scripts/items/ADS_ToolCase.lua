@@ -147,9 +147,10 @@ local function markChanged(case, spec)
     case:raiseActive()
 end
 
-local function onGreaseGunLoaded(case, gun, loadingState, args)
+local function onGreaseGunLoaded(case, vehicles, loadingState, args)
     local spec = getSpec(case)
     local item = args.item
+    local gun = vehicles ~= nil and vehicles[1] or nil
     if gun ~= nil and not gun.isDeleted and loadingState == VehicleLoadingState.OK then
         local fillType = g_fillTypeManager:getFillTypeIndexByName(item.fillType)
         if fillType ~= nil and item.grams > 0 then
