@@ -1357,6 +1357,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Műszak előtti vizuális átvizsgálás"/>
+        <text name="ads_inspection_automatic" text="Automatikus műszak előtti átvizsgálás"/>
+        <text name="ads_inspection_manual" text="Kézi műszak előtti átvizsgálás"/>
         <text name="ads_inspection_section_fluids" text="Műszaki folyadékok"/>
         <text name="ads_inspection_section_cooling_air" text="Hűtés és levegőbeömlő rendszer"/>
         <text name="ads_inspection_section_lubrication" text="Kenési pontok"/>

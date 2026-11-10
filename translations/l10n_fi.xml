@@ -1357,6 +1357,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Vuoron aloituksen visuaalinen tarkastus"/>
+        <text name="ads_inspection_automatic" text="Automaattinen tarkastus ennen työvuoroa"/>
+        <text name="ads_inspection_manual" text="Manuaalinen tarkastus ennen työvuoroa"/>
         <text name="ads_inspection_section_fluids" text="Tekniset nesteet"/>
         <text name="ads_inspection_section_cooling_air" text="Jäähdytys- ja ilmansyöttöjärjestelmä"/>
         <text name="ads_inspection_section_lubrication" text="Voitelupisteet"/>

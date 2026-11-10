@@ -1357,6 +1357,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Vardiya Öncesi Görsel Muayene"/>
+        <text name="ads_inspection_automatic" text="Otomatik vardiya öncesi muayene"/>
+        <text name="ads_inspection_manual" text="Manuel vardiya öncesi muayene"/>
         <text name="ads_inspection_section_fluids" text="Teknik Sıvılar"/>
         <text name="ads_inspection_section_cooling_air" text="Soğutma ve Hava Emme Sistemi"/>
         <text name="ads_inspection_section_lubrication" text="Yağlama Noktaları"/>

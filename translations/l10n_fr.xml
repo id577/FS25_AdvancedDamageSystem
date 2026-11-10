@@ -1357,6 +1357,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Inspection visuelle avant la prise de poste"/>
+        <text name="ads_inspection_automatic" text="Inspection automatique avant la prise de poste"/>
+        <text name="ads_inspection_manual" text="Inspection manuelle avant la prise de poste"/>
         <text name="ads_inspection_section_fluids" text="Fluides techniques"/>
         <text name="ads_inspection_section_cooling_air" text="Système de refroidissement et admission d'air"/>
         <text name="ads_inspection_section_lubrication" text="Points de graissage"/>

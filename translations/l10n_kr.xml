@@ -1357,6 +1357,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="운행 전 육안 점검"/>
+        <text name="ads_inspection_automatic" text="자동 운행 전 점검"/>
+        <text name="ads_inspection_manual" text="수동 운행 전 점검"/>
         <text name="ads_inspection_section_fluids" text="작동 유체"/>
         <text name="ads_inspection_section_cooling_air" text="냉각 및 흡기 시스템"/>
         <text name="ads_inspection_section_lubrication" text="윤활 부위"/>

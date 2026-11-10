@@ -2,6 +2,12 @@
 -- Run: python tests/run_tests.py ADS_BareHandServicePointsTest.lua
 g_currentModDirectory, g_currentModName, g_time, g_screenAspectRatio = "", "ADS_TEST", 0, 16/9
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
+Class = function(class) return {__index = class} end
+MessageDialog = {}
+dofile("gui/elements/ADS_ConsumableTooltip.lua")
+dofile("gui/dialogs/ADS_InspectionDialog.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 local events = {}
 local pressedKeys = {}
@@ -34,11 +40,12 @@ g_inputBinding = {
     setActionEventTextPriority = function(_, id, value) events[id].priority = value end
 }
 local hands = {spec_hands = {}}
+local headY, bodyY = 1, 0
 local player = {rootNode = 2, isOwner = true, isControlled = true, currentHandTool = hands,
     getHeldHandTool = function(self) if self.currentHandTool ~= hands then return self.currentHandTool end end,
     getIsHoldingHandTool = function(self) return self:getHeldHandTool() ~= nil end,
     getAreHandsHoldingObject = function() return false end, getIsInVehicle = function() return false end,
-    getLookRay = function() return 0, 1, 3, 0, 0, -1 end}
+    getLookRay = function() return 0, headY, 3, 0, 0, -1 end}
 local inspections = 0
 local vehicle = {rootNode = 1, spec_AdvancedDamageSystem = {}, size = {height = 2, length = 4},
     getIsADSExcluded = function() return false end, getCurrentStatus = function() return "ready" end,
@@ -48,25 +55,60 @@ player.targeter = {getClosestTargetedNodeFromType = function() if aimed then ret
 g_localPlayer, g_currentMission = player, {getNodeObject = function() return vehicle end,
     vehicleSystem = {vehicles = {}}, accessHandler = {canPlayerAccess = function() return true end}}
 ADS_VehicleProfile = {getCatalogValue = function() return nil end}
+ADS_Consumables = {
+    isConsumableApplicable = function(_, key) return key ~= "hydraulicOil" end,
+    getConsumableNameKey = function(_, _, key) return key end
+}
+ADS_VehicleProfile.getFluidCapacityFamily = function() return "other" end
+AdvancedDamageSystem = {hasStoreCategory = function() return false end, getVehicleCapabilities = function() return {} end}
 ADS_PlayerWorkshop = {isLocalWorking = function() return false end}
-AdvancedDamageSystem = {STATUS = {READY = "ready"}}
+AdvancedDamageSystem.STATUS = {READY = "ready"}
+local menuSounds = {}
+ADS_Audio = {play2D = function(id) menuSounds[id] = (menuSounds[id] or 0) + 1 end}
 g_i18n = {getText = function(_, key) return key end}
 ADS_Hud = {hideNotification = function() end, showNotification = function() end}
 g_gui = {getIsGuiVisible = function() return false end}
 g_cameraManager = {getActiveCamera = function() return 3 end}
 CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TERRAIN = 4, TREE = 8, VEHICLE = 16}
 RaycastUtil = {raycastClosest = function() if aimed then return 1 end end}
-getWorldTranslation = function(node) if node == 2 then return 0, 0.8, 3 end; return 0, 1, 3 end
-localToWorld = function(_, x, y, z) return x, y, z end
-worldToLocal = function() return 0, 0, -1 end
+local playerX, playerY, playerZ = 0, 0.8, 2
+getWorldTranslation = function(node) if node == 2 then return playerX, playerY, playerZ end; return 0, 1, 3 end
+localToWorld = function(_, x, y, z) return x, y + bodyY, z end
+worldToLocal = function(node, x, y, z)
+    if node == vehicle.rootNode then return x, y - bodyY, z end
+    return 0, 0, -1
+end
 getNearClip = function() return 0.1 end
-project = function() return 0.5, 0.5 end
+local projectedX, projectedY, projectedZ
+local aimX, aimY = 0.5, 0.5
+local projectedFluids = {}
+project = function(x, y, z)
+    projectedX, projectedY, projectedZ = x, y, z
+    if x ~= 0 or z ~= 0 then projectedFluids[x .. ":" .. z] = true end
+    return aimX, aimY
+end
 raycastAll = function() end
 local markerDraws = 0
+local automaticIconDraws, manualIconDraws = 0, 0
+local rendered = {}
+local function findRendered(suffix)
+    for _, item in ipairs(rendered) do
+        if item.path:sub(-#suffix) == suffix then return item end
+    end
+end
 Overlay = {new = function(path)
-    return {setUVs = function() end, setDimension = function() end, setPosition = function() end,
-        setColor = function() end, render = function()
-            if path:find("workshop_log_inspection.dds", 1, true) then markerDraws = markerDraws + 1 end
+    return {setUVs = function() end,
+        setDimension = function(self, width, height) self.width, self.height = width, height end,
+        setPosition = function(self, x, y) self.x, self.y = x, y end,
+        setRotation = function() end, setColor = function() end, render = function(self)
+            rendered[#rendered + 1] = {path = path, x = self.x, y = self.y, width = self.width, height = self.height}
+            if path:find("images/icons/inspection/pre_shift_inspection.dds", 1, true) then markerDraws = markerDraws + 1 end
+            if path:find("images/icons/inspection/pre_shift_inspection_automatic.dds", 1, true) then
+                automaticIconDraws = automaticIconDraws + 1
+            end
+            if path:find("images/icons/inspection/pre_shift_inspection_manual.dds", 1, true) then
+                manualIconDraws = manualIconDraws + 1
+            end
         end}
 end}
 GuiUtils = {getUVs = function(value) return value end}
@@ -116,13 +158,33 @@ key(Input.KEY_lalt, true)
 tick()
 assert(events.points.text == "ads_service_points_show", "Alt alone does not switch modes")
 key(Input.KEY_r, true)
-key(Input.KEY_r, true) -- OS key repeat must not toggle twice.
-tick()
 ADS_ServicePointHud.draw()
 assert(markerDraws == 1 and ADS_ServicePointHud.getFocus() == vehicle,
     "Alt+R draws and targets the marker with native hands selected")
+key(Input.KEY_r, true) -- OS key repeat must not toggle twice.
+tick()
+ADS_ServicePointHud.draw()
+assert(automaticIconDraws == 1 and manualIconDraws == 1 and ADS_ServicePointHud.getFocus() == vehicle,
+    "the expanded inspection wheel draws the manual and automatic icons")
 assert(events.points.active and events.points.visible and events.points.text == "ads_service_points_hide",
     "looking at a vehicle retains Hide")
+-- Reach must use the displayed point, not the unreachable center of a tall body.
+vehicle.size.height = 8
+tick()
+assert(projectedY == headY and ADS_ServicePointHud.getFocus() == vehicle,
+    "a tall vehicle's marker stays at head height and remains reachable")
+headY = 0.5
+tick()
+assert(projectedY == headY, "lowering the player's head lowers the marker on the next frame")
+vehicle.size.height = 0.4
+tick()
+assert(projectedY == 0.2, "a center below the head must not be raised")
+bodyY, vehicle.size.height = 2, 8
+tick()
+assert(projectedY == headY and projectedX == 0 and projectedZ == 0,
+    "height is capped in world space without moving the horizontal center")
+bodyY, headY, vehicle.size.height = 0, 1, 2
+tick()
 key(Input.KEY_r, false)
 tick()
 assert(events.points.text == "ads_service_points_hide", "R release does not toggle")
@@ -132,7 +194,8 @@ key(Input.KEY_r, false)
 key(Input.KEY_lalt, false)
 tick()
 ADS_ServicePointHud.draw()
-assert(markerDraws == 1 and ADS_ServicePointHud.getFocus() == nil, "second press hides the marker")
+assert(markerDraws == 1 and automaticIconDraws == 1 and manualIconDraws == 1
+    and ADS_ServicePointHud.getFocus() == nil, "second press hides the inspection HUD")
 assert(events.points.text == "ads_service_points_show", "disabled mode restores Show")
 aimed = false
 tick()
@@ -179,4 +242,219 @@ key(Input.KEY_g, true)
 assert(ADS_ServicePointHud.getHandsEnabled() == beforeRemap, "a single-key binding also toggles")
 key(Input.KEY_g, false)
 assert(inspections == 1, "rebinding does not start inspection")
+-- The hub is not an implicit automatic action; a sector must be selected.
+if not ADS_ServicePointHud.getHandsEnabled() then ADS_ServicePointHud.toggleHands() end
+aimed, aimX, aimY = true, 0.5, 0.5
+tick(); tick(); tick()
+ADS_ServicePointHud.startAction(player)
+assert(inspections == 1, "clicking the hub cannot start an inspection")
+local opened = menuSounds["ui.radial.open"]
+tick()
+assert(menuSounds["ui.radial.open"] == opened, "an expanded inspection wheel does not replay open")
+assert(menuSounds["ui.radial.select"] == nil, "clicking the neutral hub has no selection sound")
+for degrees = 0, 359 do
+    local angle = math.rad(degrees + 0.25)
+    aimX, aimY = 0.5 + math.sin(angle) * 0.092 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.092
+    tick()
+    local _, _, choice = ADS_ServicePointHud.getFocus()
+    local expected = math.cos(angle) > 0 and "ads_inspection_automatic" or "ads_inspection_manual"
+    assert(choice == expected, "both half-circle sectors stay selectable throughout their full angular extent")
+end
+-- Two choices cover the full circle: automatic above, manual below.
+aimX, aimY = 0.5, 0.5 - 0.092
+tick()
+local target, _, label = ADS_ServicePointHud.getFocus()
+assert(target == vehicle and label == "ads_inspection_automatic", "automatic sector exposes its action")
+local hovered = menuSounds["ui.radial.hover"]
+tick()
+assert(menuSounds["ui.radial.hover"] == hovered, "a stationary inspection choice sounds only once")
+ADS_ServicePointHud.startAction(player)
+assert(inspections == 2, "automatic sector starts the existing inspection")
+assert(menuSounds["ui.radial.select"] == nil, "a refused automatic start has no success sound")
+aimY = 0.5 + 0.092
+tick()
+target, _, label = ADS_ServicePointHud.getFocus()
+assert(target == vehicle and label == "ads_inspection_manual", "manual sector exposes its action")
+rendered = {}
+ADS_ServicePointHud.draw()
+local fullWheel = assert(findRendered("servicePointWheel.dds")).height
+ADS_ServicePointHud.startAction(player)
+rendered = {}
+ADS_ServicePointHud.draw()
+assert(findRendered("servicePointWheel.dds").height == fullWheel, "manual selection starts closing without a visual jump")
+g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2
+ADS_ServicePointHud.update(player, nil, true)
+rendered = {}
+ADS_ServicePointHud.draw()
+assert(findRendered("servicePointWheel.dds").height < fullWheel, "manual selection reverses the wheel expansion")
+assert(ADS_ServicePointHud.getFocus() == nil, "a closing wheel cannot accept a second choice")
+tick()
+rendered = {}
+ADS_ServicePointHud.draw()
+assert(findRendered("servicePointWheel.dds") == nil, "manual wheel disappears once its reverse animation finishes")
+local fluidCount = 0
+for _ in pairs(projectedFluids) do fluidCount = fluidCount + 1 end
+assert(fluidCount == 3, "manual mode projects all applicable fluids and excludes the absent separate hydraulic circuit")
+assert(inspections == 2, "manual mode does not run the automatic inspection")
+assert(menuSounds["ui.radial.select"] == 1, "entering manual inspection plays one selection sound")
+-- Standalone fluid markers use the same hover sound without a submenu.
+aimX, aimY = 0.8, 0.8
+tick()
+local projectWheel = project
+vehicle.spec_AdvancedDamageSystem.consumables = {
+    motorOil = {quality = 0.6, level = 0.9}, coolant = {quality = 0.4, level = 0.7},
+    transmissionHydraulicOil = {quality = 1, level = 0.82}
+}
+project = function(x, y, z)
+    if x == 0 and z == 0 then return 0.8, 0.8 end
+    if x < 0 or z < 0 then return 0.7, 0.7 end
+    return 0.5, 0.5
+end
+local texts, bars = {}, {}
+renderText = function(_, _, _, text) texts[text] = true end
+drawFilledRect = function(x, y, width, height, r, g, b, alpha)
+    bars[#bars + 1] = {width = width, color = {r, g, b}, alpha = alpha}
+end
+hovered = menuSounds["ui.radial.hover"]
+tick()
+assert(menuSounds["ui.radial.hover"] == hovered + 1, "entering a standalone fluid point plays hover")
+tick()
+assert(menuSounds["ui.radial.hover"] == hovered + 1, "a stationary standalone point does not repeat hover")
+assert(ADS_ServicePointHud.getFocus() == vehicle, "manual fluid markers expose the primary click action")
+ADS_ServicePointHud.startAction(player)
+local inspectionStarted = g_time
+g_time = inspectionStarted + 999
+ADS_ServicePointHud.update(player, nil, true)
+rendered, texts, bars = {}, {}, {}
+ADS_ServicePointHud.draw()
+assert(not texts.ads_inspection_status_oil_darkened and #bars == 0,
+    "condition and level remain hidden before the one-second check completes")
+g_time = inspectionStarted + 1000
+ADS_ServicePointHud.update(player, nil, true)
+rendered = {}
+ADS_ServicePointHud.draw()
+local collapsedHeight = rendered[#rendered].height
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS / 2
+ADS_ServicePointHud.update(player, nil, true)
+rendered, texts, bars = {}, {}, {}
+ADS_ServicePointHud.draw()
+assert(texts.ads_inspection_status_oil_darkened and #bars > 0,
+    "completed fluid inspection reveals the dialog condition and dipstick")
+assert(rendered[#rendered].height > collapsedHeight, "the title panel expands smoothly to reveal details")
+local barColor = ADS_InspectionDialog.getDipstickBarColor(0.9)
+assert(bars[2].color[1] == barColor[1]
+    and math.abs(bars[2].width / bars[1].width - ADS_InspectionDialog.getDipstickBarPosition(0.9)) < 1e-9,
+    "manual fluid uses the dialog dipstick color and nonlinear MIN/MAX scale")
+local fluidProjection = project
+ADS_ServicePointHud.startAction(player)
+g_time = g_time + 500
+ADS_ServicePointHud.update(player, nil, true)
+project = function() return 0.8, 0.8 end
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + 1000
+project = fluidProjection
+ADS_ServicePointHud.update(player, nil, true)
+texts, bars = {}, {}
+ADS_ServicePointHud.draw()
+assert(not texts.ads_inspection_status_oil_darkened and #bars == 0,
+    "looking away cancels a partial check without revealing stale condition or level")
+ADS_ServicePointHud.startAction(player)
+g_time = g_time + 1000
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS
+ADS_ServicePointHud.update(player, nil, true)
+texts, bars = {}, {}
+ADS_ServicePointHud.draw()
+assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "a new click can complete after an interrupted check")
+project = projectWheel
+ADS_ServicePointHud.clear()
+projectedFluids = {}
+aimX, aimY = 0.5, 0.5
+tick()
+-- Large machines use their own size box, not a larger global tool radius.
+vehicle.size = {width = 8, length = 18, height = 5, widthOffset = 1, lengthOffset = -2}
+playerX, playerZ = 6, -2
+aimX, aimY = 0.5, 0.5
+ADS_ServicePointHud.clear()
+tick(); tick(); tick()
+assert(ADS_ServicePointHud.getFocus() == vehicle, "the center is reachable beside a wide combine")
+-- Head-height presentation must not consume the body-relative use radius.
+headY, bodyY, playerY, playerX = 2.5, 1, 0, 6.5
+tick(); tick(); tick()
+assert(ADS_ServicePointHud.getFocus() == vehicle,
+    "the high central marker activates at 1.5 meters from a combine body")
+playerX = 6.51
+tick()
+assert(ADS_ServicePointHud.getFocus() == nil,
+    "the central marker does not activate beyond 1.5 meters from the body")
+headY, bodyY, playerY = 1, 0, 0.8
+playerX, playerZ = 1, 8
+tick(); tick(); tick()
+assert(ADS_ServicePointHud.getFocus() == vehicle, "a long vehicle center stays visible and reachable beyond the old display radius")
+playerZ = 9.5
+tick()
+assert(ADS_ServicePointHud.getFocus() == nil, "the same reach limit still applies outside the body")
+vehicle.size = {width = 2, length = 4, height = 2}
+playerX, playerZ = 0, 5
+tick()
+assert(ADS_ServicePointHud.getFocus() == nil, "a compact vehicle does not inherit combine-sized reach")
+playerX, playerZ = 0, 2
+projectedFluids = {}
+ADS_ServicePointHud.clear()
+tick(); tick(); tick()
+assert(next(projectedFluids) == nil, "clearing interaction state exits manual mode")
+tick(); tick()
+aimX, aimY = 0.5, 0.5 - 0.092
+tick()
+vehicle.startFieldVisualInspectionProcess = function(self)
+    self.spec_AdvancedDamageSystem.fieldInspection = {isActive = true, elapsedTime = 0, duration = 1000}
+    return true
+end
+local beforeAutomaticSelect = menuSounds["ui.radial.select"]
+ADS_ServicePointHud.startAction(player)
+assert(ADS_PlayerInput.getInspectionProgress(vehicle) == 0, "automatic choice starts a real timed activity")
+assert(menuSounds["ui.radial.select"] == beforeAutomaticSelect + 1, "an accepted automatic start plays one selection sound")
+rendered = {}
+ADS_ServicePointHud.draw()
+local selectedIcon = assert(findRendered("pre_shift_inspection_automatic.dds"))
+local startX, startY = selectedIcon.x + selectedIcon.width / 2, selectedIcon.y + selectedIcon.height / 2
+local function renderActiveAt(dt)
+    g_time = g_time + dt
+    ADS_ServicePointHud.update(player, nil, true)
+    rendered = {}
+    ADS_ServicePointHud.draw()
+    local icon = assert(findRendered("pre_shift_inspection_automatic.dds"))
+    return icon.x + icon.width / 2, icon.y + icon.height / 2
+end
+local midX, midY = renderActiveAt(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2)
+assert(findRendered("servicePointWheel.dds") ~= nil, "automatic selection keeps the contracting sectors visible")
+assert(math.abs(midY - aimY) < math.abs(startY - aimY), "the selected process icon moves toward the hub")
+local endX, endY = renderActiveAt(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2)
+assert(math.abs(endX - aimX) < 1e-9 and math.abs(endY - aimY) < 1e-9,
+    "the process uses its selected icon centered on the original world marker")
+assert(findRendered("servicePointWheel.dds") == nil and findRendered("pre_shift_inspection.dds") == nil,
+    "the running process replaces the wheel and generic inspection icon")
+assert(findRendered("servicePointProgress.dds") ~= nil, "the process marker carries its progress ring")
+assert(ADS_ServicePointHud.isInspectionTarget(vehicle),
+    "the automatic activity retains the vehicle while the reticle is over its selected sector")
+-- The native cab interaction point may be distant or report infinity here.
+vehicle.size = {width = 8, length = 18, height = 5, widthOffset = 1, lengthOffset = -2}
+vehicle.getDistanceToNode = function() return math.huge end
+playerX, playerZ = 1, 8
+ADS_Consumables.advanceFieldVisualInspection = function(self, dt)
+    local inspection = self.spec_AdvancedDamageSystem.fieldInspection
+    inspection.elapsedTime = inspection.elapsedTime + dt
+    return inspection.elapsedTime, inspection.duration, false
+end
+ADS_Consumables.cancelFieldVisualInspection = function(self)
+    self.spec_AdvancedDamageSystem.fieldInspection.isActive = false
+end
+ADS_Hud.setFieldInspectionActivity, ADS_Hud.clearFieldInspectionActivity = function() end, function() end
+tick()
+assert(ADS_PlayerInput.getInspectionProgress(vehicle) == 0.1,
+    "an inspection continues beside a long combine even outside its cab interaction radius")
+playerZ = 14
+tick()
+assert(ADS_PlayerInput.getInspectionProgress(vehicle) == nil,
+    "walking beyond the body-relative inspection distance still cancels the process")
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

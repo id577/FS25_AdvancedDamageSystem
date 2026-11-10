@@ -387,6 +387,9 @@
     <filterUnscrew2D file="sounds/filterUnscrew.ogg" volume="1.0" pitch="1.0" />
     <filterScrewIn2D file="sounds/filterScrewIn.ogg" volume="1.0" pitch="1.0" />
     <toolCaseReturn2D file="sounds/toolCaseReturn.ogg" volume="1.0" pitch="1.0" />
+    <radialMenuOpen2D file="sounds/radialMenu/radialMenuOpen.ogg" volume="1.0" pitch="1.0" />
+    <radialMenuHover2D file="sounds/radialMenu/radialMenuHover.ogg" volume="1.0" pitch="1.0" />
+    <radialMenuSelect2D file="sounds/radialMenu/radialMenuSelect.ogg" volume="1.0" pitch="1.0" />
     <toolCaseOpen file="sounds/toolCaseOpen.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
     <toolCaseClose file="sounds/toolCaseClose.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
     <!-- Self-service work (ADS_PlayerWorkshop): a quiet loop while the player works and short

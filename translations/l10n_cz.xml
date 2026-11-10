@@ -1357,6 +1357,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Vizuální prohlídka před směnou"/>
+        <text name="ads_inspection_automatic" text="Automatická prohlídka před směnou"/>
+        <text name="ads_inspection_manual" text="Ruční prohlídka před směnou"/>
         <text name="ads_inspection_section_fluids" text="Provozní kapaliny"/>
         <text name="ads_inspection_section_cooling_air" text="Chlazení a sání vzduchu"/>
         <text name="ads_inspection_section_lubrication" text="Mazací body"/>

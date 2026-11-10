@@ -16,6 +16,13 @@ AdvancedDamageSystem = {
         return value
     end,
     getIsElectricVehicle = function() return false end,
+    getVehicleCapabilities = function(v) return v.spec_AdvancedDamageSystem.adsVehicleCapabilities end,
+    hasStoreCategory = function(c, ...)
+        for _, actual in ipairs(c ~= nil and c.storeCategories or {}) do
+            for i = 1, select("#", ...) do if actual == select(i, ...) then return true end end
+        end
+        return false
+    end,
     getVehicleCapability = function(_, key) return key == "requiresBlowOut" end
 }
 dofile("scripts/ADS_Config.lua")
@@ -338,7 +345,16 @@ do
     local motor = ADS_ServicePoints.getDrainOffset(short, "motorOil")
     local longMotor = ADS_ServicePoints.getDrainOffset(long, "motorOil")
     for index = 1, 3 do near(motor[index], longMotor[index], "cooling refinement cannot move engine oil") end
+    -- A combined grille mesh can cover the whole hood; its centre is not the
+    -- front radiator face. A parent grid transform at the origin is not a face either.
+    local gridGroup = attach("grid", {0, 0, 0})
+    local broad = attach("gridA", {0, 1.7, 1.2}, gridGroup)
+    nodes[broad], data[broad].bounds = true, {0, 0, 0, 1.4}
     delete(grille)
+    local broadPoint = ADS_ServicePoints.getDrainOutletOffset(serviceVehicle(), "coolant")
+    assert(broadPoint[3] > 1.7 and broadPoint[3] < 2.7,
+        "combined hood grille uses a bounded front extent instead of sinking coolant to its centre")
+    delete(gridGroup)
     delete(hidden)
     delete(hitch)
     local fallback = ADS_ServicePoints.getDrainOutletOffset(serviceVehicle(), "coolant")
@@ -465,6 +481,253 @@ do
     local fallback = ADS_ServicePoints.getDrainOutletOffset(harvester(), "motorOil")
     assert(fallback[1] < 0 and fallback[3] < 0 and fallback[2] < 1.7,
         "unknown harvester retains an accessible rear-side layout without node hints")
+    ADS_Consumables, ADS_VehicleProfile.getFluidCapacityFamily = consumables, getFamily
+end
+
+do
+    local consumables, getFamily = ADS_Consumables, ADS_VehicleProfile.getFluidCapacityFamily
+    ADS_Consumables = {isConsumableApplicable = function(v, key)
+        if v.noTransmission and (key == "transmissionHydraulicOil" or key == "transmissionHydraulicOilFilter") then return false end
+        return not (v.electric and (key == "motorOil" or key == "coolant"))
+    end}
+    ADS_VehicleProfile.getFluidCapacityFamily = function() return "light" end
+    local function car()
+        local v = vehicle("modCar.xml")
+        v.rootNode, v.size = 1, {width = 1.8, height = 1.5, length = 4.5}
+        local function wheel(x, z)
+            return {node = 1, physics = {positionX = x, positionY = 0.35, positionZ = z, radius = 0.3}}
+        end
+        v.spec_wheels = {wheels = {wheel(-0.7, 1.3), wheel(0.7, 1.3), wheel(-0.7, -1.3), wheel(0.7, -1.3)}}
+        return v
+    end
+    local engine = attach("engineBlock", {0, 0.65, 0.9})
+    local grille = attach("frontGrille", {0, 0.7, 1.8})
+    local rear = attach("radiatorGrille", {0, 0.8, -1.8})
+    local hidden = attach("hiddenDesign", {0, 0, 0})
+    data[hidden].visible = false
+    attach("grille", {0, 0.8, 2.1}, hidden)
+    local v = car()
+    local oil = ADS_ServicePoints.getDrainOutletOffset(v, "motorOil")
+    local coolant = ADS_ServicePoints.getDrainOutletOffset(v, "coolant")
+    assert(oil ~= nil and oil[3] > 0.4 and oil[3] < 1.3 and oil[2] > 0.35 and oil[2] < 0.7,
+        "car oil drains from the lower front engine bay")
+    assert(coolant[3] > oil[3] + 0.3 and coolant[3] < 1.8,
+        "car coolant stays inside the front grille and separate from engine oil")
+    local oilFilter = ADS_ServicePoints.getFilterOffset(v, "oilFilter")
+    local fuelFilter = ADS_ServicePoints.getFilterOffset(v, "fuelFilter")
+    assert(oilFilter[1] * fuelFilter[1] < 0 and math.abs(oilFilter[1]) < 0.7
+        and oilFilter[2] > oil[2] and fuelFilter[3] > 0,
+        "car engine filters are distinct and inside the track, not at generic body positions")
+    local calls = nameCalls
+    ADS_ServicePoints.getDrainOutletOffset(v, "motorOil")
+    equal(calls, nameCalls, "light vehicle model searches are cached")
+    local transmission = ADS_ServicePoints.getDrainOutletOffset(v, "transmissionHydraulicOil")
+    local transmissionFilter = ADS_ServicePoints.getFilterOffset(v, "transmissionHydraulicOilFilter")
+    assert(transmission ~= nil and transmission[3] < oil[3] - 0.3 and transmission[3] > -1.3,
+        "light transmission drain sits behind the engine, inside the wheelbase")
+    assert(transmissionFilter[3] < oilFilter[3] - 0.3 and math.abs(transmissionFilter[1]) < 0.7,
+        "transmission filter is distinct from the engine filter and remains inside the track")
+    v.noTransmission = true
+    equal(ADS_ServicePoints.getDrainOffset(v, "transmissionHydraulicOil"), nil,
+        "inapplicable transmission cannot expose a cached drain")
+    equal(ADS_ServicePoints.getFilterOffset(v, "transmissionHydraulicOilFilter"), nil,
+        "inapplicable transmission cannot expose a cached filter")
+    v.noTransmission = false
+    local gearbox = attach("transmissionHousing", {0, 0.25, -0.2})
+    local referenced = car()
+    local referencedTransmission = ADS_ServicePoints.getDrainOutletOffset(referenced, "transmissionHydraulicOil")
+    assert(referencedTransmission[3] < 0 and referencedTransmission[3] > -0.4,
+        "low gearbox behind the root refines placement instead of being rejected as front-engine geometry")
+    near(ADS_ServicePoints.getDrainOutletOffset(referenced, "motorOil")[3], oil[3],
+        "transmission reference cannot shift accepted engine placement")
+    delete(gearbox)
+    v.electric = true
+    equal(ADS_ServicePoints.getDrainOffset(v, "motorOil"), nil, "electric applicability suppresses oil drain")
+    delete(engine); delete(grille); delete(rear); delete(hidden)
+    local pickup = car()
+    pickup.size = {width = 2.2, height = 2, length = 6}
+    for i, wheel in ipairs(pickup.spec_wheels.wheels) do
+        wheel.physics.positionZ = i <= 2 and 1.8 or -1.8
+        wheel.physics.positionY, wheel.physics.radius = 0.55, 0.45
+    end
+    local fallback = ADS_ServicePoints.getDrainOutletOffset(pickup, "motorOil")
+    assert(fallback[3] > 0 and fallback[3] < 1.8 and fallback[2] > 0.55,
+        "unknown pickup uses front axle geometry instead of the bed or rear body")
+    local tricycle = car()
+    tricycle.size = {width = 1.27, height = 1.55, length = 2.65, lengthOffset = -0.1}
+    tricycle.spec_wheels.wheels = {
+        {node = 1, physics = {positionX = 0.003, positionY = 0.21, positionZ = 0.85, radius = 0.21}},
+        {node = 1, physics = {positionX = 0.55, positionY = 0.21, positionZ = -0.63, radius = 0.21}},
+        {node = 1, physics = {positionX = -0.55, positionY = 0.21, positionZ = -0.63, radius = 0.21}}
+    }
+    local tricycleOil = ADS_ServicePoints.getDrainOutletOffset(tricycle, "motorOil")
+    local tricycleTransmission = ADS_ServicePoints.getDrainOutletOffset(tricycle, "transmissionHydraulicOil")
+    assert(tricycleOil ~= nil and tricycleOil[3] < 0 and math.abs(tricycleOil[1]) < 0.55,
+        "single-front-wheel road machine services its rear bay, not its front fork")
+    assert(tricycleTransmission[3] < tricycleOil[3] and tricycleTransmission[3] > -1.325,
+        "three-wheel gearbox point remains separated within the rear body")
+    local tricycleFilter = ADS_ServicePoints.getFilterOffset(tricycle, "oilFilter")
+    assert(tricycleFilter[3] < 0 and tricycleFilter[2] > tricycleOil[2], "three-wheel filters follow the rear bay")
+    local bike = car()
+    bike.spec_wheels.wheels = {bike.spec_wheels.wheels[1], bike.spec_wheels.wheels[3]}
+    equal(ADS_ServicePoints.getDrainOffset(bike, "motorOil"), nil, "two-wheel light machines do not inherit car drains")
+    ADS_Consumables, ADS_VehicleProfile.getFluidCapacityFamily = consumables, getFamily
+end
+
+do
+    local consumables, getFamily = ADS_Consumables, ADS_VehicleProfile.getFluidCapacityFamily
+    ADS_VehicleProfile.getFluidCapacityFamily = function() return "truck" end
+    ADS_Consumables = {isConsumableApplicable = function(v, key)
+        return not ((key == "hydraulicOil" or key == "hydraulicOilFilter") and not v.hydraulics)
+    end}
+    local function truck()
+        local v = vehicle("unknownTruck.xml")
+        v.rootNode, v.size = 1, {width = 2.5, height = 3.5, length = 8}
+        local function wheel(x, z)
+            return {node = 1, physics = {positionX = x, positionY = 0.6, positionZ = z, radius = 0.5}}
+        end
+        v.spec_wheels = {wheels = {wheel(-1, 2.5), wheel(1, 2.5), wheel(-1, -1.5), wheel(1, -1.5), wheel(-1, -2.5), wheel(1, -2.5)}}
+        return v
+    end
+    local engine = attach("engineBlock", {0, 1.2, 2.4})
+    local grille = attach("radiatorGrille", {0, 1.5, 3.5})
+    local gearbox = attach("transmissionHousing", {0, 0.7, 1.3})
+    local tank = attach("hydraulicTank", {-1, 0.9, 0.7})
+    local v = truck()
+    local oil = ADS_ServicePoints.getDrainOutletOffset(v, "motorOil")
+    local coolant = ADS_ServicePoints.getDrainOutletOffset(v, "coolant")
+    local transmission = ADS_ServicePoints.getDrainOutletOffset(v, "transmissionHydraulicOil")
+    assert(coolant[3] > oil[3] and coolant[3] < 3.5 and transmission[3] < oil[3] - 0.4,
+        "truck cooling, engine and gearbox stay in distinct front chassis regions")
+    equal(ADS_ServicePoints.getDrainOffset(v, "hydraulicOil"), nil, "ordinary truck gains no hydraulic drain")
+    equal(ADS_ServicePoints.getFilterOffset(v, "hydraulicOilFilter"), nil, "ordinary truck gains no hydraulic filter")
+    v.hydraulics = true
+    local hydraulic = ADS_ServicePoints.getDrainOutletOffset(v, "hydraulicOil")
+    assert(hydraulic[1] < 0 and hydraulic[3] < transmission[3], "applicable tank drain follows tank side behind cab")
+    for _, key in ipairs({"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter", "hydraulicOilFilter"}) do
+        local filter = ADS_ServicePoints.getFilterOffset(v, key)
+        assert(math.abs(filter[1]) < 1 and filter[3] > 0 and filter[2] > oil[2], "truck filter remains inside front chassis track")
+    end
+    data[engine].position = {0, 1.2, 3}
+    local bonnet = truck()
+    local bonnetOil = ADS_ServicePoints.getDrainOutletOffset(bonnet, "motorOil")
+    assert(bonnetOil[3] > oil[3], "forward engine geometry distinguishes bonneted truck from cab-over fallback")
+    local before = oil[3]
+    data[engine].position = {0, 3.5, 1}
+    near(ADS_ServicePoints.getDrainOutletOffset(v, "motorOil")[3], before, "cached truck point does not move with lifted cab")
+    delete(engine); delete(grille); delete(gearbox); delete(tank)
+    local fallback = ADS_ServicePoints.getDrainOutletOffset(truck(), "motorOil")
+    assert(fallback[3] > 1.5 and fallback[3] < 2.5, "unknown truck uses front axle, not rear trailer chassis")
+    ADS_Consumables, ADS_VehicleProfile.getFluidCapacityFamily = consumables, getFamily
+end
+
+do
+    local consumables = ADS_Consumables
+    ADS_Consumables = {isConsumableApplicable = function(v, key)
+        return not (v.electric and (key == "motorOil" or key == "oilFilter"))
+    end}
+    local function loader(tracked)
+        local v = vehicle("modSkidSteer.xml")
+        v.rootNode, v.size = 1, {width = 1.8, height = 2.4, length = 3.5}
+        v.spec_AdvancedDamageSystem.adsVehicleCapabilities = {storeCategories = {"skidSteerVehicles"}}
+        if not tracked then
+            local function wheel(x, z) return {node = 1, physics = {positionX = x, positionY = 0.45, positionZ = z, radius = 0.35}} end
+            v.spec_wheels = {wheels = {wheel(-0.7, 0.6), wheel(0.7, 0.6), wheel(-0.7, -0.7), wheel(0.7, -0.7)}}
+        end
+        return v
+    end
+    local engine = attach("engineBlock", {0, 1.1, -0.9})
+    local grille = attach("rearGrille", {0, 1.2, -1.25})
+    local boom = attach("attacherJoints", {0, 0, 0})
+    attach("radiatorGrille", {0, 1.3, 1}, boom)
+    local v = loader()
+    for _, key in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
+        local p = ADS_ServicePoints.getDrainOutletOffset(v, key)
+        assert(p ~= nil and p[3] < 0.3 and p[3] >= -1.25 and math.abs(p[1]) < 0.7,
+            "skid steer fluids stay inside the rear housing rather than the boom")
+    end
+    local oil = ADS_ServicePoints.getDrainOutletOffset(v, "motorOil")
+    local cooling = ADS_ServicePoints.getDrainOutletOffset(v, "coolant")
+    assert(cooling[3] < oil[3] - 0.3, "rear cooling stays separate behind loader engine oil")
+    v.electric = true
+    equal(ADS_ServicePoints.getDrainOffset(v, "motorOil"), nil, "electric loader keeps applicability constraints")
+    equal(ADS_ServicePoints.getFilterOffset(v, "oilFilter"), nil, "electric loader cannot expose engine oil filter")
+    assert(ADS_ServicePoints.getDrainOffset(v, "hydraulicOil") ~= nil, "electric loader keeps work hydraulics")
+    delete(engine); delete(grille); delete(boom)
+    local tracked = ADS_ServicePoints.getDrainOutletOffset(loader(true), "motorOil")
+    assert(tracked ~= nil and tracked[3] < 0, "tracked skid steer needs no four-wheel geometry for rear fallback")
+    ADS_Consumables = consumables
+end
+
+do
+    local consumables = ADS_Consumables
+    ADS_Consumables = {isConsumableApplicable = function(v, key)
+        return not (v.shared and (key == "hydraulicOil" or key == "hydraulicOilFilter"))
+    end}
+    local function telehandler()
+        local v = vehicle("modTelehandler.xml")
+        v.rootNode, v.size = 1, {width = 2.4, height = 2.5, length = 5}
+        v.spec_AdvancedDamageSystem.adsVehicleCapabilities = {storeCategories = {"teleLoaderVehicles"}}
+        local function wheel(x, z) return {node = 1, physics = {positionX = x, positionY = 0.5, positionZ = z, radius = 0.45}} end
+        v.spec_wheels = {wheels = {wheel(-0.9, 1.3), wheel(0.9, 1.3), wheel(-0.9, -1.3), wheel(0.9, -1.3)}}
+        return v
+    end
+    local engine = attach("engineBlock", {0.9, 1, -0.2})
+    local grille = attach("radiatorGrille", {1, 1.1, -0.9})
+    local boom = attach("telescopicArm", {0, 0, 0})
+    attach("engineBlock", {-1.2, 1.2, 0.7}, boom)
+    attach("radiatorGrille", {-1.2, 1.2, 0.7}, boom)
+    local v = telehandler()
+    local oil = ADS_ServicePoints.getDrainOutletOffset(v, "motorOil")
+    local coolant = ADS_ServicePoints.getDrainOutletOffset(v, "coolant")
+    assert(oil[1] > 0 and oil[1] < 0.9 and coolant[1] > 0 and coolant[3] < oil[3] - 0.4,
+        "telehandler engine and cooling use the real side bay, not the moving boom")
+    for _, key in ipairs({"transmissionHydraulicOil", "hydraulicOil"}) do
+        local p = ADS_ServicePoints.getDrainOutletOffset(v, key)
+        assert(p[1] < 0 and p[3] > -1.3 and p[3] < 1.3,
+            "telehandler drive/tank bank stays on the other side between axles")
+    end
+    local oilFilter = ADS_ServicePoints.getFilterOffset(v, "oilFilter")
+    local fuelFilter = ADS_ServicePoints.getFilterOffset(v, "fuelFilter")
+    assert(oilFilter[1] > 0 and fuelFilter[1] > 0 and math.abs(oilFilter[3] - fuelFilter[3]) > 0.4,
+        "side engine filters remain independently targetable")
+    data[engine].position = {-0.9, 1, -0.2}
+    data[grille].position = {-1, 1.1, -0.9}
+    local mirrored = ADS_ServicePoints.getDrainOutletOffset(telehandler(), "motorOil")
+    assert(mirrored[1] < 0, "left engine geometry mirrors telehandler service side")
+    data[boom].position = {0, 2, 2}
+    near(ADS_ServicePoints.getDrainOutletOffset(v, "motorOil")[3], oil[3], "moving boom cannot move cached service point")
+    v.shared = true
+    equal(ADS_ServicePoints.getDrainOffset(v, "hydraulicOil"), nil, "shared telehandler circuit has no separate drain")
+    equal(ADS_ServicePoints.getFilterOffset(v, "hydraulicOilFilter"), nil, "shared telehandler circuit has no separate filter")
+    delete(engine); delete(grille); delete(boom)
+    local fallback = ADS_ServicePoints.getDrainOutletOffset(telehandler(), "motorOil")
+    assert(fallback[1] < 0 and fallback[3] > -1.3 and fallback[3] < 1.3,
+        "unknown telehandler retains a side engine bay between axles")
+    ADS_Consumables = consumables
+end
+
+do
+    local consumables, getFamily = ADS_Consumables, ADS_VehicleProfile.getFluidCapacityFamily
+    ADS_Consumables = {isConsumableApplicable = function() return true end}
+    ADS_VehicleProfile.getFluidCapacityFamily = function() return "agricultural" end
+    local engine = attach("engineBlock", {0.5, 1.2, -1.6})
+    local boom = attach("boom", {0, 0, 0})
+    attach("engineBlock", {-1.4, 1.3, 2}, boom)
+    local v = vehicle("customSelfPropelled.xml")
+    v.rootNode, v.spec_motorized, v.typeName = 1, {}, "customSelfPropelled"
+    v.size = {width = 3, height = 3, length = 6}
+    local p = ADS_ServicePoints.getDrainOutletOffset(v, "motorOil")
+    assert(p ~= nil and p[1] > 0 and p[3] < -1,
+        "miscellaneous powered machine uses stationary aggregate hints, not boom geometry")
+    local calls = nameCalls
+    ADS_ServicePoints.getFilterOffset(v, "fuelFilter")
+    equal(calls, nameCalls, "generic aggregate scans remain behind the geometry cache")
+    local implement = vehicle("unpowered.xml")
+    implement.rootNode = 1
+    equal(ADS_ServicePoints.getDrainOffset(implement, "motorOil"), nil,
+        "generic self-propelled fallback cannot invent drain geometry for an unpowered implement")
+    delete(engine); delete(boom)
     ADS_Consumables, ADS_VehicleProfile.getFluidCapacityFamily = consumables, getFamily
 end
 

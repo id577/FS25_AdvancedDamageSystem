@@ -206,7 +206,7 @@ vehicle.spec_AdvancedDamageSystem.engineTemperature = 30
 motorMarker = {0, 1.4, 1}
 local marker, drain = ADS_ServicePoints.getMarkerOffset(vehicle, key)
 assert(marker == motorMarker and drain[2] == 0.6, "catalog marker can override display without moving the drain")
-position[2] = {0, 2.9, 1}
+position[2] = {0, drain[2] + ADS_Config.SERVICE_POINTS.USE_DISTANCE + 0.1, 1}
 assert(ADS_ServicePoints.isDrainWithinReach(vehicle, marker, unpack(position[2])))
 request(1, key)
 assert(applied == 6, "proximity to the marker alone does not authorize a drain")

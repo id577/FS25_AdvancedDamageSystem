@@ -1357,6 +1357,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Sichtprüfung vor Schichtbeginn"/>
+        <text name="ads_inspection_automatic" text="Automatische Prüfung vor Schichtbeginn"/>
+        <text name="ads_inspection_manual" text="Manuelle Prüfung vor Schichtbeginn"/>
         <text name="ads_inspection_section_fluids" text="Technische Flüssigkeiten"/>
         <text name="ads_inspection_section_cooling_air" text="Kühlsystem und Luftansaugung"/>
         <text name="ads_inspection_section_lubrication" text="Schmierstellen"/>

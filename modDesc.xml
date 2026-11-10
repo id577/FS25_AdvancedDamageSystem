@@ -12,372 +12,411 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
-Unreleased:
-- Added bare-hand interaction points (Alt+R); click the pre-shift inspection marker to run the existing inspection and open its menu
-- Fixed bare-hand markers being cleared when native hands are selected; the Alt+R hint now stays visible near vehicles and switches between Show and Hide
-- Bare-hand points have a rebindable Alt+R shortcut in the controls menu; the combination cannot also start inspection
-- Fixed missing ratchet drain points on mod tractors with custom vehicle types in the small, medium and large tractor shop categories
-- Added ratchet drain points for articulated tractors; inferred service points and drain streams now follow their frame components
-- Reworked tractor drain and screw-on filter placement around shared engine and transmission regions; points stay inward of the wheel track and fuel filters no longer follow the radiator
-- Coolant drain points now use visible front grille/radiator geometry with an inward offset; removed the old MF 5700 S grille override
-- Added heuristic lower-side engine oil/coolant drain points and engine oil/fuel filter points for harvesters; visible engine/cooling geometry refines the rear-bay fallback
-- Moved harvester engine service points inward for narrower lower housings and separated coincident drain/filter positions near the rear body boundary
-- Limited lower harvester engine service points to the rear axle plus a short overhang; crowded points now separate forwards instead of towards the rear end
-- Added harvester transmission and separate hydraulic oil drain/filter points in a lower service bank opposite the engine, using aggregate hints or axle-based placement
+Changelog 0.11.3.1:
+- Added bare-hand interaction markers with a rebindable Alt+R shortcut and distinct radial icons for manual and automatic pre-shift inspection
+- Improved drain and filter placement for standard, modded and articulated tractors, harvesters, cars, pickups and trucks
+- Added rear service placement for single-front-wheel three-wheelers such as the Ape 50; truck service points remain chassis-local when the cab tilts
+- Added rear-engine drain/filter placement for wheel loaders and skid steers, including articulated frames and separate oscillating rear axles
+- Added chassis-local side engine/cooling and drive/hydraulic service points for telehandlers; boom geometry is excluded from placement hints
+- Added crawler-group service placement for two-track and articulated four-track tractors; drain/filter positions no longer depend on roller radius or track rocking
+- Corrected tractor coolant points sinking behind broad hood grille meshes; tracked fallback now uses the body nose rather than crawler centres
+- Added heuristic drain/filter placement for forestry machines, rotating excavator upper bodies and remaining self-propelled equipment; existing fluid applicability is preserved
+- Fixed gaps in drain streams; fluids can drain from several points at once, and coolant draining no longer requires a specific temperature
+
+Changelog 0.11.3.0:
+- Added manual fluid draining and filter replacement at vehicle service points, with removable filters and engine-start protection when required filters are missing
+- Added a 65 L drain pan, transfer to reusable 200 L barrels, spills and dealer disposal; menu draining remains available as an alternative
+- Updated and optimized service tools with colour choices, visible hoses and cables; added a mobile compressor, jacks, ratchet and filter wrench
+- Added battery testing and charging for removed batteries, animated grease-gun operation and quantity displays for oil dispensing
+- Added cross-farm service permissions and paid workshop orders for other farms; fixed hydrostatic vehicle speed-limit recursion and charger cable handling
+
+Changelog 0.11.0.3:
+- Integrated hydraulic flow, pressure and heat simulation: cold oil, low levels, clogged filters and overload affect steering, lifting and implement operation
+- Added separate hydraulic circuits with their own temperature, HVLP 46 oil and filter; pressure, cavitation and overheating now drive hydraulic wear
+- Added ageing hydraulic hoses and progressive leaks or ruptures; worn pumps, valves and cylinders cause pressure loss, heat and load drift
+- Added 30 L canisters, palletized canister purchases and visible pouring streams; reworked exhaust smoke and dashboard fault indicators
+- Fixed low-voltage effects, Hof Bergmann loading errors, AI starter loops and false track slip during turns
+
+Changelog 0.10.0.8:
+- Added workshop and inspection tooltips, clearer service quantity displays and native action hints; unavailable extra work now explains its requirements
+- Added The Contractor repair-contract integration with initially unknown faults; manual service now updates confirmed recommendations without another inspection
+- Added workshop or self-inspection for UEY sale vehicles while keeping other work locked until purchase
+- Restricted engine software tuning to ECU-equipped vehicles and added dedicated reversing-fan indication
+
+Changelog 0.10.0.7:
+- Added owned mobile workshops and The Contractor staff integration; dealer queues now scale with days per month
+- Added configurable AI lubrication and cleaning, plus refusal to work with neglected consumables; reduced stress accumulation and excluded inappropriate AI wear triggers
+- Reworked component-specific warranty assessment and leasing return requirements; improved the service-interval display
+- Fixed item data loss in storage, unsellable removed parts, false PTO engagement wear and loading failures on vehicles without lighting
+
+Changelog 0.10.0.6:
+- Fixed repeat mobile-workshop orders on dedicated servers and false transmission heating from passive implement movement
+- Moved item sale and disposal to G; R remains the interaction key
+
+Changelog 0.10.0.5:
+- Unified parts and waste-fluid sale/disposal selection; batteries and filters can also be sold or disposed of
+- Added Easy Development Controls operating-hour synchronization and vehicle reinitialization; improved service-time display with Ingame Operating Time
+- Separated workshop labour pricing from parts and materials; fixed service-duration scaling and multiplayer disposal issues
+- Improved consumable information, reduced radiator and intake clogging, added grease-drying settings and corrected air-filter service records
+
+Changelog 0.10.0.4:
+- Added optional simplified owned-workshop management and clearer equipment requirements; chargers and oil dispensers are available in construction mode
+- Added diagnostic exhaust smoke and fault sounds, fan-drive cooling and reversing-fan tuning for radiator cleaning
+- Added waste-fluid collection and dealer disposal, plus resale or disposal of removed parts
+- Improved MoreRealistic transmission-fault compatibility and DEF MOD Pack dashboard compatibility
+
+Changelog 0.10.0.3:
+- Added removable air-filter models and air-blower cleaning; throttle limiting now uses Left Alt + mouse wheel
+- Improved portable-item physics, tension belts and barrel models; added rolling sounds and automatic activation for mobile service equipment
+- Fixed false transmission heating, track and PTO detection, transmission tuning and warranty handling while parked or with a negative farm balance
+
+Changelog 0.10.0.2:
+- Added harvester-specific components, failures, diagnostics and service affecting output, crop losses and unloading
+- Added service-tool animations, on-foot owned-workshop management and stronger vehicle-value penalties for faults
+- Fixed multiplayer air-blower cleaning, collapsing workshop rows, cruise-control tuning limits and false transmission overheating
+
+Changelog 0.10.0.1:
+- Reworked vehicle valuation and initial condition around installed parts, consumables, operating hours and ownership/service history
+- Reduced workshop salaries and added staff/equipment cost settings and manual workshop-type selection; idle vehicles now update less often
+- Fixed staff parts reservations, delivery under workshop roofs, order lists, inspection timing, workshop scrolling and calendar-dependent upgrade durations
+- Improved self-service menu access and MoreRealistic throttle compatibility
+
+Changelog 0.10.0.0:
+- Added physical vehicle-specific parts boxes, a PARTS menu and pickup or paid delivery with consistent parts prices
+- Added real-time self-repair using tools and reserved parts, with pause/resume and access to owned-workshop equipment
+- Expanded owned workshops with physical stock, five staff roles, training, machining and welding equipment
+- Added repair-quality consequences and dealer repair warranty; repaint pricing now depends on workshop and staff skill
+- Added loader cylinders, pins and bushings, track tensioners, fuel-consumption readings and dashboard warning settings
+
+Changelog 0.9.9.6:
+- Added PTO load wear and high-RPM engagement shocks; corrected load calculation with active PTO or harvesting equipment
+- Reworked leasing return penalties; added coloured grease guns and standard transport pallets
 
 Changelog 0.9.2.8:
-- Added options to disable stopping AI and AutoDrive under critical overload, and to protect contract vehicles separately from overload and overheating
-- Reduced stationary steering wear on soil and snow compared with asphalt
-- Fixed ADS vehicle registration and processing on servers with more than 10 farms
-- Added UEY integration: sale vehicles are initialized by ADS, operating hours respect the lifespan setting, and ADS calculates prices using UEY price variance and bargaining values
-- Used UEY vehicles can now have random breakdowns and an age-based ADS condition profile; older model years receive more operating hours and worse condition
-- UEY inventory must be regenerated to apply these changes
-- Added a global ADS profile for new savegames and an option to recalculate all vehicle conditions from the selected lifespan, current settings, and operating hours
+- Added UEY integration with ADS pricing, operating hours, random faults and age-based condition; regenerate UEY inventory to apply it
+- Added a default profile for new saves and vehicle-condition recalculation from lifespan settings and operating hours
+- Added separate AI/contract-vehicle protection options; reduced stationary steering wear on soil and snow and fixed support for more than 10 farms
 
 Changelog 0.9.2.7:
-- Reassigned Full Throttle to `W + Ctrl`, preventing conflicts with the clutch and other driving controls
-- Reworked Heavy Trailer and Brake Mass factors: tractors use 10 HP per tonne of towed mass, while trucks use 6 HP per tonne of gross combination weight
-- Fixed throttle limiting with cruise control and More Realistic
-- Fixed savegame loading crashes involving locomotives and Enhanced Vehicle
+- Moved Full Throttle to W + Ctrl and reworked heavy-trailer and braking wear by vehicle power and mass
+- Fixed throttle limiting with cruise control/More Realistic and save loading with locomotives/Enhanced Vehicle
 
 Changelog 0.9.2.6:
-- Added adjustable keyboard throttle input and a tutorial explaining the mechanic
-- Added the ads_setExcluded true|false console command and a setting for thermal simulation speed
-- Fixed AI operation with large plows in multiplayer and AI handling of vehicles stalled by breakdowns
-- Improved detection of vehicles under cover
-- Fixed ADS simulation on empty servers and an infinite loading issue caused by the tutorial in multiplayer
-- Fixed compatibility issues with TerraFarm and Courseplay; improved engine load calculation with More Realistic
-- Updated the Turkish translation
+- Added keyboard throttle adjustment, manual vehicle exclusion and thermal simulation speed settings
+- Fixed empty-server simulation, multiplayer loading and AI handling; improved shelter detection and TerraFarm, Courseplay and More Realistic compatibility
 
 Changelog 0.9.2.5:
-- Added vehicle icons to the ADS Fleet Management menu
-- Improved validation of game-engine data and excluded more unsupported vehicle types
-- Fixed a CVT Addon tutorial error
-- Rebalanced most wear factors, generally reducing them by 20-30%
-- Fixed incorrect wheel slip and steering wear triggers; improved PTO angle detection
-- Added inspection price limits
-- Mobile workshop service and repairs no longer wash vehicles
-- Improved service interval display in reports and workshop status
-- Added Czech, Finnish, Turkish, and Ukrainian translations; updated Hungarian translation
+- Added fleet vehicle icons and translations; improved service-interval display, data validation and unsupported-vehicle exclusions
+- Reduced wear factors, corrected slip/steering/PTO detection and capped inspection and overhaul prices; mobile service no longer washes vehicles
 
 Changelog 0.9.2.4:
-- ADS settings have been moved again; they are now located next to the ADS Fleet Management menu
-- Significantly expanded the list of available settings
-- Added several new tutorial tips
+- Placed ADS settings beside Fleet Management and expanded settings and tutorial tips
 
 Changelog 0.9.2.3:
-- ADS settings have been moved to a dedicated tab, allowing more settings to be added in the future without overloading the Game Settings section
-- Fixed ADS specialization being incorrectly applied to conveyorBelt
-- Fixed a bug that prevented changing the driving direction when pressing Space
-- Fixed a bug that prevented viewing the last report after an inspection
-- Added the console command ads_setOpertaingTime for setting operating hours, since Easy Development Controls cannot set operating hours for ADS vehicles
+- Added a dedicated ADS settings tab and an operating-hours console command
+- Fixed conveyor-belt specialization, direction switching and access to the last inspection report
 
 Changelog 0.9.2.2:
-- Added optional tutorial tips that help explain the mod mechanics and warn the player when something is being done incorrectly. Singleplayer only
-- Added Hungarian and Portuguese translations
+- Added optional singleplayer tutorial tips and Hungarian/Portuguese translations
 
 Changelog 0.9.2.1:
-- Reworked the ADS Fleet Management menu: added tabs for vehicles in service and non-ADS vehicles, creating a unified fleet control center
-- Added compatibility with In-Game Time Operating Hours; service intervals now scale dynamically with time acceleration
-- Fixed an infinite loop when no valid breakdown was available to add
-- Fixed some mod vehicles not warming up at idle
-- Fixed excessive hydraulic stress on combines caused by incorrect PTO angle detection
-- Fixed: mobile and owned workshops no longer use working hours and are available 24/7, unlike the dealer
+- Expanded Fleet Management with service and non-ADS tabs; added Ingame Time Operating Hours compatibility
+- Fixed failure-selection loops, idle warm-up and combine hydraulic stress; mobile and owned workshops now operate 24/7
+- Moved the service indicator for Enhanced Vehicle compatibility
 
 Changelog 0.9.2.0:
-- Rebalanced system wear factors
-- "Quick Inspection" now finishes an active inspection instantly
-- "Park Vehicles" now applies instantly to vehicles already in a service procedure
-- Cold and overheating warnings for the engine/transmission now appear once instead of repeating constantly
-- Vehicles now warn about extreme load through dashboard indicators
-- Reworked dashboard indicator logic and added an activation sound
-- Added an option to disable all warning messages
-- Fixed multiplayer synchronization of engine and CVT temperature with the engine turned off
-- Fixed battery capacity setting changes causing mass battery discharge
-- Fixed repaired breakdown count in the maintenance log
-- Fixed chained service procedures causing unintended repaint and repaint charges
-- Fixed AutoDrive AI ignoring critical breakdowns
-- Minor UI fixes
+- Rebalanced wear, reworked dashboard warnings and added warning controls; inspection and parking setting changes now apply immediately
+- Fixed temperature synchronization, battery-capacity changes, service records, unwanted repaint charges and AutoDrive fault handling
 
 Changelog 0.9.1.2:
-- Added compatibility with CVT Addon
-- Expanded the in-game adjustment ranges for service interval and vehicle lifespan settings
-- Scaled breakdown progression and other time-based mechanics to match custom service intervals and extended vehicle lifespans
-- Fixed operating hours synchronization in multiplayer
-- Fixed service interval progress calculation during initial vehicle initialization
-- Added Polish and Spanish translations
-- Minor UI fixes
+- Added CVT Addon compatibility, wider lifespan/service-interval settings and matching progression scaling
+- Fixed multiplayer operating hours and initial service progress; added Polish/Spanish translations
 
 Changelog 0.9.1.1:
-- Increased interaction and connection distances for jumper cables
-- Implemented a filter for system wear and stress accumulation that dampens sustained high-value factors while allowing short impulses to pass through
-- Added new configuration options and expanded the adjustment ranges for existing ones
-- Rebalanced wear factor multipliers (generally reduced for better gameplay balance)
+- Increased jumper-cable reach, smoothed sustained wear/stress factors and expanded settings with reduced wear multipliers
 
 Changelog 0.9.1.0:
-- Reworked stress accumulation: stress can no longer exceed the current condition level of its system. When stress reaches condition, a breakdown occurs instantly
-- Fixed: lubrication on harvesting vehicles now decays correctly instead of always staying at a normal level
-- Fixed: harvesting activity is now detected correctly for work process wear calculations and for checking the presence of large debris
-- Radiator and air intake clogging speed is now tied to the selected service interval length, allowing better adaptation to different gameplay styles
-- Removed the long harvest factor from the work process system
-- Reworked the fuel system's High Pressure Factor: it is now triggered by high fuel consumption instead of indirect engine load
-- Fixed incorrect data display in the maintenance log and inspection report
-- ADS now controls the vanilla engine temperature value
-- Fixed a bug where the battery could discharge too quickly when AI tried to start a vehicle while ENGINE_HARD_START_MODIFIER was active. As a temporary solution, AI is immune to ENGINE_HARD_START_MODIFIER
-- ADS now controls operating hour accumulation for ADS vehicles, so hours continue to accumulate even when the player leaves the engine running
+- Reworked stress thresholds, leasing penalties and service-interval-dependent clogging; corrected harvesting wear, lubrication and fuel-pressure factors
+- Fixed reports and AI starting battery drain; ADS now controls engine temperature and counts hours with an unattended running engine
 
 Changelog 0.9.0.0:
-- Added multiplayer support
-- Reworked the vehicle condition model: overall condition is now built from multiple individual systems, each with its own condition and wear factors
-- Added a new stress system that accumulates stress in vehicle systems when machinery is used improperly, increasing breakdown risk
-- Added an advanced battery and alternator simulation
-- Added pre-shift vehicle inspection
-- Added new shop items: Grease Gun, Air Blower, and Jumper Cables for pre-shift service and jump-starting vehicles with a discharged battery
-- Added a fleet management table with all ADS vehicles for easier overview and control
-- Added many new breakdowns and reworked existing ones; breakdowns now have strict assignment to specific systems
-- Added a breakdown selection system that chooses failures based on which system factors were stressed or violated the most
-- Added new workshop options and reworked existing service and repair flows
-- Changed the hard engine start logic: the starter must now be held to crank the engine
-- Numerous minor balance and interface improvements]]></en>
+- Added multiplayer and individual vehicle systems with condition, wear, stress and targeted failures
+- Added battery/alternator simulation, pre-shift inspection, service tools and Fleet Management
+- Expanded workshop procedures and starter-cranking controls
+
+Earlier releases 0.8.4.5-0.8.5.3:
+- Added thermal settings, progressive thermostat faults and AI overheating/overload protection; excluded unsupported and contract vehicles from failures
+- Added service history, quick and detailed inspections, diagnostic reports and configurable, interruptible workshop procedures
+- Added new-vehicle warranty, aftermarket-parts risks and diminishing overhaul effectiveness; expanded settings, warnings and translations]]></en>
 
         <de><![CDATA[Advanced Damage System fügt Farming Simulator 25 ein tiefgehendes System für Verschleiß, Ausfälle, Diagnose, Wartung und Reparatur von Fahrzeugen hinzu. Anstelle eines einzigen allgemeinen Zustandswerts besteht jede Maschine aus mehreren einzelnen Systemen mit eigenem Zustand, eigenen Verschleißfaktoren, Stressaufbau und Ausfallrisiko. Fahrverhalten und Art der Defekte hängen von Einsatzbedingungen, Belastung, Temperatur und Wartungsqualität ab.
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.11.3.1:
+- Interaktionsmarkierungen mit leeren Händen, frei belegbares Alt+R und eigene Symbole für die manuelle und automatische Vorschicht-Inspektion im Radialmenü hinzugefügt
+- Ablass- und Filterpositionen für Standard-, Mod- und Knicklenktraktoren, Erntemaschinen, Pkw, Pickups und Lkw verbessert
+- Lücken in Ablassstrahlen behoben; mehrere Stellen können gleichzeitig entleert werden, Kühlmittelablassen ist nicht mehr temperaturabhängig
+
+Changelog 0.11.3.0:
+- Manuelles Ablassen und Filterwechsel an Fahrzeug-Servicepunkten hinzugefügt; fehlende Pflichtfilter verhindern den Motorstart
+- 65-l-Auffangwanne, Umfüllen in wiederverwendbare 200-l-Fässer, Pfützen und Händlerentsorgung hinzugefügt; Ablassen per Menü bleibt alternativ verfügbar
+- Wartungswerkzeuge optimiert und um Farbauswahl, sichtbare Schläuche und Kabel ergänzt; mobiler Kompressor, Wagenheber, Ratsche und Filterschlüssel hinzugefügt
+- Prüfung und Laden ausgebauter Batterien, animierte Fettpresse und Mengenanzeigen am Ölspender hinzugefügt
+- Hofübergreifende Wartungsfreigaben und bezahlte Fremdaufträge hinzugefügt; Rekursion der Geschwindigkeitsbegrenzung bei Hydrostatfahrzeugen und Ladekabel korrigiert
+
+Changelog 0.11.0.3:
+- Hydrauliksimulation für Ölstrom, Druck und Wärme integriert: Kälte, Ölmangel, verstopfte Filter und Überlast beeinflussen Lenkung, Hubwerk und Geräte
+- Getrennte Hydraulikkreise mit eigener Temperatur, HVLP-46-Öl und Filter hinzugefügt; Druck, Kavitation und Überhitzung bestimmen den Verschleiß
+- Alternde Hydraulikschläuche mit Lecks und Schlauchbruch hinzugefügt; verschlissene Pumpen, Ventile und Zylinder verursachen Druckverlust, Wärme und absinkende Lasten
+- 30-l-Kanister, Kanisterkäufe auf Paletten und sichtbare Flüssigkeitsstrahlen hinzugefügt; Abgasrauch und Störungsanzeigen überarbeitet
+- Unterspannungseffekte, Hof-Bergmann-Ladefehler, KI-Starterschleifen und falschen Kettenschlupf beim Wenden behoben
+
+Changelog 0.10.0.8:
+- Werkstatt- und Inspektionshilfen, deutlichere Mengenanzeigen und native Aktionshinweise hinzugefügt; nicht verfügbare Zusatzarbeiten zeigen ihre Anforderungen
+- Reparaturaufträge über The Contractor mit zunächst unbekannten Defekten integriert; manuelle Wartung aktualisiert bestätigte Empfehlungen ohne erneute Inspektion
+- Werkstatt- oder Eigeninspektion von UEY-Verkaufsfahrzeugen ermöglicht; andere Arbeiten bleiben bis zum Kauf gesperrt
+- Motorsoftware-Tuning auf Fahrzeuge mit ECU begrenzt und eigene Anzeige für den Umkehrlüfter hinzugefügt
+
+Changelog 0.10.0.7:
+- Eigene mobile Werkstätten und Personalintegration mit The Contractor hinzugefügt; Händlerwarteschlangen an die Monatstage angepasst
+- Einstellbare KI-Schmierung und Reinigung sowie Arbeitsverweigerung bei vernachlässigten Betriebsstoffen hinzugefügt; Stressaufbau und unpassende KI-Verschleißauslöser reduziert
+- Bauteilbezogene Garantieprüfung und Leasing-Rückgabeanforderungen überarbeitet; Serviceintervallanzeige verbessert
+- Datenverlust bei eingelagerten Gegenständen, unverkäufliche Altteile, falschen Zapfwellenverschleiß und Ladefehler bei Fahrzeugen ohne Beleuchtung behoben
+
+Changelog 0.10.0.6:
+- Folgeaufträge mobiler Werkstätten auf dedizierten Servern und falsche Getriebeerwärmung durch passive Gerätebewegung korrigiert
+- Verkauf und Entsorgung auf G verlegt; R bleibt die Interaktionstaste
+
+Changelog 0.10.0.5:
+- Verkauf und Entsorgung von Teilen und Altflüssigkeiten vereinheitlicht; Batterien und Filter können ebenfalls abgegeben werden
+- Betriebsstundensynchronisierung und Fahrzeug-Neuinitialisierung mit Easy Development Controls hinzugefügt; Zeitanzeigen mit Ingame Operating Time verbessert
+- Werkstattlohn von Teile- und Materialpreisen getrennt; Skalierung der Wartungsdauer und Mehrspieler-Entsorgung korrigiert
+- Betriebsstoffanzeigen verbessert, Kühler-/Ansaugverschmutzung reduziert, Einstellung zur Fettaustrocknung ergänzt und Luftfilter-Serviceeinträge korrigiert
+
+Changelog 0.10.0.4:
+- Optionale vereinfachte Werkstattverwaltung und klarere Ausrüstungsanforderungen hinzugefügt; Ladegerät und Ölspender im Baumodus verfügbar
+- Diagnose-Abgasrauch und Defektgeräusche, Kühlung nach Lüfterantrieb und Umkehrlüfter-Tuning zur Kühlerreinigung hinzugefügt
+- Sammlung und Händlerentsorgung von Altflüssigkeiten sowie Verkauf oder Entsorgung ausgebauter Teile hinzugefügt
+- Kompatibilität mit MoreRealistic-Getriebedefekten und dem Armaturenbrett des DEF MOD Pack verbessert
+
+Changelog 0.10.0.3:
+- Modelle ausgebauter Luftfilter und Reinigung per Luftgebläse hinzugefügt; Gasbegrenzung nun mit linkem Alt + Mausrad
+- Gegenstandsphysik, Spanngurte und Fassmodelle verbessert; Rollgeräusche und automatische Aktivierung mobiler Wartungsgeräte ergänzt
+- Falsche Getriebeerwärmung, Ketten-/Zapfwellenerkennung, Getriebetuning und Garantieprüfung im Stand oder bei negativem Hofsaldo korrigiert
+
+Changelog 0.10.0.2:
+- Erntemaschinenspezifische Komponenten, Defekte, Diagnose und Wartung mit Folgen für Leistung, Ernteverluste und Entladung hinzugefügt
+- Werkzeuganimationen, Werkstattverwaltung zu Fuß und stärkere Wertabzüge für defekte Fahrzeuge hinzugefügt
+- Luftgebläsereinigung im Mehrspieler, einklappende Werkstattzeilen, Tempomat-Tuninggrenzen und falsche Getriebeüberhitzung korrigiert
+
+Changelog 0.10.0.1:
+- Fahrzeugbewertung und Anfangszustand anhand eingebauter Teile, Betriebsstoffe, Betriebsstunden und Wartungs-/Besitzhistorie überarbeitet
+- Gehälter gesenkt, Personal-/Ausrüstungskosten einstellbar gemacht und manuelle Werkstatttypwahl ergänzt; ungenutzte Fahrzeuge werden seltener aktualisiert
+- Teilereservierung, Lieferung unter Werkstattdächern, Auftragslisten, Inspektionszeiten, Scrollen und kalenderabhängige Ausbauzeiten korrigiert
+- Zugang zur Eigenwartung und MoreRealistic-Gassteuerung verbessert
+
+Changelog 0.10.0.0:
+- Physische fahrzeugspezifische Teilekartons, PARTS-Menü und Abholung oder kostenpflichtige Lieferung mit einheitlichen Teilepreisen hinzugefügt
+- Eigenreparatur in Echtzeit mit Werkzeugen, reservierten Teilen, Pause/Fortsetzung und Nutzung eigener Werkstattausrüstung hinzugefügt
+- Eigene Werkstätten um Lagerbestände, fünf Personalrollen, Schulung, Bearbeitungs- und Schweißausrüstung erweitert
+- Folgen schlechter Reparaturqualität und Händler-Reparaturgarantie hinzugefügt; Lackierpreise hängen von Werkstatt und Personalqualifikation ab
+- Laderzylinder, Bolzen und Buchsen, Kettenspanner, Verbrauchsanzeigen und Einstellungen für Warnleuchten hinzugefügt
+
+Changelog 0.9.9.6:
+- Zapfwellenverschleiß nach Last und Einschaltstöße bei hohen Drehzahlen hinzugefügt; Lastberechnung bei aktiver Zapfwelle oder Ernteausrüstung korrigiert
+- Leasing-Rückgabestrafen überarbeitet; farbige Fettpressen und Standard-Transportpaletten hinzugefügt
+
 Changelog 0.9.2.8:
-- Optionen hinzugefügt, um das Anhalten von KI und AutoDrive bei kritischer Überlastung zu deaktivieren und Vertragsfahrzeuge separat vor Überlastung und Überhitzung zu schützen
-- Verschleiß beim Lenken im Stand auf Erde und Schnee gegenüber Asphalt reduziert
-- Registrierung und Verarbeitung von ADS-Fahrzeugen auf Servern mit mehr als 10 Höfen behoben
-- UEY-Integration hinzugefügt: Verkaufsfahrzeuge werden von ADS initialisiert, Betriebsstunden berücksichtigen die Lebensdauer-Einstellung und Preise werden von ADS anhand der UEY-Preisabweichung und Verhandlungsspanne berechnet
-- Gebrauchte UEY-Fahrzeuge können nun zufällige Pannen und ein altersabhängiges ADS-Zustandsprofil erhalten; ältere Baujahre haben mehr Betriebsstunden und einen schlechteren Zustand
-- Das UEY-Inventar muss neu erstellt werden, damit diese Änderungen wirksam werden
-- Ein globales ADS-Profil für neue Spielstände und eine Option zur Neuberechnung aller Fahrzeugzustände anhand der gewählten Lebensdauer, aktuellen Einstellungen und Betriebsstunden hinzugefügt
+- UEY-Integration mit ADS-Preisen, Betriebsstunden, zufälligen Defekten und altersabhängigem Zustand hinzugefügt; UEY-Inventar dafür neu erstellen
+- Standardprofil für neue Spielstände und Neuberechnung des Fahrzeugzustands anhand Lebensdauer und Betriebsstunden hinzugefügt
+- Separate Schutzoptionen für KI/Vertragsfahrzeuge ergänzt; Lenkverschleiß auf Erde und Schnee reduziert und Unterstützung für mehr als 10 Höfe korrigiert
 
 Changelog 0.9.2.7:
-- Vollgas auf `W + Strg` neu belegt, um Konflikte mit der Kupplung und anderen Fahrsteuerungen zu vermeiden
-- Faktoren für schwere Anhänger und Bremslast überarbeitet: Traktoren verwenden 10 PS pro Tonne Anhängelast, Lkw 6 PS pro Tonne Gesamtzuggewicht
-- Gasbegrenzung bei aktivem Tempomat und mit More Realistic korrigiert
-- Abstürze beim Laden von Spielständen mit Lokomotiven und Enhanced Vehicle behoben
+- Vollgas auf W + Strg verlegt; Verschleiß durch schwere Anhänger und Bremslast nach Fahrzeugleistung und Masse überarbeitet
+- Gasbegrenzung mit Tempomat/More Realistic und Laden mit Lokomotiven/Enhanced Vehicle korrigiert
 
 Changelog 0.9.2.6:
-- Einstellbare Gassteuerung für Tastaturspieler und ein passender Tutorial-Hinweis hinzugefügt
-- Konsolenbefehl ads_setExcluded true|false und eine Einstellung für die Geschwindigkeit der thermischen Simulation hinzugefügt
-- KI-Betrieb mit großen Pflügen im Mehrspielermodus und der Umgang der KI mit durch Defekte abgestellten Fahrzeugen behoben
-- Erkennung von Fahrzeugen unter einer Überdachung verbessert
-- ADS-Simulation auf leeren Servern und eine durch das Tutorial verursachte Endlosschleife beim Laden im Mehrspielermodus behoben
-- Kompatibilitätsprobleme mit TerraFarm und Courseplay behoben; Motorlastberechnung mit More Realistic verbessert
-- Türkische Übersetzung aktualisiert
+- Einstellbare Tastatur-Gassteuerung, manuellen Fahrzeugausschluss und Einstellung der thermischen Simulationsgeschwindigkeit hinzugefügt
+- Simulation auf leeren Servern, Mehrspieler-Laden und KI-Verhalten korrigiert; Überdachungserkennung und Kompatibilität mit TerraFarm, Courseplay und More Realistic verbessert
 
 Changelog 0.9.2.5:
-- Fahrzeugsymbole zum ADS-Fleet-Management-Menü hinzugefügt
-- Validierung von Spieldaten verbessert und weitere nicht unterstützte Fahrzeugtypen ausgeschlossen
-- Tutorial-Fehler mit CVT Addon behoben
-- Die meisten Verschleißfaktoren neu ausbalanciert und generell um 20-30% reduziert
-- Falsche Auslösung von Radschlupf- und Lenkverschleiß behoben; Zapfwinkel-Erkennung verbessert
-- Preisgrenzen für Inspektionen hinzugefügt und Kosten für Generalüberholungen auf den Fahrzeugwert begrenzt
-- Wartung und Reparaturen in der mobilen Werkstatt waschen Fahrzeuge nicht mehr
-- Anzeige des Serviceintervalls in Berichten und Werkstattstatus verbessert
-- Tschechische, finnische, türkische und ukrainische Übersetzungen hinzugefügt; ungarische Übersetzung aktualisiert
+- Fahrzeugsymbole und Übersetzungen hinzugefügt; Serviceintervallanzeige, Datenprüfung und Ausschluss ungeeigneter Fahrzeugtypen verbessert
+- Verschleiß reduziert, Schlupf-/Lenk-/Zapfwellenerkennung korrigiert und Inspektions-/Überholungskosten begrenzt; mobile Wartung wäscht Fahrzeuge nicht mehr
 
 Changelog 0.9.2.4:
-- Die ADS-Einstellungen wurden erneut verschoben; sie befinden sich jetzt neben dem ADS-Fleet-Management-Menü
-- Die Liste der verfügbaren Optionen in den Einstellungen wurde deutlich erweitert
-- Mehrere neue Tutorial-Hinweise wurden hinzugefügt
+- ADS-Einstellungen neben Fleet Management platziert und Einstellungen sowie Tutorial-Hinweise erweitert
 
 Changelog 0.9.2.3:
-- Die ADS-Einstellungen wurden in einen eigenen Tab verschoben, damit künftig mehr Einstellungen hinzugefügt werden können, ohne den Bereich Game Settings zu überladen
-- Behoben: Die ADS-Spezialisierung wurde fälschlicherweise auf conveyorBelt angewendet
-- Ein Fehler wurde behoben, durch den die Fahrtrichtung beim Drücken der Leertaste nicht geändert werden konnte
-- Ein Fehler wurde behoben, durch den der letzte Bericht nach einer Inspektion nicht angezeigt werden konnte
-- Der Konsolenbefehl ads_setOpertaingTime zum Setzen der Betriebsstunden wurde hinzugefügt, da Easy Development Controls die Betriebsstunden für ADS-Fahrzeuge nicht setzen kann
+- Eigenen ADS-Einstellungstab und Konsolenbefehl für Betriebsstunden hinzugefügt
+- Förderband-Spezialisierung, Fahrtrichtungswechsel und Zugriff auf den letzten Inspektionsbericht korrigiert
 
 Changelog 0.9.2.2:
-- Es wurden optionale Tutorial-Hinweise hinzugefügt, die helfen, die Mechaniken des Mods zu verstehen und den Spieler warnen, wenn etwas falsch gemacht wird. Nur im Einzelspieler
-- Ungarische und portugiesische Übersetzungen hinzugefügt
+- Optionale Einzelspieler-Tutorials sowie ungarische und portugiesische Übersetzungen hinzugefügt
 
 Changelog 0.9.2.1:
-- Das ADS-Fleet-Management-Menü wurde überarbeitet: Neue Tabs für Fahrzeuge im Service und Fahrzeuge ohne ADS machen es zu einer zentralen Flottenübersicht
-- Kompatibilität mit In-Game Time Operating Hours hinzugefügt; Serviceintervalle skalieren nun dynamisch mit der Zeitbeschleunigung
-- Eine Endlosschleife wurde behoben, wenn kein passender Defekt zum Hinzufügen verfügbar war
-- Behoben: Einige Mod-Fahrzeuge wurden im Leerlauf nicht warm
-- Behoben: Mähdrescher erhielten wegen falscher Erkennung des Zapfwellenwinkels zu viel Hydraulikstress
-- Behoben: Mobile und eigene Werkstätten nutzen keine Arbeitszeiten mehr und sind im Gegensatz zum Händler rund um die Uhr verfügbar
-- Die Anzeige für überfällige Serviceintervalle wurde für die Kompatibilität mit Enhanced Vehicle verschoben
+- Fleet Management um Service- und Nicht-ADS-Tabs erweitert; Kompatibilität mit Ingame Time Operating Hours hinzugefügt
+- Endlosschleifen bei Defektauswahl, Leerlauf-Warmlauf und Hydraulikstress bei Mähdreschern korrigiert; mobile und eigene Werkstätten arbeiten rund um die Uhr
+- Serviceanzeige für Enhanced Vehicle verschoben
 
 Changelog 0.9.2.0:
-- Die Verschleißfaktoren der Systeme wurden neu ausbalanciert
-- „Schnelle Inspektion“ beendet eine laufende Inspektion jetzt sofort
-- „Fahrzeuge parken“ wirkt jetzt sofort auf Fahrzeuge, die sich bereits in einem Servicevorgang befinden
-- Warnungen bei kaltem oder überhitztem Motor/Getriebe erscheinen jetzt nur noch einmal statt sich ständig zu wiederholen
-- Fahrzeuge warnen nun über Anzeigen im Armaturenbrett bei extremer Belastung
-- Die Logik der Armaturenbrettanzeigen wurde überarbeitet und um einen Aktivierungston ergänzt
-- Es wurde eine Option zum Deaktivieren aller Warnmeldungen hinzugefügt
-- Die Synchronisierung von Motor- und CVT-Temperatur im Mehrspielermodus bei abgestelltem Motor wurde behoben
-- Ein Fehler wurde behoben, durch den Änderungen der Batteriekapazität eine Massenentladung aller Batterien auslösen konnten
-- Die Zählung behobener Defekte im maintenance log wurde korrigiert
-- Ungeplante Lackierung und Lackierkosten bei verketteten Servicevorgängen wurden behoben
-- Es wurde behoben, dass AutoDrive-KI kritische Defekte ignoriert
-- Kleinere UI-Verbesserungen
+- Verschleiß und Warnanzeigen überarbeitet, Warnoptionen ergänzt; Änderungen an Inspektions- und Parkeinstellungen wirken sofort
+- Temperatursynchronisierung, Batteriekapazitätsänderungen, Wartungseinträge, ungewollte Lackierkosten und AutoDrive-Defektbehandlung korrigiert
 
 Changelog 0.9.1.2:
-- Kompatibilität mit CVT Addon hinzugefügt
-- Die Einstellbereiche für Serviceintervall und Fahrzeuglebensdauer im Spiel wurden erweitert
-- Die Progression von Pannen und anderen zeitbasierten Mechaniken wurde an benutzerdefinierte Serviceintervalle und verlängerte Fahrzeuglebensdauer angepasst
-- Die Synchronisierung der Betriebsstunden im Mehrspielermodus wurde behoben
-- Die Berechnung des Fortschritts des Serviceintervalls bei der Fahrzeuginitialisierung wurde behoben
-- Polnische und spanische Übersetzungen hinzugefügt
-- Kleinere UI-Verbesserungen
+- CVT-Addon-Kompatibilität, größere Einstellbereiche für Lebensdauer/Serviceintervalle und passende Verlaufsskalierung hinzugefügt
+- Mehrspieler-Betriebsstunden und anfänglichen Servicefortschritt korrigiert; polnische/spanische Übersetzungen hinzugefügt
 
 Changelog 0.9.1.1:
-- Interaktions- und Verbindungsdistanzen für Starthilfekabel wurden erhöht
-- Ein Filter für Systemverschleiß und Stressaufbau wurde implementiert, der anhaltend hohe Faktoren dämpft, während kurze Impulse weiterhin durchgelassen werden
-- Neue Konfigurationsoptionen wurden hinzugefügt und die Einstellbereiche bestehender Optionen erweitert
-- Multiplikatoren für Verschleißfaktoren wurden neu ausbalanciert und für ein besseres Gameplay insgesamt reduziert
+- Reichweite der Starthilfekabel erhöht, anhaltende Verschleiß-/Stressfaktoren geglättet und Einstellungen bei reduzierten Verschleißmultiplikatoren erweitert
 
 Changelog 0.9.1.0:
-- Die Stressakkumulation wurde überarbeitet: Stress kann nun den aktuellen Zustandswert des jeweiligen Systems nicht mehr überschreiten. Erreicht der Stress den Zustandswert, tritt sofort eine Panne auf
-- Behoben: Die Schmierung von Erntemaschinen nimmt jetzt korrekt ab, statt dauerhaft auf normalem Niveau zu bleiben
-- Behoben: Ernteaktivität wird nun korrekt für die Berechnung des Verschleißes im Arbeitssystem und für die Erkennung von grobem Schmutz erfasst
-- Die Verschmutzungsgeschwindigkeit von Kühler und Lufteinlass ist nun an das gewählte Wartungsintervall gekoppelt, um unterschiedliche Spielstile besser zu unterstützen
-- Der Long-Harvest-Faktor wurde aus dem Arbeitssystem entfernt
-- Der High Pressure Factor des Kraftstoffsystems wurde überarbeitet: Er wird nun durch hohen Kraftstoffverbrauch statt durch indirekte Motorlast ausgelöst
-- Fehlerhafte Datenanzeige im Wartungsprotokoll und im Inspektionsbericht wurde behoben
-- ADS steuert jetzt den Vanilla-Wert der Motortemperatur
-- Ein Fehler wurde behoben, bei dem sich die Batterie zu schnell entladen konnte, wenn die KI bei aktivem ENGINE_HARD_START_MODIFIER versuchte, ein Fahrzeug zu starten. Als vorläufige Lösung ist die KI gegen ENGINE_HARD_START_MODIFIER immun
-- ADS steuert jetzt die Erfassung der Betriebsstunden für ADS-Fahrzeuge, sodass sie weiterlaufen, auch wenn der Spieler das Fahrzeug mit laufendem Motor verlässt
+- Stressgrenzen, Leasingstrafen und intervallabhängige Verschmutzung überarbeitet; Ernteverschleiß, Schmierung und Kraftstoffdruckfaktoren korrigiert
+- Berichte und Batterieentladung beim KI-Start korrigiert; ADS steuert Motortemperatur und zählt Stunden bei unbeaufsichtigt laufendem Motor
 
 Changelog 0.9.0.0:
-- Mehrspieler-Unterstützung hinzugefügt
-- Das Zustandsmodell der Fahrzeuge wurde überarbeitet: Der Gesamtzustand basiert nun auf mehreren einzelnen Systemen mit eigenem Zustand und eigenen Verschleißfaktoren
-- Neues Stresssystem hinzugefügt: Bei falscher Nutzung sammeln die Fahrzeugsysteme Belastung an, wodurch das Ausfallrisiko steigt
-- Erweiterte Simulation von Batterie und Lichtmaschine hinzugefügt
-- Vorschicht-Inspektion für Fahrzeuge hinzugefügt
-- Neue Shop-Gegenstände hinzugefügt: Fettpresse, Luftgebläse und Starthilfekabel für Vorschicht-Service und Starthilfe bei entladener Batterie
-- Eine Flottenübersicht mit allen ADS-Fahrzeugen für eine einfachere Verwaltung hinzugefügt
-- Viele neue Pannen hinzugefügt und bestehende überarbeitet; Ausfälle sind nun klar einzelnen Systemen zugeordnet
-- Ein neues System zur Auswahl von Pannen hinzugefügt, das Defekte danach bestimmt, welche Systemfaktoren am stärksten belastet oder verletzt wurden
-- Neue Werkstattoptionen hinzugefügt und bestehende Service- und Reparaturabläufe überarbeitet
-- Die Logik des erschwerten Motorstarts geändert: Der Anlasser muss nun gehalten werden, um den Motor durchzudrehen
-- Zahlreiche kleinere Balance- und Interface-Verbesserungen]]></de>
+- Mehrspieler und einzelne Fahrzeugsysteme mit Zustand, Verschleiß, Stress und gezielten Defekten hinzugefügt
+- Batterie-/Lichtmaschinensimulation, Vorschicht-Inspektion, Wartungswerkzeuge und Fleet Management hinzugefügt
+- Werkstattverfahren und Startersteuerung erweitert
+
+Frühere Versionen 0.8.4.5-0.8.5.3:
+- Thermische Einstellungen, progressive Thermostatdefekte und KI-Schutz vor Überhitzung/Überlast hinzugefügt; ungeeignete und Vertragsfahrzeuge von Defekten ausgeschlossen
+- Wartungshistorie, schnelle und ausführliche Inspektionen, Diagnoseberichte sowie konfigurierbare, unterbrechbare Werkstattverfahren hinzugefügt
+- Neufahrzeuggarantie, Risiken günstiger Ersatzteile und abnehmende Überholungswirkung hinzugefügt; Einstellungen, Warnungen und Übersetzungen erweitert]]></de>
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.11.3.1:
+- Ajout de repères d'interaction à mains nues, d'un raccourci Alt+R réassignable et d'icônes distinctes pour les inspections manuelle et automatique avant prise de poste dans le menu radial
+- Amélioration des emplacements de vidange et des filtres pour tracteurs standards, moddés et articulés, machines de récolte, voitures, pickups et camions
+- Correction des coupures des jets de vidange ; plusieurs points peuvent être vidangés simultanément et la vidange du liquide de refroidissement n'est plus limitée par sa température
+
+Changelog 0.11.3.0:
+- Ajout de vidanges et remplacements manuels aux points de service, avec filtres amovibles et démarrage interdit si un filtre obligatoire manque
+- Ajout d'un bac de 65 l, du transfert vers des fûts réutilisables de 200 l, de flaques et de la reprise par le concessionnaire ; la vidange par menu reste possible
+- Outils d'entretien optimisés avec choix de couleur, tuyaux et câbles visibles ; ajout d'un compresseur mobile, de crics, d'un cliquet et d'une clé à filtre
+- Ajout du test et de la charge des batteries déposées, d'animations de pompe à graisse et d'affichages de quantité pour la distribution d'huile
+- Ajout d'autorisations d'entretien entre fermes et de prestations payantes pour d'autres fermes ; correction de la récursion de vitesse des véhicules hydrostatiques et des câbles du chargeur
+
+Changelog 0.11.0.3:
+- Intégration du débit, de la pression et de la chaleur hydrauliques : froid, manque d'huile, filtres bouchés et surcharge affectent direction, levage et outils
+- Ajout de circuits séparés avec température, huile HVLP 46 et filtre propres ; pression, cavitation et surchauffe déterminent l'usure hydraulique
+- Ajout du vieillissement des flexibles, de fuites progressives et de ruptures ; pompes, distributeurs et vérins usés provoquent pertes de pression, chaleur et affaissement des charges
+- Ajout de bidons de 30 l, d'achats de bidons sur palettes et de jets de remplissage visibles ; refonte des fumées et des témoins de panne
+- Correction des effets de sous-tension, du chargement de Hof Bergmann, des boucles de démarreur IA et du faux patinage des chenilles en virage
+
+Changelog 0.10.0.8:
+- Ajout d'infobulles d'atelier et d'inspection, de quantités plus lisibles et d'indications d'action natives ; les travaux indisponibles expliquent leurs prérequis
+- Intégration des contrats de réparation The Contractor avec défauts initialement inconnus ; l'entretien manuel actualise les recommandations confirmées sans nouvelle inspection
+- Inspection des véhicules UEY en vente possible en atelier ou soi-même ; les autres travaux restent bloqués jusqu'à l'achat
+- Reprogrammation moteur réservée aux véhicules avec ECU et ajout d'un témoin de ventilateur réversible
+
+Changelog 0.10.0.7:
+- Ajout d'ateliers mobiles propres et de l'intégration du personnel The Contractor ; files du concessionnaire adaptées aux jours par mois
+- Ajout du graissage/nettoyage IA configurable et du refus de travailler avec des consommables négligés ; réduction du stress et des facteurs d'usure inadaptés à l'IA
+- Refonte de l'évaluation de garantie par composant et des exigences de retour de leasing ; amélioration de l'indicateur d'entretien
+- Correction des pertes de données au stockage, des pièces déposées invendables, de l'usure de PDF injustifiée et du chargement des véhicules sans éclairage
+
+Changelog 0.10.0.6:
+- Correction des commandes répétées d'atelier mobile sur serveur dédié et de l'échauffement de transmission dû aux mouvements passifs d'outils
+- Vente et élimination déplacées sur G ; R reste la touche d'interaction
+
+Changelog 0.10.0.5:
+- Sélection unifiée pour vendre ou éliminer pièces et fluides usagés ; batteries et filtres également acceptés
+- Ajout de la synchronisation des heures et de la réinitialisation via Easy Development Controls ; affichages d'entretien améliorés avec Ingame Operating Time
+- Séparation du coût de main-d'œuvre et des prix des pièces/matériaux ; correction de l'échelle des durées et de l'élimination en multijoueur
+- Informations sur les consommables améliorées, encrassement réduit, réglage du séchage de graisse ajouté et historique du filtre à air corrigé
+
+Changelog 0.10.0.4:
+- Ajout d'une gestion simplifiée optionnelle de l'atelier et de prérequis d'équipement plus clairs ; chargeur et distributeur d'huile disponibles en construction
+- Ajout de fumées et sons de diagnostic, du refroidissement selon l'entraînement du ventilateur et du ventilateur réversible pour nettoyer le radiateur
+- Ajout de la collecte/reprise des fluides usagés et de la revente ou élimination des pièces déposées
+- Amélioration de la compatibilité avec les pannes de transmission MoreRealistic et le tableau de bord DEF MOD Pack
+
+Changelog 0.10.0.3:
+- Ajout de modèles de filtre à air déposé et du nettoyage au souffleur ; limitation des gaz via Alt gauche + molette
+- Amélioration de la physique des objets, des sangles et des fûts ; ajout de bruits de roulement et de l'activation automatique des équipements mobiles
+- Correction des échauffements injustifiés, de la détection chenilles/PDF, du réglage de transmission et de la garantie à l'arrêt ou avec un solde négatif
+
+Changelog 0.10.0.2:
+- Ajout de composants, pannes, diagnostics et entretien propres aux machines de récolte, avec effets sur le rendement, les pertes et le déchargement
+- Ajout d'animations d'outils, de la gestion d'atelier à pied et de décotes renforcées pour les véhicules défectueux
+- Correction du souffleur en multijoueur, des lignes d'atelier qui se replient, des limites du régulateur après réglage et des fausses surchauffes de transmission
+
+Changelog 0.10.0.1:
+- Refonte de la valeur et de l'état initial selon les pièces installées, consommables, heures et historique de propriété/entretien
+- Salaires réduits, coûts du personnel/équipement réglables et choix manuel du type d'atelier ajouté ; mises à jour moins fréquentes des véhicules inactifs
+- Correction des réservations de pièces, livraisons sous abri, listes de commandes, temps d'inspection, défilement et durées d'amélioration selon le calendrier
+- Amélioration de l'accès à l'entretien personnel et de la commande des gaz avec MoreRealistic
+
+Changelog 0.10.0.0:
+- Ajout de cartons de pièces propres au véhicule, du menu PARTS et du retrait ou de la livraison payante avec prix unifiés
+- Ajout de la réparation personnelle en temps réel avec outils, pièces réservées, pause/reprise et utilisation de l'équipement de son atelier
+- Extension des ateliers propres : stocks physiques, cinq métiers, formation, usinage et soudage
+- Ajout des conséquences d'une réparation médiocre et de la garantie de réparation du concessionnaire ; peinture tarifée selon l'atelier et la qualification
+- Ajout de vérins, axes et bagues de chargeur, tendeurs de chenilles, indications de consommation et réglages des témoins
+
+Changelog 0.9.9.6:
+- Ajout de l'usure selon la charge de PDF et des chocs d'enclenchement à haut régime ; correction du calcul de charge avec PDF ou équipement de récolte actif
+- Refonte des pénalités de retour de leasing ; ajout de pompes à graisse colorées et de palettes de transport standards
+
 Changelog 0.9.2.8:
-- Ajout d'options permettant de désactiver l'arrêt de l'IA et d'AutoDrive en cas de surcharge critique, et de protéger séparément les véhicules de contrat contre la surcharge et la surchauffe
-- Réduction de l'usure due au braquage à l'arrêt sur la terre et la neige par rapport à l'asphalte
-- Correction de l'enregistrement et du traitement des véhicules ADS sur les serveurs comptant plus de 10 fermes
-- Ajout de l'intégration UEY : les véhicules en vente sont initialisés par ADS, les heures de fonctionnement tiennent compte du réglage de durée de vie et ADS calcule les prix selon la variation de prix et la marge de négociation d'UEY
-- Les véhicules UEY d'occasion peuvent désormais avoir des pannes aléatoires et un profil d'état ADS lié à leur âge ; les anciens millésimes ont davantage d'heures de fonctionnement et un état plus dégradé
-- L'inventaire UEY doit être recréé pour appliquer ces changements
-- Ajout d'un profil ADS global pour les nouvelles sauvegardes et d'une option permettant de recalculer l'état de tous les véhicules selon la durée de vie choisie, les réglages actuels et les heures de fonctionnement
+- Intégration UEY avec prix ADS, heures, pannes aléatoires et état lié à l'âge ; recréer l'inventaire UEY pour l'appliquer
+- Ajout d'un profil par défaut pour les nouvelles parties et du recalcul d'état selon la durée de vie et les heures
+- Ajout de protections distinctes pour IA/véhicules de contrat ; usure du braquage réduite sur terre et neige et prise en charge de plus de 10 fermes corrigée
 
 Changelog 0.9.2.7:
-- Plein gaz réassigné à `W + Ctrl` afin d'éviter les conflits avec l'embrayage et les autres commandes de conduite
-- Refonte des facteurs de remorque lourde et de freinage sous charge : 10 ch par tonne remorquée pour les tracteurs et 6 ch par tonne de poids total roulant pour les camions
-- Correction de la limitation des gaz avec le régulateur de vitesse et More Realistic
-- Correction des plantages au chargement de sauvegardes contenant des locomotives et Enhanced Vehicle
+- Plein gaz déplacé sur W + Ctrl ; usure des remorques lourdes et du freinage revue selon la puissance et la masse
+- Correction de la limitation des gaz avec régulateur/More Realistic et du chargement avec locomotives/Enhanced Vehicle
 
 Changelog 0.9.2.6:
-- Ajout d'une commande d'accélérateur réglable au clavier et d'une astuce de didacticiel expliquant cette mécanique
-- Ajout de la commande console ads_setExcluded true|false et d'un réglage de la vitesse de simulation thermique
-- Correction du fonctionnement de l'IA avec les grandes charrues en multijoueur et de sa gestion des véhicules immobilisés par une panne
-- Amélioration de la détection des véhicules placés sous un abri
-- Correction de la simulation ADS sur les serveurs vides et d'un chargement infini causé par le didacticiel en multijoueur
-- Correction de problèmes de compatibilité avec TerraFarm et Courseplay ; amélioration du calcul de la charge moteur avec More Realistic
-- Mise à jour de la traduction turque
+- Ajout du réglage des gaz au clavier, de l'exclusion manuelle d'un véhicule et de la vitesse de simulation thermique
+- Correction de la simulation sur serveur vide, du chargement multijoueur et de l'IA ; détection d'abri et compatibilité TerraFarm, Courseplay et More Realistic améliorées
 
 Changelog 0.9.2.5:
-- Ajout d'icônes de véhicules dans le menu ADS Fleet Management
-- Validation des données du jeu améliorée et davantage de types de véhicules non pris en charge exclus
-- Correction d'une erreur de didacticiel avec CVT Addon
-- Rééquilibrage de la plupart des facteurs d'usure, généralement réduits de 20 à 30%
-- Correction des déclenchements incorrects des facteurs de patinage et de direction ; détection de l'angle de prise de force améliorée
-- Ajout de limites de prix pour les inspections et plafonnement du coût de révision à la valeur du véhicule
-- L'entretien et les réparations en atelier mobile ne lavent plus les véhicules
-- Affichage de l'intervalle d'entretien amélioré dans les rapports et l'état d'atelier
-- Ajout des traductions tchèque, finnoise, turque et ukrainienne ; traduction hongroise mise à jour
+- Ajout d'icônes de flotte et de traductions ; amélioration de l'intervalle affiché, de la validation et de l'exclusion des véhicules non pris en charge
+- Usure réduite, détection patinage/braquage/PDF corrigée et prix d'inspection/révision plafonnés ; l'entretien mobile ne lave plus les véhicules
 
 Changelog 0.9.2.4:
-- Les paramètres ADS ont de nouveau été déplacés ; ils se trouvent désormais à côté du menu ADS Fleet Management
-- La liste des options disponibles dans les paramètres a été considérablement élargie
-- Plusieurs nouvelles astuces de didacticiel ont été ajoutées
+- Paramètres ADS placés près de Fleet Management ; réglages et astuces de didacticiel enrichis
 
 Changelog 0.9.2.3:
-- Les paramètres ADS ont été déplacés dans un onglet dédié afin de permettre l'ajout futur de davantage d'options sans surcharger la section Game Settings
-- Correction de l'application incorrecte de la spécialisation ADS aux conveyorBelt
-- Correction d'un bug empêchant de changer le sens de conduite en appuyant sur Espace
-- Correction d'un bug empêchant de consulter le dernier rapport après une inspection
-- Ajout de la commande console ads_setOpertaingTime pour définir les heures de fonctionnement, car Easy Development Controls ne peut pas les définir pour les véhicules ADS
+- Ajout d'un onglet de réglages ADS et d'une commande console pour les heures de fonctionnement
+- Correction de la spécialisation des convoyeurs, du changement de sens et de l'accès au dernier rapport d'inspection
 
 Changelog 0.9.2.2:
-- Ajout d'astuces de didacticiel optionnelles qui aident à comprendre les mécaniques du mod et avertissent le joueur lorsqu'il fait quelque chose de travers. Solo uniquement
-- Ajout des traductions hongroise et portugaise
+- Ajout d'astuces solo optionnelles et de traductions hongroise/portugaise
 
 Changelog 0.9.2.1:
-- Refonte du menu ADS Fleet Management : ajout d'onglets pour les véhicules en service et les véhicules non ADS afin d'en faire un centre unique de gestion de flotte
-- Ajout de la compatibilité avec In-Game Time Operating Hours ; les intervalles de service s'adaptent désormais dynamiquement à l'accélération du temps
-- Correction d'une boucle infinie lorsqu'aucune panne valide n'était disponible à ajouter
-- Correction d'un problème où certains véhicules moddés ne chauffaient pas au ralenti
-- Correction d'un stress hydraulique excessif sur les moissonneuses dû à une détection incorrecte de l'angle de prise de force
-- Correction : les ateliers mobiles et personnels n'utilisent plus les heures d'ouverture et sont disponibles 24 h/24, contrairement au concessionnaire
-- Déplacement de l'indicateur d'intervalle de service dépassé pour la compatibilité avec Enhanced Vehicle
+- Fleet Management enrichi d'onglets entretien et véhicules sans ADS ; compatibilité Ingame Time Operating Hours ajoutée
+- Correction des boucles de choix de panne, de la chauffe au ralenti et du stress hydraulique des moissonneuses ; ateliers mobiles et propres disponibles 24 h/24
+- Indicateur d'entretien déplacé pour Enhanced Vehicle
 
 Changelog 0.9.2.0:
-- Rééquilibrage des facteurs d'usure des systèmes
-- « Inspection rapide » termine désormais instantanément une inspection en cours
-- « Garer les véhicules » s'applique désormais instantanément aux véhicules déjà engagés dans une procédure d'entretien
-- Les avertissements de moteur/transmission froids ou en surchauffe n'apparaissent désormais qu'une seule fois au lieu de se répéter en permanence
-- Les véhicules avertissent désormais d'une charge extrême via les indicateurs du tableau de bord
-- La logique des indicateurs du tableau de bord a été retravaillée et un son d'activation a été ajouté
-- Ajout d'une option pour désactiver tous les messages d'avertissement
-- Correction de la synchronisation multijoueur des températures moteur et CVT lorsque le moteur est coupé
-- Correction d'un problème où le changement de capacité de batterie provoquait une décharge massive de toutes les batteries
-- Correction du comptage des pannes réparées dans le maintenance log
-- Correction d'une repeinture involontaire et de son coût lors de l'enchaînement de procédures d'entretien
-- Correction du problème où l'IA d'AutoDrive ignorait les pannes critiques
-- Corrections mineures de l'interface
+- Usure et témoins revus, options d'avertissement ajoutées ; changements des réglages d'inspection et de stationnement appliqués immédiatement
+- Correction des températures synchronisées, changements de capacité de batterie, historiques, frais de peinture involontaires et gestion des pannes par AutoDrive
 
 Changelog 0.9.1.2:
-- Ajout de la compatibilité avec CVT Addon
-- Extension des plages de réglage de l'intervalle d'entretien et de la durée de vie des véhicules dans les paramètres
-- Ajustement de la progression des pannes et des autres mécaniques basées sur le temps aux intervalles d'entretien personnalisés et aux durées de vie prolongées des véhicules
-- Correction de la synchronisation des heures de fonctionnement en multijoueur
-- Correction du calcul de la progression de l'intervalle d'entretien lors de l'initialisation du véhicule
-- Ajout des traductions polonaise et espagnole
-- Corrections mineures de l'interface
+- Ajout de la compatibilité CVT Addon, de plages de durée de vie/entretien élargies et d'une progression adaptée
+- Correction des heures multijoueur et de l'entretien initial ; traductions polonaise/espagnole ajoutées
 
 Changelog 0.9.1.1:
-- Augmentation des distances d'interaction et de connexion des câbles de démarrage
-- Mise en place d'un filtre pour l'usure des systèmes et l'accumulation de stress, qui atténue les facteurs élevés durables tout en laissant passer les impulsions courtes
-- Ajout de nouvelles options de configuration et extension des plages de réglage des options existantes
-- Rééquilibrage des multiplicateurs des facteurs d'usure, globalement réduits pour un meilleur équilibre de jeu
+- Portée des câbles accrue, facteurs d'usure/stress prolongés lissés et réglages élargis avec multiplicateurs d'usure réduits
 
 Changelog 0.9.1.0:
-- Refonte de l'accumulation de stress : le stress ne peut désormais plus dépasser le niveau de condition actuel de son système. Lorsque le stress atteint la condition, une panne survient instantanément
-- Correction : la lubrification des machines de récolte diminue désormais correctement au lieu de rester en permanence à un niveau normal
-- Correction : l'activité de récolte est maintenant détectée correctement pour les calculs d'usure du système de travail et pour la détection de gros débris
-- La vitesse d'encrassement du radiateur et de l'admission d'air est désormais liée à la durée de l'intervalle d'entretien sélectionné, pour mieux s'adapter aux différents styles de jeu
-- Suppression du facteur long harvest du système de travail
-- Refonte du High Pressure Factor du système de carburant : il se déclenche désormais en fonction d'une forte consommation de carburant plutôt que d'une charge moteur indirecte
-- Correction d'un affichage incorrect des données dans le journal d'entretien et le rapport d'inspection
-- ADS contrôle désormais la valeur vanilla de la température moteur
-- Correction d'un bug où la batterie pouvait se décharger trop rapidement lorsque l'IA tentait de démarrer un véhicule avec ENGINE_HARD_START_MODIFIER actif. Comme solution temporaire, l'IA est immunisée contre ENGINE_HARD_START_MODIFIER
-- ADS contrôle désormais l'accumulation des heures de fonctionnement pour les véhicules ADS, afin qu'elles continuent à s'accumuler même lorsque le joueur quitte un véhicule avec le moteur en marche
+- Seuils de stress, pénalités de leasing et encrassement lié à l'entretien revus ; usure de récolte, graissage et pression de carburant corrigés
+- Rapports et décharge au démarrage IA corrigés ; ADS contrôle la température moteur et compte les heures moteur sans conducteur
 
 Changelog 0.9.0.0:
-- Ajout du support multijoueur
-- Refonte du modèle d'état des véhicules : l'état global repose désormais sur plusieurs systèmes distincts, chacun avec son propre état et ses propres facteurs d'usure
-- Ajout d'un nouveau système de stress : une mauvaise utilisation augmente la charge des systèmes et le risque de panne
-- Ajout d'une simulation avancée de la batterie et de l'alternateur
-- Ajout de l'inspection visuelle avant prise de poste
-- Ajout de nouveaux objets en boutique : pompe à graisse, souffleur d'air et câbles de démarrage pour l'entretien avant service et le démarrage d'un véhicule à batterie déchargée
-- Ajout d'un tableau de gestion regroupant tous les véhicules ADS pour un suivi plus pratique
-- Ajout de nombreuses nouvelles pannes et refonte des anciennes ; chaque panne est désormais strictement rattachée à un système précis
-- Ajout d'un système de sélection des pannes qui choisit les défaillances en fonction des facteurs de système les plus sollicités ou les plus perturbés
-- Ajout de nouvelles options d'atelier et refonte des anciens flux d'entretien et de réparation
-- Modification de la logique de démarrage difficile du moteur : il faut désormais maintenir le démarreur pour lancer le moteur
-- De nombreuses améliorations mineures d'équilibrage et d'interface]]></fr>
+- Ajout du multijoueur et de systèmes individuels avec état, usure, stress et pannes ciblées
+- Ajout de la simulation batterie/alternateur, de l'inspection avant prise de poste, d'outils et de Fleet Management
+- Extension des procédures d'atelier et de la commande du démarreur
+
+Versions antérieures 0.8.4.5-0.8.5.3:
+- Ajout de réglages thermiques, de pannes progressives du thermostat et de protections IA contre surchauffe/surcharge ; véhicules non pris en charge et de contrat exclus des pannes
+- Ajout d'historiques, d'inspections rapides et approfondies, de rapports et de procédures d'atelier configurables et interruptibles
+- Ajout de la garantie des véhicules neufs, des risques liés aux pièces adaptables et de l'efficacité décroissante des révisions ; réglages, avertissements et traductions enrichis]]></fr>
         
     </description>
     <materialTemplates>
