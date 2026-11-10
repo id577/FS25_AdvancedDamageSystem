@@ -1355,6 +1355,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Pre-Shift Visual Inspection"/>
+        <text name="ads_inspection_automatic" text="Automatic Pre-Shift Inspection"/>
+        <text name="ads_inspection_manual" text="Manual Pre-Shift Inspection"/>
         <text name="ads_inspection_section_fluids" text="Technical Fluids"/>
         <text name="ads_inspection_section_cooling_air" text="Cooling and Air Intake"/>
         <text name="ads_inspection_section_lubrication" text="Lubrication Points"/>

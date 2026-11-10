@@ -1355,6 +1355,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Inspekcja wstępna przed pracą"/>
+        <text name="ads_inspection_automatic" text="Automatyczna inspekcja przed pracą"/>
+        <text name="ads_inspection_manual" text="Ręczna inspekcja przed pracą"/>
         <text name="ads_inspection_section_fluids" text="Płyny eksploatacyjne"/>
         <text name="ads_inspection_section_cooling_air" text="System chłodzenia i wlot powietrza"/>
         <text name="ads_inspection_section_lubrication" text="Punkty smarowania"/>

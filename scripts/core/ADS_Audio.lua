@@ -425,3 +425,6 @@ M.register({id = "ui.notification", xmlKey = "notification2D", scope = "global2D
 M.register({id = "ui.maintenance.completed", xmlKey = "maintenanceCompleted2D", scope = "global2D", is2D = true})
 M.register({id = "ui.toolCase.take", xmlKey = "toolCaseTake2D", scope = "global2D", is2D = true})
 M.register({id = "ui.toolCase.return", xmlKey = "toolCaseReturn2D", scope = "global2D", is2D = true})
+M.register({id = "ui.radial.open", xmlKey = "radialMenuOpen2D", scope = "global2D", is2D = true})
+M.register({id = "ui.radial.hover", xmlKey = "radialMenuHover2D", scope = "global2D", is2D = true})
+M.register({id = "ui.radial.select", xmlKey = "radialMenuSelect2D", scope = "global2D", is2D = true})

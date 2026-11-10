@@ -7,6 +7,7 @@
 -- Consumable hours since replacement share the service counter's display-only IOT scale.
 -- Consumable rows explain purpose, condition, tiers and replacement hours on hover;
 -- fluid rows also explain level and volume. Internal filter condition stays hidden.
+-- Timed manual world checks share fluid status colors and the MIN/MAX dipstick scale.
 -- Radiator and exterior intake help covers clogging, manual cleaning and CleanFix.
 -- Grease points explain suitability and mixtures, with type names colored in prose.
 -- Finding icons/text explain the limits of external component inspection.
@@ -345,6 +346,21 @@ local function getFluidCondition(quality, level, warningKey, overdueKey)
         return "ads_inspection_status_near_minimum"
     end
     return "ads_inspection_status_serviceable"
+end
+
+-- Shared by the dialog and timed in-world fluid inspection; no diagnostic data.
+local FLUID_CONDITION_KEYS = {
+    motorOil = {"ads_inspection_status_oil_darkened", "ads_inspection_status_oil_degraded"},
+    transmissionHydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
+    hydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
+    coolant = {"ads_inspection_status_coolant_inhibitors_low", "ads_inspection_status_coolant_depleted"}
+}
+
+function ADS_InspectionDialog.getFluidCondition(vehicle, key)
+    local consumables = vehicle.spec_AdvancedDamageSystem.consumables or {}
+    local state, keys = consumables[key] or {}, FLUID_CONDITION_KEYS[key]
+    local status = getFluidCondition(state.quality, state.level, keys[1], keys[2])
+    return status, getStatusColor(status), tonumber(state.level) or 1
 end
 
 local function getLubricationCondition(level)
@@ -790,12 +806,7 @@ function ADS_InspectionDialog:updateScreen()
             tierBadge = getConsumableTierBadge(consumables, "motorOil"),
             title = g_i18n:getText("ads_inspection_engine_oil"),
             value = tonumber(motorOil.level) or 1,
-            conditionStatusKey = getFluidCondition(
-                motorOil.quality,
-                motorOil.level,
-                "ads_inspection_status_oil_darkened",
-                "ads_inspection_status_oil_degraded"
-            ),
+            conditionStatusKey = ADS_InspectionDialog.getFluidCondition(vehicle, "motorOil"),
             replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, motorOil),
             capacity = getFluidVolumeText(vehicle, "motorOil"),
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "motorOil"),
@@ -811,12 +822,7 @@ function ADS_InspectionDialog:updateScreen()
             title = g_i18n:getText(ADS_Consumables.getConsumableNameKey(
                 vehicle, "transmissionHydraulicOil", "ads_inspection_hydraulic_fluid")),
             value = tonumber(hydraulicOil.level) or 1,
-            conditionStatusKey = getFluidCondition(
-                hydraulicOil.quality,
-                hydraulicOil.level,
-                "ads_inspection_status_hydraulic_fluid_cloudy",
-                "ads_inspection_status_hydraulic_fluid_contaminated"
-            ),
+            conditionStatusKey = ADS_InspectionDialog.getFluidCondition(vehicle, "transmissionHydraulicOil"),
             replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, hydraulicOil),
             capacity = getFluidVolumeText(vehicle, "transmissionHydraulicOil"),
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil"),
@@ -831,12 +837,7 @@ function ADS_InspectionDialog:updateScreen()
             tierBadge = getConsumableTierBadge(consumables, "coolant"),
             title = g_i18n:getText("ads_inspection_coolant"),
             value = tonumber(coolant.level) or 1,
-            conditionStatusKey = getFluidCondition(
-                coolant.quality,
-                coolant.level,
-                "ads_inspection_status_coolant_inhibitors_low",
-                "ads_inspection_status_coolant_depleted"
-            ),
+            conditionStatusKey = ADS_InspectionDialog.getFluidCondition(vehicle, "coolant"),
             replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, coolant),
             capacity = getFluidVolumeText(vehicle, "coolant"),
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "coolant"),
@@ -854,12 +855,7 @@ function ADS_InspectionDialog:updateScreen()
             tierBadge = getConsumableTierBadge(consumables, "hydraulicOil"),
             title = g_i18n:getText("ads_inspection_hydraulic_oil"),
             value = tonumber(hvlpOil.level) or 1,
-            conditionStatusKey = getFluidCondition(
-                hvlpOil.quality,
-                hvlpOil.level,
-                "ads_inspection_status_hydraulic_fluid_cloudy",
-                "ads_inspection_status_hydraulic_fluid_contaminated"
-            ),
+            conditionStatusKey = ADS_InspectionDialog.getFluidCondition(vehicle, "hydraulicOil"),
             replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, hvlpOil),
             capacity = getFluidVolumeText(vehicle, "hydraulicOil"),
             supported = true,

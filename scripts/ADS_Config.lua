@@ -10,11 +10,19 @@ ADS_Config = {
         LOOK_INTERVAL_MS = 50,
         OCCLUSION_INTERVAL_MS = 100,
         NEARBY_LOOK_INTERVAL_MS = 200,
-        DISPLAY_DISTANCE = 7, -- m from player to point
-        USE_DISTANCE = 2.25,
+        DISPLAY_DISTANCE = 3.5, -- m to point; inspection measures from vehicle bounds
+        USE_DISTANCE = 2.5, -- m from individual service points
+        INSPECTION_USE_DISTANCE = 1.5, -- horizontal meters from vehicle bounds
         AIM_RADIUS = 0.047, -- fraction of screen height, corrected for aspect ratio
         MENU_OPEN_MS = 115,
+        MANUAL_INSPECTION_MS = 1000,
+        MANUAL_INSPECTION_EXPAND_MS = 220,
         VEHICLE_AIM_RADIUS = 0.13, -- acquire or retain the vehicle around its projected service points
+        -- Body-relative fallback when a vehicle has no inferred service geometry.
+        INSPECTION_FLUID_OFFSETS = {
+            motorOil = {0.35, 0.35, 0.25}, coolant = {-0.35, 0.35, 0.35},
+            transmissionHydraulicOil = {0.35, 0.35, -0.25}, hydraulicOil = {-0.35, 0.35, -0.25}
+        },
         RATCHET = {
             DURATION_MS = 3600,
             RAISE_MS = 160,
@@ -65,10 +73,23 @@ ADS_Config = {
             REACH_HEIGHT_RADIUS_RATIO = -0.35,
             OUTLET_HEIGHT_RADIUS_RATIO = 0.08, -- slightly above the axle, inside the estimated housing
             FILTER_HEIGHT_RADIUS_RATIO = 0.35,
+            CRAWLER = {
+                LONG_TRACK_END_INSET_RATIO = 0.15,
+                FALLBACK_LENGTH_RATIO = 0.25,
+                ENGINE_FRONT_BODY_INSET = 0.80,
+                SUPPORT_HEIGHT_RATIO = 0.30,
+                SUPPORT_RADIUS = 0.65, -- chassis placement scale, independent of roller radius
+                MIN_INNER_HALF_WIDTH = 0.25,
+                DEFAULT_TRACK_WIDTH = 0.75
+            },
             COOLANT = {
                 INSET_METERS = 0.28, -- behind the grille / cooling geometry centre, not outside it
                 REAR_SEARCH_RATIO = 0.30,
-                FRONT_SEARCH_RATIO = 0.65
+                FRONT_SEARCH_RATIO = 0.65,
+                BROAD_MESH_RADIUS = 0.60,
+                FRONT_EXTENT_RADIUS_RATIO = 0.65,
+                MAX_FRONT_EXTENT_METERS = 1.20,
+                BODY_FRONT_INSET = 0.35
             },
             -- Region, lateral fraction of body half-width, longitudinal fraction of region length.
             DRAINS = {
@@ -108,6 +129,98 @@ ADS_Config = {
             DRIVE_FRONT_SEARCH_LENGTH_RATIO = 0.40,
             MIN_DRIVE_REFERENCE_HEIGHT_RATIO = 0.08,
             REACH_HEIGHT_OFFSET = 0.25
+        },
+        LIGHT_VEHICLE_GEOMETRY = {
+            DEFAULT_WIDTH = 1.9, DEFAULT_HEIGHT = 1.8, DEFAULT_LENGTH = 5,
+            MIN_WHEELBASE = 0.5,
+            ENGINE_REAR_WHEELBASE_RATIO = 0.35,
+            ENGINE_AXLE_REAR_RATIO = 0.15,
+            FRONT_RADIUS_RATIO = 0.90,
+            BODY_FRONT_INSET = 0.20,
+            COOLANT_INSET = 0.25,
+            MIN_DRAIN_SEPARATION = 0.35,
+            FILTER_HALF_TRACK_RATIO = 0.55, FILTER_SIDE_MAX = 0.45,
+            OIL_HEIGHT_RADIUS_RATIO = 0.15,
+            COOLANT_HEIGHT_RADIUS_RATIO = 0.35,
+            FILTER_HEIGHT_RADIUS_RATIO = 0.65,
+            FILTER_LONGITUDINAL_OFFSET = 0.15,
+            TRANSMISSION_REAR_WHEELBASE_RATIO = 0.65,
+            TRANSMISSION_AXLE_REAR_RATIO = 0.35,
+            TRANSMISSION_HEIGHT_RADIUS_RATIO = 0.10,
+            REACH_HEIGHT_OFFSET = 0.15,
+            MIN_REFERENCE_HEIGHT_RATIO = 0.08,
+            TRICYCLE_SINGLE_WHEEL_TRACK_RATIO = 0.25,
+            TRICYCLE_ENGINE_AXLE_OFFSET = 0.15,
+            TRICYCLE_BODY_INSET = 0.10,
+        },
+        TRUCK_GEOMETRY = {
+            DEFAULT_WIDTH = 2.5, DEFAULT_HEIGHT = 3.5, DEFAULT_LENGTH = 8,
+            MIN_WHEELBASE = 0.5,
+            ENGINE_REAR_METERS = 1.20, ENGINE_FRONT_METERS = 0.80,
+            ENGINE_AXLE_REAR_METERS = 0.25,
+            BODY_INSET = 0.25, COOLANT_INSET = 0.28,
+            MIN_POINT_SEPARATION = 0.50,
+            SERVICE_HEIGHT_RADIUS_RATIO = 0.20,
+            FILTER_HEIGHT_RADIUS_RATIO = 0.65,
+            FILTER_HALF_TRACK_RATIO = 0.65, FILTER_SIDE_MAX = 0.65,
+            FILTER_LONGITUDINAL_OFFSET = 0.20,
+            TRANSMISSION_AXLE_REAR_METERS = 1.10,
+            TRANSMISSION_REAR_METERS = 2.20,
+            HYDRAULIC_AXLE_REAR_METERS = 1.90,
+            HYDRAULIC_SIDE_HALF_TRACK_RATIO = 0.70,
+            REACH_HEIGHT_OFFSET = 0.20,
+            MIN_REFERENCE_HEIGHT_RATIO = 0.08
+        },
+        LOADER_GEOMETRY = {
+            DEFAULT_WIDTH = 2.2, DEFAULT_HEIGHT = 2.8, DEFAULT_LENGTH = 5,
+            BODY_INSET = 0.20,
+            HALF_WIDTH_RATIO = 0.22, HALF_WIDTH_MAX = 0.65,
+            SERVICE_HEIGHT_RATIO = 0.32, MIN_SERVICE_HEIGHT = 0.55, MAX_SERVICE_HEIGHT = 1.25,
+            REAR_AXLE_OVERHANG = 0.55,
+            BAY_FRONT_AXLE_OFFSET = 0.90,
+            FALLBACK_AXLE_LENGTH_RATIO = -0.20,
+            ENGINE_AXLE_REAR_OFFSET = 0.15,
+            MIN_POINT_SEPARATION = 0.40,
+            FILTER_HEIGHT_OFFSET = 0.18,
+            FILTER_LONGITUDINAL_OFFSET = 0.20,
+            REACH_HEIGHT_OFFSET = 0.15,
+            MIN_REFERENCE_HEIGHT_RATIO = 0.08
+        },
+        TELEHANDLER_GEOMETRY = {
+            DEFAULT_WIDTH = 2.4, DEFAULT_HEIGHT = 2.6, DEFAULT_LENGTH = 5.5,
+            MIN_WHEELBASE = 0.50,
+            AXLE_INSET = 0.20,
+            ENGINE_WHEELBASE_RATIO = 0.45,
+            TRANSMISSION_WHEELBASE_RATIO = 0.70,
+            HYDRAULIC_WHEELBASE_RATIO = 0.30,
+            FALLBACK_REAR_LENGTH_RATIO = -0.25, FALLBACK_FRONT_LENGTH_RATIO = 0.25,
+            DEFAULT_ENGINE_SIDE = -1,
+            HALF_WIDTH_RATIO = 0.28, HALF_WIDTH_MAX = 0.75,
+            BODY_INSET = 0.20,
+            SERVICE_HEIGHT_RATIO = 0.30, MIN_SERVICE_HEIGHT = 0.55, MAX_SERVICE_HEIGHT = 1.10,
+            MIN_POINT_SEPARATION = 0.45,
+            FILTER_HEIGHT_OFFSET = 0.18,
+            REACH_HEIGHT_OFFSET = 0.15,
+            MIN_REFERENCE_HEIGHT_RATIO = 0.08,
+            LAYOUT = "side", EXCLUDE_BOOM = true
+        },
+        MACHINE_GEOMETRY = {
+            DEFAULT_WIDTH = 2.8, DEFAULT_HEIGHT = 3.5, DEFAULT_LENGTH = 6,
+            HALF_WIDTH_RATIO = 0.22, HALF_WIDTH_MAX = 0.75,
+            BODY_INSET = 0.25,
+            SERVICE_HEIGHT_RATIO = 0.30, MIN_SERVICE_HEIGHT = 0.55, MAX_SERVICE_HEIGHT = 1.25,
+            PLATFORM_SERVICE_HEIGHT = 0.35,
+            PLATFORM_REAR_LIMIT = -2.8, PLATFORM_FRONT_LIMIT = 0.60,
+            MIN_BAY_LENGTH = 1.8,
+            MAX_FRAME_BAY_LENGTH = 4.5,
+            FRAME_BAY_LENGTH_RATIO = 0.40,
+            TRANSMISSION_POSITION_RATIO = 0.70, HYDRAULIC_POSITION_RATIO = 0.30,
+            ENGINE_POSITION_RATIO = 0.35,
+            MIN_POINT_SEPARATION = 0.45,
+            FILTER_HEIGHT_OFFSET = 0.20, REACH_HEIGHT_OFFSET = 0.15,
+            MIN_REFERENCE_HEIGHT_RATIO = 0,
+            MAX_SCAN_NODES = 1800,
+            LAYOUT = "side", EXCLUDE_BOOM = true
         },
         -- Preserve the generic filter placement for non-tractor machines.
         FILTER_FALLBACK = {

@@ -32,11 +32,12 @@ CollisionFlag = {TERRAIN = 1, STATIC_OBJECT = 2, BUILDING = 4, ROAD = 8, VEHICLE
 function raycastAll() end
 AdvancedDamageSystem = {
     getVehicleCapabilities = function(v) return v.capabilities end,
-    hasStoreCategory = function() return false end
+    hasStoreCategory = function(c) return c ~= nil and c.loader == true end
 }
 ADS_VehicleProfile = {
     getFluidCapacityFamily = function() return "heavyTractor" end,
     getFrontCoolingPosition = function() end,
+    getLoaderServicePosition = function() end,
     getCatalogValue = function(v, path) return v.catalog[path] end
 }
 ADS_Consumables = {
@@ -149,6 +150,155 @@ do
     assert(oil[1] * fuel[1] < 0 and fuel[3] > oil[3] and fuel[3] < 2.2,
         "engine filters occupy distinct sides of the engine, not the front radiator")
     ADS_Consumables.isConsumableApplicable = applicable
+end
+
+do
+    local applicable = ADS_Consumables.isConsumableApplicable
+    ADS_Consumables.isConsumableApplicable = function() return true end
+    local a, b = vehicle(0), vehicle(0.6)
+    a.capabilities, b.capabilities = {loader = true}, {loader = true}
+    local saved = {}
+    for _, key in ipairs(points.DRAIN_KEYS) do
+        local p, q = points.getDrainOutletOffset(a, key), points.getDrainOutletOffset(b, key)
+        assert(p ~= nil and q ~= nil, "articulated loader exposes each applicable fluid")
+        local x, y, z = worldToLocal(b.rear, points.getOffsetPosition(b, q))
+        local ax, ay, az = worldToLocal(a.rear, points.getOffsetPosition(a, p))
+        near(x, ax, "loader geometry independent of steering x")
+        near(y, ay, "loader geometry independent of steering y")
+        near(z, az, "loader geometry independent of steering z")
+        assert(z < 0 and math.abs(x) <= 0.65, "loader points stay in rear housing, away from boom frame")
+        saved[key] = {q, x, y, z}
+    end
+    steer(b, -0.5)
+    for key, p in pairs(saved) do at(b, p[1], b.rear, p[2], p[3], p[4], key .. " follows loader rear frame") end
+    local oil = points.getFilterOffset(b, "oilFilter")
+    local fuel = points.getFilterOffset(b, "fuelFilter")
+    local ox, _, oz = worldToLocal(b.rear, points.getOffsetPosition(b, oil))
+    local fx, _, fz = worldToLocal(b.rear, points.getOffsetPosition(b, fuel))
+    assert(ox * fx < 0 and oz < fz and fz < 0, "loader engine filters remain distinct in rear bay")
+    local c = vehicle(0.4)
+    c.capabilities = {loader = true}
+    local axle = node(0, 0, 0)
+    local ax, ay, az = localToWorld(c.rear, 0, 0, -1)
+    setTranslation(axle, ax, ay, az)
+    c.components[3] = {node = axle, originalTranslation = {0, 0, -2}, originalRotation = {0, 0, 0}}
+    c.componentJoints = {c.spec_articulatedAxis.componentJoint, {componentIndices = {2, 3}}}
+    for i = 3, 4 do
+        c.spec_wheels.wheels[i].node = axle
+        c.spec_wheels.wheels[i].physics.positionZ = 0
+    end
+    local outlet = points.getDrainOutletOffset(c, "motorOil")
+    assert(outlet ~= nil, "loader with rear wheels on a third component still has engine service")
+    local x, y, z = points.getOffsetPosition(c, outlet)
+    setTranslation(axle, ax + 0.5, ay + 0.2, az)
+    local nx, ny, nz = points.getOffsetPosition(c, outlet)
+    near(nx, x, "axle oscillation cannot move loader outlet x")
+    near(ny, y, "axle oscillation cannot move loader outlet y")
+    near(nz, z, "axle oscillation cannot move loader outlet z")
+    ADS_Consumables.isConsumableApplicable = applicable
+end
+
+do
+    local function roller(n, x, z, radius)
+        return {wheel = {node = n, physics = {positionX = x, positionY = 0.4, positionZ = z, radius = radius}}}
+    end
+    local function twoTracks(radius)
+        local v = vehicle(0)
+        v.spec_articulatedAxis = nil
+        v.size = {width = 3, height = 3.5, length = 6}
+        v.spec_wheels = nil
+        v.spec_crawlers = {crawlers = {
+            {trackWidth = 0.8, wheels = {roller(v.rootNode, -1.2, -1.8, radius), roller(v.rootNode, -1.2, 1.4, radius)}},
+            {trackWidth = 0.8, wheels = {roller(v.rootNode, 1.2, -1.8, radius), roller(v.rootNode, 1.2, 1.4, radius)}}
+        }}
+        return v
+    end
+    local small, large = twoTracks(0.2), twoTracks(0.8)
+    for _, key in ipairs({"motorOil", "coolant", "transmissionHydraulicOil"}) do
+        local a, b = points.getDrainOutletOffset(small, key), points.getDrainOutletOffset(large, key)
+        assert(a ~= nil and b ~= nil, "two-track tractor does not require four physical wheels")
+        for i = 1, 3 do near(a[i], b[i], "roller radius cannot move " .. key .. " service point") end
+        assert(math.abs(a[1]) < 0.8 and a[2] > 0.8, "tracked service stays inside the tracks at body height")
+    end
+    local noseCoolant = points.getDrainOutletOffset(small, "coolant")
+    assert(noseCoolant[3] > 2 and noseCoolant[3] < 3,
+        "missing crawler cooling hints keep coolant near the body nose, not the track centre")
+    local quad = vehicle(0.6)
+    quad.size = {width = 3.1, height = 4, length = 8}
+    quad.spec_wheels = nil
+    quad.spec_crawlers = {crawlers = {}}
+    quad.componentJoints = {quad.spec_articulatedAxis.componentJoint}
+    for i = 1, 4 do
+        local front = i <= 2
+        local frame = front and quad.rootNode or quad.rear
+        local z = front and 2 or -1
+        local n = node(0, 0, 0)
+        local x = i % 2 == 0 and 1.3 or -1.3
+        local wx, wy, wz = localToWorld(frame, x, 0, z)
+        setTranslation(n, wx, wy, wz)
+        local index = #quad.components + 1
+        quad.components[index] = {node = n, originalTranslation = {x, 0, front and 2 or -2}, originalRotation = {0, 0, 0}}
+        quad.componentJoints[#quad.componentJoints + 1] = {componentIndices = {front and 1 or 2, index}}
+        quad.spec_crawlers.crawlers[i] = {trackWidth = 0.8,
+            wheels = {roller(n, 0, -0.5, 0.2), roller(n, 0, 0.5, 0.2)}}
+    end
+    local oil, trans = points.getDrainOutletOffset(quad, "motorOil"), points.getDrainOutletOffset(quad, "transmissionHydraulicOil")
+    assert(oil ~= nil and trans ~= nil, "Quadtrac separate track components still yield service points")
+    local ox, oy, oz = worldToLocal(quad.rootNode, points.getOffsetPosition(quad, oil))
+    local tx, ty, tz = worldToLocal(quad.rear, points.getOffsetPosition(quad, trans))
+    steer(quad, -0.5)
+    at(quad, oil, quad.rootNode, ox, oy, oz, "Quadtrac engine point follows front frame")
+    at(quad, trans, quad.rear, tx, ty, tz, "Quadtrac transmission follows rear frame")
+    local trackNode = quad.components[3].node
+    setTranslation(trackNode, 99, 99, 99)
+    at(quad, oil, quad.rootNode, ox, oy, oz, "track rocking cannot move engine service point")
+end
+
+do
+    local getFamily, applicable = ADS_VehicleProfile.getFluidCapacityFamily, ADS_Consumables.isConsumableApplicable
+    ADS_VehicleProfile.getFluidCapacityFamily = function() return "agricultural" end
+    ADS_Consumables.isConsumableApplicable = function(v, key)
+        return not (v.shared and (key == "hydraulicOil" or key == "hydraulicOilFilter"))
+    end
+    local platform = node(0, 1.5, 0, 0.8)
+    local base = node(0, 0, 0)
+    getName = function(n) return n == platform and "bodyYRot" or "chassis" end
+    getVisibility = function() return true end
+    getNumOfChildren = function(n) return n == base and 1 or 0 end
+    getChildAt = function() return platform end
+    local v = {rootNode = base, typeName = "forestryExcavator", size = {width = 3.5, height = 8, length = 11},
+        components = {{node = base}}, catalog = {}, spec_AdvancedDamageSystem = {}, spec_motorized = {}}
+    local saved = {}
+    for _, key in ipairs(points.DRAIN_KEYS) do
+        local p = points.getDrainOutletOffset(v, key)
+        assert(p ~= nil and p[3] >= -2.8 and p[3] <= 0.6 and math.abs(p[1]) <= 0.75,
+            "excavator service uses compact upper body rather than boom-sized vehicle bounds")
+        local x, y, z = worldToLocal(platform, points.getOffsetPosition(v, p))
+        saved[key] = {p, x, y, z}
+    end
+    setRotation(platform, 0, -1, 0)
+    for key, p in pairs(saved) do at(v, p[1], platform, p[2], p[3], p[4], key .. " follows rotating upper structure") end
+    v.shared = true
+    assert(points.getDrainOffset(v, "hydraulicOil") == nil and points.getFilterOffset(v, "hydraulicOilFilter") == nil,
+        "fallback geometry cannot override shared-circuit applicability")
+    local forest = vehicle(0.5)
+    forest.typeName, forest.spec_motorized = "forwarder", {}
+    forest.size = {width = 3, height = 4, length = 11}
+    forest.componentJoints = {forest.spec_articulatedAxis.componentJoint}
+    local forestPoint = points.getDrainOutletOffset(forest, "motorOil")
+    local x, y, z = worldToLocal(forest.rootNode, points.getOffsetPosition(forest, forestPoint))
+    steer(forest, -0.5)
+    at(forest, forestPoint, forest.rootNode, x, y, z, "forwarder engine remains on front frame, not rear load bed")
+    local sprayer = {rootNode = base, catalog = {}, typeName = "selfPropelledSprayer", spec_motorized = {}, spec_AdvancedDamageSystem = {},
+        size = {width = 4, height = 4, length = 9}}
+    local mixer = {rootNode = base, catalog = {}, typeName = "drivableMixerWagon", spec_motorized = {}, spec_AdvancedDamageSystem = {},
+        size = {width = 3, height = 3.5, length = 11, lengthOffset = -2}}
+    assert(points.getDrainOutletOffset(sprayer, "motorOil")[3] > 0, "unknown sprayer falls back to front engine region")
+    assert(points.getDrainOutletOffset(mixer, "motorOil")[3] < -2, "unknown mixer respects rear engine/body offset")
+    for _, key in ipairs({"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter", "hydraulicOilFilter"}) do
+        assert(points.getFilterOffset(mixer, key) ~= nil, "misc self-propelled machine exposes every applicable screw-on filter")
+    end
+    ADS_VehicleProfile.getFluidCapacityFamily, ADS_Consumables.isConsumableApplicable = getFamily, applicable
 end
 
 -- Real plug lifecycle: collection uses the moving outlet; moving that frame stops the flow.

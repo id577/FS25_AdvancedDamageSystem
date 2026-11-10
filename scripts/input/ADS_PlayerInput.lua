@@ -7,7 +7,7 @@ local M = ADS_PlayerInput
 -- ==========================================================
 
 M.INSPECTION_HOLD_THRESHOLD = 600
-M.INSPECTION_MAX_DISTANCE = 6.0
+M.INSPECTION_MAX_DISTANCE = 6.0 -- distance from body bounds, not the cab entrance
 -- The vehicle search for self-service work (impact wrench in the hands) runs
 -- on this interval instead of every frame.
 M.SELF_REPAIR_SCAN_INTERVAL = 250
@@ -328,7 +328,8 @@ local function adsUpdateActiveInspection(inputComponent, dt)
         return
     end
 
-    local distance = vehicle:getDistanceToNode(player.rootNode)
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz)
     if distance == nil or distance > M.INSPECTION_MAX_DISTANCE then
         adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
         return

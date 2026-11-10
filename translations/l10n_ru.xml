@@ -1355,6 +1355,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Предсменный визуальный осмотр"/>
+        <text name="ads_inspection_automatic" text="Автоматический предсменный осмотр"/>
+        <text name="ads_inspection_manual" text="Ручной предсменный осмотр"/>
         <text name="ads_inspection_section_fluids" text="Технические жидкости"/>
         <text name="ads_inspection_section_cooling_air" text="Охлаждение и воздухозабор"/>
         <text name="ads_inspection_section_lubrication" text="Точки смазки"/>

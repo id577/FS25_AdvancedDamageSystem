@@ -1355,6 +1355,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Visuele inspectie vóór dienst"/>
+        <text name="ads_inspection_automatic" text="Automatische inspectie vóór dienst"/>
+        <text name="ads_inspection_manual" text="Handmatige inspectie vóór dienst"/>
         <text name="ads_inspection_section_fluids" text="Technische vloeistoffen"/>
         <text name="ads_inspection_section_cooling_air" text="Koeling en luchtinlaat"/>
         <text name="ads_inspection_section_lubrication" text="Smeerpunten"/>

@@ -36,11 +36,16 @@ g_screenAspectRatio, g_time = 2, 0
 CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TERRAIN = 4, TREE = 8, VEHICLE = 16}
 local sx, sy, occluded = 0.5, 0.5, false
 local takeSounds, returnSounds, lidSounds = 0, 0, {}
+local menuSounds = {}
 ADS_Audio = {
     loadToolSamples = function(owner) assert(owner.adsAudioToolKind == "toolCase") end,
     releaseToolSamples = function() end,
     play = function(_, id) lidSounds[#lidSounds + 1] = id end,
     play2D = function(id)
+        if id:sub(1, 10) == "ui.radial." then
+            menuSounds[id] = (menuSounds[id] or 0) + 1
+            return
+        end
         if id == "ui.toolCase.take" then
             takeSounds = takeSounds + 1
         else
@@ -179,6 +184,9 @@ assert(hud.getOpenCase(player) == nil, "aiming at the body does not expand the w
 sx = 0.5
 hud.updateCase(player)
 assert(hud.getOpenCase(player) == case and hud.getCaseChoice(player) == nil, "aiming at the marker expands the wheel")
+assert(menuSounds["ui.radial.open"] == 1, "expanding the wheel plays one open sound")
+hud.updateCase(player)
+assert(menuSounds["ui.radial.open"] == 1, "keeping the wheel open does not repeat its sound")
 aimedNode, sy = nil, 0.4
 hud.updateCase(player)
 assert(hud.getCaseChoice(player) == nil, "a sector cannot be selected before it has appeared")
@@ -186,6 +194,21 @@ local wheelDuration = ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
 g_time = g_time + wheelDuration
 hud.updateCase(player)
 assert(hud.getCaseChoice(player) == "ads_impact_wrench_name", "the top slot remains selectable off the case collider")
+assert(menuSounds["ui.radial.hover"] == 1, "entering a sector plays one hover sound")
+hud.updateCase(player)
+assert(menuSounds["ui.radial.hover"] == 1, "remaining over a sector does not repeat hover")
+local menuOptions = M.getMenuOptions(case, player)
+for degrees = 0, 359 do
+    local angle = math.rad(degrees + 0.25)
+    sx, sy = 0.5 + math.sin(angle) * 0.1 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.1
+    hud.updateCase(player)
+    local index = math.floor(((degrees + 0.25) / 60 + 0.5) % 6) + 1
+    local expected = menuOptions[index].enabled and menuOptions[index].text or nil
+    assert(hud.getCaseChoice(player) == expected,
+        "each case option owns an equal sixth of the circle without angular dead zones")
+end
+sx, sy = 0.5, 0.4
+hud.updateCase(player)
 assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close", "R still closes from a wheel slot")
 local beforeWheel = crosshairDraws
 HandToolHands.onDraw(player.hands)
@@ -212,6 +235,7 @@ hud.draw()
 assert(renderedSector == nil and renderedReturn, "the return icon replaces the wheel")
 hud.selectCaseChoice(player)
 assert(player.held == nil and takeSounds == 1 and returnSounds == 1, "the return point plays its own sound")
+assert(menuSounds["ui.radial.select"] == 2, "taking and returning each play one selection sound")
 aimedNode = case.rootNode
 hud.updateCase(player)
 assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")

@@ -6,6 +6,15 @@
 -- same projected markers and keeps the camera in control during selection.
 -- A held modifier plus R toggles bare-hand points; inspection reuses the player inspection lifecycle.
 -- The player input help reads the mode state to offer Show or Hide independently of focus.
+-- Inspection height follows the player's eyes in world space, never above them.
+-- The inspection wheel offers the timed automatic check or local fluid markers.
+-- Manual fluid points reveal dialog-equivalent condition/level after a timed look.
+-- Every wheel divides the full circle equally by its current option count.
+-- Local audio follows open/hover/accepted-action transitions, never draw calls.
+-- Accepted inspection choices reverse the wheel; running work keeps its chosen
+-- icon, moving it from the sector into the central progress marker.
+-- Central inspection reach/display distances use vehicle bounds, keeping the
+-- same access around large bodies without extending hands-on service reach.
 
 ADS_ServicePointHud = ADS_ServicePointHud or {}
 local M = ADS_ServicePointHud
@@ -35,24 +44,52 @@ local SECTOR_FILL = {0.023, 0.021, 0.017}
 local SECTOR_FILL_AIMED = {0.076, 0.084, 0.013}
 local SECTOR_EDGE = {0.24, 0.23, 0.18}
 local WHEEL_TILE, WHEEL_COLUMNS = 512, 4
-local WHEEL_ATLAS_SIZE = {2048, 2048}
+local WHEEL_ATLAS_SIZE = {2048, 4096}
 local ICON_DIRECTORY = "images/icons/service/consumables/"
 local CASE_ATLAS = "images/icons/service/toolCase.dds"
 local CASE_TILE = 128
 local CASE_ATLAS_SIZE = {512, 256}
 local CASE_MARKER_DIAMETER, CASE_WHEEL_DIAMETER, CASE_WHEEL_RADIUS = 0.055, 0.268, 0.092
 local CASE_SECTOR_INNER, CASE_SECTOR_OUTER = 55 / MASK_SIZE, 120 / MASK_SIZE
-local CASE_SECTOR_COS = math.cos(math.rad(27))
-local CASE_ANGLES = {90, 150, 30, -30, -90, -150}
 local CASE_ICONS = {1, 2, 3, 4, 4, 4}
-local caseWheel, caseOffsets, caseIcons, wheelMasks = {}, {}, {}, {}
+local caseWheel, caseIcons, wheelLayouts = {}, {}, {}
 local pendingTransfer
-for i, angle in ipairs(CASE_ANGLES) do
-    local radians = math.rad(angle)
-    caseOffsets[i] = {x = math.cos(radians), y = math.sin(radians)}
+local pointAudio = {}
+
+local function playMenuSound(action)
+    if ADS_Audio ~= nil then ADS_Audio.play2D("ui.radial." .. action) end
+end
+
+local function updateMenuHover(state, target, choice)
+    if choice ~= nil and (state.soundTarget ~= target or state.soundChoice ~= choice) then
+        playMenuSound("hover")
+    end
+    state.soundTarget, state.soundChoice = target, choice
+end
+
+-- Cache geometry and overlays per option count; no per-frame table creation.
+local function getWheelLayout(count)
+    local layout = wheelLayouts[count]
+    if layout == nil then
+        assert(count >= 1 and count <= 16, "Radial menu supports 1–16 choices")
+        layout = {step = 2 * math.pi / count}
+        for i = 1, count do
+            local angle = (i - 1) * layout.step
+            layout[i] = {x = -math.sin(angle), y = math.cos(angle), angle = angle}
+        end
+        wheelLayouts[count] = layout
+    end
+    return layout
+end
+
+local function getWheelChoice(dx, dy, radius, diameter, count)
+    if count == 0 or radius < diameter * CASE_SECTOR_INNER or radius > diameter * CASE_SECTOR_OUTER then return nil end
+    local layout = getWheelLayout(count)
+    local angle = math.atan2(-dx, dy)
+    return math.floor((angle / layout.step + 0.5) % count) + 1
 end
 local points = {
-    inspection = {label = "ads_inspection_dialog_title", icon = "images/icons/workshop/workshop_log_inspection.dds"},
+    inspection = {label = "ads_inspection_dialog_title", icon = "images/icons/inspection/pre_shift_inspection.dds"},
     motorOil = {label = "ads_service_point_drain_oil"},
     coolant = {label = "ads_service_point_drain_coolant", title = "ads_ws_consumable_coolant"},
     transmissionHydraulicOil = {label = "ads_service_point_drain_utto", title = "ads_ws_consumable_transmission_hydraulic_oil"},
@@ -60,7 +97,23 @@ local points = {
 }
 for key, point in pairs(points) do point.key = key end
 local vehicle, focus, previewPoint, serviceTool, nextLook, nextNearbyLook
-local pointKeys, usingRatchet
+local pointKeys, usingRatchet, inspectionHeadY
+local inspectionWheel = {expanded = false, progress = 0}
+local manualInspectionVehicle
+local fluidInspection
+
+local function clearFluidInspections()
+    fluidInspection = nil
+    for _, key in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
+        local point = points[key]
+        point.inspectedAt, point.conditionKey, point.conditionColor, point.level = nil, nil, nil, nil
+    end
+end
+local manualPointKeys = {"inspection", "motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"}
+local inspectionOptions = {
+    {label = "ads_inspection_automatic", icon = "images/icons/inspection/pre_shift_inspection_automatic.dds"},
+    {label = "ads_inspection_manual", icon = "images/icons/inspection/pre_shift_inspection_manual.dds"}
+}
 local handsEnabled = false
 local background, outline, caption, progressTrack, progressFill, progressFrame
 local probe = {}
@@ -108,9 +161,15 @@ local function isOccluded(vehicle, cx, cy, cz, x, y, z)
     return probe.blocked
 end
 
-local function projectAnchor(target, offset, camera, px, py, pz)
+local function projectAnchor(target, offset, camera, px, py, pz, isInspection)
     local x, y, z = ADS_ServicePoints.getOffsetPosition(target, offset)
-    local distance = math.sqrt((x - px)^2 + (y - py)^2 + (z - pz)^2)
+    -- Camera-relative presentation must follow slopes and crouching each frame.
+    if isInspection then y = math.min(y, inspectionHeadY) end
+    -- The central inspection marker may be several meters inside a large body.
+    -- Measure horizontally from the body: head-height presentation must not consume reach.
+    local horizontalDistance = isInspection and ADS_Utils.getDistanceToVehicleBounds(target, px, py, pz) or nil
+    local distance = horizontalDistance
+        or math.sqrt((x - px)^2 + (y - py)^2 + (z - pz)^2)
     if distance > ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE then return end
 
     local _, _, depth = worldToLocal(camera, x, y, z)
@@ -125,7 +184,10 @@ local function canTarget(target, player)
 end
 
 local function getPointOffset(target, key)
-    if serviceTool == nil then return ADS_ServicePoints.getInspectionOffset(target) end
+    if serviceTool == nil then
+        if key == "inspection" then return ADS_ServicePoints.getInspectionOffset(target) end
+        return ADS_ServicePoints.getInspectionFluidOffset(target, key)
+    end
     if usingRatchet then return ADS_ServicePoints.getMarkerOffset(target, key) end
     return ADS_FieldFilters.getPointOffset(target, key, serviceTool)
 end
@@ -144,6 +206,9 @@ local function getPointBlockKey(target, player, key)
 end
 
 local function getProgress()
+    if fluidInspection ~= nil then
+        return math.min((g_time - fluidInspection.startedAt) / ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS, 1)
+    end
     if serviceTool == nil then return ADS_PlayerInput.getInspectionProgress(vehicle) end
     if usingRatchet then return ADS_PlayerWorkshop.getDrainRatchetProgress() end
     return ADS_FieldFilters.getProgress()
@@ -155,7 +220,7 @@ local function getVisibleAnchorAim(target, player, camera, px, py, pz, bestAim)
     for _, key in ipairs(pointKeys) do
         local offset = getPointOffset(target, key)
         if offset ~= nil then
-            local sx, sy, _, x, y, z = projectAnchor(target, offset, camera, px, py, pz)
+            local sx, sy, _, x, y, z = projectAnchor(target, offset, camera, px, py, pz, key == "inspection")
             if sx ~= nil then
                 local aim = ((0.5 - sx) * g_screenAspectRatio)^2 + (0.5 - sy)^2
                 if aim < bestAim then
@@ -208,7 +273,7 @@ local function updateLook(player, held, camera, px, py, pz, config)
     end
     if nextLook ~= nil and g_time < nextLook then return end
     if held == nil then
-        pointKeys = ADS_ServicePoints.HAND_KEYS
+        pointKeys = manualInspectionVehicle ~= nil and manualPointKeys or ADS_ServicePoints.HAND_KEYS
     elseif usingRatchet then
         pointKeys = ADS_ServicePoints.DRAIN_KEYS
     else
@@ -225,6 +290,12 @@ local function updateLook(player, held, camera, px, py, pz, config)
     nextLook = g_time + config.LOOK_INTERVAL_MS
     local target = findTarget(player, camera, config, px, py, pz)
     if target ~= vehicle then
+        manualInspectionVehicle = nil
+        clearFluidInspections()
+        inspectionWheel.expanded, inspectionWheel.progress, inspectionWheel.choice = false, 0, nil
+        inspectionWheel.transitionAt = nil
+        inspectionWheel.selectedChoice, inspectionWheel.needsRelease = nil, false
+        if held == nil then pointKeys = ADS_ServicePoints.HAND_KEYS end
         vehicle = target
         focus = nil
         for _, point in pairs(points) do point.nextProbe = 0 end
@@ -245,6 +316,12 @@ function M.clear()
     previewPoint = nil
     vehicle, focus, serviceTool, nextLook, nextNearbyLook = nil, nil, nil, nil, nil
     pointKeys, usingRatchet = nil, nil
+    manualInspectionVehicle = nil
+    clearFluidInspections()
+    inspectionWheel.expanded, inspectionWheel.progress, inspectionWheel.choice = false, 0, nil
+    inspectionWheel.transitionAt = nil
+    inspectionWheel.selectedChoice, inspectionWheel.needsRelease = nil, false
+    updateMenuHover(pointAudio, nil, nil)
     for _, point in pairs(points) do point.visible = false end
 end
 
@@ -260,7 +337,8 @@ end
 function M.isInspectionTarget(target)
     local point = previewPoint or focus
     return serviceTool == nil and vehicle == target and point ~= nil and point.visible
-        and ((0.5 - point.x) * g_screenAspectRatio)^2 + (0.5 - point.y)^2 <= ADS_Config.SERVICE_POINTS.AIM_RADIUS^2
+        and ((0.5 - point.x) * g_screenAspectRatio)^2 + (0.5 - point.y)^2
+            <= (previewPoint ~= nil and CASE_WHEEL_DIAMETER * 0.55 or ADS_Config.SERVICE_POINTS.AIM_RADIUS)^2
 end
 
 function M.clearCase()
@@ -274,6 +352,21 @@ end
 local function getWheelVisuals(progress)
     -- The original service-point arcs expand from the hub before their icons fade in.
     return 1 - 0.72 * (1 - progress)^3, math.max(0, (progress - 0.20) / 0.80)
+end
+
+local function updateInspectionWheelProgress()
+    if inspectionWheel.transitionAt == nil then return end
+    local progress = getWheelProgress(g_time - inspectionWheel.transitionAt)
+    inspectionWheel.progress = inspectionWheel.expanded and progress or 1 - progress
+end
+
+local function closeInspectionChoice()
+    inspectionWheel.selectedChoice = inspectionWheel.choice
+    inspectionWheel.selectionProgress = inspectionWheel.progress
+    inspectionWheel.expanded, inspectionWheel.choice, inspectionWheel.needsRelease = false, nil, true
+    inspectionWheel.transitionAt = g_time - (1 - inspectionWheel.progress) * ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+    updateMenuHover(pointAudio, nil, nil)
+    focus = nil
 end
 
 local function getCaseProgress()
@@ -349,6 +442,7 @@ function M.updateCase(player)
         M.clearCase()
         caseWheel.target, caseWheel.player = target, player
     end
+    local wasExpanded = caseWheel.expanded
     caseWheel.x, caseWheel.y, caseWheel.choice, caseWheel.returnFocused = sx, sy, nil, false
     local dx, dy = getCaseAim(sx, sy)
     local radius = math.sqrt(dx * dx + dy * dy)
@@ -378,16 +472,15 @@ function M.updateCase(player)
     end
     local progress = getCaseProgress()
     caseWheel.returnFocused = progress == 0 and aimedAtMarker and caseWheel.returnAction ~= nil and pendingTransfer == nil
-    if not canExpand or progress <= 0.20 then return end
-    local scale = getWheelVisuals(progress)
-    local diameter = CASE_WHEEL_DIAMETER * scale
-    if radius < diameter * CASE_SECTOR_INNER or radius > diameter * CASE_SECTOR_OUTER then return end
-    for i, offset in ipairs(caseOffsets) do
-        if dx * offset.x + dy * offset.y >= radius * CASE_SECTOR_COS then
-            caseWheel.choice = i
-            break
-        end
+    if canExpand and not wasExpanded and caseWheel.options ~= nil and #caseWheel.options > 0 then
+        playMenuSound("open")
     end
+    if canExpand and progress > 0.20 then
+        local scale = getWheelVisuals(progress)
+        local diameter = CASE_WHEEL_DIAMETER * scale
+        caseWheel.choice = getWheelChoice(dx, dy, radius, diameter, caseWheel.options ~= nil and #caseWheel.options or 0)
+    end
+    updateMenuHover(caseWheel, target, caseWheel.returnFocused and "return" or caseWheel.choice)
 end
 
 function M.getOpenCase(player)
@@ -419,6 +512,7 @@ function M.selectCaseChoice(player)
         if option and option.enabled then action = caseWheel.choice end
     end
     if action == nil or not ADS_ToolCase.request(case, action) then return end
+    playMenuSound("select")
     pendingTransfer = {target = case, action = action, returning = returning, greaseSlot = greaseSlot,
         expiresAt = g_time + ADS_Config.HAND_TOOLS.TOOL_CASE.MENU_TRANSFER_TIMEOUT_MS}
     setCaseExpanded(false)
@@ -431,7 +525,7 @@ local function projectPoint(point, camera, px, py, pz)
     point.visible = false
     local offset = point.offset
     if vehicle == nil or vehicle.isDeleted or offset == nil then return end
-    local sx, sy, distance, x, y, z = projectAnchor(vehicle, offset, camera, px, py, pz)
+    local sx, sy, distance, x, y, z = projectAnchor(vehicle, offset, camera, px, py, pz, point.key == "inspection")
     if sx == nil then return end
 
     local aimX, aimY = (0.5 - sx) * g_screenAspectRatio, 0.5 - sy
@@ -447,7 +541,9 @@ local function projectPoint(point, camera, px, py, pz)
     point.x, point.y, point.diameter, point.fade = sx, sy, 0.025 + 0.014 * fade, fade
     point.visible = true
     point.distance = distance
-    if aim <= config.AIM_RADIUS^2 and ADS_ServicePoints.isDrainWithinReach(vehicle, point.drainOffset, px, py, pz) then
+    if aim <= config.AIM_RADIUS^2 and ((serviceTool == nil and distance <= (point.key == "inspection"
+        and config.INSPECTION_USE_DISTANCE or config.USE_DISTANCE))
+        or (serviceTool ~= nil and ADS_ServicePoints.isDrainWithinReach(vehicle, point.drainOffset, px, py, pz))) then
         return aim
     end
 end
@@ -465,12 +561,23 @@ function M.update(player, held, allowFocus)
     end
     local config = ADS_Config.SERVICE_POINTS
     local px, py, pz = getWorldTranslation(player.rootNode)
+    if held == nil then
+        local _, headY = player:getLookRay()
+        if headY == nil then
+            M.clear()
+            return
+        end
+        inspectionHeadY = headY
+    end
     if previewPoint ~= nil then
+        fluidInspection = nil
+        updateInspectionWheelProgress()
         local point = previewPoint
         if held ~= serviceTool or not allowFocus or vehicle.isDeleted then
             M.clear()
         elseif getProgress() == nil then
             previewPoint = nil
+            inspectionWheel.selectedChoice = nil
         else
             if g_time >= point.nextBlockCheck then
                 if getPointBlockKey(vehicle, player, point.key) ~= nil then
@@ -495,6 +602,50 @@ function M.update(player, held, allowFocus)
             focus, bestAim = point, aim
         end
     end
+    if fluidInspection ~= nil then
+        if focus ~= fluidInspection or held ~= nil or not allowFocus then
+            fluidInspection = nil
+        elseif getPointBlockKey(vehicle, player, fluidInspection.key) ~= nil then
+            fluidInspection = nil
+        elseif g_time - fluidInspection.startedAt >= config.MANUAL_INSPECTION_MS then
+            fluidInspection.conditionKey, fluidInspection.conditionColor, fluidInspection.level =
+                ADS_InspectionDialog.getFluidCondition(vehicle, fluidInspection.key)
+            fluidInspection.inspectedAt = g_time
+            fluidInspection = nil
+        end
+    end
+    if held == nil then
+        local point = points.inspection
+        local dx, dy = getCaseAim(point.x or 0, point.y or 0)
+        local radius = math.sqrt(dx * dx + dy * dy)
+        if inspectionWheel.progress == 0 and radius > CASE_WHEEL_DIAMETER * 0.55 then
+            inspectionWheel.needsRelease = false
+        end
+        local expand = not inspectionWheel.needsRelease and allowFocus and point.visible and point.distance <= config.INSPECTION_USE_DISTANCE
+            and (radius <= point.diameter * 0.5
+                or (inspectionWheel.expanded and radius <= CASE_WHEEL_DIAMETER * 0.55))
+        if expand ~= inspectionWheel.expanded then
+            if expand then playMenuSound("open") end
+            inspectionWheel.expanded = expand
+            inspectionWheel.transitionAt = g_time - (expand and inspectionWheel.progress or 1 - inspectionWheel.progress)
+                * config.MENU_OPEN_MS
+        end
+        updateInspectionWheelProgress()
+        if not inspectionWheel.expanded and inspectionWheel.progress == 0 then inspectionWheel.selectedChoice = nil end
+        inspectionWheel.choice = nil
+        if expand and inspectionWheel.progress > 0.20 then
+            local scale = getWheelVisuals(inspectionWheel.progress)
+            local diameter = CASE_WHEEL_DIAMETER * scale
+            inspectionWheel.choice = getWheelChoice(dx, dy, radius, diameter, #inspectionOptions)
+        end
+        if inspectionWheel.expanded then
+            focus = point
+        end
+        if focus == point and inspectionWheel.needsRelease then focus = nil end
+    end
+    local hoverChoice = focus
+    if held == nil and focus == points.inspection then hoverChoice = inspectionWheel.choice end
+    updateMenuHover(pointAudio, vehicle, hoverChoice)
     if focus == nil then return end
     local point = focus
     if point ~= previousFocus or g_time >= point.nextBlockCheck then
@@ -504,6 +655,14 @@ function M.update(player, held, allowFocus)
 end
 
 local function getPointLabel(point)
+    if serviceTool == nil and point.key == "inspection" then
+        local option = inspectionOptions[inspectionWheel.choice]
+        return option ~= nil and option.label or "ads_inspection_dialog_title"
+    end
+    if serviceTool == nil then
+        local defaultKey = point.key == "motorOil" and "ads_ws_consumable_motor_oil" or point.title
+        return ADS_Consumables.getConsumableNameKey(vehicle, point.key, defaultKey)
+    end
     if point.filter then return ADS_FieldFilters.getActionLabel(serviceTool) end
     if point.key == "transmissionHydraulicOil"
         and ADS_Consumables.getConsumableNameKey(vehicle, point.key, point.title) ~= point.title then
@@ -513,29 +672,56 @@ local function getPointLabel(point)
 end
 
 function M.getFocus()
-    if focus ~= nil then return vehicle, focus.blockKey, getPointLabel(focus) end
+    if focus ~= nil then
+        return vehicle, focus.blockKey, getPointLabel(focus)
+    end
 end
 
 function M.startAction(player)
     if previewPoint ~= nil or focus == nil or player:getHeldHandTool() ~= serviceTool then return end
     local target, point = vehicle, focus
+    if fluidInspection ~= nil then return end
     local blockKey = getPointBlockKey(target, player, point.key)
     if blockKey ~= nil then
         point.blockKey = blockKey
         return
     end
+    if serviceTool == nil and point.key ~= "inspection" then
+        if vehicle ~= manualInspectionVehicle then return end
+        point.startedAt, point.inspectedAt = g_time, nil
+        point.conditionKey, point.conditionColor, point.level = nil, nil, nil
+        fluidInspection = point
+        playMenuSound("select")
+        return
+    end
     if point.key == "inspection" then
-        if ADS_PlayerInput.startInspection(target) then previewPoint, focus = point, nil end
+        if inspectionWheel.choice == nil then return end
+        if inspectionWheel.choice == 2 then
+            playMenuSound("select")
+            manualInspectionVehicle = target
+            pointKeys, nextLook = manualPointKeys, nil
+            closeInspectionChoice()
+            return
+        end
+        if ADS_PlayerInput.startInspection(target) then
+            playMenuSound("select")
+            closeInspectionChoice()
+            previewPoint = point
+        end
         return
     end
     if point.filter then
-        if ADS_FieldFilters.startClient(target, point.key, player, serviceTool) then previewPoint, focus = point, nil end
+        if ADS_FieldFilters.startClient(target, point.key, player, serviceTool) then
+            playMenuSound("select")
+            previewPoint, focus = point, nil
+        end
         return
     end
     if ADS_PlayerWorkshop.startDrainRatchet(target, serviceTool, function()
         ADS_ConsumableActionRequestEvent.send(target, point.key, ADS_ConsumableActionRequestEvent.SPILL_DRAIN)
     end) then
         if ADS_ConsumableActionRequestEvent.send(target, point.key, ADS_ConsumableActionRequestEvent.BEGIN_SPILL_DRAIN) then
+            playMenuSound("select")
             previewPoint, focus = point, nil
         else
             ADS_PlayerWorkshop.stopDrainRatchet()
@@ -558,19 +744,21 @@ local function createMask(column, row)
     return overlay
 end
 
-local function drawSector(x, y, diameter, slot, selected, alpha)
-    if wheelMasks[slot] == nil then
-        local masks = {}
+local function drawSector(x, y, diameter, count, index, selected, alpha)
+    local sector = getWheelLayout(count)[index]
+    if sector.masks == nil then
+        sector.masks = {}
         for layer = 0, 1 do
-            local tile = slot * 2 + layer
+            local tile = (count - 1) * 2 + layer
             local overlay = Overlay.new(modDirectory .. WHEEL_TEXTURE, 0, 0, 0, 0)
             overlay:setUVs(GuiUtils.getUVs({tile % WHEEL_COLUMNS * WHEEL_TILE,
                 math.floor(tile / WHEEL_COLUMNS) * WHEEL_TILE, WHEEL_TILE, WHEEL_TILE}, WHEEL_ATLAS_SIZE))
-            masks[layer + 1] = overlay
+            sector.masks[layer + 1] = overlay
         end
-        wheelMasks[slot] = masks
     end
-    local masks = wheelMasks[slot]
+    local masks = sector.masks
+    local width = diameter / g_screenAspectRatio
+    for _, overlay in ipairs(masks) do overlay:setRotation(sector.angle, width * 0.5, diameter * 0.5) end
     drawCentered(masks[1], x, y, diameter, selected and SECTOR_FILL_AIMED or SECTOR_FILL, alpha)
     drawCentered(masks[2], x, y, diameter, selected and MARKER_ACCENT_AIMED or SECTOR_EDGE, alpha)
 end
@@ -611,6 +799,51 @@ local function drawCaption(point, key, y, alpha, size)
     drawLabel(point.x, y, g_i18n:getText(key), alpha, size)
 end
 
+local function drawFluidInspection(point, label)
+    local size, x = 0.017, point.x
+    local title = g_i18n:getText(label)
+    local condition = point.conditionKey ~= nil and g_i18n:getText(point.conditionKey) or nil
+    local progress = point.inspectedAt ~= nil
+        and math.min((g_time - point.inspectedAt) / ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS, 1) or 0
+    local expanded = 1 - (1 - progress)^3
+    local titleWidth = math.min(getTextWidth(size, title), 0.36)
+    local detailsWidth = condition ~= nil and math.max(titleWidth, getTextWidth(0.015, condition), 0.15) or titleWidth
+    local width = titleWidth + (math.min(detailsWidth, 0.36) - titleWidth) * expanded + 0.044 / g_screenAspectRatio
+    local top = point.y - 0.036
+    local height = 0.034 + 0.069 * expanded
+    caption:setPosition(x - width * 0.5, top - height)
+    caption:setDimension(width, height)
+    caption:setColor(1, 1, 1, 1)
+    caption:render()
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
+    local fitSize = size * math.min(1, 0.36 / math.max(getTextWidth(size, title), 0.001))
+    renderText(x, top - 0.024, fitSize, title)
+    if condition ~= nil and expanded > 0 then
+        local color = point.conditionColor
+        setTextColor(color[1], color[2], color[3], expanded)
+        local conditionSize = 0.015 * math.min(1, 0.36 / math.max(getTextWidth(0.015, condition), 0.001))
+        renderText(x, top - 0.024 - 0.026 * expanded, conditionSize, condition)
+        local barWidth = width - 0.025 / g_screenAspectRatio
+        local left, barY = x - barWidth * 0.5, top - height + 0.019 * expanded
+        local barHeight = 0.007 * expanded
+        local fill = ADS_InspectionDialog.getDipstickBarPosition(point.level)
+        local barColor = ADS_InspectionDialog.getDipstickBarColor(point.level)
+        drawFilledRect(left, barY, barWidth, barHeight, PROGRESS_TRACK[1], PROGRESS_TRACK[2], PROGRESS_TRACK[3], expanded)
+        drawFilledRect(left, barY, barWidth * math.min(fill, 1), barHeight,
+            barColor[1], barColor[2], barColor[3], expanded)
+        setTextColor(CREAM[1], CREAM[2], CREAM[3], expanded)
+        for i = 1, 2 do
+            local mark = i == 1 and ADS_InspectionDialog.DIPSTICK_MIN_POSITION or ADS_InspectionDialog.DIPSTICK_MAX_POSITION
+            local markX = left + barWidth * mark
+            drawFilledRect(markX, barY, 0.001 / g_screenAspectRatio, barHeight, 1, 1, 1, expanded)
+            renderText(markX, barY - 0.011 * expanded, 0.009, i == 1 and "MIN" or "MAX")
+        end
+    end
+    setTextColor(1, 1, 1, 1)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+end
+
 local function getCaseIcon(tile)
     if caseIcons[tile] == nil then
         local overlay = Overlay.new(modDirectory .. CASE_ATLAS, 0, 0, 0, 0)
@@ -634,16 +867,18 @@ local function drawCase()
         drawCentered(getCaseIcon(returning and 5 or 0), x, y, CASE_MARKER_DIAMETER * 0.68, CREAM, alpha)
         if caseWheel.returnFocused then drawLabel(x, y - 0.052, caseWheel.returnText, 1, 0.016) end
     end
-    if progress == 0 or caseWheel.options == nil then return end
+    if progress == 0 or caseWheel.options == nil or #caseWheel.options == 0 then return end
 
     local scale, detailAlpha = getWheelVisuals(progress)
+    local count = #caseWheel.options
+    local layout = getWheelLayout(count)
     for i, option in ipairs(caseWheel.options) do
-        local offset = caseOffsets[i]
+        local offset = layout[i]
         local sx = x + offset.x * CASE_WHEEL_RADIUS * scale / g_screenAspectRatio
         local sy = y + offset.y * CASE_WHEEL_RADIUS * scale
         local selected = i == caseWheel.choice
         local opacity = option.enabled and 1 or (option.empty and 0.38 or 0.60)
-        drawSector(x, y, CASE_WHEEL_DIAMETER * scale, i, selected and option.enabled, progress * opacity)
+        drawSector(x, y, CASE_WHEEL_DIAMETER * scale, count, i, selected and option.enabled, progress * opacity)
         local alpha = detailAlpha * opacity
         if alpha > 0 then drawCentered(getCaseIcon(CASE_ICONS[i]), sx, sy, 0.044 * scale, CREAM, alpha) end
         if i > 3 and alpha > 0 then
@@ -662,6 +897,30 @@ local function drawCase()
 end
 
 local function drawMarker(point)
+    if point.key == "inspection" and inspectionWheel.progress > 0 then
+        local progress = inspectionWheel.progress
+        local scale, detailAlpha = getWheelVisuals(progress)
+        local count = #inspectionOptions
+        local layout = getWheelLayout(count)
+        for i, option in ipairs(inspectionOptions) do
+            local offset = layout[i]
+            drawSector(point.x, point.y, CASE_WHEEL_DIAMETER * scale, count, i,
+                inspectionWheel.choice == i, progress)
+            if not (previewPoint == point and inspectionWheel.selectedChoice == i) then
+            drawCentered(getIcon(option), point.x + offset.x * CASE_WHEEL_RADIUS * scale / g_screenAspectRatio,
+                point.y + offset.y * CASE_WHEEL_RADIUS * scale, 0.044 * scale, CREAM, detailAlpha)
+            end
+        end
+        drawHub(point.x, point.y, progress)
+        local option = inspectionOptions[inspectionWheel.choice]
+        if option ~= nil then
+            drawLabel(point.x, point.y - CASE_WHEEL_RADIUS - 0.054, g_i18n:getText(option.label), detailAlpha, 0.016)
+        end
+        if point.blockKey ~= nil then
+            drawCaption(point, point.blockKey, point.y - CASE_WHEEL_RADIUS - 0.09, 1, 0.014)
+        end
+        return
+    end
     local selected = point == focus
     local accent = selected and MARKER_ACCENT_AIMED or MARKER_ACCENT
     local fill = selected and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND
@@ -674,6 +933,8 @@ local function drawMarker(point)
         if point.filter then
             local filterName = g_i18n:getText(ADS_Consumables.getFieldFilterNameKey(point.key, vehicle))
             drawLabel(point.x, point.y - 0.053, g_i18n:getText(label) .. " · " .. filterName, 1, 0.017)
+        elseif serviceTool == nil and point.key ~= "inspection" then
+            drawFluidInspection(point, label)
         else
             drawCaption(point, label, point.y - 0.053, 1, 0.017)
         end
@@ -694,21 +955,39 @@ local function drawPreview(point)
     local progress = getProgress()
     if progress == nil or not point.visible then return end
 
-    drawMarker(point)
+    local selected = point.key == "inspection" and inspectionOptions[inspectionWheel.selectedChoice] or nil
+    local markerAlpha = 1
+    if selected ~= nil then
+        local remaining = inspectionWheel.selectionProgress > 0
+            and inspectionWheel.progress / inspectionWheel.selectionProgress or 0
+        markerAlpha = 1 - remaining
+        if inspectionWheel.progress > 0 then drawMarker(point) end
+        drawCentered(background, point.x, point.y, point.diameter, MARKER_BACKGROUND_AIMED, 0.98 * markerAlpha)
+        drawCentered(outline, point.x, point.y, point.diameter, MARKER_ACCENT_AIMED, markerAlpha)
+        local offset = getWheelLayout(#inspectionOptions)[inspectionWheel.selectedChoice]
+        local startScale = getWheelVisuals(inspectionWheel.selectionProgress)
+        local travel = 1 - (1 - remaining)^3
+        local radius = CASE_WHEEL_RADIUS * startScale * travel
+        local size = point.diameter * 0.59 + (0.044 * startScale - point.diameter * 0.59) * travel
+        drawCentered(getIcon(selected), point.x + offset.x * radius / g_screenAspectRatio,
+            point.y + offset.y * radius, size, CREAM, 1)
+    else
+        drawMarker(point)
+    end
     if progressTrack == nil then
         progressTrack = Overlay.new(modDirectory .. PROGRESS_TEXTURE, 0, 0, 0, 0)
         progressFill = Overlay.new(modDirectory .. PROGRESS_TEXTURE, 0, 0, 0, 0)
         setProgressFrame(progressTrack, PROGRESS_STEPS)
     end
     local diameter = point.diameter * 1.37
-    drawCentered(progressTrack, point.x, point.y, diameter, PROGRESS_TRACK, 0.90)
+    drawCentered(progressTrack, point.x, point.y, diameter, PROGRESS_TRACK, 0.90 * markerAlpha)
     local frame = math.floor(progress * PROGRESS_STEPS)
     if frame > 0 then
         if progressFrame ~= frame then
             setProgressFrame(progressFill, frame)
             progressFrame = frame
         end
-        drawCentered(progressFill, point.x, point.y, diameter, MARKER_ACCENT_AIMED, 1)
+        drawCentered(progressFill, point.x, point.y, diameter, MARKER_ACCENT_AIMED, markerAlpha)
     end
 end
 
@@ -734,7 +1013,11 @@ local function drawPoints(showCase, showDrain)
         local point = points[key]
         if point.visible and point ~= focus then drawMarker(point) end
     end
-    if focus ~= nil then drawMarker(focus) end
+    if focus ~= nil and focus == fluidInspection then
+        drawPreview(focus)
+    elseif focus ~= nil then
+        drawMarker(focus)
+    end
 end
 
 local function canDrawCrosshair(player)
@@ -778,13 +1061,20 @@ function M.delete()
     handsEnabled = false
     M.clearCase()
     pendingTransfer = nil
-    for row, masks in pairs(wheelMasks) do
-        for _, overlay in ipairs(masks) do overlay:delete() end
-        wheelMasks[row] = nil
+    for count, layout in pairs(wheelLayouts) do
+        for _, sector in ipairs(layout) do
+            if sector.masks ~= nil then
+                for _, overlay in ipairs(sector.masks) do overlay:delete() end
+            end
+        end
+        wheelLayouts[count] = nil
     end
     for tile, overlay in pairs(caseIcons) do
         overlay:delete()
         caseIcons[tile] = nil
+    end
+    for _, option in ipairs(inspectionOptions) do
+        if option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
     end
     for _, point in pairs(points) do
         if point.overlay ~= nil then

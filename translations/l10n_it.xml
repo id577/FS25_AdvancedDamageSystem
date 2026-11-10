@@ -1355,6 +1355,8 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Ispezione visiva pre-turno"/>
+        <text name="ads_inspection_automatic" text="Ispezione automatica pre-turno"/>
+        <text name="ads_inspection_manual" text="Ispezione manuale pre-turno"/>
         <text name="ads_inspection_section_fluids" text="Fluidi tecnici"/>
         <text name="ads_inspection_section_cooling_air" text="Sistema di raffreddamento e aspirazione aria"/>
         <text name="ads_inspection_section_lubrication" text="Punti di lubrificazione"/>

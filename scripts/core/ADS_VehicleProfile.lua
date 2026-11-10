@@ -306,6 +306,21 @@ local function isFanSurfaceReference(node)
     return name:find("grill", 1, true) ~= nil or name:find("grid", 1, true) ~= nil
 end
 
+local function getFrontCoolingReferencePosition(vehicle, node, root)
+    local x, y, z = getFanReferencePosition(node, root)
+    if isFanSurfaceReference(node) and getShapeBoundingSphere ~= nil
+        and ClassIds ~= nil and getHasClassId(node, ClassIds.SHAPE) then
+        local _, _, _, radius = getShapeBoundingSphere(node)
+        local config = ADS_Config.SERVICE_POINTS.TRACTOR_GEOMETRY.COOLANT
+        if radius ~= nil and radius >= config.BROAD_MESH_RADIUS then
+            local size = vehicle.size or {}
+            local bodyFront = (size.length or 6) * 0.5 + (size.lengthOffset or 0) - config.BODY_FRONT_INSET
+            z = math.min(z + math.min(radius * config.FRONT_EXTENT_RADIUS_RATIO, config.MAX_FRONT_EXTENT_METERS), bodyFront)
+        end
+    end
+    return x, y, z
+end
+
 local function getFanReferenceComponent(vehicle, node, fallback)
     local components = {}
     for _, component in ipairs(vehicle.components or {}) do components[component.node] = true end
@@ -319,7 +334,7 @@ end
 local function getAutomaticFanReference(vehicle, root, geometry, service)
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST.AUTO
     local stack, seen = {}, {}
-    if service == true then
+    if service == true or geometry.componentOnly then
         stack[1] = {node = root, context = ""}
     else
         for _, component in ipairs(vehicle.components or {}) do
@@ -342,12 +357,14 @@ local function getAutomaticFanReference(vehicle, root, geometry, service)
                 or context:find("attacher", 1, true) or context:find("trailer", 1, true)
                 or context:find("implement", 1, true) or context:find("/wheels", 1, true)
                 or (getVisibility ~= nil and not getVisibility(node))
+            if geometry.excludeBoom and (context:find("boom", 1, true) or context:find("arm", 1, true)
+                or context:find("telescop", 1, true)) then excluded = true end
             local score = 0
             if not excluded then
                 if service == "engine" then
                     if (name:find("engine", 1, true) or name:find("motor", 1, true))
                         and not (name:find("fan", 1, true) or name:find("start", 1, true)
-                            or name:find("exhaust", 1, true) or name:find("sound", 1, true)
+                            or name:find("exhaust", 1, true) or name:find("sound", 1, true) or name:find("light", 1, true)
                             or name:find("belt", 1, true) or name:find("pulley", 1, true)
                             or name:find("decal", 1, true) or name:find("cover", 1, true)
                             or name:find("hood", 1, true) or name:find("animation", 1, true)) then score = 100 end
@@ -368,7 +385,12 @@ local function getAutomaticFanReference(vehicle, root, geometry, service)
             end
             local surfaceDistance = -math.huge
             if score >= config.MIN_MATCH_SCORE then
-                local x, y, z = getFanReferencePosition(node, root)
+                local x, y, z
+                if service == true then
+                    x, y, z = getFrontCoolingReferencePosition(vehicle, node, root)
+                else
+                    x, y, z = getFanReferencePosition(node, root)
+                end
                 surfaceDistance = geometry.layout == "side" and math.abs(x)
                     or (geometry.layout == "rear" and -z or z)
                 if y < geometry.height * (geometry.minHeightRatio or config.MIN_REFERENCE_HEIGHT_RATIO) or y > geometry.height * 1.3 or math.abs(x) > geometry.width
@@ -394,7 +416,7 @@ local function getAutomaticFanReference(vehicle, root, geometry, service)
 end
 
 -- Front service work reuses the cooling scan, not the outward dust placement.
--- Return the geometry centre in the frame component's space; callers cache it.
+-- Return a bounded front estimate for broad grille meshes, not their hood centre.
 function M.getFrontCoolingPosition(vehicle, root, axleZ, wheelbase, radius)
     local config = ADS_Config.SERVICE_POINTS.TRACTOR_GEOMETRY.COOLANT
     local size = vehicle.size or {}
@@ -402,7 +424,7 @@ function M.getFrontCoolingPosition(vehicle, root, axleZ, wheelbase, radius)
         length = size.length or 6, minZ = axleZ - wheelbase * config.REAR_SEARCH_RATIO,
         maxZ = axleZ + wheelbase * config.FRONT_SEARCH_RATIO + radius}
     local reference = getAutomaticFanReference(vehicle, root, geometry, true)
-    if reference ~= nil then return getFanReferencePosition(reference, root) end
+    if reference ~= nil then return getFrontCoolingReferencePosition(vehicle, reference, root) end
 end
 
 -- Aggregate hints share the bounded visibility-aware scan; service height and
@@ -421,6 +443,32 @@ function M.getHarvesterServicePosition(vehicle, aggregate)
     local node = getFanReferenceComponent(vehicle, reference, vehicle.rootNode)
     local x, y, z = getFanReferencePosition(reference, vehicle.rootNode)
     return x, y, z, node
+end
+
+-- Road aggregate hints use explicit chassis-space bounds, never moving cab pivots.
+function M.getRoadServicePosition(vehicle, aggregate, minZ, maxZ, config)
+    local size = vehicle.size or {}
+    local geometry = {layout = "side", width = size.width or config.DEFAULT_WIDTH,
+        height = size.height or config.DEFAULT_HEIGHT, length = size.length or config.DEFAULT_LENGTH,
+        minHeightRatio = config.MIN_REFERENCE_HEIGHT_RATIO, minZ = minZ, maxZ = maxZ}
+    local reference = getAutomaticFanReference(vehicle, vehicle.rootNode, geometry, aggregate)
+    if reference ~= nil then return getFanReferencePosition(reference, vehicle.rootNode) end
+end
+
+-- Loader service hints stay within a frame component, excluding the boom/frame
+-- on the other side of an articulation. Coordinates are local to that component.
+function M.getLoaderServicePosition(vehicle, root, aggregate, minZ, maxZ, config)
+    config = config or ADS_Config.SERVICE_POINTS.LOADER_GEOMETRY
+    local size = vehicle.size or {}
+    local geometry = {layout = config.LAYOUT or "rear", componentOnly = true, excludeBoom = config.EXCLUDE_BOOM,
+        width = size.width or config.DEFAULT_WIDTH, height = size.height or config.DEFAULT_HEIGHT,
+        length = size.length or config.DEFAULT_LENGTH, minZ = minZ, maxZ = maxZ,
+        minHeightRatio = config.MIN_REFERENCE_HEIGHT_RATIO}
+    local reference = getAutomaticFanReference(vehicle, root, geometry, aggregate)
+    if reference ~= nil then
+        local x, y, z = getFanReferencePosition(reference, root)
+        return x, y, z, reference
+    end
 end
 
 local function getInferredFanPlacement(reference, root, geometry)

@@ -13,6 +13,8 @@ AdvancedDamageSystem = {
     sanitizeNumber = function(value, fallback, minimum, maximum)
         return math.clamp(tonumber(value) or fallback, minimum or -math.huge, maximum or math.huge)
     end,
+    getVehicleCapabilities = function() end,
+    hasStoreCategory = function() return false end,
     getVehicleCapability = function() return false end
 }
 ADS_Components = {hasComponentSystem = function() return true end}
