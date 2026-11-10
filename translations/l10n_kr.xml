@@ -332,6 +332,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="ADS 차량의 속도계 표시등 뒤 배경의 불투명도입니다. 표시등 영역에만 적용됩니다. 개인 설정이며 다른 플레이어에게 영향을 주지 않습니다."/>
         <text name="ads_hudHideEngineLoad_label" text="엔진 부하 숨기기"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="속도계의 엔진 표시등 아래에 있는 엔진 부하 표시를 숨깁니다. 개인 설정입니다."/>
+        <text name="ads_hudShowLightSymbols_label" text="조명 기호 표시"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="계기판 호 왼쪽에 방향 지시등, 하향등, 상향등, 작업등, 경광등을 보여주는 띠를 표시합니다. 개인 설정입니다."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="꺼진 경고등 대신 수치 표시"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="경고등이 꺼져 있는 동안 아이콘 대신 해당 수치(부하, 온도, 전압)가 칸 중앙에 크게 표시됩니다. 경고등이 켜지면 아이콘과 수치가 원래 위치로 돌아갑니다. 개인 설정입니다."/>
         <text name="ads_dealerWorkshopAvailable_label" text="판매점 정비소 24/7"/>

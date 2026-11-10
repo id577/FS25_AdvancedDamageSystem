@@ -99,6 +99,7 @@ ADS_Config.TUTORIAL.MODE = not tutorialDefault
 ADS_Config.TUTORIAL.MESSAGES.ENGINE_OVERLOAD = true
 ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = 3
 ADS_Config.HUD.HIDE_ENGINE_LOAD = true
+ADS_Config.HUD.SHOW_LIGHT_SYMBOLS = true
 ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS = true
 assertConfig(ADS_SettingsSyncEvent.captureDefaultConfig(), defaults, "defaults survive live changes")
 local copy = ADS_SettingsSyncEvent.captureDefaultConfig()

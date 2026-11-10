@@ -879,6 +879,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_hudHideEngineLoad_label"),
         g_i18n:getText("ads_hudHideEngineLoad_tooltip")
     )
+    page.ads_hudShowLightSymbols = M:addBinaryOption(
+        page,
+        "onHudShowLightSymbolsChanged",
+        g_i18n:getText("ads_hudShowLightSymbols_label"),
+        g_i18n:getText("ads_hudShowLightSymbols_tooltip")
+    )
 
     deleteElementById(page, "subTitlePrefab")
     deleteElementById(page, "binaryPrefab")
@@ -1022,6 +1028,7 @@ function M:updateADSSettings(currentPage)
     end
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
     currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
+    currentPage.ads_hudShowLightSymbols:setIsChecked(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS == true, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
@@ -1432,6 +1439,10 @@ end
 
 function M:onHudHideEngineLoadChanged(state)
     applyHudPreferences({ HIDE_ENGINE_LOAD = (state == BinaryOptionElement.STATE_RIGHT) })
+end
+
+function M:onHudShowLightSymbolsChanged(state)
+    applyHudPreferences({ SHOW_LIGHT_SYMBOLS = (state == BinaryOptionElement.STATE_RIGHT) })
 end
 
 -- ==========================================================

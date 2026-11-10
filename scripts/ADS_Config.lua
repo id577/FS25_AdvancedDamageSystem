@@ -4810,6 +4810,9 @@ ADS_Config.HUD = {
     -- step draws all background layers once more, the fraction a partial pass.
     BACKGROUND_OPACITY_BOOST = (0.80 - 0.58) / (0.58 * (1 - 0.58)), -- 80% panel fill opacity.
     HIDE_ENGINE_LOAD = false,
+    -- Light symbol band (turn signals, beams, work lights, beacon) left of the
+    -- instrument arc.
+    SHOW_LIGHT_SYMBOLS = false,
     -- Legacy profile field retained for compatibility. The inline dashboard
     -- always keeps the icon beside its reading; this preference is unused.
     READINGS_REPLACE_UNLIT_LAMPS = false
@@ -5121,6 +5124,7 @@ end
 local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "backgroundOpacityBoost", valueType = "float", key = "BACKGROUND_OPACITY_BOOST" },
     { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" },
+    { xmlKey = "showLightSymbols", valueType = "bool", key = "SHOW_LIGHT_SYMBOLS" },
     { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" }
 }
 
