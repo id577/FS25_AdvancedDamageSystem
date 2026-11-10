@@ -332,6 +332,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Opacità dello sfondo dietro gli indicatori del tachimetro sui veicoli con ADS. Si applica solo alla zona degli indicatori. Impostazione personale, non influisce sugli altri giocatori."/>
         <text name="ads_hudHideEngineLoad_label" text="Nascondi Carico Motore"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Nasconde la lettura del carico motore sotto la spia del motore sul tachimetro. Impostazione personale."/>
+        <text name="ads_hudShowLightSymbols_label" text="Mostra Simboli Delle Luci"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Mostra a sinistra dell&apos;arco degli strumenti una banda con indicatori di direzione, anabbaglianti, abbaglianti, fari di lavoro e lampeggiante. Impostazione personale."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valori al Posto delle Spie Spente"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Quando una spia è spenta, il suo valore (carico, temperatura, tensione) viene mostrato più grande al centro della cella, al posto dell&apos;icona. Quando la spia si accende, l&apos;icona e il valore tornano alle loro posizioni. Impostazione personale."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Officina Concessionario 24/7"/>

@@ -332,6 +332,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Opacité du fond derrière les indicateurs du compteur de vitesse sur les véhicules avec ADS. S’applique uniquement à la zone des indicateurs. Réglage personnel, sans effet sur les autres joueurs."/>
         <text name="ads_hudHideEngineLoad_label" text="Masquer La Charge Moteur"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Masque l&apos;affichage de la charge moteur sous le témoin moteur du compteur de vitesse. Réglage personnel."/>
+        <text name="ads_hudShowLightSymbols_label" text="Afficher Les Symboles De Feux"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Affiche à gauche de l&apos;arc des instruments une bande avec les clignotants, les feux de croisement et de route, les phares de travail et le gyrophare. Réglage personnel."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valeurs à La Place des Voyants Éteints"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Lorsqu&apos;un voyant est éteint, sa valeur (charge, température, tension) s&apos;affiche en plus grand au centre de sa case, à la place de l&apos;icône. Lorsque le voyant s&apos;allume, l&apos;icône et la valeur reprennent leur place. Réglage personnel."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Atelier du Concessionnaire 24 H/24"/>

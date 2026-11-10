@@ -332,6 +332,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Deckkraft des Hintergrunds hinter den Anzeigen im Tacho bei Fahrzeugen mit ADS. Gilt nur für den Anzeigebereich. Persönliche Einstellung, wirkt sich nicht auf andere Spieler aus."/>
         <text name="ads_hudHideEngineLoad_label" text="Motorlast Ausblenden"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Blendet die Motorlastanzeige unter der Motorleuchte am Tacho aus. Persönliche Einstellung."/>
+        <text name="ads_hudShowLightSymbols_label" text="Lichtsymbole Anzeigen"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Zeigt links neben dem Instrumentenbogen ein Band mit Blinkern, Abblend- und Fernlicht, Arbeitsscheinwerfern und Rundumleuchte an. Persönliche Einstellung."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Werte statt Erloschener Leuchten"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Solange eine Leuchte aus ist, wird statt ihres Symbols ihr Wert (Last, Temperatur, Spannung) größer in der Mitte ihres Feldes angezeigt. Sobald die Leuchte angeht, kehren Symbol und Wert an ihren Platz zurück. Persönliche Einstellung."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Haendlerwerkstatt 24/7"/>

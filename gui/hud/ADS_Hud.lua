@@ -2680,9 +2680,12 @@ local function getIsSpeedMeterExtended(vehicle)
         and not vehicle:getIsADSExcluded()
 end
 
--- The light band is only shown for vehicles that have lights.
+-- The light band is optional (ADS_Config.HUD) and only shown for vehicles that
+-- have lights.
 function ADS_Hud.getHasLightArc(vehicle)
-    return getIsSpeedMeterExtended(vehicle) and vehicle.spec_lights ~= nil
+    return ADS_Config.HUD.SHOW_LIGHT_SYMBOLS == true
+        and getIsSpeedMeterExtended(vehicle)
+        and vehicle.spec_lights ~= nil
 end
 
 local function getSpeedMeterExtensionRect(speedMeter)
