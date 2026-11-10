@@ -20,6 +20,10 @@ Unreleased:
 - Added ratchet drain points for articulated tractors; inferred service points and drain streams now follow their frame components
 - Reworked tractor drain and screw-on filter placement around shared engine and transmission regions; points stay inward of the wheel track and fuel filters no longer follow the radiator
 - Coolant drain points now use visible front grille/radiator geometry with an inward offset; removed the old MF 5700 S grille override
+- Added heuristic lower-side engine oil/coolant drain points and engine oil/fuel filter points for harvesters; visible engine/cooling geometry refines the rear-bay fallback
+- Moved harvester engine service points inward for narrower lower housings and separated coincident drain/filter positions near the rear body boundary
+- Limited lower harvester engine service points to the rear axle plus a short overhang; crowded points now separate forwards instead of towards the rear end
+- Added harvester transmission and separate hydraulic oil drain/filter points in a lower service bank opposite the engine, using aggregate hints or axle-based placement
 
 Changelog 0.9.2.8:
 - Added options to disable stopping AI and AutoDrive under critical overload, and to protect contract vehicles separately from overload and overheating

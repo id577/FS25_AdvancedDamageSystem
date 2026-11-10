@@ -347,6 +347,127 @@ do
     ADS_VehicleProfile.getFluidCapacityFamily = getFamily
 end
 
+do
+    local consumables, getFamily = ADS_Consumables, ADS_VehicleProfile.getFluidCapacityFamily
+    ADS_Consumables = {isConsumableApplicable = function(v, key)
+        if key == "hydraulicOil" or key == "hydraulicOilFilter" then return v.shared ~= true end
+        return not (v.electric and key == "motorOil")
+    end}
+    ADS_VehicleProfile.getFluidCapacityFamily = function() return "harvester" end
+    local function harvester()
+        local v = vehicle("unknownHarvester.xml")
+        v.rootNode, v.size = 1, {width = 4, height = 4, length = 8}
+        return v
+    end
+    local engine = attach("engineBlock", {0, 2.8, -2.3})
+    local radiator = attach("radiator", {1.8, 2.5, -2.8})
+    local cab = attach("cabin", {0, 0, 0})
+    attach("engine", {-1.8, 2, 0}, cab)
+    local hidden = attach("hiddenDesign", {0, 0, 0})
+    data[hidden].visible = false
+    attach("engineBlock", {-1.8, 2.5, -3}, hidden)
+    local v = harvester()
+    local oil = ADS_ServicePoints.getDrainOutletOffset(v, "motorOil")
+    local coolant = ADS_ServicePoints.getDrainOutletOffset(v, "coolant")
+    assert(oil[1] > 0 and oil[1] < 2 and oil[2] < 1.7 and oil[3] < -2,
+        "high centred engine gives an accessible lower side outlet on the cooling side")
+    assert(coolant[1] > 0 and coolant[1] < 1.8 and coolant[3] < oil[3],
+        "coolant outlet sits inside the rear side radiator")
+    local oilFilter = ADS_ServicePoints.getFilterOffset(v, "oilFilter")
+    local fuelFilter = ADS_ServicePoints.getFilterOffset(v, "fuelFilter")
+    assert(oilFilter[2] > oil[2] and oilFilter[1] > 0 and fuelFilter[1] > 0,
+        "engine filters share the accessible engine bay side")
+    assert(math.abs(oilFilter[3] - fuelFilter[3]) > 0.3, "filters remain independently targetable")
+    local transmission = ADS_ServicePoints.getDrainOutletOffset(v, "transmissionHydraulicOil")
+    local hydraulic = ADS_ServicePoints.getDrainOutletOffset(v, "hydraulicOil")
+    assert(transmission ~= nil and hydraulic ~= nil and transmission[1] * oil[1] < 0,
+        "transmission and separate hydraulics gain their own lower service bank")
+    assert(math.abs(transmission[3] - hydraulic[3]) >= 0.6,
+        "transmission and hydraulic drain markers remain independently targetable")
+    for _, key in ipairs({"transmissionHydraulicOilFilter", "hydraulicOilFilter"}) do
+        local filter = ADS_ServicePoints.getFilterOffset(v, key)
+        assert(filter[1] * oilFilter[1] < 0 and math.abs(filter[1]) <= 1 and filter[2] < 1.7,
+            "drive filters use the narrow lower service bank, not generic upper-width placement")
+    end
+    v.shared = true
+    equal(ADS_ServicePoints.getDrainOffset(v, "hydraulicOil"), nil, "shared circuit has no separate hydraulic drain")
+    equal(ADS_ServicePoints.getFilterOffset(v, "hydraulicOilFilter"), nil, "shared circuit has no separate hydraulic filter")
+    assert(ADS_ServicePoints.getDrainOffset(v, "transmissionHydraulicOil") ~= nil,
+        "shared circuit retains its combined oil drain")
+    v.shared = false
+    local calls = nameCalls
+    ADS_ServicePoints.getFilterOffset(v, "fuelFilter")
+    equal(calls, nameCalls, "harvester aggregate search is cached")
+    -- Upper radiator/engine panels may overhang the much narrower lower chassis.
+    -- Coincident hints near the rear boundary must not collapse either point pair.
+    data[engine].position = {2.8, 3.4, -3.9}
+    data[radiator].position = {2.9, 3.2, -3.9}
+    local overhang = harvester()
+    overhang.size.width = 6
+    local lowerOil = ADS_ServicePoints.getDrainOutletOffset(overhang, "motorOil")
+    local lowerCoolant = ADS_ServicePoints.getDrainOutletOffset(overhang, "coolant")
+    local lowerOilFilter = ADS_ServicePoints.getFilterOffset(overhang, "oilFilter")
+    local lowerFuelFilter = ADS_ServicePoints.getFilterOffset(overhang, "fuelFilter")
+    for _, point in ipairs({lowerOil, lowerCoolant, lowerOilFilter, lowerFuelFilter}) do
+        assert(math.abs(point[1]) <= 1 and point[3] > -4,
+            "lower service points cannot inherit the wide upper panel position")
+    end
+    assert(math.abs(lowerOil[3] - lowerCoolant[3]) >= 0.6,
+        "coincident rear engine/cooling hints still produce distinguishable drain markers")
+    assert(math.abs(lowerOilFilter[3] - lowerFuelFilter[3]) >= 0.6,
+        "rear body clamping must not collapse the two filter positions")
+    local axleBound = harvester()
+    local rearFrame = attach("rearFrame", {0, 0, -0.6})
+    local function wheel(node, z)
+        return {node = node, physics = {positionX = 1, positionY = 0.7, positionZ = z, radius = 0.7}}
+    end
+    axleBound.spec_wheels = {wheels = {wheel(1, 1.5), wheel(1, 1.5),
+        wheel(rearFrame, -1), wheel(rearFrame, -1)}}
+    local boundedOil = ADS_ServicePoints.getDrainOutletOffset(axleBound, "motorOil")
+    local boundedCoolant = ADS_ServicePoints.getDrainOutletOffset(axleBound, "coolant")
+    local boundedOilFilter = ADS_ServicePoints.getFilterOffset(axleBound, "oilFilter")
+    local boundedFuelFilter = ADS_ServicePoints.getFilterOffset(axleBound, "fuelFilter")
+    for _, point in ipairs({boundedOil, boundedCoolant, boundedOilFilter, boundedFuelFilter}) do
+        assert(point[3] >= -2 and point[3] < 0,
+            "lower service points stay near the rear axle instead of under the long rear overhang")
+    end
+    assert(boundedOil[3] - boundedCoolant[3] >= 0.6,
+        "coincident rear references separate forwards within the axle-bounded service area")
+    -- An already suitable bay should not be dragged towards the axle.
+    data[engine].position = {0, 2.8, -2.3}
+    data[radiator].position = {1.8, 2.5, -2.8}
+    local suitable = harvester()
+    suitable.spec_wheels = {wheels = {wheel(1, 1.5), wheel(1, 1.5), wheel(1, -3), wheel(1, -3)}}
+    local suitableOil = ADS_ServicePoints.getDrainOutletOffset(suitable, "motorOil")
+    near(suitableOil[3], oil[3], "axle boundary preserves an already suitable engine service position")
+    local suitableCoolant = ADS_ServicePoints.getDrainOutletOffset(suitable, "coolant")
+    near(suitableCoolant[3], coolant[3], "axle boundary preserves an already suitable cooling position")
+    local gearbox = attach("transmissionHousing", {-1.5, 0.6, 1.1})
+    local tank = attach("hydraulicOilTank", {-1.6, 1.0, -0.7})
+    local distractor = attach("attacherJoints", {0, 0, 0})
+    attach("hydraulicTank", {-1.9, 1.1, 2}, distractor)
+    attach("gearbox", {-1.9, 1, 2}, distractor)
+    local referenced = harvester()
+    referenced.spec_wheels = suitable.spec_wheels
+    local referencedTrans = ADS_ServicePoints.getDrainOutletOffset(referenced, "transmissionHydraulicOil")
+    local referencedHydraulic = ADS_ServicePoints.getDrainOutletOffset(referenced, "hydraulicOil")
+    assert(referencedTrans[3] > 1 and referencedTrans[3] < 1.5,
+        "low traction gearbox geometry refines the axle fallback outside the rear engine search band")
+    assert(referencedHydraulic[3] > -1 and referencedHydraulic[3] < 0,
+        "hydraulic tank geometry locates its own service point without borrowing attached equipment")
+    near(ADS_ServicePoints.getDrainOutletOffset(referenced, "motorOil")[3], suitableOil[3],
+        "new aggregate hints cannot move accepted engine oil placement")
+    delete(gearbox); delete(tank); delete(distractor)
+    delete(rearFrame)
+    v.electric = true
+    equal(ADS_ServicePoints.getDrainOffset(v, "motorOil"), nil, "applicability still overrides cached engine placement")
+    delete(engine); delete(radiator); delete(cab); delete(hidden)
+    local fallback = ADS_ServicePoints.getDrainOutletOffset(harvester(), "motorOil")
+    assert(fallback[1] < 0 and fallback[3] < 0 and fallback[2] < 1.7,
+        "unknown harvester retains an accessible rear-side layout without node hints")
+    ADS_Consumables, ADS_VehicleProfile.getFluidCapacityFamily = consumables, getFamily
+end
+
 for _, example in ipairs({{"wheelLoader", "rear"}, {"telehandler", "side"}, {"tractor", "front"}}) do
     local target = vehicle("$data/vehicles/unknown/" .. example[1] .. ".xml")
     target.typeName = example[1]

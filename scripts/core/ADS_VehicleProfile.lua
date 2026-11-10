@@ -319,7 +319,7 @@ end
 local function getAutomaticFanReference(vehicle, root, geometry, service)
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST.AUTO
     local stack, seen = {}, {}
-    if service then
+    if service == true then
         stack[1] = {node = root, context = ""}
     else
         for _, component in ipairs(vehicle.components or {}) do
@@ -344,7 +344,22 @@ local function getAutomaticFanReference(vehicle, root, geometry, service)
                 or (getVisibility ~= nil and not getVisibility(node))
             local score = 0
             if not excluded then
-                if name:find("grill", 1, true) or name:find("grid", 1, true) then score = 110
+                if service == "engine" then
+                    if (name:find("engine", 1, true) or name:find("motor", 1, true))
+                        and not (name:find("fan", 1, true) or name:find("start", 1, true)
+                            or name:find("exhaust", 1, true) or name:find("sound", 1, true)
+                            or name:find("belt", 1, true) or name:find("pulley", 1, true)
+                            or name:find("decal", 1, true) or name:find("cover", 1, true)
+                            or name:find("hood", 1, true) or name:find("animation", 1, true)) then score = 100 end
+                elseif service == "transmission" then
+                    if (name:find("transmission", 1, true) or name:find("gearbox", 1, true)
+                        or name:find("getriebe", 1, true))
+                        and not (name:find("belt", 1, true) or name:find("pulley", 1, true)
+                            or name:find("decal", 1, true) or name:find("lever", 1, true)) then score = 100 end
+                elseif service == "hydraulic" then
+                    if (name:find("hydraulic", 1, true) or name:find("hydraulik", 1, true))
+                        and (name:find("tank", 1, true) or name:find("reservoir", 1, true)) then score = 100 end
+                elseif name:find("grill", 1, true) or name:find("grid", 1, true) then score = 110
                 elseif name:find("radiator", 1, true) then score = 100
                 elseif name:find("cooling", 1, true) or name:find("cooler", 1, true) then score = 95
                 elseif service and (name:find("hood", 1, true) or name:find("bonnet", 1, true)) then score = 80
@@ -356,7 +371,7 @@ local function getAutomaticFanReference(vehicle, root, geometry, service)
                 local x, y, z = getFanReferencePosition(node, root)
                 surfaceDistance = geometry.layout == "side" and math.abs(x)
                     or (geometry.layout == "rear" and -z or z)
-                if y < geometry.height * config.MIN_REFERENCE_HEIGHT_RATIO or y > geometry.height * 1.3 or math.abs(x) > geometry.width
+                if y < geometry.height * (geometry.minHeightRatio or config.MIN_REFERENCE_HEIGHT_RATIO) or y > geometry.height * 1.3 or math.abs(x) > geometry.width
                     or math.abs(z) > geometry.length then score = 0 end
                 -- A front-engine machine must not borrow a rear coupling's
                 -- cooling-like name, even if its pivot passes the height check.
@@ -388,6 +403,24 @@ function M.getFrontCoolingPosition(vehicle, root, axleZ, wheelbase, radius)
         maxZ = axleZ + wheelbase * config.FRONT_SEARCH_RATIO + radius}
     local reference = getAutomaticFanReference(vehicle, root, geometry, true)
     if reference ~= nil then return getFanReferencePosition(reference, root) end
+end
+
+-- Aggregate hints share the bounded visibility-aware scan; service height and
+-- lower-body bounds are chosen by the caller, independently of upper mesh width.
+function M.getHarvesterServicePosition(vehicle, aggregate)
+    local config = ADS_Config.SERVICE_POINTS.HARVESTER_GEOMETRY
+    local size = vehicle.size or {}
+    local geometry = {layout = "side", width = size.width or config.DEFAULT_WIDTH,
+        height = size.height or config.DEFAULT_HEIGHT, length = size.length or config.DEFAULT_LENGTH}
+    geometry.minZ = geometry.length * config.REAR_SEARCH_LENGTH_RATIO
+    local drive = aggregate == "transmission" or aggregate == "hydraulic"
+    geometry.maxZ = geometry.length * (drive and config.DRIVE_FRONT_SEARCH_LENGTH_RATIO or config.FRONT_SEARCH_LENGTH_RATIO)
+    if drive then geometry.minHeightRatio = config.MIN_DRIVE_REFERENCE_HEIGHT_RATIO end
+    local reference = getAutomaticFanReference(vehicle, vehicle.rootNode, geometry, aggregate)
+    if reference == nil then return nil end
+    local node = getFanReferenceComponent(vehicle, reference, vehicle.rootNode)
+    local x, y, z = getFanReferencePosition(reference, vehicle.rootNode)
+    return x, y, z, node
 end
 
 local function getInferredFanPlacement(reference, root, geometry)

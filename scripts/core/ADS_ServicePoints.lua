@@ -10,6 +10,14 @@
 -- component-local so steering cannot detach markers, filters or the drain stream.
 -- Coolant alone refines its axle estimate from visible front cooling geometry,
 -- inset into the housing; the marker and stream retain the same position.
+-- Harvesters expose all applicable fluids and screw-on filters in lower service
+-- banks: engine/cooling on one side, transmission/separate hydraulics opposite.
+-- Engine oil is a remote lower outlet suitable for a later drain hose; no hose
+-- connection or hose animation is implemented here.
+-- Upper-body references select side/length only: the lower service band has a
+-- narrower width limit, and paired drains/filters retain longitudinal separation.
+-- Valid axle geometry caps the rear service area at the rear axle plus a short
+-- overhang; missing axle data retains the size-based fallback.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
@@ -129,11 +137,107 @@ local function inferArticulatedGeometry(vehicle, joint)
     return geometry
 end
 
+local function inferHarvesterGeometry(vehicle)
+    local config = ADS_Config.SERVICE_POINTS.HARVESTER_GEOMETRY
+    local size = vehicle.size or {}
+    local width, height, length = size.width or config.DEFAULT_WIDTH,
+        size.height or config.DEFAULT_HEIGHT, size.length or config.DEFAULT_LENGTH
+    local serviceY = math.max(config.MIN_SERVICE_HEIGHT, math.min(height * config.SERVICE_HEIGHT_RATIO, config.MAX_SERVICE_HEIGHT))
+    local engineX, _, engineZ, engineNode = ADS_VehicleProfile.getHarvesterServicePosition(vehicle, "engine")
+    local coolantX, _, coolantZ, coolantNode = ADS_VehicleProfile.getHarvesterServicePosition(vehicle, "cooling")
+    local _, _, transmissionZ, transmissionNode = ADS_VehicleProfile.getHarvesterServicePosition(vehicle, "transmission")
+    local _, _, hydraulicZ, hydraulicNode = ADS_VehicleProfile.getHarvesterServicePosition(vehicle, "hydraulic")
+    local sideX = engineX ~= nil and math.abs(engineX) > config.BODY_INSET_METERS and engineX or coolantX
+    local side = (sideX or -1) > 0 and 1 or -1
+    local minZ, maxZ = -length * 0.5 + config.BODY_INSET_METERS, length * config.FRONT_SEARCH_LENGTH_RATIO
+    local rearAxleZ, frontAxleZ
+    for _, wheel in ipairs(vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}) do
+        local physics = wheel.physics
+        if physics ~= nil and physics.positionZ ~= nil and physics.radius ~= nil and physics.radius > 0
+            and wheel.node ~= nil and wheel.node ~= 0 then
+            local _, _, z = localToLocal(wheel.node, vehicle.rootNode,
+                physics.positionX, physics.positionY, physics.positionZ)
+            rearAxleZ = math.min(rearAxleZ or z, z)
+            frontAxleZ = math.max(frontAxleZ or z, z)
+        end
+    end
+    -- The upper engine bay and chopper may extend far beyond the lower housing.
+    -- Use axle positions in chassis space, not raw wheel-component coordinates.
+    if rearAxleZ ~= nil and frontAxleZ - rearAxleZ >= config.MIN_AXLE_SPAN_METERS then
+        minZ = math.min(maxZ - config.MIN_POINT_SEPARATION,
+            math.max(minZ, rearAxleZ - config.REAR_AXLE_OVERHANG_METERS))
+    end
+    local function clampZ(z) return math.max(minZ, math.min(z, maxZ)) end
+    engineZ = clampZ(engineZ or length * config.ENGINE_LENGTH_RATIO)
+    coolantZ = clampZ(coolantZ or engineZ - config.COOLANT_REAR_OFFSET)
+    local function separateZ(first, second)
+        if math.abs(first - second) >= config.MIN_POINT_SEPARATION then return first, second end
+        -- Keep cooling behind oil, but resolve crowding forwards into the lower
+        -- housing rather than pushing the second point towards the rear overhang.
+        first = math.min(maxZ, second + config.MIN_POINT_SEPARATION)
+        second = math.max(minZ, first - config.MIN_POINT_SEPARATION)
+        return first, second
+    end
+    engineZ, coolantZ = separateZ(engineZ, coolantZ)
+    local oilFilterZ, fuelFilterZ = separateZ(clampZ(engineZ + config.FILTER_LONGITUDINAL_OFFSET),
+        clampZ(engineZ - config.FILTER_LONGITUDINAL_OFFSET))
+    local function point(x, z, node, sideRatio, y, upperZ)
+        -- Upper aggregate geometry only selects side/length. Its lateral
+        -- position is not the lower body's surface at service height.
+        local px = math.max(0, math.min(width * sideRatio, config.LOWER_BODY_HALF_WIDTH_MAX,
+            width * 0.5 - config.BODY_INSET_METERS))
+        local pz = math.max(minZ, math.min(z, upperZ or maxZ))
+        node = node or vehicle.rootNode
+        local pointSide = x ~= nil and math.abs(x) > config.BODY_INSET_METERS and (x > 0 and 1 or -1) or side
+        local offset = {localToLocal(vehicle.rootNode, node, pointSide * px, y, pz)}
+        offset.node = node
+        return offset
+    end
+    local geometry = {drains = {}, markers = {}, filters = {}}
+    geometry.markers.motorOil = point(engineX, engineZ, engineNode, config.SERVICE_SIDE_WIDTH_RATIO, serviceY)
+    geometry.markers.coolant = point(coolantX, coolantZ, coolantNode or engineNode, config.COOLANT_SIDE_WIDTH_RATIO, serviceY)
+    -- Keep the accepted engine-side layout intact. The drive/tank service bank
+    -- uses the other side so additional markers cannot bury the existing pair.
+    local driveMaxZ = math.max(maxZ, math.min(length * config.DRIVE_FRONT_SEARCH_LENGTH_RATIO,
+        frontAxleZ or length * config.DRIVE_FRONT_SEARCH_LENGTH_RATIO))
+    local function driveZ(hint, axleRatio, lengthRatio)
+        local fallback = rearAxleZ ~= nil and frontAxleZ - rearAxleZ >= config.MIN_AXLE_SPAN_METERS
+            and (rearAxleZ + (frontAxleZ - rearAxleZ) * axleRatio) or length * lengthRatio
+        return math.max(minZ, math.min(hint or fallback, driveMaxZ))
+    end
+    transmissionZ = driveZ(transmissionZ, config.TRANSMISSION_AXLE_RATIO, config.TRANSMISSION_LENGTH_RATIO)
+    hydraulicZ = driveZ(hydraulicZ, config.HYDRAULIC_AXLE_RATIO, config.HYDRAULIC_LENGTH_RATIO)
+    if math.abs(transmissionZ - hydraulicZ) < config.MIN_POINT_SEPARATION then
+        transmissionZ = math.min(driveMaxZ, hydraulicZ + config.MIN_POINT_SEPARATION)
+        hydraulicZ = math.max(minZ, transmissionZ - config.MIN_POINT_SEPARATION)
+    end
+    local driveSide = -side
+    geometry.markers.transmissionHydraulicOil = point(driveSide, transmissionZ, transmissionNode,
+        config.DRIVE_SIDE_WIDTH_RATIO, serviceY, driveMaxZ)
+    geometry.markers.hydraulicOil = point(driveSide, hydraulicZ, hydraulicNode,
+        config.DRIVE_SIDE_WIDTH_RATIO, serviceY, driveMaxZ)
+    for key, marker in pairs(geometry.markers) do
+        geometry.drains[key] = {marker[1], marker[2] - config.REACH_HEIGHT_OFFSET, marker[3], node = marker.node}
+    end
+    geometry.filters.oilFilter = point(engineX, oilFilterZ,
+        engineNode, config.FILTER_SIDE_WIDTH_RATIO, serviceY + config.FILTER_HEIGHT_OFFSET)
+    geometry.filters.fuelFilter = point(engineX, fuelFilterZ,
+        engineNode, config.FILTER_SIDE_WIDTH_RATIO, serviceY + config.FILTER_HEIGHT_OFFSET)
+    geometry.filters.transmissionHydraulicOilFilter = point(driveSide, transmissionZ, transmissionNode,
+        config.FILTER_SIDE_WIDTH_RATIO, serviceY + config.FILTER_HEIGHT_OFFSET, driveMaxZ)
+    geometry.filters.hydraulicOilFilter = point(driveSide, hydraulicZ, hydraulicNode,
+        config.FILTER_SIDE_WIDTH_RATIO, serviceY + config.FILTER_HEIGHT_OFFSET, driveMaxZ)
+    return geometry
+end
+
 local function getInferredGeometry(vehicle)
     local geometry = inferredGeometry[vehicle]
     if geometry == nil then
+        local family = ADS_VehicleProfile.getFluidCapacityFamily(vehicle)
         local joint = vehicle.spec_articulatedAxis ~= nil and vehicle.spec_articulatedAxis.componentJoint or nil
-        if joint ~= nil then
+        if family == "harvester" then
+            geometry = inferHarvesterGeometry(vehicle)
+        elseif joint ~= nil then
             geometry = inferArticulatedGeometry(vehicle, joint) or false
         else
             geometry = inferGeometry(vehicle) or false
@@ -178,7 +282,7 @@ function M.getFilterOffset(vehicle, key)
         or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
 
     local geometry = getInferredGeometry(vehicle)
-    if geometry then return geometry.filters[key] end
+    if geometry and geometry.filters[key] ~= nil then return geometry.filters[key] end
 
     local size = vehicle.size or {}
     return {(size.width or 2) * fallback[1], (size.height or 2) * fallback[2], (size.length or 3) * fallback[3]}

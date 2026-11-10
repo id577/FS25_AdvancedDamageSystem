@@ -84,6 +84,31 @@ ADS_Config = {
                 hydraulicOilFilter = {"transmission", 0.70, 0.78}
             }
         },
+        HARVESTER_GEOMETRY = {
+            DEFAULT_WIDTH = 3.5, DEFAULT_HEIGHT = 4, DEFAULT_LENGTH = 8,
+            REAR_SEARCH_LENGTH_RATIO = -0.55, FRONT_SEARCH_LENGTH_RATIO = 0.10,
+            ENGINE_LENGTH_RATIO = -0.28,
+            SERVICE_SIDE_WIDTH_RATIO = 0.16, -- lower chassis, not the overhanging upper panels
+            COOLANT_SIDE_WIDTH_RATIO = 0.18,
+            FILTER_SIDE_WIDTH_RATIO = 0.18,
+            LOWER_BODY_HALF_WIDTH_MAX = 1.0,
+            MIN_POINT_SEPARATION = 0.65,
+            BODY_INSET_METERS = 0.25,
+            REAR_AXLE_OVERHANG_METERS = 0.35,
+            MIN_AXLE_SPAN_METERS = 0.5,
+            SERVICE_HEIGHT_RATIO = 0.32, MIN_SERVICE_HEIGHT = 0.9, MAX_SERVICE_HEIGHT = 1.6,
+            FILTER_HEIGHT_OFFSET = 0.18,
+            FILTER_LONGITUDINAL_OFFSET = 0.35,
+            COOLANT_REAR_OFFSET = 0.50,
+            TRANSMISSION_AXLE_RATIO = 0.75, -- from rear to front axle, near the traction drive
+            HYDRAULIC_AXLE_RATIO = 0.30,
+            TRANSMISSION_LENGTH_RATIO = -0.05, -- fallback without usable axle positions
+            HYDRAULIC_LENGTH_RATIO = -0.18,
+            DRIVE_SIDE_WIDTH_RATIO = 0.16,
+            DRIVE_FRONT_SEARCH_LENGTH_RATIO = 0.40,
+            MIN_DRIVE_REFERENCE_HEIGHT_RATIO = 0.08,
+            REACH_HEIGHT_OFFSET = 0.25
+        },
         -- Preserve the generic filter placement for non-tractor machines.
         FILTER_FALLBACK = {
             oilFilter = {0.40, 0.37, 0.24},
