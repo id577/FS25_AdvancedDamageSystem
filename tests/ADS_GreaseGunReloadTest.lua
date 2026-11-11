@@ -11,11 +11,17 @@ local duration = ADS_Config.HAND_TOOLS.GREASE_RELOAD_DURATION_MS
 local poses, rest, requests, sounds = {}, {}, {}, {}
 local player = { targeter = { getLastLookRay = function() return 0,0,0,0,0,1 end } }
 g_localPlayer = player
-g_currentMission = { showBlinkingWarning = function() end }
-local activity
+g_currentMission = {
+    showBlinkingWarning = function() end,
+    nodeToObject = {},
+    getNodeObject = function() return nil end
+}
+local activity, bottomHint, bottomContext
 ADS_Hud = {
     setHandActivity = function(title, progress) activity = {title=title, progress=progress} end,
-    clearHandActivity = function() activity = nil end
+    clearHandActivity = function() activity = nil end,
+    setHandActionHint = function(text) bottomHint = text end,
+    showHandActionContext = function(text) bottomContext = text end
 }
 ADS_Audio = {
     loadToolSamples = function() return {} end,
@@ -48,8 +54,30 @@ local looseCartridge = cartridge
 local sourceNode = 10000
 poses[sourceNode] = {visible=true}
 cartridge.components, cartridge.i3dMappings = {}, {visual=sourceNode}
+cartridge.rootNode = sourceNode
+cartridge.customEnvironment = "ADS"
+cartridge.configFileName = "/mod/objects/greaseCartridge/greaseCartridge.xml"
 local target = cartridge
-function raycastAll(_,_,_,_,_,_,_,_, receiver) receiver.object = target end
+local obstructed = false
+local nearbySource
+CollisionFlag = {DYNAMIC_OBJECT=1, VEHICLE=2, STATIC_OBJECT=4, BUILDING=8, TERRAIN=16, TREE=32}
+function getParent() return 0 end
+function overlapSphere(_,_,_,radius,callback,receiver,mask)
+    assert(radius == 1.5 and mask == 3)
+    if nearbySource ~= nil then
+        g_currentMission.nodeToObject[3] = nearbySource
+        receiver[callback](receiver,3)
+        receiver[callback](receiver,3)
+    end
+end
+function raycastAll(_,_,_,_,_,_,_,_, receiver, mask)
+    assert(mask == 63)
+    if obstructed then receiver:onRaycast(2,0,0,0,0.5) end
+    if target ~= nil then
+        g_currentMission.nodeToObject[1] = target
+        receiver:onRaycast(1,0,0,0,1)
+    end
+end
 dofile("scripts/items/ADS_HandTools.lua")
 local M = adsHandTools
 local nextNode = 1
@@ -100,6 +128,63 @@ local function begin(tool)
 end
 
 local tool,spec,nodes = newTool()
+local rendered, labels = {}, 0
+Overlay = { new = function(path)
+    return {
+        setPosition = function() end, setDimension = function() end, setColor = function() end,
+        setUVs = function() end, render = function() rendered[path] = (rendered[path] or 0) + 1 end
+    }
+end }
+GuiUtils = { getUVs = function(uvs) return uvs end }
+g_gui = { getIsGuiVisible = function() return false end }
+g_screenAspectRatio = 16 / 9
+RenderText = { ALIGN_CENTER=1, ALIGN_LEFT=0 }
+InputAction = { ACTIVATE_HANDTOOL=1 }
+function getTextWidth() return 0.2 end
+function setTextAlignment() end
+function setTextColor() end
+function renderText() labels = labels + 1 end
+local sourceDistance = 1
+function getWorldTranslation(node) assert(node == sourceNode); return 0,0,sourceDistance end
+function project() return 0.5,0.5,0.5 end
+function player:getPosition() return 0,0,0 end
+function player:getIsInVehicle() return false end
+function player:getHeldHandTool() return tool end
+dofile("gui/hud/ADS_ServicePointHud.lua")
+local iconPath = "/mod/images/icons/service/consumables/greaseReload.dds"
+local ringPath = "/mod/images/textures/ui/servicePointProgress.dds"
+local function drawReload()
+    rendered, labels = {}, 0
+    ADS_ServicePointHud.draw()
+    M.onDraw(tool)
+    assert(bottomHint == nil and bottomContext == nil and activity == nil, "reload uses only the world marker")
+end
+spec.actionHintTimer = 0
+M.onUpdate(tool,0)
+drawReload()
+assert(rendered[iconPath] == 1 and rendered[ringPath] == nil, "aim draws the icon before the reload starts")
+nearbySource = cartridge
+M.onUpdate(tool,201)
+drawReload()
+assert(rendered[iconPath] == 1 and labels > 0, "aim takes priority over the proximity marker")
+target = nil
+sourceDistance = 1.49
+M.onUpdate(tool,201)
+drawReload()
+assert(rendered[iconPath] == 1 and labels == 0 and rendered[ringPath] == nil,
+    "a visible cartridge under 1.5 m shows one icon without aim")
+sourceDistance = 1.5
+M.onUpdate(tool,201)
+drawReload()
+assert(rendered[iconPath] == nil, "the proximity distance is strictly less than 1.5 m")
+sourceDistance = 1
+target = cartridge
+obstructed = true
+M.onUpdate(tool,201)
+drawReload()
+assert(rendered[iconPath] == nil, "a solid hit in front of the cartridge hides both marker states")
+obstructed = false
+nearbySource = nil
 begin(tool)
 assert(not poses[sourceNode].visible and cartridge.grams==400,"loose source disappears at the start without early consumption")
 assert(sounds[#sounds] == "tool.greaseGun.reload")
@@ -120,13 +205,19 @@ assert(above>.195,"cartridge's lower end initially clears the mouth")
 M.onUpdate(tool,duration*.15)
 assert(poses[nodes.reloadCartridge].t[2]<above and poses[nodes.reloadCartridge].t[2]>0,
     "cartridge slides along the open barrel axis")
-near(activity.progress,.59,"reload progress still uses the configured duration")
+local point, _, _, _, progress = M.getGreaseReloadPoint(tool)
+assert(point == cartridge)
+near(progress,.59,"reload progress still uses the configured duration")
+drawReload()
+assert(rendered[iconPath] == 1 and rendered[ringPath] == 2, "reload draws the track and progress around the icon")
 M.onUpdate(tool,duration*.20)
 assert(not poses[nodes.reloadCartridge].visible and #requests==0, "inserted prop disappears inside the closing tube")
 M.onUpdate(tool,duration*.21)
 assert(#requests==1 and requests[1].state=="reload" and requests[1].target==cartridge,
     "only completion sends the existing server request")
 restored(nodes)
+drawReload()
+assert(rendered[iconPath] == nil, "completion hides the reload marker while waiting for the server")
 M.onUpdate(tool,duration)
 assert(#requests==1,"completion cannot send duplicate requests")
 assert(not poses[sourceNode].visible,"source stays hidden while waiting for the server")
@@ -190,6 +281,9 @@ math.clamp=function(v,a,b) return math.max(a,math.min(v,b)) end
 VehiclePropertyState={SHOP_CONFIG=1}
 dofile("scripts/items/ADS_GreaseBox.lua")
 local box=greaseItem(3,1200)
+box.customEnvironment = "ADS"
+box.configFileName = "/mod/objects/greaseCartridge/greaseCartridgeBox.xml"
+box.rootNode = sourceNode
 local boxSpec={gramsPerCartridge=400,slotCount=3,groups={},caps={}}
 box["spec_ADS.adsGreaseBox"],box.spec_fillUnit=boxSpec,{fillUnits={{}}}
 local function visualNode()
@@ -202,7 +296,14 @@ boxSpec.caps={visualNode(),visualNode(),visualNode()}
 local slots=boxSpec.groups[3].slots
 ADS_GreaseBox.updateCartridges(box)
 cartridge=box
-local boxed,_,boxedNodes=newTool(); begin(boxed)
+local boxed,boxedSpec,boxedNodes=newTool()
+target = box
+boxedSpec.actionHintTimer = 0
+M.onUpdate(boxed,0)
+local aimedBox, _, boxNotice = M.getGreaseReloadPoint(boxed)
+assert(aimedBox == box and boxNotice:find("ads_hint_grease_reload_box", 1, true),
+    "a box supplies the same reload point and shows how many cartridges remain")
+begin(boxed)
 assert(poses[slots[2]].visible and not poses[slots[3]].visible and not poses[boxSpec.caps[3]].visible)
 assert(ADS_GreaseBox.getCartridgeCount(box)==3 and box.grams==1200,"preview never alters the authoritative count")
 ADS_GreaseBox.updateCartridges(box)

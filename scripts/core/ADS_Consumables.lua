@@ -4890,16 +4890,36 @@ local function emitFanDustPuff(state, outlet, dt, birthSeconds, ax, ay, az, bx, 
     return puffs.emitPuff(state, puff)
 end
 
+-- A birth direction across the air jet (ax, ay, az, unit): a random direction
+-- perpendicular to it, plus a little rebound back toward the gun.
+local function getSidewaysDustDirection(state, ax, ay, az)
+    local settings = ADS_Config.HAND_TOOLS.AIR_GUN
+    local ux, uy, uz = -az, 0, ax
+    if math.abs(ay) > 0.9 then ux, uy, uz = 0, az, -ay end
+    local length = math.sqrt(ux * ux + uy * uy + uz * uz)
+    ux, uy, uz = ux / length, uy / length, uz / length
+    local tx, ty, tz = ay * uz - az * uy, az * ux - ax * uz, ax * uy - ay * ux
+    local angle = ADS_ExhaustPuffs.randomUnit(state) * math.pi * 2
+    local side, back = settings.BLOW_OUT_DUST_SIDE or 1, settings.BLOW_OUT_DUST_BACK or 0
+    local c, s = math.cos(angle) * side, math.sin(angle) * side
+    local dx, dy, dz = ux * c + tx * s - ax * back, uy * c + ty * s - ay * back, uz * c + tz * s - az * back
+    length = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if length < 0.000001 then return -ax, -ay, -az end
+    return dx / length, dy / length, dz / length
+end
+
 --- Advance the hand blower's world-space dust. A missing hit lets existing puffs fade.
-function M.updateAirFilterDustPresentation(state, dt, demand, x, y, z, nx, ny, nz)
+--- airflow (optional, radiator / air intake blow-out): {x, y, z} unit direction of the air
+--- jet; puffs then leave the hit point sideways across it instead of along the normal.
+function M.updateAirFilterDustPresentation(state, dt, demand, x, y, z, nx, ny, nz, airflow)
     local puffs = ADS_ExhaustPuffs
     if puffs == nil then return nil end
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.DUST
     local settings = ADS_Config.HAND_TOOLS.AIR_GUN
     if state == nil then
         if demand == nil then return nil end
-        state = puffs.createPuffLayer(config, "Air filter dust")
-        state.sizeScale = settings.FILTER_DUST_SCALE
+        state = puffs.createPuffLayer(config, airflow ~= nil and "Blow-out dust" or "Air filter dust")
+        state.sizeScale = airflow ~= nil and settings.BLOW_OUT_DUST_SCALE or settings.FILTER_DUST_SCALE
         state.speedScale = math.sqrt(state.sizeScale)
         state.lifespan = config.LIFESPAN * state.speedScale
         state.outlet = {width = 0, height = 0, remainder = 0}
@@ -4925,8 +4945,10 @@ function M.updateAirFilterDustPresentation(state, dt, demand, x, y, z, nx, ny, n
         outlet.remainder = total - births
         for i = 1, math.min(births, config.MAX_BIRTHS_PER_FRAME) do
             local birthSeconds = (i - remainder) / rate
+            local dx, dy, dz = nx, ny, nz
+            if airflow ~= nil then dx, dy, dz = getSidewaysDustDirection(state, airflow[1], airflow[2], airflow[3]) end
             if not emitFanDustPuff(state, outlet, dt, birthSeconds, x, y, z, x, y, z,
-                nx, ny, nz, 0, 0, 0) then break end
+                dx, dy, dz, 0, 0, 0) then break end
         end
     else
         outlet.remainder = 0
@@ -5642,11 +5664,12 @@ end
 --                  GREASING BY VEHICLE SIDE
 -- ==========================================================
 
--- The grease gun reaches one side of the vehicle at a time (LUBRICATION_POINTS
--- side). The side follows the angle of a point around the centre of the
--- vehicle body: front and rear sectors of +-GREASE_SECTOR_HALF_ANGLE around the
--- length axis, the rest is left or right. Client hints and server validation
--- use these same rules.
+-- Legacy side sectors (LUBRICATION_POINTS side): the side follows the angle of
+-- a point around the centre of the vehicle body, front and rear sectors of
+-- +-GREASE_SECTOR_HALF_ANGLE around the length axis, the rest is left or right.
+-- The grease gun no longer uses them: it greases the aimed lubrication point
+-- (ADS_ServicePoints.getLubricationPointOffset, one key per point). The block
+-- reasons, point names, levels and grease rules below are still shared.
 
 -- Why the grease gun cannot start (client messages, server refusal).
 M.GREASE_BLOCK_REASONS = {

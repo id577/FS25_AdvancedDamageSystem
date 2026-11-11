@@ -391,8 +391,13 @@
     <radialMenuHover2D file="sounds/radialMenu/radialMenuHover.ogg" volume="1.0" pitch="1.0" />
     <radialMenuSelect2D file="sounds/radialMenu/radialMenuSelect.ogg" volume="1.0" pitch="1.0" />
     <radialMenuResult2D file="sounds/radialMenu/radialMenuResult.ogg" volume="0.6" pitch="1.0" />
+    <radialMenuDenied2D file="sounds/radialMenu/radialMenuDenied.ogg" volume="1.0" pitch="1.0" />
+    <radialMenuEquip2D file="sounds/radialMenu/radialMenuEquip.ogg" volume="1.0" pitch="1.0" />
     <toolCaseOpen file="sounds/toolCaseOpen.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
     <toolCaseClose file="sounds/toolCaseClose.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
+    <!-- Jacks (ADS_TractorJack, both models): a pump stroke and the pressure release when lowering. -->
+    <tractorJackPump file="sounds/tractorJackPump.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
+    <tractorJackRelease file="sounds/tractorJackRelease.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
     <!-- Self-service work (ADS_PlayerWorkshop): a quiet loop while the player works and short
          accents played at random by the script (repair1..repair25, variant, volume and pitch). -->
     <repairBackground file="sounds/repairProcess/repairBackground.ogg" linkNode="0" innerRadius="3.0" outerRadius="15.0" loops="0" >

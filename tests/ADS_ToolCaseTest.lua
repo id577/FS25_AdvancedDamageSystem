@@ -252,7 +252,8 @@ hud.draw()
 assert(renderedSector == nil and renderedReturn, "the return icon replaces the wheel")
 hud.selectCaseChoice(player)
 assert(player.held == nil and takeSounds == 1 and returnSounds == 1, "the return point plays its own sound")
-assert(menuSounds["ui.radial.select"] == 2, "taking and returning each play one selection sound")
+assert(menuSounds["ui.radial.equip"] == 1 and menuSounds["ui.radial.select"] == nil,
+    "taking plays the equip sound, returning only the case's own sound")
 aimedNode = case.rootNode
 hud.updateCase(player)
 assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")

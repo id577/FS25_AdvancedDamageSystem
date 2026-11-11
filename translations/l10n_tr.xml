@@ -2011,6 +2011,12 @@
         <text name="ads_air_blower_no_vehicle" text="Temizlik alanında hiçbir araç yok"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s'nin temizlenmesi gerekmez"/>
         <text name="ads_air_blower_already_clean" text="%s: Radyatör ve hava girişi zaten temiz"/>
+        <text name="ads_air_blower_aim_zone" text="Radyatöre veya hava girişine nişan alın: %s"/>
+        <text name="ads_air_blower_zone_front" text="ön"/>
+        <text name="ads_air_blower_zone_rear" text="arka"/>
+        <text name="ads_air_blower_zone_left" text="sol taraf"/>
+        <text name="ads_air_blower_zone_right" text="sağ taraf"/>
+        <text name="ads_air_blower_zone_top" text="üst"/>
         <text name="ads_air_filter_clean_action" text="Hava filtresini üfle"/>
         <text name="ads_air_filter_already_clean" text="%s: daha fazla temizlik bu filtrenin durumunu iyileştirmez"/>
         <text name="ads_jumper_cables_action" text="Bağlantı kablolarını takın/çıkarın"/>

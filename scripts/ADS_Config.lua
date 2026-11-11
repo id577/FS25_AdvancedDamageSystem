@@ -22,6 +22,8 @@ ADS_Config = {
         MENU_OPEN_MS = 115,
         MANUAL_INSPECTION_MS = 1000,
         MANUAL_INSPECTION_EXPAND_MS = 220,
+        -- Removing the air filter or battery through its point fills the ring this long first.
+        DISMANTLE_HOLD_MS = 1000,
         VEHICLE_AIM_RADIUS = 0.13, -- acquire or retain the vehicle around its projected service points
         -- Body-relative fallback when a vehicle has no inferred service geometry.
         INSPECTION_FLUID_OFFSETS = {
@@ -41,6 +43,19 @@ ADS_Config = {
         POINT_MIN_SEPARATION = 0.30, -- m between any two manual-inspection points, fluids included
         POINT_MAX_HEIGHT_ABOVE_GROUND = 2.2, -- m above the body bottom, so a combine point stays in hand reach
         POINT_BODY_INSET = 0.05, -- m kept inside the body width and length
+        -- Blow-out zones for the air compressor (ADS_ServicePoints.getBlowOutZones): where aiming
+        -- the blow gun counts as aiming at the radiator or at the air intake. Each zone is one or
+        -- more spheres: around the manual-inspection point and, for the radiator, around the
+        -- reversible fan's dust outlet(s) too. Radius = vehicle width x WIDTH_RATIO, clamped to
+        -- MIN..MAX, plus TOLERANCE, deliberately a little larger than the part.
+        BLOW_OUT_ZONES = {
+            radiator = {WIDTH_RATIO = 0.25, MIN = 0.45, MAX = 1.10, USE_FAN_PLACEMENTS = true},
+            airIntake = {WIDTH_RATIO = 0.12, MIN = 0.35, MAX = 0.70},
+            TOLERANCE = 0.25,
+            -- Server: a remote blow gun's carrier may stand this far (m) beyond the
+            -- HAND_TOOLS.RAYCAST_DISTANCE from the nearest zone (feet vs. aim, latency).
+            SERVER_TOLERANCE = 2.0
+        },
         -- Visual findings (external symptoms of component faults) in manual inspection: a rough
         -- spot per component, {anchor point, lift (m), length shift (m)}. The anchor is one of the
         -- vehicle family's own inspection points or fluid markers, so the layout follows the
@@ -4395,6 +4410,12 @@ ADS_Config = {
             MOTOR_RUN_ON_MS = 4500, -- reservoir refill after taking the gun or using air
             FILTER_DUST_SCALE = 0.28, -- size and emission rate relative to fan dust
             FILTER_DUST_SURFACE_OFFSET = 0.035, -- keep the cloud just outside the filter (m)
+            -- Radiator / air intake blow-out dust (fan dust puffs): size and rate relative to fan
+            -- dust; puffs leave the hit point sideways across the air jet (SIDE) with a little
+            -- rebound back along it (BACK).
+            BLOW_OUT_DUST_SCALE = 0.40,
+            BLOW_OUT_DUST_SIDE = 1.0,
+            BLOW_OUT_DUST_BACK = 0.35,
             HOSE_DIAMETER_SCALE = 0.48, -- 9.6 mm hose from the 20 mm mesh
             HOSE_START_LEAD_LENGTH = 0.045, -- straight section at the compressor fitting (m)
             HOSE_END_LEAD_LENGTH = 0.035, -- straight section at the gun fitting (m)
@@ -4429,10 +4450,14 @@ ADS_Config = {
             RECOIL_METERS = 0.002
         },
 
-        -- Grease gun: the lubrication point follows the side of the vehicle
-        -- under the crosshair (front: front axle and steering, rear: hitch,
-        -- left or right: loader boom and work unit). Half-angle of the front
-        -- and rear sectors around the vehicle's length axis, in degrees.
+        -- Grease gun: greases the lubrication point under the crosshair (the
+        -- manual-inspection points, ADS_ServicePoints.LUBRICATION_POINT_KEYS),
+        -- within SERVICE_POINTS.USE_DISTANCE of it. The server adds this slack
+        -- (m), since client and server build their point caches separately.
+        GREASE_POINT_SERVER_TOLERANCE = 1.0,
+        -- Legacy side sectors (ADS_Consumables.classifyLubricationSide), no
+        -- longer used by the gun: half-angle of the front and rear sectors
+        -- around the vehicle's length axis, in degrees.
         GREASE_SECTOR_HALF_ANGLE = 45,
         -- Server-side slack on the side check from the player's position:
         -- the player may stand past the sector edge the crosshair is in.
@@ -4445,7 +4470,10 @@ ADS_Config = {
             CONNECT_MS = 1500,
             STROKE_INTERVAL_MS = 1000,
             DISCONNECT_MS = 600,
-            VALIDATE_MS = 200
+            VALIDATE_MS = 200,
+            -- Owner: the hose stays on while the aimed point is briefly lost
+            -- (a flickering occlusion check); longer means looking away.
+            TARGET_GRACE_MS = 300
         },
         -- Pitch forward: the barrel rests about 30 degrees above the camera's
         -- horizon. Blend over connection/disconnection, keep it between doses.
@@ -4592,6 +4620,7 @@ ADS_Config = {
             CARTRIDGE_CLEARANCE_METERS = 0.205
         },
         GREASE_CARTRIDGE_REACH = 2.5,
+        GREASE_CARTRIDGE_MARKER_DISTANCE = 1.5,
         -- Server-side limit between the player and the greased vehicle (m).
         GREASE_MAX_VEHICLE_DISTANCE = 6.0,
         JUMPER_CABLES_MAX_CONNECTION_DISTANCE = 12.0,

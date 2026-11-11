@@ -122,6 +122,7 @@ GuiUtils = {getUVs = function(value) return value end}
 RenderText = {ALIGN_CENTER = 1, ALIGN_LEFT = 0}
 getTextWidth = function() return 0.1 end
 setTextAlignment, setTextColor, renderText = function() end, function() end, function() end
+setTextBold = function() end
 dofile("gui/hud/ADS_ServicePointHud.lua")
 dofile("scripts/input/ADS_PlayerInput.lua")
 local input = {player = player}
@@ -285,6 +286,7 @@ assert(menuSounds["ui.radial.hover"] == hovered, "a stationary inspection choice
 ADS_ServicePointHud.startAction(player)
 assert(inspections == 2, "automatic sector starts the existing inspection")
 assert(menuSounds["ui.radial.select"] == nil, "a refused automatic start has no success sound")
+assert(menuSounds["ui.radial.denied"] == 1, "a refused automatic start answers with the denied sound")
 aimAtChoice(2, #wheelLabels)
 tick()
 target, _, label = ADS_ServicePointHud.getFocus()
@@ -339,7 +341,7 @@ end
 local texts, bars = {}, {}
 renderText = function(_, _, _, text) texts[text] = true end
 drawFilledRect = function(x, y, width, height, r, g, b, alpha)
-    bars[#bars + 1] = {width = width, color = {r, g, b}, alpha = alpha}
+    bars[#bars + 1] = {x = x, y = y, width = width, height = height, color = {r, g, b}, alpha = alpha}
 end
 hovered = menuSounds["ui.radial.hover"]
 tick()
@@ -369,15 +371,56 @@ assert(texts.ads_inspection_status_oil_darkened and #bars > 0,
 assert(rendered[#rendered].height > collapsedHeight, "the title panel expands smoothly to reveal details")
 assert(menuSounds["ui.radial.result"] == 1, "the first reveal of an unknown point plays the result sound")
 local barColor = ADS_InspectionDialog.getDipstickBarColor(0.9)
-assert(bars[2].color[1] == barColor[1]
-    and math.abs(bars[2].width / bars[1].width - ADS_InspectionDialog.getDipstickBarPosition(0.9)) < 1e-9,
+-- Rounded shapes are drawn as rows: the widest rectangle of a colour spans the whole shape.
+local function widestOf(color)
+    local found
+    for _, bar in ipairs(bars) do
+        if bar.color[1] == color[1] and bar.color[2] == color[2] and bar.color[3] == color[3]
+            and (found == nil or bar.width > found.width) then found = bar end
+    end
+    return found
+end
+local function shapeOf(color)
+    local box
+    for _, bar in ipairs(bars) do
+        if bar.color[1] == color[1] and bar.color[2] == color[2] and bar.color[3] == color[3] then
+            box = box or {left = bar.x, right = bar.x + bar.width, bottom = bar.y, top = bar.y + bar.height, rows = 0}
+            box.left, box.right = math.min(box.left, bar.x), math.max(box.right, bar.x + bar.width)
+            box.bottom, box.top = math.min(box.bottom, bar.y), math.max(box.top, bar.y + bar.height)
+            box.rows = box.rows + 1
+        end
+    end
+    return box
+end
+local trackBar, fillBar = widestOf({0.095, 0.090, 0.072}), widestOf(barColor)
+assert(trackBar ~= nil and fillBar ~= nil
+    and math.abs(fillBar.width / trackBar.width - ADS_InspectionDialog.getDipstickBarPosition(0.9)) < 1e-9,
     "manual fluid uses the dialog dipstick color and nonlinear MIN/MAX scale")
+local trackShape = shapeOf({0.095, 0.090, 0.072})
+assert(trackShape.rows > 3, "the level track has rounded ends like the window's")
+local limitMarks, levelMarks = 0, 0
+for _, bar in ipairs(bars) do
+    if bar.height > trackShape.top - trackShape.bottom then
+        assert(bar.y < trackShape.bottom and bar.y + bar.height > trackShape.top, "marks stand past the track")
+        if bar.color[1] > 0.8 then levelMarks = levelMarks + 1 else limitMarks = limitMarks + 1 end
+    end
+end
+assert(limitMarks == 2 and levelMarks == 1, "MIN, MAX and the level each have a clear mark")
 local fluidProjection = project
 -- Results follow the pre-shift inspection cache: a looked-at point keeps its result and
 -- a repeated look takes the cached share of the look time.
 local cachedLook = ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS * ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_DURATION
     / ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
 assert(cachedLook < ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS, "a cached re-look is faster")
+-- The finished look also brings the window's grade badge and the hours since replacement.
+ADS_Consumables.getStateTier = function(state) return state.tier end
+local oilState = vehicle.spec_AdvancedDamageSystem.consumables.motorOil
+oilState.tier, oilState.lastReplacementOperatingHours = "premium", 100
+vehicle.spec_AdvancedDamageSystem.realOperatingTime = 112.5 * 3600000
+local oilDetails = ADS_InspectionDialog.getInspectionPointDetails(vehicle, "motorOil")
+assert(#oilDetails.badges == 1 and oilDetails.badges[1].text == "Premium",
+    "a fluid carries its quality tier and no size grade")
+assert(oilDetails.replacement == "12.5 ads_ws_hours_unit", "a fluid carries its hours since replacement")
 ADS_ServicePointHud.startAction(player)
 g_time = g_time + cachedLook + 1
 ADS_ServicePointHud.update(player, nil, true)
@@ -386,6 +429,13 @@ ADS_ServicePointHud.update(player, nil, true)
 texts, bars = {}, {}
 ADS_ServicePointHud.draw()
 assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "a cached point re-looks in the cached share of the time")
+assert(texts.PREMIUM and texts["  ·  12.5 ads_ws_hours_unit"],
+    "the open plaque shows the tier badge after the name and the hours after the condition")
+local premium = ADS_Utils.TIER_BADGES.consumable.PREMIUM.color
+local chipShape = shapeOf(premium)
+assert(chipShape ~= nil and chipShape.rows > 3 and bars[1].color[1] == premium[1],
+    "the rounded badge chip, in the tier colour, comes before the dipstick")
+assert(texts.PREMIUM and not texts.Premium, "the badge text is upper case, as in the window")
 assert(menuSounds["ui.radial.result"] == 1, "re-looking at a known point stays silent")
 ADS_ServicePointHud.startAction(player)
 g_time = g_time + cachedLook * 0.5
@@ -398,6 +448,7 @@ ADS_ServicePointHud.update(player, nil, true)
 texts, bars = {}, {}
 ADS_ServicePointHud.draw()
 assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "an interrupted re-look falls back to the cached result")
+assert(texts.PREMIUM and texts["  ·  12.5 ads_ws_hours_unit"], "the cache keeps the badge and hours")
 -- Starting the engine drops the cached results, like the pre-shift cache.
 vehicle.getIsMotorStarted = function() return true end
 g_time = g_time + 1000
@@ -655,7 +706,17 @@ tick(); ADS_ServicePointHud.startAction(player)
 assert(#removed == 0, "unsafe removal is blocked")
 removalBlock = nil
 tick(); ADS_ServicePointHud.startAction(player)
+-- Removal first fills the ring for DISMANTLE_HOLD_MS; looking away cancels it.
+assert(#removed == 0, "removal waits for the hold")
+assert(ADS_Config.SERVICE_POINTS.DISMANTLE_HOLD_MS >= 1000, "the hold lasts at least a second")
+local holdStarted = g_time
+g_time = holdStarted + ADS_Config.SERVICE_POINTS.DISMANTLE_HOLD_MS - 1
+ADS_ServicePointHud.update(player, nil, true)
+assert(#removed == 0, "nothing comes off before the hold ends")
+g_time = holdStarted + ADS_Config.SERVICE_POINTS.DISMANTLE_HOLD_MS
+ADS_ServicePointHud.update(player, nil, true)
 assert(removed[1] == "airFilter", "filter point removes only the air filter")
+assert(#removed == 1, "one hold removes one part")
 projectedParts = {}
 for _ = 1, 3 do tick() end
 assert(projectedParts["-0.5:0"] and projectedParts["0.5:0"], "absent part keeps its point visible")
@@ -674,6 +735,17 @@ ADS_ServicePointHud.startAction(player)
 assert(#removed == 1, "absent part cannot be removed twice")
 project = function(x) return x > 0 and 0.5 or 0.8, x > 0 and 0.5 or 0.8 end
 tick(); ADS_ServicePointHud.startAction(player)
+g_time = g_time + ADS_Config.SERVICE_POINTS.DISMANTLE_HOLD_MS * 0.5
+ADS_ServicePointHud.update(player, nil, true)
+project = function(x) return x < 0 and 0.5 or 0.8, x < 0 and 0.5 or 0.8 end
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + ADS_Config.SERVICE_POINTS.DISMANTLE_HOLD_MS
+ADS_ServicePointHud.update(player, nil, true)
+assert(#removed == 1, "looking away cancels the hold")
+project = function(x) return x > 0 and 0.5 or 0.8, x > 0 and 0.5 or 0.8 end
+tick(); ADS_ServicePointHud.startAction(player)
+g_time = g_time + ADS_Config.SERVICE_POINTS.DISMANTLE_HOLD_MS
+ADS_ServicePointHud.update(player, nil, true)
 assert(removed[2] == "battery", "battery point removes only the battery")
 project = function(x) return x == 0 and 0.5 or 0.8, x == 0 and 0.5 or 0.8 end
 tick(); ADS_ServicePointHud.startAction(player)

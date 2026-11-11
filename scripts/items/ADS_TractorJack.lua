@@ -4,6 +4,7 @@
 -- Native hands move the lowered jack. The server anchors the chassis
 -- while the lifting assembly moves through the authored animation.
 -- Paint slots are authored per model, with a fallback for the AJ-10 HC.
+-- Every client hears a pump stroke and the pressure release when a motion starts.
 
 ADS_TractorJack = ADS_TractorJack or {}
 local M = ADS_TractorJack
@@ -53,9 +54,16 @@ local function updatePose(self, spec, extension, handle)
     end
 end
 
+-- A late joiner reading a motion already under way does not replay its sound.
+local MOTION_SOUND_LATE_MS = 300
+
 local function startMotion(self, spec, elapsed)
+    local starting = elapsed ~= nil and spec.elapsed == nil
     spec.elapsed = elapsed
     if elapsed ~= nil then self:raiseActive() end
+    if starting and self.isClient and elapsed < MOTION_SOUND_LATE_MS and ADS_Audio ~= nil then
+        ADS_Audio.play(self, spec.lowering and "tool.tractorJack.release" or "tool.tractorJack.pump")
+    end
 end
 
 local function canUse(jack, player)
@@ -201,6 +209,10 @@ function M:onLoad(savegame)
         end
     end
     setLiftCollision(spec, false)
+    if self.isClient and ADS_Audio ~= nil then
+        self.adsAudioToolKind = "tractorJack"
+        ADS_Audio.loadToolSamples(self)
+    end
     if self.isServer and savegame ~= nil and not savegame.resetVehicles then
         local key = savegame.key .. "." .. SAVE_KEY
         spec.anchored = savegame.xmlFile:getValue(key .. "#anchored", false)
@@ -223,6 +235,7 @@ function M:onLoadFinished()
 end
 
 function M:onDelete()
+    if self.isClient and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
     local spec = self[SPEC]
     if spec ~= nil and spec.inWorld then
         jackCount = jackCount - 1

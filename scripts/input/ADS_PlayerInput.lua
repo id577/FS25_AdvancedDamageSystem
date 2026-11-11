@@ -375,6 +375,12 @@ local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inpu
         if inputValue <= 0 then adsPointPress = false end
         return
     end
+    -- A dimmed sector of an open tool case / tool box wheel: the click only says "no".
+    if player == g_localPlayer and ADS_ServicePointHud ~= nil and ADS_ServicePointHud.isDeniedCaseChoice ~= nil
+        and ADS_ServicePointHud.isDeniedCaseChoice(player) then
+        if inputValue > 0 then ADS_ServicePointHud.playDenied() end
+        return
+    end
     if player == g_localPlayer and ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getFocus() ~= nil then
         if inputValue > 0 then
             adsPointPress = true
@@ -652,9 +658,11 @@ local function adsSetWorkAction(targetVehicle)
     if adsIsPointTool(adsWorkHandTool) then
         local point, blockKey, pointLabel = ADS_ServicePointHud.getFocus()
         local canUsePoint = point ~= nil and blockKey == nil
-        g_inputBinding:setActionEventActive(adsWorkActionId, canUsePoint
-            or (ADS_Canisters ~= nil and ADS_Canisters.isPartHandTool(adsWorkHandTool)
-                and ADS_Canisters.isInstallInProgress(adsWorkHandTool)))
+        local isPart = ADS_Canisters ~= nil and ADS_Canisters.isPartHandTool(adsWorkHandTool)
+        local installing = isPart and ADS_Canisters.isInstallInProgress(adsWorkHandTool)
+        -- A blocked point still takes the click (the "denied" sound), without a prompt.
+        g_inputBinding:setActionEventActive(adsWorkActionId, point ~= nil or installing)
+        if not isPart then g_inputBinding:setActionEventTextVisibility(adsWorkActionId, canUsePoint) end
         if canUsePoint then g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(pointLabel)) end
         return
     end
@@ -934,7 +942,9 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         -- nil means native empty hands. Do not replace it with currentHandTool,
         -- which can be the hands object rather than an equipped service tool.
         local held = player:getHeldHandTool()
+        -- The grease gun keeps its own held action; the HUD only shows and aims its points.
         local pointTool = adsIsPointTool(held)
+            or (adsHandTools ~= nil and adsHandTools.isGreaseGun ~= nil and adsHandTools.isGreaseGun(held))
         if held == nil or pointTool then
             ADS_ServicePointHud.update(player, held, not ADS_PlayerWorkshop.isLocalWorking())
         else

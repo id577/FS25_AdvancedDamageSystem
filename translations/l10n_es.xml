@@ -2011,6 +2011,12 @@
         <text name="ads_air_blower_no_vehicle" text="No hay vehículo en el rango de limpieza"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s no requiere limpieza"/>
         <text name="ads_air_blower_already_clean" text="%s: el radiador y la toma de aire ya están limpios"/>
+        <text name="ads_air_blower_aim_zone" text="Apunta al radiador o a la toma de aire: %s"/>
+        <text name="ads_air_blower_zone_front" text="delante"/>
+        <text name="ads_air_blower_zone_rear" text="detrás"/>
+        <text name="ads_air_blower_zone_left" text="lado izquierdo"/>
+        <text name="ads_air_blower_zone_right" text="lado derecho"/>
+        <text name="ads_air_blower_zone_top" text="arriba"/>
         <text name="ads_air_filter_clean_action" text="Soplar filtro de aire"/>
         <text name="ads_air_filter_already_clean" text="%s: seguir limpiando no mejorará este filtro"/>
         <text name="ads_jumper_cables_action" text="Conectar/desconectar Cables de Arranque"/>

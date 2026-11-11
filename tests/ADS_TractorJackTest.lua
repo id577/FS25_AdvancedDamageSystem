@@ -159,3 +159,19 @@ assertLiftCollision(server, false)
 assertLiftCollision(client, false)
 jack.onDelete(restored)
 assert(nodeObjects[restored.i3dMappings.liftArm] == nil and nodeObjects[restored.i3dMappings.saddle] == nil)
+
+-- Sounds: a host (server + client) hears a pump stroke and the pressure release when each
+-- motion starts; a late reader of a motion under way does not replay it.
+local played, loaded = {}, 0
+ADS_Audio = {loadToolSamples = function(owner) assert(owner.adsAudioToolKind == "tractorJack"); loaded = loaded + 1 end,
+    releaseToolSamples = function() end, play = function(_, id) played[#played + 1] = id end}
+local host = newJack(true, 30)
+host.isClient = true
+jack.onLoad(host)
+assert(loaded == 1, "a client loads the jack sounds")
+host[specKey].anchored = true
+jack.requestServer(host, player, true)
+assert(played[#played] == "tool.tractorJack.pump", "a pump stroke plays the pump sound")
+jack.onUpdate(host, cfg.PUMP_MS)
+jack.requestServer(host, player, false)
+assert(played[#played] == "tool.tractorJack.release" and #played == 2, "lowering plays the release sound")

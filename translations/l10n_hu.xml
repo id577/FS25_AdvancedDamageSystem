@@ -2011,6 +2011,12 @@
         <text name="ads_air_blower_no_vehicle" text="Nincs jármű tisztítási hatótávban"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s nem igényel tisztítást"/>
         <text name="ads_air_blower_already_clean" text="%s: a hűtő és a levegőbeömlő már tiszta"/>
+        <text name="ads_air_blower_aim_zone" text="Célozz a hűtőre vagy a légbeszívóra: %s"/>
+        <text name="ads_air_blower_zone_front" text="elöl"/>
+        <text name="ads_air_blower_zone_rear" text="hátul"/>
+        <text name="ads_air_blower_zone_left" text="bal oldalt"/>
+        <text name="ads_air_blower_zone_right" text="jobb oldalt"/>
+        <text name="ads_air_blower_zone_top" text="felül"/>
         <text name="ads_air_filter_clean_action" text="Légszűrő kifúvatása"/>
         <text name="ads_air_filter_already_clean" text="%s: a további tisztítás nem javítja a szűrő állapotát"/>
         <text name="ads_jumper_cables_action" text="Indítókábel csatlakoztatása/leválasztása"/>

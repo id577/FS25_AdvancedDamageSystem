@@ -173,10 +173,9 @@ checkRest(node)
 -- accepted host strokes start the pose without needing a loopback stream.
 local allowed = false
 ADS_Maintenance = {PROCEDURE_TYPES = {LUBRICATE = "lubricate"}, recordManualService = function() end}
+ADS_ServicePoints = { isLubricationPointWithinReach = function() return true end }
 ADS_Consumables = {
     getGreaseTierByFillType = function() return "ORIGINAL" end,
-    isPositionNearLubricationSide = function() return true end,
-    getLubricationKeysForSide = function() return { "chassisLubrication" } end,
     canAcceptGrease = function() return allowed end,
     addGrease = function(_, _, grams) return grams, 0.5 end,
     raiseDirty = function() end
@@ -192,10 +191,10 @@ local host, hostSpec, hostNode = newTool()
 host.isServer = true
 host.getCanisterVehicle = function() return item end
 local vehicle = { spec_AdvancedDamageSystem = {}, getDistanceToNode = function() return 1 end }
-assert(not M.applyGreaseServer(host, vehicle, "front"))
+assert(not M.applyGreaseServer(host, vehicle, "chassisLubrication"))
 assert(not hostSpec.greaseAnimation.pumping and item.grams == 100, "a rejected stroke has no pose or fluid use")
 allowed = true
-assert(M.applyGreaseServer(host, vehicle, "front"))
+assert(M.applyGreaseServer(host, vehicle, "chassisLubrication"))
 assert(hostSpec.greaseAnimation.pumping and hostSpec.greaseStrokeCount == 1)
 near(item.grams, 100 - ADS_Config.HAND_TOOLS.GREASE_STROKE_GRAMS, "actual grease use is unchanged")
 M.onUpdate(host, duration)
@@ -219,6 +218,10 @@ ADS_HandToolSyncEvent = {send=function(_,state) assert(state=="greaseStop") end}
 local work, workSpec, workNode = newTool()
 local workTarget = {spec_AdvancedDamageSystem={}}
 workSpec.activatePressed, workSpec.raycastVehicle = true, workTarget
+-- The owner keeps aiming at the greased point.
+ADS_ServicePointHud = {getGreaseTarget = function()
+    return workTarget, workSpec.greaseUse ~= nil and workSpec.greaseUse.key or nil
+end}
 M.applyGreaseUseState(work,true,workTarget)
 M.onUpdate(work,useConfig.CONNECT_MS/2)
 near(poses[workNode].rotation[1],restR[1]+math.rad(grip.PITCH_DEGREES)*.5,"connection smoothly pitches the gun forward")

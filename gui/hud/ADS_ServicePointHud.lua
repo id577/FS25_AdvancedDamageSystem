@@ -25,6 +25,9 @@
 -- marker at the inspection anchor; a refused item shows the reason instead.
 -- Every ADS hand tool keeps the native first-person reticle above service overlays.
 -- While holding a service item, its vehicle point outlines pulse, including the aimed point.
+-- Nearby grease cartridges and boxes show markers; the aimed point carries reload progress.
+-- The grease gun in hand shows the lubrication points (the manual-inspection ones). The
+-- gun's own held action greases the aimed point (getGreaseTarget); the HUD only aims.
 
 ADS_ServicePointHud = ADS_ServicePointHud or {}
 local M = ADS_ServicePointHud
@@ -73,6 +76,7 @@ local WHEEL_TILE, WHEEL_COLUMNS = 512, 4
 local WHEEL_ATLAS_SIZE = {2048, 4096}
 local WHEEL_ICON_DIRECTORY = "images/icons/service/radial/"
 local ICON_DIRECTORY = "images/icons/service/consumables/"
+local GREASE_RELOAD_ICON = ICON_DIRECTORY .. "greaseReload.dds"
 local CASE_ATLAS = "images/icons/service/toolCase.dds"
 local CASE_TILE = 128
 local CASE_ATLAS_SIZE = {512, 256}
@@ -89,6 +93,12 @@ local pointAudio = {}
 
 local function playMenuSound(action)
     if ADS_Audio ~= nil then ADS_Audio.play2D("ui.radial." .. action) end
+end
+
+-- A click that does nothing (blocked, unavailable, refused) answers with the "denied" sound.
+-- A click on the neutral hub of a wheel is not a choice and stays silent.
+function M.playDenied()
+    playMenuSound("denied")
 end
 
 local function updateMenuHover(state, target, choice)
@@ -139,7 +149,24 @@ local points = {
 }
 for key, point in pairs(points) do point.key = key end
 local vehicle, focus, previewPoint, serviceTool, nextLook, nextNearbyLook
-local pointKeys, usingRatchet, usingPart, inspectionHeadY
+local pointKeys, usingRatchet, usingPart, usingGrease, inspectionHeadY
+local GREASE_POINT_FULL = "ads_grease_gun_point_full"
+local GREASE_FULL_COLOR = {1.0, 0.5, 0.0} -- orange, as ADS_Hud.COLOR_HINT_WARNING
+-- Per-key grease lists and l10n names, built once: labels are drawn every frame.
+local greaseKeyLists, greaseNames = {}, {}
+local function getGreaseKeys(key)
+    local keys = greaseKeyLists[key]
+    if keys == nil then keys = {key}; greaseKeyLists[key] = keys end
+    return keys
+end
+local function getGreaseName(key)
+    local name = greaseNames[key]
+    if name == nil then
+        name = ADS_Consumables.getLubricationPointsName(getGreaseKeys(key)) or "work_unit"
+        greaseNames[key] = name
+    end
+    return name
+end
 local pointPulseStartedAt
 local inspectionWheel = {expanded = false, progress = 0}
 local manualInspectionVehicle
@@ -195,7 +222,7 @@ local function clearFluidInspections()
     findingVehicle = nil
     forEachManualPoint(function(_, point)
         point.inspectedAt, point.conditionKey, point.conditionColor = nil, nil, nil
-        point.level, point.barMode = nil, nil
+        point.level, point.barMode, point.details = nil, nil, nil
     end)
 end
 
@@ -230,7 +257,7 @@ local function storeManualResult(target, point)
     local entry = getManualCache(target, true)
     if entry == nil then return end
     entry.results[point.key] = {conditionKey = point.conditionKey, conditionColor = point.conditionColor,
-        level = point.level, barMode = point.barMode}
+        level = point.level, barMode = point.barMode, details = point.details}
     entry.validUntil = getCacheTime()
         + math.max(tonumber(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_TIMEOUT) or 0, 0)
 end
@@ -245,11 +272,11 @@ local function applyManualCache(target)
             local result = entry ~= nil and entry.results[key] or nil
             if result ~= nil then
                 point.conditionKey, point.conditionColor = result.conditionKey, result.conditionColor
-                point.level, point.barMode = result.level, result.barMode
+                point.level, point.barMode, point.details = result.level, result.barMode, result.details
                 point.inspectedAt = point.inspectedAt or -math.huge
             elseif point.inspectedAt ~= nil then
                 point.inspectedAt, point.conditionKey, point.conditionColor = nil, nil, nil
-                point.level, point.barMode = nil, nil
+                point.level, point.barMode, point.details = nil, nil, nil
             end
         end
     end)
@@ -385,6 +412,7 @@ local function getPointOffset(target, key)
         return ADS_ServicePoints.getInspectionFluidOffset(target, key)
     end
     if usingPart then return ADS_Canisters.getInstallPointOffset(target, key, serviceTool) end
+    if usingGrease then return ADS_ServicePoints.getLubricationPointOffset(target, key) end
     if usingRatchet then return ADS_ServicePoints.getMarkerOffset(target, key) end
     return ADS_FieldFilters.getPointOffset(target, key, serviceTool)
 end
@@ -406,6 +434,12 @@ local function getPointBlockKey(target, player, key)
     end
     if usingRatchet then return ADS_ServicePoints.getDrainBlockKey(target, player, key) end
     if usingPart then return ADS_Canisters.getInstallPointBlockKey(target, player, key, serviceTool) end
+    if usingGrease then
+        -- Full of the gun's grease; a full point holding other grease still takes strokes.
+        local _, _, tier = adsHandTools.getGunGrease(serviceTool)
+        if not ADS_Consumables.canAcceptGrease(target, getGreaseKeys(key), tier) then return GREASE_POINT_FULL end
+        return
+    end
     return ADS_FieldFilters.getPointBlockKey(target, player, key, serviceTool)
 end
 
@@ -416,6 +450,7 @@ local function getProgress()
     if serviceTool == nil then return ADS_PlayerInput.getInspectionProgress(vehicle) end
     if usingRatchet then return ADS_PlayerWorkshop.getDrainRatchetProgress() end
     if usingPart then return ADS_Canisters.getInstallProgress(serviceTool) end
+    if usingGrease then return nil end
     return ADS_FieldFilters.getProgress()
 end
 
@@ -483,6 +518,7 @@ local function updateLook(player, held, camera, px, py, pz, config)
         serviceTool = held
         usingRatchet = ADS_ServicePoints.isDrainTool(held)
         usingPart = ADS_Canisters ~= nil and ADS_Canisters.isPartHandTool(held)
+        usingGrease = adsHandTools ~= nil and adsHandTools.isGreaseGun ~= nil and adsHandTools.isGreaseGun(held)
     end
     if nextLook ~= nil and g_time < nextLook then return end
     if held == nil then
@@ -492,6 +528,8 @@ local function updateLook(player, held, camera, px, py, pz, config)
         pointKeys = ADS_ServicePoints.DRAIN_KEYS
     elseif usingPart then
         pointKeys = ADS_Canisters.getPartPointKeys(held)
+    elseif usingGrease then
+        pointKeys = ADS_ServicePoints.LUBRICATION_POINT_KEYS
     else
         local keys = ADS_FieldFilters.getPointKeys(held)
         if keys == nil then
@@ -532,12 +570,13 @@ function M.clear()
     if previewPoint ~= nil then
         if serviceTool ~= nil then
             if usingPart then ADS_Canisters.cancelInstall(serviceTool, true)
+            elseif usingGrease then -- the gun's held action never opens a preview
             elseif usingRatchet then ADS_PlayerWorkshop.stopDrainRatchet() else ADS_FieldFilters.stopClient() end
         end
     end
     previewPoint = nil
     vehicle, focus, serviceTool, nextLook, nextNearbyLook = nil, nil, nil, nil, nil
-    pointKeys, usingRatchet, usingPart = nil, nil, nil
+    pointKeys, usingRatchet, usingPart, usingGrease = nil, nil, nil, nil
     pointPulseStartedAt = nil
     manualInspectionVehicle = nil
     dismantleMode = false
@@ -824,8 +863,12 @@ local function selectBoxChoice(player)
         if not boxWheel.expanded or boxWheel.choice == nil then return end
         local target, slot = boxWheel.vehicle, boxWheel.choice
         local option = ADS_VehicleToolBox.getMenuOptions(target, player)[slot]
-        if option == nil or not option.enabled or not ADS_VehicleToolBox.request(target, slot) then return end
-        playMenuSound("select")
+        if option == nil or not option.enabled or not ADS_VehicleToolBox.request(target, slot) then
+            M.playDenied()
+            return
+        end
+        -- Taking a tool out of the vehicle box: the equip sound instead of the menu select.
+        playMenuSound("equip")
         boxTransfer = {vehicle = target, returning = false, expiresAt = timeout}
         setBoxExpanded(false)
         updateBoxTransfer(player)
@@ -833,8 +876,11 @@ local function selectBoxChoice(player)
     end
     if storeMarker.visible and storeMarker.focused and storeMarker.enabled and storeMarker.player == player then
         local target = storeMarker.target
-        if not ADS_VehicleToolBox.request(target, ADS_VehicleToolBox.ACTION_STORE) then return end
-        playMenuSound("select")
+        if not ADS_VehicleToolBox.request(target, ADS_VehicleToolBox.ACTION_STORE) then
+            M.playDenied()
+            return
+        end
+        -- Storing has the tool box's own return sound; no menu select on top.
         boxTransfer = {vehicle = target, returning = true, expiresAt = timeout}
         storeMarker.focused = false
         updateBoxTransfer(player)
@@ -930,6 +976,22 @@ function M.getCaseChoice(player)
     if choice and choice.enabled and caseWheel.expanded then return choice.text end
 end
 
+--- Bare-hands click on a dimmed sector of the open tool case or vehicle tool box wheel.
+--- Such a click has no input action of its own; the hands' primary action asks here.
+function M.isDeniedCaseChoice(player)
+    if M.getOpenCase(player) ~= nil then
+        if caseWheel.returnFocused or not caseWheel.expanded or caseWheel.choice == nil then return false end
+        local option = caseWheel.options ~= nil and caseWheel.options[caseWheel.choice] or nil
+        return option ~= nil and not option.enabled
+    end
+    if boxTransfer == nil and boxWheel.vehicle ~= nil and boxWheel.player == player
+        and boxWheel.expanded and boxWheel.choice ~= nil then
+        local option = boxWheel.options ~= nil and boxWheel.options[boxWheel.choice] or nil
+        return option ~= nil and not option.enabled
+    end
+    return false
+end
+
 function M.selectCaseChoice(player)
     local case = M.getOpenCase(player)
     if case == nil and ADS_VehicleToolBox ~= nil then
@@ -947,8 +1009,12 @@ function M.selectCaseChoice(player)
         local option = options ~= nil and options[caseWheel.choice]
         if option and option.enabled then action = option.action or caseWheel.choice end
     end
-    if action == nil or not ADS_ToolCase.request(case, action) then return end
-    playMenuSound("select")
+    if action == nil or not ADS_ToolCase.request(case, action) then
+        if returning or caseWheel.choice ~= nil then M.playDenied() end
+        return
+    end
+    -- Taking a tool out of the case equips it; putting one back has the case's own return sound.
+    if not returning then playMenuSound("equip") end
     pendingTransfer = {target = case, action = action, returning = returning, greaseSlot = greaseSlot,
         expiresAt = g_time + ADS_Config.HAND_TOOLS.TOOL_CASE.MENU_TRANSFER_TIMEOUT_MS}
     setCaseExpanded(false)
@@ -1053,6 +1119,14 @@ function M.update(player, held, allowFocus)
             fluidInspection = nil
         elseif getPointBlockKey(vehicle, player, fluidInspection.key) ~= nil then
             fluidInspection = nil
+        elseif g_time - fluidInspection.startedAt >= (fluidInspection.lookDuration or config.MANUAL_INSPECTION_MS)
+            and fluidInspection.dismantling then
+            -- Dismantle hold done: the part comes off; no condition, sound or cache.
+            local key = fluidInspection.key
+            fluidInspection.dismantling, fluidInspection = false, nil
+            if ADS_ConsumablePack.requestDismantleToHand(vehicle, key, true) then
+                focus, nextLook = nil, nil
+            end
         elseif g_time - fluidInspection.startedAt >= (fluidInspection.lookDuration or config.MANUAL_INSPECTION_MS) then
             -- Same wording and colours as the inspection window; only fluids carry a dipstick.
             if fluidInspection.finding then
@@ -1062,6 +1136,8 @@ function M.update(player, held, allowFocus)
             else
                 fluidInspection.conditionKey, fluidInspection.conditionColor, fluidInspection.level,
                     fluidInspection.barMode = ADS_InspectionDialog.getInspectionPointCondition(vehicle, fluidInspection.key)
+                -- Grade badges and hours since replacement, as in the inspection window.
+                fluidInspection.details = ADS_InspectionDialog.getInspectionPointDetails(vehicle, fluidInspection.key)
             end
             fluidInspection.inspectedAt = g_time
             if not fluidInspection.wasKnown then playMenuSound("result") end
@@ -1149,6 +1225,9 @@ local function getPointLabel(point)
         return ADS_Consumables.getConsumableNameKey(vehicle, point.key, defaultKey)
     end
     if usingPart then return "ads_part_install_action" end
+    if usingGrease then
+        return "ads_hint_lubricate_" .. getGreaseName(point.key)
+    end
     if point.filter then return ADS_FieldFilters.getActionLabel(serviceTool) end
     if point.key == "transmissionHydraulicOil"
         and ADS_Consumables.getConsumableNameKey(vehicle, point.key, point.title) ~= point.title then
@@ -1163,7 +1242,17 @@ function M.getFocus()
     end
 end
 
+--- Owner client: the vehicle and lubrication point the held grease gun aims at, or nil;
+--- the block key is the HUD's last check (the gun checks the point again on press).
+function M.getGreaseTarget(handTool)
+    if not usingGrease or handTool == nil or serviceTool ~= handTool or focus == nil
+        or vehicle == nil or vehicle.isDeleted then return nil end
+    return vehicle, focus.key, focus.blockKey
+end
+
 function M.startAction(player)
+    -- The grease gun's own held action greases the aimed point.
+    if usingGrease then return end
     if usingPart and ADS_Canisters.isInstallInProgress(serviceTool) then
         ADS_Canisters.cancelInstall(serviceTool, true)
         previewPoint = nil
@@ -1188,22 +1277,27 @@ function M.startAction(player)
     local blockKey = getPointBlockKey(target, player, point.key)
     if blockKey ~= nil then
         point.blockKey = blockKey
+        M.playDenied()
         return
     end
     if serviceTool == nil and point.key ~= "inspection" then
         if dismantleMode then
-            if ADS_ConsumablePack.requestDismantleToHand(target, point.key, true) then
-                playMenuSound("select")
-                focus, nextLook = nil, nil
-            end
+            -- The ring fills for DISMANTLE_HOLD_MS first; looking away cancels, as a manual look.
+            point.dismantling = true
+            point.lookDuration = math.max(tonumber(ADS_Config.SERVICE_POINTS.DISMANTLE_HOLD_MS) or 0, 1)
+            point.startedAt = g_time
+            fluidInspection = point
+            playMenuSound("select")
             return
         end
         if vehicle ~= manualInspectionVehicle then return end
+        point.dismantling = false
         point.lookDuration = getManualLookDuration(target, point.key)
         -- The result sound marks only the first reveal, not re-looks at a known point.
         point.wasKnown = point.conditionKey ~= nil
         point.startedAt, point.inspectedAt = g_time, nil
         point.conditionKey, point.conditionColor, point.level, point.barMode = nil, nil, nil, nil
+        point.details = nil
         fluidInspection = point
         playMenuSound("select")
         return
@@ -1247,6 +1341,8 @@ function M.startAction(player)
             playMenuSound("select")
             closeInspectionChoice()
             previewPoint = point
+        else
+            M.playDenied()
         end
         return
     end
@@ -1255,6 +1351,8 @@ function M.startAction(player)
         if ADS_Canisters.isInstallInProgress(serviceTool) then
             playMenuSound("select")
             previewPoint, focus = point, nil
+        else
+            M.playDenied()
         end
         return
     end
@@ -1262,6 +1360,8 @@ function M.startAction(player)
         if ADS_FieldFilters.startClient(target, point.key, player, serviceTool) then
             playMenuSound("select")
             previewPoint, focus = point, nil
+        else
+            M.playDenied()
         end
         return
     end
@@ -1273,9 +1373,51 @@ function M.startAction(player)
             previewPoint, focus = point, nil
         else
             ADS_PlayerWorkshop.stopDrainRatchet()
+            M.playDenied()
         end
+    else
+        M.playDenied()
     end
 end
+
+-- The inspection window's RoundCorner look in the HUD: a rectangle with rounded ends, built
+-- from one rectangle per pixel row of the corners, so nothing overlaps under alpha.
+local function getPixelSize()
+    local w = tonumber(g_screenWidth) or 1920
+    local h = tonumber(g_screenHeight) or 1080
+    return 1 / math.max(w, 1), 1 / math.max(h, 1)
+end
+
+local function drawRoundedRect(x, y, width, height, radius, r, g, b, alpha)
+    if width <= 0 or height <= 0 or alpha <= 0 then return end
+    local pxW, pxH = getPixelSize()
+    local rows = math.floor(math.min(radius, height * 0.5, width * 0.5 / pxW * pxH) / pxH + 0.5)
+    if rows < 1 then
+        drawFilledRect(x, y, width, height, r, g, b, alpha)
+        return
+    end
+    local radiusPx = rows
+    for i = 0, rows - 1 do
+        local dy = radiusPx - i - 0.5
+        local inset = (radiusPx - math.sqrt(math.max(radiusPx * radiusPx - dy * dy, 0))) * pxW
+        local rowWidth = width - 2 * inset
+        if rowWidth > 0 then
+            drawFilledRect(x + inset, y + i * pxH, rowWidth, pxH, r, g, b, alpha)
+            drawFilledRect(x + inset, y + height - (i + 1) * pxH, rowWidth, pxH, r, g, b, alpha)
+        end
+    end
+    local middle = height - 2 * rows * pxH
+    if middle > 0 then drawFilledRect(x, y + rows * pxH, width, middle, r, g, b, alpha) end
+end
+
+local function toUpper(text)
+    if utf8ToUpper ~= nil then return utf8ToUpper(text) end
+    return string.upper(text)
+end
+
+-- Inspection window colours for the level scale (preset_adsInspectionText / limit marks).
+local SCALE_LEVEL_MARK = {0.8513, 0.8513, 0.8513}
+local SCALE_LIMIT_MARK = {0.62, 0.62, 0.62}
 
 local function drawCentered(overlay, x, y, height, color, alpha)
     local width = height / g_screenAspectRatio
@@ -1342,21 +1484,38 @@ local function getIcon(point)
     return point.overlay
 end
 
-local function drawLabel(x, y, label, alpha, size)
+-- An optional second line (smaller, own colour) grows the same box downwards; the
+-- first line keeps its place.
+local function drawLabel(x, y, label, alpha, size, subLabel, subColor, subSize)
     local textWidth = getTextWidth(size, label)
     if textWidth > 0.36 then
         size = size * 0.36 / textWidth
         textWidth = 0.36
     end
-    local height = 0.034
+    local subHeight = 0
+    if subLabel ~= nil then
+        local subWidth = getTextWidth(subSize, subLabel)
+        if subWidth > 0.36 then
+            subSize = subSize * 0.36 / subWidth
+            subWidth = 0.36
+        end
+        textWidth = math.max(textWidth, subWidth)
+        subHeight = subSize * 1.35
+    end
+    local height = 0.034 + subHeight
+    local top = y + 0.017
     local width = textWidth + 0.044 / g_screenAspectRatio
-    caption:setPosition(x - width * 0.5, y - height * 0.5)
+    caption:setPosition(x - width * 0.5, top - height)
     caption:setDimension(width, height)
     caption:setColor(1, 1, 1, alpha)
     caption:render()
     setTextAlignment(RenderText.ALIGN_CENTER)
     setTextColor(CREAM[1], CREAM[2], CREAM[3], alpha)
     renderText(x, y - size * 0.40, size, label)
+    if subLabel ~= nil then
+        setTextColor(subColor[1], subColor[2], subColor[3], alpha)
+        renderText(x, y - size * 0.40 - subHeight, subSize, subLabel)
+    end
     setTextColor(1, 1, 1, 1)
     setTextAlignment(RenderText.ALIGN_LEFT)
 end
@@ -1394,7 +1553,29 @@ local function drawFluidInspection(point, label)
     local lineStep = conditionSize * 1.35
     local linesWidth = 0
     for _, line in ipairs(lines) do linesWidth = math.max(linesWidth, getTextWidth(conditionSize, line)) end
-    local detailsWidth = condition ~= nil and math.max(titleWidth, linesWidth, 0.15) or titleWidth
+    -- Badges after the name and hours after a one-line condition, as in the inspection window.
+    local details = condition ~= nil and point.details or nil
+    local chips, chipsWidth = {}, 0
+    -- Window chip: bold upper-case white text on a rounded tier colour.
+    local chipSize, chipPad, chipGap = 0.0095, 0.0042, 0.005
+    if details ~= nil then
+        setTextBold(true)
+        for _, badge in ipairs(details.badges or {}) do
+            if badge ~= nil and badge.text ~= nil and badge.text ~= "" then
+                local text = toUpper(badge.text)
+                local w = math.max(getTextWidth(chipSize, text) + 2 * chipPad, 0.0166 / g_screenAspectRatio)
+                chips[#chips + 1] = {text = text, color = badge.color, width = w}
+                chipsWidth = chipsWidth + chipGap + w
+            end
+        end
+        setTextBold(false)
+        if #chips > 0 then chipsWidth = chipsWidth + 0.002 end
+    end
+    local hours = details ~= nil and #lines == 1 and details.replacement or nil
+    local separator = "  ·  "
+    local hoursWidth = hours ~= nil and getTextWidth(conditionSize, separator .. hours) or 0
+    if hours ~= nil then linesWidth = linesWidth + hoursWidth end
+    local detailsWidth = condition ~= nil and math.max(titleWidth + chipsWidth, linesWidth, 0.15) or titleWidth
     -- The open plaque keeps extra side room so the details clear the slanted ends.
     local width = titleWidth + (math.min(detailsWidth, 0.36) - titleWidth) * expanded
         + (0.044 + 0.050 * expanded) / g_screenAspectRatio
@@ -1416,35 +1597,78 @@ local function drawFluidInspection(point, label)
     local fitSize = size * math.min(1, 0.36 / math.max(getTextWidth(size, title), 0.001))
     -- Row centres; text baselines sit 0.40 of the size below them (as drawLabel).
     local titleCenter = top - 0.017 - (edge - 0.017) * expanded
-    renderText(x, titleCenter - fitSize * 0.40, fitSize, title)
+    -- The scale bar sits above its row centre (MIN/MAX hang below), so with the scale the
+    -- name row drops by the same amount: the three rows then read evenly spaced.
+    local nameCenter = titleCenter - (hasBar and 0.0062 or 0) * expanded
+    -- Name and badges are centred as one group; the badges fade in as the plaque opens.
+    local fittedTitle = getTextWidth(fitSize, title)
+    local titleLeft = x - (fittedTitle + chipsWidth * expanded) * 0.5
+    renderText(titleLeft + fittedTitle * 0.5, nameCenter - fitSize * 0.40, fitSize, title)
+    if #chips > 0 and expanded > 0 then
+        local chipX, chipHeight = titleLeft + fittedTitle + 0.002, 0.0166
+        setTextBold(true)
+        for _, chip in ipairs(chips) do
+            chipX = chipX + chipGap
+            local color = chip.color or MARKER_BACKGROUND_AIMED
+            drawRoundedRect(chipX, nameCenter - chipHeight * 0.5, chip.width, chipHeight, chipHeight * 0.3,
+                color[1], color[2], color[3], expanded)
+            setTextColor(1, 1, 1, expanded)
+            renderText(chipX + chip.width * 0.5, nameCenter - chipSize * 0.36, chipSize, chip.text)
+            chipX = chipX + chip.width
+        end
+        setTextBold(false)
+        setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
+    end
     if condition ~= nil and expanded > 0 then
         local color = point.conditionColor
         setTextColor(color[1], color[2], color[3], expanded)
         local conditionCenter = titleCenter - rowStep * expanded
-        for i, line in ipairs(lines) do
-            local lineSize = conditionSize * math.min(1, 0.36 / math.max(getTextWidth(conditionSize, line), 0.001))
-            renderText(x, conditionCenter - (i - 1) * lineStep * expanded - lineSize * 0.40, lineSize, line)
+        if hours ~= nil then
+            -- "Condition  ·  120.5 h": the condition in its colour, the hours in cream.
+            local conditionWidth = getTextWidth(conditionSize, lines[1])
+            local left = x - (conditionWidth + hoursWidth) * 0.5
+            local baseline = conditionCenter - conditionSize * 0.40
+            setTextAlignment(RenderText.ALIGN_LEFT)
+            renderText(left, baseline, conditionSize, lines[1])
+            setTextColor(CREAM[1], CREAM[2], CREAM[3], expanded)
+            renderText(left + conditionWidth, baseline, conditionSize, separator .. hours)
+            setTextAlignment(RenderText.ALIGN_CENTER)
+        else
+            for i, line in ipairs(lines) do
+                local lineSize = conditionSize * math.min(1, 0.36 / math.max(getTextWidth(conditionSize, line), 0.001))
+                renderText(x, conditionCenter - (i - 1) * lineStep * expanded - lineSize * 0.40, lineSize, line)
+            end
         end
         if hasBar then
             -- Scale row: the bar above its MIN/MAX marks, centred as one block; narrower than
             -- the plaque so it stays clear of the slanted ends.
             local scaleCenter = conditionCenter - rowStep * expanded
             local barWidth = width * 0.78
-            local barHeight = 0.007 * expanded
+            -- As the window's level row: rounded track and fill, a light mark at the level and
+            -- grey MIN/MAX marks, each 2 px wide and standing 2 px past the track on both sides.
+            local barHeight = 0.0085 * expanded
             local left, barY = x - barWidth * 0.5, scaleCenter + 0.010 * expanded - barHeight
-            local markBaseline = scaleCenter - 0.006 * expanded - 0.009 * 0.40
-            local fill = ADS_InspectionDialog.getDipstickBarPosition(point.level)
+            local markBaseline = scaleCenter - 0.0075 * expanded - 0.009 * 0.40
+            local fill = math.max(math.min(ADS_InspectionDialog.getDipstickBarPosition(point.level), 1), 0)
             local barColor = ADS_InspectionDialog.getDipstickBarColor(point.level)
-            drawFilledRect(left, barY, barWidth, barHeight, PROGRESS_TRACK[1], PROGRESS_TRACK[2], PROGRESS_TRACK[3], expanded)
-            drawFilledRect(left, barY, barWidth * math.min(fill, 1), barHeight,
+            local pxW, pxH = getPixelSize()
+            local radius = barHeight * 0.5
+            drawRoundedRect(left, barY, barWidth, barHeight, radius,
+                PROGRESS_TRACK[1], PROGRESS_TRACK[2], PROGRESS_TRACK[3], expanded)
+            drawRoundedRect(left, barY, barWidth * fill, barHeight, radius,
                 barColor[1], barColor[2], barColor[3], expanded)
-            setTextColor(CREAM[1], CREAM[2], CREAM[3], expanded)
+            local markWidth, markOver = 2 * pxW, 2 * pxH
+            local function drawMark(position, color)
+                drawFilledRect(left + barWidth * position - markWidth * 0.5, barY - markOver * expanded,
+                    markWidth, barHeight + 2 * markOver * expanded, color[1], color[2], color[3], expanded)
+            end
+            setTextColor(SCALE_LIMIT_MARK[1], SCALE_LIMIT_MARK[2], SCALE_LIMIT_MARK[3], expanded)
             for i = 1, 2 do
                 local mark = i == 1 and ADS_InspectionDialog.DIPSTICK_MIN_POSITION or ADS_InspectionDialog.DIPSTICK_MAX_POSITION
-                local markX = left + barWidth * mark
-                drawFilledRect(markX, barY, 0.001 / g_screenAspectRatio, barHeight, 1, 1, 1, expanded)
-                renderText(markX, markBaseline, 0.009, i == 1 and "MIN" or "MAX")
+                drawMark(mark, SCALE_LIMIT_MARK)
+                renderText(left + barWidth * mark, markBaseline, 0.009, i == 1 and "MIN" or "MAX")
             end
+            drawMark(fill, SCALE_LEVEL_MARK)
         end
     end
     setTextColor(1, 1, 1, 1)
@@ -1635,10 +1859,17 @@ local function drawMarker(point, pulse)
             drawLabel(point.x, point.y - 0.053, g_i18n:getText(label) .. " · " .. g_i18n:getText(point.title), 1, 0.017)
         elseif serviceTool == nil and point.key ~= "inspection" then
             drawFluidInspection(point, label)
+        elseif point.blockKey == GREASE_POINT_FULL then
+            -- One block: the grease action, and below it the full point in smaller orange text.
+            drawLabel(point.x, point.y - 0.053, g_i18n:getText(label), 1, 0.017,
+                string.format(g_i18n:getText(GREASE_POINT_FULL),
+                    g_i18n:getText("ads_lubrication_point_" .. getGreaseName(point.key))), GREASE_FULL_COLOR, 0.013)
         else
             drawCaption(point, label, point.y - 0.053, 1, 0.017)
         end
-        if point.blockKey ~= nil then
+        if point.blockKey == GREASE_POINT_FULL then
+            -- Already shown inside the label above.
+        elseif point.blockKey ~= nil then
             drawCaption(point, point.blockKey, point.y - 0.092, 1, 0.014)
         end
     end
@@ -1649,6 +1880,54 @@ local function setProgressFrame(overlay, frame)
     local column, row = index % PROGRESS_COLUMNS, math.floor(index / PROGRESS_COLUMNS)
     overlay:setUVs(GuiUtils.getUVs({column * PROGRESS_TILE, row * PROGRESS_TILE, PROGRESS_TILE, PROGRESS_TILE},
         PROGRESS_ATLAS_SIZE))
+end
+
+local function drawProgressRing(x, y, diameter, progress, color, alpha)
+    if progressTrack == nil then
+        progressTrack = Overlay.new(modDirectory .. PROGRESS_TEXTURE, 0, 0, 0, 0)
+        progressFill = Overlay.new(modDirectory .. PROGRESS_TEXTURE, 0, 0, 0, 0)
+        setProgressFrame(progressTrack, PROGRESS_STEPS)
+    end
+    diameter = diameter * 1.37
+    drawCentered(progressTrack, x, y, diameter, PROGRESS_TRACK, 0.90 * alpha)
+    local frame = math.floor(progress * PROGRESS_STEPS)
+    if frame > 0 then
+        if progressFrame ~= frame then
+            setProgressFrame(progressFill, frame)
+            progressFrame = frame
+        end
+        drawCentered(progressFill, x, y, diameter, color, alpha)
+    end
+end
+
+local function ensureMarkerOverlays()
+    if background == nil then
+        background = createMask(0)
+        outline = createMask(1)
+        caption = createMask(0, 1)
+    end
+end
+
+local function drawGreaseReloadPoint(source, title, notice, blocked, progress)
+    if source.isDeleted or source.rootNode == nil or source.rootNode == 0 then return end
+    local wx, wy, wz = getWorldTranslation(source.rootNode)
+    local x, y, depth = project(wx, wy, wz)
+    if x <= 0 or x >= 1 or y <= 0 or y >= 1 or depth < 0 or depth > 1 then return end
+
+    ensureMarkerOverlays()
+    local diameter = CASE_MARKER_DIAMETER
+    local aimed = title ~= nil
+    local accent = aimed and MARKER_ACCENT_AIMED or MARKER_ACCENT
+    if blocked then accent = UNSCANNED_ACCENT_AIMED end
+    drawCentered(background, x, y, diameter, aimed and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND, 0.98)
+    drawCentered(outline, x, y, diameter, accent, 1)
+    drawCentered(getPathIcon(GREASE_RELOAD_ICON), x, y, diameter * 0.68, blocked and UNSCANNED_ICON or CREAM, 1)
+    if progress ~= nil then drawProgressRing(x, y, diameter, progress, accent, 1) end
+    if not aimed then return end
+
+    local direction = y < 0.12 and 1 or -1
+    drawLabel(x, y + direction * 0.053, title, 1, 0.017)
+    if notice ~= nil then drawLabel(x, y + direction * 0.088, notice, 1, 0.014) end
 end
 
 local function drawPreview(point)
@@ -1674,23 +1953,9 @@ local function drawPreview(point)
     else
         drawMarker(point)
     end
-    if progressTrack == nil then
-        progressTrack = Overlay.new(modDirectory .. PROGRESS_TEXTURE, 0, 0, 0, 0)
-        progressFill = Overlay.new(modDirectory .. PROGRESS_TEXTURE, 0, 0, 0, 0)
-        setProgressFrame(progressTrack, PROGRESS_STEPS)
-    end
-    local diameter = point.diameter * 1.37
-    drawCentered(progressTrack, point.x, point.y, diameter, PROGRESS_TRACK, 0.90 * markerAlpha)
-    local frame = math.floor(progress * PROGRESS_STEPS)
-    if frame > 0 then
-        if progressFrame ~= frame then
-            setProgressFrame(progressFill, frame)
-            progressFrame = frame
-        end
-        -- A manual look has no verdict yet: neutral fill, not the "good" green.
-        drawCentered(progressFill, point.x, point.y, diameter,
-            point == fluidInspection and CREAM or MARKER_ACCENT_AIMED, markerAlpha)
-    end
+    -- A manual look uses neutral fill while the condition is unknown.
+    drawProgressRing(point.x, point.y, point.diameter, progress,
+        point == fluidInspection and CREAM or MARKER_ACCENT_AIMED, markerAlpha)
 end
 
 local function getVisiblePoints(player, held)
@@ -1708,11 +1973,7 @@ local function getOutlinePulse()
 end
 
 local function drawPoints(showCase, showDrain, showStore)
-    if background == nil then
-        background = createMask(0)
-        outline = createMask(1)
-        caption = createMask(0, 1)
-    end
+    ensureMarkerOverlays()
     if showStore then drawStoreMarker() end
     if showCase then drawCase() end
     if not showDrain then return end
@@ -1750,6 +2011,14 @@ function M.draw()
     local held = player:getHeldHandTool()
     local showCase, showDrain, showStore = getVisiblePoints(player, held)
     if showCase or showDrain or showStore then drawPoints(showCase, showDrain, showStore) end
+
+    if held ~= nil and adsHandTools ~= nil then
+        local source, title, notice, blocked, progress, nearby = adsHandTools.getGreaseReloadPoint(held)
+        if nearby ~= nil then
+            for _, cartridge in ipairs(nearby) do drawGreaseReloadPoint(cartridge) end
+        end
+        if source ~= nil then drawGreaseReloadPoint(source, title, notice, blocked, progress) end
+    end
 
     if not canDrawCrosshair(player) then return end
     if held == nil and (showCase or showDrain or showStore) and nativeHandsDraw ~= nil then

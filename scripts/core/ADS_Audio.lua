@@ -396,6 +396,8 @@ for _, entry in ipairs({
     {id = "tool.oilDispenser.pump", xmlKey = "oilDispenserTool", linkNode = 0, toolKind = "oilGun"},
     {id = "tool.toolCase.open", xmlKey = "toolCaseOpen", toolKind = "toolCase"},
     {id = "tool.toolCase.close", xmlKey = "toolCaseClose", toolKind = "toolCase"},
+    {id = "tool.tractorJack.pump", xmlKey = "tractorJackPump", toolKind = "tractorJack"},
+    {id = "tool.tractorJack.release", xmlKey = "tractorJackRelease", toolKind = "tractorJack"},
     -- Rolling loops of the push carts (ADS_PushCart): toolKind = the id named in the cart XML.
     {id = "tool.pushCart.oilDispenser", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDispenser"},
     {id = "tool.pushCart.airCompressor", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
@@ -430,3 +432,7 @@ M.register({id = "ui.radial.hover", xmlKey = "radialMenuHover2D", scope = "globa
 M.register({id = "ui.radial.select", xmlKey = "radialMenuSelect2D", scope = "global2D", is2D = true})
 -- A manual inspection look reveals a point's condition for the first time.
 M.register({id = "ui.radial.result", xmlKey = "radialMenuResult2D", scope = "global2D", is2D = true})
+-- A click in the service point / tool menus that does nothing (blocked, unavailable, refused).
+M.register({id = "ui.radial.denied", xmlKey = "radialMenuDenied2D", scope = "global2D", is2D = true})
+-- A tool taken out of the tool case or the vehicle tool box through its wheel.
+M.register({id = "ui.radial.equip", xmlKey = "radialMenuEquip2D", scope = "global2D", is2D = true})

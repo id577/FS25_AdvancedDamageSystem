@@ -1,7 +1,7 @@
--- Grease gun by vehicle side: sector rules, target resolution and grease
+-- Grease by vehicle side: legacy sector rules and target resolution, grease
 -- amounts and qualities (ADS_Consumables), and the server flow of the held
--- gun (adsHandTools: strokes from the gun's grease, refusals, reloading from
--- a cartridge, streaming).
+-- gun (adsHandTools: strokes from the gun's grease into one named lubrication
+-- point, refusals, reloading from a cartridge, streaming).
 -- Run from the mod root: texlua tests/ADS_GreaseSidesTest.lua
 
 g_currentModName = "ADS"; g_currentModDirectory = "/"
@@ -138,6 +138,12 @@ local SPEC = "spec_ADS.adsHandTools"
 local player = { rootNode = 1, getPosition = function() return 0, 0, 2.5 end }
 g_currentMission = { accessHandler = { canPlayerAccess = function() return true end }, connectionsToPlayer = {} }
 local raised = 0
+-- The gun greases a named point; only the front axle point is within the player's reach.
+ADS_ServicePoints = { isLubricationPointWithinReach = function(vehicle, key)
+  return key == "chassisLubrication" and C.isConsumableApplicable ~= nil
+    and vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities.frontAxleSteeringLubricationEnabled == true
+end }
+local FRONT = "chassisLubrication"
 -- A fill unit in grams, like the gun and the cartridges.
 local function newFillItem(grams, fillType, extra)
   local item = extra or {}
@@ -166,20 +172,20 @@ assert(spec.toolKind == "greaseGun")
 local tractorConsumables = tractor.spec_AdvancedDamageSystem.consumables
 tractorConsumables.chassisLubrication.level = 0.3
 
--- refused: player at the front asks for the rear; nothing to grease at the side
-assert(not gun:applyGreaseServer(tractor, S.REAR, nil))
-assert(not gun:applyGreaseServer(tractor, S.SIDE, nil))
+-- refused: the hitch point is out of reach; the tractor has no loader point
+assert(not gun:applyGreaseServer(tractor, "hitchLubrication", nil))
+assert(not gun:applyGreaseServer(tractor, "loaderLubrication", nil))
 -- another player's connection cannot grease
 local connection = {}
 g_currentMission.connectionsToPlayer[connection] = { rootNode = 2 }
-assert(not gun:applyGreaseServer(tractor, S.FRONT, connection))
+assert(not gun:applyGreaseServer(tractor, FRONT, connection))
 assert(near(tractorConsumables.chassisLubrication.level, 0.3), "refusals change nothing")
 assert(#manualGrease == 0, "refusals never confirm lubrication")
 
 -- each 8 g stroke adds 20 % to the 40 g front axle only, takes the grams
 -- from the gun and syncs at once
 local syncsBefore = dirty
-assert(gun:applyGreaseServer(tractor, S.FRONT, nil))
+assert(gun:applyGreaseServer(tractor, FRONT, nil))
 assert(near(tractorConsumables.chassisLubrication.level, 0.5) and near(spec.greaseLevel, 0.5) and spec.greaseStrokeCount == 1)
 assert(near(tractorConsumables.hitchLubrication.level, 0.5), "the hitch is not touched")
 assert(near(gunItem.fill.level, 392) and near(spec.gunGrams, 392) and spec.gunTierIndex == 2, "grams leave the gun")
@@ -188,18 +194,18 @@ assert(#manualGrease == 1 and manualGrease[1].vehicle == tractor
   and manualGrease[1].procedure == "lubricate" and manualGrease[1].key == "chassisLubrication"
   and manualGrease[1].tier == "ORIGINAL" and manualGrease[1].price == 0,
   "a real gun stroke confirms only its serviced point without another charge")
-for _ = 1, 3 do assert(gun:applyGreaseServer(tractor, S.FRONT, nil)) end
+for _ = 1, 3 do assert(gun:applyGreaseServer(tractor, FRONT, nil)) end
 assert(near(tractorConsumables.chassisLubrication.level, 1) and spec.greaseStrokeCount == 4, "capped at full")
-assert(not gun:applyGreaseServer(tractor, S.FRONT, nil), "a full point takes no more")
+assert(not gun:applyGreaseServer(tractor, FRONT, nil), "a full point takes no more")
 
 -- an empty gun greases nothing
 tractorConsumables.chassisLubrication.level = 0.2
 gunItem.fill.level = 0
-assert(not gun:applyGreaseServer(tractor, S.FRONT, nil) and near(tractorConsumables.chassisLubrication.level, 0.2))
+assert(not gun:applyGreaseServer(tractor, FRONT, nil) and near(tractorConsumables.chassisLubrication.level, 0.2))
 
 -- the last grams are a short stroke
 gunItem.fill.level = 3; gunItem.fill.fillType = 101
-assert(gun:applyGreaseServer(tractor, S.FRONT, nil))
+assert(gun:applyGreaseServer(tractor, FRONT, nil))
 assert(near(tractorConsumables.chassisLubrication.level, 0.2 + 3 / 40) and near(gunItem.fill.level, 0))
 assert(tractorConsumables.chassisLubrication.tier == "ORIGINAL", "a little Lizard barely changes the mix")
 
@@ -260,14 +266,14 @@ local legacy = { isServer = true, isClient = false, configFileName = "objects/gr
   getCarryingPlayer = function() return player end, applyGreaseServer = H.applyGreaseServer }
 H.onLoad(legacy); H.onPostLoad(legacy)
 local levelBeforeLegacyStroke = tractorConsumables.chassisLubrication.level
-assert(not legacy:applyGreaseServer(tractor, S.FRONT, nil))
+assert(not legacy:applyGreaseServer(tractor, FRONT, nil))
 assert(near(tractorConsumables.chassisLubrication.level, levelBeforeLegacyStroke),
   "retired tool cannot change lubrication before deletion")
 
 -- out of reach
 tractorConsumables.chassisLubrication.level = 0.2
 tractor.getDistanceToNode = function() return 10 end
-assert(not gun:applyGreaseServer(tractor, S.FRONT, nil))
+assert(not gun:applyGreaseServer(tractor, FRONT, nil))
 tractor.getDistanceToNode = function() return 2 end
 
 -- stream: counter and level are written and read symmetrically; a new count

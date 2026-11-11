@@ -468,6 +468,33 @@ end
 
 -- Condition of one finding point: its text and the panel's warning colour, or the
 -- panel's "no suspicious symptoms" when the fault is gone by the time it is looked at.
+-- What the window's row adds to a consumable's name and condition, for the in-world
+-- manual inspection: badges after the name (size grade where the part has one, then the
+-- quality tier or grease type) and the hours since replacement (fluids and parts with a
+-- replacement counter; lubrication has none). Nil for points without a consumable.
+local FLUID_DETAIL_KEYS = {motorOil = true, transmissionHydraulicOil = true, coolant = true, hydraulicOil = true}
+function ADS_InspectionDialog.getInspectionPointDetails(vehicle, key)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local consumables = spec ~= nil and spec.consumables or nil
+    local state = consumables ~= nil and consumables[key] or nil
+    if state == nil then return nil end
+    -- Like the window's rows: a removed part shows no badges and no hours.
+    if state.installed == false then return {badges = {}} end
+    local isPart = false
+    for _, part in ipairs(INSPECTION_PARTS) do
+        if part.key == key then isPart = true end
+    end
+    local badges = {}
+    if isPart then badges[#badges + 1] = ADS_Utils.getConsumableSizeBadge(vehicle, key) end
+    badges[#badges + 1] = getConsumableTierBadge(consumables, key)
+    local replacement
+    if isPart or FLUID_DETAIL_KEYS[key] then
+        replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, state)
+        if replacement == "-" then replacement = nil end
+    end
+    return {badges = badges, replacement = replacement}
+end
+
 function ADS_InspectionDialog.getFindingCondition(vehicle, componentId)
     for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(vehicle)) do
         if finding.componentId == componentId then return finding.textKey, BAR_COLOR_WARN end

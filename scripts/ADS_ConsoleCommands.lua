@@ -3338,14 +3338,10 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
                 shifts.width or 0, shifts.height or 0, shifts.length or 0, shifts.separation or 0,
                 shifts.separationFailed and " SEPARATION-FAILED" or "")
         end
-        local isLubrication = false
-        for _, lubricationKey in ipairs(ADS_ServicePoints.LUBRICATION_POINT_KEYS) do
-            isLubrication = isLubrication or lubricationKey == key
-        end
-        if isLubrication then
-            local lx, ly, lz = worldToLocal(vehicle.rootNode, wx, wy, wz)
-            local side = ADS_Consumables.classifyLubricationSide(lx, lz)
-            line = line .. string.format(" greaseGunSector=%s", tostring(side))
+        -- The grease gun uses these same points where the machine needs greasing.
+        if ADS_ServicePoints.isLubricationPointKey(key) then
+            line = line .. string.format(" greaseGun=%s",
+                ADS_ServicePoints.getLubricationPointOffset(vehicle, key) ~= nil and "yes" or "no")
         end
         print(line)
     end
@@ -3354,6 +3350,20 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
     end
     for _, key in ipairs(ADS_ServicePoints.INSPECTION_POINT_KEYS) do
         describe(key, ADS_ServicePoints.getPointInfo(vehicle, key))
+    end
+    -- Compressor blow-out zones (radiator also around the reversible fan's dust outlets).
+    local zones = ADS_ServicePoints.getBlowOutZones(vehicle)
+    for _, key in ipairs(ADS_ServicePoints.BLOW_OUT_ZONE_KEYS) do
+        local spheres = zones ~= nil and zones[key] or nil
+        if spheres == nil then
+            print(string.format("  blowOut %-16s n/a", key))
+        else
+            for index, sphere in ipairs(spheres) do
+                local wx, wy, wz = ADS_ServicePoints.getOffsetPosition(vehicle, sphere.offset)
+                print(string.format("  blowOut %-16s #%d %-5s r=%.2f world=(%.2f, %.2f, %.2f)",
+                    key, index, sphere.source, sphere.radius, wx, wy, wz))
+            end
+        end
     end
     -- Visual findings of the active component faults (add one with ads_addBreakdown to see it).
     for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(vehicle)) do

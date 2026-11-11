@@ -2011,6 +2011,12 @@
         <text name="ads_air_blower_no_vehicle" text="청소 범위 내에 차량이 없습니다"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s은(는) 청소가 필요하지 않습니다"/>
         <text name="ads_air_blower_already_clean" text="%s: 라디에이터 및 흡기구가 이미 깨끗합니다"/>
+        <text name="ads_air_blower_aim_zone" text="라디에이터나 공기 흡입구를 겨냥하세요: %s"/>
+        <text name="ads_air_blower_zone_front" text="앞쪽"/>
+        <text name="ads_air_blower_zone_rear" text="뒤쪽"/>
+        <text name="ads_air_blower_zone_left" text="왼쪽"/>
+        <text name="ads_air_blower_zone_right" text="오른쪽"/>
+        <text name="ads_air_blower_zone_top" text="위쪽"/>
         <text name="ads_air_filter_clean_action" text="에어 필터 불어내기"/>
         <text name="ads_air_filter_already_clean" text="%s: 더 청소해도 이 필터의 상태는 개선되지 않습니다"/>
         <text name="ads_jumper_cables_action" text="점프 케이블 연결/분리"/>

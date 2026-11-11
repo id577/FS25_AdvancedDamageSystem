@@ -599,7 +599,7 @@ Buy the `Air Compressor` in the shop and move it within hose reach. Press `R` be
 
 Complex machines with many moving parts, especially harvesters, require regular lubrication.
 
-You can buy a `Grease Gun` in the shop and use it to lubricate the vehicle before work. It is a physical item like a canister: pick it up, take it in hand with `R`, aim at the vehicle and apply grease with the left mouse button; `R` again puts it down.
+You can buy a `Grease Gun` in the shop and use it to lubricate the vehicle before work. It is a physical item like a canister: pick it up, take it in hand with `R`, and the vehicle's lubrication points (front axle and steering, hitch, loader boom, work unit) appear as markers. Aim at a point within reach and hold the left mouse button to pump grease into that point; a point already full of the gun's grease is marked. `R` again puts the gun down.
 
 - **What it does:** Restores lubrication for machines that require it as part of their daily preparation.
 

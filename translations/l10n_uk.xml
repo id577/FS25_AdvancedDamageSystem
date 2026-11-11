@@ -2011,6 +2011,12 @@
         <text name="ads_air_blower_no_vehicle" text="У зоні доступу немає техніки для очищення"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s не потребує очищення"/>
         <text name="ads_air_blower_already_clean" text="%s: радіатор та повітрозабірник вже чисті"/>
+        <text name="ads_air_blower_aim_zone" text="Спрямуйте струмінь на радіатор або повітрозабірник: %s"/>
+        <text name="ads_air_blower_zone_front" text="спереду"/>
+        <text name="ads_air_blower_zone_rear" text="ззаду"/>
+        <text name="ads_air_blower_zone_left" text="ліворуч"/>
+        <text name="ads_air_blower_zone_right" text="праворуч"/>
+        <text name="ads_air_blower_zone_top" text="зверху"/>
         <text name="ads_air_filter_clean_action" text="Продути повітряний фільтр"/>
         <text name="ads_air_filter_already_clean" text="%s: подальше очищення фільтра не покращить його стан"/>
         <text name="ads_jumper_cables_action" text="Під'єднати/від'єднати дроти"/>

@@ -85,9 +85,10 @@ function ADS_HandToolSyncEvent:run(connection)
         elseif spec.toolKind == "greaseGun" then
             -- The server owns connection delay and dose timing; clients
             -- request only start/stop, never individual unpaced strokes.
-            local side = tonumber(string.match(self.state, "^greaseStart:(%d+)$"))
-            if side ~= nil then
-                tool:setGreaseGunActiveServer(true, self.targetVehicle, side, connection)
+            -- A start names one lubrication point; the server checks its reach.
+            local pointKey = string.match(self.state, "^greaseStart:(%a+)$")
+            if pointKey ~= nil then
+                tool:setGreaseGunActiveServer(true, self.targetVehicle, pointKey, connection)
             elseif self.state == "greaseStop" then
                 tool:setGreaseGunActiveServer(false, nil, nil, connection)
             elseif self.state == "reload" then

@@ -2011,6 +2011,12 @@
         <text name="ads_air_blower_no_vehicle" text="V dosahu čištění není žádné vozidlo"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s nevyžaduje čištění"/>
         <text name="ads_air_blower_already_clean" text="%s: chladič a přívod vzduchu jsou již čisté"/>
+        <text name="ads_air_blower_aim_zone" text="Miřte na chladič nebo sání vzduchu: %s"/>
+        <text name="ads_air_blower_zone_front" text="vpředu"/>
+        <text name="ads_air_blower_zone_rear" text="vzadu"/>
+        <text name="ads_air_blower_zone_left" text="vlevo"/>
+        <text name="ads_air_blower_zone_right" text="vpravo"/>
+        <text name="ads_air_blower_zone_top" text="nahoře"/>
         <text name="ads_air_filter_clean_action" text="Vyfoukat vzduchový filtr"/>
         <text name="ads_air_filter_already_clean" text="%s: další čištění již stav filtru nezlepší"/>
         <text name="ads_jumper_cables_action" text="Připojit/odpojit startovací kabely"/>

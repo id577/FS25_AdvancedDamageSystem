@@ -2011,6 +2011,12 @@
         <text name="ads_air_blower_no_vehicle" text="Nessun veicolo nel raggio di pulizia"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s non richiede pulizia"/>
         <text name="ads_air_blower_already_clean" text="%s: radiatore e presa d'aria sono gia puliti"/>
+        <text name="ads_air_blower_aim_zone" text="Punta al radiatore o alla presa d'aria: %s"/>
+        <text name="ads_air_blower_zone_front" text="davanti"/>
+        <text name="ads_air_blower_zone_rear" text="dietro"/>
+        <text name="ads_air_blower_zone_left" text="lato sinistro"/>
+        <text name="ads_air_blower_zone_right" text="lato destro"/>
+        <text name="ads_air_blower_zone_top" text="sopra"/>
         <text name="ads_air_filter_clean_action" text="Soffiare il filtro aria"/>
         <text name="ads_air_filter_already_clean" text="%s: un’ulteriore pulizia non migliorerà questo filtro"/>
         <text name="ads_jumper_cables_action" text="Collega/scollega i cavi di avviamento"/>

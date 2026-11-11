@@ -42,7 +42,8 @@
 -- fallback. Inferred and fallback points are kept inside the body, below a hand-reach
 -- height and apart from every other manual-inspection point (fluids stay where they
 -- are); catalog markers are taken as given. The result is cached per vehicle and does
--- not depend on the inspection mode, so a later grease-gun mode reads the same points.
+-- not depend on the inspection mode; the grease gun reads the same lubrication points
+-- (getLubricationPointOffset) and the server measures reach from them.
 -- Tractors infer them from the axle regions (spec section 3); name hints for battery,
 -- air filter and air intake choose side and length only. Inferred points are settled
 -- (body, height, separation) in construction space, before an articulated tractor's
@@ -1655,6 +1656,148 @@ function M.getInspectionPointOffset(vehicle, key)
     if point ~= nil and point.applicable then return point.marker, point.reach end
 end
 
+-- Grease gun: the same lubrication points as manual inspection, on machines that need greasing.
+local lubricationPointKeys = {}
+for _, key in ipairs(M.LUBRICATION_POINT_KEYS) do lubricationPointKeys[key] = true end
+
+function M.isLubricationPointKey(key)
+    return lubricationPointKeys[key] == true
+end
+
+function M.getLubricationPointOffset(vehicle, key)
+    if not lubricationPointKeys[key] or not isPointVehicleReady(vehicle)
+        or AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") ~= true then
+        return nil
+    end
+    return M.getInspectionPointOffset(vehicle, key)
+end
+
+-- Server: whether the player stands within hand reach of the point. Each side builds its
+-- point cache once, so the server allows HAND_TOOLS.GREASE_POINT_SERVER_TOLERANCE of slack.
+function M.isLubricationPointWithinReach(vehicle, key, px, py, pz, tolerance)
+    local _, reach = M.getLubricationPointOffset(vehicle, key)
+    if reach == nil or px == nil then return false end
+    local x, y, z = M.getOffsetPosition(vehicle, reach)
+    local distance = ADS_Config.SERVICE_POINTS.USE_DISTANCE + math.max(tonumber(tolerance) or 0, 0)
+    return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= distance * distance
+end
+
+-- ==========================================================
+--                     BLOW-OUT ZONES
+-- ==========================================================
+-- Where the compressor's blow gun reaches the radiator and the air intake. A zone is a
+-- list of spheres {offset = {x, y, z, node = frame}, radius}: one around the manual-
+-- inspection point (only where the machine needs blowing out) and, for the radiator, one
+-- per reversible-fan dust outlet (ADS_VehicleProfile.getRadiatorFanDustEmitters
+-- placements), so the zone covers the grille the fan blows dust out of. Radii are
+-- deliberately tolerant (SERVICE_POINTS.BLOW_OUT_ZONES). Built once per vehicle with the
+-- point cache; hit tests measure in world space each call, so steering follows.
+
+M.BLOW_OUT_ZONE_KEYS = {"radiator", "airIntake"}
+local blowOutZoneCache = setmetatable({}, {__mode = "k"})
+
+local function getBlowOutRadius(vehicle, key)
+    local config = ADS_Config.SERVICE_POINTS.BLOW_OUT_ZONES
+    local zone = config[key]
+    local width = tonumber(vehicle.size ~= nil and vehicle.size.width) or 2
+    local radius = math.max(zone.MIN, math.min(width * zone.WIDTH_RATIO, zone.MAX))
+    return radius + (tonumber(config.TOLERANCE) or 0)
+end
+
+local function buildBlowOutZones(vehicle)
+    local zones = {}
+    for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
+        local marker = M.getInspectionPointOffset(vehicle, key)
+        if marker ~= nil then
+            local radius = getBlowOutRadius(vehicle, key)
+            local spheres = {{offset = marker, radius = radius, source = "point"}}
+            local config = ADS_Config.SERVICE_POINTS.BLOW_OUT_ZONES[key]
+            if config.USE_FAN_PLACEMENTS and ADS_VehicleProfile.getRadiatorFanDustEmitters ~= nil then
+                local _, _, placements = ADS_VehicleProfile.getRadiatorFanDustEmitters(vehicle)
+                for _, placement in ipairs(placements or {}) do
+                    local offset = placement.offset
+                    if offset ~= nil and placement.node ~= nil and placement.node ~= 0 then
+                        spheres[#spheres + 1] = {offset = {offset[1], offset[2], offset[3], node = placement.node},
+                            radius = radius, source = "fan"}
+                    end
+                end
+            end
+            zones[key] = spheres
+        end
+    end
+    -- Where the zones sit on the body, for the "aim at ..." message: front, rear, left,
+    -- right or top of each zone's own point (radiator first), without repeats.
+    local size = vehicle.size or {}
+    local width, height, length = tonumber(size.width) or 2, tonumber(size.height) or 2, tonumber(size.length) or 3
+    local sides, seen = {}, {}
+    for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
+        local sphere = zones[key] ~= nil and zones[key][1] or nil
+        if sphere ~= nil then
+            local x, y, z = getRootPosition(vehicle, sphere.offset)
+            local dx = (x - (tonumber(size.widthOffset) or 0)) / math.max(width * 0.5, 0.01)
+            local dz = (z - (tonumber(size.lengthOffset) or 0)) / math.max(length * 0.5, 0.01)
+            local side
+            if y - (tonumber(size.heightOffset) or 0) > height * 0.75 and math.abs(dz) < 0.6 then
+                side = "top"
+            elseif math.abs(dz) >= math.abs(dx) then
+                side = dz >= 0 and "front" or "rear"
+            else
+                side = dx >= 0 and "left" or "right"
+            end
+            if not seen[side] then seen[side] = true; sides[#sides + 1] = side end
+        end
+    end
+    zones.sides = sides
+    return zones
+end
+
+--- Blow-out zones of the vehicle: {radiator = {sphere, ...}, airIntake = {...}}; a key is
+--- missing where the machine has no such part to blow out. Cached per vehicle.
+function M.getBlowOutZones(vehicle)
+    if not isPointVehicleReady(vehicle) then return nil end
+    local zones = blowOutZoneCache[vehicle]
+    if zones == nil then
+        zones = buildBlowOutZones(vehicle)
+        blowOutZoneCache[vehicle] = zones
+    end
+    return zones
+end
+
+--- The blow-out zone a world position lies in ("radiator" / "airIntake"), with the distance to
+--- that zone's nearest sphere centre; nil outside every zone. The nearer zone wins an overlap.
+function M.getBlowOutZoneAt(vehicle, x, y, z)
+    local zones = x ~= nil and M.getBlowOutZones(vehicle) or nil
+    if zones == nil then return nil end
+    local bestKey, bestShare, bestDistance
+    for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
+        for _, sphere in ipairs(zones[key] or {}) do
+            local cx, cy, cz = M.getOffsetPosition(vehicle, sphere.offset)
+            local distance = math.sqrt((x - cx)^2 + (y - cy)^2 + (z - cz)^2)
+            local share = distance / sphere.radius
+            if share <= 1 and (bestShare == nil or share < bestShare) then
+                bestKey, bestShare, bestDistance = key, share, distance
+            end
+        end
+    end
+    return bestKey, bestDistance
+end
+
+--- Distance from a world position to the nearest blow-out zone surface (0 inside one);
+--- nil when the vehicle has no zone. The server uses it to check a remote blow gun's reach.
+function M.getBlowOutZoneDistance(vehicle, x, y, z)
+    local zones = x ~= nil and M.getBlowOutZones(vehicle) or nil
+    if zones == nil then return nil end
+    local best
+    for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
+        for _, sphere in ipairs(zones[key] or {}) do
+            local cx, cy, cz = M.getOffsetPosition(vehicle, sphere.offset)
+            local distance = math.max(math.sqrt((x - cx)^2 + (y - cy)^2 + (z - cz)^2) - sphere.radius, 0)
+            if best == nil or distance < best then best = distance end
+        end
+    end
+    return best
+end
+
 -- Debug: applicability, source (catalog / inferred / fallback), the point and the
 -- shifts the body, height and separation rules applied.
 function M.getPointInfo(vehicle, key)
@@ -1765,8 +1908,10 @@ end
 function M.resetGeometryCache(vehicle)
     if vehicle ~= nil then
         inferredGeometry[vehicle], pointCache[vehicle], findingCache[vehicle] = nil, nil, nil
+        blowOutZoneCache[vehicle] = nil
         return
     end
+    for key in pairs(blowOutZoneCache) do blowOutZoneCache[key] = nil end
     for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
     for key in pairs(pointCache) do pointCache[key] = nil end
     for key in pairs(findingCache) do findingCache[key] = nil end
@@ -1779,6 +1924,28 @@ end
 local function drawPointGizmo(vehicle, offset, text)
     local x, y, z = M.getOffsetPosition(vehicle, offset)
     DebugUtil.drawDebugGizmoAtWorldPos(x, y, z, 0, 0, 1, 0, 1, 0, text, false)
+end
+
+-- Three world-axis rings per blow-out sphere: red radiator, cyan air intake.
+local ZONE_COLORS = {radiator = {1, 0.2, 0.1}, airIntake = {0.1, 0.8, 1}}
+local ZONE_SEGMENTS = 20
+
+local function drawZoneSphere(vehicle, sphere, color)
+    local cx, cy, cz = M.getOffsetPosition(vehicle, sphere.offset)
+    local r = sphere.radius
+    for plane = 1, 3 do
+        local px, py, pz
+        for i = 0, ZONE_SEGMENTS do
+            local a = i / ZONE_SEGMENTS * 2 * math.pi
+            local u, v = math.cos(a) * r, math.sin(a) * r
+            local x, y, z
+            if plane == 1 then x, y, z = cx + u, cy + v, cz
+            elseif plane == 2 then x, y, z = cx + u, cy, cz + v
+            else x, y, z = cx, cy + u, cz + v end
+            if px ~= nil then drawDebugLine(px, py, pz, color[1], color[2], color[3], x, y, z, color[1], color[2], color[3], false) end
+            px, py, pz = x, y, z
+        end
+    end
 end
 
 -- Gizmos must be redrawn every frame; this runs only while the debug command is on.
@@ -1799,6 +1966,12 @@ function M.drawDebugPoints()
         if point ~= nil then
             drawPointGizmo(vehicle, point.marker, string.format("%s [%s]%s", key, point.source,
                 point.applicable and "" or " n/a"))
+        end
+    end
+    local zones = M.getBlowOutZones(vehicle)
+    for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
+        for _, sphere in ipairs(zones ~= nil and zones[key] or {}) do
+            drawZoneSphere(vehicle, sphere, ZONE_COLORS[key])
         end
     end
     if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.getVisualFindings ~= nil then
