@@ -2632,6 +2632,19 @@
         <text name="ads_tractor_jack_anchor" text="Fixar macaco" />
         <text name="ads_tractor_jack_lower" text="Baixar e libertar macaco" />
         <text name="ads_tractor_jack_pump" text="Bombear macaco" />
+        <text name="ads_vehicle_toolbox" text="Caixa de ferramentas"/>
+        <text name="ads_vehicle_toolbox_title" text="Caixa de ferramentas: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="Pegar: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="Guardar no veículo: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="Espaço vazio %d de %d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s de %s"/>
+        <text name="ads_vehicle_toolbox_full" text="A caixa de ferramentas do veículo está cheia"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="Isto não cabe na caixa de ferramentas do veículo"/>
+        <text name="ads_vehicle_toolbox_moving" text="Pare primeiro o veículo"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="Liberte primeiro as mãos"/>
+        <text name="ads_vehicle_toolbox_reserved" text="A caixa está reservada para uma ordem de serviço"/>
+        <text name="ads_vehicle_toolbox_too_far" text="Aproxime-se do veículo"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="A caixa de ferramentas do veículo não está disponível"/>
     </texts>
 </l10n>
 

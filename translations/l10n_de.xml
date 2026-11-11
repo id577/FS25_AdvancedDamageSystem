@@ -2632,6 +2632,19 @@
         <text name="ads_tractor_jack_anchor" text="Wagenheber fixieren" />
         <text name="ads_tractor_jack_lower" text="Wagenheber absenken und lösen" />
         <text name="ads_tractor_jack_pump" text="Wagenheber pumpen" />
+        <text name="ads_vehicle_toolbox" text="Werkzeugkiste"/>
+        <text name="ads_vehicle_toolbox_title" text="Werkzeugkiste: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="Nehmen: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="Ins Fahrzeug legen: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="Leerer Platz %d von %d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s von %s"/>
+        <text name="ads_vehicle_toolbox_full" text="Die Werkzeugkiste des Fahrzeugs ist voll"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="Das passt nicht in die Werkzeugkiste des Fahrzeugs"/>
+        <text name="ads_vehicle_toolbox_moving" text="Halte das Fahrzeug zuerst an"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="Nimm zuerst die Hände frei"/>
+        <text name="ads_vehicle_toolbox_reserved" text="Die Kiste ist für einen Auftrag reserviert"/>
+        <text name="ads_vehicle_toolbox_too_far" text="Geh näher an das Fahrzeug"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="Die Werkzeugkiste des Fahrzeugs ist nicht verfügbar"/>
     </texts>
 </l10n>
 

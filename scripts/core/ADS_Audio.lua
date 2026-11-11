@@ -428,3 +428,5 @@ M.register({id = "ui.toolCase.return", xmlKey = "toolCaseReturn2D", scope = "glo
 M.register({id = "ui.radial.open", xmlKey = "radialMenuOpen2D", scope = "global2D", is2D = true})
 M.register({id = "ui.radial.hover", xmlKey = "radialMenuHover2D", scope = "global2D", is2D = true})
 M.register({id = "ui.radial.select", xmlKey = "radialMenuSelect2D", scope = "global2D", is2D = true})
+-- A manual inspection look reveals a point's condition for the first time.
+M.register({id = "ui.radial.result", xmlKey = "radialMenuResult2D", scope = "global2D", is2D = true})

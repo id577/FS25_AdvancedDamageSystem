@@ -295,7 +295,9 @@ function M.scanParts(vehicle, ctx)
             and (farmId == nil or (box.getOwnerFarmId ~= nil and box:getOwnerFarmId() == farmId)) then
             seen[box] = true
             local isBox = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(box)
-            if not isBox or not ADS_SparePartsBox.isReserved(box) then
+            -- A box kept in a vehicle tool box (parked) must be taken out first.
+            local isParked = ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(box)
+            if not isBox or (not ADS_SparePartsBox.isReserved(box) and not isParked) then
                 local x, y, z = getWorldTranslation(box.rootNode)
                 local distance = M.getPartsDistance(vehicle, x, y, z, guestSite)
                 if distance ~= nil and distance <= radius then

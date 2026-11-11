@@ -2632,6 +2632,19 @@
         <text name="ads_tractor_jack_anchor" text="Зафиксировать домкрат" />
         <text name="ads_tractor_jack_lower" text="Опустить и освободить домкрат" />
         <text name="ads_tractor_jack_pump" text="Качнуть домкрат" />
+        <text name="ads_vehicle_toolbox" text="Ящик с инструментами"/>
+        <text name="ads_vehicle_toolbox_title" text="Ящик с инструментами: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="Взять: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="Положить в технику: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="Пустое место %d из %d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s из %s"/>
+        <text name="ads_vehicle_toolbox_full" text="В ящике техники нет места"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="Это нельзя положить в ящик техники"/>
+        <text name="ads_vehicle_toolbox_moving" text="Сначала остановите технику"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="Сначала освободите руки"/>
+        <text name="ads_vehicle_toolbox_reserved" text="Коробка закреплена за заказом"/>
+        <text name="ads_vehicle_toolbox_too_far" text="Подойдите ближе к технике"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="Ящик техники недоступен"/>
     </texts>
 </l10n>
 

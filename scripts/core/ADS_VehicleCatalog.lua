@@ -41,6 +41,10 @@ local M = ADS_VehicleCatalog
 --   servicePoints = {motorOilDrain, coolantDrain, transmissionHydraulicOilDrain, hydraulicOilDrain}
 --       Each optional point is {x, y, z} in metres in the vehicle root's local space.
 --       The corresponding *Marker fields override HUD placement separately.
+--       Manual-inspection points take <key>Marker only: airFilter, battery, radiator,
+--       airIntake, chassisLubrication, hitchLubrication, loaderLubrication and
+--       workUnitLubrication. Used as given, without the body, height and separation
+--       adjustments applied to inferred and fallback points.
 --   equipment = {hasThreePointHitch = bool, hasWorkEquipment = bool,
 --       hasFrontDrivenAxle = bool, hasAirCompressor = bool}
 --   hasAirCompressor describes onboard compressed air with a reservoir and an

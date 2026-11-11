@@ -2632,6 +2632,19 @@
         <text name="ads_tractor_jack_anchor" text="잭 고정" />
         <text name="ads_tractor_jack_lower" text="잭 내리고 고정 해제" />
         <text name="ads_tractor_jack_pump" text="잭 펌프 작동" />
+        <text name="ads_vehicle_toolbox" text="공구함"/>
+        <text name="ads_vehicle_toolbox_title" text="공구함: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="꺼내기: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="차량에 넣기: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="빈 칸 %d / %d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s / %s"/>
+        <text name="ads_vehicle_toolbox_full" text="차량 공구함이 가득 찼습니다"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="차량 공구함에 넣을 수 없는 물건입니다"/>
+        <text name="ads_vehicle_toolbox_moving" text="먼저 차량을 정지하세요"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="먼저 손을 비우세요"/>
+        <text name="ads_vehicle_toolbox_reserved" text="이 상자는 작업 지시에 예약되어 있습니다"/>
+        <text name="ads_vehicle_toolbox_too_far" text="차량에 더 가까이 가세요"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="차량 공구함을 사용할 수 없습니다"/>
     </texts>
 </l10n>
 

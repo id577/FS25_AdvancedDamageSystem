@@ -3233,6 +3233,130 @@ function AdvancedDamageSystem.ConsoleCommands:cableTest(rawArgs, ...)
     print(string.format("ADS: test %s cable created (%.1f m). ads_cableTest off removes it.", kind, self.testCable.length))
 end
 
+-- Vehicle the player sits in, else the nearest ADS vehicle within maxDistance.
+local function findInspectionPointsVehicle(maxDistance)
+    local mission = g_currentMission
+    if mission == nil then
+        return nil
+    end
+    local player = g_localPlayer
+    local current = player ~= nil and player.getCurrentVehicle ~= nil and player:getCurrentVehicle() or nil
+    if current ~= nil and current.spec_AdvancedDamageSystem ~= nil then
+        return current
+    end
+    if player == nil or player.getPosition == nil then
+        return nil
+    end
+    local px, py, pz = player:getPosition()
+    local nearest, nearestDistance = nil, maxDistance
+    for _, object in pairs(mission.vehicleSystem.vehicles) do
+        if object.spec_AdvancedDamageSystem ~= nil and object.rootNode ~= nil then
+            local x, y, z = getWorldTranslation(object.rootNode)
+            local distance = MathUtil.vector3Length(x - px, y - py, z - pz)
+            if distance <= nearestDistance then
+                nearest, nearestDistance = object, distance
+            end
+        end
+    end
+    return nearest
+end
+
+-- Client-local: prints where every manual inspection point sits and why, or
+-- toggles gizmos at those points. Each call rebuilds the cached geometry, so a
+-- changed fallback value or catalog entry applies by running the command again.
+function AdvancedDamageSystem.ConsoleCommands:vehicleToolBox(rawArgs, ...)
+    local args = parseArguments(rawArgs, ...)
+    local mode = string.lower(args[1] or "info")
+    local vehicle = findInspectionPointsVehicle(15)
+    if vehicle == nil then
+        print("ADS tool box: sit in a vehicle or stand within 15 m of one.")
+        return
+    end
+    if mode == "drop" then
+        if g_server == nil then
+            print("ADS tool box: run 'drop' on the host or in single player.")
+            return
+        end
+        print(string.format("ADS tool box: %d item(s) put beside %s.", ADS_VehicleToolBox.dropAllServer(vehicle),
+            vehicle:getFullName()))
+        return
+    end
+    if mode ~= "info" then
+        print("ADS tool box: Usage: ads_vehicleToolBox [info|drop]")
+        return
+    end
+    for _, line in ipairs(ADS_VehicleToolBox.getDebugLines(vehicle)) do print(line) end
+    local player = g_localPlayer
+    if player ~= nil then
+        local item, tool, mode = ADS_VehicleToolBox.getHeldItem(player)
+        local kind, reason = ADS_VehicleToolBox.getItemKind(item)
+        print(string.format("  held: mode=%s item=%s kind=%s refusal=%s access=%s", tostring(mode),
+            item ~= nil and ADS_VehicleToolBox.getItemLabel(item) or (tool ~= nil and tostring(tool.typeName) or "-"),
+            tostring(kind), tostring(reason), tostring(ADS_VehicleToolBox.getAccessBlock(vehicle, player, 0) or "ok")))
+    end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
+    local args = parseArguments(rawArgs, ...)
+    local mode = string.lower(args[1] or "info")
+    local vehicle = findInspectionPointsVehicle(15)
+    if vehicle == nil then
+        print("ADS inspection points: sit in a vehicle or stand within 15 m of one.")
+        return
+    end
+    ADS_ServicePoints.resetGeometryCache(vehicle)
+
+    if mode == "draw" then
+        local enabled = string.lower(args[2] or "on") ~= "off"
+        ADS_ServicePoints.setDebugDraw(vehicle, enabled)
+        print(string.format("ADS inspection points: draw %s for %s.", enabled and "on" or "off", vehicle:getFullName()))
+        return
+    end
+    if mode ~= "info" then
+        print("ADS inspection points: Usage: ads_inspectionPoints [info|draw on|draw off]")
+        return
+    end
+
+    print(string.format("ADS inspection points: %s", vehicle:getFullName()))
+    local function describe(key, info)
+        if info == nil then
+            print(string.format("  %-24s not ready", key))
+            return
+        end
+        local marker = info.marker
+        if not info.applicable or marker == nil then
+            print(string.format("  %-24s n/a source=%s", key, tostring(info.source)))
+            return
+        end
+        local wx, wy, wz = ADS_ServicePoints.getOffsetPosition(vehicle, marker)
+        local shifts = info.shifts or {}
+        local line = string.format("  %-24s source=%s local=(%.2f, %.2f, %.2f) world=(%.2f, %.2f, %.2f) node=%s",
+            key, tostring(info.source), marker[1], marker[2], marker[3], wx, wy, wz,
+            marker.node ~= nil and "component" or "root")
+        if next(shifts) ~= nil then
+            line = line .. string.format(" shifts[w=%.2f h=%.2f l=%.2f sep=%.2f%s]",
+                shifts.width or 0, shifts.height or 0, shifts.length or 0, shifts.separation or 0,
+                shifts.separationFailed and " SEPARATION-FAILED" or "")
+        end
+        local isLubrication = false
+        for _, lubricationKey in ipairs(ADS_ServicePoints.LUBRICATION_POINT_KEYS) do
+            isLubrication = isLubrication or lubricationKey == key
+        end
+        if isLubrication then
+            local lx, ly, lz = worldToLocal(vehicle.rootNode, wx, wy, wz)
+            local side = ADS_Consumables.classifyLubricationSide(lx, lz)
+            line = line .. string.format(" greaseGunSector=%s", tostring(side))
+        end
+        print(line)
+    end
+    for _, key in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
+        describe(key, ADS_ServicePoints.getFluidPointInfo(vehicle, key))
+    end
+    for _, key in ipairs(ADS_ServicePoints.INSPECTION_POINT_KEYS) do
+        describe(key, ADS_ServicePoints.getPointInfo(vehicle, key))
+    end
+end
+
 -- ==========================================================
 --                        REGISTRATION
 -- ==========================================================
@@ -3245,6 +3369,8 @@ addConsoleCommand("ads_reservePartsBox", "Reserves the nearest parts box for a w
 addConsoleCommand("ads_clearPartsBoxPreviews", "Removes only this farm's spare parts preview boxes.", "clearPartsBoxPreviews", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_usedFluids", "Waste drums: spawns a pallet beside you, fills the nearest one, collects litres next to the current vehicle as a drain would, or explains the spot search. Usage: ads_usedFluids [spawn [oil|coolant] [liters] | add <liters> | collect <motorOil|transmissionHydraulicOil|coolant> [liters] | probe]", "usedFluids", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_handoverInfo", "Logs nearby parts/waste handover state and mass on this client or host. Usage: ads_handoverInfo [radius]", "handoverInfo", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_vehicleToolBox", "Tool box of the current or nearest vehicle: slots, stored items, what you hold and why it is refused; drop puts everything beside the vehicle. Usage: ads_vehicleToolBox [info|drop]", "vehicleToolBox", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_inspectionPoints", "Lists where the manual inspection points sit (source, coordinates, shifts) or draws them as gizmos. Usage: ads_inspectionPoints [info|draw on|draw off]", "inspectionPoints", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_aiWorker", "Hired-worker shift rules of the current vehicle: what self-service would do and why the worker would refuse; service applies self-service now. Usage: ads_aiWorker [status|service]", "aiWorker", AdvancedDamageSystem.ConsoleCommands)

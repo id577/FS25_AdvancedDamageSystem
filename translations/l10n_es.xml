@@ -2632,6 +2632,19 @@
         <text name="ads_tractor_jack_anchor" text="Fijar gato" />
         <text name="ads_tractor_jack_lower" text="Bajar y soltar gato" />
         <text name="ads_tractor_jack_pump" text="Bombear gato" />
+        <text name="ads_vehicle_toolbox" text="Caja de herramientas"/>
+        <text name="ads_vehicle_toolbox_title" text="Caja de herramientas: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="Coger: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="Guardar en el vehículo: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="Hueco vacío %d de %d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s de %s"/>
+        <text name="ads_vehicle_toolbox_full" text="La caja de herramientas del vehículo está llena"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="Esto no cabe en la caja de herramientas del vehículo"/>
+        <text name="ads_vehicle_toolbox_moving" text="Detén primero el vehículo"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="Primero libera las manos"/>
+        <text name="ads_vehicle_toolbox_reserved" text="La caja está reservada para una orden de trabajo"/>
+        <text name="ads_vehicle_toolbox_too_far" text="Acércate al vehículo"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="La caja de herramientas del vehículo no está disponible"/>
     </texts>
 </l10n>
 

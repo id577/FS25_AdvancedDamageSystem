@@ -2632,6 +2632,19 @@
         <text name="ads_tractor_jack_anchor" text="Lukitse nostin" />
         <text name="ads_tractor_jack_lower" text="Laske ja vapauta nostin" />
         <text name="ads_tractor_jack_pump" text="Pumppaa nostinta" />
+        <text name="ads_vehicle_toolbox" text="Työkalulaatikko"/>
+        <text name="ads_vehicle_toolbox_title" text="Työkalulaatikko: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="Ota: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="Laita ajoneuvoon: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="Tyhjä paikka %d/%d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s / %s"/>
+        <text name="ads_vehicle_toolbox_full" text="Ajoneuvon työkalulaatikko on täynnä"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="Tätä ei voi laittaa ajoneuvon työkalulaatikkoon"/>
+        <text name="ads_vehicle_toolbox_moving" text="Pysäytä ajoneuvo ensin"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="Vapauta kätesi ensin"/>
+        <text name="ads_vehicle_toolbox_reserved" text="Laatikko on varattu työtilaukselle"/>
+        <text name="ads_vehicle_toolbox_too_far" text="Mene lähemmäs ajoneuvoa"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="Ajoneuvon työkalulaatikko ei ole käytettävissä"/>
     </texts>
 </l10n>
 

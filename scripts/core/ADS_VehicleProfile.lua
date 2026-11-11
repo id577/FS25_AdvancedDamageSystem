@@ -144,6 +144,14 @@ local FEATURE_RULES = {
     ["servicePoints.coolantMarker"] = {kind = "vector3"},
     ["servicePoints.transmissionHydraulicOilMarker"] = {kind = "vector3"},
     ["servicePoints.hydraulicOilMarker"] = {kind = "vector3"},
+    ["servicePoints.airFilterMarker"] = {kind = "vector3"},
+    ["servicePoints.batteryMarker"] = {kind = "vector3"},
+    ["servicePoints.radiatorMarker"] = {kind = "vector3"},
+    ["servicePoints.airIntakeMarker"] = {kind = "vector3"},
+    ["servicePoints.chassisLubricationMarker"] = {kind = "vector3"},
+    ["servicePoints.hitchLubricationMarker"] = {kind = "vector3"},
+    ["servicePoints.loaderLubricationMarker"] = {kind = "vector3"},
+    ["servicePoints.workUnitLubricationMarker"] = {kind = "vector3"},
     ["transmission.type"] = {values = enum("manual", "manual_powershift", "powershift", "automatic", "variable", "unknown")},
     ["cooling.thermostatType"] = {values = enum("mechanical", "electronic")},
     ["cooling.fanDrive"] = {values = enum("direct", "thermostatic", "electronic")},
@@ -376,6 +384,22 @@ local function getAutomaticFanReference(vehicle, root, geometry, service)
                 elseif service == "hydraulic" then
                     if (name:find("hydraulic", 1, true) or name:find("hydraulik", 1, true))
                         and (name:find("tank", 1, true) or name:find("reservoir", 1, true)) then score = 100 end
+                -- Manual-inspection point hints: they only choose side and length, like the aggregates above.
+                elseif service == "battery" then
+                    if (name:find("battery", 1, true) or name:find("batterie", 1, true)
+                        or name:find("akku", 1, true) or name:find("accu", 1, true))
+                        and not (name:find("light", 1, true) or name:find("decal", 1, true)
+                            or name:find("charge", 1, true)) then score = 100 end
+                elseif service == "airFilter" then
+                    if (name:find("airfilter", 1, true) or name:find("air_filter", 1, true)
+                        or name:find("airbox", 1, true) or name:find("luftfilter", 1, true))
+                        and not name:find("cleaner", 1, true) then score = 100 end
+                elseif service == "airIntake" then
+                    if name:find("airfiltercleaner", 1, true) or name:find("precleaner", 1, true)
+                        or name:find("snorkel", 1, true) or name:find("intake", 1, true)
+                        or name:find("ansaug", 1, true) or name:find("rotaryscreen", 1, true)
+                        or (name:find("screen", 1, true)
+                            and (name:find("rotary", 1, true) or name:find("engine", 1, true))) then score = 100 end
                 elseif name:find("grill", 1, true) or name:find("grid", 1, true) then score = 110
                 elseif name:find("radiator", 1, true) then score = 100
                 elseif name:find("cooling", 1, true) or name:find("cooler", 1, true) then score = 95
@@ -427,6 +451,18 @@ function M.getFrontCoolingPosition(vehicle, root, axleZ, wheelbase, radius)
     if reference ~= nil then return getFrontCoolingReferencePosition(vehicle, reference, root) end
 end
 
+-- Tractor manual-inspection hints (battery, airFilter, airIntake) select side and
+-- length only. root is both the scanned frame and the frame of the result;
+-- componentOnly keeps an articulated tractor's scan on that half-frame.
+function M.getTractorServicePosition(vehicle, root, service, minZ, maxZ, componentOnly, minHeightRatio)
+    local size = vehicle.size or {}
+    local geometry = {layout = "side", componentOnly = componentOnly, width = size.width or 3,
+        height = size.height or 3, length = size.length or 6, minZ = minZ, maxZ = maxZ,
+        minHeightRatio = minHeightRatio}
+    local reference = getAutomaticFanReference(vehicle, root, geometry, service)
+    if reference ~= nil then return getFanReferencePosition(reference, root) end
+end
+
 -- Aggregate hints share the bounded visibility-aware scan; service height and
 -- lower-body bounds are chosen by the caller, independently of upper mesh width.
 function M.getHarvesterServicePosition(vehicle, aggregate)
@@ -438,6 +474,11 @@ function M.getHarvesterServicePosition(vehicle, aggregate)
     local drive = aggregate == "transmission" or aggregate == "hydraulic"
     geometry.maxZ = geometry.length * (drive and config.DRIVE_FRONT_SEARCH_LENGTH_RATIO or config.FRONT_SEARCH_LENGTH_RATIO)
     if drive then geometry.minHeightRatio = config.MIN_DRIVE_REFERENCE_HEIGHT_RATIO end
+    -- The battery box sits low at the ladder platform, possibly ahead of the engine bay.
+    if aggregate == "battery" then
+        geometry.minHeightRatio = 0
+        geometry.maxZ = geometry.length * config.DRIVE_FRONT_SEARCH_LENGTH_RATIO
+    end
     local reference = getAutomaticFanReference(vehicle, vehicle.rootNode, geometry, aggregate)
     if reference == nil then return nil end
     local node = getFanReferenceComponent(vehicle, reference, vehicle.rootNode)

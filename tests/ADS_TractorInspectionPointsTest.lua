@@ -1,0 +1,190 @@
+-- Stage 1: tractor manual-inspection points (wheeled, articulated, tracked).
+-- Run: python tests/run_tests.py ADS_TractorInspectionPointsTest.lua
+g_currentModDirectory, g_currentModName, g_time = "", "ADS_TEST", 0
+dofile("scripts/ADS_Config.lua")
+local nodes, nextNode = {}, 100
+local function node(x, y, z, yaw)
+    nextNode = nextNode + 1
+    nodes[nextNode] = {x = x, y = y, z = z, yaw = yaw or 0}
+    return nextNode
+end
+function localToWorld(id, x, y, z)
+    local n = assert(nodes[id], "unknown node " .. tostring(id))
+    local c, s = math.cos(n.yaw), math.sin(n.yaw)
+    return n.x + c*x + s*z, n.y + y, n.z - s*x + c*z
+end
+function worldToLocal(id, x, y, z)
+    local n = assert(nodes[id], "unknown node " .. tostring(id))
+    local c, s = math.cos(n.yaw), math.sin(n.yaw)
+    x, z = x - n.x, z - n.z
+    return c*x - s*z, y - n.y, s*x + c*z
+end
+function localToLocal(from, to, x, y, z) return worldToLocal(to, localToWorld(from, x, y, z)) end
+function createTransformGroup() return node(0, 0, 0) end
+function setTranslation(id, x, y, z) nodes[id].x, nodes[id].y, nodes[id].z = x, y, z end
+function setRotation(id, x, y, z) assert(x == 0 and z == 0); nodes[id].yaw = y end
+function delete(id) nodes[id] = nil end
+function getRootNode() return 0 end
+function link() end
+AttacherJoints = {JOINTTYPE_IMPLEMENT = 3, JOINTTYPE_TRAILER = 1}
+AdvancedDamageSystem = {
+    getVehicleCapabilities = function(v) return v.capabilities end,
+    hasStoreCategory = function() return false end
+}
+local hints = {}
+ADS_VehicleProfile = {
+    getFluidCapacityFamily = function() return "tractor" end,
+    getFrontCoolingPosition = function() end,
+    getCatalogValue = function() return nil end,
+    -- Hints are given in the scanned frame, like the real scan.
+    getTractorServicePosition = function(v, root, service, minZ, maxZ)
+        local hint = hints[service]
+        if hint == nil then return nil end
+        local x, y, z = localToLocal(v.rootNode, root, hint[1], hint[2], hint[3])
+        if z < minZ or z > maxZ then return nil end
+        return x, y, z
+    end
+}
+ADS_Consumables = {isConsumableApplicable = function() return true end}
+dofile("scripts/core/ADS_ServicePoints.lua")
+local S = ADS_ServicePoints
+local config = ADS_Config.SERVICE_POINTS
+
+local function spec() return {consumables = {}, adsVehicleCapabilities = {requiresBlowOut = true}} end
+local function wheel(n, x, y, z, r) return {node = n, physics = {positionX = x, positionY = y, positionZ = z, radius = r}} end
+local size = {width = 2.6, height = 3.1, length = 5.2, widthOffset = 0, heightOffset = 0, lengthOffset = 0.3}
+
+local function rigidTractor(withHitch)
+    local root = node(0, 0, 0)
+    local v = {rootNode = root, size = size, capabilities = {}, spec_AdvancedDamageSystem = spec(), spec_motorized = {},
+        getIsADSExcluded = function() return false end,
+        spec_wheels = {wheels = {wheel(root, -0.9, 0.6, 1.4, 0.6), wheel(root, 0.9, 0.6, 1.4, 0.6),
+            wheel(root, -1.0, 0.9, -1.1, 0.9), wheel(root, 1.0, 0.9, -1.1, 0.9)}}}
+    if withHitch then
+        local transform = node(0, 0.55, -2.0)
+        v.spec_attacherJoints = {attacherJoints = {
+            {jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, jointTransform = node(0, 0.5, 2.3)}, -- front hitch
+            {jointType = AttacherJoints.JOINTTYPE_TRAILER, jointTransform = node(0, 0.4, -2.4)},
+            {jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, jointTransform = transform}}}
+    end
+    return v
+end
+
+local function distance(a, b) return math.sqrt((a[1]-b[1])^2 + (a[2]-b[2])^2 + (a[3]-b[3])^2) end
+local function checkApart(v, label)
+    local positions = {}
+    for _, key in ipairs(S.DRAIN_KEYS) do
+        local m = S.getInspectionFluidOffset(v, key)
+        if m then positions[#positions + 1] = {key, {S.getOffsetPosition(v, m)}} end
+    end
+    for _, key in ipairs(S.INSPECTION_POINT_KEYS) do
+        local m = S.getInspectionPointOffset(v, key)
+        if m then positions[#positions + 1] = {key, {S.getOffsetPosition(v, m)}} end
+    end
+    for i = 1, #positions do
+        for j = i + 1, #positions do
+            local d = distance(positions[i][2], positions[j][2])
+            assert(d >= config.POINT_MIN_SEPARATION - 1e-6,
+                string.format("%s: %s and %s only %.3f m apart", label, positions[i][1], positions[j][1], d))
+        end
+    end
+end
+
+-- Wheeled tractor: every tractor key except the work unit is inferred, on the right side and region.
+local v = rigidTractor(true)
+for _, key in ipairs({"airFilter", "battery", "radiator", "airIntake", "chassisLubrication", "hitchLubrication", "loaderLubrication"}) do
+    local info = S.getPointInfo(v, key)
+    assert(info.source == "inferred", key .. " inferred on a wheeled tractor, got " .. tostring(info.source))
+    local m = info.marker
+    assert(m[2] <= size.heightOffset + config.POINT_MAX_HEIGHT_ABOVE_GROUND + 1e-9, key .. " within hand reach")
+    assert(math.abs(m[1] - size.widthOffset) <= size.width / 2, key .. " inside the body width")
+end
+assert(S.getPointInfo(v, "workUnitLubrication").source == "fallback", "tractors have no inferred work unit")
+local p = function(key) return S.getPointInfo(v, key).marker end
+local oilFilter = S.getFilterOffset(v, "oilFilter")
+assert(p("airFilter")[1] * oilFilter[1] < 0, "air filter opposite the oil filter")
+assert(p("airIntake")[1] * p("airFilter")[1] > 0, "pre-cleaner on the air-filter side")
+assert(p("airIntake")[2] > p("airFilter")[2], "pre-cleaner above the air filter")
+assert(math.abs(p("radiator")[1]) < 1e-9 and p("radiator")[3] > p("airFilter")[3], "radiator centred at the front")
+assert(p("battery")[1] * S.getFilterOffset(v, "fuelFilter")[1] < 0, "battery opposite the fuel filter")
+assert(p("battery")[3] < 1.4 and p("battery")[3] > -1.1, "battery between the axles by default")
+assert(math.abs(p("chassisLubrication")[3] - 1.4) < 0.31 and math.abs(math.abs(p("chassisLubrication")[1]) - 0.72) < 1e-6,
+    "chassis grease at the front kingpin")
+assert(math.abs(p("hitchLubrication")[3] - -2.0) < 0.31, "hitch grease at the rear implement joint, not the front hitch or drawbar")
+assert(math.abs(p("hitchLubrication")[2] - (0.9 + 0.9 * 0.30)) < 1e-6, "hitch height follows the rear axle, not the joint pose")
+assert(p("loaderLubrication")[1] * p("battery")[1] < 0, "loader bracket away from the battery")
+checkApart(v, "wheeled")
+
+-- Without a rear implement joint the hitch point sits behind the rear axle.
+v = rigidTractor(false)
+local hitch = S.getPointInfo(v, "hitchLubrication").marker
+assert(math.abs(hitch[3] - (-1.1 - 0.9 * config.TRACTOR_GEOMETRY.POINT_HITCH_FALLBACK_REAR_RADIUS_RATIO)) < 0.31, "hitch fallback")
+
+-- A battery hint in front of the cab moves the battery (and the loader bracket to the other side).
+hints.battery = {-0.5, 1.0, 1.8}
+v = rigidTractor(true)
+assert(p("battery")[1] < 0 and math.abs(p("battery")[3] - 1.8) < 0.31, "battery follows its hint's side and length")
+assert(math.abs(p("battery")[2] - (0.9 - 0.9 * 0.10)) < 1e-6, "battery height stays the axle rule")
+assert(p("loaderLubrication")[1] > 0, "loader bracket flips with the battery side")
+hints.battery = nil
+checkApart(v, "battery hint")
+
+-- Articulated tractor: points are component-local and do not depend on the steering pose at first use.
+local function articulated(angle)
+    local front, rear = node(10, 0, 20, -0.3), node(0, 0, 0)
+    local a = {rootNode = front, rear = rear, size = {width = 3, height = 3.6, length = 7.5, widthOffset = 0, heightOffset = 0, lengthOffset = -1},
+        capabilities = {}, spec_AdvancedDamageSystem = spec(), spec_motorized = {},
+        getIsADSExcluded = function() return false end,
+        getParentComponent = function(self, n) return n == self.hitchNode and rear or front end,
+        components = {
+            {node = front, originalTranslation = {0, 0, 0}, originalRotation = {0, 0, 0}},
+            {node = rear, originalTranslation = {0, 0, -1.6}, originalRotation = {0, 0, 0}}},
+        spec_articulatedAxis = {componentJoint = {componentIndices = {1, 2}}},
+        spec_wheels = {wheels = {wheel(front, -1.1, 0.95, 1.2, 0.95), wheel(front, 1.1, 0.95, 1.2, 0.95),
+            wheel(rear, -1.1, 0.95, -1.4, 0.95), wheel(rear, 1.1, 0.95, -1.4, 0.95)}}}
+    -- Steer: the rear half swings around the joint before anything is cached.
+    local x, y, z = localToWorld(front, 0, 0, -1.6)
+    setTranslation(rear, x, y, z)
+    setRotation(rear, 0, nodes[front].yaw + angle, 0)
+    a.hitchNode = node(0, 0, 0)
+    local hx, hy, hz = localToWorld(rear, 0, 0.6, -3.2)
+    setTranslation(a.hitchNode, hx, hy, hz)
+    nodes[a.hitchNode].yaw = nodes[rear].yaw
+    a.spec_attacherJoints = {attacherJoints = {{jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, jointTransform = a.hitchNode}}}
+    return a
+end
+local straight, steered = articulated(0), articulated(0.55)
+for _, key in ipairs({"airFilter", "battery", "radiator", "airIntake", "chassisLubrication", "hitchLubrication", "loaderLubrication"}) do
+    local m1, m2 = S.getPointInfo(straight, key).marker, S.getPointInfo(steered, key).marker
+    assert(m1.node ~= nil and m2.node ~= nil, key .. " is component-local on an articulated tractor")
+    assert((m1.node == straight.rootNode) == (m2.node == steered.rootNode), key .. " keeps its half-frame")
+    for i = 1, 3 do
+        assert(math.abs(m1[i] - m2[i]) < 1e-6, string.format("%s offset %d independent of steering (%.4f vs %.4f)", key, i, m1[i], m2[i]))
+    end
+end
+assert(S.getPointInfo(steered, "hitchLubrication").marker.node == steered.rear, "hitch grease on the rear half")
+assert(S.getPointInfo(steered, "chassisLubrication").marker.node == steered.rootNode, "front axle grease on the front half")
+assert(S.getPointInfo(steered, "radiator").marker.node == steered.rootNode, "radiator on the front half")
+local hitchLocal = S.getPointInfo(steered, "hitchLubrication").marker
+assert(math.abs(hitchLocal[3] - -3.2) < 0.31, "hitch point follows the rear joint in the rear frame")
+-- Steering later carries points with their half-frame.
+local before = {S.getOffsetPosition(steered, S.getPointInfo(steered, "hitchLubrication").marker)}
+setRotation(steered.rear, 0, nodes[steered.rootNode].yaw - 0.4, 0)
+local after = {S.getOffsetPosition(steered, S.getPointInfo(steered, "hitchLubrication").marker)}
+local rx, ry, rz = worldToLocal(steered.rear, after[1], after[2], after[3])
+assert(math.abs(rz - hitchLocal[3]) < 1e-6 and distance(before, after) > 0.1, "rear point moves with the rear half")
+
+-- Tracked tractor (two crawlers): the same rules work from the crawler supports.
+local root = node(0, 0, 0)
+local function track(x)
+    return {trackWidth = 0.6, wheels = {{wheel = {node = root, physics = {positionX = x, positionY = 0.5, positionZ = 1.6}}},
+        {wheel = {node = root, physics = {positionX = x, positionY = 0.5, positionZ = -1.6}}}}}
+end
+local crawler = {rootNode = root, size = {width = 3, height = 3.4, length = 6.5, widthOffset = 0, heightOffset = 0, lengthOffset = 0.2},
+    capabilities = {}, spec_AdvancedDamageSystem = spec(), spec_motorized = {}, getIsADSExcluded = function() return false end,
+    spec_crawlers = {crawlers = {track(-1.1), track(1.1)}}}
+for _, key in ipairs({"airFilter", "battery", "radiator", "airIntake", "chassisLubrication", "hitchLubrication", "loaderLubrication"}) do
+    assert(S.getPointInfo(crawler, key).source == "inferred", key .. " inferred on a tracked tractor")
+end
+checkApart(crawler, "tracked")
+print("ADS tractor inspection points: wheeled, hints, hitch, articulated steering and tracked passed")

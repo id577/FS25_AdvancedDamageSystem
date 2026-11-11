@@ -341,11 +341,47 @@ ADS_ServicePointHud.draw()
 assert(texts.ads_inspection_status_oil_darkened and #bars > 0,
     "completed fluid inspection reveals the dialog condition and dipstick")
 assert(rendered[#rendered].height > collapsedHeight, "the title panel expands smoothly to reveal details")
+assert(menuSounds["ui.radial.result"] == 1, "the first reveal of an unknown point plays the result sound")
 local barColor = ADS_InspectionDialog.getDipstickBarColor(0.9)
 assert(bars[2].color[1] == barColor[1]
     and math.abs(bars[2].width / bars[1].width - ADS_InspectionDialog.getDipstickBarPosition(0.9)) < 1e-9,
     "manual fluid uses the dialog dipstick color and nonlinear MIN/MAX scale")
 local fluidProjection = project
+-- Results follow the pre-shift inspection cache: a looked-at point keeps its result and
+-- a repeated look takes the cached share of the look time.
+local cachedLook = ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS * ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_DURATION
+    / ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
+assert(cachedLook < ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS, "a cached re-look is faster")
+ADS_ServicePointHud.startAction(player)
+g_time = g_time + cachedLook + 1
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS
+ADS_ServicePointHud.update(player, nil, true)
+texts, bars = {}, {}
+ADS_ServicePointHud.draw()
+assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "a cached point re-looks in the cached share of the time")
+assert(menuSounds["ui.radial.result"] == 1, "re-looking at a known point stays silent")
+ADS_ServicePointHud.startAction(player)
+g_time = g_time + cachedLook * 0.5
+ADS_ServicePointHud.update(player, nil, true)
+project = function() return 0.8, 0.8 end
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + 1000
+project = fluidProjection
+ADS_ServicePointHud.update(player, nil, true)
+texts, bars = {}, {}
+ADS_ServicePointHud.draw()
+assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "an interrupted re-look falls back to the cached result")
+-- Starting the engine drops the cached results, like the pre-shift cache.
+vehicle.getIsMotorStarted = function() return true end
+g_time = g_time + 1000
+ADS_ServicePointHud.update(player, nil, true)
+texts, bars = {}, {}
+ADS_ServicePointHud.draw()
+assert(not texts.ads_inspection_status_oil_darkened and #bars == 0, "an engine start clears the manual results")
+vehicle.getIsMotorStarted = nil
+-- With the cache off, looking away cancels a partial check without revealing stale values.
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = false
 ADS_ServicePointHud.startAction(player)
 g_time = g_time + 500
 ADS_ServicePointHud.update(player, nil, true)
@@ -366,6 +402,47 @@ ADS_ServicePointHud.update(player, nil, true)
 texts, bars = {}, {}
 ADS_ServicePointHud.draw()
 assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "a new click can complete after an interrupted check")
+ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = true
+-- In manual mode the centre marker is a back button, not the wheel; it returns to the wheel.
+project = function(x, _, z)
+    if x == 0 and z == 0 then return 0.5, 0.5 end
+    return 0.7, 0.7
+end
+g_time = g_time + 1000
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + 1000
+ADS_ServicePointHud.update(player, nil, true)
+rendered = {}
+ADS_ServicePointHud.draw()
+assert(findRendered("servicePointWheel.dds") == nil and findRendered("workshop_collapse.dds") ~= nil,
+    "manual mode shows a back marker instead of the inspection wheel")
+local _, backBlock, backLabel = ADS_ServicePointHud.getFocus()
+assert(backLabel ~= nil and backBlock == nil, "the back marker takes focus and is never locked")
+ADS_ServicePointHud.startAction(player)
+projectedFluids = {}
+g_time = g_time + 1000
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + 1000
+ADS_ServicePointHud.update(player, nil, true)
+assert(next(projectedFluids) == nil, "back leaves manual mode")
+-- The wheel is usable again right away: it opens under the cursor and accepts a choice.
+for _ = 1, 10 do g_time = g_time + 100; ADS_ServicePointHud.update(player, nil, true) end
+rendered = {}
+ADS_ServicePointHud.draw()
+assert(findRendered("servicePointWheel.dds") ~= nil, "after back the wheel opens under the cursor")
+project = function(x, _, z)
+    if x == 0 and z == 0 then return 0.5, 0.5 - 0.092 end
+    return 0.7, 0.7
+end
+for _ = 1, 10 do g_time = g_time + 100; ADS_ServicePointHud.update(player, nil, true) end
+local _, _, wheelLabel = ADS_ServicePointHud.getFocus()
+assert(wheelLabel == "ads_inspection_automatic" or wheelLabel == "ads_inspection_manual",
+    "after back a wheel option takes focus")
+local selectsBefore, inspectionsBefore = menuSounds["ui.radial.select"], inspections
+ADS_ServicePointHud.startAction(player)
+-- Manual re-enters with a select sound; automatic asks the vehicle (this mock refuses it).
+assert(menuSounds["ui.radial.select"] == selectsBefore + 1 or inspections == inspectionsBefore + 1,
+    "after back a wheel option is clickable")
 project = projectWheel
 ADS_ServicePointHud.clear()
 projectedFluids = {}

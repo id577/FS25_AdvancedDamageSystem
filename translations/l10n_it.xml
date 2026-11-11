@@ -2632,6 +2632,19 @@
         <text name="ads_tractor_jack_anchor" text="Blocca il cric" />
         <text name="ads_tractor_jack_lower" text="Abbassa e sblocca il cric" />
         <text name="ads_tractor_jack_pump" text="Aziona la pompa del cric" />
+        <text name="ads_vehicle_toolbox" text="Cassetta degli attrezzi"/>
+        <text name="ads_vehicle_toolbox_title" text="Cassetta degli attrezzi: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="Prendi: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="Riponi nel veicolo: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="Posto vuoto %d di %d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s di %s"/>
+        <text name="ads_vehicle_toolbox_full" text="La cassetta degli attrezzi del veicolo è piena"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="Questo non va nella cassetta degli attrezzi del veicolo"/>
+        <text name="ads_vehicle_toolbox_moving" text="Prima ferma il veicolo"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="Prima libera le mani"/>
+        <text name="ads_vehicle_toolbox_reserved" text="La scatola è riservata a un ordine di lavoro"/>
+        <text name="ads_vehicle_toolbox_too_far" text="Avvicinati al veicolo"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="La cassetta degli attrezzi del veicolo non è disponibile"/>
     </texts>
 </l10n>
 

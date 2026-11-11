@@ -24,6 +24,7 @@ source(modDirectory .. "scripts/core/ADS_Audio.lua")
 source(modDirectory .. "scripts/ADS_Leasing.lua")
 source(modDirectory .. "scripts/ADS_Tutorial.lua")
 source(modDirectory .. "scripts/items/ADS_Canisters.lua")
+source(modDirectory .. "scripts/items/ADS_VehicleToolBox.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
 source(modDirectory .. "scripts/core/ADS_ServicePoints.lua")
 source(modDirectory .. "scripts/core/ADS_FieldDrain.lua")
@@ -105,6 +106,7 @@ source(modDirectory .. "scripts/events/ADS_BatteryTesterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_TractorJackEvent.lua")
 source(modDirectory .. "scripts/events/ADS_OilDrainCartEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ToolCaseEvent.lua")
+source(modDirectory .. "scripts/events/ADS_VehicleToolBoxEvent.lua")
 source(modDirectory .. "scripts/events/ADS_CanisterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_OilDispenserEvent.lua")
 
@@ -1039,6 +1041,7 @@ end
 function M:update(dt)
     ADS_Canisters.updateFillTypeWarning()
     ADS_Cables.update(dt)
+    ADS_VehicleToolBox.update(dt)
     -- Workshop state changes of the previous frame travel as one batch.
     if ADS_WorkshopState ~= nil then
         ADS_WorkshopState.flushPendingSync()
@@ -1188,6 +1191,7 @@ function M:deleteMap()
     ADS_SettingsPage.reset()
     ADS_Canisters.releaseAssets()
     ADS_Cables.deleteAll()
+    ADS_VehicleToolBox.reset()
 end
 
 -- ==========================================================
@@ -1248,6 +1252,7 @@ local function installHooks()
                 if ADS_WorkshopState ~= nil then
                     ADS_WorkshopState.synchronize(connection)
                 end
+                ADS_VehicleToolBox.synchronize(connection)
             end
         end
     )

@@ -23,6 +23,19 @@ ADS_Config = {
             motorOil = {0.35, 0.35, 0.25}, coolant = {-0.35, 0.35, 0.35},
             transmissionHydraulicOil = {0.35, 0.35, -0.25}, hydraulicOil = {-0.35, 0.35, -0.25}
         },
+        -- Manual-inspection points beyond the fluids (air filter, battery, radiator, air intake and the
+        -- four lubrication units). Fractions of the body size, like INSPECTION_FLUID_OFFSETS:
+        -- {width, height above the body bottom, length} measured from the body centre.
+        -- Starting values; the inferred families (stages 1-5) take over where they have geometry.
+        POINT_FALLBACK = {
+            airFilter = {0.20, 0.62, 0.28}, battery = {-0.42, 0.22, 0.12},
+            radiator = {0, 0.42, 0.46}, airIntake = {-0.15, 0.70, 0.32},
+            chassisLubrication = {0.30, 0.30, 0.38}, hitchLubrication = {0.25, 0.35, -0.45},
+            loaderLubrication = {0.45, 0.45, 0.20}, workUnitLubrication = {-0.45, 0.40, 0.25}
+        },
+        POINT_MIN_SEPARATION = 0.30, -- m between any two manual-inspection points, fluids included
+        POINT_MAX_HEIGHT_ABOVE_GROUND = 2.2, -- m above the body bottom, so a combine point stays in hand reach
+        POINT_BODY_INSET = 0.05, -- m kept inside the body width and length
         RATCHET = {
             DURATION_MS = 3600,
             RAISE_MS = 160,
@@ -103,7 +116,23 @@ ADS_Config = {
                 fuelFilter = {"engine", -0.70, 0.65},
                 transmissionHydraulicOilFilter = {"transmission", -0.70, 0.30},
                 hydraulicOilFilter = {"transmission", 0.70, 0.78}
-            }
+            },
+            -- Manual-inspection points: {region, lateral fraction, longitudinal fraction of the region,
+            -- height in axle radii above the region's axle}. The region also picks the half-frame of an
+            -- articulated tractor. Name hints (battery, air filter, air intake) replace side and length.
+            POINTS = {
+                airFilter = {"engine", -0.55, 0.65, 1.10}, -- opposite the oil filter
+                airIntake = {"engine", -0.85, 0.75, 1.70}, -- top edge of the hood, air-filter side
+                radiator = {"engine", 0, 1.00, 1.30}, -- length/height used only without a cooling reference
+                battery = {"transmission", 0.95, 0.95, -0.10}, -- cab step, opposite the fuel filter
+                -- Lubrication: lateral fraction of the half track (inner wheel centres), not the body.
+                chassisLubrication = {"engine", 0.80, 1.00, 0}, -- front axle kingpin
+                hitchLubrication = {"transmission", 0, 0, 0.30}, -- rear implement joint; height above rear axle
+                loaderLubrication = {"engine", 0.80, 0.50, 0} -- loader bracket mid wheelbase, away from the battery
+            },
+            POINT_RADIATOR_INSET = 0.10, -- m behind the cooling reference: the grille face, not the hood centre
+            POINT_HITCH_SIDE_OFFSET = 0.30, -- m beside the hitch centre, where the lift arm pins are
+            POINT_HITCH_FALLBACK_REAR_RADIUS_RATIO = 0.60 -- without a rear implement joint: behind the rear axle
         },
         HARVESTER_GEOMETRY = {
             DEFAULT_WIDTH = 3.5, DEFAULT_HEIGHT = 4, DEFAULT_LENGTH = 8,
@@ -128,7 +157,22 @@ ADS_Config = {
             DRIVE_SIDE_WIDTH_RATIO = 0.16,
             DRIVE_FRONT_SEARCH_LENGTH_RATIO = 0.40,
             MIN_DRIVE_REFERENCE_HEIGHT_RATIO = 0.08,
-            REACH_HEIGHT_OFFSET = 0.25
+            REACH_HEIGHT_OFFSET = 0.25,
+            -- Manual-inspection points. Heights are capped by SERVICE_POINTS.POINT_MAX_HEIGHT_ABOVE_GROUND.
+            POINTS = {
+                UPPER_SIDE_WIDTH_RATIO = 0.30, -- engine deck side (intake, radiator, air filter)
+                AIR_INTAKE_HEIGHT_RATIO = 0.80, -- rotary screen, high on the engine side
+                RADIATOR_BELOW_INTAKE = 0.35, -- m
+                AIR_FILTER_HEIGHT_RATIO = 0.55,
+                AIR_FILTER_REAR_OFFSET = 0.50, -- m behind the engine reference
+                BATTERY_BELOW_SERVICE_HEIGHT = 0.35, -- m under the lower service bank, front edge of the bay
+                MIN_BATTERY_HEIGHT = 0.60,
+                KINGPIN_TRACK_RATIO = 0.80, -- of the steered axle's half track
+                FEEDER_HALF_WIDTH = 0.65, -- m, feeder house pivot beside the feeder
+                FEEDER_PIVOT_FRONT_RADIUS_RATIO = 0.50, -- ahead of the front axle, in wheel radii
+                FEEDER_PIVOT_HEIGHT_RADIUS_RATIO = 1.00, -- above the front axle, in wheel radii
+                FEEDER_FALLBACK_LENGTH_RATIO = 0.40 -- without wheels
+            }
         },
         LIGHT_VEHICLE_GEOMETRY = {
             DEFAULT_WIDTH = 1.9, DEFAULT_HEIGHT = 1.8, DEFAULT_LENGTH = 5,
@@ -152,6 +196,17 @@ ADS_Config = {
             TRICYCLE_SINGLE_WHEEL_TRACK_RATIO = 0.25,
             TRICYCLE_ENGINE_AXLE_OFFSET = 0.15,
             TRICYCLE_BODY_INSET = 0.10,
+            -- Manual-inspection points around the engine bay (rear bay on tricycles).
+            POINTS = {
+                CORNER_HALF_TRACK_RATIO = 0.80, -- bay corners, of the half track
+                BODY_SIDE_INSET = 0.25, -- m inside the body side
+                CORNER_INSET = 0.25, -- m from the grille end of the bay
+                BATTERY_HEIGHT_RADIUS_RATIO = 1.00, -- above the axle, in wheel radii
+                AIR_FILTER_HEIGHT_RADIUS_RATIO = 1.20,
+                RADIATOR_HEIGHT_RADIUS_RATIO = 0.90, -- behind the grille
+                INTAKE_HEIGHT_RADIUS_RATIO = 1.50,
+                INTAKE_SIDE_RATIO = 0.50 -- of the corner offset
+            }
         },
         TRUCK_GEOMETRY = {
             DEFAULT_WIDTH = 2.5, DEFAULT_HEIGHT = 3.5, DEFAULT_LENGTH = 8,
@@ -169,7 +224,16 @@ ADS_Config = {
             HYDRAULIC_AXLE_REAR_METERS = 1.90,
             HYDRAULIC_SIDE_HALF_TRACK_RATIO = 0.70,
             REACH_HEIGHT_OFFSET = 0.20,
-            MIN_REFERENCE_HEIGHT_RATIO = 0.08
+            MIN_REFERENCE_HEIGHT_RATIO = 0.08,
+            -- Manual-inspection points (no radiator / air intake: trucks need no blow-out).
+            POINTS = {
+                FRAME_TOP_RADIUS_RATIO = 0.40, -- frame edge above the front axle, in wheel radii
+                AIR_FILTER_ABOVE_FRAME = 0.60, -- m, behind the cab at the side
+                AIR_FILTER_BEHIND_ENGINE = 0.80, -- m behind the engine reference
+                KINGPIN_TRACK_RATIO = 0.80, -- of the front axle's half track
+                HITCH_SIDE_OFFSET = 0.30, -- m beside the rear coupling
+                HITCH_FALLBACK_REAR_RADIUS_RATIO = 0.60 -- without a rear joint: behind the rear axle
+            }
         },
         LOADER_GEOMETRY = {
             DEFAULT_WIDTH = 2.2, DEFAULT_HEIGHT = 2.8, DEFAULT_LENGTH = 5,
@@ -184,7 +248,21 @@ ADS_Config = {
             FILTER_HEIGHT_OFFSET = 0.18,
             FILTER_LONGITUDINAL_OFFSET = 0.20,
             REACH_HEIGHT_OFFSET = 0.15,
-            MIN_REFERENCE_HEIGHT_RATIO = 0.08
+            MIN_REFERENCE_HEIGHT_RATIO = 0.08,
+            -- Manual-inspection points, in the engine frame unless noted.
+            POINTS = {
+                RADIATOR_REAR_INSET = 0.10, -- m ahead of the rear bay limit: the rear grille
+                RADIATOR_ABOVE_SERVICE = 0.45, -- m above the drain service height
+                HOOD_TOP_HEIGHT_RATIO = 0.62, -- air intake on the rear hood top, of body height
+                AIR_FILTER_ABOVE_SERVICE = 0.55,
+                BATTERY_REAR_RATIO = 0.50, -- from the rear bay limit towards the engine reference
+                BOOM_PIN_TRACK_RATIO = 0.55, -- of the front half track: boom pins beside the front frame
+                BOOM_PIN_HEIGHT_RADIUS_RATIO = 1.60, -- above the front axle, in wheel radii
+                BOOM_PIN_BEHIND_FRONT_AXLE_RADIUS_RATIO = 1.10,
+                SKID_STEER_BOOM_FORWARD = 0.35, -- m ahead of the rear limit: arm pivots high at the rear
+                SKID_STEER_BOOM_HEIGHT_RATIO = 0.75,
+                JOINT_SIDE_OFFSET = 0.45 -- m beside the articulation pivot axis
+            }
         },
         TELEHANDLER_GEOMETRY = {
             DEFAULT_WIDTH = 2.4, DEFAULT_HEIGHT = 2.6, DEFAULT_LENGTH = 5.5,
@@ -202,7 +280,18 @@ ADS_Config = {
             FILTER_HEIGHT_OFFSET = 0.18,
             REACH_HEIGHT_OFFSET = 0.15,
             MIN_REFERENCE_HEIGHT_RATIO = 0.08,
-            LAYOUT = "side", EXCLUDE_BOOM = true
+            LAYOUT = "side", EXCLUDE_BOOM = true,
+            -- Manual-inspection points (root frame).
+            POINTS = {
+                RADIATOR_ABOVE_SERVICE = 0.45, -- side grille of the engine bay, above the coolant drain
+                HOOD_TOP_HEIGHT_RATIO = 0.60, -- air intake on the engine cover, of body height
+                HOOD_TOP_SIDE_RATIO = 0.60, -- of the service half width
+                AIR_FILTER_ABOVE_SERVICE = 0.55,
+                KINGPIN_TRACK_RATIO = 0.80, -- front axle
+                BOOM_HEEL_SIDE = 0.45, -- m from the centre, opposite the engine bay
+                BOOM_HEEL_BEHIND_REAR_AXLE = 0.20,
+                BOOM_HEEL_HEIGHT_RATIO = 0.75
+            }
         },
         MACHINE_GEOMETRY = {
             DEFAULT_WIDTH = 2.8, DEFAULT_HEIGHT = 3.5, DEFAULT_LENGTH = 6,
@@ -220,7 +309,17 @@ ADS_Config = {
             FILTER_HEIGHT_OFFSET = 0.20, REACH_HEIGHT_OFFSET = 0.15,
             MIN_REFERENCE_HEIGHT_RATIO = 0,
             MAX_SCAN_NODES = 1800,
-            LAYOUT = "side", EXCLUDE_BOOM = true
+            LAYOUT = "side", EXCLUDE_BOOM = true,
+            -- Manual-inspection points, in the service frame of the drains.
+            POINTS = {
+                RADIATOR_ABOVE_SERVICE = 0.45, -- m, engine side above the coolant drain
+                INTAKE_ABOVE_SERVICE = 0.90, -- m, top of the engine hood
+                AIR_FILTER_ABOVE_SERVICE = 0.55,
+                KINGPIN_TRACK_RATIO = 0.80, -- of the greased axle's half track
+                SLEWING_RING_RADIUS = 0.60, -- m from a platform's turntable centre
+                WORK_UNIT_SIDE = 0.50, -- m from the centre, opposite the engine
+                WORK_UNIT_ABOVE_SERVICE = 0.60 -- m: boom mount / crane base
+            }
         },
         -- Preserve the generic filter placement for non-tractor machines.
         FILTER_FALLBACK = {
@@ -2487,7 +2586,7 @@ ADS_Config = {
                 }
             }
         },
-        VISUAL_INSPECTION_DURATION = 6000,
+        VISUAL_INSPECTION_DURATION = 7500,
 
         -- A completed field inspection is cached per vehicle on the client.
         -- Repeating it before the timeout and without an engine start takes
@@ -4347,6 +4446,21 @@ ADS_Config = {
             OPEN_MS = 1500,
             CLOSE_MS = 650
         },
+        -- Tool box of every self-propelled vehicle (ADS_VehicleToolBox): third
+        -- sector of the bare-hand inspection wheel. One item per slot; slots by
+        -- the vehicle's consumable size grade (battery, else air filter).
+        VEHICLE_TOOL_BOX = {
+            SLOTS_BY_GRADE = { S = 4, M = 6, L = 8 },
+            DEFAULT_SLOTS = 4,
+            MAX_SPEED_KMH = 1.0, -- the vehicle must stand still
+            SERVER_DISTANCE_TOLERANCE = 1.0, -- m added to INSPECTION_USE_DISTANCE on the server (latency)
+            MARKER_AIM_RADIUS = 0.13, -- fraction of screen height: keep the vehicle around its marker
+            MENU_REFRESH_MS = 100,
+            TRANSFER_TIMEOUT_MS = 2000,
+            FALLBACK_SYNC_MS = 2000, -- stored items follow their vehicle (hidden) at this interval
+            FALLBACK_MOVE_DISTANCE = 5, -- m the vehicle must move before they are repositioned
+            RESOLVE_TIMEOUT_MS = 60000 -- give up on saved items that never appear after loading
+        },
         -- Jumper cable clamps: the upper jaws open by OPEN_DEGREES while the
         -- owner aims at a vehicle (OPEN_SPEED: full strokes per second).
         JUMPER_CLAMPS = {
@@ -5051,7 +5165,9 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "IDLE_CURRENT_A", valueType = "float", configPath = "ELECTRICAL.IDLE_CURRENT_A" },
     { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
     { xmlKey = "LUBRICATION_DRYING_SPEED", valueType = "float", configPath = "CONSUMABLES.LUBRICATION_DRYING_SPEED" },
-    { xmlKey = "VISUAL_INSPECTION_DURATION", valueType = "float", configPath = "CONSUMABLES.VISUAL_INSPECTION_DURATION" },
+    -- Saved files hold the former 6000 ms default; carry them to the current default.
+    { xmlKey = "VISUAL_INSPECTION_DURATION", valueType = "float", configPath = "CONSUMABLES.VISUAL_INSPECTION_DURATION",
+        normalize = function(value) return value == 6000 and 7500 or value end },
     { xmlKey = "PRESHIFT_INSPECTION_CACHE", valueType = "bool", configPath = "CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED" },
     { xmlKey = "RAYCAST_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.RAYCAST_DISTANCE", aliases = { "JUMPER_CABLES_RAYCAST_DISTANCE" } },
     { xmlKey = "JUMPER_CABLES_MAX_CONNECTION_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.JUMPER_CABLES_MAX_CONNECTION_DISTANCE" },

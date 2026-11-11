@@ -1193,7 +1193,13 @@ local function onHandToolLoaded(_, handTool, loadingState, arguments)
             handTool:delete()
         end
         if entry ~= nil and not vehicle.isDeleted then
-            unparkServer(vehicle)
+            -- An item taken from a vehicle tool box returns there instead of
+            -- appearing at its hidden fallback position.
+            if arguments.onFailed ~= nil then
+                arguments.onFailed(vehicle)
+            else
+                unparkServer(vehicle)
+            end
         end
         sendFeedback(player, connection, gripFeedback(vehicle, M.FEEDBACK.UNAVAILABLE))
         return
@@ -1203,7 +1209,11 @@ local function onHandToolLoaded(_, handTool, loadingState, arguments)
 
     if not player:getCanPickupHandTool(handTool) then
         handTool:delete()
-        unparkServer(vehicle)
+        if arguments.onFailed ~= nil then
+            arguments.onFailed(vehicle)
+        else
+            unparkServer(vehicle)
+        end
         sendFeedback(player, connection, gripFeedback(vehicle, M.FEEDBACK.HANDS_FULL))
         return
     end
@@ -1367,6 +1377,75 @@ function M.consumeStoredGreaseGun(player, handTool, vehicle)
     finishProxy(handTool)
     serverParked[vehicle] = nil
     vehicle:delete()
+    return true
+end
+
+-- ----------------------------------------------------------
+--                 VEHICLE TOOL BOX STORAGE
+-- ----------------------------------------------------------
+-- An item kept in a vehicle tool box (ADS_VehicleToolBox) stays a world
+-- object, parked like a held one: hidden, out of physics and excluded from
+-- every scan that skips parked items. Its entry carries no player.
+
+function M.isStored(vehicle)
+    local entry = vehicle ~= nil and serverParked[vehicle] or nil
+    return entry ~= nil and entry.stored == true
+end
+
+--- Move a firmly held item into storage: its proxy ends, the item stays parked.
+function M.storeHeldServer(player, handTool, vehicle)
+    local entry = serverParked[vehicle]
+    if g_server == nil or entry == nil or entry.player ~= player or entry.handTool ~= handTool
+        or vehicle.isDeleted or handTool == nil or handTool.isDeleted
+        or handTool:getCarryingPlayer() ~= player then
+        return false
+    end
+    M.stopPourServer(handTool, nil)
+    finishProxy(handTool)
+    serverParked[vehicle] = { stored = true }
+    return true
+end
+
+--- Park a world item as stored (dropped from the hands, or restored from a savegame).
+function M.parkStoredServer(vehicle)
+    if g_server == nil or vehicle == nil or vehicle.isDeleted then
+        return false
+    end
+    serverParked[vehicle] = { stored = true }
+    parkServer(vehicle)
+    return true
+end
+
+--- Put a stored item back into the world at the given pose.
+function M.unparkStoredServer(vehicle, x, y, z, rotY)
+    if g_server == nil or vehicle == nil or vehicle.isDeleted or not M.isStored(vehicle) then
+        return false
+    end
+    unparkServer(vehicle, x, y, z, rotY)
+    return true
+end
+
+--- Hand a stored item straight into a firm grip. onFailed(vehicle) runs when
+--- the proxy cannot be handed out; it must store or place the item again.
+function M.gripStoredServer(player, vehicle, connection, onFailed)
+    if g_server == nil or player == nil or player.isDeleted == true or vehicle == nil or vehicle.isDeleted
+        or not M.isStored(vehicle) or not M.isGrippable(vehicle) or not M.canTakeIntoHands(player) then
+        return false
+    end
+    local handToolFilename = M.getHandToolFilenameFor(vehicle)
+    if handToolFilename == nil then
+        return false
+    end
+
+    reserveServer(vehicle, player)
+
+    local data = HandToolLoadingData.new()
+    data:setFilename(handToolFilename)
+    data:setOwnerFarmId(player.farmId or vehicle:getOwnerFarmId())
+    data:setIsSaved(false)
+    data:setCanBeDropped(false)
+    data:setIsRegistered(false)
+    data:load(onHandToolLoaded, M, { player = player, vehicle = vehicle, connection = connection, onFailed = onFailed })
     return true
 end
 

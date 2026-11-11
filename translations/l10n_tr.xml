@@ -2632,6 +2632,19 @@
         <text name="ads_tractor_jack_anchor" text="Krikoyu sabitle" />
         <text name="ads_tractor_jack_lower" text="Krikoyu indir ve serbest bırak" />
         <text name="ads_tractor_jack_pump" text="Krikoyu pompala" />
+        <text name="ads_vehicle_toolbox" text="Alet kutusu"/>
+        <text name="ads_vehicle_toolbox_title" text="Alet kutusu: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="Al: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="Araca koy: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="Boş yer %d / %d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s / %s"/>
+        <text name="ads_vehicle_toolbox_full" text="Aracın alet kutusu dolu"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="Bu, aracın alet kutusuna konamaz"/>
+        <text name="ads_vehicle_toolbox_moving" text="Önce aracı durdurun"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="Önce ellerinizi boşaltın"/>
+        <text name="ads_vehicle_toolbox_reserved" text="Kutu bir iş emri için ayrılmış"/>
+        <text name="ads_vehicle_toolbox_too_far" text="Araca yaklaşın"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="Aracın alet kutusu kullanılamıyor"/>
     </texts>
 </l10n>
 

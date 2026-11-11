@@ -810,6 +810,7 @@ function AdvancedDamageSystem.initSpecialization()
     ADS_Consumables.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Thermal.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Maintenance.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_VehicleToolBox.registerSavegameSchema(schemaSavegame, baseKey)
 
     schema:setXMLSpecializationType()
 end
@@ -1005,6 +1006,9 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
 
         log_dbg("Saved condition:", spec.conditionLevel)
     end
+    if spec ~= nil and self.isServer then
+        ADS_VehicleToolBox.saveState(self, xmlFile, key)
+    end
 end
 
 -- ==========================================================
@@ -1076,6 +1080,9 @@ function AdvancedDamageSystem:onPostLoad(savegame)
 
         local adsKey = savegame.key .. ".AdvancedDamageSystem"
         ADS_UsedVehicles.loadState(self, savegame.xmlFile, adsKey)
+        if self.isServer then
+            ADS_VehicleToolBox.loadState(self, savegame.xmlFile, adsKey)
+        end
     end
     AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
     if AdvancedDamageSystem.getIsVehicleExcludedByDefault(self)
@@ -1155,6 +1162,7 @@ function AdvancedDamageSystem:onDelete()
     local spec = self.spec_AdvancedDamageSystem
 
     ADS_ExhaustPuffs.release(self)
+    ADS_VehicleToolBox.onVehicleDelete(self)
     ADS_Consumables.releaseRadiatorFanDust(self)
     ADS_Consumables.releaseRadiatorFanAudio(self)
     ADS_Consumables.releaseCoolingFanAudio(self)

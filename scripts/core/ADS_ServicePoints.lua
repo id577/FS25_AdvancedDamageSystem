@@ -37,6 +37,22 @@
 -- Remaining powered machines use bounded aggregate hints with type/layout
 -- fallbacks. Forestry service follows its motor frame or rotating upper body;
 -- upper-body bounds deliberately exclude the machine's extended boom envelope.
+-- Manual-inspection points (air filter, battery, radiator, air intake and the four
+-- lubrication units) resolve catalog marker -> inferred geometry.points -> body-size
+-- fallback. Inferred and fallback points are kept inside the body, below a hand-reach
+-- height and apart from every other manual-inspection point (fluids stay where they
+-- are); catalog markers are taken as given. The result is cached per vehicle and does
+-- not depend on the inspection mode, so a later grease-gun mode reads the same points.
+-- Tractors infer them from the axle regions (spec section 3); name hints for battery,
+-- air filter and air intake choose side and length only. Inferred points are settled
+-- (body, height, separation) in construction space, before an articulated tractor's
+-- points become half-frame-local, so steering at first use cannot shift them.
+-- Harvesters place them in the root frame from the engine-side bank, the steered
+-- axle and the front axle (feeder house). Loaders keep them on the engine frame (boom
+-- pins on the front frame of an articulated loader); telehandlers use the root frame.
+-- Trucks and light vehicles place them in the root frame around their service bays.
+-- Other machines and forestry keep them on the drains' service frame (a rotating
+-- platform carries all of its points), bounded in that frame's own box.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
@@ -44,12 +60,93 @@ local RATCHET_TYPE = (g_currentModName or "") .. ".adsRatchet"
 M.MOTOR_OIL = "motorOil"
 M.DRAIN_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"}
 M.HAND_KEYS = {"inspection"}
+-- The four lubrication units are also the points a grease-gun mode will show.
+M.LUBRICATION_POINT_KEYS = {"chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication"}
+M.INSPECTION_POINT_KEYS = {"airFilter", "battery", "radiator", "airIntake",
+    "chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication"}
+-- Cooling and intake rows exist only where the machine needs blow-out cleaning,
+-- exactly as in the inspection window.
+local blowOutPointKeys = {radiator = true, airIntake = true}
 local drainCatalogPaths = {}
 for _, key in ipairs(M.DRAIN_KEYS) do
     drainCatalogPaths[key] = "servicePoints." .. key .. "Drain"
 end
+local pointCatalogPaths = {}
+for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+    pointCatalogPaths[key] = "servicePoints." .. key .. "Marker"
+end
 
 local inferredGeometry = setmetatable({}, {__mode = "k"})
+
+-- ==========================================================
+--          MANUAL INSPECTION POINT PLACEMENT HELPERS
+-- ==========================================================
+
+local SEPARATION_STEP = 0.05 -- m, search step when a point has to move apart
+
+local function isClearOfPoints(x, y, z, occupied, minSquared)
+    for _, other in ipairs(occupied) do
+        local dx, dy, dz = x - other[1], y - other[2], z - other[3]
+        if dx * dx + dy * dy + dz * dz < minSquared then return false end
+    end
+    return true
+end
+
+-- Smallest shift along z, in the body, that clears every occupied point.
+local function findClearZ(x, y, z, occupied, minSquared, minZ, maxZ)
+    if isClearOfPoints(x, y, z, occupied, minSquared) then return z, true end
+    for step = 1, math.ceil((maxZ - minZ) / SEPARATION_STEP) do
+        for sign = 1, -1, -2 do
+            local candidate = z + sign * step * SEPARATION_STEP
+            if candidate >= minZ and candidate <= maxZ and isClearOfPoints(x, y, candidate, occupied, minSquared) then
+                return candidate, true
+            end
+        end
+    end
+    return z, false
+end
+
+-- Body box for manual points in the root frame. vehicle.size is measured in the
+-- root frame at load, which is also the construction frame of articulated machines.
+local function getPointLimits(vehicle)
+    local config = ADS_Config.SERVICE_POINTS
+    local size = vehicle.size or {}
+    local width, height, length = size.width or 2, size.height or 2, size.length or 3
+    local centerX, bottomY, centerZ = size.widthOffset or 0, size.heightOffset or 0, size.lengthOffset or 0
+    local inset = config.POINT_BODY_INSET
+    local limits = {width = width, height = height, length = length,
+        centerX = centerX, bottomY = bottomY, centerZ = centerZ,
+        minX = centerX - width * 0.5 + inset, maxX = centerX + width * 0.5 - inset,
+        minZ = centerZ - length * 0.5 + inset, maxZ = centerZ + length * 0.5 - inset,
+        maxY = bottomY + config.POINT_MAX_HEIGHT_ABOVE_GROUND}
+    if limits.minX > limits.maxX then limits.minX, limits.maxX = centerX, centerX end
+    if limits.minZ > limits.maxZ then limits.minZ, limits.maxZ = centerZ, centerZ end
+    return limits
+end
+
+-- Inferring families settle their manual points in construction space, before any
+-- conversion to a component frame: inside the body, below hand-reach height and
+-- apart from the fluid markers and from each other. Component-local points are not
+-- moved again later (that would depend on the current steering pose); root-frame
+-- points pass the same rules once more for applicability-aware separation.
+local function settleInferredPoints(vehicle, points, occupied, limits)
+    limits = limits or getPointLimits(vehicle)
+    local separation = ADS_Config.SERVICE_POINTS.POINT_MIN_SEPARATION
+    local minSquared = separation * separation
+    for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+        local point = points[key]
+        if point ~= nil then
+            local x = math.max(limits.minX, math.min(point[1], limits.maxX))
+            local y = math.min(point[2], limits.maxY)
+            local z = math.max(limits.minZ, math.min(point[3], limits.maxZ))
+            local clearZ, clear = findClearZ(x, y, z, occupied, minSquared, limits.minZ, limits.maxZ)
+            point.shifts = {width = x - point[1], height = y - point[2], length = z - point[3],
+                separation = clearZ - z, separationFailed = not clear}
+            point[1], point[2], point[3] = x, y, clearZ
+            occupied[#occupied + 1] = {x, y, clearZ}
+        end
+    end
+end
 
 local function getCrawlerSupports(vehicle, references)
     local crawlers = vehicle.spec_crawlers ~= nil and vehicle.spec_crawlers.crawlers or nil
@@ -117,6 +214,120 @@ local function getCrawlerSupports(vehicle, references)
     return supports
 end
 
+-- Tractor manual-inspection points (spec section 3), in the same construction space
+-- as the drains. Name hints (battery, air filter, air intake) select side and length
+-- only; heights always follow the axle regions. f carries the axle estimate.
+local function inferTractorPoints(vehicle, references, f)
+    local config = ADS_Config.SERVICE_POINTS.TRACTOR_GEOMETRY
+    local definitions = config.POINTS
+    local regions = f.regions
+    local root = vehicle.rootNode
+    local refRoot = references and references[root] or root
+    local size = vehicle.size or {}
+    local bodyFront = (size.length or 6) * 0.5 + (size.lengthOffset or 0)
+    local midZ = (f.frontZ + f.rearZ) * 0.5
+
+    -- Scanned on the region's own frame (the half-frame of an articulated tractor),
+    -- then expressed in construction space like the cooling reference.
+    local function findHint(service, regionName, minZ, maxZ, minHeightRatio)
+        if ADS_VehicleProfile.getTractorServicePosition == nil then return nil end
+        local node = references and regions[regionName][5] or root
+        local refNode = references and references[node] or node
+        local _, _, low = localToLocal(refRoot, refNode, 0, f.frontY, minZ)
+        local _, _, high = localToLocal(refRoot, refNode, 0, f.frontY, maxZ)
+        local x, y, z = ADS_VehicleProfile.getTractorServicePosition(vehicle, node, service,
+            math.min(low, high), math.max(low, high), references ~= nil, minHeightRatio)
+        if x == nil then return nil end
+        return localToLocal(refNode, refRoot, x, y, z)
+    end
+    local function along(regionName, fraction)
+        local region = regions[regionName]
+        return region[1] + (region[2] - region[1]) * fraction
+    end
+    local function above(regionName, ratio)
+        local region = regions[regionName]
+        return region[3] + region[4] * ratio
+    end
+    local function sideOf(hintX, fallback)
+        if hintX ~= nil and math.abs(hintX) > 0.05 then return hintX > 0 and 1 or -1 end
+        return fallback < 0 and -1 or 1
+    end
+
+    local points = {}
+    -- The engine bay runs from the cab (front edge of the transmission region) to the nose.
+    local cabZ = along("transmission", 1)
+
+    local d = definitions.airFilter
+    local hintX, _, hintZ = findHint("airFilter", "engine", cabZ, bodyFront)
+    local filterSide = sideOf(hintX, d[2])
+    points.airFilter = {filterSide * math.abs(d[2]) * f.halfWidth, above("engine", d[4]), hintZ or along("engine", d[3])}
+
+    -- The pre-cleaner sits on the air filter's side unless it has its own hint.
+    d = definitions.airIntake
+    hintX, _, hintZ = findHint("airIntake", "engine", cabZ, bodyFront)
+    points.airIntake = {sideOf(hintX, filterSide) * math.abs(d[2]) * f.halfWidth, above("engine", d[4]),
+        hintZ or along("engine", d[3])}
+
+    -- The grille face, a little inside the cooling reference, not the hood centre.
+    d = definitions.radiator
+    local radiatorY, radiatorZ = above("engine", d[4]), along("engine", d[3])
+    if f.coolingZ ~= nil then
+        radiatorZ = f.coolingZ
+        if f.coolingFound then radiatorY = f.coolingY end
+    end
+    points.radiator = {0, radiatorY, math.max(regions.engine[1], radiatorZ - config.POINT_RADIATOR_INSET)}
+
+    -- Cab step by default; a hint may put it anywhere along the body (front batteries).
+    d = definitions.battery
+    hintX, _, hintZ = findHint("battery", "transmission", f.rearZ - f.rearRadius, bodyFront, 0)
+    local batterySide = sideOf(hintX, d[2])
+    points.battery = {batterySide * math.abs(d[2]) * f.halfWidth, above("transmission", d[4]),
+        hintZ or along("transmission", d[3])}
+    if hintZ ~= nil and hintZ >= midZ then points.battery.region = "engine" end
+
+    -- Lubrication sits on the real unit; lateral fractions are of the half track.
+    d = definitions.chassisLubrication -- front axle kingpin
+    points.chassisLubrication = {sideOf(nil, d[2]) * math.abs(d[2]) * f.halfTrack,
+        f.frontY + f.frontRadius * d[4], f.frontZ}
+
+    -- Rear implement joint (three-point hitch) if there is one; its height follows the
+    -- rear axle, so a raised or lowered hitch at first use does not move the point.
+    d = definitions.hitchLubrication
+    local hitchZ
+    local joints = vehicle.spec_attacherJoints ~= nil and vehicle.spec_attacherJoints.attacherJoints or nil
+    local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
+    if type(joints) == "table" and implementType ~= nil then
+        for _, joint in ipairs(joints) do
+            local transform = joint.jointTransform
+            if joint.jointType == implementType and transform ~= nil and transform ~= 0 then
+                local z
+                if references == nil then
+                    z = select(3, localToLocal(transform, root, 0, 0, 0))
+                elseif vehicle.getParentComponent ~= nil then
+                    local component = vehicle:getParentComponent(transform)
+                    if component ~= nil and references[component] ~= nil then
+                        local x, y, lz = localToLocal(transform, component, 0, 0, 0)
+                        z = select(3, localToLocal(references[component], refRoot, x, y, lz))
+                    end
+                end
+                if z ~= nil and z < midZ and (hitchZ == nil or z < hitchZ) then hitchZ = z end
+            end
+        end
+    end
+    points.hitchLubrication = {config.POINT_HITCH_SIDE_OFFSET, f.rearY + f.rearRadius * d[4],
+        hitchZ or (f.rearZ - f.rearRadius * config.POINT_HITCH_FALLBACK_REAR_RADIUS_RATIO)}
+
+    -- Loader bracket: middle of the wheelbase, on the side away from the battery.
+    d = definitions.loaderLubrication
+    points.loaderLubrication = {-batterySide * math.abs(d[2]) * f.halfTrack,
+        f.frontY + f.frontRadius * d[4], f.rearZ + (f.frontZ - f.rearZ) * d[3]}
+
+    local occupied = {}
+    for _, marker in pairs(f.markers) do occupied[#occupied + 1] = {marker[1], marker[2], marker[3]} end
+    settleInferredPoints(vehicle, points, occupied)
+    return points
+end
+
 local function inferGeometry(vehicle, references)
     local family = ADS_VehicleProfile.getFluidCapacityFamily(vehicle)
     if family ~= "tractor" and family ~= "heavyTractor"
@@ -182,6 +393,8 @@ local function inferGeometry(vehicle, references)
         local axleZ = select(3, localToLocal(references and references[vehicle.rootNode] or vehicle.rootNode,
             references and references[coolingNode] or coolingNode, 0, frontY, frontZ))
         local coolingX, coolingY, coolingZ = ADS_VehicleProfile.getFrontCoolingPosition(vehicle, coolingNode, axleZ, wheelbase, frontRadius)
+        -- A real cooling mesh gives the radiator its height; the body-nose fallback below does not.
+        local coolingFound = coolingZ ~= nil
         if coolingZ == nil and supports ~= nil then
             -- Track centres describe running gear, not the end of the hood.
             -- With no cooling hint, use the body nose for coolant only.
@@ -197,12 +410,23 @@ local function inferGeometry(vehicle, references)
             z = math.max(regions.engine[1], z)
             geometry.drains.coolant[3], geometry.markers.coolant[3] = z, z
         end
+        local constructionCooling = {}
+        if coolingZ ~= nil then
+            constructionCooling = {localToLocal(references and references[coolingNode] or coolingNode,
+                references and references[vehicle.rootNode] or vehicle.rootNode, coolingX, coolingY, coolingZ)}
+        end
+        geometry.points = inferTractorPoints(vehicle, references, {regions = regions, markers = geometry.markers,
+            frontY = frontY, frontZ = frontZ, frontRadius = frontRadius, rearY = rearY, rearZ = rearZ,
+            rearRadius = rearRadius, halfTrack = halfTrack, halfWidth = halfWidth,
+            coolingY = constructionCooling[2], coolingZ = constructionCooling[3], coolingFound = coolingFound})
         if references ~= nil then
             if frontNode == rearNode then return nil end
             for _, points in pairs(geometry) do
                 for key, point in pairs(points) do
-                    local definition = config.DRAINS[key] or config.FILTERS[key]
-                    local node = regions[definition[1]][5]
+                    -- geometry.points (manual-inspection points) has no drain or filter
+                    -- definition; config.POINTS gives its region, or this would index nil.
+                    local definition = config.DRAINS[key] or config.FILTERS[key] or config.POINTS[key]
+                    local node = regions[point.region or definition[1]][5]
                     point[1], point[2], point[3] = localToLocal(references[vehicle.rootNode], references[node],
                         point[1], point[2], point[3])
                     point.node = node
@@ -237,6 +461,96 @@ local function inferArticulatedGeometry(vehicle, joint, infer, includeAxles)
     local geometry = infer(vehicle, references)
     for _, node in pairs(references) do delete(node) end
     return geometry
+end
+
+-- Harvester manual-inspection points (spec section 3). Root frame, like the lower
+-- service bank: the engine side carries cooling, intake, air filter and battery; the
+-- steered axle and the feeder house carry the grease points. c holds the bank layout.
+local function inferHarvesterPoints(vehicle, c, geometry)
+    local config = ADS_Config.SERVICE_POINTS.HARVESTER_GEOMETRY
+    local points = config.POINTS
+    local root = vehicle.rootNode
+    local size = vehicle.size or {}
+    local maxY = (size.heightOffset or 0) + ADS_Config.SERVICE_POINTS.POINT_MAX_HEIGHT_ABOVE_GROUND
+    local upperX = math.max(0, math.min(c.width * points.UPPER_SIDE_WIDTH_RATIO, c.width * 0.5 - config.BODY_INSET_METERS))
+    local lowerX = math.max(0, math.min(c.width * config.SERVICE_SIDE_WIDTH_RATIO, config.LOWER_BODY_HALF_WIDTH_MAX,
+        c.width * 0.5 - config.BODY_INSET_METERS))
+    local function hint(service)
+        if ADS_VehicleProfile.getHarvesterServicePosition == nil then return nil end
+        local x, _, z = ADS_VehicleProfile.getHarvesterServicePosition(vehicle, service)
+        return x, z
+    end
+    local function sideOf(x, fallback)
+        if x ~= nil and math.abs(x) > config.BODY_INSET_METERS then return x > 0 and 1 or -1 end
+        return fallback
+    end
+
+    local result = {}
+    -- Rotary screen high on the engine side; the radiator sits just below it.
+    local intakeX, intakeZ = hint("airIntake")
+    local intakeSide = sideOf(intakeX, c.side)
+    local intakeY = math.min(c.height * points.AIR_INTAKE_HEIGHT_RATIO, maxY)
+    result.airIntake = {intakeSide * upperX, intakeY, intakeZ or c.engineZ}
+    result.radiator = {intakeSide * upperX, intakeY - points.RADIATOR_BELOW_INTAKE, c.coolantZ}
+    local filterX, filterZ = hint("airFilter")
+    result.airFilter = {sideOf(filterX, c.side) * upperX, math.min(c.height * points.AIR_FILTER_HEIGHT_RATIO, maxY),
+        filterZ or (c.engineZ - points.AIR_FILTER_REAR_OFFSET)}
+    -- Low at the front edge of the engine bay, next to the ladder platform.
+    local batteryX, batteryZ = hint("battery")
+    result.battery = {sideOf(batteryX, c.side) * lowerX,
+        math.max(points.MIN_BATTERY_HEIGHT, c.serviceY - points.BATTERY_BELOW_SERVICE_HEIGHT), batteryZ or c.maxZ}
+
+    -- Axles: the steered one (usually rear) carries the kingpins, the front one the feeder house.
+    local steered, front
+    for _, wheel in ipairs(vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}) do
+        local physics = wheel.physics
+        if physics ~= nil and physics.positionZ ~= nil and physics.radius ~= nil and physics.radius > 0
+            and wheel.node ~= nil and wheel.node ~= 0 then
+            local x, y, z = localToLocal(wheel.node, root, physics.positionX, physics.positionY, physics.positionZ)
+            local entry = {x = math.abs(x), y = y, z = z, radius = physics.radius}
+            if front == nil or z > front.z + 0.01 then front = entry
+            elseif math.abs(z - front.z) <= 0.01 and entry.x > 0.01 then front.x = math.min(front.x, entry.x) end
+            if (physics.rotSpeed or 0) ~= 0 or (physics.rotMax or 0) ~= 0 then
+                if steered == nil or z < steered.z - 0.01 then steered = entry
+                elseif math.abs(z - steered.z) <= 0.01 and entry.x > 0.01 then steered.x = math.min(steered.x, entry.x) end
+            end
+        end
+    end
+    if steered == nil and c.rearAxleZ ~= nil then
+        for _, wheel in ipairs(vehicle.spec_wheels.wheels) do
+            local physics = wheel.physics
+            if physics ~= nil and physics.positionZ ~= nil and wheel.node ~= nil and wheel.node ~= 0 then
+                local x, y, z = localToLocal(wheel.node, root, physics.positionX, physics.positionY, physics.positionZ)
+                if math.abs(z - c.rearAxleZ) <= 0.01 and (steered == nil or math.abs(x) < steered.x) then
+                    steered = {x = math.abs(x), y = y, z = z, radius = physics.radius}
+                end
+            end
+        end
+    end
+    if steered ~= nil then
+        result.chassisLubrication = {c.side * steered.x * points.KINGPIN_TRACK_RATIO, steered.y, steered.z}
+    else
+        result.chassisLubrication = {c.side * lowerX, c.serviceY * 0.6, c.minZ}
+    end
+    local feederX = -c.side * math.max(0, math.min(points.FEEDER_HALF_WIDTH, c.width * 0.5 - config.BODY_INSET_METERS))
+    if front ~= nil and (steered == nil or front.z > steered.z) then
+        result.workUnitLubrication = {feederX, front.y + front.radius * points.FEEDER_PIVOT_HEIGHT_RADIUS_RATIO,
+            front.z + front.radius * points.FEEDER_PIVOT_FRONT_RADIUS_RATIO}
+    else
+        result.workUnitLubrication = {feederX, c.serviceY, c.length * points.FEEDER_FALLBACK_LENGTH_RATIO}
+    end
+
+    local occupied = {}
+    for _, marker in pairs(geometry.markers) do
+        local node = marker.node
+        if node ~= nil and node ~= root then
+            occupied[#occupied + 1] = {localToLocal(node, root, marker[1], marker[2], marker[3])}
+        else
+            occupied[#occupied + 1] = {marker[1], marker[2], marker[3]}
+        end
+    end
+    settleInferredPoints(vehicle, result, occupied)
+    return result
 end
 
 local function inferHarvesterGeometry(vehicle)
@@ -329,7 +643,90 @@ local function inferHarvesterGeometry(vehicle)
         config.FILTER_SIDE_WIDTH_RATIO, serviceY + config.FILTER_HEIGHT_OFFSET, driveMaxZ)
     geometry.filters.hydraulicOilFilter = point(driveSide, hydraulicZ, hydraulicNode,
         config.FILTER_SIDE_WIDTH_RATIO, serviceY + config.FILTER_HEIGHT_OFFSET, driveMaxZ)
+    geometry.points = inferHarvesterPoints(vehicle, {side = side, width = width, height = height, length = length,
+        serviceY = serviceY, engineZ = engineZ, coolantZ = coolantZ, minZ = minZ, maxZ = maxZ,
+        rearAxleZ = rearAxleZ}, geometry)
     return geometry
+end
+
+-- Road machines (trucks, light vehicles): name hints in the root frame give side and length.
+local function getRoadPointHint(vehicle, aggregate, minZ, maxZ, config)
+    if ADS_VehicleProfile.getRoadServicePosition == nil then return nil end
+    local x, _, z = ADS_VehicleProfile.getRoadServicePosition(vehicle, aggregate, minZ, maxZ, config)
+    return x, z
+end
+
+local function getHintSide(x, fallback, deadZone)
+    if x ~= nil and math.abs(x) > (deadZone or 0.05) then return x > 0 and 1 or -1 end
+    return fallback
+end
+
+-- Rearmost attacher joint behind midZ (any type: trailer hitch, fifth wheel), root frame.
+local function findRearJointPosition(vehicle, midZ)
+    local joints = vehicle.spec_attacherJoints ~= nil and vehicle.spec_attacherJoints.attacherJoints or nil
+    local bestX, bestY, bestZ
+    for _, joint in ipairs(type(joints) == "table" and joints or {}) do
+        local transform = joint.jointTransform
+        if transform ~= nil and transform ~= 0 then
+            local x, y, z = localToLocal(transform, vehicle.rootNode, 0, 0, 0)
+            if z < midZ and (bestZ == nil or z < bestZ) then bestX, bestY, bestZ = x, y, z end
+        end
+    end
+    return bestX, bestY, bestZ
+end
+
+local function settleRootPoints(vehicle, points, geometry)
+    local occupied = {}
+    for _, marker in pairs(geometry.markers) do occupied[#occupied + 1] = {marker[1], marker[2], marker[3]} end
+    settleInferredPoints(vehicle, points, occupied)
+    return points
+end
+
+-- Light vehicles (spec section 3): engine-bay corners for battery and air filter, the
+-- grille for radiator and intake (shown only where blow-out applies). c is the bay.
+local function inferLightVehiclePoints(vehicle, c, geometry)
+    local config = ADS_Config.SERVICE_POINTS.LIGHT_VEHICLE_GEOMETRY
+    local points = config.POINTS
+    local size = vehicle.size or {}
+    local corner = math.max(0, math.min(c.halfTrack * points.CORNER_HALF_TRACK_RATIO,
+        (size.width or config.DEFAULT_WIDTH) * 0.5 - points.BODY_SIDE_INSET))
+    local batteryX, batteryZ = getRoadPointHint(vehicle, "battery", c.minZ, c.maxZ, config)
+    local batterySide = getHintSide(batteryX, -1)
+    local filterX, filterZ = getRoadPointHint(vehicle, "airFilter", c.minZ, c.maxZ, config)
+    local function clampZ(z) return math.max(c.minZ, math.min(z, c.maxZ)) end
+    local result = {}
+    result.battery = {batterySide * corner, c.axleY + c.radius * points.BATTERY_HEIGHT_RADIUS_RATIO,
+        clampZ(batteryZ or c.grilleZ - c.direction * points.CORNER_INSET)}
+    result.airFilter = {getHintSide(filterX, -batterySide) * corner, c.axleY + c.radius * points.AIR_FILTER_HEIGHT_RADIUS_RATIO,
+        clampZ(filterZ or c.engineZ)}
+    result.radiator = {0, c.axleY + c.radius * points.RADIATOR_HEIGHT_RADIUS_RATIO, c.grilleZ}
+    result.airIntake = {corner * points.INTAKE_SIDE_RATIO, c.axleY + c.radius * points.INTAKE_HEIGHT_RADIUS_RATIO, c.grilleZ}
+    return settleRootPoints(vehicle, result, geometry)
+end
+
+-- Trucks (spec section 3): battery box on the frame opposite the hydraulic tank, air
+-- filter behind the cab, kingpins of the front axle and the rear coupling.
+local function inferTruckPoints(vehicle, c, geometry)
+    local config = ADS_Config.SERVICE_POINTS.TRUCK_GEOMETRY
+    local points = config.POINTS
+    local size = vehicle.size or {}
+    local outer = math.max(0, (size.width or config.DEFAULT_WIDTH) * 0.5 - config.BODY_INSET)
+    local batteryX, batteryZ = getRoadPointHint(vehicle, "battery", c.rearLimit, c.frontLimit, config)
+    local batterySide = getHintSide(batteryX, c.tankSide >= 0 and -1 or 1)
+    local filterX, filterZ = getRoadPointHint(vehicle, "airFilter", c.rearLimit, c.frontLimit, config)
+    local frameTop = c.axleY + c.radius * points.FRAME_TOP_RADIUS_RATIO
+    local result = {}
+    result.battery = {batterySide * math.min(math.abs(c.tankSide), outer), frameTop, batteryZ or c.transmissionZ}
+    result.airFilter = {getHintSide(filterX, -batterySide) * outer, frameTop + points.AIR_FILTER_ABOVE_FRAME,
+        filterZ or (c.engineZ - points.AIR_FILTER_BEHIND_ENGINE)}
+    result.chassisLubrication = {c.frontHalfTrack * points.KINGPIN_TRACK_RATIO, c.axleY, c.frontZ}
+    local jointX, jointY, jointZ = findRearJointPosition(vehicle, (c.frontZ + c.rearZ) * 0.5)
+    if jointZ ~= nil then
+        result.hitchLubrication = {jointX + points.HITCH_SIDE_OFFSET, jointY, jointZ}
+    else
+        result.hitchLubrication = {points.HITCH_SIDE_OFFSET, frameTop, c.rearZ - c.rearRadius * points.HITCH_FALLBACK_REAR_RADIUS_RATIO}
+    end
+    return settleRootPoints(vehicle, result, geometry)
 end
 
 local function inferLightVehicleGeometry(vehicle)
@@ -372,6 +769,9 @@ local function inferLightVehicleGeometry(vehicle)
         geometry.filters.fuelFilter = rearPoint(-side, bayZ, config.FILTER_HEIGHT_RADIUS_RATIO)
         geometry.filters.transmissionHydraulicOilFilter = rearPoint(side, bayZ - config.MIN_DRAIN_SEPARATION,
             config.FILTER_HEIGHT_RADIUS_RATIO)
+        -- Rear bay: the grille faces backwards, at the body's rear end.
+        geometry.points = inferLightVehiclePoints(vehicle, {halfTrack = halfTrack, axleY = rearY, radius = rearRadius,
+            minZ = bodyRear, maxZ = rearZ + wheelbase * 0.5, engineZ = bayZ, grilleZ = bodyRear, direction = -1}, geometry)
         return geometry
     end
     local bodyFront = (size.length or config.DEFAULT_LENGTH) * 0.5 + (size.lengthOffset or 0) - config.BODY_FRONT_INSET
@@ -406,6 +806,8 @@ local function inferLightVehicleGeometry(vehicle)
     geometry.filters.fuelFilter = point(-side, engineZ + config.FILTER_LONGITUDINAL_OFFSET, config.FILTER_HEIGHT_RADIUS_RATIO)
     geometry.filters.transmissionHydraulicOilFilter = {side,
         axleY + radius * config.FILTER_HEIGHT_RADIUS_RATIO, transmissionZ}
+    geometry.points = inferLightVehiclePoints(vehicle, {halfTrack = halfTrack, axleY = axleY, radius = radius,
+        minZ = minZ, maxZ = maxZ, engineZ = engineZ, grilleZ = maxZ, direction = 1}, geometry)
     return geometry
 end
 
@@ -413,15 +815,19 @@ local function inferTruckGeometry(vehicle)
     local config = ADS_Config.SERVICE_POINTS.TRUCK_GEOMETRY
     local wheels = vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}
     if #wheels < 4 then return nil end
-    local frontZ, rearZ, axleY, radius, halfTrack
+    local frontZ, rearZ, axleY, radius, halfTrack, rearRadius, frontHalfTrack
     for _, wheel in ipairs(wheels) do
         local physics = wheel.physics
         if physics ~= nil and physics.positionZ ~= nil and physics.radius ~= nil and physics.radius > 0
             and wheel.node ~= nil and wheel.node ~= 0 then
             local x, y, z = localToLocal(wheel.node, vehicle.rootNode,
                 physics.positionX, physics.positionY, physics.positionZ)
-            if frontZ == nil or z > frontZ then frontZ, axleY, radius = z, y, physics.radius end
-            rearZ = math.min(rearZ or z, z)
+            if frontZ == nil or z > frontZ + 0.01 then
+                frontZ, axleY, radius, frontHalfTrack = z, y, physics.radius, math.abs(x)
+            elseif math.abs(z - frontZ) <= 0.01 and math.abs(x) > 0.01 then
+                frontHalfTrack = math.min(frontHalfTrack, math.abs(x))
+            end
+            if rearZ == nil or z < rearZ then rearZ, rearRadius = z, physics.radius end
             if math.abs(x) > 0.01 then halfTrack = math.min(halfTrack or math.huge, math.abs(x)) end
         end
     end
@@ -462,7 +868,183 @@ local function inferTruckGeometry(vehicle)
     geometry.filters.fuelFilter = point(-side, engineZ + config.FILTER_LONGITUDINAL_OFFSET, config.FILTER_HEIGHT_RADIUS_RATIO)
     geometry.filters.transmissionHydraulicOilFilter = point(side, transmissionZ, config.FILTER_HEIGHT_RADIUS_RATIO)
     geometry.filters.hydraulicOilFilter = point(tankSide, hydraulicZ, config.FILTER_HEIGHT_RADIUS_RATIO)
+    geometry.points = inferTruckPoints(vehicle, {tankSide = tankSide, axleY = axleY, radius = radius,
+        frontZ = frontZ, rearZ = rearZ, rearRadius = rearRadius, frontHalfTrack = frontHalfTrack,
+        engineZ = engineZ, transmissionZ = transmissionZ, rearLimit = rearLimit, frontLimit = frontLimit}, geometry)
     return geometry
+end
+
+-- Loader / skid-steer manual-inspection points (spec section 3). Built in each point's
+-- own frame (the engine frame; the front frame for boom pins on articulated loaders),
+-- settled in construction space and converted back, so steering cannot move them.
+local function inferLoaderPoints(vehicle, references, c, geometry)
+    local config = ADS_Config.SERVICE_POINTS.LOADER_GEOMETRY
+    local points = config.POINTS
+    local rootNode = vehicle.rootNode
+    local root = references and references[rootNode] or rootNode
+    local size = vehicle.size or {}
+    local maxY = (size.heightOffset or 0) + ADS_Config.SERVICE_POINTS.POINT_MAX_HEIGHT_ABOVE_GROUND
+    local engineNode = c.node
+    local function frameOf(node) return references and references[node] or node end
+    local function hint(aggregate)
+        if ADS_VehicleProfile.getLoaderServicePosition == nil then return nil end
+        local x, _, z = ADS_VehicleProfile.getLoaderServicePosition(vehicle, engineNode, aggregate, c.rearLimit, c.frontLimit)
+        return x, z
+    end
+    local function sideOf(x, fallback)
+        if x ~= nil and math.abs(x) > config.BODY_INSET then return x > 0 and 1 or -1 end
+        return fallback
+    end
+    local function clampZ(z) return math.max(c.rearLimit, math.min(z, c.frontLimit)) end
+    local result = {}
+    local function put(key, node, x, y, z) result[key] = {x, y, z, node = node} end
+
+    -- Rear engine bay: grille at the back, intake on the hood top, filter and battery on opposite sides.
+    put("radiator", engineNode, 0, c.y + points.RADIATOR_ABOVE_SERVICE, c.rearLimit + points.RADIATOR_REAR_INSET)
+    local intakeX, intakeZ = hint("airIntake")
+    put("airIntake", engineNode, intakeX ~= nil and sideOf(intakeX, 1) * c.side or 0,
+        math.min(c.height * points.HOOD_TOP_HEIGHT_RATIO, maxY), clampZ(intakeZ or c.engineZ))
+    local filterX, filterZ = hint("airFilter")
+    local filterSide = sideOf(filterX, 1)
+    put("airFilter", engineNode, filterSide * c.side, c.y + points.AIR_FILTER_ABOVE_SERVICE, clampZ(filterZ or c.engineZ))
+    local batteryX, batteryZ = hint("battery")
+    local batterySide = sideOf(batteryX, -filterSide)
+    put("battery", engineNode, batterySide * c.side, c.y,
+        clampZ(batteryZ or (c.rearLimit + (c.engineZ - c.rearLimit) * points.BATTERY_REAR_RATIO)))
+
+    if references ~= nil then
+        -- Articulated loader: boom pins on the front frame, grease at the frame joint.
+        local steering = vehicle.spec_articulatedAxis.componentJoint
+        local first = vehicle.components[steering.componentIndices[1]].node
+        local second = vehicle.components[steering.componentIndices[2]].node
+        local frontFrame = engineNode == first and second or first
+        local front, rear
+        for _, wheel in ipairs(vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}) do
+            local physics = wheel.physics
+            if physics ~= nil and physics.positionZ ~= nil and physics.radius ~= nil and physics.radius > 0
+                and wheel.node ~= nil and references[wheel.node] ~= nil then
+                local x, y, z = localToLocal(references[wheel.node], root, physics.positionX, physics.positionY, physics.positionZ)
+                local entry = {x = math.abs(x), y = y, z = z, radius = physics.radius}
+                if front == nil or z > front.z then front = entry end
+                if rear == nil or z < rear.z then rear = entry end
+            end
+        end
+        if front ~= nil then
+            local x, y, z = localToLocal(root, frameOf(frontFrame), batterySide * -1 * front.x * points.BOOM_PIN_TRACK_RATIO,
+                front.y + front.radius * points.BOOM_PIN_HEIGHT_RADIUS_RATIO,
+                front.z - front.radius * points.BOOM_PIN_BEHIND_FRONT_AXLE_RADIUS_RATIO)
+            put("loaderLubrication", frontFrame, x, y, z)
+        end
+        local jx, jy, jz
+        local jointNode = steering.jointNode
+        if jointNode ~= nil and jointNode ~= 0 then
+            local lx, ly, lz = localToLocal(jointNode, first, 0, 0, 0)
+            jx, jy, jz = localToLocal(frameOf(first), root, lx, ly, lz)
+        elseif front ~= nil and rear ~= nil then
+            jx, jy, jz = 0, (front.y + rear.y) * 0.5, (front.z + rear.z) * 0.5
+        end
+        if jz ~= nil then
+            -- Beside the pivot axis, not in its centre, so the player can reach it.
+            local x, y, z = localToLocal(root, frameOf(engineNode), jx + filterSide * points.JOINT_SIDE_OFFSET,
+                math.max(jy, c.y), jz)
+            put("chassisLubrication", engineNode, x, y, z)
+        end
+    else
+        local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle)
+        local skidSteer = AdvancedDamageSystem.hasStoreCategory(capabilities, "skidSteerVehicles")
+        local front
+        for _, wheel in ipairs(vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}) do
+            local physics = wheel.physics
+            if physics ~= nil and physics.positionZ ~= nil and physics.radius ~= nil and physics.radius > 0
+                and wheel.node ~= nil and wheel.node ~= 0 then
+                local x, y, z = localToLocal(wheel.node, rootNode, physics.positionX, physics.positionY, physics.positionZ)
+                if front == nil or z > front.z then front = {x = math.abs(x), y = y, z = z, radius = physics.radius} end
+            end
+        end
+        if skidSteer or front == nil then
+            -- Skid-steer arms pivot high at the rear, outside the cab.
+            put("loaderLubrication", rootNode, -batterySide * ((size.width or c.width) * 0.5),
+                math.min(c.height * points.SKID_STEER_BOOM_HEIGHT_RATIO, maxY), c.rearLimit + points.SKID_STEER_BOOM_FORWARD)
+        else
+            put("loaderLubrication", rootNode, -batterySide * front.x * points.BOOM_PIN_TRACK_RATIO,
+                front.y + front.radius * points.BOOM_PIN_HEIGHT_RADIUS_RATIO,
+                front.z - front.radius * points.BOOM_PIN_BEHIND_FRONT_AXLE_RADIUS_RATIO)
+        end
+    end
+
+    -- Settle in construction space, then return each point to its frame. Rigid machines
+    -- keep root-frame points without a node so the applicability-aware pass sees them.
+    local function toRoot(point)
+        if references == nil then return point[1], point[2], point[3] end
+        return localToLocal(frameOf(point.node), root, point[1], point[2], point[3])
+    end
+    local frames, occupied = {}, {}
+    for key, point in pairs(result) do
+        frames[key] = point.node
+        point[1], point[2], point[3] = toRoot(point)
+        point.node = nil
+    end
+    for _, marker in pairs(geometry.markers) do occupied[#occupied + 1] = {toRoot(marker)} end
+    settleInferredPoints(vehicle, result, occupied)
+    if references ~= nil then
+        for key, point in pairs(result) do
+            point[1], point[2], point[3] = localToLocal(root, frameOf(frames[key]), point[1], point[2], point[3])
+            point.node = frames[key]
+        end
+    end
+    return result
+end
+
+-- Telehandler manual-inspection points (spec section 3): engine bay on one side between
+-- the axles, boom heel at the rear on the other; root frame, boom excluded from hints.
+local function inferTelehandlerPoints(vehicle, c, geometry)
+    local config = ADS_Config.SERVICE_POINTS.TELEHANDLER_GEOMETRY
+    local points = config.POINTS
+    local size = vehicle.size or {}
+    local maxY = (size.heightOffset or 0) + ADS_Config.SERVICE_POINTS.POINT_MAX_HEIGHT_ABOVE_GROUND
+    local function hint(aggregate)
+        if ADS_VehicleProfile.getLoaderServicePosition == nil then return nil end
+        local x, _, z = ADS_VehicleProfile.getLoaderServicePosition(vehicle, vehicle.rootNode, aggregate, c.minZ, c.maxZ, config)
+        return x, z
+    end
+    local function sideOf(x, fallback)
+        if x ~= nil and math.abs(x) > config.BODY_INSET then return x > 0 and 1 or -1 end
+        return fallback
+    end
+    local result = {}
+    local intakeX, intakeZ = hint("airIntake")
+    local intakeSide = sideOf(intakeX, c.side)
+    result.radiator = {intakeSide * c.halfWidth, c.y + points.RADIATOR_ABOVE_SERVICE, c.coolingZ}
+    result.airIntake = {intakeSide * c.halfWidth * points.HOOD_TOP_SIDE_RATIO,
+        math.min(c.height * points.HOOD_TOP_HEIGHT_RATIO, maxY), c.clamp(intakeZ or c.engineZ)}
+    local filterX, filterZ = hint("airFilter")
+    result.airFilter = {sideOf(filterX, c.side) * c.halfWidth, c.y + points.AIR_FILTER_ABOVE_SERVICE, c.clamp(filterZ or c.engineZ)}
+    local batteryX, batteryZ = hint("battery")
+    result.battery = {sideOf(batteryX, -c.side) * c.halfWidth, c.y, c.clamp(batteryZ or c.engineZ)}
+
+    local front, rear
+    for _, wheel in ipairs(vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}) do
+        local physics = wheel.physics
+        if physics ~= nil and physics.positionZ ~= nil and physics.radius ~= nil and physics.radius > 0
+            and wheel.node ~= nil and wheel.node ~= 0 then
+            local x, y, z = localToLocal(wheel.node, vehicle.rootNode, physics.positionX, physics.positionY, physics.positionZ)
+            local entry = {x = math.abs(x), y = y, z = z, radius = physics.radius}
+            if front == nil or z > front.z + 0.01 then front = entry
+            elseif math.abs(z - front.z) <= 0.01 and entry.x > 0.01 then front.x = math.min(front.x, entry.x) end
+            if rear == nil or z < rear.z then rear = entry end
+        end
+    end
+    if front ~= nil then
+        result.chassisLubrication = {c.side * front.x * points.KINGPIN_TRACK_RATIO, front.y, front.z}
+    end
+    local heelY = math.min(c.height * points.BOOM_HEEL_HEIGHT_RATIO, maxY)
+    result.loaderLubrication = {-c.side * points.BOOM_HEEL_SIDE, heelY,
+        (rear ~= nil and rear.z or c.rearZ) - points.BOOM_HEEL_BEHIND_REAR_AXLE}
+
+    local occupied = {}
+    for _, marker in pairs(geometry.markers) do occupied[#occupied + 1] = {marker[1], marker[2], marker[3]} end
+    settleInferredPoints(vehicle, result, occupied)
+    return result
 end
 
 local function inferLoaderGeometry(vehicle, references)
@@ -540,6 +1122,8 @@ local function inferLoaderGeometry(vehicle, references)
     geometry.filters.fuelFilter = point(-side, engineZ + config.FILTER_LONGITUDINAL_OFFSET, true)
     geometry.filters.transmissionHydraulicOilFilter = point(-side, transmissionZ, true)
     geometry.filters.hydraulicOilFilter = point(side, hydraulicZ, true)
+    geometry.points = inferLoaderPoints(vehicle, references, {node = node, rearLimit = rearLimit,
+        frontLimit = frontLimit, engineZ = engineZ, y = y, side = side, width = width, height = height}, geometry)
     return geometry
 end
 
@@ -606,7 +1190,85 @@ local function inferTelehandlerGeometry(vehicle)
     geometry.filters.fuelFilter = point(side, fuelZ, true)
     geometry.filters.transmissionHydraulicOilFilter = point(-side, transmissionZ, true)
     geometry.filters.hydraulicOilFilter = point(-side, hydraulicZ, true)
+    geometry.points = inferTelehandlerPoints(vehicle, {side = side, halfWidth = halfWidth, y = y, height = height,
+        engineZ = engineZ, coolingZ = coolingZ, rearZ = rearZ, minZ = minZ, maxZ = maxZ, clamp = clamp}, geometry)
     return geometry
+end
+
+-- Other powered machines and forestry (spec section 3): the engine-side rules of the
+-- drains, all in the service frame (rotating platform, articulated half-frame or root).
+-- c holds the bay; frame-local points are bounded in that frame's own box.
+local function inferMachinePoints(vehicle, c, geometry)
+    local config = ADS_Config.SERVICE_POINTS.MACHINE_GEOMETRY
+    local points = config.POINTS
+    local root = vehicle.rootNode
+    local frame = c.frame
+    local size = vehicle.size or {}
+    local function hint(aggregate)
+        if ADS_VehicleProfile.getLoaderServicePosition == nil then return nil end
+        local x, _, z = ADS_VehicleProfile.getLoaderServicePosition(vehicle, frame, aggregate, c.minZ, c.maxZ, config)
+        return x, z
+    end
+    local function sideOf(x, fallback)
+        if x ~= nil and math.abs(x) > config.BODY_INSET then return x > 0 and 1 or -1 end
+        return fallback
+    end
+    local function clampZ(z) return math.max(c.minZ, math.min(z, c.maxZ)) end
+    local result = {}
+    local intakeX, intakeZ = hint("airIntake")
+    local engineSide = sideOf(intakeX, c.sign)
+    result.radiator = {engineSide * c.side, c.y + points.RADIATOR_ABOVE_SERVICE, c.coolingZ}
+    result.airIntake = {engineSide * c.side, c.y + points.INTAKE_ABOVE_SERVICE, clampZ(intakeZ or c.engineZ)}
+    local filterX, filterZ = hint("airFilter")
+    result.airFilter = {sideOf(filterX, c.sign) * c.side, c.y + points.AIR_FILTER_ABOVE_SERVICE,
+        clampZ(filterZ or (c.engineZ + c.fuelZ) * 0.5)}
+    local batteryX, batteryZ = hint("battery")
+    result.battery = {sideOf(batteryX, -c.sign) * c.side, c.y, clampZ(batteryZ or c.engineZ)}
+
+    if c.platform then
+        -- Slewing ring beside the turntable centre; the crane base at the platform front.
+        result.chassisLubrication = {c.sign * points.SLEWING_RING_RADIUS, c.y, 0}
+        result.workUnitLubrication = {-c.sign * points.WORK_UNIT_SIDE, c.y + points.WORK_UNIT_ABOVE_SERVICE, c.maxZ}
+    else
+        -- Grease on the frame's own axle (steered one if any), never a wheel of the other half.
+        local axle, steeredAxle
+        for _, wheel in ipairs(vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}) do
+            local physics = wheel.physics
+            if physics ~= nil and physics.positionZ ~= nil and physics.radius ~= nil and physics.radius > 0
+                and wheel.node ~= nil and wheel.node ~= 0 and (not c.articulated or c.frameWheels[wheel] == true) then
+                local x, y, z = localToLocal(wheel.node, frame, physics.positionX, physics.positionY, physics.positionZ)
+                local entry = {x = math.abs(x), y = y, z = z}
+                if axle == nil or z > axle.z + 0.01 then axle = entry
+                elseif math.abs(z - axle.z) <= 0.01 and entry.x > 0.01 then axle.x = math.min(axle.x, entry.x) end
+                if (physics.rotSpeed or 0) ~= 0 or (physics.rotMax or 0) ~= 0 then
+                    if steeredAxle == nil or math.abs(z - c.engineZ) > math.abs(steeredAxle.z - c.engineZ) + 0.01 then steeredAxle = entry
+                    elseif math.abs(z - steeredAxle.z) <= 0.01 and entry.x > 0.01 then steeredAxle.x = math.min(steeredAxle.x, entry.x) end
+                end
+            end
+        end
+        axle = steeredAxle or axle
+        if axle ~= nil then
+            result.chassisLubrication = {c.sign * axle.x * points.KINGPIN_TRACK_RATIO, axle.y, axle.z}
+        end
+        -- Work unit (boom mount, crane base) at the bay end away from the engine.
+        result.workUnitLubrication = {-c.sign * points.WORK_UNIT_SIDE, c.y + points.WORK_UNIT_ABOVE_SERVICE,
+            c.frontEngine and c.minZ or c.maxZ}
+    end
+
+    local limits
+    if frame ~= root then
+        local frameY = select(2, localToLocal(frame, root, 0, 0, 0))
+        local halfWidth = math.max(0, (size.width or config.DEFAULT_WIDTH) * 0.5 - ADS_Config.SERVICE_POINTS.POINT_BODY_INSET)
+        limits = {minX = -halfWidth, maxX = halfWidth, minZ = c.minZ, maxZ = c.maxZ,
+            maxY = (size.heightOffset or 0) + ADS_Config.SERVICE_POINTS.POINT_MAX_HEIGHT_ABOVE_GROUND - frameY}
+    end
+    local occupied = {}
+    for _, marker in pairs(geometry.markers) do occupied[#occupied + 1] = {marker[1], marker[2], marker[3]} end
+    settleInferredPoints(vehicle, result, occupied, limits)
+    if frame ~= root then
+        for _, point in pairs(result) do point.node = frame end
+    end
+    return result
 end
 
 local function inferMachineGeometry(vehicle, kind, forestry)
@@ -651,11 +1313,12 @@ local function inferMachineGeometry(vehicle, kind, forestry)
         elseif kind:find("forwarder", 1, true) or kind:find("skidder", 1, true) then frame = first
         else frame = second end
     end
-    local minZ, maxZ, y
+    local minZ, maxZ, y, frameWheels
     if platform ~= nil then
         minZ, maxZ, y = config.PLATFORM_REAR_LIMIT, config.PLATFORM_FRONT_LIMIT, config.PLATFORM_SERVICE_HEIGHT
     elseif steering ~= nil then
         local centreZ, count = 0, 0
+        frameWheels = {}
         for _, wheel in ipairs(vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}) do
             local node = wheel.node
             local belongs = node == frame
@@ -669,6 +1332,7 @@ local function inferMachineGeometry(vehicle, kind, forestry)
             end
             local physics = wheel.physics
             if belongs and physics ~= nil and physics.positionZ ~= nil then
+                frameWheels[wheel] = true
                 local _, _, z = localToLocal(node, frame, physics.positionX, physics.positionY, physics.positionZ)
                 centreZ, count = centreZ + z, count + 1
             end
@@ -720,6 +1384,10 @@ local function inferMachineGeometry(vehicle, kind, forestry)
     geometry.filters.oilFilter = point(sign, math.max(minZ, fuelZ - config.MIN_POINT_SEPARATION), true)
     geometry.filters.fuelFilter = point(sign, fuelZ, true)
     geometry.filters.transmissionHydraulicOilFilter, geometry.filters.hydraulicOilFilter = point(-sign, tz, true), point(-sign, hz, true)
+    geometry.points = inferMachinePoints(vehicle, {frame = frame, platform = platform ~= nil,
+        articulated = platform == nil and steering ~= nil, frameWheels = frameWheels or {},
+        minZ = minZ, maxZ = maxZ, y = y, sign = sign, side = side, engineZ = ez, coolingZ = cz, fuelZ = fuelZ,
+        frontEngine = frontEngine and true or false}, geometry)
     return geometry
 end
 
@@ -862,6 +1530,179 @@ function M.getInspectionFluidOffset(vehicle, key)
         (size.heightOffset or 0) + (size.height or 2) * fallback[2],
         (size.lengthOffset or 0) + (size.length or 3) * fallback[3]}
     return marker, marker
+end
+
+-- ==========================================================
+--                MANUAL INSPECTION POINTS
+-- ==========================================================
+
+local pointCache = setmetatable({}, {__mode = "k"})
+local debugVehicle
+
+local function isPointVehicleReady(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.rootNode == nil or vehicle.rootNode == 0 then return false end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    return spec ~= nil and spec.consumables ~= nil and spec.adsVehicleCapabilities ~= nil
+        and not (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
+end
+
+local function isPointApplicable(vehicle, key)
+    if blowOutPointKeys[key] then
+        return vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities.requiresBlowOut == true
+    end
+    -- Lubrication keys carry their capability inside the consumable rule.
+    return ADS_Consumables.isConsumableApplicable(vehicle, key)
+end
+
+-- Component-local points are compared in the root frame at build time only.
+local function getRootPosition(vehicle, offset)
+    local node = offset.node
+    if node == nil or node == vehicle.rootNode then return offset[1], offset[2], offset[3] end
+    return localToLocal(node, vehicle.rootNode, offset[1], offset[2], offset[3])
+end
+
+-- Built once per vehicle (HUD queries every 50 ms). Fluid points are never moved;
+-- new points are placed in key order and applicable ones keep each other apart.
+local function buildPointEntry(vehicle)
+    local config = ADS_Config.SERVICE_POINTS
+    local limits = getPointLimits(vehicle)
+    local width, height, length = limits.width, limits.height, limits.length
+    local centerX, bottomY, centerZ = limits.centerX, limits.bottomY, limits.centerZ
+    local minX, maxX, minZ, maxZ, maxY = limits.minX, limits.maxX, limits.minZ, limits.maxZ, limits.maxY
+    local minSquared = config.POINT_MIN_SEPARATION * config.POINT_MIN_SEPARATION
+    local geometry = getInferredGeometry(vehicle)
+
+    local occupied = {}
+    for _, key in ipairs(M.DRAIN_KEYS) do
+        local marker = M.getInspectionFluidOffset(vehicle, key)
+        if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
+    end
+
+    local entry = {}
+    for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+        local source = "catalog"
+        local marker = ADS_VehicleProfile.getCatalogValue(vehicle, pointCatalogPaths[key])
+        if marker == nil then
+            source = "inferred"
+            marker = geometry and geometry.points and geometry.points[key] or nil
+        end
+        if marker == nil then
+            source = "fallback"
+            local fallback = config.POINT_FALLBACK[key] or {0, 0.5, 0}
+            marker = {centerX + width * fallback[1], bottomY + height * fallback[2], centerZ + length * fallback[3]}
+        end
+        local resolved = {marker[1], marker[2], marker[3], node = marker.node}
+        -- Inferred points arrive already settled by their family; report those shifts too.
+        local inferred = source == "inferred" and marker.shifts or {}
+        local shifts = {width = inferred.width, height = inferred.height, length = inferred.length,
+            separation = inferred.separation, separationFailed = inferred.separationFailed}
+        -- Catalog markers are authored positions. Component-local inferred points are
+        -- bounded by the inferring family in their own frame; both skip the passes below.
+        if source ~= "catalog" and resolved.node == nil then
+            local x = math.max(minX, math.min(resolved[1], maxX))
+            local y = math.min(resolved[2], maxY)
+            local z = math.max(minZ, math.min(resolved[3], maxZ))
+            shifts.width = (shifts.width or 0) + x - resolved[1]
+            shifts.height = (shifts.height or 0) + y - resolved[2]
+            shifts.length = (shifts.length or 0) + z - resolved[3]
+            local clearZ, clear = findClearZ(x, y, z, occupied, minSquared, minZ, maxZ)
+            shifts.separation = (shifts.separation or 0) + clearZ - z
+            shifts.separationFailed = shifts.separationFailed or not clear
+            resolved[1], resolved[2], resolved[3] = x, y, clearZ
+        end
+        local applicable = isPointApplicable(vehicle, key)
+        if applicable then occupied[#occupied + 1] = {getRootPosition(vehicle, resolved)} end
+        entry[key] = {marker = resolved, reach = resolved, source = source, applicable = applicable, shifts = shifts}
+    end
+    return entry
+end
+
+local function getPointEntry(vehicle)
+    if not isPointVehicleReady(vehicle) then return nil end
+    local entry = pointCache[vehicle]
+    if entry == nil then
+        entry = buildPointEntry(vehicle)
+        pointCache[vehicle] = entry
+    end
+    return entry
+end
+
+-- Pure geometry, no mode or applicability checks: marker, then the point reach is
+-- measured from (the marker itself unless a family needs a separate reach point).
+function M.getPointOffset(vehicle, key)
+    local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
+    local point = entry ~= nil and entry[key] or nil
+    if point ~= nil then return point.marker, point.reach end
+end
+
+-- Manual inspection: the same geometry, only where the machine has this part.
+function M.getInspectionPointOffset(vehicle, key)
+    local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
+    local point = entry ~= nil and entry[key] or nil
+    if point ~= nil and point.applicable then return point.marker, point.reach end
+end
+
+-- Debug: applicability, source (catalog / inferred / fallback), the point and the
+-- shifts the body, height and separation rules applied.
+function M.getPointInfo(vehicle, key)
+    local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
+    return entry ~= nil and entry[key] or nil
+end
+
+function M.getFluidPointInfo(vehicle, key)
+    if drainCatalogPaths[key] == nil or not isPointVehicleReady(vehicle) then return nil end
+    local source = "fallback"
+    if ADS_VehicleProfile.getCatalogValue(vehicle, drainCatalogPaths[key]) ~= nil
+        or ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints." .. key .. "Marker") ~= nil then
+        source = "catalog"
+    else
+        local geometry = getInferredGeometry(vehicle)
+        if geometry and geometry.drains[key] ~= nil then source = "inferred" end
+    end
+    return {applicable = ADS_Consumables.isConsumableApplicable(vehicle, key), source = source,
+        marker = M.getInspectionFluidOffset(vehicle, key)}
+end
+
+-- Forget the inferred geometry and the cached points of one vehicle (or all), so
+-- a changed config value or catalog entry applies without reloading the game.
+function M.resetGeometryCache(vehicle)
+    if vehicle ~= nil then
+        inferredGeometry[vehicle], pointCache[vehicle] = nil, nil
+        return
+    end
+    for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
+    for key in pairs(pointCache) do pointCache[key] = nil end
+end
+
+function M.setDebugDraw(vehicle, enabled)
+    debugVehicle = enabled and vehicle or nil
+end
+
+local function drawPointGizmo(vehicle, offset, text)
+    local x, y, z = M.getOffsetPosition(vehicle, offset)
+    DebugUtil.drawDebugGizmoAtWorldPos(x, y, z, 0, 0, 1, 0, 1, 0, text, false)
+end
+
+-- Gizmos must be redrawn every frame; this runs only while the debug command is on.
+function M.drawDebugPoints()
+    local vehicle = debugVehicle
+    if vehicle == nil then return end
+    if not isPointVehicleReady(vehicle) then
+        debugVehicle = nil
+        return
+    end
+    for _, key in ipairs(M.DRAIN_KEYS) do
+        local marker = M.getInspectionFluidOffset(vehicle, key)
+        if marker ~= nil then drawPointGizmo(vehicle, marker, key) end
+    end
+    local entry = getPointEntry(vehicle)
+    for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+        local point = entry ~= nil and entry[key] or nil
+        if point ~= nil then
+            drawPointGizmo(vehicle, point.marker, string.format("%s [%s]%s", key, point.source,
+                point.applicable and "" or " n/a"))
+        end
+    end
 end
 
 function M.canAccess(vehicle, player)

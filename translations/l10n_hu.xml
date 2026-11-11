@@ -2632,6 +2632,19 @@
         <text name="ads_tractor_jack_anchor" text="Emelő rögzítése" />
         <text name="ads_tractor_jack_lower" text="Emelő leengedése és kioldása" />
         <text name="ads_tractor_jack_pump" text="Emelő pumpálása" />
+        <text name="ads_vehicle_toolbox" text="Szerszámláda"/>
+        <text name="ads_vehicle_toolbox_title" text="Szerszámláda: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="Elvesz: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="Berakás a járműbe: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="Üres hely %d / %d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s / %s"/>
+        <text name="ads_vehicle_toolbox_full" text="A jármű szerszámládája tele van"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="Ez nem tehető a jármű szerszámládájába"/>
+        <text name="ads_vehicle_toolbox_moving" text="Előbb állítsa meg a járművet"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="Előbb szabadítsa fel a kezét"/>
+        <text name="ads_vehicle_toolbox_reserved" text="A doboz egy munkalaphoz van foglalva"/>
+        <text name="ads_vehicle_toolbox_too_far" text="Menjen közelebb a járműhöz"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="A jármű szerszámládája nem érhető el"/>
     </texts>
 </l10n>
 

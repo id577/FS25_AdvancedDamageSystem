@@ -2632,5 +2632,18 @@
         <text name="ads_tractor_jack_anchor" text="Anchor jack" />
         <text name="ads_tractor_jack_lower" text="Lower and release jack" />
         <text name="ads_tractor_jack_pump" text="Pump jack" />
+        <text name="ads_vehicle_toolbox" text="Tool box"/>
+        <text name="ads_vehicle_toolbox_title" text="Tool box: %d / %d"/>
+        <text name="ads_vehicle_toolbox_take" text="Take: %s"/>
+        <text name="ads_vehicle_toolbox_store" text="Put into the vehicle: %s (%d/%d)"/>
+        <text name="ads_vehicle_toolbox_empty_slot" text="Empty slot %d of %d"/>
+        <text name="ads_vehicle_toolbox_canister" text="%s, %s of %s"/>
+        <text name="ads_vehicle_toolbox_full" text="The vehicle tool box is full"/>
+        <text name="ads_vehicle_toolbox_not_allowed" text="This does not go into the vehicle tool box"/>
+        <text name="ads_vehicle_toolbox_moving" text="Stop the vehicle first"/>
+        <text name="ads_vehicle_toolbox_hands_full" text="Free your hands first"/>
+        <text name="ads_vehicle_toolbox_reserved" text="The box is reserved for a work order"/>
+        <text name="ads_vehicle_toolbox_too_far" text="Move closer to the vehicle"/>
+        <text name="ads_vehicle_toolbox_unavailable" text="The vehicle tool box is unavailable"/>
     </texts>
 </l10n>

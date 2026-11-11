@@ -384,6 +384,50 @@ local function getCloggingCondition(clogging)
     return "ads_inspection_status_critically_clogged"
 end
 
+-- Shared with the in-world manual inspection: the window and the point plaques
+-- must use the same wording and colours.
+function ADS_InspectionDialog.getStatusColor(statusKey, fallbackValue)
+    return getStatusColor(statusKey, fallbackValue)
+end
+
+function ADS_InspectionDialog.getLubricationCondition(level)
+    return getLubricationCondition(level)
+end
+
+function ADS_InspectionDialog.getCloggingCondition(clogging)
+    return getCloggingCondition(clogging)
+end
+
+--- Condition of one in-world inspection point: conditionKey, color, barValue, barMode.
+--- Fluids keep the dipstick (barMode "dipstick", barValue = level). Every other point
+--- shows its wording only: barValue and barMode are nil.
+function ADS_InspectionDialog.getInspectionPointCondition(vehicle, key)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then return nil end
+    if FLUID_CONDITION_KEYS[key] ~= nil then
+        local conditionKey, color, level = ADS_InspectionDialog.getFluidCondition(vehicle, key)
+        return conditionKey, color, level, "dipstick"
+    end
+    local consumables = spec.consumables or {}
+    local conditionKey
+    if key == "airFilter" or key == "battery" then
+        conditionKey = ADS_Consumables.getVisualConditionKey(key, consumables[key] or {})
+    elseif key == "radiator" then
+        conditionKey = getCloggingCondition(spec.radiatorClogging)
+    elseif key == "airIntake" then
+        conditionKey = getCloggingCondition(spec.airIntakeClogging)
+    else
+        for _, point in ipairs(LUBRICATION_POINTS) do
+            if point.consumableKey == key then
+                conditionKey = getLubricationCondition((consumables[key] or {}).level)
+                break
+            end
+        end
+    end
+    if conditionKey == nil then return nil end
+    return conditionKey, getStatusColor(conditionKey), nil, nil
+end
+
 local function getRowByTarget(dialog, target)
     local targetAliases = {
         transmissionOil = "hydraulicFluid"
