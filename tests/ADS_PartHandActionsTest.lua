@@ -24,7 +24,7 @@ ADS_ServicePoints = {isDrainTool = function() return false end, canAccess = func
     getOffsetPosition = function(_, o) return unpack(o) end,
     isDrainWithinReach = function(_, _, x) return reachable and x < 2 end}
 ADS_Consumables = {PART_BLOCK_REASONS = {NOT_APPLICABLE = 1},
-    getPartBlockTextKey = function(r) return "block_" .. r end,
+    getPartBlockTextKey = function(r) return r == 2 and "ads_part_install_wrong_grade" or "block_" .. r end,
     getPartInstallBlockReason = function() return reason end,
     isConsumableInstalled = function() return slot end,
     extractPartState = function() return {health = 0.2, quality = "LIZARD"} end,
@@ -51,14 +51,22 @@ project = function() return aimed and 0.5 or 0.8, 0.5 end
 raycastAll = function(_, _, _, _, _, _, callback, object)
     if occluded then object[callback](object, 99) end
 end
-local draws = {}
+local draws, captions, labels, textColor = {}, {}, {}
 Overlay = {new = function(path) return {setUVs = function() end, setDimension = function() end,
-    setPosition = function() end, setColor = function() end, setRotation = function() end,
-    render = function() draws[path] = true end, delete = function() end} end}
+    setPosition = function(self, _, y) self.y = y end, setColor = function() end, setRotation = function() end,
+    render = function(self)
+        draws[path] = true
+        if path == "images/textures/ui/servicePointMarker.dds" and self.y < 0.46 then
+            captions[#captions + 1] = self.y
+        end
+    end,
+    delete = function() end} end}
 GuiUtils = {getUVs = function(value) return value end}
 RenderText = {ALIGN_LEFT = 0, ALIGN_CENTER = 1}
-setTextAlignment, setTextColor, setTextBold = function() end, function() end, function() end
-getTextWidth, renderText = function() return 0.1 end, function() end
+setTextAlignment, setTextBold = function() end, function() end
+setTextColor = function(r, g, b) textColor = {r, g, b} end
+getTextWidth = function() return 0.1 end
+renderText = function(_, y, size, text) labels[text] = {y = y, size = size, color = textColor} end
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("gui/hud/ADS_ServicePointHud.lua")
 local M, H = ADS_Canisters, ADS_ServicePointHud
@@ -112,6 +120,14 @@ px, reachable = 0, false
 assert(not M.installServer(player, tool, vehicle), "server requires point reach")
 reachable, reason = true, 2
 assert(not M.installServer(player, tool, vehicle), "server rejects incompatible part")
+look()
+captions, labels = {}, {}
+H.draw()
+local action = assert(labels.ads_part_install_action)
+local warning = assert(labels.ads_part_install_wrong_grade)
+assert(#captions == 1 and warning.y > captions[1], "the wrong-size warning shares the install plaque")
+assert(warning.y < action.y and warning.size < action.size, "the warning is smaller and below the action")
+assert(warning.color[1] == 1 and warning.color[2] == 0.5 and warning.color[3] == 0, "the warning is orange")
 reason, slot, spawned = nil, false, nil
 look(); H.startAction(player); M.updateInstallClient(tool, 6000)
 assert(installed == 3 and spawned == nil, "empty slot installs without spawning a removed part")

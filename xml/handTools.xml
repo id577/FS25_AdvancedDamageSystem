@@ -12,7 +12,12 @@
             <specialization name="tethered"/>
             <specialization name="adsHandTools"/>
         </type>
+        <!-- Retain the old hand tool so saves can convert it to a physical item. -->
         <type name="jumperCables" parent="base" xmlFile="objects/jumperCables/jumperCables.xml">
+            <specialization name="adsHandTools"/>
+        </type>
+        <type name="adsJumperCablesHand" parent="base" xmlFile="objects/jumperCables/jumperCablesHand.xml">
+            <specialization name="adsCanisterHandTool"/>
             <specialization name="adsHandTools"/>
         </type>
         <type name="adsBatteryTester" parent="base" xmlFile="objects/batteryTester/batteryTester.xml">

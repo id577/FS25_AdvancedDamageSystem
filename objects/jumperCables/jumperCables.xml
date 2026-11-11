@@ -12,6 +12,7 @@
         <brand>LIZARD</brand>
         <species>HANDTOOL</species>
         <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
     </storeData>
 
     <base canBeDropped="true" canBeSaved="true">

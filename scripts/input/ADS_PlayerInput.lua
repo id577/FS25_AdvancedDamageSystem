@@ -942,11 +942,13 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         -- nil means native empty hands. Do not replace it with currentHandTool,
         -- which can be the hands object rather than an equipped service tool.
         local held = player:getHeldHandTool()
-        -- The grease gun keeps its own held action; the HUD only shows and aims its points.
+        -- Grease and pouring tools keep their own held actions.
+        local pourKey = ADS_Canisters ~= nil and ADS_Canisters.getHeldPourKey ~= nil
+            and ADS_Canisters.getHeldPourKey(held) or nil
         local pointTool = adsIsPointTool(held)
             or (adsHandTools ~= nil and adsHandTools.isGreaseGun ~= nil and adsHandTools.isGreaseGun(held))
-        if held == nil or pointTool then
-            ADS_ServicePointHud.update(player, held, not ADS_PlayerWorkshop.isLocalWorking())
+        if held == nil or pointTool or pourKey ~= nil then
+            ADS_ServicePointHud.update(player, held, not ADS_PlayerWorkshop.isLocalWorking(), pourKey)
         else
             ADS_ServicePointHud.clear()
         end

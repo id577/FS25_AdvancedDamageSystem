@@ -1713,7 +1713,7 @@
         <text name="ads_tutorial_service_interval_title" text="Wartungsintervall"/>
         <text name="ads_tutorial_service_interval_message" text="Schon gewusst? Sie können ein eigenes Wartungsintervall in der Inspektion vor Schichtbeginn oder im Werkstattmenü festlegen. Es ist ein Betriebsstundenzähler: Läuft er ab, erinnert Sie die Instrumententafel daran, dass das Fahrzeug fällig ist.&#10;&#10;Das Intervall orientiert sich meist am Motorölwechsel. Mit Ihren aktuellen Einstellungen liegt das empfohlene Intervall bei etwa %s Betriebsstunden.&#10;&#10;Wichtig: Der Zähler prüft nicht den Zustand von Öl oder anderem Verbrauchsmaterial. Prüfen Sie dieses separat und warten Sie das Fahrzeug bei Bedarf früher."/>
         <text name="ads_tutorial_self_service_title" text="Selbstwartung"/>
-        <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop.&#10;&#10;Schauen Sie mit der Ratsche in der Hand auf einen Wartungspunkt und drücken Sie die Haupttaste des Werkzeugs, um den Stopfen zu lösen."/>
+        <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop.&#10;&#10;Schauen Sie mit der Ratsche in der Hand auf einen Wartungspunkt und drücken Sie die Haupttaste des Werkzeugs, um den Stopfen zu lösen.&#10;&#10;Zum Nachfüllen mit dem Kanister oder der Ölspenderpistole auf den markierten Einfüllstutzen zielen und die Haupttaste des Werkzeugs gedrückt halten. Bei der manuellen Inspektion werden dort Füllstand und Qualität geprüft."/>
         <text name="ads_tutorial_grease_selection_title" text="Welches Fett sollen Sie wählen?"/>
         <text name="ads_tutorial_grease_selection_message" text="Wussten Sie? Jedes Fett in ADS hat seinen eigenen Zweck.&#10;&#10;Universal — überall einsetzbar, praktisch für unterschiedliche Aufgaben.&#10;Hochdruck (MoS2) — für Lasten und Nässe: Königszapfen, Vorderachse, Laderarme und Anbaugeräte. Weniger geeignet für schnellen Betrieb.&#10;Lagerfett — für schnell rotierende Teile: Mähdrescher-Aggregate und Gelenke der Zapfwelle. Weniger geeignet für Stoßlasten.&#10;&#10;Ungeeignetes Fett wird schneller verbraucht als Universal. Zum Austausch weiter in den bereits fetten Schmierpunkt pumpen: frisches Fett verdrängt das alte."/>
         <text name="ads_tutorial_part_tiers_title" text="Wie unterscheiden sich Ersatzteile?"/>
@@ -1857,7 +1857,7 @@
         <text name="ads_mobile_charger_name" text="Mobiles Starthilfegerät"/>
         <text name="ads_mobile_charger_function" text="Fahrbares Batterieladegerät mit Starthilfefunktion"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Tragbarer Koffer mit Platz für drei Werkzeuge, einen Batterietester und drei Fettpressen"/>
+        <text name="ads_tool_box_function" text="Tragbarer Koffer mit acht universellen Plätzen für Werkzeuge und Wartungsbedarf"/>
         <text name="ads_tool_case_contents" text="Ausstattung"/>
         <text name="ads_tool_case_empty" text="Leer"/>
         <text name="ads_tool_case_with_tools" text="Mit Werkzeugen"/>
@@ -2041,7 +2041,7 @@
         <text name="ads_canister_unavailable" text="Dieser Kanister kann gerade nicht aufgenommen werden"/>
         <text name="ads_canister_hands_full" text="Sie tragen zu viel, um den Kanister aufzunehmen"/>
         <text name="ads_canister_pour_empty" text="Der Kanister ist leer"/>
-        <text name="ads_canister_pour_no_vehicle" text="Kein Fahrzeug zum Auffüllen in Reichweite"/>
+        <text name="ads_canister_pour_no_vehicle" text="Ziele auf den markierten Einfüllstutzen in Reichweite."/>
         <text name="ads_canister_pour_not_applicable" text="Diese Flüssigkeit kann diesem Fahrzeug nicht zugefügt werden"/>
         <text name="ads_canister_pour_shared_hydraulic" text="Die Hydraulik dieser Maschine läuft mit Getriebeöl (gemeinsamer Kreislauf) – UTTO verwenden"/>
         <text name="ads_canister_pour_already_max" text="Der Füllstand ist bereits auf MAX"/>

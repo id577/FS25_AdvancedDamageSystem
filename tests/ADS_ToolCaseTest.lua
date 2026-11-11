@@ -1,13 +1,18 @@
--- One case with four physical tools and three persistent grease-gun slots.
+-- Shared case slots, the radial interaction and saved grease guns from older versions.
 g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
 HandToolHands = {onDraw = function(hands) hands.spec_hands.crosshair:render() end}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_Consumables.lua")
+dofile("scripts/items/ADS_Canisters.lua")
+dofile("scripts/items/ADS_VehicleToolBox.lua")
 dofile("scripts/items/ADS_ToolCase.lua")
 dofile("gui/hud/ADS_ServicePointHud.lua")
 -- The game clears these globals once mod loading is over.
 g_currentModName, g_currentModDirectory = nil, nil
 local M = ADS_ToolCase
+local isPhysicalTool = ADS_Canisters.isToolItem
+local getToolItemIcon = ADS_Canisters.getToolItemIcon
+local getHandToolFilenameFor = ADS_Canisters.getHandToolFilenameFor
 local hud = ADS_ServicePointHud
 local cfg = ADS_Config.HAND_TOOLS.TOOL_CASE
 local key = "spec_ADS_TEST.adsToolCase"
@@ -24,7 +29,8 @@ g_i18n = {getText = function(_, text)
     local labels = {
         ads_tool_case_return = "Return: %s",
         ads_tool_case_gun_slot = "Grease gun %d",
-        ads_tool_case_empty_slot = "Empty slot %d",
+        ads_vehicle_toolbox_take = "Take: %s",
+        ads_vehicle_toolbox_empty_slot = "Empty slot %d of %d",
         ads_activity_source_grams = "%d g",
         ads_grease_type_short_premium = "Bearing"
     }
@@ -34,6 +40,7 @@ g_gui = {getIsGuiVisible = function() return false end}
 g_cameraManager = {getActiveCamera = function() return 9 end}
 g_screenAspectRatio, g_time = 2, 0
 CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TERRAIN = 4, TREE = 8, VEHICLE = 16}
+RaycastUtil = {raycastClosest = function() end}
 local sx, sy, occluded = 0.5, 0.5, false
 local takeSounds, returnSounds, lidSounds = 0, 0, {}
 local menuSounds = {}
@@ -78,6 +85,7 @@ getTextWidth = function() return 0.1 end
 setTextAlignment, setTextColor, renderText = function() end, function() end, function() end
 project = function() return sx, sy, 0.5 end
 getWorldTranslation = function(node) return node, 0, 0 end
+getWorldRotation = function() return 0, 0, 0 end
 getParent = function() return 0 end
 raycastAll = function(_, _, _, _, _, _, _, method, probe)
     if occluded then probe[method](probe, 42) end
@@ -89,13 +97,15 @@ local player = {
     isControlled = true,
     camera = {isFirstPerson = true},
     getIsInVehicle = function(self) return self.seated end,
-    getAreHandsHoldingObject = function() return false end,
+    getLookRay = function() return 0, 0, 0, 0, 0, 1 end,
+    getAreHandsHoldingObject = function(self) return self.hands.spec_hands.heldItemNode ~= nil end,
     getHeldHandTool = function(self) return self.held end,
     getCanPickupHandTool = function() return true end,
     setCurrentHandTool = function(self, tool) self.held = tool end
 }
 player.hands = {
     getCarryingPlayer = function() return player end,
+    dropHeldItem = function(self) self.spec_hands.heldItemNode = nil end,
     spec_hands = {crosshair = {render = function()
         lastDraw = "crosshair"
         crosshairDraws = crosshairDraws + 1
@@ -107,10 +117,12 @@ local case = {
     i3dMappings = {lidPivot = 1, drawerPivot = 2, latchPivotL = 3, latchPivotR = 4, interactionPoint = 5, lowerDrawerPivot = 6},
     raiseActive = function() end, getNextDirtyFlag = function() return 16 end,
     raiseDirtyFlags = function(self, flag) assert(flag == 16); self.dirty = true end,
+    getFullName = function() return "Field Service 620" end,
     getOwnerFarmId = function() return 1 end,
     xmlFile = {getValue = function(_, _, default) return default end}
 }
 local aimedNode, lookAction
+local items, proxies = {}, {}
 local otherHands = {spec_hands = {}}
 PlayerInputComponent = {}
 player.targeter = {getClosestTargetedNodeFromType = function(_, targetType)
@@ -121,9 +133,11 @@ entityExists = function(node) return node == case.rootNode end
 g_server = {}
 g_currentMission = {
     hud = {isVisible = true},
+    showBlinkingWarning = function() end,
     playerSystem = {getPlayerCount = function() return 1 end,
         getPlayerByIndex = function() return {hands = otherHands} end},
-    getNodeObject = function(_, node) return node == case.rootNode and case or nil end,
+    getNodeObject = function(_, node) return node == case.rootNode and case or items[node - 100] end,
+    vehicleSystem = {vehicles = items},
     activatableObjectsSystem = {
         addActivatable = function(_, action)
             assert(action.activateText ~= nil, "FS25 rejects actions without text at registration")
@@ -135,36 +149,79 @@ g_currentMission = {
         end
     }
 }
-local slots, proxies = {}, {}
-for slot, name in ipairs({"adsImpactWrench", "adsRatchet", "adsFilterPliers", "adsBatteryTesterHand"}) do
-    local item = {slot = slot, getOwnerFarmId = function() return 1 end}
-    slots[slot] = item
-    proxies[slot] = {typeName = "ADS_TEST." .. name, getCanisterVehicle = function() return item end}
+local names = {"ads_impact_wrench_name", "Ratchet", "Filter pliers", "Battery tester",
+    "Grease gun", "Oil canister", "Spare parts", "Battery", "Jumper cables"}
+for index, name in ipairs(names) do
+    local item = {uniqueId = tostring(index), rootNode = 100 + index, getFullName = function() return name end,
+        getOwnerFarmId = function() return 1 end}
+    items[index] = item
+    item.proxy = {typeName = "ADS_TEST.adsCanister", getCanisterVehicle = function() return item end}
+    proxies[index] = item.proxy
 end
-ADS_Canisters = {getCaseToolSlot = function(item) return item.slot end}
-ADS_VehicleToolBox = {
-    ACTION_STORE = 0,
-    BATTERY_TESTER_ICON = "tester.dds",
-    getHeldItem = function() end,
-    getSlots = function(target) return target == case and slots or {} end,
-    requestServer = function(target, owner, action)
-        assert(target == case and owner == player)
-        if action == 0 then
-            if owner.held == nil then return false end
-            local item = owner.held:getCanisterVehicle()
-            if slots[item.slot] ~= nil then return false end
-            slots[item.slot], owner.held = item, nil
-        else
-            if slots[action] == nil or owner.held ~= nil then return false end
-            slots[action], owner.held = nil, proxies[action]
-        end
+local gun, canister, box, battery, cables = items[5], items[6], items[7], items[8], items[9]
+items[4].customEnvironment = "ADS_TEST"
+items[4].configFileName = "mods/ADS_TEST/objects/batteryTester/batteryTesterItem.xml"
+cables.customEnvironment = "ADS_TEST"
+cables.configFileName = "mods\\ADS_TEST\\objects\\jumperCables\\jumperCablesItem.xml"
+assert(isPhysicalTool(cables), "standalone cables are a physical tool")
+assert(getHandToolFilenameFor(cables) == "mods/ADS_TEST/objects/jumperCables/jumperCablesHand.xml")
+assert(not isPhysicalTool({customEnvironment = "ADS_TEST",
+    configFileName = "mods/ADS_TEST/objects/mobileCharger/chargerJumperCables.xml"}))
+gun.configFileName = "objects/greaseGun/greaseGunItem.xml"
+gun.getFillUnitFillLevel = function() return 125.75 end
+gun.getFillUnitFillType = function() return 91 end
+box.part = ADS_Config.SPARE_PARTS_BOX.PREVIEW_SIZES.S
+ADS_SparePartsBox = {
+    isBox = function(item) return item == box end, isReserved = function() return false end,
+    isLooseFilter = function() return false end, getState = function(item) return item.part end
+}
+ADS_ConsumablePack = {
+    isGrippable = function(item) return item == battery end, isPack = function(item) return item == battery end,
+    getPartState = function() return {targetId = "battery"} end
+}
+g_fillTypeManager = {
+    getFillTypeNameByIndex = function(_, index) assert(index == 91); return "ADS_GREASE_PREMIUM" end,
+    getFillTypeIndexByName = function(_, name) assert(name == "ADS_GREASE_PREMIUM"); return 91 end,
+    getFillTypeByIndex = function() return {title = "Oil"} end
+}
+g_i18n.formatVolume = function(_, liters) return tostring(liters) .. " L" end
+fileExists = function() return true end
+ADS_Canisters = {
+    CASE_TOOL_ITEMS = {"impact", "ratchet", "pliers"},
+    CANISTER_CAPACITY_LITERS = 10,
+    getCanisterFluid = function(item)
+        if item == canister then return 1, 5, 10, {consumableKey = "oil"} end
+    end,
+    getCaseToolSlot = function(item)
+        local index = tonumber(item.uniqueId)
+        if index <= 4 then return index end
+    end,
+    getToolItemIcon = getToolItemIcon,
+    isCanisterHandTool = function(tool) return tool.getCanisterVehicle ~= nil end,
+    isToolItem = function(item) return item == gun or tonumber(item.uniqueId) <= 4 or isPhysicalTool(item) end,
+    isGrippable = function(item) return item ~= box end,
+    isParked = function(item) return item.stored end,
+    isStored = function(item) return item.stored end,
+    parkStoredServer = function(item) item.stored = true; return true end,
+    unparkStoredServer = function(item) item.stored = false; return true end,
+    storeHeldServer = function(owner, tool, item)
+        assert(owner.held == tool and tool == item.proxy)
+        item.stored, owner.held = true, nil
         return true
     end,
-    saveState = function() end,
-    loadState = function() end,
-    onVehicleDelete = function() end
+    canTakeIntoHands = function() return true end,
+    gripStoredServer = function(owner, item)
+        item.stored, owner.held = false, item.proxy
+        return true
+    end
+}
+local storage = ADS_VehicleToolBox
+NetworkUtil = {
+    getObjectId = function(item) return item.rootNode end,
+    getObject = function(id) return g_currentMission:getNodeObject(id) end
 }
 M.onLoad(case)
+for slot = 1, 4 do assert(storage.storeItemServer(case, slot, items[slot])) end
 M.onRegistered(case)
 HandToolHands.onDraw(player.hands)
 assert(crosshairDraws == 1, "the native crosshair still draws when no service overlay is visible")
@@ -210,7 +267,7 @@ assert(hud.getCaseChoice(player) == nil, "a sector cannot be selected before it 
 local wheelDuration = ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
 g_time = g_time + wheelDuration
 hud.updateCase(player)
-assert(hud.getCaseChoice(player) == "ads_impact_wrench_name", "the top slot remains selectable off the case collider")
+assert(hud.getCaseChoice(player) == "Take: ads_impact_wrench_name", "the top slot remains selectable off the case collider")
 assert(menuSounds["ui.radial.hover"] == 1, "entering a sector plays one hover sound")
 hud.updateCase(player)
 assert(menuSounds["ui.radial.hover"] == 1, "remaining over a sector does not repeat hover")
@@ -261,6 +318,8 @@ g_time, sy = g_time + wheelDuration, 0.4
 hud.updateCase(player)
 local sentAction
 ADS_ToolCaseEvent = {sendRequest = function(target, action) assert(target == case); sentAction = action end}
+local count, ids = storage.getNetworkState(case)
+storage.applyNetworkState(case.rootNode, count, ids)
 g_server = nil
 hud.selectCaseChoice(player)
 assert(sentAction == 1 and takeSounds == 1, "sending a client request alone does not play a sound")
@@ -288,7 +347,7 @@ g_time = g_time + wheelDuration
 hud.updateCase(player)
 assert(hud.getOpenCase(player) == nil, "the wheel collapses when the player looks away")
 for _, name in ipairs({"adsImpactWrench", "adsRatchet", "adsFilterPliers", "adsGreaseGunHand", "adsBatteryTesterHand",
-    "adsCanister", "adsPartHand", "adsCompressorAirBlower", "jumperCables", "adsOilGun", "adsChargerJumperCables"}) do
+    "adsCanister", "adsPartHand", "adsCompressorAirBlower", "adsJumperCablesHand", "adsOilGun", "adsChargerJumperCables"}) do
     local before = crosshairDraws
     player.held = {typeName = "ADS_TEST." .. name}
     hud.draw()
@@ -299,59 +358,86 @@ player.held = {typeName = "chainsaw"}
 hud.draw()
 assert(crosshairDraws == afterToolDraw, "unrelated tools keep their own reticle behavior")
 player.held = nil
-for _, action in ipairs({1, 2, 3, M.ACTION.TAKE_TESTER}) do
-    local slot = action == M.ACTION.TAKE_TESTER and 4 or action
-    assert(M.requestServer(case, player, action) and player.held == proxies[slot], "selected item goes in hand")
+for slot = 1, 4 do
+    assert(M.requestServer(case, player, slot) and player.held == proxies[slot], "selected item goes in hand")
     assert(not M.requestServer(case, player, slot % 3 + 1), "a second tool cannot replace a held tool")
-    assert(M.getReturnChoice(case, player) == M.ACTION.STORE_TOOL)
-    assert(M.requestServer(case, player, M.ACTION.STORE_TOOL) and player.held == nil and slots[slot] ~= nil,
-        "return puts the same item back in its place")
+    assert(M.getReturnChoice(case, player) == M.ACTION.STORE)
+    assert(M.requestServer(case, player, M.ACTION.STORE) and player.held == nil and storage.getSlots(case)[slot] == items[slot],
+        "return puts the original item in the first free slot")
 end
-assert(menuOptions[7].action == M.ACTION.TAKE_TESTER, "the seventh menu sector takes the tester")
-local gun = {
-    configFileName = "objects/greaseGun/greaseGunItem.xml", configurations = {baseColor = 8},
-    getOwnerFarmId = function() return 1 end, getFillUnitFillLevel = function() return 125.75 end,
-    getFillUnitFillType = function() return 91 end
-}
-g_fillTypeManager = {
-    getFillTypeNameByIndex = function(_, index) assert(index == 91); return "ADS_GREASE_PREMIUM" end,
-    getFillTypeIndexByName = function(_, name) assert(name == "ADS_GREASE_PREMIUM"); return 91 end
-}
-local consumed = 0
-ADS_Canisters.consumeStoredGreaseGun = function(p, tool, v)
-    assert(p == player and p.held == tool and v == gun)
-    p.held = nil
-    consumed = consumed + 1
-    return true
+assert(#menuOptions == 8 and menuOptions[8].empty, "the case has eight slots")
+for slot = 5, 8 do
+    local item = items[slot]
+    if item == box then
+        player.hands.spec_hands.heldItemNode = item.rootNode
+        aimedNode, sx, sy = case.rootNode, 0.5, 0.5
+        hud.updateCase(player)
+        assert(hud.getCaseChoice(player) == "Return: Spare parts", "a box in the hands activates the case marker")
+        hud.selectCaseChoice(player)
+    else
+        player.held = item.proxy
+        assert(M.getReturnChoice(case, player) == M.ACTION.STORE)
+        assert(M.requestServer(case, player, M.ACTION.STORE))
+    end
+    assert(storage.getSlots(case)[slot] == item,
+        "the same slots accept guns, canisters, boxes held in the hands and batteries")
 end
-local function holdGun()
-    player.held = {getCanisterVehicle = function() return gun end}
-end
-for _ = 1, 3 do
-    holdGun()
-    assert(M.getReturnChoice(case, player) == M.ACTION.STORE_GUN)
-    assert(M.requestServer(case, player, M.ACTION.STORE_GUN), "store gun")
-end
-holdGun()
+player.held = proxies[9]
 assert(M.getReturnChoice(case, player) == nil, "a full case offers no return marker")
-assert(not M.requestServer(case, player, M.ACTION.STORE_GUN) and consumed == 3, "full case leaves fourth gun in hand")
+assert(not M.requestServer(case, player, M.ACTION.STORE) and player.held == proxies[9],
+    "a full case leaves the ninth item in hand")
 player.held = nil
+localToWorld = function(node, x, y, z)
+    assert(node == player.rootNode, "place the item near the requesting player")
+    return x, y, z
+end
+player.hands.pickUpTarget = function(self, target) self.spec_hands.heldItemNode = target.node end
+assert(M.requestServer(case, player, 7) and player.hands.spec_hands.heldItemNode == box.rootNode,
+    "taking a parts box passes it to the bare hands")
+assert(M.requestServer(case, player, M.ACTION.STORE))
+count, ids = storage.getNetworkState(case)
+storage.applyNetworkState(case.rootNode, count, ids)
+g_server = nil
+assert(M.getMenuOptions(case, player)[8].label == "Battery", "a client sees the item in slot eight")
+g_server = {}
 assert(not M.getCanBeSold(case, function() return true end), "stored tools cannot be sold with the case")
 assert(not M.getCanBeReset(case, function() return true end), "stored tools cannot be discarded by a reset")
 
 local values = {}
 local xml = {
     setValue = function(_, k, v) values[k] = v end,
-    hasProperty = function(_, k) return values[k .. "#grams"] ~= nil end,
+    hasProperty = function(_, k) return values[k] ~= nil or values[k .. "#slot"] ~= nil end,
     getValue = function(_, k, fallback) return values[k] == nil and fallback or values[k] end
 }
-M.saveToXMLFile(case, xml, "vehicles.vehicle(0).ADS_TEST.adsToolCase")
-M.onLoad(case, {key = "vehicles.vehicle(0)", xmlFile = xml})
+local saveKey = "vehicles.vehicle(0).ADS_TEST.adsToolCase"
+local savegame = {key = "vehicles.vehicle(0)", xmlFile = xml}
+M.saveToXMLFile(case, xml, saveKey)
+storage.reset()
+M.onLoad(case, savegame)
+assert(storage.getFirstEmptySlot(case) == nil, "pending items keep their slots before resolution")
+storage.update(0)
+for slot = 1, 8 do assert(storage.getSlots(case)[slot] == items[slot]) end
+assert(not case[key].open, "the case loads closed with its items")
+
+-- Old saves use four object references and up to three separate gun records.
+for index = 4, 7 do
+    local path = string.format("%s.toolBox.item(%d)", saveKey, index)
+    values[path .. "#slot"], values[path .. "#uniqueId"] = nil, nil
+end
+for index = 0, 2 do
+    local path = string.format("%s.gun(%d)", saveKey, index)
+    values[path .. "#grams"], values[path .. "#fillType"] = 125.75, "ADS_GREASE_PREMIUM"
+    values[path .. "#color"], values[path .. "#farmId"] = 8, 1
+end
+storage.reset()
+M.onLoad(case, savegame)
+storage.update(0)
 for i = 1, 3 do
     local item = case[key].guns[i]
     assert(item.grams == 125.75 and item.color == 8 and item.fillType == "ADS_GREASE_PREMIUM" and item.farmId == 1)
 end
-assert(not case[key].open, "the case loads closed with its tools")
+assert(storage.getFirstEmptySlot(case) == 8, "legacy guns reserve slots 5 to 7")
+assert(not storage.storeItemServer(case, 5, items[9]), "no item may overwrite a legacy gun")
 assert(M.requestServer(case, player, M.ACTION.TOGGLE))
 M.onUpdate(case, cfg.OPEN_MS)
 
@@ -372,17 +458,13 @@ M.onReadStream(receiver, 0)
 assert(#payload == 0 and receiver[key].open and receiver[key].guns[1].grams == 125.75,
     "stream has symmetrical open and slot fields")
 local options = M.getMenuOptions(receiver, player)
-assert(options[4].enabled and options[4].text == "Grease gun 1 (Bearing, 126 g)")
-assert(options[5].enabled and options[5].text == "Grease gun 2 (0 g)")
-assert(not options[6].enabled and options[6].text == "Empty slot 3")
+assert(options[5].enabled and options[5].text == "Take: Grease gun 1 (Bearing, 126 g)")
+assert(options[6].enabled and options[6].text == "Take: Grease gun 2 (0 g)")
+assert(not options[7].enabled and options[7].text == "Empty slot 7 of 8")
 local beforeJoin = #lidSounds
 M.onUpdate(receiver, 0)
 assert(#lidSounds == beforeJoin, "a joining client does not play the sound of an already open case")
 
-localToWorld = function(node, x, y, z)
-    assert(node == player.rootNode, "spawn near the requesting player")
-    return x, y, z
-end
 VehiclePropertyState = {OWNED = 1}
 VehicleLoadingState = {OK = 1}
 ToolType = {UNDEFINED = 0}
@@ -403,16 +485,16 @@ VehicleLoadingData = {new = function()
 end}
 ADS_Canisters.gripServer = function(p, item)
     assert(p == player and item == gun)
-    holdGun()
+    p.held = item.proxy
 end
 gun.addFillUnitFillLevel = function(_, farm, index, grams, fill)
     assert(farm == 1 and index == 1 and grams == 125.75 and fill == 91)
 end
-assert(M.requestServer(case, player, 4))
-assert(not M.requestServer(case, player, 4), "duplicate take is blocked during load")
+assert(M.requestServer(case, player, 5))
+assert(not M.requestServer(case, player, 5), "duplicate take is blocked during load")
 pending(nil, 0)
 assert(case[key].guns[1] ~= nil, "failed load keeps the gun in storage")
-assert(M.requestServer(case, player, 4))
+assert(M.requestServer(case, player, 5))
 pending({gun}, VehicleLoadingState.OK)
 assert(case[key].guns[1] == nil and player.held ~= nil, "successful load restores and grips the gun")
 receiver.raiseActive = function() end
@@ -421,6 +503,11 @@ M.onWriteUpdateStream(case, 0, {getIsServer = function() return false end}, case
 M.onReadUpdateStream(receiver, 0, 0, {getIsServer = function() return true end})
 assert(#payload == 0 and receiver[key].guns[1] == nil and receiver[key].guns[2].grams == 0,
     "taking a gun clears the corresponding slot on clients")
+assert(M.requestServer(case, player, M.ACTION.STORE) and storage.getSlots(case)[5] == gun,
+    "putting a restored gun back stores the physical item in a universal slot")
+assert(M.requestServer(case, player, 4) and player.held == items[4].proxy)
+player.held = nil
+assert(storage.storeItemServer(case, 8, items[4]))
 assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")
 lookAction:run()
 assert(not case[key].open and not M.getCanBePickedUp(case, nativePickup, player), "R closes the case and pickup waits for the animation")
@@ -443,7 +530,7 @@ g_i3DManager = {
 }
 local painted
 ADS_Canisters.copyToolItemPaint = function(item, resolveTarget)
-    assert(item == slots[4] and resolveTarget("testerBody") == 23)
+    assert(item == items[4] and resolveTarget("testerBody") == 23)
     painted = true
 end
 M.updateToolVisuals(case)
@@ -466,5 +553,34 @@ assert(not case[key].spawnToolSet, "loading a saved case restores its slots with
 values["vehicles.vehicle(0).ADS_TEST.adsToolCase#contents"] = nil
 M.onLoad(case, {key = "vehicles.vehicle(0)", xmlFile = xml})
 assert(case[key].spawnToolSet, "the old built-in set migrates once")
+
+storage.reset()
+M.onLoad(case)
+assert(M.requestServer(case, player, M.ACTION.TOGGLE))
+M.onUpdate(case, cfg.OPEN_MS)
+player.held = cables.proxy
+assert(M.requestServer(case, player, M.ACTION.STORE) and storage.getSlots(case)[1] == cables)
+local cableIcon = "images/icons/service/jumperCables.dds"
+assert(M.getMenuOptions(case, player)[1].icon == cableIcon, "the case identifies the jumper cables")
+assert(storage.getItemIcon(items[4]).icon == "images/icons/service/batteryTester.dds",
+    "the tester has its own icon")
+assert(M.requestServer(case, player, 1) and player.held == cables.proxy)
+
+local tractor = {
+    rootNode = 9, isServer = true, spec_AdvancedDamageSystem = {}, spec_motorized = {},
+    getOwnerFarmId = case.getOwnerFarmId, getFullName = function() return "Tractor" end,
+    getIsADSExcluded = function() return false end
+}
+player.farmId = 1
+ADS_Utils = {getDistanceToVehicleBounds = function() return 0 end}
+assert(storage.requestServer(tractor, player, storage.ACTION_STORE) and storage.getSlots(tractor)[1] == cables)
+assert(storage.getMenuOptions(tractor, player)[1].icon == cableIcon, "the vehicle toolbox uses the same icon")
+local tractorKey = "vehicles.vehicle(1).ADS_TEST"
+storage.saveState(tractor, xml, tractorKey)
+storage.reset()
+storage.loadState(tractor, xml, tractorKey)
+storage.update(0)
+assert(storage.getSlots(tractor)[1] == cables, "the saved slot resolves to the original cables")
+assert(storage.requestServer(tractor, player, 1) and player.held == cables.proxy)
 
 print("ADS_ToolCaseTest: passed")

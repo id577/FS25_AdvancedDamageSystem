@@ -35,8 +35,12 @@ ADS_Components = {
 }
 ADS_VehicleProfile = {
     getFluidCapacity = function() return 10 end,
-    getConsumableGrade = function() return "S" end
+    getConsumableGrade = function() return "S" end,
+    getFluidCapacityFamily = function() return "other" end,
+    getCatalogValue = function() return nil end
 }
+AdvancedDamageSystem.getVehicleCapabilities = function() return {} end
+AdvancedDamageSystem.hasStoreCategory = function() return false end
 ADS_VehiclePerformance = {createEffectSnapshot = function() return {} end}
 g_currentMission = {
     environment = {currentDayInPeriod = 1, currentPeriod = 2, currentYear = 3},
@@ -51,6 +55,7 @@ Event = {new = function(mt) return setmetatable({}, mt) end}
 InitEventClass = function() end
 MessageDialog = {}
 Vehicle = {xmlSchemaSavegame = {register = function() end}}
+VehiclePropertyState = {SHOP_CONFIG = 0}
 SpecializationUtil = {}
 XMLValueType = {FLOAT = "float"}
 StoreItemUtil = {}
@@ -68,6 +73,7 @@ dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/workshop/ADS_Workshop.lua")
 dofile("scripts/core/ADS_Consumables.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/core/ADS_Maintenance.lua")
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/items/ADS_ConsumablePack.lua")
@@ -400,8 +406,12 @@ near(material.getCost(barrels), 1365, "unloading returns only unspent drum cost"
 
 -- Exercise both pouring tools and the actual trolley transfers, including
 -- a pour that crosses midnight before its batched history event is sent.
-local player = {rootNode = 1}
+local player = {rootNode = 1, getIsInVehicle = function() return false end}
+local playerX = 0
+getWorldTranslation = function(node) return node == player.rootNode and playerX or 0, 0, 0 end
+localToWorld = function(_, x, y, z) return x, y, z end
 local flowVehicle = vehicle()
+flowVehicle.rootNode = 2
 flowVehicle.spec_AdvancedDamageSystem.consumables.motorOil.level = 0.5
 local flowSource = supply(100, 10)
 local proxy = {
@@ -410,11 +420,17 @@ local proxy = {
     getCarryingPlayer = function() return player end,
     raiseDirtyFlags = function() end, raiseActive = function() end
 }
+playerX = 4
+equal(ADS_Canisters.startPourServer(player, proxy, flowVehicle), false, "canister rejects a filler out of reach")
+playerX = 0
 equal(ADS_Canisters.startPourServer(player, proxy, flowVehicle), true, "canister starts server pour")
 ADS_Canisters.updatePourServer(proxy, 100)
 date.currentDayInPeriod = 2
 ADS_Canisters.updatePourServer(proxy, 100)
-ADS_Canisters.stopPourServer(proxy)
+playerX = 4
+ADS_Canisters.updatePourServer(proxy, 100)
+equal(proxy[ADS_Canisters.HAND_TOOL_SPEC_NAME].isPouring, false, "canister stops out of filler reach")
+playerX = 0
 local flowLog = flowVehicle.spec_AdvancedDamageSystem.maintenanceLog
 equal(#flowLog, 2, "pour crossing midnight is split between days")
 near(flowLog[1].liters, 0.08, "previous day keeps its actual volume")
@@ -428,12 +444,12 @@ transferPallet.capacity, transferTrolley.capacity = 800, 200
 transferPallet[ADS_OilBarrels.PALLET_SPEC] = {}
 transferTrolley[ADS_OilBarrels.DISPENSER_SPEC] = {fillUnitIndex = 1}
 transferPallet.rootNode, transferTrolley.rootNode = 1, 2
-getWorldTranslation = function() return 0, 0, 0 end
 equal(ADS_OilBarrels.transferBarrelServer(transferPallet, transferTrolley, false), true,
     "actual server action loads a drum")
 near(transferTrolley.liters, 200, "one drum is transferred")
 near(material.getCost(transferTrolley), 700, "loading action carries drum cost")
 local gunVehicle = vehicle()
+gunVehicle.rootNode = 2
 gunVehicle.spec_AdvancedDamageSystem.consumables.motorOil.level = 0.5
 local gun = {
     isServer = true,
@@ -442,9 +458,15 @@ local gun = {
     getCarryingPlayer = function() return player end,
     raiseDirtyFlags = function() end, raiseActive = function() end
 }
+playerX = 4
+equal(ADS_OilBarrels.startGunPourServer(player, gun, gunVehicle), false, "drum gun rejects a filler out of reach")
+playerX = 0
 equal(ADS_OilBarrels.startGunPourServer(player, gun, gunVehicle), true, "drum gun starts server pour")
 ADS_OilBarrels.updateGunPourServer(gun, 100)
-ADS_OilBarrels.stopGunPourServer(gun)
+playerX = 4
+ADS_OilBarrels.updateGunPourServer(gun, 100)
+equal(gun[ADS_OilBarrels.GUN_SPEC].isPouring, false, "drum gun stops out of filler reach")
+playerX = 0
 local gunEntry = gunVehicle.spec_AdvancedDamageSystem.maintenanceLog[1]
 near(gunEntry.liters, 0.15, "gun logs actual pumped volume")
 near(gunEntry.price, 0.525, "gun logs bulk material cost")
@@ -601,8 +623,7 @@ M.syncManualServiceEntry(restoredVehicle, topUp)
 equal(refreshes, 3, "host history refreshes on log updates")
 equal(overviewRefreshes, 3, "host overview refreshes on log updates")
 
--- Exercise the physical gun with the real maintenance history. A side may
--- grease two points at once; repeated strokes must update both without spam.
+-- Exercise two physical grease points with the real maintenance history.
 math.atan2 = math.atan2 or function(y, x) return math.atan(y / x) end
 worldToLocal = function(_, x, y, z) return x, y, z end
 AdvancedDamageSystem.getVehicleCapability = function(target, name)
@@ -621,7 +642,7 @@ for _, key in ipairs({"workUnitLubrication", "loaderLubrication", "hitchLubricat
 end
 M.addEntryToMaintenanceLog(greaseVehicle, AdvancedDamageSystem.STATUS.INSPECTION,
     "NONE", "NONE", false, 0)
-local greasePlayer = {rootNode = 2, getPosition = function() return 2.5, 0, 0 end}
+local greasePlayer = {rootNode = 2, getPosition = function() return 0.8, 0, 0 end}
 local greaseItem = {
     grams = 400, getFillUnitFillLevel = function(self) return self.grams end,
     getFillUnitCapacity = function() return 400 end, getFillUnitFillType = function() return 1 end,
@@ -636,17 +657,22 @@ local greaseGun = {
 }
 local oldFillName = g_fillTypeManager.getFillTypeNameByIndex
 g_fillTypeManager.getFillTypeNameByIndex = function() return "ADS_GREASE_ORIGINAL" end
+-- Retain the dose per point of the former shared stroke.
+ADS_Config.HAND_TOOLS.GREASE_STROKE_GRAMS = ADS_Config.HAND_TOOLS.GREASE_STROKE_GRAMS * 0.5
 adsHandTools.onLoad(greaseGun)
 adsHandTools.onPostLoad(greaseGun)
-local greaseSide = ADS_Consumables.LUBRICATION_SIDES.SIDE
-equal(adsHandTools.applyGreaseServer(greaseGun, greaseVehicle, greaseSide), true,
-    "physical gun applies a stroke to both side points")
+local greasePoints = {"workUnitLubrication", "loaderLubrication"}
+local function strokePoint(key)
+    equal(adsHandTools.applyGreaseServer(greaseGun, greaseVehicle, key), true, "physical gun greases " .. key)
+end
+for _, key in ipairs(greasePoints) do strokePoint(key) end
 local greaseReport = M.getConfirmedData(greaseVehicle)
 equal(M.getConsumableRecommendation(greaseReport.items.consumables.workUnitLubrication.fields,
     "lubrication", "workUnitLubrication"), "critical", "one short stroke does not clear a low grease warning")
 for _ = 1, 12 do
-    equal(adsHandTools.applyGreaseServer(greaseGun, greaseVehicle, greaseSide), true,
-        "successive strokes continue the same service")
+    for _, key in ipairs(greasePoints) do
+        if ADS_Consumables.canAcceptGrease(greaseVehicle, {key}, "ORIGINAL") then strokePoint(key) end
+    end
 end
 greaseReport = M.getConfirmedData(greaseVehicle)
 for _, key in ipairs({"workUnitLubrication", "loaderLubrication"}) do
@@ -669,7 +695,7 @@ M.loadLog(greaseClient, greaseSave, "vehicle.ads")
 near(M.getConfirmedData(greaseClient).items.consumables.workUnitLubrication.fields.level,
     greaseReport.items.consumables.workUnitLubrication.fields.level, "manual grease result survives save/load")
 greaseSpec.consumables.workUnitLubrication.level = 0.2
-equal(adsHandTools.applyGreaseServer(greaseGun, greaseVehicle, greaseSide), true, "later stroke updates existing work")
+strokePoint("workUnitLubrication")
 local greaseEntry = greaseSpec.maintenanceLog[2]
 ADS_LogEntrySyncEvent.new(greaseClient, ADS_Utils.serializeMaintenanceLogEntry(greaseEntry), false, true):run(serverConnection)
 near(M.getConfirmedData(greaseClient).items.consumables.workUnitLubrication.fields.level,
@@ -677,8 +703,10 @@ near(M.getConfirmedData(greaseClient).items.consumables.workUnitLubrication.fiel
 local previousGreaseEntry = greaseEntry
 M.addEntryToMaintenanceLog(greaseVehicle, AdvancedDamageSystem.STATUS.INSPECTION,
     "NONE", "NONE", false, 0)
-equal(adsHandTools.applyGreaseServer(greaseGun, greaseVehicle, greaseSide), true,
-    "greasing resumes after an intervening inspection")
+for _, key in ipairs(greasePoints) do
+    greaseSpec.consumables[key].level = 0.2
+    strokePoint(key)
+end
 equal(#greaseSpec.maintenanceLog, 6, "new confirmations remain after the intervening inspection")
 equal(greaseSpec.maintenanceLog[2], previousGreaseEntry, "earlier confirmation stays in place")
 near(M.getConfirmedData(greaseVehicle).items.consumables.workUnitLubrication.fields.level,

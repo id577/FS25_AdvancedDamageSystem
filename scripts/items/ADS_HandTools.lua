@@ -10,6 +10,8 @@ local MOD_NAME = g_currentModName
 local SPEC_NAME = "spec_" .. MOD_NAME .. ".adsHandTools"
 local LEGACY_GREASE_GUN_FILENAME = string.lower(g_currentModDirectory .. "objects/greaseGun/greaseGun.xml"):gsub("\\", "/")
 local LEGACY_AIR_BLOWER_FILENAME = string.lower(g_currentModDirectory .. "objects/airBlower/airBlower.xml"):gsub("\\", "/")
+local JUMPER_CABLES_ITEM_FILENAME = g_currentModDirectory .. "objects/jumperCables/jumperCablesItem.xml"
+local LEGACY_JUMPER_CABLES_FILENAME = string.lower(g_currentModDirectory .. "objects/jumperCables/jumperCables.xml"):gsub("\\", "/")
 
 -- The air blower uses the remote carrier's requested target on the server.
 -- Radiator dust uses the raycast distance or stays at the nozzle. Loose
@@ -34,7 +36,9 @@ local LEGACY_AIR_BLOWER_FILENAME = string.lower(g_currentModDirectory .. "object
 -- Ordinary jumper leads appear after either pair is connected. Each client
 -- derives two adaptive ropes from the existing A/B connection state: a free
 -- end follows its clamp sleeve, a connected end follows the cached underbody
--- anchor shared with the mobile charger. No saved/networked visual state.
+-- anchor shared with the mobile charger. The physical tool's proxy remains
+-- with its carrier while both clamps are connected so they can start the
+-- recipient in the cab. The connection is transient.
 -- Connected mobile-charger clamps leave the player's inventory through a
 -- native holder transfer while power remains connected. The parked tool
 -- stays unavailable until the player disconnects it from the vehicle.
@@ -424,11 +428,8 @@ function M.installToolBoxColorHooks()
         end)
     HandToolHolder.onPickupHandTool = Utils.overwrittenFunction(HandToolHolder.onPickupHandTool,
         function(holder, superFunc, handTool, ...)
-            -- Who carried it before the holder took it back (for the local put-away sound).
-            local wasLocal = handTool ~= nil and handTool.getCarryingPlayer ~= nil and g_localPlayer ~= nil
-                and handTool:getCarryingPlayer() == g_localPlayer
             local result = superFunc(holder, handTool, ...)
-            if result == true then M.onHandToolStored(holder, handTool, wasLocal) end
+            if result == true then M.onHandToolStored(holder, handTool) end
             onHolderChanged(holder)
             return result
         end)
@@ -1703,6 +1704,7 @@ local function initializeJumperCablesResources(handTool, spec)
         return
     end
 
+    spec.isPhysicalJumperCables = handTool.getCanisterVehicle ~= nil
     spec.leftPairNode = resolveMappedNode(handTool, "leftPair")
     spec.rightPairNode = resolveMappedNode(handTool, "rightPair")
     spec.connectedVehicleA = nil
@@ -1768,7 +1770,13 @@ function M:onPostLoad(savegame)
     if self.isServer and (filename == LEGACY_GREASE_GUN_FILENAME or filename == LEGACY_AIR_BLOWER_FILENAME) then
         self.canBeSaved = false
         ADS_Canisters.deleteProxyDeferred(self)
+    elseif self.isServer and savegame ~= nil and filename == LEGACY_JUMPER_CABLES_FILENAME then
+        spec.migrateJumperCables = true
     end
+end
+
+function M:onRegistered()
+    if ensureSpec(self).migrateJumperCables then self:raiseActive() end
 end
 
 -- ==========================================================
@@ -1825,12 +1833,8 @@ end
 --- clamps are parked at their charger so the player has free hands and the
 --- stock tether no longer measures player distance. Only this automatic
 --- transfer preserves power; a normal manual return still disconnects.
-function M.onHandToolStored(holder, handTool, wasLocal)
+function M.onHandToolStored(holder, handTool)
     local spec = handTool ~= nil and handTool[SPEC_NAME] or nil
-    -- Hanging the blow gun back on the compressor: the same sound as putting a tool away.
-    if wasLocal and spec ~= nil and spec.toolKind == "airBlower" and ADS_Audio ~= nil then
-        ADS_Audio.play2D("ui.toolCase.return")
-    end
     if spec == nil or not spec.isMobileChargerCables
         or handTool.spec_tethered == nil or handTool.spec_tethered.attachedHolder ~= holder
         or holder:getHandTool() ~= handTool then
@@ -2896,12 +2900,14 @@ updateGreaseReloadPoint = function(handTool, spec)
     local cartridge = findCartridgeTarget(handTool)
     spec.nearbyGreaseCartridges = findNearbyCartridges(handTool, cartridge)
     if cartridge == nil then return false end
-    local point = {cartridge = cartridge}
+    local point = {
+        cartridge = cartridge,
+        title = string.format(g_i18n:getText("ads_hint_grease_reload"), getTierName(getCartridgeTier(cartridge)))
+    }
     if isGunFullOf(handTool, cartridge) then
         point.blocked = true
-        point.title = g_i18n:getText("ads_grease_gun_full")
+        point.notice = g_i18n:getText("ads_grease_gun_full")
     else
-        point.title = string.format(g_i18n:getText("ads_hint_grease_reload"), getTierName(getCartridgeTier(cartridge)))
         local notices = {}
         local boxCount = getBoxCartridgeCount(cartridge)
         if boxCount ~= nil then
@@ -3001,6 +3007,53 @@ end
 --                       JUMPER CABLES
 -- ----------------------------------------------------------
 
+local function hasConnectedJumperPair(spec)
+    return spec.isPhysicalJumperCables and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil
+end
+
+function M:shouldDeferJumperRelease()
+    local spec = ensureSpec(self)
+    return hasConnectedJumperPair(spec) or (spec.pendingJumperRequests or 0) > 0
+end
+
+local function onLegacyJumperCablesLoaded(handTool, vehicles, loadingState)
+    if loadingState == VehicleLoadingState.OK and vehicles ~= nil and vehicles[1] ~= nil then
+        if handTool.isDeleted then
+            vehicles[1]:delete()
+        else
+            handTool.canBeSaved = false
+            ADS_Canisters.deleteProxyDeferred(handTool)
+        end
+    else
+        Logging.warning("[ADS] Could not convert saved jumper cables to a physical item")
+    end
+end
+
+local function migrateLegacyJumperCables(handTool, spec)
+    -- An offline player's saved tool stays in their inventory until they join
+    -- and the native holder lookup has resolved.
+    if handTool.pendingHolderUniqueId ~= nil then return end
+
+    spec.migrateJumperCables = nil
+    local loading = VehicleLoadingData.new()
+    loading:setFilename(JUMPER_CABLES_ITEM_FILENAME)
+    loading:setOwnerFarmId(handTool:getOwnerFarmId())
+    loading:setPropertyState(VehiclePropertyState.OWNED)
+
+    local player = handTool:getCarryingPlayer()
+    local holder = handTool:getHolder()
+    local holderNode = player ~= nil and player.rootNode or (holder ~= nil and holder.holderNode or nil)
+    if holderNode ~= nil and holderNode ~= 0 and entityExists(holderNode) then
+        local x, y, z = localToWorld(holderNode, 0.6, 0.3, 0.8)
+        loading:setPosition(x, y, z)
+    elseif not ADS_Utils.setStoreDeliveryPlace(loading) then
+        local x, y, z = ADS_Utils.getStoreDeliveryFallbackPosition()
+        if x == nil then return end
+        loading:setPosition(x, y, z)
+    end
+    loading:load(onLegacyJumperCablesLoaded, handTool)
+end
+
 --- The same access/reach rules drive the empty-hands hint and the server
 --- request. Only the parked mobile tool's current target can be disconnected.
 function M.canDisconnectMobileCharger(tool, target, player)
@@ -3065,6 +3118,8 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
     if spec.toolKind ~= "jumperCables" then
         return false
     end
+    local grip = spec.isPhysicalJumperCables and self[ADS_Canisters.HAND_TOOL_SPEC_NAME] or nil
+    if grip ~= nil and grip.isReleased then return false end
 
     local parkedDisconnect = (state == "jumperDisconnect" or state == "jumperStore") and spec.isMobileChargerCables
     local player = self.getCarryingPlayer ~= nil and self:getCarryingPlayer() or nil
@@ -3202,6 +3257,7 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
 
             if firstVehicle:establishExternalPowerConnection(vehicle) then
                 resultState = "jumperConnected"
+                if spec.isPhysicalJumperCables then self:raiseActive() end
             else
                 if spec.connectedVehicleA == vehicle then
                     spec.connectedVehicleA = nil
@@ -3222,8 +3278,16 @@ end
 
 function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, connectedVehicleB)
     local spec = ensureSpec(self)
+    spec.pendingJumperVehicleAId = nil
+    spec.pendingJumperVehicleBId = nil
     spec.connectedVehicleA = connectedVehicleA
     spec.connectedVehicleB = connectedVehicleB
+    if spec.isPhysicalJumperCables then
+        if spec.pendingJumperRequests ~= nil and state ~= "jumperSync" and state ~= "jumperAutoDisconnected" then
+            spec.pendingJumperRequests = math.max(spec.pendingJumperRequests - 1, 0)
+        end
+        self:raiseActive()
+    end
     if ADS_MobileCharger ~= nil then ADS_MobileCharger.onCableStateChanged(self) end
     updateJumperCablesVisibility(self)
     updateJumperRopes(self, spec)
@@ -3317,9 +3381,6 @@ function M:onHeldStart()
     spec.actionNoticeText = nil
     spec.actionContextText = nil
     self:raiseActive()
-
-    -- Taking the blow gun off the compressor: the same equip sound as a tool from the case.
-    if spec.toolKind == "airBlower" and ADS_Audio ~= nil then ADS_Audio.play2D("ui.radial.equip") end
 
     if spec.toolKind == 'jumperCables' and self.isClient and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()), 2200)
@@ -3461,6 +3522,10 @@ function M:onActionCallback(actionName, inputValue)
             if self.isServer then
                 self:handleJumperCablesActionServer("jumperInteract", vehicle)
             else
+                -- The player may enter the recipient before the server replies.
+                if spec.isPhysicalJumperCables then
+                    spec.pendingJumperRequests = (spec.pendingJumperRequests or 0) + 1
+                end
                 ADS_JumperCablesEvent.sendRequest(self, "jumperInteract", vehicle)
             end
         else
@@ -3535,6 +3600,16 @@ end
 
 function M:onUpdate(dt)
     local spec = ensureSpec(self)
+    if spec.migrateJumperCables then migrateLegacyJumperCables(self, spec) end
+    if spec.pendingJumperVehicleAId ~= nil or spec.pendingJumperVehicleBId ~= nil then
+        local a = spec.pendingJumperVehicleAId ~= nil and NetworkUtil.getObject(spec.pendingJumperVehicleAId) or nil
+        local b = spec.pendingJumperVehicleBId ~= nil and NetworkUtil.getObject(spec.pendingJumperVehicleBId) or nil
+        if (spec.pendingJumperVehicleAId == nil or a ~= nil) and (spec.pendingJumperVehicleBId == nil or b ~= nil) then
+            M.applyJumperCablesState(self, "jumperSync", nil, a, b)
+        else
+            self:raiseActive()
+        end
+    end
     if spec.airHoseEnd ~= nil then
         updateAirBlowerHose(self, spec)
         updateAirCompressorMotor(self, spec, dt)
@@ -3616,6 +3691,10 @@ function M:onUpdate(dt)
         spec.connectedVehicleB = nil
         updateJumperCablesVisibility(self)
         broadcastJumperCablesState(self, "jumperAutoDisconnected", nil)
+    end
+
+    if self.isServer and hasConnectedJumperPair(spec) then
+        self:raiseActive()
     end
 
     -- spec.isActive is only set for the local owner (onHeldStart).
@@ -3787,10 +3866,19 @@ end
 -- A joining observer sees an already attached hose without replaying its
 -- connection sound. Sessions are transient and are never saved.
 function M:onWriteStream(streamId, connection)
-    local use = ensureSpec(self).serverGreaseUse
+    local spec = ensureSpec(self)
+    local use = spec.serverGreaseUse
     if streamWriteBool(streamId, use ~= nil) then
         NetworkUtil.writeNodeObject(streamId, use.vehicle)
         streamWriteFloat32(streamId, math.min(use.elapsed, ADS_Config.HAND_TOOLS.GREASE_USE.CONNECT_MS))
+    end
+    if spec.isPhysicalJumperCables then
+        if streamWriteBool(streamId, spec.connectedVehicleA ~= nil) then
+            NetworkUtil.writeNodeObject(streamId, spec.connectedVehicleA)
+        end
+        if streamWriteBool(streamId, spec.connectedVehicleB ~= nil) then
+            NetworkUtil.writeNodeObject(streamId, spec.connectedVehicleB)
+        end
     end
 end
 
@@ -3799,6 +3887,12 @@ function M:onReadStream(streamId, connection)
         local vehicle = NetworkUtil.readNodeObject(streamId)
         local elapsed = streamReadFloat32(streamId)
         M.applyGreaseUseState(self, true, vehicle, elapsed)
+    end
+    local spec = ensureSpec(self)
+    if spec.isPhysicalJumperCables then
+        if streamReadBool(streamId) then spec.pendingJumperVehicleAId = NetworkUtil.readNodeObjectId(streamId) end
+        if streamReadBool(streamId) then spec.pendingJumperVehicleBId = NetworkUtil.readNodeObjectId(streamId) end
+        if spec.pendingJumperVehicleAId ~= nil or spec.pendingJumperVehicleBId ~= nil then self:raiseActive() end
     end
 end
 
@@ -3889,6 +3983,9 @@ function M:onDelete()
     if self.isServer and spec.isMobileChargerCables and spec.connectedVehicleA ~= nil then
         ADS_Electrical.clearMobileChargerConnection(spec.connectedVehicleA, getMobileChargerSource(self))
         spec.connectedVehicleA = nil
+    elseif self.isServer and hasConnectedJumperPair(spec)
+        and areVehiclesExternallyConnected(spec.connectedVehicleA, spec.connectedVehicleB) then
+        spec.connectedVehicleA:clearExternalPowerConnection(spec.connectedVehicleB)
     end
 
     setToolSoundState(self, false)
@@ -3931,11 +4028,36 @@ function M.registerFunctions(handTool)
     SpecializationUtil.registerFunction(handTool, "reloadGreaseServer", M.reloadGreaseServer)
     SpecializationUtil.registerFunction(handTool, "applyGreaseReloadResult", M.applyGreaseReloadResult)
     SpecializationUtil.registerFunction(handTool, "handleJumperCablesActionServer", M.handleJumperCablesActionServer)
+    SpecializationUtil.registerFunction(handTool, "shouldDeferJumperRelease", M.shouldDeferJumperRelease)
     SpecializationUtil.registerFunction(handTool, "applyJumperCablesState", M.applyJumperCablesState)
 end
 
 function M.registerOverwrittenFunctions(handTool)
     SpecializationUtil.registerOverwrittenFunction(handTool, "setHolder", M.setHolder)
+end
+
+--- Use the case's sounds for completed transfers between the local player
+--- and the tool's own dock, including server-initiated holder changes.
+function M.setTetheredToolHolder(handTool, superFunc, holder, ...)
+    local tether = handTool.spec_tethered
+    local dock = tether ~= nil and tether.attachedHolder or nil
+    local player = g_localPlayer
+    if ADS_Audio == nil or not handTool.isClient or player == nil or dock == nil then
+        return superFunc(handTool, holder, ...)
+    end
+
+    local wasDocked = dock:getHandTool() == handTool
+    local wasCarried = handTool:getCarryingPlayer() == player
+    local result = superFunc(handTool, holder, ...)
+    local isDocked = dock:getHandTool() == handTool
+    local isCarried = handTool:getCarryingPlayer() == player
+
+    if wasDocked and not isDocked and not wasCarried and isCarried then
+        ADS_Audio.play2D("ui.toolCase.take")
+    elseif wasCarried and not isCarried and not wasDocked and isDocked then
+        ADS_Audio.play2D("ui.toolCase.return")
+    end
+    return result
 end
 
 function M:setHolder(superFunc, holder, ...)
@@ -3944,7 +4066,7 @@ function M:setHolder(superFunc, holder, ...)
         and holder ~= nil and self.spec_tethered ~= nil and holder ~= self.spec_tethered.attachedHolder then
         return
     end
-    local result = superFunc(self, holder, ...)
+    local result = M.setTetheredToolHolder(self, superFunc, holder, ...)
     local tether = self.spec_tethered
     local attachedHolder = tether ~= nil and tether.attachedHolder or nil
     if spec.airHoseEnd ~= nil and attachedHolder ~= nil and attachedHolder:getHandTool() == self then
@@ -3956,6 +4078,7 @@ end
 function M.registerEventListeners(handTool)
     SpecializationUtil.registerEventListener(handTool, "onLoad", M)
     SpecializationUtil.registerEventListener(handTool, "onPostLoad", M)
+    SpecializationUtil.registerEventListener(handTool, "onRegistered", M)
     SpecializationUtil.registerEventListener(handTool, "onDelete", M)
     SpecializationUtil.registerEventListener(handTool, "onUpdate", M)
     SpecializationUtil.registerEventListener(handTool, "onDraw", M)

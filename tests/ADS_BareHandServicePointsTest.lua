@@ -764,4 +764,39 @@ assert(ADS_ServicePointHud.getHandsEnabled() == true, "the next mission restores
 ADS_Config.HUD.SHOW_SERVICE_POINTS = false
 ADS_ServicePointHud.delete()
 assert(ADS_ServicePointHud.getHandsEnabled() == false, "the next mission restores markers hidden")
+
+-- Held fluid highlights one filler even with the bare-hands markers hidden.
+ADS_Workshop = {canUseServiceTools = function() return true end}
+ADS_Canisters = {
+    isPartHandTool = function() return false end,
+    getHeldPourKey = function(tool) return tool and tool.fluid end,
+    getPourPointBlockKey = function() end
+}
+local canister = {fluid = "motorOil", getCarryingPlayer = function() return player end}
+player.currentHandTool = canister
+local oil = ADS_ServicePoints.getFluidAccessOffset(vehicle, "motorOil")
+local coolant = ADS_ServicePoints.getFluidAccessOffset(vehicle, "coolant")
+playerX, playerY, playerZ = oil[1], 0, oil[3] + 0.4
+aimed = true
+project = function(x, _, z)
+    if x == oil[1] and z == oil[3] then return 0.5, 0.5 end
+    return 0.8, 0.5
+end
+ADS_ServicePointHud.update(player, canister, true, canister.fluid)
+assert(ADS_ServicePointHud.getPourTarget(canister) == vehicle, "aiming at the matching filler selects the vehicle")
+rendered = {}
+ADS_ServicePointHud.draw()
+assert(findRendered("consumables/motorOil.dds") and not findRendered("consumables/coolant.dds"),
+    "only the fluid in the tool is highlighted")
+canister.fluid = "coolant"
+ADS_ServicePointHud.update(player, canister, true, canister.fluid)
+assert(ADS_ServicePointHud.getPourTarget(canister) == nil, "aiming at another fluid's filler cannot start a pour")
+project = function(x, _, z)
+    if x == coolant[1] and z == coolant[3] then return 0.5, 0.5 end
+    return 0.8, 0.5
+end
+ADS_ServicePointHud.update(player, canister, true, canister.fluid)
+assert(ADS_ServicePointHud.getPourTarget(canister) == vehicle, "retargeting the matching filler enables pouring")
+playerZ = playerZ + ADS_Config.SERVICE_POINTS.FLUID_ACCESS.POUR_DISTANCE
+assert(ADS_ServicePointHud.getPourTarget(canister) == nil, "looking at a filler from too far away cannot start a pour")
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

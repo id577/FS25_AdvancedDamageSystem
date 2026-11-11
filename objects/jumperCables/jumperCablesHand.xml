@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<handTool type="adsJumperCablesHand" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <storeData>
+        <name>$l10n_ads_jumper_cables_name</name>
+        <image>images/pictures/store/jumperCables.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <!-- A connected pair may stay equipped in the player's inventory during a jump start. -->
+    <base canCrouch="true" canBeDropped="false" canBeSaved="false">
+        <filename>objects/jumperCables/jumperCables.i3d</filename>
+        <typeDesc>$l10n_ads_jumper_cables_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <i3dMappings>
+        <i3dMapping id="graphics" node="0>0"/>
+        <i3dMapping id="leftPair" node="0>0|0"/>
+        <i3dMapping id="rightPair" node="0>0|1"/>
+        <i3dMapping id="handNode" node="0>1"/>
+        <i3dMapping id="firstPersonNode" node="0>2"/>
+        <i3dMapping id="raycastNode" node="0>1|0"/>
+    </i3dMappings>
+</handTool>

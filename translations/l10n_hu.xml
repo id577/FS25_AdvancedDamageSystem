@@ -1713,7 +1713,7 @@
         <text name="ads_tutorial_service_interval_title" text="Szervizintervallum"/>
         <text name="ads_tutorial_service_interval_message" text="Tudtad? Egyéni szervizintervallumot állíthatsz be a műszak előtti átvizsgálásnál vagy a műhely menüjében. Ez egy üzemóra-számláló: ha lejár, a műszerfal emlékeztet, hogy a jármű szervizre szorul.&#10;&#10;Az intervallumot általában a motorolajcsere üteméhez igazítják. A jelenlegi beállításaidnál a javasolt intervallum körülbelül %s üzemóra.&#10;&#10;Fontos: a számláló nem ellenőrzi az olaj vagy más fogyóeszközök állapotát. Ezeket külön vizsgáld át, és szükség esetén korábban szervizeld a járművet."/>
         <text name="ads_tutorial_self_service_title" text="Önálló karbantartás"/>
-        <text name="ads_tutorial_self_service_message" text="Egyébként az ADS-ben a jármű egyes részeit magad is karbantarthatod: kicserélheted a megfelelő fogyóeszközöket, utántöltheted a folyadékokat és kenheted az alkatrészeket. Ez olcsóbb, mint a műhely, de a te idődet veszi igénybe. A szükséges anyagokat, alkatrészeket és szerszámokat megveheted a boltban.&#10;&#10;Racsnis kulccsal a kezedben nézz egy szervizpontra, és nyomd meg a szerszám elsődleges gombját a dugó meglazításához."/>
+        <text name="ads_tutorial_self_service_message" text="Egyébként az ADS-ben a jármű egyes részeit magad is karbantarthatod: kicserélheted a megfelelő fogyóeszközöket, utántöltheted a folyadékokat és kenheted az alkatrészeket. Ez olcsóbb, mint a műhely, de a te idődet veszi igénybe. A szükséges anyagokat, alkatrészeket és szerszámokat megveheted a boltban.&#10;&#10;Racsnis kulccsal a kezedben nézz egy szervizpontra, és nyomd meg a szerszám elsődleges gombját a dugó meglazításához.&#10;&#10;Utántöltéshez célozz a kannával vagy az olajadagoló pisztollyal a kiemelt betöltőnyílásra, és tartsd nyomva az eszköz elsődleges gombját. Kézi ellenőrzéskor ugyanitt ellenőrizheted a folyadék szintjét és minőségét."/>
         <text name="ads_tutorial_grease_selection_title" text="Melyik zsírt válassza?"/>
         <text name="ads_tutorial_grease_selection_message" text="Tudta? Az ADS minden zsírjának megvan a maga célja.&#10;&#10;Univerzális — mindenhol jó, változatos munkákhoz kényelmes.&#10;Nagynyomású (MoS2) — terheléshez és nedvességhez: kormánycsapszegek, első tengely, rakodógémek és vonószerkezetek. Kevésbé alkalmas gyors üzemeltetéshez.&#10;Csapágyzsír — gyorsan forgó alkatrészekhez: kombájn munkagépek és a TLT csuklói. Kevésbé alkalmas ütésszerű terhelésre.&#10;&#10;A nem megfelelő zsír gyorsabban fogy, mint az univerzális. A cseréhez pumpáljon tovább a teljes pontra: a friss zsír kinyomja a régit."/>
         <text name="ads_tutorial_part_tiers_title" text="Miben különböznek a pótalkatrészek?"/>
@@ -1857,7 +1857,7 @@
         <text name="ads_mobile_charger_name" text="Indító-segédberendezés"/>
         <text name="ads_mobile_charger_function" text="Kerekes akkumulátortöltő és indító-segédberendezés"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Hordozható koffer három szerszámnak, egy akkumulátortesztelőnek és három zsírzópisztolynak"/>
+        <text name="ads_tool_box_function" text="Hordozható koffer nyolc univerzális hellyel szerszámok és karbantartási kellékek számára"/>
         <text name="ads_tool_case_contents" text="Felszereltség"/>
         <text name="ads_tool_case_empty" text="Üres"/>
         <text name="ads_tool_case_with_tools" text="Szerszámokkal"/>
@@ -2041,7 +2041,7 @@
         <text name="ads_canister_unavailable" text="Ezt a kannát most nem lehet felvenni"/>
         <text name="ads_canister_hands_full" text="Túl sok mindent viszel, nem veheted fel a kannát"/>
         <text name="ads_canister_pour_empty" text="A kanna üres"/>
-        <text name="ads_canister_pour_no_vehicle" text="Nincs jármű a közelben utántöltéshez"/>
+        <text name="ads_canister_pour_no_vehicle" text="Célozz a hatótávolságon belüli kiemelt betöltőnyílásra."/>
         <text name="ads_canister_pour_not_applicable" text="Ez a folyadék nem tölthető ebbe a járműbe"/>
         <text name="ads_canister_pour_shared_hydraulic" text="Ennek a gépnek a hidraulikája váltóolajjal működik (közös kör) – UTTO-t használj"/>
         <text name="ads_canister_pour_already_max" text="A szint már a MAX-on van"/>

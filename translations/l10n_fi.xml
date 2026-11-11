@@ -1713,7 +1713,7 @@
         <text name="ads_tutorial_service_interval_title" text="Huoltoväli"/>
         <text name="ads_tutorial_service_interval_message" text="Tiesitkö? Voit asettaa oman huoltovälin vuoroa edeltävässä tarkastuksessa tai korjaamon valikossa. Se on käyttötuntien laskuri: sen umpeutuessa kojelauta muistuttaa, että ajoneuvo on huollettava.&#10;&#10;Väli asetetaan yleensä moottoriöljyn vaihdon mukaan. Nykyisillä asetuksilla suositeltu väli on noin %s käyttötuntia.&#10;&#10;Tärkeää: laskuri ei tarkista öljyn tai muiden kuluvien tarvikkeiden kuntoa. Tarkista ne erikseen ja huollo ajoneuvo tarvittaessa aiemmin."/>
         <text name="ads_tutorial_self_service_title" text="Omatoiminen huolto"/>
-        <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta.&#10;&#10;Katso huoltopistettä räikkäväännin kädessä ja löysää tulppa työkalun ensisijaisella painikkeella."/>
+        <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta.&#10;&#10;Katso huoltopistettä räikkäväännin kädessä ja löysää tulppa työkalun ensisijaisella painikkeella.&#10;&#10;Lisää nestettä tähtäämällä kanisterilla tai öljyn annostelupistoolilla korostettuun täyttöaukkoon ja pitämällä työkalun ensisijaista painiketta pohjassa. Tarkista nesteen määrä ja laatu samasta kohdasta käsintarkastuksessa."/>
         <text name="ads_tutorial_grease_selection_title" text="Minkä rasvan valita?"/>
         <text name="ads_tutorial_grease_selection_message" text="Tiesitkö? Jokaisella ADS:n rasvalla on oma tarkoituksensa.&#10;&#10;Yleisrasva — sopii kaikkeen, kätevä monipuolisiin töihin.&#10;Raskas (MoS2) — kuormitukseen ja kosteuteen: ohjaustapit, etuakseli, kuormaakkain varret ja kytkimet. Sopii huonommin nopeaan ajoon.&#10;Laakerirasva — nopeasti pyöriville osille: leikkuupuimurien työyksiköt ja VTO:n nivelit. Sopii huonommin iskukuormiin.&#10;&#10;Sopimaton rasva kuluu nopeammin kuin yleisrasva. Vaihtaaksesi jatka pumppausta myös täyteen pisteeseen: tuore rasva työntää vanhan pois."/>
         <text name="ads_tutorial_part_tiers_title" text="Miten varaosat eroavat toisistaan?"/>
@@ -1857,7 +1857,7 @@
         <text name="ads_mobile_charger_name" text="Käynnistysavustin"/>
         <text name="ads_mobile_charger_function" text="Pyörillä varustettu akunlaturi ja käynnistysavustin"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Kannettava laukku, jossa on paikat kolmelle työkalulle, akkutesterille ja kolmelle rasvapuristimelle"/>
+        <text name="ads_tool_box_function" text="Kannettava laukku, jossa on kahdeksan yleiskäyttöistä paikkaa työkaluille ja huoltotarvikkeille"/>
         <text name="ads_tool_case_contents" text="Sisältö"/>
         <text name="ads_tool_case_empty" text="Tyhjä"/>
         <text name="ads_tool_case_with_tools" text="Työkaluilla"/>
@@ -2041,7 +2041,7 @@
         <text name="ads_canister_unavailable" text="Tätä kanisteria ei voi juuri nyt ottaa"/>
         <text name="ads_canister_hands_full" text="Kannat liikaa ottaaksesi kanisterin"/>
         <text name="ads_canister_pour_empty" text="Kanisteri on tyhjä"/>
-        <text name="ads_canister_pour_no_vehicle" text="Ei ajoneuvoa lähellä täydennettäväksi"/>
+        <text name="ads_canister_pour_no_vehicle" text="Tähtää korostettuun täyttöaukkoon sen ollessa ulottuvilla."/>
         <text name="ads_canister_pour_not_applicable" text="Tätä nestettä ei voi lisätä tähän ajoneuvoon"/>
         <text name="ads_canister_pour_shared_hydraulic" text="Tämän koneen hydrauliikka käyttää vaihteistoöljyä (yhteinen piiri) – käytä UTTO-öljyä"/>
         <text name="ads_canister_pour_already_max" text="Taso on jo MAX"/>

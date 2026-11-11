@@ -22,10 +22,12 @@
 -- the vehicle wheel folds and the box wheel unfolds in its place, one sector per
 -- slot; empty slots stay visible but dimmed. Sale vehicles keep inspection-only access.
 -- While anything is held, the targeted vehicle shows a "put into the vehicle"
--- marker at the inspection anchor; a refused item shows the reason instead.
+-- marker at the inspection anchor.
+-- A blocked point shows the reason in smaller orange text inside its action label.
 -- Every ADS hand tool keeps the native first-person reticle above service overlays.
 -- While holding a service item, its vehicle point outlines pulse, including the aimed point.
 -- Nearby grease cartridges and boxes show markers; the aimed point carries reload progress.
+-- Canisters and the oil dispenser show the inspection point for the fluid they carry.
 -- The grease gun in hand shows the lubrication points (the manual-inspection ones). The
 -- gun's own held action greases the aimed point (getGreaseTarget); the HUD only aims.
 
@@ -42,6 +44,8 @@ local PROGRESS_STEPS, PROGRESS_COLUMNS, PROGRESS_TILE = 48, 10, 96
 local PROGRESS_ATLAS_SIZE = {1024, 512}
 -- Linear tints tuned against the composited colors in the game HUD.
 local CREAM = {1.0, 0.89, 0.60}
+local WARNING_COLOR = {1.0, 0.5, 0.0} -- as ADS_Hud.COLOR_HINT_WARNING
+local DETAIL_SIZE, CAPTION_TEXT_WIDTH = 0.013, 0.36
 local MARKER_ACCENT = {0.35, 0.40, 0.028}
 local MARKER_ACCENT_AIMED = {0.61, 0.67, 0.043}
 local MISSING_PART_ACCENT = {0.72, 0.035, 0.025}
@@ -82,7 +86,6 @@ local CASE_TILE = 128
 local CASE_ATLAS_SIZE = {512, 256}
 local CASE_MARKER_DIAMETER, CASE_WHEEL_DIAMETER, CASE_WHEEL_RADIUS = 0.055, 0.268, 0.092
 local CASE_SECTOR_INNER, CASE_SECTOR_OUTER = 55 / MASK_SIZE, 120 / MASK_SIZE
-local CASE_ICONS = {1, 2, 3, 4, 4, 4}
 local caseWheel, caseIcons, wheelLayouts = {}, {}, {}
 local pendingTransfer
 -- Vehicle tool box: the box wheel at the inspection marker, the store marker
@@ -149,9 +152,9 @@ local points = {
 }
 for key, point in pairs(points) do point.key = key end
 local vehicle, focus, previewPoint, serviceTool, nextLook, nextNearbyLook
-local pointKeys, usingRatchet, usingPart, usingGrease, inspectionHeadY
+local pointKeys, usingRatchet, usingPart, usingGrease, pourFluidKey, inspectionHeadY
+local pourPointKeys = {}
 local GREASE_POINT_FULL = "ads_grease_gun_point_full"
-local GREASE_FULL_COLOR = {1.0, 0.5, 0.0} -- orange, as ADS_Hud.COLOR_HINT_WARNING
 -- Per-key grease lists and l10n names, built once: labels are drawn every frame.
 local greaseKeyLists, greaseNames = {}, {}
 local function getGreaseKeys(key)
@@ -231,6 +234,11 @@ end
 -- time or an engine start; a cached point is shown at once and re-looks take the
 -- cached share of the look time. Off when PRESHIFT_INSPECTION_CACHE_ENABLED is off.
 local manualCache = setmetatable({}, {__mode = "k"})
+
+function M.invalidateFluidInspection(target, key)
+    local entry = target ~= nil and manualCache[target] or nil
+    if entry ~= nil and key ~= nil then entry.results[key] = nil end
+end
 
 local function getCacheTime()
     if g_currentMission ~= nil and tonumber(g_currentMission.time) ~= nil then
@@ -401,6 +409,10 @@ end
 
 local function canTarget(target, player)
     if serviceTool == nil then return ADS_ServicePoints.canInspect(target, player) end
+    if pourFluidKey ~= nil then
+        return target ~= nil and target.spec_AdvancedDamageSystem ~= nil
+            and ADS_Workshop.canUseServiceTools(target, player)
+    end
     return target ~= nil and target.spec_AdvancedDamageSystem ~= nil and ADS_ServicePoints.canAccess(target, player)
 end
 
@@ -414,6 +426,7 @@ local function getPointOffset(target, key)
     if usingPart then return ADS_Canisters.getInstallPointOffset(target, key, serviceTool) end
     if usingGrease then return ADS_ServicePoints.getLubricationPointOffset(target, key) end
     if usingRatchet then return ADS_ServicePoints.getMarkerOffset(target, key) end
+    if pourFluidKey ~= nil then return ADS_ServicePoints.getFluidAccessOffset(target, key) end
     return ADS_FieldFilters.getPointOffset(target, key, serviceTool)
 end
 
@@ -433,6 +446,7 @@ local function getPointBlockKey(target, player, key)
         return
     end
     if usingRatchet then return ADS_ServicePoints.getDrainBlockKey(target, player, key) end
+    if pourFluidKey ~= nil then return ADS_Canisters.getPourPointBlockKey(serviceTool, target, player) end
     if usingPart then return ADS_Canisters.getInstallPointBlockKey(target, player, key, serviceTool) end
     if usingGrease then
         -- Full of the gun's grease; a full point holding other grease still takes strokes.
@@ -512,10 +526,11 @@ local function findTarget(player, camera, config, px, py, pz)
     return best
 end
 
-local function updateLook(player, held, camera, px, py, pz, config)
-    if serviceTool ~= held then
+local function updateLook(player, held, camera, px, py, pz, config, pourKey)
+    if serviceTool ~= held or pourFluidKey ~= pourKey then
         M.clear()
         serviceTool = held
+        pourFluidKey = pourKey
         usingRatchet = ADS_ServicePoints.isDrainTool(held)
         usingPart = ADS_Canisters ~= nil and ADS_Canisters.isPartHandTool(held)
         usingGrease = adsHandTools ~= nil and adsHandTools.isGreaseGun ~= nil and adsHandTools.isGreaseGun(held)
@@ -530,6 +545,9 @@ local function updateLook(player, held, camera, px, py, pz, config)
         pointKeys = ADS_Canisters.getPartPointKeys(held)
     elseif usingGrease then
         pointKeys = ADS_ServicePoints.LUBRICATION_POINT_KEYS
+    elseif pourFluidKey ~= nil then
+        if pourPointKeys[pourFluidKey] == nil then pourPointKeys[pourFluidKey] = {pourFluidKey} end
+        pointKeys = pourPointKeys[pourFluidKey]
     else
         local keys = ADS_FieldFilters.getPointKeys(held)
         if keys == nil then
@@ -576,7 +594,7 @@ function M.clear()
     end
     previewPoint = nil
     vehicle, focus, serviceTool, nextLook, nextNearbyLook = nil, nil, nil, nil, nil
-    pointKeys, usingRatchet, usingPart, usingGrease = nil, nil, nil, nil
+    pointKeys, usingRatchet, usingPart, usingGrease, pourFluidKey = nil, nil, nil, nil, nil
     pointPulseStartedAt = nil
     manualInspectionVehicle = nil
     dismantleMode = false
@@ -655,9 +673,9 @@ local function updatePendingTransfer(player)
     if pending == nil then return end
     local complete
     if pending.returning then
-        complete = ADS_ToolCase.hasReturnedTool(pending.target, player, pending.action, pending.greaseSlot)
+        complete = ADS_ToolCase.hasReturnedItem(pending.target, player, pending.item)
     else
-        complete = ADS_ToolCase.hasTakenTool(pending.target, player, pending.action)
+        complete = ADS_ToolCase.hasTakenItem(pending.target, player, pending.action)
     end
     if complete then
         pendingTransfer = nil
@@ -823,7 +841,7 @@ local function updateStoreMarker(player)
         if target ~= storeMarker.target then storeMarker.nextProbe = 0 end
         storeMarker.target = target
         if target ~= nil then
-            storeMarker.enabled, storeMarker.text = ADS_VehicleToolBox.getStoreChoice(target, player)
+            storeMarker.enabled, storeMarker.text, storeMarker.warning = ADS_VehicleToolBox.getStoreChoice(target, player)
         end
     end
     local target = storeMarker.target
@@ -896,7 +914,7 @@ function M.updateCase(player)
     end
     if ADS_VehicleToolBox ~= nil then updateStoreMarker(player) end
     updatePendingTransfer(player)
-    local held = player:getHeldHandTool()
+    local held = player:getHeldHandTool() or (player:getAreHandsHoldingObject() and true or nil)
     local animating = caseWheel.expanded or getCaseProgress() > 0
     local awaiting = pendingTransfer ~= nil and pendingTransfer.target == caseWheel.target
     local returning = held ~= nil and (caseWheel.returnAction ~= nil or caseWheel.options ~= nil)
@@ -999,23 +1017,23 @@ function M.selectCaseChoice(player)
         return
     end
     if case == nil or pendingTransfer ~= nil then return end
-    local action, greaseSlot
+    local action, item
     local returning = caseWheel.returnFocused
     if returning then
         local _
-        action, _, greaseSlot = ADS_ToolCase.getReturnChoice(case, player)
+        action, _, item = ADS_ToolCase.getReturnChoice(case, player)
     elseif caseWheel.expanded and caseWheel.choice ~= nil and player:getHeldHandTool() == nil then
         local options = ADS_ToolCase.getMenuOptions(case, player)
         local option = options ~= nil and options[caseWheel.choice]
-        if option and option.enabled then action = option.action or caseWheel.choice end
+        if option and option.enabled then action = caseWheel.choice end
     end
     if action == nil or not ADS_ToolCase.request(case, action) then
         if returning or caseWheel.choice ~= nil then M.playDenied() end
         return
     end
-    -- Taking a tool out of the case equips it; putting one back has the case's own return sound.
+    -- Play the case transfer sound once the item has reached its destination.
     if not returning then playMenuSound("equip") end
-    pendingTransfer = {target = case, action = action, returning = returning, greaseSlot = greaseSlot,
+    pendingTransfer = {target = case, action = action, returning = returning, item = item,
         expiresAt = g_time + ADS_Config.HAND_TOOLS.TOOL_CASE.MENU_TRANSFER_TIMEOUT_MS}
     setCaseExpanded(false)
     caseWheel.nextRefresh = nil
@@ -1043,11 +1061,12 @@ local function projectPoint(point, camera, px, py, pz)
     point.x, point.y, point.diameter, point.fade = sx, sy, 0.025 + 0.014 * fade, fade
     point.visible = true
     point.distance = distance
-    if aim <= config.AIM_RADIUS^2 and ((serviceTool == nil and distance <= (point.key == "inspection"
-        and config.INSPECTION_USE_DISTANCE or config.USE_DISTANCE))
-        or (serviceTool ~= nil and ADS_ServicePoints.isDrainWithinReach(vehicle, point.drainOffset, px, py, pz))) then
-        return aim
-    end
+    if aim > config.AIM_RADIUS^2 then return end
+    if pourFluidKey ~= nil then
+        if distance <= config.FLUID_ACCESS.POUR_DISTANCE then return aim end
+    elseif serviceTool == nil then
+        if distance <= (point.key == "inspection" and config.INSPECTION_USE_DISTANCE or config.USE_DISTANCE) then return aim end
+    elseif ADS_ServicePoints.isDrainWithinReach(vehicle, point.drainOffset, px, py, pz) then return aim end
 end
 
 function M.getPartInstallTarget(handTool)
@@ -1059,7 +1078,17 @@ function M.getPartInstallTarget(handTool)
     if projectPoint(point, camera, getWorldTranslation(player.rootNode)) ~= nil then return vehicle end
 end
 
-function M.update(player, held, allowFocus)
+function M.getPourTarget(handTool)
+    if pourFluidKey == nil or handTool ~= serviceTool or focus == nil or vehicle == nil or vehicle.isDeleted
+        or ADS_Canisters.getHeldPourKey(handTool) ~= pourFluidKey then return nil end
+    local player = handTool:getCarryingPlayer()
+    local camera = g_cameraManager:getActiveCamera()
+    if camera == nil or camera == 0 or player == nil or player.rootNode == nil or player.rootNode == 0
+        or player:getIsInVehicle() or g_gui:getIsGuiVisible() then return nil end
+    if projectPoint(focus, camera, getWorldTranslation(player.rootNode)) ~= nil then return vehicle end
+end
+
+function M.update(player, held, allowFocus, pourKey)
     if (held == nil and not isHandsEnabled()) or not player.isControlled or player:getIsInVehicle()
         or player:getAreHandsHoldingObject() or player.rootNode == nil or player.rootNode == 0 or g_gui:getIsGuiVisible() then
         M.clear()
@@ -1101,7 +1130,7 @@ function M.update(player, held, allowFocus)
             return
         end
     end
-    updateLook(player, held, camera, px, py, pz, config)
+    updateLook(player, held, camera, px, py, pz, config, pourKey)
     if pointKeys == nil then return end
     local previousFocus = focus
     local previousChoice = inspectionWheel.choice
@@ -1225,6 +1254,7 @@ local function getPointLabel(point)
         return ADS_Consumables.getConsumableNameKey(vehicle, point.key, defaultKey)
     end
     if usingPart then return "ads_part_install_action" end
+    if pourFluidKey ~= nil then return "ads_canister_pour" end
     if usingGrease then
         return "ads_hint_lubricate_" .. getGreaseName(point.key)
     end
@@ -1237,7 +1267,7 @@ local function getPointLabel(point)
 end
 
 function M.getFocus()
-    if focus ~= nil then
+    if focus ~= nil and pourFluidKey == nil then
         return vehicle, focus.blockKey, getPointLabel(focus)
     end
 end
@@ -1251,8 +1281,8 @@ function M.getGreaseTarget(handTool)
 end
 
 function M.startAction(player)
-    -- The grease gun's own held action greases the aimed point.
-    if usingGrease then return end
+    -- These tools own their held actions.
+    if usingGrease or pourFluidKey ~= nil then return end
     if usingPart and ADS_Canisters.isInstallInProgress(serviceTool) then
         ADS_Canisters.cancelInstall(serviceTool, true)
         previewPoint = nil
@@ -1484,23 +1514,35 @@ local function getIcon(point)
     return point.overlay
 end
 
--- An optional second line (smaller, own colour) grows the same box downwards; the
--- first line keeps its place.
-local function drawLabel(x, y, label, alpha, size, subLabel, subColor, subSize)
-    local textWidth = getTextWidth(size, label)
-    if textWidth > 0.36 then
-        size = size * 0.36 / textWidth
-        textWidth = 0.36
+local function fitCaptionText(text, size)
+    local width = getTextWidth(size, text)
+    if width > CAPTION_TEXT_WIDTH then
+        return size * CAPTION_TEXT_WIDTH / width, CAPTION_TEXT_WIDTH
     end
+    return size, width
+end
+
+local function getPointWarning(point)
+    if point.blockKey == nil then return nil end
+    local text = g_i18n:getText(point.blockKey)
+    if point.blockKey == GREASE_POINT_FULL then
+        return string.format(text, g_i18n:getText("ads_lubrication_point_" .. getGreaseName(point.key)))
+    end
+    return text
+end
+
+-- Keep the action and its detail in one plaque, growing away from the marker.
+local function drawLabel(x, y, label, alpha, size, subLabel, subColor, aboveMarker)
+    local textWidth
+    size, textWidth = fitCaptionText(label, size)
     local subHeight = 0
+    local subSize
     if subLabel ~= nil then
-        local subWidth = getTextWidth(subSize, subLabel)
-        if subWidth > 0.36 then
-            subSize = subSize * 0.36 / subWidth
-            subWidth = 0.36
-        end
+        local subWidth
+        subSize, subWidth = fitCaptionText(subLabel, math.min(DETAIL_SIZE, size * 0.82))
         textWidth = math.max(textWidth, subWidth)
         subHeight = subSize * 1.35
+        if aboveMarker then y = y + subHeight end
     end
     local height = 0.034 + subHeight
     local top = y + 0.017
@@ -1513,15 +1555,12 @@ local function drawLabel(x, y, label, alpha, size, subLabel, subColor, subSize)
     setTextColor(CREAM[1], CREAM[2], CREAM[3], alpha)
     renderText(x, y - size * 0.40, size, label)
     if subLabel ~= nil then
-        setTextColor(subColor[1], subColor[2], subColor[3], alpha)
-        renderText(x, y - size * 0.40 - subHeight, subSize, subLabel)
+        local color = subColor or WARNING_COLOR
+        setTextColor(color[1], color[2], color[3], alpha)
+        renderText(x, y - subHeight - subSize * 0.40, subSize, subLabel)
     end
     setTextColor(1, 1, 1, 1)
     setTextAlignment(RenderText.ALIGN_LEFT)
-end
-
-local function drawCaption(point, key, y, alpha, size)
-    drawLabel(point.x, y, g_i18n:getText(key), alpha, size)
 end
 
 -- Greedy word wrap; words past the last line join it (then the fit rule shrinks it).
@@ -1542,11 +1581,11 @@ end
 local function drawFluidInspection(point, label)
     local size, x = 0.017, point.x
     local title = g_i18n:getText(label)
+    local fitSize, titleWidth = fitCaptionText(title, size)
     local condition = point.conditionKey ~= nil and g_i18n:getText(point.conditionKey) or nil
     local progress = point.inspectedAt ~= nil
         and math.min((g_time - point.inspectedAt) / ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS, 1) or 0
     local expanded = 1 - (1 - progress)^3
-    local titleWidth = math.min(getTextWidth(size, title), 0.36)
     -- Long wording (visual findings) wraps onto up to four lines instead of shrinking.
     local conditionSize = point.finding and 0.0135 or 0.015
     local lines = condition ~= nil and wrapText(condition, conditionSize, 0.27, 4) or {}
@@ -1577,8 +1616,17 @@ local function drawFluidInspection(point, label)
     if hours ~= nil then linesWidth = linesWidth + hoursWidth end
     local detailsWidth = condition ~= nil and math.max(titleWidth + chipsWidth, linesWidth, 0.15) or titleWidth
     -- The open plaque keeps extra side room so the details clear the slanted ends.
-    local width = titleWidth + (math.min(detailsWidth, 0.36) - titleWidth) * expanded
+    local contentWidth = titleWidth + (math.min(detailsWidth, CAPTION_TEXT_WIDTH) - titleWidth) * expanded
         + (0.044 + 0.050 * expanded) / g_screenAspectRatio
+    local width = contentWidth
+    local warning = getPointWarning(point)
+    local warningSize, warningHeight
+    if warning ~= nil then
+        local warningWidth
+        warningSize, warningWidth = fitCaptionText(warning, math.min(DETAIL_SIZE, fitSize * 0.82))
+        width = math.max(width, warningWidth + 0.044 / g_screenAspectRatio)
+        warningHeight = warningSize * 1.35
+    end
     local top = point.y - 0.036
     -- Only fluids show the dipstick scale; other points are the condition wording alone.
     -- Rows sit on one step: title, condition, then the scale (bar with MIN/MAX). With the
@@ -1587,14 +1635,14 @@ local function drawFluidInspection(point, label)
     local rowStep, edge = 0.030, 0.026
     local extraLines = math.max(#lines - 1, 0)
     local height = 0.034 + ((hasBar and 2 * (edge + rowStep) or 2 * edge + rowStep + extraLines * lineStep)
-        - 0.034) * expanded
-    caption:setPosition(x - width * 0.5, top - height)
+        - 0.034) * expanded + (warningHeight or 0)
+    local bottom = top - height
+    caption:setPosition(x - width * 0.5, bottom)
     caption:setDimension(width, height)
     caption:setColor(1, 1, 1, 1)
     caption:render()
     setTextAlignment(RenderText.ALIGN_CENTER)
     setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
-    local fitSize = size * math.min(1, 0.36 / math.max(getTextWidth(size, title), 0.001))
     -- Row centres; text baselines sit 0.40 of the size below them (as drawLabel).
     local titleCenter = top - 0.017 - (edge - 0.017) * expanded
     -- The scale bar sits above its row centre (MIN/MAX hang below), so with the scale the
@@ -1643,7 +1691,7 @@ local function drawFluidInspection(point, label)
             -- Scale row: the bar above its MIN/MAX marks, centred as one block; narrower than
             -- the plaque so it stays clear of the slanted ends.
             local scaleCenter = conditionCenter - rowStep * expanded
-            local barWidth = width * 0.78
+            local barWidth = contentWidth * 0.78
             -- As the window's level row: rounded track and fill, a light mark at the level and
             -- grey MIN/MAX marks, each 2 px wide and standing 2 px past the track on both sides.
             local barHeight = 0.0085 * expanded
@@ -1671,8 +1719,26 @@ local function drawFluidInspection(point, label)
             drawMark(fill, SCALE_LEVEL_MARK)
         end
     end
+    if warning ~= nil then
+        setTextColor(WARNING_COLOR[1], WARNING_COLOR[2], WARNING_COLOR[3], 1)
+        renderText(x, bottom + 0.017 - warningSize * 0.40, warningSize, warning)
+    end
     setTextColor(1, 1, 1, 1)
     setTextAlignment(RenderText.ALIGN_LEFT)
+end
+
+local function drawStorageSlot(option, slot, x, y, scale, alpha)
+    if alpha <= 0 then return end
+    if option.empty then
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextColor(CREAM[1], CREAM[2], CREAM[3], alpha)
+        renderText(x, y - 0.008 * scale, 0.018 * scale, tostring(slot))
+        setTextColor(1, 1, 1, 1)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+    else
+        local icon = option.caseTile ~= nil and getCaseIcon(option.caseTile) or getPathIcon(option.icon)
+        drawCentered(icon, x, y, 0.040 * scale, CREAM, alpha)
+    end
 end
 
 local function drawCase()
@@ -1700,18 +1766,7 @@ local function drawCase()
         local selected = i == caseWheel.choice
         local opacity = option.enabled and 1 or (option.empty and 0.38 or 0.60)
         drawSector(x, y, CASE_WHEEL_DIAMETER * scale, count, i, selected and option.enabled, progress * opacity)
-        local alpha = detailAlpha * opacity
-        if alpha > 0 then
-            local icon = option.icon ~= nil and getPathIcon(option.icon) or getCaseIcon(option.caseTile or CASE_ICONS[i])
-            drawCentered(icon, sx, sy, 0.044 * scale, CREAM, alpha)
-        end
-        if i > 3 and alpha > 0 then
-            setTextAlignment(RenderText.ALIGN_CENTER)
-            setTextColor(CREAM[1], CREAM[2], CREAM[3], alpha)
-            renderText(sx + 0.018 * scale / g_screenAspectRatio, sy - 0.022 * scale, 0.012 * scale, tostring(i - 3))
-            setTextColor(1, 1, 1, 1)
-            setTextAlignment(RenderText.ALIGN_LEFT)
-        end
+        drawStorageSlot(option, i, sx, sy, scale, detailAlpha * opacity)
     end
     drawHub(x, y, progress)
     local selected = caseWheel.choice ~= nil and caseWheel.options[caseWheel.choice] or nil
@@ -1735,19 +1790,7 @@ local function drawBoxWheel(point)
         local sy = y + offset.y * CASE_WHEEL_RADIUS * scale
         local opacity = option.empty and 0.38 or (option.enabled and 1 or 0.60)
         drawSector(x, y, CASE_WHEEL_DIAMETER * scale, count, i, i == boxWheel.choice, progress * opacity)
-        local alpha = detailAlpha * opacity
-        if alpha > 0 then
-            if option.empty then
-                setTextAlignment(RenderText.ALIGN_CENTER)
-                setTextColor(CREAM[1], CREAM[2], CREAM[3], alpha)
-                renderText(sx, sy - 0.008 * scale, 0.018 * scale, tostring(i))
-                setTextColor(1, 1, 1, 1)
-                setTextAlignment(RenderText.ALIGN_LEFT)
-            else
-                local icon = option.caseTile ~= nil and getCaseIcon(option.caseTile) or getPathIcon(option.icon)
-                drawCentered(icon, sx, sy, 0.040 * scale, CREAM, alpha)
-            end
-        end
+        drawStorageSlot(option, i, sx, sy, scale, detailAlpha * opacity)
     end
     drawHub(x, y, progress)
     if detailAlpha > 0 then
@@ -1768,7 +1811,7 @@ local function drawStoreMarker()
         0.98 * alpha)
     drawCentered(outline, x, y, CASE_MARKER_DIAMETER, focused and BLUE_ACCENT_AIMED or BLUE_ACCENT, alpha)
     drawCentered(getCaseIcon(5), x, y, CASE_MARKER_DIAMETER * 0.68, CREAM, alpha)
-    if focused then drawLabel(x, y - 0.052, storeMarker.text, storeMarker.enabled and 1 or 0.75, 0.016) end
+    if focused then drawLabel(x, y - 0.052, storeMarker.text, 1, 0.016, storeMarker.warning) end
 end
 
 local function drawMarker(point, pulse)
@@ -1791,13 +1834,9 @@ local function drawMarker(point, pulse)
             end
         end
         drawHub(point.x, point.y, progress)
-        local option = getInspectionOptions()[inspectionWheel.choice]
-        if option ~= nil then
-            drawLabel(point.x, point.y - CASE_WHEEL_RADIUS - 0.054, g_i18n:getText(option.label), detailAlpha, 0.016)
-        end
-        -- Engine and status locks belong to inspections, not service dialogs or the tool box.
-        if point.blockKey ~= nil then
-            drawCaption(point, point.blockKey, point.y - CASE_WHEEL_RADIUS - 0.09, 1, 0.014)
+        if inspectionWheel.choice ~= nil or (point == focus and point.blockKey ~= nil) then
+            drawLabel(point.x, point.y - CASE_WHEEL_RADIUS - 0.054, g_i18n:getText(getPointLabel(point)),
+                detailAlpha, 0.016, getPointWarning(point))
         end
         return
     end
@@ -1815,7 +1854,7 @@ local function drawMarker(point, pulse)
         drawCentered(background, point.x, point.y, point.diameter, fill, 0.98)
         drawCentered(outline, point.x, point.y, point.diameter, accent, alpha)
         drawCentered(backIcon, point.x, point.y, size, CREAM, alpha)
-        if selected then drawCaption(point, getPointLabel(point), point.y - 0.053, 1, 0.017) end
+        if selected then drawLabel(point.x, point.y - 0.053, g_i18n:getText(getPointLabel(point)), 1, 0.017) end
         return
     elseif serviceTool == nil and not dismantleMode and point.key ~= "inspection" then
         if point.conditionColor ~= nil then
@@ -1852,26 +1891,22 @@ local function drawMarker(point, pulse)
     end
     if selected then
         local label = getPointLabel(point)
+        if serviceTool == nil and not dismantleMode and point.key ~= "inspection" then
+            drawFluidInspection(point, label)
+            return
+        end
+        local title = g_i18n:getText(label)
         if point.filter then
             local filterName = g_i18n:getText(ADS_Consumables.getFieldFilterNameKey(point.key, vehicle))
-            drawLabel(point.x, point.y - 0.053, g_i18n:getText(label) .. " · " .. filterName, 1, 0.017)
+            title = title .. " · " .. filterName
+        elseif pourFluidKey ~= nil then
+            local fluidName = ADS_Consumables.getConsumableNameKey(vehicle, point.key,
+                point.title or "ads_ws_consumable_motor_oil")
+            title = title .. " · " .. g_i18n:getText(fluidName)
         elseif serviceTool == nil and dismantleMode then
-            drawLabel(point.x, point.y - 0.053, g_i18n:getText(label) .. " · " .. g_i18n:getText(point.title), 1, 0.017)
-        elseif serviceTool == nil and point.key ~= "inspection" then
-            drawFluidInspection(point, label)
-        elseif point.blockKey == GREASE_POINT_FULL then
-            -- One block: the grease action, and below it the full point in smaller orange text.
-            drawLabel(point.x, point.y - 0.053, g_i18n:getText(label), 1, 0.017,
-                string.format(g_i18n:getText(GREASE_POINT_FULL),
-                    g_i18n:getText("ads_lubrication_point_" .. getGreaseName(point.key))), GREASE_FULL_COLOR, 0.013)
-        else
-            drawCaption(point, label, point.y - 0.053, 1, 0.017)
+            title = title .. " · " .. g_i18n:getText(point.title)
         end
-        if point.blockKey == GREASE_POINT_FULL then
-            -- Already shown inside the label above.
-        elseif point.blockKey ~= nil then
-            drawCaption(point, point.blockKey, point.y - 0.092, 1, 0.014)
-        end
+        drawLabel(point.x, point.y - 0.053, title, 1, 0.017, getPointWarning(point))
     end
 end
 
@@ -1926,8 +1961,7 @@ local function drawGreaseReloadPoint(source, title, notice, blocked, progress)
     if not aimed then return end
 
     local direction = y < 0.12 and 1 or -1
-    drawLabel(x, y + direction * 0.053, title, 1, 0.017)
-    if notice ~= nil then drawLabel(x, y + direction * 0.088, notice, 1, 0.014) end
+    drawLabel(x, y + direction * 0.053, title, 1, 0.017, notice, not blocked and CREAM or nil, direction > 0)
 end
 
 local function drawPreview(point)

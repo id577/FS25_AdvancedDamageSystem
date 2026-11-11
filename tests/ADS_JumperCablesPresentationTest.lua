@@ -4,6 +4,7 @@ g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/items/ADS_Cables.lua")
 dofile("scripts/items/ADS_HandTools.lua")
+dofile("scripts/items/ADS_CanisterHandTool.lua")
 local M, key = adsHandTools, "spec_ADS_TEST.adsHandTools"
 local cfg = ADS_Config.HAND_TOOLS.MOBILE_CHARGER
 local nodes, nextNode, visible = {}, 0, {}
@@ -121,4 +122,81 @@ assert(#created == count, "dedicated server creates no visual nodes")
 tool.isClient, spec.isMobileChargerCables = true, true
 apply(a, nil)
 assert(#created == count, "mobile charger keeps ownership of its own leads")
+
+-- Joining observers resolve both ends even when a vehicle has yet to stream in.
+spec.isMobileChargerCables, spec.isPhysicalJumperCables = false, true
+apply(a, b)
+local data, objects = {}, {[11] = a}
+streamWriteBool = function(_, value) data[#data + 1] = value; return value end
+streamReadBool = function() return table.remove(data, 1) end
+NetworkUtil = {
+    writeNodeObject = function(_, object) data[#data + 1] = object == a and 11 or 12 end,
+    readNodeObjectId = function() return table.remove(data, 1) end,
+    getObject = function(id) return objects[id] end
+}
+M.onWriteStream(tool, 0)
+apply(nil, nil)
+M.onReadStream(tool, 0)
+M.onUpdate(tool, 16)
+assert(#data == 0 and spec.connectedVehicleA == nil)
+objects[12] = b
+M.onUpdate(tool, 16)
+assert(M.shouldDeferJumperRelease(tool) and spec.connectedVehicleA == a and spec.connectedVehicleB == b)
+
+local releases = 0
+g_localPlayer = {}
+ADS_Canisters = {
+    requestRelease = function(_, pose) assert(pose[1] == 1); releases = releases + 1 end,
+    requestPourStop = function() end, cancelInstall = function() end,
+    getReleasePose = function() return 1, 2, 3, 0 end
+}
+tool.getCarryingPlayer = function() return g_localPlayer end
+tool.getIsHeld = function() return false end
+tool.shouldDeferJumperRelease = M.shouldDeferJumperRelease
+tool["spec_ADS_TEST.adsCanisterHandTool"] = {isToolProxy = true}
+apply(a, nil)
+spec.pendingJumperRequests = 1
+adsCanisterHandTool.onHeldEnd(tool)
+adsCanisterHandTool.onUpdate(tool, 16)
+assert(releases == 0, "putting away the cables waits for the server's connection result")
+apply(a, b)
+adsCanisterHandTool.onUpdate(tool, 16)
+assert(releases == 0, "entering the cab with both ends attached keeps the jump-start connection")
+apply(nil, nil)
+adsCanisterHandTool.onUpdate(tool, 16)
+assert(releases == 1, "the tool goes back to the ground after the pair disconnects")
+
+-- Convert a saved inventory tool only after its holder and physical replacement are available.
+local migrationCallback, migrations, retired = nil, 0, 0
+local oldTool = {
+    configFileName = "objects/jumperCables/jumperCables.xml", isServer = true, canBeSaved = true,
+    getCarryingPlayer = function() return g_localPlayer end, getHolder = function() return g_localPlayer end,
+    getOwnerFarmId = function() return 4 end, raiseActive = function() end,
+    pendingHolderUniqueId = "oldHolder"
+}
+g_localPlayer.rootNode = root
+VehiclePropertyState, VehicleLoadingState = {OWNED = 1}, {OK = 1}
+VehicleLoadingData = {new = function()
+    return {
+        setFilename = function(_, path) assert(path == "objects/jumperCables/jumperCablesItem.xml") end,
+        setOwnerFarmId = function(_, farm) assert(farm == 4) end,
+        setPropertyState = function(_, state) assert(state == VehiclePropertyState.OWNED) end,
+        setPosition = function(_, x, y, z) near(x, 0.6); near(y, 0.3); near(z, 0.8) end,
+        load = function(_, callback, target)
+            migrations = migrations + 1
+            migrationCallback = function(vehicles, state) callback(target, vehicles, state) end
+        end
+    }
+end}
+ADS_Canisters.deleteProxyDeferred = function(handTool) assert(handTool == oldTool); retired = retired + 1 end
+M.onPostLoad(oldTool, {})
+M.onUpdate(oldTool, 16)
+assert(migrations == 0 and oldTool.canBeSaved)
+oldTool.pendingHolderUniqueId = nil
+M.onUpdate(oldTool, 16)
+M.onUpdate(oldTool, 16)
+assert(migrations == 1 and oldTool.canBeSaved)
+migrationCallback({{}}, VehicleLoadingState.OK)
+assert(not oldTool.canBeSaved and retired == 1)
+
 print("ADS_JumperCablesPresentationTest: PASS")

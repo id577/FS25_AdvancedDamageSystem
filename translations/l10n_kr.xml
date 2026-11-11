@@ -1713,7 +1713,7 @@
         <text name="ads_tutorial_service_interval_title" text="정비 주기"/>
         <text name="ads_tutorial_service_interval_message" text="알고 계셨나요? 작업 전 점검이나 작업장 메뉴에서 나만의 정비 주기를 설정할 수 있습니다. 운행 시간 카운터이며, 만료되면 계기판이 차량 정비 알림을 표시합니다.&#10;&#10;주기는 보통 엔진오일 교체 주기에 맞춰 설정합니다. 현재 설정에서는 권장 주기가 약 %s 운행 시간입니다.&#10;&#10;중요: 이 카운터는 오일이나 다른 소모품의 상태를 확인하지 않습니다. 별도로 점검하고, 필요하다면 더 일찍 정비하세요."/>
         <text name="ads_tutorial_self_service_title" text="자가 정비"/>
-        <text name="ads_tutorial_self_service_message" text="참고로 ADS에서는 차량의 일부를 직접 정비할 수 있습니다. 해당되는 소모품을 교체하고, 유체를 보충하고, 구성품에 윤활을 합니다. 작업장을 방문하는 것보다 저렴하지만 시간이 듭니다. 필요한 자재, 부품, 공구는 상점에서 구입할 수 있습니다.&#10;&#10;라쳇 렌치를 들고 정비 지점을 바라본 뒤 도구의 기본 버튼을 눌러 플러그를 푸세요."/>
+        <text name="ads_tutorial_self_service_message" text="참고로 ADS에서는 차량의 일부를 직접 정비할 수 있습니다. 해당되는 소모품을 교체하고, 유체를 보충하고, 구성품에 윤활을 합니다. 작업장을 방문하는 것보다 저렴하지만 시간이 듭니다. 필요한 자재, 부품, 공구는 상점에서 구입할 수 있습니다.&#10;&#10;라쳇 렌치를 들고 정비 지점을 바라본 뒤 도구의 기본 버튼을 눌러 플러그를 푸세요.&#10;&#10;보충하려면 용기나 오일 주입기 건으로 강조 표시된 주입구를 조준하고 도구의 주 버튼을 누르세요. 수동 점검 시 같은 지점에서 액체의 수위와 품질을 확인할 수 있습니다."/>
         <text name="ads_tutorial_grease_selection_title" text="어떤 그리스를 선택해야 할까요?"/>
         <text name="ads_tutorial_grease_selection_message" text="알고 계셨나요? ADS의 각 그리스에는 고유한 용도가 있습니다.&#10;&#10;범용 — 어디에나 적합하며 다양한 작업에 편리합니다.&#10;고하중 (MoS2) — 하중과 습기 환경용: 킹핀, 전방 액슬, 로더 암, 연결 장치. 고속 운행에는 적합하지 않습니다.&#10;베어링 — 고속 회전 부품용: 콤바인 작업부와 PTO 조인트. 충격 하중에는 적합하지 않습니다.&#10;&#10;부적합한 그리스는 범용 그리스보다 더 빨리 소모됩니다. 교체하려면 포화 지점까지 계속 주입하세요: 새 그리스가 오래된 그리스를 밀어냅니다."/>
         <text name="ads_tutorial_part_tiers_title" text="예비 부품은 어떻게 다를까요?"/>
@@ -1857,7 +1857,7 @@
         <text name="ads_mobile_charger_name" text="휴대용 시동 보조기"/>
         <text name="ads_mobile_charger_function" text="바퀴 달린 배터리 충전기 및 시동 보조기"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="공구 3개, 배터리 테스터 1개, 그리스 건 3개를 보관하는 휴대용 공구함"/>
+        <text name="ads_tool_box_function" text="공구와 정비 용품을 보관할 수 있는 범용 슬롯 8개가 달린 휴대용 공구함"/>
         <text name="ads_tool_case_contents" text="구성"/>
         <text name="ads_tool_case_empty" text="빈 케이스"/>
         <text name="ads_tool_case_with_tools" text="공구 포함"/>
@@ -2041,7 +2041,7 @@
         <text name="ads_canister_unavailable" text="이 캐니스터는 지금 집을 수 없습니다"/>
         <text name="ads_canister_hands_full" text="너무 많이 들고 있어 캐니스터를 집을 수 없습니다"/>
         <text name="ads_canister_pour_empty" text="캐니스터가 비어 있습니다"/>
-        <text name="ads_canister_pour_no_vehicle" text="보충할 차량이 범위 내에 없습니다"/>
+        <text name="ads_canister_pour_no_vehicle" text="손이 닿는 거리에서 강조 표시된 주입구를 조준하세요."/>
         <text name="ads_canister_pour_not_applicable" text="이 유체는 이 차량에 넣을 수 없습니다"/>
         <text name="ads_canister_pour_shared_hydraulic" text="이 장비의 유압 장치는 변속기 오일을 사용합니다 (공용 회로) – UTTO를 사용하세요"/>
         <text name="ads_canister_pour_already_max" text="수준이 이미 MAX입니다"/>

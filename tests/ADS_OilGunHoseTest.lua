@@ -3,6 +3,7 @@
 g_currentModName = "ADS"
 g_currentModDirectory = "mod/"
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/items/ADS_HandTools.lua")
 
 local nodes, nextNode, loads, releases = {}, 0, {}, {}
 local function node(name, parent, x, y, z)
@@ -359,6 +360,43 @@ M.onHeldEnd(drainGun)
 assert(drainGun[specName].hose == nil and nodes[stowedHose].visible == true and nodes[stowedHoseUpper].visible == true,
     "returning the drain gun restores its parked hose")
 M.onDelete(drainGun)
+
+-- Both specializations share local dock sounds, even if the native transfer
+-- clears the carrier before it calls the holder's storage callback.
+local sounds = {}
+ADS_Audio = {play2D = function(id) sounds[#sounds + 1] = id end}
+local function checkDockSounds(setHolder, parent, toolSpec)
+    local dock = {parent = parent, getHandTool = function(self) return self.stored end}
+    local handTool = {
+        isClient = true, spec_tethered = {attachedHolder = dock}, ["spec_ADS.adsHandTools"] = toolSpec,
+        getCarryingPlayer = function(self) return self.carrier end
+    }
+    local remote = {getHeldHandTool = function() return nil end}
+    local function transfer(self, target)
+        if target ~= dock and target ~= g_localPlayer and target ~= remote then return false end
+        self.carrier = target ~= dock and target or nil
+        dock.stored = target == dock and self or nil
+        return true
+    end
+
+    local before = #sounds
+    assert(setHolder(handTool, transfer, dock), "initial storage")
+    assert(setHolder(handTool, transfer, remote), "another player takes the tool")
+    assert(setHolder(handTool, transfer, dock), "another player returns the tool")
+    assert(#sounds == before)
+    assert(setHolder(handTool, transfer, g_localPlayer), "local pickup")
+    assert(#sounds == before + 1 and sounds[#sounds] == "ui.toolCase.take")
+    setHolder(handTool, transfer, {})
+    assert(#sounds == before + 1, "rejected transfer is silent")
+    assert(setHolder(handTool, transfer, dock), "local return")
+    assert(setHolder(handTool, transfer, dock), "repeated dock update")
+    assert(#sounds == before + 2 and sounds[#sounds] == "ui.toolCase.return")
+end
+
+checkDockSounds(M.setHolder, drainCart)
+checkDockSounds(M.setHolder, {})
+checkDockSounds(adsHandTools.setHolder, {}, {toolKind = "airBlower"})
+checkDockSounds(adsHandTools.setHolder, {}, {toolKind = "jumperCables", isMobileChargerCables = true})
 
 ADS_Cables.deleteAll()
 assert(ADS_Cables.getNumCables() == 0)

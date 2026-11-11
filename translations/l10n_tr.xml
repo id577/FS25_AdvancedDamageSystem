@@ -1713,7 +1713,7 @@
         <text name="ads_tutorial_service_interval_title" text="Bakım aralığı"/>
         <text name="ads_tutorial_service_interval_message" text="Biliyor muydunuz? Vardiya öncesi denetimde veya servis menüsünde özel bir bakım aralığı belirleyebilirsiniz. Bu bir çalışma saati sayacıdır; süresi dolduğunda gösterge paneli aracın bakım zamanının geldiğini hatırlatır.&#10;&#10;Aralık genellikle motor yağı değişimine göre ayarlanır. Mevcut ayarlarınızla önerilen aralık yaklaşık %s çalışma saati.&#10;&#10;Önemli: sayaç yağın veya diğer sarf malzemelerinin durumunu kontrol etmez. Bunları ayrı ayrı denetleyin ve gerektiğinde daha erken bakım yapın."/>
         <text name="ads_tutorial_self_service_title" text="Self Servis Bakım"/>
-        <text name="ads_tutorial_self_service_message" text="Bu arada ADS&apos;de aracınızın bazı bölümlerine kendiniz bakabilirsiniz: uygun sarf malzemelerini değiştirebilir, sıvıları tamamlayabilir ve bileşenleri yağlayabilirsiniz. Servise gitmekten daha ucuzdur ama zamanınızı alır. İhtiyacınız olan malzeme, parça ve aletleri mağazadan alabilirsiniz.&#10;&#10;Cırcır kolu elindeyken bir bakım noktasına bak ve tapayı gevşetmek için aletin ana düğmesine bas."/>
+        <text name="ads_tutorial_self_service_message" text="Bu arada ADS&apos;de aracınızın bazı bölümlerine kendiniz bakabilirsiniz: uygun sarf malzemelerini değiştirebilir, sıvıları tamamlayabilir ve bileşenleri yağlayabilirsiniz. Servise gitmekten daha ucuzdur ama zamanınızı alır. İhtiyacınız olan malzeme, parça ve aletleri mağazadan alabilirsiniz.&#10;&#10;Cırcır kolu elindeyken bir bakım noktasına bak ve tapayı gevşetmek için aletin ana düğmesine bas.&#10;&#10;Sıvı eklemek için bidonu veya yağ dağıtım tabancasını vurgulanan dolum ağzına doğrultup aletin ana düğmesini basılı tutun. Elle incelemede sıvının seviyesini ve kalitesini aynı noktadan kontrol edin."/>
         <text name="ads_tutorial_grease_selection_title" text="Hangi Gresi Seçmelisiniz?"/>
         <text name="ads_tutorial_grease_selection_message" text="Biliyor muydunuz? ADS&apos;deki her gresin kendine özgü bir amacı vardır.&#10;&#10;Evrensel — her yerde uygundur, çeşitli işler için pratiktir.&#10;Ağır hizmet (MoS2) — yükler ve ıslak koşullar için: mafsal pimleri, ön aks, yükleyici kolları ve askılar. Yüksek hızlı çalışmaya daha az uygundur.&#10;Rulman — hızlı dönen parçalar için: biçerdöver iş üniteleri ve PTO mafsalları. Darbe yüklerine daha az uygundur.&#10;&#10;Uygun olmayan gres evrensel grese göre daha hızlı tüketilir. Değiştirmek için dolu noktaya basmaya devam edin: yeni gres eskisini dışarı iter."/>
         <text name="ads_tutorial_part_tiers_title" text="Yedek parçalar nasıl farklılık gösterir?"/>
@@ -1857,7 +1857,7 @@
         <text name="ads_mobile_charger_name" text="Marş Yardımı"/>
         <text name="ads_mobile_charger_function" text="Tekerlekli akü şarj cihazı ve marş yardımı"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Üç alet, bir akü test cihazı ve üç gres tabancası için yeri olan taşınabilir çanta"/>
+        <text name="ads_tool_box_function" text="Aletler ve bakım malzemeleri için sekiz ortak yuvalı taşınabilir çanta"/>
         <text name="ads_tool_case_contents" text="İçerik"/>
         <text name="ads_tool_case_empty" text="Boş"/>
         <text name="ads_tool_case_with_tools" text="Aletlerle birlikte"/>
@@ -2041,7 +2041,7 @@
         <text name="ads_canister_unavailable" text="Bu bidon şu anda alınamıyor"/>
         <text name="ads_canister_hands_full" text="Bidonu almak için fazla çok şey taşıyorsunuz"/>
         <text name="ads_canister_pour_empty" text="Bidon boş"/>
-        <text name="ads_canister_pour_no_vehicle" text="Doldurulacak araç menzil dışında"/>
+        <text name="ads_canister_pour_no_vehicle" text="Menzil içindeki vurgulanan dolum ağzına nişan alın."/>
         <text name="ads_canister_pour_not_applicable" text="Bu sıvı bu araca eklenemiyor"/>
         <text name="ads_canister_pour_shared_hydraulic" text="Bu makinenin hidroliği şanzıman yağıyla çalışır (ortak devre) – UTTO kullanın"/>
         <text name="ads_canister_pour_already_max" text="Seviye zaten MAX"/>

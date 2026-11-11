@@ -113,6 +113,13 @@ assert(motorZ > 0.8 and motorZ < 2.18, "engine access stays near the front axle"
 local marker = points.getMarkerOffset(turned, "transmissionHydraulicOil")
 local markerX, markerY, markerZ = worldToLocal(turned.rear, points.getOffsetPosition(turned, marker))
 assert(markerY > rearY and markerZ > -1 and markerZ < 0.8, "outlet stays inside the rear housing")
+local filler = points.getFluidAccessOffset(turned, "transmissionHydraulicOil")
+assert(filler == points.getInspectionFluidOffset(turned, "transmissionHydraulicOil"),
+    "the manual check and fill use the same point")
+assert(filler.node == turned.rear and filler[2] > markerY and math.abs(filler[1]) > math.abs(markerX),
+    "filler is raised and moved outward on the rear half-frame")
+local straightFiller = points.getFluidAccessOffset(straight, "transmissionHydraulicOil")
+for i = 1, 3 do near(filler[i], straightFiller[i], "filler independent of steering at first use") end
 local filter = points.getFilterOffset(turned, "transmissionHydraulicOilFilter")
 local filterX, filterY, filterZ = worldToLocal(turned.rear, points.getOffsetPosition(turned, filter))
 assert(filterX < 0 and math.abs(filterX) < 0.75 and filterY > markerY and filterZ > -1 and filterZ < 0.8,
@@ -120,12 +127,14 @@ assert(filterX < 0 and math.abs(filterX) < 0.75 and filterY > markerY and filter
 steer(turned, -0.5)
 at(turned, rearDrain, turned.rear, rearX, rearY, rearZ, "drain follows steering after caching")
 at(turned, marker, turned.rear, markerX, markerY, markerZ, "cached HUD marker follows steering")
+at(turned, filler, turned.rear, filler[1], filler[2], filler[3], "cached filler follows steering")
 at(turned, filter, turned.rear, filterX, filterY, filterZ, "filter follows steering")
 at(turned, motor, turned.rootNode, motorX, motorY, motorZ, "engine point stays on front frame")
 local px, py, pz = points.getOffsetPosition(turned, rearDrain)
 assert(points.isDrainWithinReach(turned, rearDrain, px, py, pz), "reach uses the moved half-frame")
 assert(not points.isDrainWithinReach(turned, rearDrain, px + 10, py, pz), "distant player cannot reach drain")
 assert(points.getDrainOffset(turned, "hydraulicOil") == nil, "inapplicable separate hydraulic drain stays absent")
+assert(points.getFluidAccessOffset(turned, "hydraulicOil") == nil, "shared circuit has no separate filler")
 local override = {0.2, 0.5, 1}
 turned.catalog["servicePoints.coolantDrain"] = override
 at(turned, points.getDrainOffset(turned, "coolant"), turned.rootNode, 0.2, 0.5, 1, "catalog drain remains root-local")

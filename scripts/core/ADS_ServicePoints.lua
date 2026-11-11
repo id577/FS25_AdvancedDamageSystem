@@ -2,6 +2,8 @@
 --                      SERVICE POINTS
 -- ==========================================================
 -- Shared geometry and access rules for inspection, drain and filter interactions.
+-- Fluid access points for checking and filling sit higher and nearer the side of
+-- the same service bay. Drain reach and outlets use their own geometry.
 -- The inspection marker uses the vehicle's bounds center, including size offsets.
 -- Tractor service regions keep outlets and screw-on filters inside the estimated
 -- housings; lower offsets govern reach. Geometry is built once, never per frame.
@@ -40,9 +42,9 @@
 -- Manual-inspection points (air filter, battery, radiator, air intake and the four
 -- lubrication units) resolve catalog marker -> inferred geometry.points -> body-size
 -- fallback. Inferred and fallback points are kept inside the body, below a hand-reach
--- height and apart from every other manual-inspection point (fluids stay where they
--- are); catalog markers are taken as given. The result is cached per vehicle and does
--- not depend on the inspection mode; the grease gun reads the same lubrication points
+-- height and apart from other manual-inspection points; catalog markers are taken
+-- as given. Fluid access points avoid these locations. The result is cached per vehicle.
+-- The grease gun reads the same lubrication points
 -- (getLubricationPointOffset) and the server measures reach from them.
 -- Tractors infer them from the axle regions (spec section 3); name hints for battery,
 -- air filter and air intake choose side and length only. Inferred points are settled
@@ -68,9 +70,10 @@ M.INSPECTION_POINT_KEYS = {"airFilter", "battery", "radiator", "airIntake",
 -- Cooling and intake rows exist only where the machine needs blow-out cleaning,
 -- exactly as in the inspection window.
 local blowOutPointKeys = {radiator = true, airIntake = true}
-local drainCatalogPaths = {}
+local drainCatalogPaths, fluidAccessCatalogPaths = {}, {}
 for _, key in ipairs(M.DRAIN_KEYS) do
     drainCatalogPaths[key] = "servicePoints." .. key .. "Drain"
+    fluidAccessCatalogPaths[key] = "servicePoints." .. key .. "Fill"
 end
 local pointCatalogPaths = {}
 for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
@@ -442,6 +445,87 @@ local function inferGeometry(vehicle, references)
     end
 end
 
+local function getFluidFallback(vehicle, key)
+    local fallback = ADS_Config.SERVICE_POINTS.INSPECTION_FLUID_OFFSETS[key]
+    if fallback == nil then return nil end
+    local size = vehicle.size or {}
+    return {(size.widthOffset or 0) + (size.width or 2) * fallback[1],
+        (size.heightOffset or 0) + (size.height or 2) * fallback[2],
+        (size.lengthOffset or 0) + (size.length or 3) * fallback[3]}
+end
+
+local function buildFluidAccessPoints(vehicle, geometry, references, inspectionPoints)
+    local config = ADS_Config.SERVICE_POINTS
+    local access = config.FLUID_ACCESS
+    local limits = getPointLimits(vehicle)
+    local root = vehicle.rootNode
+    local points, occupied = {}, {}
+    local function add(point)
+        occupied[#occupied + 1] = point
+    end
+    for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+        local entry = inspectionPoints and inspectionPoints[key]
+        local offset
+        if entry ~= nil then
+            if entry.applicable then offset = entry.marker end
+        else
+            offset = ADS_VehicleProfile.getCatalogValue(vehicle, pointCatalogPaths[key])
+                or (geometry and geometry.points and geometry.points[key])
+        end
+        if offset then add(offset) end
+    end
+    for _, key in ipairs(M.DRAIN_KEYS) do
+        local offset = ADS_VehicleProfile.getCatalogValue(vehicle, fluidAccessCatalogPaths[key])
+        if offset ~= nil then
+            points[key] = {marker = offset, source = "catalog"}
+            add(offset)
+        end
+    end
+    for _, key in ipairs(M.DRAIN_KEYS) do
+        if points[key] == nil then
+            local seed = geometry and geometry.markers[key]
+            local source = seed and "inferred" or "fallback"
+            seed = seed or getFluidFallback(vehicle, key)
+            local frame = seed.node or root
+            local origin = references and references[frame] or frame
+            local rootReference = references and references[root] or root
+            local frameY = frame == root and 0 or select(2, localToLocal(origin, rootReference, 0, 0, 0))
+            local maxY = limits.bottomY + math.max(0, math.min(access.MAX_HEIGHT, limits.height - config.POINT_BODY_INSET)) - frameY
+            local targetY = math.min(limits.bottomY + access.TARGET_HEIGHT - frameY, maxY)
+            local y = math.min(maxY, math.max(seed[2], math.min(seed[2] + access.MAX_LIFT, targetY)))
+            local centerX = frame == root and limits.centerX or 0
+            local relativeX = seed[1] - centerX
+            local defaultSide = (key == "motorOil" or key == "transmissionHydraulicOil") and 1 or -1
+            local side = relativeX == 0 and defaultSide or (relativeX > 0 and 1 or -1)
+            local halfWidth = (limits.maxX - limits.minX) * 0.5
+            local x = centerX + side * math.min(halfWidth, math.max(math.abs(relativeX),
+                math.min(halfWidth * access.BODY_HALF_WIDTH_RATIO, math.abs(relativeX) + access.MAX_SIDE_SHIFT)))
+            local z = seed[3]
+            local minZ, maxZ = z - access.MAX_LENGTH_SHIFT, z + access.MAX_LENGTH_SHIFT
+            if frame == root then
+                z = math.max(limits.minZ, math.min(z, limits.maxZ))
+                minZ, maxZ = math.max(limits.minZ, z - access.MAX_LENGTH_SHIFT), math.min(limits.maxZ, z + access.MAX_LENGTH_SHIFT)
+            end
+            local nearby = {}
+            for _, other in ipairs(occupied) do
+                local otherFrame = other.node or root
+                if otherFrame == frame then
+                    nearby[#nearby + 1] = other
+                elseif references ~= nil and references[otherFrame] ~= nil and references[frame] ~= nil then
+                    nearby[#nearby + 1] = {localToLocal(references[otherFrame], origin, other[1], other[2], other[3])}
+                end
+            end
+            local clearZ, clear = findClearZ(x, y, z, nearby, config.POINT_MIN_SEPARATION^2, minZ, maxZ)
+            local offset = {x, y, clearZ, node = seed.node}
+            points[key] = {marker = offset, source = source, shifts = {
+                width = x - seed[1], height = y - seed[2], separation = clearZ - z, separationFailed = not clear
+            }}
+            add(offset)
+        end
+    end
+    return points
+end
+
 local function inferArticulatedGeometry(vehicle, joint, infer, includeAxles)
     local components, indices = vehicle.components, joint.componentIndices
     if components == nil or indices == nil then return nil end
@@ -464,6 +548,7 @@ local function inferArticulatedGeometry(vehicle, joint, infer, includeAxles)
         end
     end
     local geometry = infer(vehicle, references)
+    if geometry ~= nil then geometry.fluidAccess = buildFluidAccessPoints(vehicle, geometry, references) end
     for _, node in pairs(references) do delete(node) end
     return geometry
 end
@@ -1505,9 +1590,13 @@ function M.getDrainOutletOffset(vehicle, key)
     return M.getMarkerOffset(vehicle, key)
 end
 
-function M.isDrainWithinReach(vehicle, offset, px, py, pz)
+local function isOffsetWithinReach(vehicle, offset, px, py, pz, distance)
     local x, y, z = M.getOffsetPosition(vehicle, offset)
-    return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= ADS_Config.SERVICE_POINTS.USE_DISTANCE^2
+    return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= distance^2
+end
+
+function M.isDrainWithinReach(vehicle, offset, px, py, pz)
+    return isOffsetWithinReach(vehicle, offset, px, py, pz, ADS_Config.SERVICE_POINTS.USE_DISTANCE)
 end
 
 -- Inspections keep the existing access policy, including sale vehicles and
@@ -1532,18 +1621,39 @@ function M.getInspectionOffset(vehicle)
     return marker, marker
 end
 
--- Manual inspection only reveals positions; it does not authorize draining.
+local fluidAccessCache = setmetatable({}, {__mode = "k"})
+local getPointEntry
+
+local function getFluidAccessInfo(vehicle, key)
+    if fluidAccessCatalogPaths[key] == nil or vehicle == nil or vehicle.isDeleted
+        or vehicle.rootNode == nil or vehicle.rootNode == 0 or vehicle.spec_AdvancedDamageSystem == nil
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then return nil end
+    local points = fluidAccessCache[vehicle]
+    if points == nil then
+        local geometry = getInferredGeometry(vehicle)
+        points = geometry and geometry.fluidAccess or buildFluidAccessPoints(vehicle, geometry, nil, getPointEntry(vehicle))
+        fluidAccessCache[vehicle] = points
+    end
+    return points[key]
+end
+
+function M.getFluidAccessOffset(vehicle, key)
+    if fluidAccessCatalogPaths[key] == nil or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
+    local point = getFluidAccessInfo(vehicle, key)
+    if point ~= nil then return point.marker, point.marker end
+end
+
 function M.getInspectionFluidOffset(vehicle, key)
-    if not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
-    local marker, reach = M.getMarkerOffset(vehicle, key)
-    if marker ~= nil then return marker, reach end
-    local fallback = ADS_Config.SERVICE_POINTS.INSPECTION_FLUID_OFFSETS[key]
-    if fallback == nil then return nil end
-    local size = vehicle.size or {}
-    marker = {(size.widthOffset or 0) + (size.width or 2) * fallback[1],
-        (size.heightOffset or 0) + (size.height or 2) * fallback[2],
-        (size.lengthOffset or 0) + (size.length or 3) * fallback[3]}
-    return marker, marker
+    return M.getFluidAccessOffset(vehicle, key)
+end
+
+function M.isFluidAccessWithinReach(vehicle, key, player)
+    if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
+        or player:getIsInVehicle() then return false end
+    local offset = M.getFluidAccessOffset(vehicle, key)
+    if offset == nil then return false end
+    local px, py, pz = getWorldTranslation(player.rootNode)
+    return isOffsetWithinReach(vehicle, offset, px, py, pz, ADS_Config.SERVICE_POINTS.FLUID_ACCESS.POUR_DISTANCE)
 end
 
 -- ==========================================================
@@ -1575,8 +1685,8 @@ local function getRootPosition(vehicle, offset)
     return localToLocal(node, vehicle.rootNode, offset[1], offset[2], offset[3])
 end
 
--- Built once per vehicle (HUD queries every 50 ms). Fluid points are never moved;
--- new points are placed in key order and applicable ones keep each other apart.
+-- Built once per vehicle. Retain the original service-bay anchors for the spacing
+-- of non-fluid points, so a relocated filler cannot move a grease or cleaning point.
 local function buildPointEntry(vehicle)
     local config = ADS_Config.SERVICE_POINTS
     local limits = getPointLimits(vehicle)
@@ -1588,8 +1698,10 @@ local function buildPointEntry(vehicle)
 
     local occupied = {}
     for _, key in ipairs(M.DRAIN_KEYS) do
-        local marker = M.getInspectionFluidOffset(vehicle, key)
-        if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
+        if ADS_Consumables.isConsumableApplicable(vehicle, key) then
+            local marker = M.getMarkerOffset(vehicle, key) or getFluidFallback(vehicle, key)
+            occupied[#occupied + 1] = {getRootPosition(vehicle, marker)}
+        end
     end
 
     local entry = {}
@@ -1631,7 +1743,7 @@ local function buildPointEntry(vehicle)
     return entry
 end
 
-local function getPointEntry(vehicle)
+function getPointEntry(vehicle)
     if not isPointVehicleReady(vehicle) then return nil end
     local entry = pointCache[vehicle]
     if entry == nil then
@@ -1807,16 +1919,10 @@ end
 
 function M.getFluidPointInfo(vehicle, key)
     if drainCatalogPaths[key] == nil or not isPointVehicleReady(vehicle) then return nil end
-    local source = "fallback"
-    if ADS_VehicleProfile.getCatalogValue(vehicle, drainCatalogPaths[key]) ~= nil
-        or ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints." .. key .. "Marker") ~= nil then
-        source = "catalog"
-    else
-        local geometry = getInferredGeometry(vehicle)
-        if geometry and geometry.drains[key] ~= nil then source = "inferred" end
-    end
-    return {applicable = ADS_Consumables.isConsumableApplicable(vehicle, key), source = source,
-        marker = M.getInspectionFluidOffset(vehicle, key)}
+    local point = getFluidAccessInfo(vehicle, key)
+    if point == nil then return nil end
+    local applicable = ADS_Consumables.isConsumableApplicable(vehicle, key)
+    return {applicable = applicable, source = point.source, marker = applicable and point.marker or nil, shifts = point.shifts}
 end
 
 -- Forget the inferred geometry and the cached points of one vehicle (or all), so
@@ -1837,12 +1943,7 @@ local function getAnchorMarker(vehicle, key)
     end
     local marker = M.getMarkerOffset(vehicle, key)
     if marker ~= nil then return marker end
-    local fallback = ADS_Config.SERVICE_POINTS.INSPECTION_FLUID_OFFSETS[key]
-    if fallback == nil then return nil end
-    local size = vehicle.size or {}
-    return {(size.widthOffset or 0) + (size.width or 2) * fallback[1],
-        (size.heightOffset or 0) + (size.height or 2) * fallback[2],
-        (size.lengthOffset or 0) + (size.length or 3) * fallback[3]}
+    return getFluidFallback(vehicle, key)
 end
 
 function M.getFindingOffset(vehicle, componentId)
@@ -1908,11 +2009,13 @@ end
 function M.resetGeometryCache(vehicle)
     if vehicle ~= nil then
         inferredGeometry[vehicle], pointCache[vehicle], findingCache[vehicle] = nil, nil, nil
+        fluidAccessCache[vehicle] = nil
         blowOutZoneCache[vehicle] = nil
         return
     end
     for key in pairs(blowOutZoneCache) do blowOutZoneCache[key] = nil end
     for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
+    for key in pairs(fluidAccessCache) do fluidAccessCache[key] = nil end
     for key in pairs(pointCache) do pointCache[key] = nil end
     for key in pairs(findingCache) do findingCache[key] = nil end
 end
@@ -1958,7 +2061,9 @@ function M.drawDebugPoints()
     end
     for _, key in ipairs(M.DRAIN_KEYS) do
         local marker = M.getInspectionFluidOffset(vehicle, key)
-        if marker ~= nil then drawPointGizmo(vehicle, marker, key) end
+        if marker ~= nil then drawPointGizmo(vehicle, marker, key .. " [check/fill]") end
+        local outlet = M.getDrainOutletOffset(vehicle, key)
+        if outlet ~= nil then drawPointGizmo(vehicle, outlet, key .. " [drain]") end
     end
     local entry = getPointEntry(vehicle)
     for _, key in ipairs(M.INSPECTION_POINT_KEYS) do

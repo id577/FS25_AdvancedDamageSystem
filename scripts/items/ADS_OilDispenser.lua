@@ -668,23 +668,11 @@ local function getGunPourRate(consumableKey)
     return tonumber(rates) or DEFAULT_GUN_POUR_LITERS_PER_SECOND
 end
 
-local function getMaxVehicleDistance()
-    return tonumber(getHandToolSetting("CANISTER_POUR_MAX_VEHICLE_DISTANCE", 6.0)) or 6.0
-end
-
 local function isEngineRunning(vehicle)
     return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
 end
 
---- Shared pour rules (ADS_Canisters) expressed as gun feedback, or nil when pouring is possible.
-function M.getGunPourBlockReason(gun, vehicle)
-    local trolley = M.getGunTrolley(gun)
-    local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
-    if liters < EPSILON then
-        return M.GUN_FEEDBACK.NO_BARREL
-    end
-
-    local reason = ADS_Canisters.getPourBlockReason(fillTypeIndex, liters, vehicle)
+local function getGunFeedback(reason)
     local canisterFeedback = ADS_Canisters.FEEDBACK
     if reason == nil then
         return nil
@@ -702,6 +690,13 @@ function M.getGunPourBlockReason(gun, vehicle)
         return M.GUN_FEEDBACK.SHARED_HYDRAULIC
     end
     return M.GUN_FEEDBACK.NOT_APPLICABLE
+end
+
+function M.getGunPourBlockReason(gun, vehicle)
+    local fillTypeIndex, liters = M.getTrolleyFluid(M.getGunTrolley(gun))
+    if liters < EPSILON then return M.GUN_FEEDBACK.NO_BARREL end
+    if vehicle == nil then return getGunFeedback(ADS_Canisters.getMissingPourTargetReason(gun)) end
+    return getGunFeedback(ADS_Canisters.getPourBlockReason(fillTypeIndex, liters, vehicle))
 end
 
 function M.showGunFeedback(feedback)
@@ -745,23 +740,14 @@ function M.startGunPourServer(player, gun, vehicle, connection)
     end
     player = player or gun:getCarryingPlayer()
 
-    local reason = M.getGunPourBlockReason(gun, vehicle)
-    if reason == nil then
-        local mission = g_currentMission
-        if not ADS_Workshop.canUseServiceTools(vehicle, player) then
-            reason = M.GUN_FEEDBACK.NOT_APPLICABLE
-        elseif player == nil or player.rootNode == nil
-            or vehicle:getDistanceToNode(player.rootNode) > getMaxVehicleDistance() then
-            reason = M.GUN_FEEDBACK.NO_VEHICLE
-        end
-    end
+    local fillTypeIndex, liters, info = M.getTrolleyFluid(M.getGunTrolley(gun))
+    local reason = getGunFeedback(ADS_Canisters.getPourPointBlockReason(fillTypeIndex, liters, vehicle, player))
 
     if reason ~= nil then
         sendGunFeedback(player, connection, reason)
         return false
     end
 
-    local _, _, info = M.getTrolleyFluid(M.getGunTrolley(gun))
     spec.isPouring = true
     spec.pourVehicle = vehicle
     spec.pourPlayer = player
@@ -825,9 +811,13 @@ function M.updateGunPourServer(gun, dt)
         return
     end
 
-    if player == nil or player.rootNode == nil
-        or target:getDistanceToNode(player.rootNode) > getMaxVehicleDistance() then
+    if gun:getCarryingPlayer() ~= player then
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.NO_VEHICLE)
+        return
+    end
+    local block = ADS_Canisters.getPourAccessBlockReason(target, spec.pourConsumableKey, player)
+    if block ~= nil then
+        M.stopGunPourServer(gun, getGunFeedback(block))
         return
     end
 
@@ -836,7 +826,12 @@ function M.updateGunPourServer(gun, dt)
         return
     end
 
-    local fillTypeIndex, drumLiters = M.getTrolleyFluid(trolley)
+    local fillTypeIndex, drumLiters, fluid = M.getTrolleyFluid(trolley)
+    if drumLiters > EPSILON and (fluid == nil or fluid.consumableKey ~= spec.pourConsumableKey
+        or fluid.tier ~= spec.pourTier) then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.NOT_APPLICABLE)
+        return
+    end
     local room = ADS_Consumables.getFluidRoomLiters(target, spec.pourConsumableKey)
     local liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, drumLiters, room)
 
@@ -884,7 +879,7 @@ function M.requestGunPourStart(gun)
     end
 
     local player = gun:getCarryingPlayer()
-    local vehicle = ADS_Canisters.findPourTarget(player)
+    local vehicle = ADS_Canisters.findPourTarget(gun)
     local reason = M.getGunPourBlockReason(gun, vehicle)
     if reason ~= nil then
         M.showGunFeedback(reason)
@@ -931,15 +926,18 @@ function M.updateGunPourClient(gun)
         return
     end
 
-    if spec.isPouring then
+    if spec.isPouring and not spec.pourAcknowledged then
         spec.pourAcknowledged = true
-    elseif spec.pourAcknowledged then
+        if ADS_ServicePointHud ~= nil then
+            ADS_ServicePointHud.invalidateFluidInspection(spec.pourRequestVehicle, spec.pourConsumableKey)
+        end
+    elseif not spec.isPouring and spec.pourAcknowledged then
         spec.pourRequested = false
         spec.pourRequestVehicle = nil
         return
     end
 
-    local target = ADS_Canisters.findPourTarget(gun:getCarryingPlayer())
+    local target = ADS_Canisters.findPourTarget(gun)
     if target ~= spec.pourRequestVehicle then
         M.requestGunPourStop(gun)
         return
@@ -956,11 +954,9 @@ function M.getGunPourHint(gun)
         return nil
     end
 
-    local vehicle = ADS_Canisters.findPourTarget(gun:getCarryingPlayer())
-    local reason = vehicle ~= nil and M.getGunPourBlockReason(gun, vehicle) or nil
-    if vehicle == nil then
-        return nil
-    elseif reason == M.GUN_FEEDBACK.SHARED_HYDRAULIC then
+    local vehicle = ADS_Canisters.findPourTarget(gun)
+    local reason = M.getGunPourBlockReason(gun, vehicle)
+    if reason == M.GUN_FEEDBACK.SHARED_HYDRAULIC then
         local notice, icon = ADS_Canisters.getPourBlockNotice(ADS_Canisters.FEEDBACK.POUR_SHARED_HYDRAULIC)
         return nil, icon, notice
     elseif reason ~= nil then

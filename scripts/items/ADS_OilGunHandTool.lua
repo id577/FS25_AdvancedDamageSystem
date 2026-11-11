@@ -708,7 +708,7 @@ function M:setHolder(superFunc, holder, noEventSend)
         and holder.getHeldHandTool == nil then
         return
     end
-    return superFunc(self, holder, noEventSend)
+    return adsHandTools.setTetheredToolHolder(self, superFunc, holder, noEventSend)
 end
 
 function M.registerOverwrittenFunctions(handToolType)

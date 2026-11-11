@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.11.3.3</version>
+    <version>0.11.3.4</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,8 +12,18 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.11.3.4:
+- Fluid level and quality are checked at raised fillers. Hold a canister or oil dispenser gun to highlight the matching filler for topping up.
+- The Field Service 620 case has eight shared slots for tools, grease guns, 10 L canisters, filters, batteries and small spare parts boxes.
+- Jumper cables are now a physical tool that fits in the service case and vehicle toolboxes. The cables and battery tester have distinct icons in both storage menus.
+- Taking and returning the guns on the Air Compressor, Fluid Drain Cart and Oil Dispenser Trolley and the clamps on the Mobile Jump Starter now plays the same sounds as the service case.
+- Service point warnings appear in smaller orange text inside the action label.
+
 Changelog 0.11.3.3:
-- With the grease gun in hand, reload icons appear within 1.5 m of cartridges and boxes or when you aim at them. A ring shows reload progress.
+- Lubricate individual grease points with the grease gun. The service HUD highlights the points and shows reload progress at cartridges and boxes. The grease gun has a new coupling sound.
+- Aim the compressor’s blow gun at the radiator or an air intake to clean the vehicle. Dust blows out from where the air jet hits, and the blow gun has a new sound.
+- Both jack models now make a pumping sound when raised and a pressure-release sound when lowered.
+- Manual inspection points now show part size, quality or grease type, and operating hours since replacement where applicable.
 
 Changelog 0.11.3.2:
 - Complete the manual pre-shift inspection at points on the vehicle. Check fluid levels and condition, the battery, air filter, radiator, air intake and lubrication, and look for visible signs of component faults.
@@ -165,8 +175,18 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.11.3.4:
+- Füllstand und Qualität der Flüssigkeiten werden an höher gelegenen Einfüllstutzen geprüft. Mit Kanister oder Ölspenderpistole in der Hand wird der passende Einfüllstutzen zum Nachfüllen markiert.
+- Der Field Service 620 hat acht universelle Plätze für Werkzeuge, Fettpressen, 10-Liter-Kanister, Filter, Batterien und kleine Ersatzteilkisten.
+- Starthilfekabel sind jetzt ein eigenständiges Werkzeug und passen in den Servicekoffer und in Fahrzeug-Werkzeugkästen. Kabel und Batterietester haben in beiden Menüs eigene Symbole.
+- Beim Abnehmen und Zurückhängen der Pistolen an Kompressor, Flüssigkeitsauffangwagen und Ölspenderwagen sowie der Klemmen am mobilen Starthilfegerät ertönen die gleichen Geräusche wie beim Servicekoffer.
+- Warnungen an Wartungspunkten erscheinen als kleinerer orangefarbener Text im selben Feld wie die Aktion.
+
 Changelog 0.11.3.3:
-- Mit der Fettpresse in der Hand erscheinen Ladesymbole für Kartuschen und Kartons in weniger als 1,5 m Entfernung oder beim Anvisieren. Ein Ring zeigt den Ladefortschritt.
+- Mit der Fettpresse werden jetzt einzelne Schmierstellen abgeschmiert. Die Wartungsanzeige markiert die Schmierstellen und zeigt beim Nachladen aus Kartuschen oder Kartons den Fortschritt an. Beim Ansetzen der Fettpresse ertönt ein neues Geräusch.
+- Zum Ausblasen die Druckluftpistole auf den Kühler oder einen Lufteinlass richten. Der Staub tritt dort aus, wo der Luftstrahl auftrifft. Die Druckluftpistole hat ein neues Geräusch.
+- Beide Wagenheber haben jetzt ein Pumpgeräusch beim Anheben und ein Geräusch beim Druckablassen zum Absenken.
+- Die Punkte der manuellen Inspektion zeigen je nach Bauteil Größe, Qualität oder Fettsorte sowie die Betriebsstunden seit dem letzten Wechsel an.
 
 Changelog 0.11.3.2:
 - Die manuelle Vorschicht-Inspektion lässt sich vollständig an Prüfpunkten am Fahrzeug durchführen. Dort können Flüssigkeitsstände und der Zustand der Flüssigkeiten, die Batterie, der Luftfilter, der Kühler, der Lufteinlass und die Schmierstellen geprüft sowie sichtbare Anzeichen für Bauteildefekte erkannt werden.
@@ -311,8 +331,18 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.11.3.4:
+- Le niveau et la qualité des liquides se vérifient aux orifices de remplissage surélevés. Le bidon ou le pistolet de distribution d’huile en main met en surbrillance l’orifice correspondant pour faire l’appoint.
+- La mallette Field Service 620 dispose de huit emplacements polyvalents pour les outils, pompes à graisse, bidons de 10 litres, filtres, batteries et petites caisses de pièces.
+- Les câbles de démarrage sont désormais un outil à part entière et se rangent dans la mallette ou dans les boîtes à outils des véhicules. Les câbles et le testeur de batterie ont chacun leur icône dans les deux menus.
+- La prise et le rangement des pistolets du compresseur, du bac de vidange et du chariot de distribution d’huile, ainsi que des pinces du démarreur mobile, reprennent les sons de la mallette d’entretien.
+- Aux points d’entretien, les avertissements s’affichent en orange et en plus petit dans le même encadré que l’action.
+
 Changelog 0.11.3.3:
-- Avec la pompe à graisse en main, les icônes de rechargement apparaissent à moins de 1,5 m des cartouches et des boîtes ou lorsque vous les visez. Un anneau indique la progression.
+- La pompe à graisse s’utilise désormais sur chaque point de graissage. Le HUD d’entretien repère ces points et indique la progression du rechargement aux cartouches et aux boîtes. Un nouveau son accompagne le raccordement de la pompe.
+- Pour nettoyer le véhicule, dirigez la soufflette du compresseur vers le radiateur ou une prise d’air. La poussière jaillit au point d’impact du jet d’air. Le son de la soufflette a été revu.
+- Les deux modèles de cric émettent désormais un bruit de pompage à la montée et un bruit de décompression à la descente.
+- Les points d’inspection manuelle indiquent, selon le cas, la taille de la pièce, sa qualité ou le type de graisse, ainsi que les heures de fonctionnement depuis le dernier remplacement.
 
 Changelog 0.11.3.2:
 - L’inspection manuelle avant la prise de poste se fait entièrement aux points de contrôle du véhicule. Vous pouvez vérifier le niveau et l’état des fluides, la batterie, le filtre à air, le radiateur, l’admission d’air et les points de graissage, et rechercher des signes visibles de défaillance.
@@ -489,6 +519,8 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/farmJack/farmJack.xml"/>
         <storeItem xmlFilename="objects/airCompressor/compressorAirBlower.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
+        <storeItem xmlFilename="objects/jumperCables/jumperCablesItem.xml"/>
+        <storeItem xmlFilename="objects/jumperCables/jumperCablesHand.xml"/>
         <storeItem xmlFilename="objects/batteryTester/batteryTester.xml"/>
         <storeItem xmlFilename="objects/batteryTester/batteryTesterHand.xml"/>
         <storeItem xmlFilename="objects/batteryTester/batteryTesterItem.xml"/>

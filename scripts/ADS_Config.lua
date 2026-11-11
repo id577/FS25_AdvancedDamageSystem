@@ -30,6 +30,15 @@ ADS_Config = {
             motorOil = {0.35, 0.35, 0.25}, coolant = {-0.35, 0.35, 0.35},
             transmissionHydraulicOil = {0.35, 0.35, -0.25}, hydraulicOil = {-0.35, 0.35, -0.25}
         },
+        FLUID_ACCESS = {
+            TARGET_HEIGHT = 1.30, -- above the body bottom
+            MAX_HEIGHT = 1.65,
+            MAX_LIFT = 0.50,
+            BODY_HALF_WIDTH_RATIO = 0.72, -- toward the side of the service bay
+            MAX_SIDE_SHIFT = 0.65,
+            MAX_LENGTH_SHIFT = 0.40,
+            POUR_DISTANCE = 2.1 -- m from the player's feet to the filler
+        },
         -- Manual-inspection points beyond the fluids (air filter, battery, radiator, air intake and the
         -- four lubrication units). Fractions of the body size, like INSPECTION_FLUID_OFFSETS:
         -- {width, height above the body bottom, length} measured from the body centre.
@@ -4500,9 +4509,10 @@ ADS_Config = {
             PLUNGER_STROKE_METERS = 0.0058,
             MAX_QUEUED_STROKES = 2
         },
-        -- Impact wrench case: open before taking the wrench, close on return.
+        -- Field Service 620: open the case to access its shared storage.
         -- Latches release first, the lid opens, then the shallow drawer slides.
         TOOL_CASE = {
+            SLOTS = 8,
             OPEN_DEGREES = 105,
             LATCH_DEGREES = 70,
             LATCH_SHARE = 0.24,
@@ -4650,7 +4660,6 @@ ADS_Config = {
             hydraulicOil = 1.6,
             coolant = 1.6
         },
-        CANISTER_POUR_RAYCAST_DISTANCE = 2.5,
         CANISTER_POUR_MAX_VEHICLE_DISTANCE = 6.0,
 
         -- Visual pour pose: tilt around the grip (local X, degrees), with

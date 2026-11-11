@@ -39,6 +39,7 @@ local M = ADS_VehicleCatalog
 --       hydraulicOilLiters = number (tank of separate work hydraulics)}
 --   consumableGrades = {airFilter = "S" | "M" | "L", battery = "S" | "M" | "L"}
 --   servicePoints = {motorOilDrain, coolantDrain, transmissionHydraulicOilDrain, hydraulicOilDrain}
+--   Fluid inspection/filler overrides: motorOilFill, coolantFill, transmissionHydraulicOilFill, hydraulicOilFill
 --       Each optional point is {x, y, z} in metres in the vehicle root's local space.
 --       The corresponding *Marker fields override HUD placement separately.
 --       Manual-inspection points take <key>Marker only: airFilter, battery, radiator,

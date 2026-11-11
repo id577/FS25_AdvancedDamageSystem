@@ -1713,7 +1713,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalo de manutenção"/>
         <text name="ads_tutorial_service_interval_message" text="Sabia que pode definir um intervalo de manutenção personalizado na inspeção antes do turno ou no menu da oficina? É um contador de horas de funcionamento: quando expira, o painel lembra que o veículo precisa de serviço.&#10;&#10;O intervalo costuma ser ajustado à mudança do óleo do motor. Com as suas definições atuais, o intervalo recomendado é de cerca de %s horas de funcionamento.&#10;&#10;Importante: o contador não verifica o estado do óleo nem dos outros consumíveis. Inspecione-os em separado e antecipe o serviço quando necessário."/>
         <text name="ads_tutorial_self_service_title" text="Automanutenção"/>
-        <text name="ads_tutorial_self_service_message" text="A propósito: no ADS pode manter algumas partes do veículo por conta própria: substituir os consumíveis elegíveis, completar fluidos e lubrificar componentes. Fica mais barato do que ir à oficina, mas ocupa o seu tempo. Os materiais, peças e ferramentas necessários encontram-se na loja.&#10;&#10;Com a chave de roquete na mão, olhe para um ponto de manutenção e prima o botão principal da ferramenta para desapertar o bujão."/>
+        <text name="ads_tutorial_self_service_message" text="A propósito: no ADS pode manter algumas partes do veículo por conta própria: substituir os consumíveis elegíveis, completar fluidos e lubrificar componentes. Fica mais barato do que ir à oficina, mas ocupa o seu tempo. Os materiais, peças e ferramentas necessários encontram-se na loja.&#10;&#10;Com a chave de roquete na mão, olhe para um ponto de manutenção e prima o botão principal da ferramenta para desapertar o bujão.&#10;&#10;Para atestar, aponte o bidão ou a pistola do distribuidor de óleo para o bocal destacado e mantenha premido o botão principal da ferramenta. Na inspeção manual, verifique o nível e a qualidade do fluido no mesmo ponto."/>
         <text name="ads_tutorial_grease_selection_title" text="Qual graxa escolher?"/>
         <text name="ads_tutorial_grease_selection_message" text="Sabia que cada graxa do ADS tem a sua finalidade?&#10;&#10;Universal — serve para tudo, prática para trabalhos variados.&#10;Alta carga (MoS2) — para cargas e ambientes húmidos: fusos de direção, eixo dianteiro, braços do carregador e engates. Menos indicada para uso a alta velocidade.&#10;Rolamentos — para peças em rotação rápida: conjuntos de trabalho das ceifeiras e juntas do cardan da TDF. Menos indicada para cargas de impacto.&#10;&#10;Uma graxa inadequada consome-se mais depressa que a universal. Para a substituir, continue a bombear no ponto já cheio: a graxa nova empurrará a velha."/>
         <text name="ads_tutorial_part_tiers_title" text="Em que diferem as peças sobresselentes?"/>
@@ -1857,7 +1857,7 @@
         <text name="ads_mobile_charger_name" text="Arrancador auxiliar"/>
         <text name="ads_mobile_charger_function" text="Carregador de baterias e arrancador auxiliar sobre rodas"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Mala portátil com espaço para três ferramentas, um testador de baterias e três pistolas de lubrificação"/>
+        <text name="ads_tool_box_function" text="Mala portátil com oito espaços para ferramentas e artigos de manutenção"/>
         <text name="ads_tool_case_contents" text="Conteúdo"/>
         <text name="ads_tool_case_empty" text="Vazia"/>
         <text name="ads_tool_case_with_tools" text="Com ferramentas"/>
@@ -2041,7 +2041,7 @@
         <text name="ads_canister_unavailable" text="Este bidão não pode ser apanhado de momento"/>
         <text name="ads_canister_hands_full" text="Está a transportar demasiadas coisas para apanhar o bidão"/>
         <text name="ads_canister_pour_empty" text="O bidão está vazio"/>
-        <text name="ads_canister_pour_no_vehicle" text="Nenhum veículo ao alcance para completar"/>
+        <text name="ads_canister_pour_no_vehicle" text="Aponte para o bocal de enchimento destacado e ao seu alcance."/>
         <text name="ads_canister_pour_not_applicable" text="Este fluido não pode ser adicionado a este veículo"/>
         <text name="ads_canister_pour_shared_hydraulic" text="O sistema hidráulico desta máquina usa óleo de transmissão (circuito comum) – use UTTO"/>
         <text name="ads_canister_pour_already_max" text="O nível já está no MAX"/>

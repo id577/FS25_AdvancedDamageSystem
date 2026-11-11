@@ -266,6 +266,10 @@ local SHOP_ITEMS = {
 -- paintNodes: i3d mappings of the painted meshes on both models.
 -- materialIndex: painted subset (defaults to 0); caseSlot: place in the case.
 local TOOL_ITEMS = {
+    ["objects/jumperCables/jumperCablesItem.xml"] = {
+        handTool = "objects/jumperCables/jumperCablesHand.xml",
+        icon = "images/icons/service/jumperCables.dds"
+    },
     ["objects/greaseGun/greaseGunItem.xml"] = {
         handTool = "objects/greaseGun/greaseGunHand.xml",
         materialSlotName = "adsGreaseGun_mat",
@@ -291,6 +295,7 @@ local TOOL_ITEMS = {
     },
     ["objects/batteryTester/batteryTesterItem.xml"] = {
         handTool = "objects/batteryTester/batteryTesterHand.xml",
+        icon = "images/icons/service/batteryTester.dds",
         materialSlotName = "adsBatteryTesterTrim",
         materialIndex = 1,
         paintNodes = { "testerBody" },
@@ -457,16 +462,22 @@ local function getToolItemDefinition(vehicle)
     if toolItemsByFilename == nil then
         toolItemsByFilename = {}
         for path, definition in pairs(TOOL_ITEMS) do
-            toolItemsByFilename[string.lower(MOD_DIRECTORY .. path)] = definition
+            toolItemsByFilename[string.lower(MOD_DIRECTORY .. path):gsub("\\", "/")] = definition
         end
     end
 
-    return toolItemsByFilename[string.lower(vehicle.configFileName)]
+    return toolItemsByFilename[string.lower(vehicle.configFileName):gsub("\\", "/")]
 end
 
 --- Physical tool items used from a firm grip (grease gun, case tools).
 function M.isToolItem(vehicle)
     return getToolItemDefinition(vehicle) ~= nil
+end
+
+--- Standalone icon for the physical tool in the storage menus.
+function M.getToolItemIcon(vehicle)
+    local definition = getToolItemDefinition(vehicle)
+    return definition ~= nil and definition.icon or nil
 end
 
 --- Copy instance paint from a configured item to a hand or storage model.
@@ -1463,22 +1474,6 @@ local function finishProxy(handTool)
     M.deleteProxyDeferred(handTool)
 end
 
---- Move a firmly held grease gun into case storage. The caller records the
---- gun's fill and color first. The old proxy must never unpark the world item.
-function M.consumeStoredGreaseGun(player, handTool, vehicle)
-    local entry = serverParked[vehicle]
-    if g_server == nil or entry == nil or entry.player ~= player or entry.handTool ~= handTool
-        or vehicle.isDeleted or M.getHandToolFilenameFor(vehicle) ~= MOD_DIRECTORY .. TOOL_ITEMS["objects/greaseGun/greaseGunItem.xml"].handTool
-        or handTool:getCarryingPlayer() ~= player then
-        return false
-    end
-    M.stopPourServer(handTool, nil)
-    finishProxy(handTool)
-    serverParked[vehicle] = nil
-    vehicle:delete()
-    return true
-end
-
 -- ----------------------------------------------------------
 --                 VEHICLE TOOL BOX STORAGE
 -- ----------------------------------------------------------
@@ -1773,11 +1768,6 @@ end
 
 local DEFAULT_POUR_LITERS_PER_SECOND = 0.4
 
-local function getPourSettings()
-    return getSetting("CANISTER_POUR_RAYCAST_DISTANCE", 2.5),
-        getSetting("CANISTER_POUR_MAX_VEHICLE_DISTANCE", 6.0)
-end
-
 -- Thin fluids (UTTO, coolant) pour faster than engine oil.
 local function getPourRate(consumableKey)
     local handTools = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
@@ -1884,8 +1874,8 @@ function M.onPourRaycast(_, hitActorId, x, y, z, distance, nx, ny, nz, subShapeI
     return true
 end
 
---- Client: the ADS vehicle under the crosshair within pouring reach.
-function M.findPourTarget(player)
+-- Keep the shared-circuit explanation available when HVLP has no filler to aim at.
+local function findVehicleForPourNotice(player)
     if player == nil or player.targeter == nil then
         return nil
     end
@@ -1895,12 +1885,66 @@ function M.findPourTarget(player)
         return nil
     end
 
-    local raycastDistance = getPourSettings()
     pourRaycast.vehicle = nil
     pourRaycast.distance = math.huge
-    raycastAll(x, y, z, dx, dy, dz, raycastDistance, "onPourRaycast", M, nil, false, true)
+    raycastAll(x, y, z, dx, dy, dz, ADS_Config.SERVICE_POINTS.USE_DISTANCE, "onPourRaycast", M, nil, false, true)
 
     return pourRaycast.vehicle
+end
+
+function M.getHeldPourFluid(handTool)
+    if M.isCanisterHandTool(handTool) then
+        local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+        if spec.canPour and not spec.isReleased and not spec.releaseRequested then
+            return spec.fillTypeIndex, spec.fillLevel
+        end
+    elseif ADS_OilBarrels ~= nil and ADS_OilBarrels.isGun ~= nil and ADS_OilBarrels.isGun(handTool) then
+        return ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(handTool))
+    end
+end
+
+function M.getHeldPourKey(handTool)
+    local fillTypeIndex, liters = M.getHeldPourFluid(handTool)
+    local info = liters ~= nil and liters > LITERS_EPSILON and M.getFluidInfo(fillTypeIndex) or nil
+    return info ~= nil and info.consumableKey or nil
+end
+
+function M.findPourTarget(handTool)
+    if ADS_ServicePointHud ~= nil then return ADS_ServicePointHud.getPourTarget(handTool) end
+end
+
+function M.getMissingPourTargetReason(handTool)
+    if M.getHeldPourKey(handTool) == "hydraulicOil" then
+        local vehicle = findVehicleForPourNotice(handTool:getCarryingPlayer())
+        if vehicle ~= nil and not ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil") then
+            return getNotApplicableReason(M.getFluidInfo(M.getHeldPourFluid(handTool)), vehicle)
+        end
+    end
+    return M.FEEDBACK.POUR_NO_VEHICLE
+end
+
+function M.getPourPointBlockReason(fillTypeIndex, liters, vehicle, player)
+    local reason = M.getPourBlockReason(fillTypeIndex, liters, vehicle)
+    if reason ~= nil then return reason end
+    return M.getPourAccessBlockReason(vehicle, M.getFluidInfo(fillTypeIndex).consumableKey, player)
+end
+
+function M.getPourAccessBlockReason(vehicle, key, player)
+    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
+        return M.FEEDBACK.FOR_SALE
+    end
+    if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle) then
+        return M.FEEDBACK.CONTRACT_LOCKED
+    end
+    if not ADS_ServicePoints.isFluidAccessWithinReach(vehicle, key, player) then
+        return M.FEEDBACK.POUR_NO_VEHICLE
+    end
+    if not ADS_Workshop.canUseServiceTools(vehicle, player) then return M.FEEDBACK.POUR_NOT_APPLICABLE end
+end
+
+function M.getPourPointBlockKey(handTool, vehicle, player)
+    local fillTypeIndex, liters = M.getHeldPourFluid(handTool)
+    return FEEDBACK_TEXT_KEYS[M.getPourPointBlockReason(fillTypeIndex, liters, vehicle, player)]
 end
 
 -- ----------------------------------------------------------
@@ -1932,18 +1976,7 @@ function M.startPourServer(player, handTool, vehicle, connection)
     player = player or handTool:getCarryingPlayer()
 
     local fillTypeIndex, canisterLiters, _, info = M.getCanisterFluid(spec.vehicle)
-    local reason = M.getPourBlockReason(fillTypeIndex, canisterLiters, vehicle)
-
-    if reason == nil then
-        local mission = g_currentMission
-        local _, maxVehicleDistance = getPourSettings()
-        if not ADS_Workshop.canUseServiceTools(vehicle, player) then
-            reason = M.FEEDBACK.POUR_NOT_APPLICABLE
-        elseif player == nil or player.rootNode == nil
-            or vehicle:getDistanceToNode(player.rootNode) > maxVehicleDistance then
-            reason = M.FEEDBACK.POUR_NO_VEHICLE
-        end
-    end
+    local reason = M.getPourPointBlockReason(fillTypeIndex, canisterLiters, vehicle, player)
 
     if reason ~= nil then
         sendFeedback(player, connection, reason)
@@ -2008,24 +2041,16 @@ function M.updatePourServer(handTool, dt)
     local canister = spec.vehicle
     local target = spec.pourVehicle
     local player = spec.pourPlayer
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(target) then
-        M.stopPourServer(handTool, M.FEEDBACK.FOR_SALE)
-        return
-    end
-    if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(target) then
-        M.stopPourServer(handTool, M.FEEDBACK.CONTRACT_LOCKED)
-        return
-    end
     if canister == nil or canister.isDeleted or not isPourableVehicle(target) then
         M.stopPourServer(handTool, nil)
         return
     end
 
-    local _, maxVehicleDistance = getPourSettings()
     local rate = getPourRate(spec.pourConsumableKey)
-    if player == nil or player.rootNode == nil
-        or target:getDistanceToNode(player.rootNode) > maxVehicleDistance then
-        M.stopPourServer(handTool, M.FEEDBACK.POUR_NO_VEHICLE)
+    local block = handTool:getCarryingPlayer() ~= player and M.FEEDBACK.POUR_NO_VEHICLE
+        or M.getPourAccessBlockReason(target, spec.pourConsumableKey, player)
+    if block ~= nil then
+        M.stopPourServer(handTool, block)
         return
     end
 
@@ -2034,7 +2059,11 @@ function M.updatePourServer(handTool, dt)
         return
     end
 
-    local fillTypeIndex, canisterLiters = M.getCanisterFluid(canister)
+    local fillTypeIndex, canisterLiters, _, fluid = M.getCanisterFluid(canister)
+    if fluid == nil or fluid.consumableKey ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier then
+        M.stopPourServer(handTool, M.FEEDBACK.POUR_NOT_APPLICABLE)
+        return
+    end
     local room = ADS_Consumables.getFluidRoomLiters(target, spec.pourConsumableKey)
     local liters = math.min(rate * dt * 0.001, canisterLiters or 0, room)
 
@@ -2087,8 +2116,9 @@ function M.requestPourStart(handTool)
     end
 
     local player = handTool:getCarryingPlayer()
-    local vehicle = M.findPourTarget(player)
+    local vehicle = M.findPourTarget(handTool)
     local reason = M.getPourBlockReason(spec.fillTypeIndex, spec.fillLevel, vehicle)
+    if reason == M.FEEDBACK.POUR_NO_VEHICLE then reason = M.getMissingPourTargetReason(handTool) end
     if reason ~= nil then
         M.showFeedback(reason)
         return
@@ -2138,15 +2168,18 @@ function M.updatePourClient(handTool)
         return
     end
 
-    if spec.isPouring then
+    if spec.isPouring and not spec.pourAcknowledged then
         spec.pourAcknowledged = true
-    elseif spec.pourAcknowledged then
+        if ADS_ServicePointHud ~= nil then
+            ADS_ServicePointHud.invalidateFluidInspection(spec.pourRequestVehicle, M.getHeldPourKey(handTool))
+        end
+    elseif not spec.isPouring and spec.pourAcknowledged then
         spec.pourRequested = false
         spec.pourRequestVehicle = nil
         return
     end
 
-    local target = M.findPourTarget(handTool:getCarryingPlayer())
+    local target = M.findPourTarget(handTool)
     if target ~= spec.pourRequestVehicle then
         M.requestPourStop(handTool)
         return
@@ -2560,8 +2593,9 @@ function M.getPourHint(handTool)
         return nil
     end
 
-    local vehicle = M.findPourTarget(handTool:getCarryingPlayer())
+    local vehicle = M.findPourTarget(handTool)
     local reason = M.getPourBlockReason(spec.fillTypeIndex, spec.fillLevel, vehicle)
+    if reason == M.FEEDBACK.POUR_NO_VEHICLE then reason = M.getMissingPourTargetReason(handTool) end
     if reason ~= nil then
         local notice, icon = M.getPourBlockNotice(reason)
         return nil, icon, notice

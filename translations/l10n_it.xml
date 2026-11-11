@@ -1713,7 +1713,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervallo di manutenzione"/>
         <text name="ads_tutorial_service_interval_message" text="Lo sapevi? Puoi impostare un intervallo di manutenzione personalizzato nell&apos;ispezione pre-turno o nel menu dell&apos;officina. È un contatore di ore di lavoro: quando scade, il cruscotto ti ricorda che il veicolo deve passare in manutenzione.&#10;&#10;L&apos;intervallo si calcola di solito sul cambio dell&apos;olio motore. Con le tue impostazioni attuali, l&apos;intervallo consigliato è di circa %s ore di lavoro.&#10;&#10;Importante: il contatore non controlla lo stato dell&apos;olio o di altri materiali di consumo. Ispezionali separatamente e anticipa il servizio quando necessario."/>
         <text name="ads_tutorial_self_service_title" text="Auto-manutenzione"/>
-        <text name="ads_tutorial_self_service_message" text="A proposito: in ADS puoi mantenere alcune parti del veicolo da te: sostituire i materiali di consumo idonei, rabboccare i fluidi e lubrificare i componenti. Costa meno che andare in officina, ma richiede il tuo tempo. Puoi comprare materiali, ricambi e attrezzi nel negozio.&#10;&#10;Con la chiave a cricchetto in mano, guarda un punto di manutenzione e premi il pulsante principale dell’utensile per allentare il tappo."/>
+        <text name="ads_tutorial_self_service_message" text="A proposito: in ADS puoi mantenere alcune parti del veicolo da te: sostituire i materiali di consumo idonei, rabboccare i fluidi e lubrificare i componenti. Costa meno che andare in officina, ma richiede il tuo tempo. Puoi comprare materiali, ricambi e attrezzi nel negozio.&#10;&#10;Con la chiave a cricchetto in mano, guarda un punto di manutenzione e premi il pulsante principale dell’utensile per allentare il tappo.&#10;&#10;Per rabboccare, punta la tanica o la pistola del distributore dell’olio verso il bocchettone evidenziato e tieni premuto il pulsante principale dell’attrezzo. Durante l’ispezione manuale, controlla livello e qualità del fluido nello stesso punto."/>
         <text name="ads_tutorial_grease_selection_title" text="Quale grasso scegliere?"/>
         <text name="ads_tutorial_grease_selection_message" text="Lo sapevate? Ogni grasso in ADS ha la sua funzione.&#10;&#10;Universale — adatto ovunque, comodo per lavori vari.&#10;Alta pressione (MoS2) — per carichi e umidità: perni di sterzo, assale anteriore, bracci del caricatore e agganci. Meno adatto per l&apos;uso ad alta velocità.&#10;Cuscinetti — per parti a rotazione rapida: unità lavorative delle trebbie e giunti della PTO. Meno adatto per urti.&#10;&#10;Un grasso inadeguato si consuma più in fretta di quello universale. Per sostituirlo, continuate a pompare nel punto saturo: il grasso nuovo spingerà via quello vecchio."/>
         <text name="ads_tutorial_part_tiers_title" text="Quali sono le differenze tra i ricambi?"/>
@@ -1857,7 +1857,7 @@
         <text name="ads_mobile_charger_name" text="Avviatore d&apos;emergenza"/>
         <text name="ads_mobile_charger_function" text="Carica batterie e avviatore d&apos;emergenza su ruote"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Valigetta portatile con spazio per tre attrezzi, un tester per batterie e tre ingrassatori"/>
+        <text name="ads_tool_box_function" text="Valigetta portatile con otto scomparti universali per attrezzi e materiali di manutenzione"/>
         <text name="ads_tool_case_contents" text="Dotazione"/>
         <text name="ads_tool_case_empty" text="Vuota"/>
         <text name="ads_tool_case_with_tools" text="Con attrezzi"/>
@@ -2041,7 +2041,7 @@
         <text name="ads_canister_unavailable" text="Questo bidone non può essere preso al momento"/>
         <text name="ads_canister_hands_full" text="Stai trasportando troppo per prendere il bidone"/>
         <text name="ads_canister_pour_empty" text="Il bidone è vuoto"/>
-        <text name="ads_canister_pour_no_vehicle" text="Nessun veicolo a portata da rabboccare"/>
+        <text name="ads_canister_pour_no_vehicle" text="Mira al bocchettone di riempimento evidenziato, a portata di mano."/>
         <text name="ads_canister_pour_not_applicable" text="Questo fluido non può essere aggiunto a questo veicolo"/>
         <text name="ads_canister_pour_shared_hydraulic" text="L&apos;idraulica di questa macchina usa l&apos;olio trasmissione (circuito comune): usa UTTO"/>
         <text name="ads_canister_pour_already_max" text="Il livello è già al MAX"/>

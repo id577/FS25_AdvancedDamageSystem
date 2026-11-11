@@ -7,14 +7,14 @@
 --
 -- Only small service items fit: a 10 l canister, any filter (loose oil, fuel
 -- and hydraulic filters, the air filter), a battery, a small (S) spare parts
--- box, a grease gun and the case tools (impact wrench, ratchet, filter
--- pliers and battery tester). Capacity follows the
+-- box, a grease gun, jumper cables and the case tools (impact wrench,
+-- ratchet, filter pliers and battery tester). Capacity follows the
 -- vehicle's consumable size grade (VEHICLE_TOOL_BOX.SLOTS_BY_GRADE); every
 -- slot holds one item.
 --
 -- The same storage keeps the tools of the field service case
 -- (ADS_ToolCase): a container is either a vehicle tool box or a case; the
--- case has one fixed place per tool and its own access rule.
+-- case has its own capacity and access rule.
 --
 -- A stored item stays the same world object, parked by ADS_Canisters
 -- (hidden, out of physics, skipped by every parked-aware scan), so its whole
@@ -116,7 +116,7 @@ function M.isContainer(vehicle)
 end
 
 function M.getSlotCount(vehicle)
-    if isCase(vehicle) then return ADS_ToolCase.TOOL_COUNT end
+    if isCase(vehicle) then return ADS_ToolCase.getSlotCount() end
     local cfg = config()
     local grade
     if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getConsumableGrade ~= nil then
@@ -207,11 +207,11 @@ function M.getItemKind(item)
         end
         return nil, M.FEEDBACK.NOT_ALLOWED
     end
-    if ADS_Canisters.getCaseToolSlot(item) ~= nil then
-        return M.KIND.TOOL
-    end
     if isGreaseGun(item) then
         return M.KIND.GREASE_GUN
+    end
+    if ADS_Canisters.isToolItem(item) then
+        return M.KIND.TOOL
     end
     return nil, M.FEEDBACK.NOT_ALLOWED
 end
@@ -278,8 +278,8 @@ end
 
 --- A slot is taken by a stored item or by a saved item still being resolved
 --- after loading (its object may not exist yet).
-local function isSlotTaken(vehicle, slot)
-    if M.getSlots(vehicle)[slot] ~= nil then return true end
+local function isSlotTaken(vehicle, items, slot)
+    if items[slot] ~= nil or (isCase(vehicle) and ADS_ToolCase.hasLegacyGun(vehicle, slot)) then return true end
     local state = serverStates[vehicle]
     for _, entry in ipairs(state ~= nil and state.pending or {}) do
         if entry.slot == slot then return true end
@@ -287,15 +287,10 @@ local function isSlotTaken(vehicle, slot)
     return false
 end
 
-local function getFirstEmptySlot(vehicle, item)
-    local _, count = M.getSlots(vehicle)
-    if isCase(vehicle) then
-        -- Every case tool has its own place.
-        local slot = item ~= nil and ADS_Canisters.getCaseToolSlot(item) or nil
-        return slot ~= nil and not isSlotTaken(vehicle, slot) and slot or nil
-    end
+function M.getFirstEmptySlot(vehicle)
+    local items, count = M.getSlots(vehicle)
     for slot = 1, count do
-        if not isSlotTaken(vehicle, slot) then return slot end
+        if not isSlotTaken(vehicle, items, slot) then return slot end
     end
 end
 
@@ -367,9 +362,14 @@ function M.getItemIcon(item)
         return { caseTile = 4 }
     end
     local caseSlot = ADS_Canisters.getCaseToolSlot(item)
-    if caseSlot ~= nil then
-        -- Atlas tiles 1–3 show the three tools sold as a set.
-        if caseSlot <= #ADS_Canisters.CASE_TOOL_ITEMS then return {caseTile = caseSlot} end
+    if caseSlot ~= nil and caseSlot <= #ADS_Canisters.CASE_TOOL_ITEMS then
+        return {caseTile = caseSlot}
+    end
+    local toolIcon = ADS_Canisters.getToolItemIcon(item)
+    if toolIcon ~= nil then
+        return {icon = toolIcon}
+    end
+    if ADS_Canisters.isToolItem(item) then
         return {icon = M.BATTERY_TESTER_ICON}
     end
     if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(item) then
@@ -409,7 +409,7 @@ function M.getMenuOptions(vehicle, player)
     return options
 end
 
---- The "put into the vehicle" marker: enabled, label text. A nil text hides
+--- The "put into the vehicle" marker: enabled, label text and optional warning. A nil text hides
 --- the marker: something that never goes into a tool box (another tool, a
 --- 30 l canister, a large box, a reserved box, another farm's item)
 --- gets no marker at all, as if the hands were empty. Only an item that fits
@@ -423,13 +423,14 @@ function M.getStoreChoice(vehicle, player)
     local block = M.getAccessBlock(vehicle, player, 0)
     if block == M.FEEDBACK.UNAVAILABLE then return false, nil end
     local used, count = M.getUsedCount(vehicle)
+    local label = string.format(getText("ads_vehicle_toolbox_store"), M.getItemLabel(item), math.min(used + 1, count), count)
     if used >= count then
-        return false, getText("ads_vehicle_toolbox_full")
+        return false, label, getText("ads_vehicle_toolbox_full")
     end
     if block ~= nil then
-        return false, getText(FEEDBACK_TEXT_KEYS[block])
+        return false, label, getText(FEEDBACK_TEXT_KEYS[block])
     end
-    return true, string.format(getText("ads_vehicle_toolbox_store"), M.getItemLabel(item), used + 1, count)
+    return true, label
 end
 
 -- ==========================================================
@@ -542,11 +543,10 @@ local function storeServer(vehicle, player, connection)
     if kind == nil then
         return sendFeedback(player, connection, reason)
     end
-    if item:getOwnerFarmId() ~= vehicle:getOwnerFarmId()
-        or (isCase(vehicle) and kind ~= M.KIND.TOOL) then
+    if item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
         return sendFeedback(player, connection, M.FEEDBACK.NOT_ALLOWED)
     end
-    local slot = getFirstEmptySlot(vehicle, item)
+    local slot = M.getFirstEmptySlot(vehicle)
     if slot == nil then
         return sendFeedback(player, connection, M.FEEDBACK.FULL)
     end
@@ -627,7 +627,7 @@ function M.storeItemServer(vehicle, slot, item)
         return false
     end
     local state = getServerState(vehicle, true)
-    if state.slots[slot] ~= nil or storedBy[item] ~= nil or ADS_Canisters.isParked(item) then
+    if isSlotTaken(vehicle, state.slots, slot) or storedBy[item] ~= nil or ADS_Canisters.isParked(item) then
         return false
     end
     ADS_Canisters.parkStoredServer(item)

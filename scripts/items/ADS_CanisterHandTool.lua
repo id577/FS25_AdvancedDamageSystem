@@ -705,7 +705,7 @@ local function updatePourSound(handTool)
     end
 end
 
---- Pour hints retain the existing throttled vehicle raycast. Parts use the point HUD.
+--- Pour hints use the filler selected by the point HUD.
 local function updatePrimaryActionTarget(handTool, dt)
     local spec = getSpec(handTool)
     if spec.isReleased then
@@ -1105,12 +1105,17 @@ function M:onUpdate(dt)
         end
     end
 
-    if spec.deferredReleasePose ~= nil then
+    -- A linked pair must keep supplying power when the player gets into
+    -- the recipient. Keep the set-down pose until the link ends.
+    if spec.deferredReleasePose ~= nil
+        and (self.shouldDeferJumperRelease == nil or not self:shouldDeferJumperRelease()) then
         local pose = spec.deferredReleasePose
         spec.deferredReleasePose = nil
-        if isLocalOwner(self) and not spec.isReleased then
+        if isLocalOwner(self) and not spec.isReleased and not self:getIsHeld() then
             ADS_Canisters.requestRelease(self, pose[1] ~= nil and pose or nil)
         end
+    elseif spec.deferredReleasePose ~= nil and self:getIsHeld() then
+        spec.deferredReleasePose = nil
     end
 
     if isLocalOwner(self) and not spec.isToolProxy and spec.filterGripNode == nil then

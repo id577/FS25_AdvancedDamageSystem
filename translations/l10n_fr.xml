@@ -1713,7 +1713,7 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalle d&apos;entretien"/>
         <text name="ads_tutorial_service_interval_message" text="Le saviez-vous ? Vous pouvez définir un intervalle d&apos;entretien personnalisé dans l&apos;inspection avant prise de service ou le menu de l&apos;atelier. C&apos;est un compteur d&apos;heures de fonctionnement : lorsqu&apos;il expire, le tableau de bord vous rappelle que le véhicule doit passer au service.&#10;&#10;L&apos;intervalle est généralement calé sur la vidange de l&apos;huile moteur. Avec vos réglages actuels, l&apos;intervalle recommandé est d&apos;environ %s heures de fonctionnement.&#10;&#10;Important : le compteur ne vérifie pas l&apos;état de l&apos;huile ni des autres consommables. Inspectez-les séparément et effectuez le service plus tôt si nécessaire."/>
         <text name="ads_tutorial_self_service_title" text="Entretien en libre-service"/>
-        <text name="ads_tutorial_self_service_message" text="À propos : dans ADS, vous pouvez entretenir certaines parties de votre véhicule vous-même : remplacer les consommables éligibles, compléter les fluides et graisser les composants. Cela coûte moins cher qu&apos;un passage à l&apos;atelier, mais prend votre temps. Vous trouverez les matériaux, pièces et outils nécessaires dans la boutique.&#10;&#10;Clé à cliquet en main, regardez un point d’entretien et appuyez sur la commande principale de l’outil pour desserrer le bouchon."/>
+        <text name="ads_tutorial_self_service_message" text="À propos : dans ADS, vous pouvez entretenir certaines parties de votre véhicule vous-même : remplacer les consommables éligibles, compléter les fluides et graisser les composants. Cela coûte moins cher qu&apos;un passage à l&apos;atelier, mais prend votre temps. Vous trouverez les matériaux, pièces et outils nécessaires dans la boutique.&#10;&#10;Clé à cliquet en main, regardez un point d’entretien et appuyez sur la commande principale de l’outil pour desserrer le bouchon.&#10;&#10;Pour faire l’appoint, visez l’orifice de remplissage en surbrillance avec le bidon ou le pistolet de distribution d’huile et maintenez le bouton principal de l’outil. En inspection manuelle, vérifiez le niveau et la qualité du liquide au même endroit."/>
         <text name="ads_tutorial_grease_selection_title" text="Quelle graisse choisir ?"/>
         <text name="ads_tutorial_grease_selection_message" text="Le saviez-vous ? Chaque graisse dans ADS a sa propre utilisation.&#10;&#10;Universelle — convient partout, pratique pour des tâches variées.&#10;Haute pression (MoS2) — pour les charges et l&apos;humidité : pivots, essieu avant, bras de chargeuse et attelages. Moins adaptée à la conduite rapide.&#10;Roulements — pour les pièces à rotation rapide : outils de travail des moissonneuses-batteuses et articulations de la prise de force. Moins adaptée aux chocs.&#10;&#10;Une graisse inadaptée se consomme plus vite que la graisse universelle. Pour la remplacer, continuez de pomper dans le point déjà saturé : la graisse fraîche chassera l&apos;ancienne."/>
         <text name="ads_tutorial_part_tiers_title" text="Quelles différences entre les pièces de rechange ?"/>
@@ -1857,7 +1857,7 @@
         <text name="ads_mobile_charger_name" text="Démarreur d&apos;appoint"/>
         <text name="ads_mobile_charger_function" text="Chargeur de batterie et démarreur d&apos;appoint sur roues"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Mallette portable avec des emplacements pour trois outils, un testeur de batterie et trois pompes à graisse"/>
+        <text name="ads_tool_box_function" text="Mallette portable avec huit emplacements polyvalents pour les outils et fournitures d’entretien"/>
         <text name="ads_tool_case_contents" text="Contenu"/>
         <text name="ads_tool_case_empty" text="Vide"/>
         <text name="ads_tool_case_with_tools" text="Avec outils"/>
@@ -2041,7 +2041,7 @@
         <text name="ads_canister_unavailable" text="Ce bidon ne peut pas être pris pour l&apos;instant"/>
         <text name="ads_canister_hands_full" text="Vous portez trop de choses pour prendre le bidon"/>
         <text name="ads_canister_pour_empty" text="Le bidon est vide"/>
-        <text name="ads_canister_pour_no_vehicle" text="Aucun véhicule à portée à remplir"/>
+        <text name="ads_canister_pour_no_vehicle" text="Visez l’orifice de remplissage en surbrillance à portée."/>
         <text name="ads_canister_pour_not_applicable" text="Ce fluide ne peut pas être ajouté à ce véhicule"/>
         <text name="ads_canister_pour_shared_hydraulic" text="L&apos;hydraulique de cette machine utilise l&apos;huile de transmission (circuit commun) – utilisez de l&apos;UTTO"/>
         <text name="ads_canister_pour_already_max" text="Le niveau est déjà au MAX"/>
