@@ -1,9 +1,16 @@
 -- ==========================================================
 --                      FIELD SERVICE CASE
 -- ==========================================================
--- The server owns the open state and three grease-gun slots. Native tethered
--- holders own the three hand tools. Grease guns keep their color and fill
--- when stored, and return through the same grip path as a gun on the ground.
+-- The server owns the open state and three grease-gun slots. The impact
+-- wrench, ratchet, filter pliers and battery tester are physical items.
+-- ADS_VehicleToolBox parks them in fixed slots until the player takes them
+-- into a firm grip. Outside the case they live independently.
+-- Stored tools are shown in their foam pockets by a visual copy of the hand
+-- model in neutral gray. The separately sold battery tester displays its
+-- selected trim color in the lower drawer. The shop configuration adds the three
+-- main tools; cases from before physical tools get them once (no #contents).
+-- Grease guns keep their color and fill when stored, and return through the
+-- same grip path as a gun on the ground.
 
 ADS_ToolCase = ADS_ToolCase or {}
 
@@ -13,14 +20,26 @@ local modName = g_currentModName
 local SPEC = "spec_" .. modName .. ".adsToolCase"
 local GREASE_GUN_XML = "objects/greaseGun/greaseGunItem.xml"
 local GUN_SLOTS = 3
-local TOOL_COUNT = 3
-local TOOL_NAMES = {"ads_impact_wrench_name", "ads_tool_case_ratchet", "ads_tool_case_filter_pliers"}
+local SET_TOOL_COUNT = 3
+local TESTER_SLOT = 4
+local TOOL_NAMES = {"ads_impact_wrench_name", "ads_tool_case_ratchet", "ads_tool_case_filter_pliers",
+    "ads_battery_tester_name"}
 local GREASE_TYPES = {ADS_GREASE_LIZARD = true, ADS_GREASE_ORIGINAL = true, ADS_GREASE_PREMIUM = true}
 local SAVE_PATH = "vehicles.vehicle(?)." .. modName .. ".adsToolCase.gun(?)"
+local SAVE_BASE = "vehicles.vehicle(?)." .. modName .. ".adsToolCase"
+-- Contents format: 2 = tools are physical items kept as parked items.
+local CONTENTS_VERSION = 2
+local TOOL_VISUALS = {
+    {i3d = "objects/toolBox/impactWrench.i3d", node = "wrenchNode", holder = 3},
+    {i3d = "objects/toolBox/ratchet.i3d", node = "ratchetNode", holder = 3},
+    {i3d = "objects/toolBox/filterPliers.i3d", node = "filterPliersNode", holder = 3},
+    {i3d = "objects/batteryTester/batteryTester.i3d", node = "batteryTesterNode", copyPaint = true}
+}
 local clients = {}
 local lookActivatable = {activateText = ""}
 
-M.ACTION = { TOGGLE = 0, STORE_GUN = 7 }
+M.ACTION = { TOGGLE = 0, STORE_GUN = 7, STORE_TOOL = 8, TAKE_TESTER = 9 }
+M.TOOL_COUNT = #TOOL_NAMES
 
 local function getSpec(case)
     return case ~= nil and not case.isDeleted and case[SPEC] or nil
@@ -28,11 +47,6 @@ end
 
 local function config()
     return ADS_Config.HAND_TOOLS.TOOL_CASE
-end
-
-local function getHolder(case, slot)
-    local holders = case.spec_handToolHolders
-    return holders ~= nil and holders.handToolHolders ~= nil and holders.handToolHolders[slot] or nil
 end
 
 local function resolve(case, key)
@@ -84,16 +98,35 @@ local function isCarried(case)
     return false
 end
 
-local function getToolChoice(case, player, slot)
-    local holder = getHolder(case, slot)
-    local tool = holder ~= nil and holder:getSpawnedHandTool() or nil
-    if tool == nil then return nil end
-    local held = player:getHeldHandTool()
-    if held == tool and holder:getHandTool() == nil and holder:getCanPickupHandTool(tool) then
-        return holder, tool, true
-    elseif held == nil and holder:getHandTool() == tool and player:getCanPickupHandTool(tool) then
-        return holder, tool, false
+--- Case tools in their places ({[slot] = item}), kept by ADS_VehicleToolBox.
+local function getCaseTools(case)
+    if ADS_VehicleToolBox == nil then return {} end
+    return (ADS_VehicleToolBox.getSlots(case))
+end
+
+local function hasStoredTools(case)
+    return next(getCaseTools(case)) ~= nil
+end
+
+--- The case tool in a firm grip: item, proxy and its place in the case.
+local function getHeldCaseTool(player)
+    local tool = player:getHeldHandTool()
+    local item = tool ~= nil and tool.getCanisterVehicle ~= nil and tool:getCanisterVehicle() or nil
+    local slot = item ~= nil and not item.isDeleted and ADS_Canisters.getCaseToolSlot(item) or nil
+    if slot ~= nil then return item, tool, slot end
+end
+
+function M.isCase(vehicle)
+    return getSpec(vehicle) ~= nil
+end
+
+--- ADS_VehicleToolBox access rule for the case: open, within reach, usable.
+function M.getStorageBlock(case, player)
+    local spec = getSpec(case)
+    if spec == nil or not canUse(case, player) or not spec.open or spec.progress < 1 then
+        return ADS_VehicleToolBox.FEEDBACK.UNAVAILABLE
     end
+    return nil
 end
 
 -- ==========================================================
@@ -117,6 +150,10 @@ local function applyPose(spec)
     end
     if spec.drawer ~= nil then
         setTranslation(spec.drawer, spec.drawerX, spec.drawerY, spec.drawerZ + cfg.DRAWER_TRAVEL * drawer)
+    end
+    if spec.lowerDrawer ~= nil then
+        setTranslation(spec.lowerDrawer, spec.lowerDrawerX, spec.lowerDrawerY,
+            spec.lowerDrawerZ + cfg.LOWER_DRAWER_TRAVEL * drawer)
     end
 end
 
@@ -213,20 +250,15 @@ function M.requestServer(case, player, action, connection)
     if not spec.open or spec.progress < 1 then return false end
     if action == M.ACTION.STORE_GUN then
         return storeGreaseGun(case, spec, player)
-    elseif action > TOOL_COUNT and action <= TOOL_COUNT + GUN_SLOTS then
-        return takeGreaseGun(case, spec, action - TOOL_COUNT, player, connection)
-    elseif action >= 1 and action <= TOOL_COUNT then
-        local holder, tool, returning = getToolChoice(case, player, action)
-        if holder == nil then return false end
-        tool:setHolder(returning and holder or player)
-        if not returning then
-            if player == g_localPlayer then
-                player:setCurrentHandTool(tool)
-            elseif connection ~= nil then
-                ADS_ToolCaseEvent.sendEquip(connection, tool)
-            end
-        end
-        return true
+    elseif action == M.ACTION.STORE_TOOL then
+        return ADS_VehicleToolBox.requestServer(case, player, ADS_VehicleToolBox.ACTION_STORE, connection)
+    elseif action == M.ACTION.TAKE_TESTER then
+        return ADS_VehicleToolBox.requestServer(case, player, TESTER_SLOT, connection)
+    elseif action > SET_TOOL_COUNT and action <= SET_TOOL_COUNT + GUN_SLOTS then
+        return takeGreaseGun(case, spec, action - SET_TOOL_COUNT, player, connection)
+    elseif action >= 1 and action <= SET_TOOL_COUNT then
+        -- Straight into a firm grip (ADS_Canisters.gripStoredServer).
+        return ADS_VehicleToolBox.requestServer(case, player, action, connection)
     end
     return false
 end
@@ -290,11 +322,13 @@ end
 
 function M.getReturnChoice(case, player)
     if M.getMarker(case, player) == nil or player:getHeldHandTool() == nil then return nil end
-    for i, key in ipairs(TOOL_NAMES) do
-        local _, _, returning = getToolChoice(case, player, i)
-        if returning then
-            return i, string.format(g_i18n:getText("ads_tool_case_return"), g_i18n:getText(key))
+    local tool, _, toolSlot = getHeldCaseTool(player)
+    if tool ~= nil then
+        if getCaseTools(case)[toolSlot] == nil and tool:getOwnerFarmId() == case:getOwnerFarmId() then
+            return M.ACTION.STORE_TOOL,
+                string.format(g_i18n:getText("ads_tool_case_return"), g_i18n:getText(TOOL_NAMES[toolSlot])), toolSlot
         end
+        return nil
     end
     local gun = getHeldGreaseGun(player)
     local spec = case[SPEC]
@@ -307,30 +341,31 @@ end
 function M.hasTakenTool(case, player, action)
     local spec = getSpec(case)
     if spec == nil then return false end
-    if action <= TOOL_COUNT then
-        local holder = getHolder(case, action)
-        local tool = holder ~= nil and holder:getSpawnedHandTool() or nil
-        return tool ~= nil and player:getHeldHandTool() == tool
+    if action <= SET_TOOL_COUNT or action == M.ACTION.TAKE_TESTER then
+        local expectedSlot = action == M.ACTION.TAKE_TESTER and TESTER_SLOT or action
+        local _, _, slot = getHeldCaseTool(player)
+        return slot == expectedSlot and getCaseTools(case)[expectedSlot] == nil
     end
-    return spec.guns[action - TOOL_COUNT] == nil and getHeldGreaseGun(player) ~= nil
+    return spec.guns[action - SET_TOOL_COUNT] == nil and getHeldGreaseGun(player) ~= nil
 end
 
 function M.hasReturnedTool(case, player, action, greaseSlot)
     local spec = getSpec(case)
     if spec == nil or player:getHeldHandTool() ~= nil then return false end
     if action == M.ACTION.STORE_GUN then return spec.guns[greaseSlot] ~= nil end
-    local holder = getHolder(case, action)
-    local tool = holder ~= nil and holder:getSpawnedHandTool() or nil
-    return tool ~= nil and holder:getHandTool() == tool
+    return action == M.ACTION.STORE_TOOL and greaseSlot ~= nil and getCaseTools(case)[greaseSlot] ~= nil
 end
 
 function M.getMenuOptions(case, player)
     if M.getMarker(case, player) == nil or player:getHeldHandTool() ~= nil then return nil end
     local spec = case[SPEC]
     local options = {}
-    for i, key in ipairs(TOOL_NAMES) do
-        local holder = getToolChoice(case, player, i)
-        options[i] = {enabled = holder ~= nil, text = g_i18n:getText(key)}
+    local tools = getCaseTools(case)
+    for i = 1, SET_TOOL_COUNT do
+        local present = tools[i] ~= nil
+        local text = g_i18n:getText(TOOL_NAMES[i])
+        if not present then text = string.format(g_i18n:getText("ads_tool_case_tool_missing"), text) end
+        options[i] = {enabled = present, text = text, empty = not present}
     end
     for i = 1, GUN_SLOTS do
         local item = spec.guns[i]
@@ -345,14 +380,105 @@ function M.getMenuOptions(case, player)
             end
             text = string.format("%s (%s)", text, contents)
         end
-        options[i + TOOL_COUNT] = {enabled = item ~= nil and spec.loadingGun == nil, text = text, empty = item == nil}
+        options[i + SET_TOOL_COUNT] = {enabled = item ~= nil and spec.loadingGun == nil, text = text, empty = item == nil}
     end
+    local hasTester = tools[TESTER_SLOT] ~= nil
+    local testerName = g_i18n:getText(TOOL_NAMES[TESTER_SLOT])
+    options[#options + 1] = {
+        action = M.ACTION.TAKE_TESTER,
+        enabled = hasTester,
+        text = hasTester and testerName or string.format(g_i18n:getText("ads_tool_case_tool_missing"), testerName),
+        empty = not hasTester,
+        icon = ADS_VehicleToolBox.BATTERY_TESTER_ICON
+    }
     return options
 end
 
 function M.blocksHolderAction(activatable)
     local holder = activatable ~= nil and activatable.handToolHolder or nil
     return holder ~= nil and getSpec(holder.parent) ~= nil
+end
+
+-- ==========================================================
+--                  CASE TOOLS: VISUALS AND SET
+-- ==========================================================
+
+local function deleteToolVisual(spec, slot)
+    local visual = spec.toolVisuals[slot]
+    if visual == nil then return end
+    if visual.node ~= nil and entityExists(visual.node) then delete(visual.node) end
+    if visual.requestId ~= nil then g_i3DManager:releaseSharedI3DFile(visual.requestId) end
+    spec.toolVisuals[slot] = nil
+end
+
+--- Client: display each stored tool in its place.
+--- Called by ADS_VehicleToolBox whenever it refreshes the stored items.
+function M.updateToolVisuals(case)
+    local spec = getSpec(case)
+    if spec == nil or not case.isClient then return end
+    local tools = getCaseTools(case)
+    for slot, definition in ipairs(TOOL_VISUALS) do
+        local item = tools[slot]
+        local visual = spec.toolVisuals[slot]
+        if visual ~= nil and visual.item ~= item then
+            deleteToolVisual(spec, slot)
+            visual = nil
+        end
+        local parent = item ~= nil and visual == nil and resolve(case, definition.node) or nil
+        if parent ~= nil then
+            local i3dNode, requestId = g_i3DManager:loadSharedI3DFile(modDirectory .. definition.i3d, false, false)
+            if i3dNode ~= nil and i3dNode ~= 0 then
+                local root = getChildAt(i3dNode, 0)
+                if definition.holder ~= nil then
+                    local holder = getChildAt(root, definition.holder)
+                    HandToolUtil.linkAndTransformRelativeToParent(root, holder, parent)
+                else
+                    link(parent, root)
+                end
+                if definition.copyPaint then
+                    ADS_Canisters.copyToolItemPaint(item, function()
+                        return getChildAt(getChildAt(root, 0), 0)
+                    end)
+                end
+                delete(i3dNode)
+                spec.toolVisuals[slot] = {node = root, requestId = requestId, item = item}
+            elseif requestId ~= nil then
+                g_i3DManager:releaseSharedI3DFile(requestId)
+            end
+        end
+    end
+end
+
+local function onSetToolLoaded(case, vehicles, loadingState, args)
+    local tool = vehicles ~= nil and vehicles[1] or nil
+    if tool == nil or tool.isDeleted or loadingState ~= VehicleLoadingState.OK then return end
+    -- Gone case or taken place: the tool simply stays in the world.
+    if not case.isDeleted then
+        ADS_VehicleToolBox.storeItemServer(case, args.slot, tool)
+    end
+end
+
+--- Server: the three tools of a new set (or of a case from an older save),
+--- painted like the case, spawn and go straight into their places.
+local function spawnToolSet(case)
+    local configId = case.configurations ~= nil and case.configurations.baseColor or 1
+    local configItem = ConfigurationUtil.getConfigItemByConfigId(case.configFileName, "baseColor", configId)
+    local saveId = configItem ~= nil and configItem.saveId or nil
+    local x, y, z = getWorldTranslation(case.rootNode)
+    local tools = getCaseTools(case)
+    for slot, path in ipairs(ADS_Canisters.CASE_TOOL_ITEMS) do
+        if tools[slot] == nil then
+            local filename = modDirectory .. path
+            local colorId = saveId ~= nil and ConfigurationUtil.getConfigIdBySaveId(filename, "baseColor", saveId) or nil
+            local loading = VehicleLoadingData.new()
+            loading:setFilename(filename)
+            loading:setConfigurations({baseColor = colorId or 1})
+            loading:setPosition(x, y + 0.6 + 0.35 * slot, z)
+            loading:setOwnerFarmId(case:getOwnerFarmId())
+            loading:setPropertyState(VehiclePropertyState.OWNED)
+            loading:load(onSetToolLoaded, case, {slot = slot})
+        end
+    end
 end
 
 -- ==========================================================
@@ -365,12 +491,17 @@ function M.initSpecialization()
     schema:register(XMLValueType.STRING, SAVE_PATH .. "#fillType", "Stored grease fill type")
     schema:register(XMLValueType.INT, SAVE_PATH .. "#color", "Stored grease gun color")
     schema:register(XMLValueType.INT, SAVE_PATH .. "#farmId", "Stored grease gun owner")
+    schema:register(XMLValueType.INT, SAVE_BASE .. "#contents", "Contents format (2: case tools are items)")
+    ADS_VehicleToolBox.registerSavegameSchema(schema, SAVE_BASE)
+    Vehicle.xmlSchema:register(XMLValueType.BOOL, "vehicle.adsToolCase#withTools",
+        "Bought with the impact wrench, ratchet and filter pliers in their places", false)
 end
 
 function M:onLoad(savegame)
     local spec = self[SPEC]
     spec.lid = resolve(self, "lidPivot")
     spec.drawer = resolve(self, "drawerPivot")
+    spec.lowerDrawer = resolve(self, "lowerDrawerPivot")
     spec.point = resolve(self, "interactionPoint")
     spec.latches = {}
     for _, key in ipairs({"latchPivotL", "latchPivotR"}) do
@@ -380,8 +511,13 @@ function M:onLoad(savegame)
     if spec.drawer ~= nil then
         spec.drawerX, spec.drawerY, spec.drawerZ = getTranslation(spec.drawer)
     end
+    if spec.lowerDrawer ~= nil then
+        spec.lowerDrawerX, spec.lowerDrawerY, spec.lowerDrawerZ = getTranslation(spec.lowerDrawer)
+    end
     spec.open, spec.progress, spec.guns = false, 0, {}
     spec.soundOpen = false
+    spec.toolVisuals = {}
+    spec.spawnToolSet = false
     spec.dirtyFlag = self:getNextDirtyFlag()
     if self.isClient and ADS_Audio ~= nil then
         self.adsAudioToolKind = "toolCase"
@@ -389,6 +525,22 @@ function M:onLoad(savegame)
     end
     if self.isServer then
         savegame = ADS_ObjectStorage.getSavegame(self, savegame)
+        if savegame == nil then
+            -- The contents choice is only applied on purchase.
+            local selection = self.configurations ~= nil and self.configurations.design2 or nil
+            local option = selection ~= nil and ConfigurationUtil.getConfigItemByConfigId(
+                self.configFileName, "design2", selection) or nil
+            spec.spawnToolSet = (option ~= nil and option.saveId == "WITH_TOOLS")
+                or self.xmlFile:getValue("vehicle.adsToolCase#withTools", false)
+        elseif not savegame.resetVehicles then
+            local caseKey = string.format("%s.%s.adsToolCase", savegame.key, modName)
+            if savegame.xmlFile:getValue(caseKey .. "#contents") == nil then
+                -- Saved before the tools became items: the built-in tools come as a set.
+                spec.spawnToolSet = true
+            else
+                ADS_VehicleToolBox.loadState(self, savegame.xmlFile, caseKey)
+            end
+        end
         if savegame ~= nil and not savegame.resetVehicles then
             local xml = savegame.xmlFile
             for i = 1, GUN_SLOTS do
@@ -408,6 +560,10 @@ function M:onLoad(savegame)
 end
 
 function M:onRegistered()
+    if self.isServer and self[SPEC].spawnToolSet then
+        self[SPEC].spawnToolSet = false
+        spawnToolSet(self)
+    end
     if not self.isClient or g_currentMission.activatableObjectsSystem == nil then return end
     if next(clients) == nil then
         g_currentMission.activatableObjectsSystem:addActivatable(lookActivatable)
@@ -416,6 +572,12 @@ function M:onRegistered()
 end
 
 function M:onDelete()
+    local spec = self[SPEC]
+    if spec ~= nil and spec.toolVisuals ~= nil then
+        for slot in pairs(spec.toolVisuals) do deleteToolVisual(spec, slot) end
+    end
+    -- Stored tools are put beside the case (sold, reset or removed).
+    if ADS_VehicleToolBox ~= nil then ADS_VehicleToolBox.onVehicleDelete(self) end
     if self.isClient and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
     if not clients[self] then return end
     clients[self] = nil
@@ -425,6 +587,8 @@ function M:onDelete()
 end
 
 function M:saveToXMLFile(xml, key)
+    xml:setValue(key .. "#contents", CONTENTS_VERSION)
+    ADS_VehicleToolBox.saveState(self, xml, key)
     for i, item in pairs(self[SPEC].guns) do
         local gunKey = string.format("%s.gun(%d)", key, i - 1)
         xml:setValue(gunKey .. "#grams", item.grams)
@@ -486,11 +650,11 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
 end
 
 function M:getCanBeSold(superFunc, ...)
-    return not hasStoredGuns(self[SPEC]) and superFunc(self, ...)
+    return not hasStoredGuns(self[SPEC]) and not hasStoredTools(self) and superFunc(self, ...)
 end
 
 function M:getCanBeReset(superFunc, ...)
-    return not hasStoredGuns(self[SPEC]) and superFunc(self, ...)
+    return not hasStoredGuns(self[SPEC]) and not hasStoredTools(self) and superFunc(self, ...)
 end
 
 function M:getCanBePickedUp(superFunc, player)

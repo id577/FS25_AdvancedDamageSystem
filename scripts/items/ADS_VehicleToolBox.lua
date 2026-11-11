@@ -6,9 +6,15 @@
 -- "put into the vehicle" marker shown while something is held.
 --
 -- Only small service items fit: a 10 l canister, any filter (loose oil, fuel
--- and hydraulic filters, the air filter), a small (S) spare parts box and a
--- grease gun. Capacity follows the vehicle's consumable size grade
--- (VEHICLE_TOOL_BOX.SLOTS_BY_GRADE); every slot holds one item.
+-- and hydraulic filters, the air filter), a battery, a small (S) spare parts
+-- box, a grease gun and the case tools (impact wrench, ratchet, filter
+-- pliers and battery tester). Capacity follows the
+-- vehicle's consumable size grade (VEHICLE_TOOL_BOX.SLOTS_BY_GRADE); every
+-- slot holds one item.
+--
+-- The same storage keeps the tools of the field service case
+-- (ADS_ToolCase): a container is either a vehicle tool box or a case; the
+-- case has one fixed place per tool and its own access rule.
 --
 -- A stored item stays the same world object, parked by ADS_Canisters
 -- (hidden, out of physics, skipped by every parked-aware scan), so its whole
@@ -32,8 +38,10 @@ M.MAX_SLOTS = 16 -- the radial menu draws at most 16 sectors
 M.KIND = {
     CANISTER = "canister",
     FILTER = "filter",
+    BATTERY = "battery",
     PARTS_BOX = "partsBox",
-    GREASE_GUN = "greaseGun"
+    GREASE_GUN = "greaseGun",
+    TOOL = "tool"
 }
 
 M.FEEDBACK = {
@@ -62,6 +70,7 @@ local GREASE_GUN_XML = "objects/greaseGun/greaseGunItem.xml"
 local ICON_CONSUMABLES = "images/icons/service/consumables/"
 local ICON_COMPONENTS = "images/icons/service/components/"
 local ICON_PART_FALLBACK = "images/icons/workshop/workshop_part_replacement.dds"
+M.BATTERY_TESTER_ICON = "images/icons/workshop/workshop_performance_battery_charge.dds"
 local MOD_DIRECTORY = g_currentModDirectory
 local SAVE_ITEM_KEY = ".toolBox.item(%d)"
 
@@ -90,6 +99,10 @@ end
 --                        ELIGIBILITY
 -- ==========================================================
 
+local function isCase(vehicle)
+    return ADS_ToolCase ~= nil and ADS_ToolCase.isCase(vehicle)
+end
+
 --- Self-propelled ADS vehicles have a tool box.
 function M.isEligible(vehicle)
     return vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystem ~= nil
@@ -97,7 +110,13 @@ function M.isEligible(vehicle)
         and vehicle.getIsADSExcluded ~= nil and not vehicle:getIsADSExcluded()
 end
 
+--- A vehicle tool box or a field service case.
+function M.isContainer(vehicle)
+    return isCase(vehicle) or M.isEligible(vehicle)
+end
+
 function M.getSlotCount(vehicle)
+    if isCase(vehicle) then return ADS_ToolCase.TOOL_COUNT end
     local cfg = config()
     local grade
     if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getConsumableGrade ~= nil then
@@ -116,6 +135,9 @@ end
 
 --- Access, distance and standstill. Returns a FEEDBACK code when refused.
 function M.getAccessBlock(vehicle, player, tolerance)
+    if isCase(vehicle) then
+        return ADS_ToolCase.getStorageBlock(vehicle, player)
+    end
     if not M.isEligible(vehicle) or player == nil or player.isDeleted == true or player.rootNode == nil
         or player:getIsInVehicle() then
         return M.FEEDBACK.UNAVAILABLE
@@ -180,8 +202,13 @@ function M.getItemKind(item)
         local partState = ADS_ConsumablePack.getPartState(item)
         if partState ~= nil and partState.targetId == "airFilter" then
             return M.KIND.FILTER
+        elseif partState ~= nil and partState.targetId == "battery" then
+            return M.KIND.BATTERY
         end
         return nil, M.FEEDBACK.NOT_ALLOWED
+    end
+    if ADS_Canisters.getCaseToolSlot(item) ~= nil then
+        return M.KIND.TOOL
     end
     if isGreaseGun(item) then
         return M.KIND.GREASE_GUN
@@ -249,10 +276,26 @@ function M.getSlots(vehicle)
     return items, math.min(count, M.MAX_SLOTS)
 end
 
-local function getFirstEmptySlot(vehicle)
-    local items, count = M.getSlots(vehicle)
+--- A slot is taken by a stored item or by a saved item still being resolved
+--- after loading (its object may not exist yet).
+local function isSlotTaken(vehicle, slot)
+    if M.getSlots(vehicle)[slot] ~= nil then return true end
+    local state = serverStates[vehicle]
+    for _, entry in ipairs(state ~= nil and state.pending or {}) do
+        if entry.slot == slot then return true end
+    end
+    return false
+end
+
+local function getFirstEmptySlot(vehicle, item)
+    local _, count = M.getSlots(vehicle)
+    if isCase(vehicle) then
+        -- Every case tool has its own place.
+        local slot = item ~= nil and ADS_Canisters.getCaseToolSlot(item) or nil
+        return slot ~= nil and not isSlotTaken(vehicle, slot) and slot or nil
+    end
     for slot = 1, count do
-        if items[slot] == nil then return slot end
+        if not isSlotTaken(vehicle, slot) then return slot end
     end
 end
 
@@ -323,13 +366,21 @@ function M.getItemIcon(item)
     if isGreaseGun(item) then
         return { caseTile = 4 }
     end
+    local caseSlot = ADS_Canisters.getCaseToolSlot(item)
+    if caseSlot ~= nil then
+        -- Atlas tiles 1–3 show the three tools sold as a set.
+        if caseSlot <= #ADS_Canisters.CASE_TOOL_ITEMS then return {caseTile = caseSlot} end
+        return {icon = M.BATTERY_TESTER_ICON}
+    end
     if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(item) then
         local componentId = ADS_SparePartsBox.getState(item).componentId or ""
         return { icon = iconIfExists(ICON_CONSUMABLES .. componentId .. ".dds")
             or iconIfExists(ICON_COMPONENTS .. componentId .. ".dds") or ICON_PART_FALLBACK }
     end
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(item) then
-        return { icon = ICON_CONSUMABLES .. "airFilter.dds" }
+        local partState = ADS_ConsumablePack.getPartState(item)
+        local targetId = partState ~= nil and partState.targetId or "airFilter"
+        return { icon = iconIfExists(ICON_CONSUMABLES .. targetId .. ".dds") or ICON_PART_FALLBACK }
     end
     return { icon = ICON_PART_FALLBACK }
 end
@@ -358,22 +409,19 @@ function M.getMenuOptions(vehicle, player)
     return options
 end
 
---- The "put into the vehicle" marker: enabled, label text.
+--- The "put into the vehicle" marker: enabled, label text. A nil text hides
+--- the marker: something that never goes into a tool box (another tool, a
+--- 30 l canister, a large box, a reserved box, another farm's item)
+--- gets no marker at all, as if the hands were empty. Only an item that fits
+--- shows it, with a reason when it cannot go in right now (full, moving, far).
 function M.getStoreChoice(vehicle, player)
     local item, _, mode = M.getHeldItem(player)
-    if mode == nil then return false, nil end
+    if mode == nil or mode == "tool" or item == nil then return false, nil end
+    if M.getItemKind(item) == nil or item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
+        return false, nil
+    end
     local block = M.getAccessBlock(vehicle, player, 0)
     if block == M.FEEDBACK.UNAVAILABLE then return false, nil end
-    if mode == "tool" or item == nil then
-        return false, getText("ads_vehicle_toolbox_not_allowed")
-    end
-    local kind, reason = M.getItemKind(item)
-    if kind == nil then
-        return false, getText(FEEDBACK_TEXT_KEYS[reason] or "ads_vehicle_toolbox_not_allowed")
-    end
-    if item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
-        return false, getText("ads_vehicle_toolbox_not_allowed")
-    end
     local used, count = M.getUsedCount(vehicle)
     if used >= count then
         return false, getText("ads_vehicle_toolbox_full")
@@ -468,7 +516,7 @@ local function restoreItem(vehicle, slot, item)
     if not ADS_Canisters.isStored(item) then
         ADS_Canisters.parkStoredServer(item)
     end
-    local state = M.isEligible(vehicle) and getServerState(vehicle, true) or nil
+    local state = M.isContainer(vehicle) and getServerState(vehicle, true) or nil
     if state ~= nil and state.slots[slot] == nil then
         setSlot(vehicle, slot, item)
         placeAtFallback(vehicle, item, slot, M.getSlotCount(vehicle))
@@ -494,10 +542,11 @@ local function storeServer(vehicle, player, connection)
     if kind == nil then
         return sendFeedback(player, connection, reason)
     end
-    if item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
+    if item:getOwnerFarmId() ~= vehicle:getOwnerFarmId()
+        or (isCase(vehicle) and kind ~= M.KIND.TOOL) then
         return sendFeedback(player, connection, M.FEEDBACK.NOT_ALLOWED)
     end
-    local slot = getFirstEmptySlot(vehicle)
+    local slot = getFirstEmptySlot(vehicle, item)
     if slot == nil then
         return sendFeedback(player, connection, M.FEEDBACK.FULL)
     end
@@ -568,6 +617,23 @@ local function takeServer(vehicle, player, slot, connection)
     elseif connection ~= nil then
         ADS_VehicleToolBoxEvent.sendPickUp(connection, item)
     end
+    return true
+end
+
+--- Server: put a world item (just spawned, e.g. a case set) into a slot.
+function M.storeItemServer(vehicle, slot, item)
+    if g_server == nil or not M.isContainer(vehicle) or item == nil or item.isDeleted
+        or slot == nil or slot < 1 or slot > M.getSlotCount(vehicle) then
+        return false
+    end
+    local state = getServerState(vehicle, true)
+    if state.slots[slot] ~= nil or storedBy[item] ~= nil or ADS_Canisters.isParked(item) then
+        return false
+    end
+    ADS_Canisters.parkStoredServer(item)
+    setSlot(vehicle, slot, item)
+    placeAtFallback(vehicle, item, slot, M.getSlotCount(vehicle))
+    broadcastState(vehicle)
     return true
 end
 
@@ -771,6 +837,24 @@ local function updateClient(dt)
     end
 end
 
+-- Field service cases show their stored tools in the foam pockets.
+local caseVisualElapsed = 0
+local function updateCaseVisuals(dt)
+    caseVisualElapsed = caseVisualElapsed + dt
+    if ADS_ToolCase == nil or caseVisualElapsed < 250 then return end
+    caseVisualElapsed = 0
+    if g_server ~= nil then
+        for vehicle in pairs(serverStates) do
+            if not vehicle.isDeleted and isCase(vehicle) then ADS_ToolCase.updateToolVisuals(vehicle) end
+        end
+    else
+        for vehicleId in pairs(clientStates) do
+            local vehicle = NetworkUtil.getObject(vehicleId)
+            if vehicle ~= nil and not vehicle.isDeleted and isCase(vehicle) then ADS_ToolCase.updateToolVisuals(vehicle) end
+        end
+    end
+end
+
 function M.update(dt)
     if g_server ~= nil then
         resolvePending(dt)
@@ -778,6 +862,9 @@ function M.update(dt)
         updateFallbacks(dt)
     elseif g_client ~= nil then
         updateClient(dt)
+    end
+    if g_client ~= nil then
+        updateCaseVisuals(dt)
     end
 end
 

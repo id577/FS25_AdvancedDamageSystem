@@ -149,6 +149,8 @@ end
 -- slots. Tethered tools are separate objects, so apply their finish after
 -- either load order. The holder and vehicle configuration already synchronize.
 local TOOL_BOX_FILENAME = string.lower(g_currentModDirectory .. "objects/toolBox/toolBox.xml"):gsub("\\", "/")
+-- Saves from the separate set entry still use the same case model.
+local TOOL_BOX_SET_FILENAME = string.lower(g_currentModDirectory .. "objects/toolBox/toolBoxSet.xml"):gsub("\\", "/")
 local TOOL_BOX_MATERIAL_SLOT = "adsToolBox_mat"
 local WRENCH_MATERIAL_SLOT = "adsImpactWrench_mat"
 local GREASE_GUN_ITEM_FILENAME = string.lower(g_currentModDirectory .. "objects/greaseGun/greaseGunItem.xml"):gsub("\\", "/")
@@ -180,7 +182,8 @@ local function getEquipmentFilename(vehicle)
 end
 
 local function isToolBox(vehicle)
-    return getEquipmentFilename(vehicle) == TOOL_BOX_FILENAME
+    local filename = getEquipmentFilename(vehicle)
+    return filename == TOOL_BOX_FILENAME or filename == TOOL_BOX_SET_FILENAME
 end
 
 local function migrateEquipmentPaint(loadingData, savegame)

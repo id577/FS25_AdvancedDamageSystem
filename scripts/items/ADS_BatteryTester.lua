@@ -10,6 +10,8 @@ local SEGMENTS = { "a", "b", "c", "d", "e", "f", "g" }
 local DIGITS = { [0] = "abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg" }
 local POLARITIES = { "Positive", "Negative" }
 local BATTERY_ICON = "images/icons/workshop/workshop_performance_battery_charge.dds"
+local LEGACY_TYPE = g_currentModName .. ".adsBatteryTester"
+local ITEM_XML = g_currentModDirectory .. "objects/batteryTester/batteryTesterItem.xml"
 
 local function config()
     return ADS_Config.HAND_TOOLS.BATTERY_TESTER
@@ -396,7 +398,9 @@ function M:onDelete()
 end
 
 function M:onHeldStart()
-    self[SPEC].elapsed = config().UPDATE_MS
+    local spec = self[SPEC]
+    spec.elapsed = config().UPDATE_MS
+    spec.conversionFailed = false
     self:raiseActive()
 end
 
@@ -407,9 +411,42 @@ function M:onHeldEnd()
     if self.isClient then deleteLeads(spec) end
 end
 
+local function onLegacyItemLoaded(tool, vehicles, loadingState)
+    if tool.isDeleted then return end
+    local spec = tool[SPEC]
+    spec.conversionStarted = false
+    local item = vehicles ~= nil and vehicles[1] or nil
+    if item ~= nil and loadingState == VehicleLoadingState.OK then
+        -- Loading can finish synchronously while the hand-tool system is updating.
+        spec.conversionStarted = true
+        ADS_Canisters.deleteProxyDeferred(tool)
+    else
+        spec.conversionFailed = true
+    end
+end
+
+local function convertLegacyTester(tool, spec, player)
+    if not tool.isServer or tool.typeName ~= LEGACY_TYPE or spec.conversionStarted or spec.conversionFailed
+        or player == nil or player.rootNode == nil or not tool:getIsHeld() then
+        return false
+    end
+    -- A saved hand tool has no world pose of its own. Place its replacement
+    -- within reach when the owner first equips the old tester.
+    local x, y, z = localToWorld(player.rootNode, 0, 0.55, 0.65)
+    local loading = VehicleLoadingData.new()
+    loading:setFilename(ITEM_XML)
+    loading:setPosition(x, y, z)
+    loading:setOwnerFarmId(tool:getOwnerFarmId())
+    loading:setPropertyState(VehiclePropertyState.OWNED)
+    spec.conversionStarted = true
+    loading:load(onLegacyItemLoaded, tool)
+    return true
+end
+
 function M:onUpdate(dt)
     local spec = self[SPEC]
     local player = self:getCarryingPlayer()
+    if convertLegacyTester(self, spec, player) then return end
     if self:getIsHeld() or spec.target ~= nil or spec.targetId ~= nil then self:raiseActive() end
     spec.elapsed = spec.elapsed + dt
     if spec.elapsed < config().UPDATE_MS then return end

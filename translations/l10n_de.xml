@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="Hilfe vor Ort ohne Fahrzeugtransport. Die Anfahrt wird gesondert berechnet und der Mechaniker muss erst eintreffen. Die Arbeit kostet mehr, nachts ist ein Zuschlag möglich. Die Ausrüstung ist begrenzt: Nicht alle Verfahren sind verfügbar, aber eine Schnellreparatur wird angeboten."/>
         <text name="ads_ws_tip_workshop_type_own" text="Service durch Ihre eigenen Fachkräfte. Die Möglichkeiten hängen von Personal und gekaufter Ausrüstung ab. Arbeitskosten werden im Auftrag nicht gesondert berechnet; Teile, Material und Werkstattunterhalt kosten weiterhin Geld."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="Ihre Fachkräfte nutzen die Ausrüstung der mobilen Werkstatt. Das Personal wird mit der eigenen stationären Werkstatt geteilt. Keine gesonderten Arbeits- oder Anfahrtskosten, aber die Grenzen der mobilen Ausrüstung gelten."/>
-        <text name="ads_ws_tip_workshop_type_player" text="Sie reparieren selbst mit Werkzeugkasten und Schlagschrauber. Außerhalb einer Werkstatt stehen Basiswerkzeuge bereit, im Servicebereich einer mobilen Werkstatt deren Ausrüstung und in Ihrer eigenen Werkstatt alle installierten Geräte. Flüssigkeiten und einige Verbrauchsteile werden mit passenden Gegenständen von Hand gewartet."/>
+        <text name="ads_ws_tip_workshop_type_player" text="Sie reparieren selbst mit einem Schlagschrauber; kein Werkzeugkoffer in der Nähe nötig. Außerhalb einer Werkstatt stehen Basiswerkzeuge bereit, im Servicebereich einer mobilen Werkstatt deren Ausrüstung und in Ihrer eigenen Werkstatt alle installierten Geräte. Flüssigkeiten und einige Verbrauchsteile werden mit passenden Gegenständen von Hand gewartet."/>
         <text name="ads_ws_tip_workshop_type_change" text="Den Werkstatttyp ändern Sie über den Stift neben dem Namen, wenn am Standort keine Aufträge laufen. Die Auswahl hängt vom Servicepunkt ab: Eine eigene mobile Werkstatt ist nur an einem mobilen Standort wählbar."/>
         <text name="ads_ws_equipment_overline" text="Verfügbare Werkzeuge und Ausrüstung:"/>
         <text name="ads_ws_start_work" text="Arbeit starten"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Sichtprüfung vor Schichtbeginn"/>
         <text name="ads_inspection_automatic" text="Automatische Prüfung vor Schichtbeginn"/>
         <text name="ads_inspection_manual" text="Manuelle Prüfung vor Schichtbeginn"/>
+        <text name="ads_service_points_dismantle_parts" text="Luftfilter und Batterie ausbauen"/>
         <text name="ads_inspection_section_fluids" text="Technische Flüssigkeiten"/>
         <text name="ads_inspection_section_cooling_air" text="Kühlsystem und Luftansaugung"/>
         <text name="ads_inspection_section_lubrication" text="Schmierstellen"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Mobiles Starthilfegerät"/>
         <text name="ads_mobile_charger_function" text="Fahrbares Batterieladegerät mit Starthilfefunktion"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Tragbarer Werkzeugkoffer mit drei Werkzeugen und Platz für Fettpressen"/>
+        <text name="ads_tool_box_function" text="Tragbarer Koffer mit Platz für drei Werkzeuge, einen Batterietester und drei Fettpressen"/>
+        <text name="ads_tool_case_contents" text="Ausstattung"/>
+        <text name="ads_tool_case_empty" text="Leer"/>
+        <text name="ads_tool_case_with_tools" text="Mit Werkzeugen"/>
+        <text name="ads_tool_box_set_name" text="ADS Field Service 620 Set"/>
+        <text name="ads_tool_box_set_function" text="Koffer Field Service 620 mit Schlagschrauber, Ratsche und Filterzange in Kofferfarbe"/>
+        <text name="ads_impact_wrench_function" text="Akku-Schlagschrauber für Reparatur und Wartung. Kann im Werkzeugkoffer oder in der Fahrzeug-Werkzeugkiste verstaut werden"/>
+        <text name="ads_ratchet_function" text="1/2&quot;-Ratsche für Wartungsarbeiten. Kann im Werkzeugkoffer oder in der Fahrzeug-Werkzeugkiste verstaut werden"/>
+        <text name="ads_filter_pliers_function" text="Zange zum Lösen von Öl- und Kraftstofffiltern. Kann im Werkzeugkoffer oder in der Fahrzeug-Werkzeugkiste verstaut werden"/>
+        <text name="ads_tool_case_tool_missing" text="%s: Platz ist leer"/>
         <text name="ads_tool_case_open" text="Werkzeugkoffer öffnen"/>
         <text name="ads_tool_case_tools" text="Werkzeugauswahl"/>
         <text name="ads_tool_case_close" text="Werkzeugkoffer schließen"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Getriebeöl in %s auffüllen"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Hydrauliköl in %s auffüllen"/>
         <text name="ads_hint_top_up_coolant" text="Kühlmittel in %s auffüllen"/>
-        <text name="ads_hint_install_battery" text="Batterie in %s einbauen"/>
-        <text name="ads_hint_replace_battery" text="Batterie in %s wechseln"/>
-        <text name="ads_hint_install_air_filter" text="Luftfilter in %s einbauen"/>
-        <text name="ads_hint_replace_air_filter" text="Luftfilter in %s wechseln"/>
         <text name="ads_hint_blow_out" text="Kühler und Luftansaugung von %s ausblasen"/>
         <text name="ads_hint_jumper_connect" text="Starthilfekabel an %s anschließen"/>
         <text name="ads_hint_jumper_disconnect" text="Starthilfekabel von %s trennen"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Ich"/>
         <text name="ads_ws_executor_staff" text="Personal"/>
         <text name="ads_ws_tip_executor_intro" text="Legt fest, wer den Arbeitsauftrag in Ihrer stationären oder mobilen Werkstatt ausführt."/>
-        <text name="ads_ws_tip_executor_me" text="Sie reparieren das Fahrzeug selbst mit Werkzeugkasten und Schlagschrauber und nutzen vorbereitete Teile sowie verfügbare Ausrüstung."/>
+        <text name="ads_ws_tip_executor_me" text="Sie reparieren selbst mit einem Schlagschrauber und nutzen vorbereitete Teile sowie verfügbare Ausrüstung. Kein Werkzeugkoffer in der Nähe nötig."/>
         <text name="ads_ws_tip_executor_staff" text="Sie beauftragen die Fachkräfte Ihrer Werkstatt. Möglichkeiten und Geschwindigkeit des Services hängen von Qualifikation, Verfügbarkeit und Ausrüstung ab."/>
         <text name="ads_ws_tip_executor_change" text="Wählen Sie den Ausführenden vor dem Zusammenstellen des Auftrags: Beim Wechsel wird die aktuelle Arbeitsliste geleert, da verfügbare Verfahren, Teilequellen und Kosten abweichen können. Nach Auftragsbeginn ist kein Wechsel mehr möglich."/>
         <text name="ads_ws_badge_own_staff" text="Personal: %d · %s/Monat"/>

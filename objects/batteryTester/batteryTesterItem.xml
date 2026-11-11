@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_battery_tester_name</name>
+        <functions>
+            <function>$l10n_ads_battery_tester_function</function>
+        </functions>
+        <image>images/pictures/store/batteryTester.dds</image>
+        <price>120</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.08</shopHeight>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_battery_tester_name</typeDesc>
+        <filename>objects/batteryTester/batteryTesterItem.i3d</filename>
+        <size width="0.24" length="0.27" height="0.06"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="-0.05 0.026 0" solverIterationCount="10" mass="12"/>
+        </components>
+    </base>
+
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_GRAPHITE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY" isDefault="true">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_NAVY"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_OLIVE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_SLATE_BLUE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_OXBLOOD"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_WARM_SAND"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_BLACK"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_SILVER"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_PETROL"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_MOSS"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_COPPER"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_PLUM"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_OCHRE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY">
+            <material materialSlotName="adsBatteryTesterTrim">
+                <colorScale value="ADS_EQUIPMENT_IVORY"/>
+            </material>
+        </baseColorConfiguration>
+    </baseColorConfigurations>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="0&gt;"/>
+        </meshNodes>
+    </tensionBeltObject>
+    <i3dMappings>
+        <i3dMapping id="testerBody" node="0&gt;0|0"/>
+    </i3dMappings>
+</vehicle>

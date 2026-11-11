@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="on-site assistance without transporting the vehicle. There is a separate call-out fee and a wait for the mechanic. Labour costs more, with a possible night surcharge. Equipment is limited: some procedures are unavailable, but quick repair is offered."/>
         <text name="ads_ws_tip_workshop_type_own" text="service by your own specialists. Capabilities depend on staff and purchased equipment. Order labour is not charged separately; parts, materials and workshop upkeep still cost money."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="your specialists use the mobile workshop’s equipment. Staff are shared with your own fixed workshop. There is no separate labour or call-out fee, but mobile equipment limits apply."/>
-        <text name="ads_ws_tip_workshop_type_player" text="work on the vehicle yourself with a toolbox and impact wrench. Basic tools are available outside a workshop; in a mobile workshop’s service area you can use its equipment, and in your own workshop all installed equipment. Fluids and some consumables are serviced manually with the appropriate items."/>
+        <text name="ads_ws_tip_workshop_type_player" text="work on the vehicle yourself with an impact wrench; no nearby case is required. Basic tools are available outside a workshop; in a mobile workshop’s service area you can use its equipment, and in your own workshop all installed equipment. Fluids and some consumables are serviced manually with the appropriate items."/>
         <text name="ads_ws_tip_workshop_type_change" text="Change the workshop type using the pencil button beside its name when no orders are in progress at the site. Available choices depend on the service point: an own mobile workshop can only be selected for a mobile site."/>
         <text name="ads_ws_equipment_overline" text="Available tools and equipment:"/>
         <text name="ads_ws_start_work" text="Start work"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Pre-Shift Visual Inspection"/>
         <text name="ads_inspection_automatic" text="Automatic Pre-Shift Inspection"/>
         <text name="ads_inspection_manual" text="Manual Pre-Shift Inspection"/>
+        <text name="ads_service_points_dismantle_parts" text="Remove air filter and battery"/>
         <text name="ads_inspection_section_fluids" text="Technical Fluids"/>
         <text name="ads_inspection_section_cooling_air" text="Cooling and Air Intake"/>
         <text name="ads_inspection_section_lubrication" text="Lubrication Points"/>
@@ -1712,7 +1713,7 @@
         <text name="ads_tutorial_service_interval_title" text="Service Interval"/>
         <text name="ads_tutorial_service_interval_message" text="Did you know? You can set a custom service interval in the pre-operation inspection or workshop menu. It is an operating-hour counter: when it expires, the dashboard will remind you that the vehicle needs service.&#10;&#10;The interval is usually set around the engine oil change schedule. With your current settings, the recommended interval is about %s operating hours.&#10;&#10;Important: the counter does not check the condition of oil or other consumables. Inspect them separately and service the vehicle sooner when needed."/>
         <text name="ads_tutorial_self_service_title" text="Self-Service Maintenance"/>
-        <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop.&#10;&#10;With the ratchet in hand, look at a service point and press the tool&apos;s primary button to loosen the plug."/>
+        <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop.&#10;&#10;With the ratchet in hand, look at a service point and press the tool&apos;s primary button to loosen the plug. With a battery or air filter in a firm grip, aim at its point on the vehicle and press the primary button to replace it. Keep looking at the point until its progress ring finishes; the removed part returns to your hands.&#10;&#10;To remove a part without replacing it, choose Remove air filter and battery in the vehicle radial menu with empty hands, then click the appropriate removal point."/>
         <text name="ads_tutorial_grease_selection_title" text="Which Grease Should You Choose?"/>
         <text name="ads_tutorial_grease_selection_message" text="Did you know? Each grease in ADS has its own purpose.&#10;&#10;Universal — suitable everywhere, convenient for varied tasks.&#10;Heavy-duty (MoS2) — for loads and wet conditions: kingpins, the front axle, loader arms, and hitches. Less suitable for high-speed operation.&#10;Bearing — for fast-rotating parts: combine work units and PTO joints. Less suitable for shock loads.&#10;&#10;Unsuitable grease is consumed faster than universal grease. To replace it, keep pumping into the full point: fresh grease will push out the old grease."/>
         <text name="ads_tutorial_part_tiers_title" text="How Do Spare Parts Differ?"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Mobile Jump Starter"/>
         <text name="ads_mobile_charger_function" text="Wheeled battery charger and jump starter"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Portable tool case with three hand tools and storage for grease guns"/>
+        <text name="ads_tool_box_function" text="Portable case with places for three tools, a battery tester and three grease guns"/>
+        <text name="ads_tool_case_contents" text="Contents"/>
+        <text name="ads_tool_case_empty" text="Empty"/>
+        <text name="ads_tool_case_with_tools" text="With tools"/>
+        <text name="ads_tool_box_set_name" text="ADS Field Service 620 Set"/>
+        <text name="ads_tool_box_set_function" text="Field Service 620 case with impact wrench, ratchet and filter pliers, painted in the case colour"/>
+        <text name="ads_impact_wrench_function" text="Cordless impact wrench for repairs and maintenance. Can be stored in a tool case or a vehicle tool box"/>
+        <text name="ads_ratchet_function" text="1/2&quot; ratchet for maintenance work. Can be stored in a tool case or a vehicle tool box"/>
+        <text name="ads_filter_pliers_function" text="Pliers for removing oil and fuel filters. Can be stored in a tool case or a vehicle tool box"/>
+        <text name="ads_tool_case_tool_missing" text="%s: place is empty"/>
         <text name="ads_tool_case_open" text="Open tool case"/>
         <text name="ads_tool_case_tools" text="Tool selection"/>
         <text name="ads_tool_case_close" text="Close tool case"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Top up transmission oil in %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Top up hydraulic oil in %s"/>
         <text name="ads_hint_top_up_coolant" text="Top up coolant in %s"/>
-        <text name="ads_hint_install_battery" text="Install battery in %s"/>
-        <text name="ads_hint_replace_battery" text="Replace battery in %s"/>
-        <text name="ads_hint_install_air_filter" text="Install air filter in %s"/>
-        <text name="ads_hint_replace_air_filter" text="Replace air filter in %s"/>
         <text name="ads_hint_blow_out" text="Blow out radiator and air intake of %s"/>
         <text name="ads_hint_jumper_connect" text="Connect jumper cables to %s"/>
         <text name="ads_hint_jumper_disconnect" text="Disconnect jumper cables from %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Me"/>
         <text name="ads_ws_executor_staff" text="Staff"/>
         <text name="ads_ws_tip_executor_intro" text="Selects who will carry out the work order at your fixed or mobile workshop."/>
-        <text name="ads_ws_tip_executor_me" text="work on the vehicle yourself with a toolbox and impact wrench, using prepared parts and available equipment."/>
+        <text name="ads_ws_tip_executor_me" text="work on the vehicle yourself with an impact wrench, using prepared parts and available equipment. No nearby tool case is required."/>
         <text name="ads_ws_tip_executor_staff" text="assign the work to your workshop’s specialists. Service capabilities and speed depend on their qualifications, availability and equipment."/>
         <text name="ads_ws_tip_executor_change" text="Choose the executor before building the order: switching clears the current work list because available procedures, parts sources and costs may differ. The executor cannot be changed once the order has started."/>
         <text name="ads_ws_badge_own_staff" text="staff: %d · %s/month"/>

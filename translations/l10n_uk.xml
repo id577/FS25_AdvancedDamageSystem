@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="допомога на місці без перевезення техніки. Виїзд оплачується окремо, потрібно дочекатися майстра. Робота дорожча, вночі можлива доплата. Обладнання обмежене: доступні не всі процедури, але передбачено швидкий ремонт."/>
         <text name="ads_ws_tip_workshop_type_own" text="обслуговування вашими спеціалістами. Можливості залежать від персоналу та придбаного обладнання. Робота за замовленням окремо не оплачується; залишаються витрати на деталі, матеріали та утримання майстерні."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="ваші спеціалісти працюють з обладнанням мобільної майстерні. Використовує спільний персонал із власною стаціонарною майстернею. Без окремої оплати роботи й виїзду, але з обмеженнями мобільного обладнання."/>
-        <text name="ads_ws_tip_workshop_type_player" text="ремонтуєте техніку особисто з ящиком інструментів і гайковертом. Поза майстернею доступні базові інструменти, у зоні мобільної — її обладнання, у власній — усе встановлене обладнання. Рідини та частину витратних матеріалів обслуговують вручну відповідними предметами."/>
+        <text name="ads_ws_tip_workshop_type_player" text="ремонтуєте техніку особисто з гайковертом; валіза поруч не потрібна. Поза майстернею доступні базові інструменти, у зоні мобільної — її обладнання, у власній — усе встановлене обладнання. Рідини та частину витратних матеріалів обслуговують вручну відповідними предметами."/>
         <text name="ads_ws_tip_workshop_type_change" text="Тип майстерні можна змінити кнопкою з олівцем біля назви, коли на її території немає замовлень у роботі. Доступні варіанти залежать від точки обслуговування: власну мобільну майстерню можна вибрати лише для мобільної точки."/>
         <text name="ads_ws_equipment_overline" text="Доступні інструменти та обладнання:"/>
         <text name="ads_ws_start_work" text="Почати роботу"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Передзмінний візуальний огляд"/>
         <text name="ads_inspection_automatic" text="Автоматичний передзмінний огляд"/>
         <text name="ads_inspection_manual" text="Ручний передзмінний огляд"/>
+        <text name="ads_service_points_dismantle_parts" text="Демонтаж повітряного фільтра й акумулятора"/>
         <text name="ads_inspection_section_fluids" text="Технічні рідини"/>
         <text name="ads_inspection_section_cooling_air" text="Система охолодження та впуску"/>
         <text name="ads_inspection_section_lubrication" text="Точки змащування"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Мобільний пускозарядний пристрій"/>
         <text name="ads_mobile_charger_function" text="Пересувний зарядний пристрій і пускозарядний пристрій на колесах"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Переносна валіза з трьома інструментами й відсіком для мастильних шприців"/>
+        <text name="ads_tool_box_function" text="Переносна валіза з місцями для трьох інструментів, тестера АКБ і трьох мастильних шприців"/>
+        <text name="ads_tool_case_contents" text="Комплектація"/>
+        <text name="ads_tool_case_empty" text="Порожня"/>
+        <text name="ads_tool_case_with_tools" text="З інструментами"/>
+        <text name="ads_tool_box_set_name" text="ADS Field Service 620 (комплект)"/>
+        <text name="ads_tool_box_set_function" text="Валіза Field Service 620 з гайковертом, тріскачкою та знімачем фільтрів у колір валізи"/>
+        <text name="ads_impact_wrench_function" text="Акумуляторний гайковерт для ремонту та обслуговування. Можна зберігати у валізі або в ящику техніки"/>
+        <text name="ads_ratchet_function" text="Тріскачка 1/2&quot; для обслуговування. Можна зберігати у валізі або в ящику техніки"/>
+        <text name="ads_filter_pliers_function" text="Знімач масляних і паливних фільтрів. Можна зберігати у валізі або в ящику техніки"/>
+        <text name="ads_tool_case_tool_missing" text="%s: місце порожнє"/>
         <text name="ads_tool_case_open" text="Відкрити валізу"/>
         <text name="ads_tool_case_tools" text="Вибір інструмента"/>
         <text name="ads_tool_case_close" text="Закрити валізу"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Долити трансмісійну оливу в %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Долити гідравлічну оливу в %s"/>
         <text name="ads_hint_top_up_coolant" text="Долити антифриз у %s"/>
-        <text name="ads_hint_install_battery" text="Встановити акумулятор у %s"/>
-        <text name="ads_hint_replace_battery" text="Замінити акумулятор у %s"/>
-        <text name="ads_hint_install_air_filter" text="Встановити повітряний фільтр у %s"/>
-        <text name="ads_hint_replace_air_filter" text="Замінити повітряний фільтр у %s"/>
         <text name="ads_hint_blow_out" text="Продути радіатор і повітровод %s"/>
         <text name="ads_hint_jumper_connect" text="Під'єднати пускові кабелі до %s"/>
         <text name="ads_hint_jumper_disconnect" text="Від'єднати пускові кабелі від %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Я"/>
         <text name="ads_ws_executor_staff" text="Персонал"/>
         <text name="ads_ws_tip_executor_intro" text="Визначає, хто виконає роботи за замовленням у вашій стаціонарній або мобільній майстерні."/>
-        <text name="ads_ws_tip_executor_me" text="ремонтуєте техніку особисто з ящиком інструментів і гайковертом, використовуючи підготовлені деталі та доступне обладнання."/>
+        <text name="ads_ws_tip_executor_me" text="ремонтуєте техніку особисто з гайковертом, використовуючи підготовлені деталі та доступне обладнання. Валіза поруч не потрібна."/>
         <text name="ads_ws_tip_executor_staff" text="доручаєте роботи спеціалістам майстерні. Можливості та швидкість обслуговування залежать від їхньої кваліфікації, зайнятості й обладнання."/>
         <text name="ads_ws_tip_executor_change" text="Виберіть виконавця перед складанням замовлення: під час перемикання поточний список робіт очищується, оскільки доступні процедури, джерела деталей і вартість можуть відрізнятися. Після запуску замовлення змінити виконавця не можна."/>
         <text name="ads_ws_badge_own_staff" text="персонал: %d · %s/міс"/>

@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="apua paikan päällä ilman ajoneuvon kuljetusta. Käynti maksaa erikseen ja mekaanikkoa on odotettava. Työ maksaa enemmän, ja yöllä voidaan periä lisämaksu. Varustus on rajallinen: kaikki toimenpiteet eivät ole saatavilla, mutta pikakorjaus on."/>
         <text name="ads_ws_tip_workshop_type_own" text="huolto omien asiantuntijoiden voimin. Mahdollisuudet riippuvat henkilöstöstä ja ostetuista varusteista. Tilauksen työstä ei veloiteta erikseen; osat, materiaalit ja korjaamon ylläpito maksavat edelleen."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="omat asiantuntijat käyttävät liikkuvan korjaamon varusteita. Henkilöstö on yhteinen oman kiinteän korjaamon kanssa. Ei erillistä työ- tai käyntimaksua, mutta liikkuvan kaluston rajoitukset pätevät."/>
-        <text name="ads_ws_tip_workshop_type_player" text="korjaat itse työkalulaatikolla ja mutterinvääntimellä. Korjaamon ulkopuolella käytössä ovat perustyökalut; liikkuvan korjaamon huoltoalueella sen varusteet ja omassa korjaamossa kaikki asennetut varusteet. Nesteet ja osa kulutusosista huolletaan käsin sopivilla esineillä."/>
+        <text name="ads_ws_tip_workshop_type_player" text="korjaat itse mutterinvääntimellä; työkalulaukkua ei tarvita lähelle. Korjaamon ulkopuolella käytössä ovat perustyökalut; liikkuvan korjaamon huoltoalueella sen varusteet ja omassa korjaamossa kaikki asennetut varusteet. Nesteet ja osa kulutusosista huolletaan käsin sopivilla esineillä."/>
         <text name="ads_ws_tip_workshop_type_change" text="Vaihda korjaamotyyppiä nimen vieressä olevalla kynäpainikkeella, kun paikassa ei ole käynnissä olevia tilauksia. Vaihtoehdot riippuvat huoltopisteestä: oman liikkuvan korjaamon voi valita vain liikkuvalle pisteelle."/>
         <text name="ads_ws_equipment_overline" text="Käytettävissä olevat työkalut ja laitteet:"/>
         <text name="ads_ws_start_work" text="Aloita työ"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Vuoron aloituksen visuaalinen tarkastus"/>
         <text name="ads_inspection_automatic" text="Automaattinen tarkastus ennen työvuoroa"/>
         <text name="ads_inspection_manual" text="Manuaalinen tarkastus ennen työvuoroa"/>
+        <text name="ads_service_points_dismantle_parts" text="Irrota ilmansuodatin ja akku"/>
         <text name="ads_inspection_section_fluids" text="Tekniset nesteet"/>
         <text name="ads_inspection_section_cooling_air" text="Jäähdytys- ja ilmansyöttöjärjestelmä"/>
         <text name="ads_inspection_section_lubrication" text="Voitelupisteet"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Käynnistysavustin"/>
         <text name="ads_mobile_charger_function" text="Pyörillä varustettu akunlaturi ja käynnistysavustin"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Kannettava työkalulaukku kolmelle työkalulle ja rasvapuristimille"/>
+        <text name="ads_tool_box_function" text="Kannettava laukku, jossa on paikat kolmelle työkalulle, akkutesterille ja kolmelle rasvapuristimelle"/>
+        <text name="ads_tool_case_contents" text="Sisältö"/>
+        <text name="ads_tool_case_empty" text="Tyhjä"/>
+        <text name="ads_tool_case_with_tools" text="Työkaluilla"/>
+        <text name="ads_tool_box_set_name" text="ADS Field Service 620 -sarja"/>
+        <text name="ads_tool_box_set_function" text="Field Service 620 -laukku iskunvääntimen, räikän ja suodatinpihtien kanssa laukun värisenä"/>
+        <text name="ads_impact_wrench_function" text="Akkukäyttöinen iskunväännin korjaukseen ja huoltoon. Voidaan säilyttää laukussa tai ajoneuvon työkalulaatikossa"/>
+        <text name="ads_ratchet_function" text="1/2&quot; räikkä huoltotöihin. Voidaan säilyttää laukussa tai ajoneuvon työkalulaatikossa"/>
+        <text name="ads_filter_pliers_function" text="Pihdit öljy- ja polttoainesuodattimien irrottamiseen. Voidaan säilyttää laukussa tai ajoneuvon työkalulaatikossa"/>
+        <text name="ads_tool_case_tool_missing" text="%s: paikka on tyhjä"/>
         <text name="ads_tool_case_open" text="Avaa työkalulaukku"/>
         <text name="ads_tool_case_tools" text="Valitse työkalu"/>
         <text name="ads_tool_case_close" text="Sulje työkalulaukku"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Täydennä vaihteistoöljy ajoneuvossa %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Täydennä hydrauliöljy ajoneuvossa %s"/>
         <text name="ads_hint_top_up_coolant" text="Täydennä jäähdytysneste ajoneuvossa %s"/>
-        <text name="ads_hint_install_battery" text="Asenna akku ajoneuvoon %s"/>
-        <text name="ads_hint_replace_battery" text="Vaihda akku ajoneuvossa %s"/>
-        <text name="ads_hint_install_air_filter" text="Asenna ilmansuodatin ajoneuvoon %s"/>
-        <text name="ads_hint_replace_air_filter" text="Vaihda ilmansuodatin ajoneuvossa %s"/>
         <text name="ads_hint_blow_out" text="Puhalla jäähdytin ja imukanava auki kohteessa %s"/>
         <text name="ads_hint_jumper_connect" text="Kytke apukaapelit kohteeseen %s"/>
         <text name="ads_hint_jumper_disconnect" text="Irrota apukaapelit kohteesta %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Minä"/>
         <text name="ads_ws_executor_staff" text="Henkilöstö"/>
         <text name="ads_ws_tip_executor_intro" text="Valitsee, kuka suorittaa työtilauksen omassa kiinteässä tai liikkuvassa korjaamossasi."/>
-        <text name="ads_ws_tip_executor_me" text="korjaat itse työkalulaatikolla ja mutterinvääntimellä käyttäen valmisteltuja osia ja käytettävissä olevia varusteita."/>
+        <text name="ads_ws_tip_executor_me" text="korjaat itse mutterinvääntimellä käyttäen valmisteltuja osia ja käytettävissä olevia varusteita. Työkalulaukkua ei tarvita lähelle."/>
         <text name="ads_ws_tip_executor_staff" text="annat työn korjaamon asiantuntijoille. Huollon mahdollisuudet ja nopeus riippuvat heidän pätevyydestään, saatavuudestaan ja varusteista."/>
         <text name="ads_ws_tip_executor_change" text="Valitse tekijä ennen tilauksen kokoamista: vaihtaminen tyhjentää nykyisen työlistan, koska saatavilla olevat toimenpiteet, osien lähteet ja kustannukset voivat erota. Tekijää ei voi vaihtaa tilauksen alettua."/>
         <text name="ads_ws_badge_own_staff" text="henkilökunta: %d · %s/kk"/>

@@ -161,17 +161,11 @@ equal(ADS_PlayerWorkshop.findWorkVehicle(player), tractor, "shop previews are no
 player.getPosition = function() return 0, 0, 10 end
 equal(ADS_PlayerWorkshop.findWorkVehicle(player), nil, "too far from every vehicle")
 
-local box = {configFileName = "mods/ADS/objects/toolBox/toolBox.xml", rootNode = {x = 7, y = 0, z = 0}}
-local wrench = {configFileName = "mods/ADS/objects/toolBox/impactWrench.xml",
-    spec_tethered = {attachedHolder = {parent = box}}}
-equal(ADS_PlayerWorkshop.isImpactWrench(wrench), true, "wrench recognised")
+local wrench = {configFileName = "mods/ADS/objects/toolBox/impactWrench.xml"}
+equal(ADS_PlayerWorkshop.isImpactWrench(wrench), true, "independent wrench recognised")
 equal(ADS_PlayerWorkshop.isImpactWrench({configFileName = "data/handTools/chainsaw.xml"}), false, "other tools ignored")
-equal(ADS_PlayerWorkshop.getToolBox(wrench), box, "wrench belongs to its box")
-equal(ADS_PlayerWorkshop.getWorkBlockText(tractor, wrench), nil, "box near the vehicle")
-box.rootNode.x = 20
-equal(ADS_PlayerWorkshop.getWorkBlockText(tractor, wrench), "box within 6 m", "box too far")
-equal(ADS_PlayerWorkshop.getWorkBlockText(tractor, {configFileName = wrench.configFileName}), "box within 6 m",
-    "a wrench without its box")
+player.getPosition = function() return 0, 0, 0 end
+equal(ADS_PlayerWorkshop.canPrepareAtVehicle(player, tractor, wrench), true, "standalone wrench opens preparation without a case")
 
 print("ADS_PlayerWorkshop: type, pricing, real time, rules, badges and work access passed")
 
@@ -366,14 +360,10 @@ local worker = {
     getIsHoldingHandTool = function() return held ~= nil end,
     getPosition = function() return 3, 0, 0 end
 }
-box.rootNode.x = 6
-equal(P.getStopReason(worker, tractor), nil, "all conditions hold")
+equal(P.getStopReason(worker, tractor), nil, "work can proceed with the wrench alone")
 worker.getPosition = function() return 6, 0, 0 end
 equal(P.getStopReason(worker, tractor), "zone", "walked away")
 worker.getPosition = function() return 3, 0, 0 end
-box.rootNode.x = 20
-equal(P.getStopReason(worker, tractor), "toolBox", "tool box left behind")
-box.rootNode.x = 6
 held = nil
 equal(P.getStopReason(worker, tractor), "wrench", "wrench put away")
 worker.getIsInVehicle = function() return true end
@@ -422,8 +412,8 @@ equal(holdLabel(), "ads_ws_hold_player_work", "fresh order waits for the start")
 P.requestSession(tractor, true)
 P.requestSession(tractor, false, P.STOP_REASONS.ZONE)
 equal(holdLabel(), "ads_ws_hold_player_pause_zone", "pause names its reason")
-P.requestSession(tractor, false, P.STOP_REASONS.TOOL_BOX)
-equal(holdLabel(), "ads_ws_hold_player_pause_tool_box", "a paused order learns a newer reason")
+P.requestSession(tractor, false, P.STOP_REASONS.WRENCH)
+equal(holdLabel(), "ads_ws_hold_player_pause_wrench", "putting the wrench away pauses work")
 work.remainingTime = 1000
 equal(P.hasWorkProgress(order), true, "work done")
 ADS_Workshop.emit(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED, ctx, tractor, order, STATUS.CANCELLED)

@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="pomoc na miejscu bez transportu pojazdu. Dojazd jest płatny osobno i trzeba poczekać na mechanika. Robocizna kosztuje więcej, a nocą możliwa jest dopłata. Wyposażenie jest ograniczone: nie wszystkie procedury są dostępne, ale oferowana jest szybka naprawa."/>
         <text name="ads_ws_tip_workshop_type_own" text="obsługa przez własnych specjalistów. Możliwości zależą od personelu i kupionego wyposażenia. Robocizna zleceń nie jest naliczana osobno; pozostają koszty części, materiałów i utrzymania warsztatu."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="własni specjaliści korzystają z wyposażenia warsztatu mobilnego. Personel jest wspólny z własnym warsztatem stacjonarnym. Bez osobnej opłaty za robociznę i dojazd, ale z ograniczeniami mobilnego wyposażenia."/>
-        <text name="ads_ws_tip_workshop_type_player" text="naprawiasz osobiście ze skrzynką narzędziową i kluczem udarowym. Poza warsztatem masz narzędzia podstawowe; w strefie warsztatu mobilnego jego wyposażenie, a we własnym warsztacie cały zainstalowany sprzęt. Płyny i część materiałów eksploatacyjnych obsługuje się ręcznie odpowiednimi przedmiotami."/>
+        <text name="ads_ws_tip_workshop_type_player" text="naprawiasz osobiście kluczem udarowym; skrzynka w pobliżu nie jest wymagana. Poza warsztatem masz narzędzia podstawowe; w strefie warsztatu mobilnego jego wyposażenie, a we własnym warsztacie cały zainstalowany sprzęt. Płyny i część materiałów eksploatacyjnych obsługuje się ręcznie odpowiednimi przedmiotami."/>
         <text name="ads_ws_tip_workshop_type_change" text="Zmień typ warsztatu przyciskiem z ołówkiem obok nazwy, gdy na miejscu nie trwają żadne zlecenia. Dostępne opcje zależą od punktu obsługi: własny warsztat mobilny można wybrać tylko dla punktu mobilnego."/>
         <text name="ads_ws_equipment_overline" text="Dostępne narzędzia i wyposażenie:"/>
         <text name="ads_ws_start_work" text="Rozpocznij pracę"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Inspekcja wstępna przed pracą"/>
         <text name="ads_inspection_automatic" text="Automatyczna inspekcja przed pracą"/>
         <text name="ads_inspection_manual" text="Ręczna inspekcja przed pracą"/>
+        <text name="ads_service_points_dismantle_parts" text="Demontaż filtra powietrza i akumulatora"/>
         <text name="ads_inspection_section_fluids" text="Płyny eksploatacyjne"/>
         <text name="ads_inspection_section_cooling_air" text="System chłodzenia i wlot powietrza"/>
         <text name="ads_inspection_section_lubrication" text="Punkty smarowania"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Prostownik rozruchowy"/>
         <text name="ads_mobile_charger_function" text="Kołowy prostownik akumulatorowy z rozruchem"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Przenośna skrzynka z trzema narzędziami i miejscem na smarownice"/>
+        <text name="ads_tool_box_function" text="Przenośna walizka z miejscem na trzy narzędzia, tester akumulatora i trzy smarownice"/>
+        <text name="ads_tool_case_contents" text="Wyposażenie"/>
+        <text name="ads_tool_case_empty" text="Pusta"/>
+        <text name="ads_tool_case_with_tools" text="Z narzędziami"/>
+        <text name="ads_tool_box_set_name" text="Zestaw ADS Field Service 620"/>
+        <text name="ads_tool_box_set_function" text="Walizka Field Service 620 z kluczem udarowym, grzechotką i szczypcami do filtrów w kolorze walizki"/>
+        <text name="ads_impact_wrench_function" text="Akumulatorowy klucz udarowy do napraw i obsługi. Można trzymać w walizce lub w skrzynce narzędziowej pojazdu"/>
+        <text name="ads_ratchet_function" text="Grzechotka 1/2&quot; do prac serwisowych. Można trzymać w walizce lub w skrzynce narzędziowej pojazdu"/>
+        <text name="ads_filter_pliers_function" text="Szczypce do zdejmowania filtrów oleju i paliwa. Można trzymać w walizce lub w skrzynce narzędziowej pojazdu"/>
+        <text name="ads_tool_case_tool_missing" text="%s: miejsce puste"/>
         <text name="ads_tool_case_open" text="Otwórz skrzynkę"/>
         <text name="ads_tool_case_tools" text="Wybór narzędzia"/>
         <text name="ads_tool_case_close" text="Zamknij skrzynkę"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Uzupełnij olej przekładniowy w %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Uzupełnij olej hydrauliczny w %s"/>
         <text name="ads_hint_top_up_coolant" text="Uzupełnij płyn chłodniczy w %s"/>
-        <text name="ads_hint_install_battery" text="Zamontuj akumulator w %s"/>
-        <text name="ads_hint_replace_battery" text="Wymień akumulator w %s"/>
-        <text name="ads_hint_install_air_filter" text="Zamontuj filtr powietrza w %s"/>
-        <text name="ads_hint_replace_air_filter" text="Wymień filtr powietrza w %s"/>
         <text name="ads_hint_blow_out" text="Przedmuchaj chłodnicę i dolot powietrza w %s"/>
         <text name="ads_hint_jumper_connect" text="Podłącz przewody rozruchowe do %s"/>
         <text name="ads_hint_jumper_disconnect" text="Odłącz przewody rozruchowe od %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Ja"/>
         <text name="ads_ws_executor_staff" text="Personel"/>
         <text name="ads_ws_tip_executor_intro" text="Wybiera, kto wykona zlecenie w Twoim warsztacie stacjonarnym lub mobilnym."/>
-        <text name="ads_ws_tip_executor_me" text="naprawiasz osobiście ze skrzynką narzędziową i kluczem udarowym, korzystając z przygotowanych części i dostępnego wyposażenia."/>
+        <text name="ads_ws_tip_executor_me" text="naprawiasz osobiście kluczem udarowym, korzystając z przygotowanych części i dostępnego wyposażenia. Skrzynka w pobliżu nie jest wymagana."/>
         <text name="ads_ws_tip_executor_staff" text="powierzasz prace specjalistom warsztatu. Możliwości i szybkość obsługi zależą od ich kwalifikacji, dostępności i wyposażenia."/>
         <text name="ads_ws_tip_executor_change" text="Wybierz wykonawcę przed przygotowaniem zlecenia: zmiana czyści obecną listę prac, ponieważ dostępne procedury, źródła części i koszty mogą się różnić. Po rozpoczęciu zlecenia nie można zmienić wykonawcy."/>
         <text name="ads_ws_badge_own_staff" text="personel: %d · %s/mies."/>

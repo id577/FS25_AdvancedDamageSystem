@@ -5,7 +5,7 @@ InitEventClass(ADS_CanisterEvent, "ADS_CanisterEvent")
 
 -- Client -> server: GRIP_REQUEST, RELEASE_REQUEST, POUR_REQUEST (start/stop),
 -- INSTALL_REQUEST (put the carried part into the targeted vehicle),
--- DISMANTLE_REQUEST (take an installed part out into the hands),
+-- DISMANTLE_REQUEST / DISMANTLE_POINT_REQUEST (dialog removal / reachable service-point removal),
 -- DESTROY_REQUEST (destroy the item held in a firm grip).
 -- Server -> client: PARK_STATE (broadcast), FEEDBACK (requesting connection).
 ADS_CanisterEvent.ACTION = {
@@ -16,7 +16,8 @@ ADS_CanisterEvent.ACTION = {
     POUR_REQUEST = 5,
     INSTALL_REQUEST = 6,
     DISMANTLE_REQUEST = 7,
-    DESTROY_REQUEST = 8
+    DESTROY_REQUEST = 8,
+    DISMANTLE_POINT_REQUEST = 9
 }
 
 -- 4 bits: action values up to 15.
@@ -85,7 +86,7 @@ function ADS_CanisterEvent:writeStream(streamId, connection)
         NetworkUtil.writeNodeObject(streamId, self.handTool)
         NetworkUtil.writeNodeObject(streamId, self.vehicle)
 
-    elseif self.action == ACTION.DISMANTLE_REQUEST then
+    elseif self.action == ACTION.DISMANTLE_REQUEST or self.action == ACTION.DISMANTLE_POINT_REQUEST then
         NetworkUtil.writeNodeObject(streamId, self.vehicle)
         streamWriteString(streamId, self.consumableKey or "")
 
@@ -124,7 +125,7 @@ function ADS_CanisterEvent:readStream(streamId, connection)
         self.handTool = NetworkUtil.readNodeObject(streamId)
         self.vehicle = NetworkUtil.readNodeObject(streamId)
 
-    elseif self.action == ACTION.DISMANTLE_REQUEST then
+    elseif self.action == ACTION.DISMANTLE_REQUEST or self.action == ACTION.DISMANTLE_POINT_REQUEST then
         self.vehicle = NetworkUtil.readNodeObject(streamId)
         self.consumableKey = streamReadString(streamId)
 
@@ -166,8 +167,9 @@ function ADS_CanisterEvent:run(connection)
                 return
             end
             ADS_Canisters.installServer(player, self.handTool, self.vehicle, connection)
-        elseif self.action == ACTION.DISMANTLE_REQUEST then
-            ADS_ConsumablePack.dismantleToHandServer(player, self.vehicle, self.consumableKey, connection)
+        elseif self.action == ACTION.DISMANTLE_REQUEST or self.action == ACTION.DISMANTLE_POINT_REQUEST then
+            ADS_ConsumablePack.dismantleToHandServer(player, self.vehicle, self.consumableKey, connection,
+                self.action == ACTION.DISMANTLE_POINT_REQUEST)
         elseif self.action == ACTION.DESTROY_REQUEST then
             if self.handTool == nil or not ADS_Canisters.isCanisterHandTool(self.handTool)
                 or self.handTool:getCarryingPlayer() ~= player then
@@ -249,12 +251,12 @@ function ADS_CanisterEvent.sendInstallRequest(handTool, vehicle)
 end
 
 
-function ADS_CanisterEvent.sendDismantleRequest(vehicle, consumableKey)
+function ADS_CanisterEvent.sendDismantleRequest(vehicle, consumableKey, atPoint)
     if g_client == nil then
         return
     end
 
-    local event = ADS_CanisterEvent.new(ACTION.DISMANTLE_REQUEST)
+    local event = ADS_CanisterEvent.new(atPoint and ACTION.DISMANTLE_POINT_REQUEST or ACTION.DISMANTLE_REQUEST)
     event.vehicle = vehicle
     event.consumableKey = consumableKey
     g_client:getServerConnection():sendEvent(event)

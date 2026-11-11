@@ -18,6 +18,10 @@
         <type name="adsBatteryTester" parent="base" xmlFile="objects/batteryTester/batteryTester.xml">
             <specialization name="adsBatteryTester"/>
         </type>
+        <type name="adsBatteryTesterHand" parent="base" xmlFile="objects/batteryTester/batteryTesterHand.xml">
+            <specialization name="adsCanisterHandTool"/>
+            <specialization name="adsBatteryTester"/>
+        </type>
         <type name="adsCanister" parent="base" xmlFile="objects/canister/canisterHand.xml">
             <specialization name="adsCanisterHandTool"/>
         </type>
@@ -38,15 +42,16 @@
             <specialization name="tethered"/>
             <specialization name="adsHandTools"/>
         </type>
-        <!-- cordless impact wrench of the tool box: spawned by the box hand tool holder, so it must be tethered -->
+        <!-- case tools (wrench, ratchet, filter pliers): firm-grip proxies of the physical items
+             objects/toolBox/*Item.xml, carried like the grease gun (ADS_Canisters) -->
         <type name="adsImpactWrench" parent="base" xmlFile="objects/toolBox/impactWrench.xml">
-            <specialization name="tethered"/>
+            <specialization name="adsCanisterHandTool"/>
         </type>
         <type name="adsRatchet" parent="base" xmlFile="objects/toolBox/ratchet.xml">
-            <specialization name="tethered"/>
+            <specialization name="adsCanisterHandTool"/>
         </type>
         <type name="adsFilterPliers" parent="base" xmlFile="objects/toolBox/filterPliers.xml">
-            <specialization name="tethered"/>
+            <specialization name="adsCanisterHandTool"/>
         </type>
     </types>
 

@@ -1,0 +1,77 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="batteryTester" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0" />
+  </Asset>
+  <Files>
+    <File fileId="101" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="102" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="103" filename="$data/shared/default_normal.dds"/>
+    <File fileId="104" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+  </Files>
+  <Materials>
+    <Material name="ADS tester trim" materialId="14" customShaderId="101">
+      <Custommap name="detailSpecular" fileId="102"/>
+      <Custommap name="detailNormal" fileId="103"/>
+      <Custommap name="detailDiffuse" fileId="104"/>
+      <CustomParameter name="colorScale" value="0.0196078 0.105882 0.235294"/>
+      <CustomParameter name="smoothnessScale" value="0.42"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+    </Material>
+    <Material name="ADS white lettering" materialId="19" diffuseColor="0.8 0.870588 0.909804 1" specularColor="0.501961 1 0">
+    </Material>
+    <Material name="ADS | Graphite grip and strain relief" materialId="3" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.45098 1 0">
+    </Material>
+    <Material name="ADS | Negative graphite insulation" materialId="4" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.541176 1 0">
+    </Material>
+    <Material name="ADS | Polarity and branding.001" materialId="1" diffuseColor="0.788235 0.819608 0.839216 1" specularColor="0.521569 1 0">
+    </Material>
+    <Material name="ADS | Positive red insulation" materialId="8" diffuseColor="0.470588 0.00784314 0.00784314 1" specularColor="0.580392 1 0">
+    </Material>
+    <Material name="ADS | Red grip and strain relief" materialId="7" diffuseColor="0.309804 0.00784314 0.00392157 1" specularColor="0.478431 1 0">
+    </Material>
+    <Material name="Contacts | Formed copper alloy.001" materialId="2" diffuseColor="0.560784 0.243137 0.105882 1" specularColor="0.709804 1 0.760784">
+    </Material>
+    <Material name="Deep panel seam" materialId="16" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.521569 1 0">
+    </Material>
+    <Material name="Hardware | Dark spring steel.001" materialId="6" diffuseColor="0.0745098 0.0862745 0.105882 1" specularColor="0.658824 1 0.690196">
+    </Material>
+    <Material name="Hardware | Satin zinc plated steel.001" materialId="5" diffuseColor="0.4 0.431373 0.470588 1" specularColor="0.670588 1 0.768628">
+    </Material>
+    <Material name="Impact rubber" materialId="13" diffuseColor="0.0117647 0.0196078 0.027451 1" specularColor="0.431373 1 0">
+    </Material>
+    <Material name="LCD cyan" materialId="10" diffuseColor="0.301961 0.831373 0.988235 1" emissiveColor="0.301961 0.831373 0.988235 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="LCD green" materialId="9" diffuseColor="0.4 0.878431 0.490196 1" emissiveColor="0.4 0.878431 0.490196 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="Molded graphite" materialId="15" diffuseColor="0.0352941 0.0470588 0.0627451 1" specularColor="0.509804 1 0">
+    </Material>
+    <Material name="Negative probe cable" materialId="12" diffuseColor="0.0117647 0.0117647 0.0196078 1" specularColor="0.45098 1 0">
+    </Material>
+    <Material name="Positive probe cable" materialId="11" diffuseColor="0.309804 0.0117647 0.00784314 1" specularColor="0.45098 1 0">
+    </Material>
+    <Material name="Smoked display glass" materialId="17" diffuseColor="0.0117647 0.027451 0.0352941 1" specularColor="0.568627 1 0">
+    </Material>
+    <Material name="Soft blue instrument legend" materialId="18" diffuseColor="0.34902 0.6 0.780392 1" specularColor="0.501961 1 0">
+    </Material>
+    <Material name="collision" materialId="900" diffuseColor="0.8 0.8 0.8 1"/>
+  </Materials>
+  <Shapes externalShapesFile="batteryTesterItem.i3d.shapes">
+  </Shapes>
+  <Scene>
+    <Shape name="batteryTesterItem" shapeId="60" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="1" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
+      <TransformGroup name="graphics" translation="0 0.018 0" nodeId="2">
+        <Shape name="testerBody" shapeId="59" nodeId="3" castsShadows="true" receiveShadows="true" materialIds="13,14,15,16,17,18,10,9,19" collision="false" clipDistance="50" />
+        <TransformGroup name="parkedProbes" nodeId="4">
+          <Shape name="parkedLeads" shapeId="58" nodeId="72" castsShadows="true" receiveShadows="true" materialIds="11,12" collision="false" clipDistance="35" />
+          <TransformGroup name="parkedPositive" translation="-0.1 0.017 -0.04" rotation="0 175 0" nodeId="73">
+            <Shape name="parkedPositiveMesh" shapeId="2" nodeId="74" castsShadows="true" receiveShadows="true" materialIds="1,2,7,8,5,6" collision="false" clipDistance="35" />
+          </TransformGroup>
+          <TransformGroup name="parkedNegative" translation="-0.155 0.018 -0.014" rotation="0 175 0" nodeId="75">
+            <Shape name="parkedNegativeMesh" shapeId="1" nodeId="76" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6" collision="false" clipDistance="35" />
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+</i3D>

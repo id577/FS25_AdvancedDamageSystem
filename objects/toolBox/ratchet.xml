@@ -14,19 +14,13 @@
         <canBeSold>false</canBeSold>
     </storeData>
 
-    <base canCrouch="true" mustBeHeld="true" canBeSaved="false">
+    <base canCrouch="true" mustBeHeld="true" canBeDropped="false" canBeSaved="false">
         <typeDesc>$l10n_ads_tool_case_ratchet</typeDesc>
         <filename>objects/toolBox/ratchet.i3d</filename>
         <graphics node="graphics" lockFirstPerson="true"/>
         <handNode node="handNode"/>
         <firstPersonNode node="firstPersonNode"/>
     </base>
-
-    <storable>
-        <holderType type="ADSRATCHET" node="holderNode"/>
-    </storable>
-
-    <tethered warningText="$l10n_ads_impact_wrench_range_warning" actionRange="10" range="15"/>
 
     <i3dMappings>
         <i3dMapping id="graphics" node="0&gt;0"/>

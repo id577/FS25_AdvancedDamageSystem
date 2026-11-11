@@ -53,17 +53,18 @@ local vehicle = {
 parts.initializeState(vehicle)
 local installed = parts.getConsumableState(vehicle, key)
 installed.clogging, installed.tier, installed.lastReplacementOperatingHours = 0.36, "PREMIUM", 120
-local tool, holder, player, loadFilter
+local tool, player, loadFilter, dropped
 player = {
     farmId = 1, rootNode = 2, getIsInVehicle = function() return false end,
     getHeldHandTool = function() return tool end
 }
-local pliers = {typeName = "ADS.adsFilterPliers", setHolder = function(self, target) target.stored, tool = self, nil end}
-holder = {
-    getSpawnedHandTool = function() return pliers end, getHandTool = function(self) return self.stored end,
-    getCanPickupHandTool = function() return true end
-}
-pliers.spec_tethered = {attachedHolder = holder}
+local pliers = {typeName = "ADS.adsFilterPliers", [ADS_Canisters.HAND_TOOL_SPEC_NAME] = {}}
+ADS_Canisters.releaseServer = function(owner, held)
+    equal(owner, player, "the player puts down the pliers")
+    equal(held, pliers, "the pliers are the tool being put down")
+    dropped, tool = held, nil
+    return true
+end
 ADS_SparePartsBox = {
     isLooseFilter = function(item) return item ~= nil and not item.isDeleted end,
     isReserved = function() return false end,
@@ -84,7 +85,7 @@ ADS_SparePartsBox = {
     end
 }
 ADS_Canisters.gripServer = function(_, item)
-    equal(tool, nil, "pliers are put away before gripping")
+    equal(tool, nil, "pliers are on the ground before gripping")
     tool = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {vehicle = item, filterGripNode = 3},
         getCarryingPlayer = function() return player end}
 end
@@ -110,7 +111,7 @@ equal(field.requestServer(vehicle, key, player, true), true, "retry removal")
 g_time = g_time + cfg.REMOVE_MS
 equal(field.requestServer(vehicle, key, player, false), true, "finish removal")
 local filter = loadFilter(true)
-equal(holder.stored, pliers, "pliers returned to their holder")
+equal(dropped, pliers, "pliers are put down")
 equal(removed, key, "removal broadcast")
 equal(parts.getMissingFieldFilter(vehicle), key, "engine sees missing filter")
 equal(installed.installed, false, "slot is empty")

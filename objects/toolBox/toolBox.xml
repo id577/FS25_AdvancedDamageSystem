@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsToolBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- ADS Field Service 620. The three tethered holders share the case menu.
-         Latches and lid pivot, the shallow tool drawer slides and the lower drawer stores grease guns. -->
+    <!-- One shop entry with a color and a separate contents option. -->
     <storeData>
         <name>$l10n_ads_tool_box_name</name>
         <functions>
@@ -36,131 +35,79 @@
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_GRAPHITE"/>
             </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_graphite_diffuse.dds"/>
-            </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_NAVY"/>
-            </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_navy_diffuse.dds"/>
             </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_OLIVE"/>
             </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_olive_diffuse.dds"/>
-            </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_SLATE_BLUE"/>
-            </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_slate_blue_diffuse.dds"/>
             </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_OXBLOOD"/>
             </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_oxblood_diffuse.dds"/>
-            </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_WARM_SAND"/>
-            </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_warm_sand_diffuse.dds"/>
             </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_BLACK"/>
             </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_black_diffuse.dds"/>
-            </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_SILVER"/>
-            </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_silver_diffuse.dds"/>
             </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_PETROL"/>
             </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_petrol_diffuse.dds"/>
-            </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_MOSS"/>
-            </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_moss_diffuse.dds"/>
             </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_COPPER"/>
             </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_copper_diffuse.dds"/>
-            </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_PLUM"/>
-            </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_plum_diffuse.dds"/>
             </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_OCHRE"/>
             </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_ochre_diffuse.dds"/>
-            </material>
         </baseColorConfiguration>
         <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY">
             <material materialSlotName="adsToolBox_mat">
                 <colorScale value="ADS_EQUIPMENT_IVORY"/>
             </material>
-            <material materialSlotName="adsImpactWrench_mat" ignoreWarning="true">
-                <textures diffuse="images/textures/toolBox/impactWrench_ivory_diffuse.dds"/>
-            </material>
         </baseColorConfiguration>
     </baseColorConfigurations>
 
-    <handToolHolders>
-        <handToolHolder>
-            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
-            <holder type="ADSIMPACTWRENCH" node="wrenchNode"/>
-            <spawnedHandToolFilename>objects/toolBox/impactWrench.xml</spawnedHandToolFilename>
-        </handToolHolder>
-        <handToolHolder>
-            <holder type="ADSRATCHET" node="ratchetNode"/>
-            <spawnedHandToolFilename>objects/toolBox/ratchet.xml</spawnedHandToolFilename>
-        </handToolHolder>
-        <handToolHolder>
-            <holder type="ADSFILTERPLIERS" node="filterPliersNode"/>
-            <spawnedHandToolFilename>objects/toolBox/filterPliers.xml</spawnedHandToolFilename>
-        </handToolHolder>
-    </handToolHolders>
+
+    <design2Configurations title="$l10n_ads_tool_case_contents">
+        <design2Configuration name="$l10n_ads_tool_case_empty" saveId="EMPTY" price="0" isDefault="true"/>
+        <design2Configuration name="$l10n_ads_tool_case_with_tools" saveId="WITH_TOOLS" price="240"/>
+    </design2Configurations>
 
     <tensionBeltObject>
         <meshNodes>
@@ -179,6 +126,7 @@
         <i3dMapping id="lidPivot" node="0&gt;4|12"/>
         <i3dMapping id="drawerPivot" node="0&gt;4|1"/>
         <i3dMapping id="lowerDrawerPivot" node="0&gt;4|13"/>
+        <i3dMapping id="batteryTesterNode" node="0&gt;4|13|5"/>
         <i3dMapping id="interactionPoint" node="0&gt;3"/>
         <i3dMapping id="beltBody" node="0&gt;"/>
     </i3dMappings>

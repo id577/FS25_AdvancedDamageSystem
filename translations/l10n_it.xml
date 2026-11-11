@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="assistenza sul posto senza trasportare il veicolo. L’uscita si paga a parte e occorre attendere il meccanico. La manodopera costa di più, con possibile supplemento notturno. L’attrezzatura è limitata: alcune procedure non sono disponibili, ma è prevista la riparazione rapida."/>
         <text name="ads_ws_tip_workshop_type_own" text="assistenza svolta dai tuoi specialisti. Le possibilità dipendono dal personale e dall’attrezzatura acquistata. La manodopera degli ordini non viene addebitata separatamente; restano i costi di ricambi, materiali e gestione dell’officina."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="i tuoi specialisti usano l’attrezzatura dell’officina mobile. Il personale è condiviso con l’officina fissa di proprietà. Nessun addebito separato per manodopera o uscita, ma valgono i limiti dell’attrezzatura mobile."/>
-        <text name="ads_ws_tip_workshop_type_player" text="ripari personalmente con una cassetta degli attrezzi e un avvitatore a impulsi. Fuori dall’officina hai gli utensili di base; nell’area di servizio di un’officina mobile, la sua attrezzatura; nella tua officina, tutta quella installata. Fluidi e alcuni consumabili si curano manualmente con gli oggetti adatti."/>
+        <text name="ads_ws_tip_workshop_type_player" text="ripari personalmente con un avvitatore a impulsi; non serve una valigetta vicina. Fuori dall’officina hai gli utensili di base; nell’area di servizio di un’officina mobile, la sua attrezzatura; nella tua officina, tutta quella installata. Fluidi e alcuni consumabili si curano manualmente con gli oggetti adatti."/>
         <text name="ads_ws_tip_workshop_type_change" text="Cambia il tipo di officina con la matita accanto al nome quando sul posto non ci sono ordini in corso. Le scelte dipendono dal punto di servizio: l’officina mobile di proprietà può essere scelta solo per un punto mobile."/>
         <text name="ads_ws_equipment_overline" text="Strumenti e attrezzature disponibili:"/>
         <text name="ads_ws_start_work" text="Avvia lavoro"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Ispezione visiva pre-turno"/>
         <text name="ads_inspection_automatic" text="Ispezione automatica pre-turno"/>
         <text name="ads_inspection_manual" text="Ispezione manuale pre-turno"/>
+        <text name="ads_service_points_dismantle_parts" text="Smonta filtro aria e batteria"/>
         <text name="ads_inspection_section_fluids" text="Fluidi tecnici"/>
         <text name="ads_inspection_section_cooling_air" text="Sistema di raffreddamento e aspirazione aria"/>
         <text name="ads_inspection_section_lubrication" text="Punti di lubrificazione"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Avviatore d&apos;emergenza"/>
         <text name="ads_mobile_charger_function" text="Carica batterie e avviatore d&apos;emergenza su ruote"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Valigetta portatile con tre attrezzi e spazio per ingrassatori"/>
+        <text name="ads_tool_box_function" text="Valigetta portatile con spazio per tre attrezzi, un tester per batterie e tre ingrassatori"/>
+        <text name="ads_tool_case_contents" text="Dotazione"/>
+        <text name="ads_tool_case_empty" text="Vuota"/>
+        <text name="ads_tool_case_with_tools" text="Con attrezzi"/>
+        <text name="ads_tool_box_set_name" text="Set ADS Field Service 620"/>
+        <text name="ads_tool_box_set_function" text="Valigetta Field Service 620 con avvitatore a impulsi, cricchetto e pinza per filtri nel colore della valigetta"/>
+        <text name="ads_impact_wrench_function" text="Avvitatore a impulsi a batteria per riparazioni e manutenzione. Si ripone nella valigetta o nella cassetta attrezzi del veicolo"/>
+        <text name="ads_ratchet_function" text="Cricchetto da 1/2&quot; per la manutenzione. Si ripone nella valigetta o nella cassetta attrezzi del veicolo"/>
+        <text name="ads_filter_pliers_function" text="Pinza per rimuovere filtri olio e carburante. Si ripone nella valigetta o nella cassetta attrezzi del veicolo"/>
+        <text name="ads_tool_case_tool_missing" text="%s: alloggio vuoto"/>
         <text name="ads_tool_case_open" text="Apri valigetta"/>
         <text name="ads_tool_case_tools" text="Selezione attrezzo"/>
         <text name="ads_tool_case_close" text="Chiudi valigetta"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Rabbocca l&apos;olio trasmissione in %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Rabbocca l&apos;olio idraulico in %s"/>
         <text name="ads_hint_top_up_coolant" text="Rabbocca il refrigerante in %s"/>
-        <text name="ads_hint_install_battery" text="Installa la batteria in %s"/>
-        <text name="ads_hint_replace_battery" text="Sostituisci la batteria in %s"/>
-        <text name="ads_hint_install_air_filter" text="Installa il filtro aria in %s"/>
-        <text name="ads_hint_replace_air_filter" text="Sostituisci il filtro aria in %s"/>
         <text name="ads_hint_blow_out" text="Soffia radiatore e presa d&apos;aria di %s"/>
         <text name="ads_hint_jumper_connect" text="Collega i cavi di avviamento a %s"/>
         <text name="ads_hint_jumper_disconnect" text="Stacca i cavi di avviamento da %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Io"/>
         <text name="ads_ws_executor_staff" text="Personale"/>
         <text name="ads_ws_tip_executor_intro" text="Seleziona chi eseguirà l’ordine di lavoro nella tua officina fissa o mobile."/>
-        <text name="ads_ws_tip_executor_me" text="ripari personalmente con una cassetta degli attrezzi e un avvitatore a impulsi, usando i ricambi preparati e l’attrezzatura disponibile."/>
+        <text name="ads_ws_tip_executor_me" text="ripari personalmente con un avvitatore a impulsi, usando i ricambi preparati e l’attrezzatura disponibile. Non serve una valigetta vicina."/>
         <text name="ads_ws_tip_executor_staff" text="affidi i lavori agli specialisti dell’officina. Possibilità e velocità del servizio dipendono dalle loro qualifiche, dalla disponibilità e dall’attrezzatura."/>
         <text name="ads_ws_tip_executor_change" text="Scegli l’esecutore prima di preparare l’ordine: cambiarlo svuota l’elenco dei lavori, perché procedure disponibili, provenienza dei ricambi e costi possono differire. L’esecutore non può essere cambiato dopo l’avvio dell’ordine."/>
         <text name="ads_ws_badge_own_staff" text="personale: %d · %s/mese"/>

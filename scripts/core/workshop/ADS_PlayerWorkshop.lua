@@ -32,10 +32,9 @@ local M = ADS_PlayerWorkshop
 -- comes from nearby boxes; missing parts keep a chosen purchasable tier
 -- in the wishlist and prefill PARTS (qualitySource = nearbyParts).
 -- The player opens the window with the impact wrench in the hands at a
--- vehicle of their farm (WORK_ZONE metres from its body), with the tool box
--- the wrench belongs to near the vehicle (TOOL_BOX_DISTANCE); the input
--- lives in ADS_PlayerInput, the rules below (M.findWorkVehicle,
--- M.getWorkBlockText). A listed UEY vehicle opens it for any farm, for
+-- vehicle of their farm (WORK_ZONE metres from its body). The independent
+-- wrench needs no nearby case. Input lives in ADS_PlayerInput.
+-- A listed UEY vehicle opens the window for any farm, for
 -- inspections only (ADS_UsedVehicles).
 -- The type accepts work orders (submittable = true): the start reserves the
 -- boxes (B4) after validation; draft progress checks never take boxes. The
@@ -58,7 +57,6 @@ M.LOCATIONS = {
 
 local DEFAULT_SECONDS_PER_NORM_HOUR = 60
 local DEFAULT_WORK_ZONE = 3
-local DEFAULT_TOOL_BOX_DISTANCE = 6
 
 -- Store XML of the impact wrench and the tool box (lower case, both slash
 -- styles are matched).
@@ -883,7 +881,6 @@ local PAUSE_LABEL_KEYS = {
     zone = "ads_ws_hold_player_pause_zone",
     wrench = "ads_ws_hold_player_pause_wrench",
     vehicle = "ads_ws_hold_player_pause_vehicle",
-    toolBox = "ads_ws_hold_player_pause_tool_box",
     part = "ads_ws_hold_player_pause_part",
     lost = "ads_ws_hold_player_pause_lost",
     outside = "ads_ws_hold_player_pause_outside",
@@ -1001,13 +998,6 @@ function M.isToolBox(object)
     return matchesFile(object, TOOL_BOX_FILE_PATTERN)
 end
 
---- The tool box the wrench is tethered to, or nil.
-function M.getToolBox(wrench)
-    local tethered = wrench ~= nil and wrench.spec_tethered or nil
-    local holder = tethered ~= nil and tethered.attachedHolder or nil
-    local box = holder ~= nil and holder.parent or nil
-    return matchesFile(box, TOOL_BOX_FILE_PATTERN) and box or nil
-end
 
 function M.getOpenDuration()
     return math.max(tonumber(getConfig().OPEN_DURATION) or 1000, 1)
@@ -1049,9 +1039,6 @@ function M.getWorkZone()
     return math.max(tonumber(getConfig().WORK_ZONE) or DEFAULT_WORK_ZONE, 0)
 end
 
-local function getToolBoxDistance()
-    return math.max(tonumber(getConfig().TOOL_BOX_DISTANCE) or DEFAULT_TOOL_BOX_DISTANCE, 0)
-end
 
 local function getPlayerPosition(player)
     if player.getPosition ~= nil then
@@ -1115,26 +1102,11 @@ function M.findWorkVehicle(player)
     return best
 end
 
---- Why the player cannot open the self-service window at the vehicle with
---- this wrench, as a l10n text, or nil.
-function M.getWorkBlockText(vehicle, wrench)
-    local box = M.getToolBox(wrench)
-    local distance = nil
-    if box ~= nil and box.rootNode ~= nil then
-        local x, y, z = getWorldTranslation(box.rootNode)
-        distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
-    end
-    if distance == nil or distance > getToolBoxDistance() then
-        return string.format(g_i18n:getText("ads_self_repair_tool_box_needed"),
-            math.floor(getToolBoxDistance() + 0.5))
-    end
-    return nil
-end
 
 --- Recheck the exact vehicle during preparation without scanning the fleet.
 function M.canPrepareAtVehicle(player, vehicle, wrench)
     if player == nil or not canWorkOn(player, vehicle) or M.hasActiveWork(vehicle, true)
-        or not M.isImpactWrench(wrench) or M.getWorkBlockText(vehicle, wrench) ~= nil then
+        or not M.isImpactWrench(wrench) then
         return false
     end
     local x, y, z = getPlayerPosition(player)
@@ -1154,7 +1126,7 @@ end
 -- player starts again (left click with the wrench at the vehicle). While it
 -- runs, the order progresses in real time (realSecondsPerWorkHour). The
 -- worker's client watches what only it knows for sure (hands, seat,
--- distance, tool box) and stops the session; the server checks the parts
+-- distance) and stops the session; the server checks the parts
 -- box before each procedure starts, uses the box up when the procedure
 -- completes, and ends the session with the order or when the player leaves.
 
@@ -1163,7 +1135,6 @@ M.STOP_REASONS = {
     ZONE = "zone",
     WRENCH = "wrench",
     VEHICLE = "vehicle",
-    TOOL_BOX = "toolBox",
     PART = "part",
     LOST = "lost",       -- the box of the procedure is gone
     OUTSIDE = "outside", -- workshop work, the vehicle left the workshop
@@ -1179,7 +1150,6 @@ local STOP_REASON_TEXT_KEYS = {
     zone = "ads_self_repair_stop_zone",
     wrench = "ads_self_repair_stop_wrench",
     vehicle = "ads_self_repair_stop_vehicle",
-    toolBox = "ads_self_repair_stop_tool_box",
     part = "ads_self_repair_stop_part",
     lost = "ads_self_repair_stop_lost",
     outside = "ads_self_repair_stop_outside",
@@ -1717,9 +1687,6 @@ function M.getStopReason(player, vehicle)
     if distance == nil or distance > M.getWorkZone() then
         return M.STOP_REASONS.ZONE
     end
-    if M.getWorkBlockText(vehicle, held) ~= nil then
-        return M.STOP_REASONS.TOOL_BOX
-    end
     return nil
 end
 
@@ -1730,9 +1697,7 @@ function M.getStopReasonText(reason, vehicle)
         return nil
     end
     local text = g_i18n:getText(key)
-    if reason == M.STOP_REASONS.TOOL_BOX then
-        text = string.format(text, math.floor(getToolBoxDistance() + 0.5))
-    elseif reason == M.STOP_REASONS.PART then
+    if reason == M.STOP_REASONS.PART then
         text = string.format(text, math.floor(M.getPartsRadius(vehicle) + 0.5))
     end
     return text

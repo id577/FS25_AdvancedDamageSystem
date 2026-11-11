@@ -468,7 +468,10 @@ local function adsUpdateCanisterAction(player)
     local text = nil
     if ADS_Canisters ~= nil and player.isControlled and not player:getIsInVehicle() then
         local heldHandTool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool
-        if ADS_Canisters.isCanisterHandTool(heldHandTool) then
+        -- R held with the impact wrench opens self-service; the wrench is put
+        -- down with its own hand tool action (ACTIVATE_HANDTOOL_SECONDARY).
+        local isWrench = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isImpactWrench(heldHandTool)
+        if ADS_Canisters.isCanisterHandTool(heldHandTool) and not isWrench then
             adsCanisterHeldTool = heldHandTool
             text = ADS_Canisters.getPutDownText(heldHandTool)
         elseif not player:getIsHoldingHandTool() then
@@ -609,7 +612,7 @@ local function adsUpdateSelfRepairTarget(player, wrench, dt, previousVehicle)
             and adsSelfRepairScanElapsed % M.SELF_REPAIR_SCAN_INTERVAL or 0
         adsSelfRepairWrench = wrench
         local vehicle = ADS_PlayerWorkshop.findWorkVehicle(player)
-        adsSelfRepairBlockText = vehicle ~= nil and ADS_PlayerWorkshop.getWorkBlockText(vehicle, wrench) or nil
+        adsSelfRepairBlockText = nil
         return vehicle
     end
     if previousVehicle ~= nil and previousVehicle.isDeleted then
@@ -629,6 +632,7 @@ end
 local function adsIsPointTool(tool)
     return (ADS_ServicePoints ~= nil and ADS_ServicePoints.isDrainTool(tool))
         or (ADS_FieldFilters ~= nil and ADS_FieldFilters.isServiceTool(tool))
+        or (ADS_Canisters ~= nil and ADS_Canisters.isPartHandTool(tool))
 end
 
 -- The left click action: stop the local work, or start it on the vehicle
@@ -648,7 +652,9 @@ local function adsSetWorkAction(targetVehicle)
     if adsIsPointTool(adsWorkHandTool) then
         local point, blockKey, pointLabel = ADS_ServicePointHud.getFocus()
         local canUsePoint = point ~= nil and blockKey == nil
-        g_inputBinding:setActionEventActive(adsWorkActionId, canUsePoint)
+        g_inputBinding:setActionEventActive(adsWorkActionId, canUsePoint
+            or (ADS_Canisters ~= nil and ADS_Canisters.isPartHandTool(adsWorkHandTool)
+                and ADS_Canisters.isInstallInProgress(adsWorkHandTool)))
         if canUsePoint then g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(pointLabel)) end
         return
     end
@@ -737,6 +743,9 @@ local function adsOnHandToolRegisterActionEvents(handTool)
     adsWorkHandTool = handTool
     if eventId ~= nil then
         g_inputBinding:setActionEventTextPriority(eventId, GS_PRIO_HIGH)
+        if ADS_Canisters ~= nil and ADS_Canisters.isPartHandTool(handTool) then
+            g_inputBinding:setActionEventTextVisibility(eventId, false)
+        end
     end
     g_inputBinding:endActionEventsModification()
 end

@@ -23,7 +23,7 @@
       <Custommap name="detailSpecular" fileId="102"/>
       <Custommap name="detailNormal" fileId="103"/>
       <Custommap name="detailDiffuse" fileId="104"/>
-      <CustomParameter name="colorScale" value="0.0725 0.0886 0.1128"/>
+      <CustomParameter name="colorScale" value="0.11 0.11 0.11"/>
       <CustomParameter name="smoothnessScale" value="0.6"/>
       <CustomParameter name="metalnessScale" value="0.32"/>
     </Material>

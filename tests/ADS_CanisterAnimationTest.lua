@@ -9,6 +9,7 @@ local specName = "spec_ADS.adsCanisterHandTool"
 local fluid = { bodyNode = "bodyMotor", labelNode = "labelMotorLizard" }
 ADS_Canisters = {
     FLUIDS = { motorOil = fluid },
+    isCaseToolHandTool = function() return false end,
     getFluidInfo = function() return fluid end,
     requestPourStop = function() end,
     cancelInstall = function() end,

@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="pomoc na místě bez přepravy vozidla. Výjezd se platí zvlášť a je třeba počkat na mechanika. Práce je dražší, v noci může být příplatek. Vybavení je omezené: ne všechny úkony jsou dostupné, ale nabízí se rychlá oprava."/>
         <text name="ads_ws_tip_workshop_type_own" text="servis vlastními odborníky. Možnosti závisejí na personálu a zakoupeném vybavení. Práce na zakázce se zvlášť neúčtuje; platí se díly, materiál a provoz dílny."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="vaši odborníci používají vybavení mobilní dílny. Personál je společný s vlastní stálou dílnou. Bez zvláštních poplatků za práci a výjezd, ale s omezením mobilního vybavení."/>
-        <text name="ads_ws_tip_workshop_type_player" text="opravujete osobně se skříňkou na nářadí a rázovým utahovákem. Mimo dílnu máte základní nářadí; v servisní zóně mobilní dílny její vybavení a ve vlastní dílně veškeré instalované vybavení. Kapaliny a část spotřebních dílů se obsluhují ručně příslušnými předměty."/>
+        <text name="ads_ws_tip_workshop_type_player" text="opravujete osobně rázovým utahovákem; kufr poblíž není nutný. Mimo dílnu máte základní nářadí; v servisní zóně mobilní dílny její vybavení a ve vlastní dílně veškeré instalované vybavení. Kapaliny a část spotřebních dílů se obsluhují ručně příslušnými předměty."/>
         <text name="ads_ws_tip_workshop_type_change" text="Typ dílny změníte tlačítkem s tužkou u názvu, pokud na místě neběží žádné zakázky. Nabídka závisí na servisním místě: vlastní mobilní dílnu lze zvolit pouze pro mobilní místo."/>
         <text name="ads_ws_equipment_overline" text="Dostupné nářadí a vybavení:"/>
         <text name="ads_ws_start_work" text="Zahájit práci"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Vizuální prohlídka před směnou"/>
         <text name="ads_inspection_automatic" text="Automatická prohlídka před směnou"/>
         <text name="ads_inspection_manual" text="Ruční prohlídka před směnou"/>
+        <text name="ads_service_points_dismantle_parts" text="Demontáž vzduchového filtru a baterie"/>
         <text name="ads_inspection_section_fluids" text="Provozní kapaliny"/>
         <text name="ads_inspection_section_cooling_air" text="Chlazení a sání vzduchu"/>
         <text name="ads_inspection_section_lubrication" text="Mazací body"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Startovací nabíječka"/>
         <text name="ads_mobile_charger_function" text="Pojízdná nabíječka baterií se startovacím zařízením"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Přenosný kufr se třemi nástroji a místem na mazací lisy"/>
+        <text name="ads_tool_box_function" text="Přenosný kufr s místem pro tři nástroje, zkoušečku baterií a tři mazací pistole"/>
+        <text name="ads_tool_case_contents" text="Výbava"/>
+        <text name="ads_tool_case_empty" text="Prázdný"/>
+        <text name="ads_tool_case_with_tools" text="S nářadím"/>
+        <text name="ads_tool_box_set_name" text="Sada ADS Field Service 620"/>
+        <text name="ads_tool_box_set_function" text="Kufr Field Service 620 s rázovým utahovákem, ráčnou a kleštěmi na filtry v barvě kufru"/>
+        <text name="ads_impact_wrench_function" text="Akumulátorový rázový utahovák pro opravy a údržbu. Lze uložit do kufru nebo do schránky na nářadí ve vozidle"/>
+        <text name="ads_ratchet_function" text="Ráčna 1/2&quot; pro údržbu. Lze uložit do kufru nebo do schránky na nářadí ve vozidle"/>
+        <text name="ads_filter_pliers_function" text="Kleště na demontáž olejových a palivových filtrů. Lze uložit do kufru nebo do schránky na nářadí ve vozidle"/>
+        <text name="ads_tool_case_tool_missing" text="%s: místo je prázdné"/>
         <text name="ads_tool_case_open" text="Otevřít kufr"/>
         <text name="ads_tool_case_tools" text="Výběr nástroje"/>
         <text name="ads_tool_case_close" text="Zavřít kufr"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Dolít převodový olej v %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Dolít hydraulický olej v %s"/>
         <text name="ads_hint_top_up_coolant" text="Dolít chladicí kapalinu v %s"/>
-        <text name="ads_hint_install_battery" text="Nainstalovat baterii do %s"/>
-        <text name="ads_hint_replace_battery" text="Vyměnit baterii v %s"/>
-        <text name="ads_hint_install_air_filter" text="Nainstalovat vzduchový filtr do %s"/>
-        <text name="ads_hint_replace_air_filter" text="Vyměnit vzduchový filtr v %s"/>
         <text name="ads_hint_blow_out" text="Profouknout chladič a sání vzduchu u %s"/>
         <text name="ads_hint_jumper_connect" text="Připojit startovací kabely k %s"/>
         <text name="ads_hint_jumper_disconnect" text="Odpojit startovací kabely od %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Já"/>
         <text name="ads_ws_executor_staff" text="Personál"/>
         <text name="ads_ws_tip_executor_intro" text="Určuje, kdo provede zakázku ve vaší stálé nebo mobilní dílně."/>
-        <text name="ads_ws_tip_executor_me" text="opravujete osobně se skříňkou na nářadí a rázovým utahovákem a používáte připravené díly i dostupné vybavení."/>
+        <text name="ads_ws_tip_executor_me" text="opravujete osobně rázovým utahovákem a používáte připravené díly i dostupné vybavení. Kufr poblíž není nutný."/>
         <text name="ads_ws_tip_executor_staff" text="svěřujete práci odborníkům dílny. Možnosti a rychlost servisu závisejí na jejich kvalifikaci, dostupnosti a vybavení."/>
         <text name="ads_ws_tip_executor_change" text="Zvolte vykonavatele před sestavením zakázky: změna vymaže aktuální seznam prací, protože dostupné postupy, zdroje dílů a náklady se mohou lišit. Po zahájení zakázky již vykonavatele změnit nelze."/>
         <text name="ads_ws_badge_own_staff" text="personál: %d · %s/měsíc"/>

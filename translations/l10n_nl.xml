@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="hulp ter plaatse zonder voertuigtransport. Voorrijden kost apart geld en u moet op de monteur wachten. Arbeid is duurder, met mogelijk een nachttoeslag. De uitrusting is beperkt: sommige procedures zijn niet beschikbaar, maar snelle reparatie wel."/>
         <text name="ads_ws_tip_workshop_type_own" text="service door uw eigen specialisten. De mogelijkheden hangen af van personeel en gekochte uitrusting. Arbeid voor opdrachten wordt niet apart berekend; onderdelen, materialen en werkplaatsonderhoud blijven geld kosten."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="uw specialisten gebruiken de uitrusting van de mobiele werkplaats. Het personeel wordt gedeeld met uw eigen vaste werkplaats. Geen aparte arbeids- of voorrijkosten, maar de beperkingen van mobiele uitrusting gelden."/>
-        <text name="ads_ws_tip_workshop_type_player" text="u repareert zelf met een gereedschapskist en slagmoersleutel. Buiten een werkplaats hebt u basisgereedschap; in de servicezone van een mobiele werkplaats de uitrusting daarvan, en in uw eigen werkplaats alle geïnstalleerde uitrusting. Vloeistoffen en sommige verbruiksartikelen onderhoudt u handmatig met passende voorwerpen."/>
+        <text name="ads_ws_tip_workshop_type_player" text="u repareert zelf met een slagmoersleutel; een koffer in de buurt is niet nodig. Buiten een werkplaats hebt u basisgereedschap; in de servicezone van een mobiele werkplaats de uitrusting daarvan, en in uw eigen werkplaats alle geïnstalleerde uitrusting. Vloeistoffen en sommige verbruiksartikelen onderhoudt u handmatig met passende voorwerpen."/>
         <text name="ads_ws_tip_workshop_type_change" text="Wijzig het werkplaatstype met het potlood naast de naam wanneer er ter plaatse geen opdrachten lopen. De keuzes hangen af van het servicepunt: een eigen mobiele werkplaats is alleen voor een mobiele locatie te kiezen."/>
         <text name="ads_ws_equipment_overline" text="Beschikbaar gereedschap en uitrusting:"/>
         <text name="ads_ws_start_work" text="Werk starten"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Visuele inspectie vóór dienst"/>
         <text name="ads_inspection_automatic" text="Automatische inspectie vóór dienst"/>
         <text name="ads_inspection_manual" text="Handmatige inspectie vóór dienst"/>
+        <text name="ads_service_points_dismantle_parts" text="Luchtfilter en accu demonteren"/>
         <text name="ads_inspection_section_fluids" text="Technische vloeistoffen"/>
         <text name="ads_inspection_section_cooling_air" text="Koeling en luchtinlaat"/>
         <text name="ads_inspection_section_lubrication" text="Smeerpunten"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Mobiele starthulp"/>
         <text name="ads_mobile_charger_function" text="Acculader en starthulp op wielen"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Draagbare koffer met drie gereedschappen en ruimte voor vetspuiten"/>
+        <text name="ads_tool_box_function" text="Draagbare koffer met plaats voor drie gereedschappen, een accutester en drie vetspuiten"/>
+        <text name="ads_tool_case_contents" text="Inhoud"/>
+        <text name="ads_tool_case_empty" text="Leeg"/>
+        <text name="ads_tool_case_with_tools" text="Met gereedschap"/>
+        <text name="ads_tool_box_set_name" text="ADS Field Service 620 set"/>
+        <text name="ads_tool_box_set_function" text="Koffer Field Service 620 met slagmoersleutel, ratel en filtertang in de kleur van de koffer"/>
+        <text name="ads_impact_wrench_function" text="Accu-slagmoersleutel voor reparatie en onderhoud. Kan in een koffer of de gereedschapskist van het voertuig"/>
+        <text name="ads_ratchet_function" text="1/2&quot;-ratel voor onderhoud. Kan in een koffer of de gereedschapskist van het voertuig"/>
+        <text name="ads_filter_pliers_function" text="Tang voor het verwijderen van olie- en brandstoffilters. Kan in een koffer of de gereedschapskist van het voertuig"/>
+        <text name="ads_tool_case_tool_missing" text="%s: plaats is leeg"/>
         <text name="ads_tool_case_open" text="Gereedschapskoffer openen"/>
         <text name="ads_tool_case_tools" text="Gereedschap kiezen"/>
         <text name="ads_tool_case_close" text="Gereedschapskoffer sluiten"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Transmissieolie bijvullen in %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Hydraulische olie bijvullen in %s"/>
         <text name="ads_hint_top_up_coolant" text="Koelvloeistof bijvullen in %s"/>
-        <text name="ads_hint_install_battery" text="Accu plaatsen in %s"/>
-        <text name="ads_hint_replace_battery" text="Accu vervangen in %s"/>
-        <text name="ads_hint_install_air_filter" text="Luchtfilter plaatsen in %s"/>
-        <text name="ads_hint_replace_air_filter" text="Luchtfilter vervangen in %s"/>
         <text name="ads_hint_blow_out" text="Radiateur en luchtinlaat van %s uitblazen"/>
         <text name="ads_hint_jumper_connect" text="Startkabels aansluiten op %s"/>
         <text name="ads_hint_jumper_disconnect" text="Startkabels loskoppelen van %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Ik"/>
         <text name="ads_ws_executor_staff" text="Personeel"/>
         <text name="ads_ws_tip_executor_intro" text="Bepaalt wie de werkorder uitvoert in uw vaste of mobiele werkplaats."/>
-        <text name="ads_ws_tip_executor_me" text="u repareert zelf met een gereedschapskist en slagmoersleutel, met voorbereide onderdelen en beschikbare uitrusting."/>
+        <text name="ads_ws_tip_executor_me" text="u repareert zelf met een slagmoersleutel, met voorbereide onderdelen en beschikbare uitrusting. Een koffer in de buurt is niet nodig."/>
         <text name="ads_ws_tip_executor_staff" text="u laat het werk uitvoeren door de specialisten van de werkplaats. Mogelijkheden en servicesnelheid hangen af van hun kwalificaties, beschikbaarheid en uitrusting."/>
         <text name="ads_ws_tip_executor_change" text="Kies de uitvoerder voordat u de order samenstelt: wisselen wist de huidige werklijst, omdat beschikbare procedures, onderdelenbronnen en kosten kunnen verschillen. De uitvoerder kan na het starten van de order niet meer worden gewijzigd."/>
         <text name="ads_ws_badge_own_staff" text="personeel: %d · %s/maand"/>

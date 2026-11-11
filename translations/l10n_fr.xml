@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="assistance sur place sans transport du véhicule. Le déplacement est facturé séparément et il faut attendre le mécanicien. La main-d’œuvre coûte plus cher, avec un supplément possible la nuit. L’équipement est limité : certaines procédures sont indisponibles, mais la réparation rapide est proposée."/>
         <text name="ads_ws_tip_workshop_type_own" text="entretien par vos propres spécialistes. Les possibilités dépendent du personnel et de l’équipement acheté. La main-d’œuvre des commandes n’est pas facturée séparément ; pièces, matériaux et entretien de l’atelier restent à payer."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="vos spécialistes utilisent l’équipement de l’atelier mobile. Le personnel est partagé avec votre atelier fixe. Aucuns frais distincts de main-d’œuvre ou de déplacement, mais les limites de l’équipement mobile s’appliquent."/>
-        <text name="ads_ws_tip_workshop_type_player" text="vous intervenez vous-même avec une boîte à outils et une clé à chocs. Hors atelier, vous disposez des outils de base ; dans la zone d’un atelier mobile, de son équipement ; dans votre atelier, de tout l’équipement installé. Les fluides et certains consommables s’entretiennent manuellement avec les objets adaptés."/>
+        <text name="ads_ws_tip_workshop_type_player" text="vous intervenez vous-même avec une clé à chocs, sans mallette à proximité. Hors atelier, vous disposez des outils de base ; dans la zone d’un atelier mobile, de son équipement ; dans votre atelier, de tout l’équipement installé. Les fluides et certains consommables s’entretiennent manuellement avec les objets adaptés."/>
         <text name="ads_ws_tip_workshop_type_change" text="Changez le type d’atelier avec le crayon près de son nom lorsqu’aucune commande n’est en cours sur le site. Les choix dépendent du point de service : un atelier mobile personnel n’est sélectionnable que pour un site mobile."/>
         <text name="ads_ws_equipment_overline" text="Outils et équipements disponibles :"/>
         <text name="ads_ws_start_work" text="Démarrer le travail"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Inspection visuelle avant la prise de poste"/>
         <text name="ads_inspection_automatic" text="Inspection automatique avant la prise de poste"/>
         <text name="ads_inspection_manual" text="Inspection manuelle avant la prise de poste"/>
+        <text name="ads_service_points_dismantle_parts" text="Déposer le filtre à air et la batterie"/>
         <text name="ads_inspection_section_fluids" text="Fluides techniques"/>
         <text name="ads_inspection_section_cooling_air" text="Système de refroidissement et admission d'air"/>
         <text name="ads_inspection_section_lubrication" text="Points de graissage"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Démarreur d&apos;appoint"/>
         <text name="ads_mobile_charger_function" text="Chargeur de batterie et démarreur d&apos;appoint sur roues"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Mallette portable avec trois outils et rangement pour pompes à graisse"/>
+        <text name="ads_tool_box_function" text="Mallette portable avec des emplacements pour trois outils, un testeur de batterie et trois pompes à graisse"/>
+        <text name="ads_tool_case_contents" text="Contenu"/>
+        <text name="ads_tool_case_empty" text="Vide"/>
+        <text name="ads_tool_case_with_tools" text="Avec outils"/>
+        <text name="ads_tool_box_set_name" text="Ensemble ADS Field Service 620"/>
+        <text name="ads_tool_box_set_function" text="Mallette Field Service 620 avec clé à chocs, cliquet et pince à filtre, à la couleur de la mallette"/>
+        <text name="ads_impact_wrench_function" text="Clé à chocs sans fil pour réparation et entretien. Se range dans une mallette ou la caisse à outils du véhicule"/>
+        <text name="ads_ratchet_function" text="Cliquet 1/2&quot; pour l'entretien. Se range dans une mallette ou la caisse à outils du véhicule"/>
+        <text name="ads_filter_pliers_function" text="Pince pour déposer les filtres à huile et à carburant. Se range dans une mallette ou la caisse à outils du véhicule"/>
+        <text name="ads_tool_case_tool_missing" text="%s : emplacement vide"/>
         <text name="ads_tool_case_open" text="Ouvrir la mallette"/>
         <text name="ads_tool_case_tools" text="Choix de l’outil"/>
         <text name="ads_tool_case_close" text="Fermer la mallette"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Compléter l&apos;huile de transmission dans %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Compléter l&apos;huile hydraulique dans %s"/>
         <text name="ads_hint_top_up_coolant" text="Compléter le liquide de refroidissement dans %s"/>
-        <text name="ads_hint_install_battery" text="Installer la batterie dans %s"/>
-        <text name="ads_hint_replace_battery" text="Remplacer la batterie dans %s"/>
-        <text name="ads_hint_install_air_filter" text="Installer le filtre à air dans %s"/>
-        <text name="ads_hint_replace_air_filter" text="Remplacer le filtre à air dans %s"/>
         <text name="ads_hint_blow_out" text="Souffler le radiateur et l&apos;admission d&apos;air de %s"/>
         <text name="ads_hint_jumper_connect" text="Raccorder les câbles de démarrage à %s"/>
         <text name="ads_hint_jumper_disconnect" text="Débrancher les câbles de démarrage de %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Moi"/>
         <text name="ads_ws_executor_staff" text="Personnel"/>
         <text name="ads_ws_tip_executor_intro" text="Choisit qui exécutera l’ordre de travail dans votre atelier fixe ou mobile."/>
-        <text name="ads_ws_tip_executor_me" text="vous intervenez vous-même avec une boîte à outils et une clé à chocs, en utilisant les pièces préparées et l’équipement disponible."/>
+        <text name="ads_ws_tip_executor_me" text="vous intervenez vous-même avec une clé à chocs, les pièces préparées et l’équipement disponible. Aucune mallette à proximité requise."/>
         <text name="ads_ws_tip_executor_staff" text="vous confiez les travaux aux spécialistes de l’atelier. Les possibilités et la rapidité du service dépendent de leurs qualifications, de leur disponibilité et de l’équipement."/>
         <text name="ads_ws_tip_executor_change" text="Choisissez l’exécutant avant de préparer l’ordre : un changement vide la liste des travaux, car les procédures disponibles, les sources de pièces et les coûts peuvent différer. L’exécutant ne peut plus être changé une fois l’ordre commencé."/>
         <text name="ads_ws_badge_own_staff" text="personnel : %d · %s/mois"/>

@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="차량을 옮기지 않고 현장에서 지원을 받습니다. 출장비가 별도로 들고 정비사를 기다려야 합니다. 공임이 더 비싸며 야간 할증이 붙을 수 있습니다. 장비가 제한되어 일부 절차는 불가능하지만 간이 수리는 가능합니다."/>
         <text name="ads_ws_tip_workshop_type_own" text="자신의 전문 인력이 정비합니다. 가능한 작업은 인력과 구입한 장비에 따라 달라집니다. 주문 공임은 별도로 청구되지 않지만 부품, 자재와 정비소 유지 비용은 듭니다."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="자신의 전문 인력이 이동 정비소 장비를 사용합니다. 개인 고정 정비소와 인력을 공유합니다. 별도 공임이나 출장비는 없지만 이동 장비의 제한은 적용됩니다."/>
-        <text name="ads_ws_tip_workshop_type_player" text="공구함과 임팩트 렌치로 직접 수리합니다. 정비소 밖에서는 기본 공구를, 이동 정비소 작업 구역에서는 그 장비를, 개인 정비소에서는 설치한 모든 장비를 사용할 수 있습니다. 액체와 일부 소모품은 알맞은 도구를 사용해 직접 관리합니다."/>
+        <text name="ads_ws_tip_workshop_type_player" text="임팩트 렌치로 직접 수리합니다. 근처에 공구함이 없어도 됩니다. 정비소 밖에서는 기본 공구를, 이동 정비소 작업 구역에서는 그 장비를, 개인 정비소에서는 설치한 모든 장비를 사용할 수 있습니다. 액체와 일부 소모품은 알맞은 도구를 사용해 직접 관리합니다."/>
         <text name="ads_ws_tip_workshop_type_change" text="해당 장소에 진행 중인 주문이 없을 때 이름 옆 연필 버튼으로 정비소 유형을 바꿀 수 있습니다. 선택지는 서비스 지점에 따라 달라지며 개인 이동 정비소는 이동 지점에서만 선택할 수 있습니다."/>
         <text name="ads_ws_equipment_overline" text="사용 가능한 공구 및 장비:"/>
         <text name="ads_ws_start_work" text="작업 시작"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="운행 전 육안 점검"/>
         <text name="ads_inspection_automatic" text="자동 운행 전 점검"/>
         <text name="ads_inspection_manual" text="수동 운행 전 점검"/>
+        <text name="ads_service_points_dismantle_parts" text="에어 필터 및 배터리 분리"/>
         <text name="ads_inspection_section_fluids" text="작동 유체"/>
         <text name="ads_inspection_section_cooling_air" text="냉각 및 흡기 시스템"/>
         <text name="ads_inspection_section_lubrication" text="윤활 부위"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="휴대용 시동 보조기"/>
         <text name="ads_mobile_charger_function" text="바퀴 달린 배터리 충전기 및 시동 보조기"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="수공구 세 개와 그리스 건 보관 공간이 있는 휴대용 공구함"/>
+        <text name="ads_tool_box_function" text="공구 3개, 배터리 테스터 1개, 그리스 건 3개를 보관하는 휴대용 공구함"/>
+        <text name="ads_tool_case_contents" text="구성"/>
+        <text name="ads_tool_case_empty" text="빈 케이스"/>
+        <text name="ads_tool_case_with_tools" text="공구 포함"/>
+        <text name="ads_tool_box_set_name" text="ADS Field Service 620 세트"/>
+        <text name="ads_tool_box_set_function" text="케이스 색상의 임팩트 렌치, 라쳇, 필터 플라이어가 포함된 Field Service 620 케이스"/>
+        <text name="ads_impact_wrench_function" text="수리 및 정비용 무선 임팩트 렌치. 공구 케이스나 차량 공구함에 보관할 수 있습니다"/>
+        <text name="ads_ratchet_function" text="정비용 1/2&quot; 라쳇. 공구 케이스나 차량 공구함에 보관할 수 있습니다"/>
+        <text name="ads_filter_pliers_function" text="오일 및 연료 필터 분리용 플라이어. 공구 케이스나 차량 공구함에 보관할 수 있습니다"/>
+        <text name="ads_tool_case_tool_missing" text="%s: 자리가 비어 있음"/>
         <text name="ads_tool_case_open" text="공구함 열기"/>
         <text name="ads_tool_case_tools" text="공구 선택"/>
         <text name="ads_tool_case_close" text="공구함 닫기"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="%s에 변속기 오일 보충"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="%s에 유압유 보충"/>
         <text name="ads_hint_top_up_coolant" text="%s에 냉각수 보충"/>
-        <text name="ads_hint_install_battery" text="%s에 배터리 설치"/>
-        <text name="ads_hint_replace_battery" text="%s의 배터리 교체"/>
-        <text name="ads_hint_install_air_filter" text="%s에 에어 필터 설치"/>
-        <text name="ads_hint_replace_air_filter" text="%s의 에어 필터 교체"/>
         <text name="ads_hint_blow_out" text="%s의 라디에이터 및 흡기 청소"/>
         <text name="ads_hint_jumper_connect" text="%s에 점퍼 케이블 연결"/>
         <text name="ads_hint_jumper_disconnect" text="%s에서 점퍼 케이블 분리"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="나"/>
         <text name="ads_ws_executor_staff" text="직원"/>
         <text name="ads_ws_tip_executor_intro" text="개인 고정 정비소나 이동 정비소에서 작업 주문을 수행할 사람을 선택합니다."/>
-        <text name="ads_ws_tip_executor_me" text="공구함과 임팩트 렌치로 직접 수리하며, 준비한 부품과 사용 가능한 장비를 이용합니다."/>
+        <text name="ads_ws_tip_executor_me" text="임팩트 렌치로 직접 수리하며 준비한 부품과 사용 가능한 장비를 이용합니다. 근처에 공구함이 없어도 됩니다."/>
         <text name="ads_ws_tip_executor_staff" text="정비소의 전문 인력에게 작업을 맡깁니다. 서비스 범위와 속도는 자격, 가용 여부와 장비에 따라 달라집니다."/>
         <text name="ads_ws_tip_executor_change" text="주문을 구성하기 전에 작업자를 선택하세요. 작업자를 바꾸면 가능한 절차, 부품 공급원과 비용이 달라질 수 있어 현재 작업 목록이 지워집니다. 주문이 시작된 뒤에는 작업자를 바꿀 수 없습니다."/>
         <text name="ads_ws_badge_own_staff" text="직원: %d명 · %s/월"/>

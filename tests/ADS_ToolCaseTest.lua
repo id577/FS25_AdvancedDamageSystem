@@ -1,4 +1,4 @@
--- One case, three native holders and three persistent grease-gun slots.
+-- One case with four physical tools and three persistent grease-gun slots.
 g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
 HandToolHands = {onDraw = function(hands) hands.spec_hands.crosshair:render() end}
 dofile("scripts/ADS_Config.lua")
@@ -104,11 +104,11 @@ player.hands = {
 g_localPlayer = player
 local case = {
     [key] = {}, components = {}, rootNode = 8, isServer = true, isClient = true, isAddedToPhysics = true,
-    i3dMappings = {lidPivot = 1, drawerPivot = 2, latchPivotL = 3, latchPivotR = 4, interactionPoint = 5},
+    i3dMappings = {lidPivot = 1, drawerPivot = 2, latchPivotL = 3, latchPivotR = 4, interactionPoint = 5, lowerDrawerPivot = 6},
     raiseActive = function() end, getNextDirtyFlag = function() return 16 end,
     raiseDirtyFlags = function(self, flag) assert(flag == 16); self.dirty = true end,
     getOwnerFarmId = function() return 1 end,
-    spec_handToolHolders = {handToolHolders = {}}
+    xmlFile = {getValue = function(_, _, default) return default end}
 }
 local aimedNode, lookAction
 local otherHands = {spec_hands = {}}
@@ -135,18 +135,35 @@ g_currentMission = {
         end
     }
 }
-for slot, name in ipairs({"adsImpactWrench", "adsRatchet", "adsFilterPliers"}) do
-    local tool, holder = {typeName = "ADS_TEST." .. name}, {}
-    function tool:setHolder(newHolder)
-        holder.tool = newHolder == holder and self or nil
-        player.held = newHolder == player and self or nil
-    end
-    holder.parent, holder.tool = case, tool
-    holder.getSpawnedHandTool = function() return tool end
-    holder.getHandTool = function(self) return self.tool end
-    holder.getCanPickupHandTool = function(self, candidate) return self.tool == nil and candidate == tool end
-    case.spec_handToolHolders.handToolHolders[slot] = holder
+local slots, proxies = {}, {}
+for slot, name in ipairs({"adsImpactWrench", "adsRatchet", "adsFilterPliers", "adsBatteryTesterHand"}) do
+    local item = {slot = slot, getOwnerFarmId = function() return 1 end}
+    slots[slot] = item
+    proxies[slot] = {typeName = "ADS_TEST." .. name, getCanisterVehicle = function() return item end}
 end
+ADS_Canisters = {getCaseToolSlot = function(item) return item.slot end}
+ADS_VehicleToolBox = {
+    ACTION_STORE = 0,
+    BATTERY_TESTER_ICON = "tester.dds",
+    getHeldItem = function() end,
+    getSlots = function(target) return target == case and slots or {} end,
+    requestServer = function(target, owner, action)
+        assert(target == case and owner == player)
+        if action == 0 then
+            if owner.held == nil then return false end
+            local item = owner.held:getCanisterVehicle()
+            if slots[item.slot] ~= nil then return false end
+            slots[item.slot], owner.held = item, nil
+        else
+            if slots[action] == nil or owner.held ~= nil then return false end
+            slots[action], owner.held = nil, proxies[action]
+        end
+        return true
+    end,
+    saveState = function() end,
+    loadState = function() end,
+    onVehicleDelete = function() end
+}
 M.onLoad(case)
 M.onRegistered(case)
 HandToolHands.onDraw(player.hands)
@@ -175,7 +192,7 @@ M.onUpdate(case, cfg.OPEN_MS * cfg.DRAWER_START)
 assert(pose[1] < 0 and pose[2] == 0 and pose[3] > 0, "latch and lid lead the drawer")
 M.onUpdate(case, cfg.OPEN_MS)
 assert(#lidSounds == 1 and lidSounds[1] == "tool.toolCase.open", "the lid sounds once at the start of opening")
-assert(pose[2] == cfg.DRAWER_TRAVEL, "drawer reaches its open stop")
+assert(pose[2] == cfg.DRAWER_TRAVEL and pose[6] == cfg.LOWER_DRAWER_TRAVEL, "drawers reach their open stops")
 assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")
 assert(M.getMarker(case, player) == case.i3dMappings.interactionPoint)
 sx = 0.55
@@ -202,10 +219,10 @@ for degrees = 0, 359 do
     local angle = math.rad(degrees + 0.25)
     sx, sy = 0.5 + math.sin(angle) * 0.1 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.1
     hud.updateCase(player)
-    local index = math.floor(((degrees + 0.25) / 60 + 0.5) % 6) + 1
+    local index = math.floor(((degrees + 0.25) / (360 / #menuOptions) + 0.5) % #menuOptions) + 1
     local expected = menuOptions[index].enabled and menuOptions[index].text or nil
     assert(hud.getCaseChoice(player) == expected,
-        "each case option owns an equal sixth of the circle without angular dead zones")
+        "each case option owns an equal share of the circle without angular dead zones")
 end
 sx, sy = 0.5, 0.4
 hud.updateCase(player)
@@ -217,7 +234,7 @@ hud.draw()
 assert(crosshairDraws == beforeWheel + 1 and lastDraw == "crosshair", "the native reticle draws once, over the wheel")
 local fullSector = assert(renderedSector)
 hud.selectCaseChoice(player)
-assert(player.held == case.spec_handToolHolders.handToolHolders[1]:getSpawnedHandTool() and takeSounds == 1)
+assert(player.held == proxies[1] and takeSounds == 1)
 assert(hud.getCaseChoice(player) == nil, "taking disables the wheel immediately")
 sy = 0.5
 g_time = g_time + wheelDuration / 2
@@ -269,23 +286,27 @@ assert(hud.getCaseChoice(player) == nil)
 g_time = g_time + wheelDuration
 hud.updateCase(player)
 assert(hud.getOpenCase(player) == nil, "the wheel collapses when the player looks away")
-local beforeToolDraw = crosshairDraws
-for _, name in ipairs({"adsImpactWrench", "adsRatchet", "adsFilterPliers", "adsGreaseGunHand"}) do
+for _, name in ipairs({"adsImpactWrench", "adsRatchet", "adsFilterPliers", "adsGreaseGunHand", "adsBatteryTesterHand",
+    "adsCanister", "adsPartHand", "adsCompressorAirBlower", "jumperCables", "adsOilGun", "adsChargerJumperCables"}) do
+    local before = crosshairDraws
     player.held = {typeName = "ADS_TEST." .. name}
     hud.draw()
+    assert(crosshairDraws == before + 1, name .. " keeps the first-person reticle away from service markers")
 end
-assert(crosshairDraws == beforeToolDraw + 4, "all case tools keep the first-person reticle away from the case")
+local afterToolDraw = crosshairDraws
 player.held = {typeName = "chainsaw"}
 hud.draw()
-assert(crosshairDraws == beforeToolDraw + 4, "unrelated tools keep their own reticle behavior")
+assert(crosshairDraws == afterToolDraw, "unrelated tools keep their own reticle behavior")
 player.held = nil
-for slot = 1, 3 do
-    local holder = case.spec_handToolHolders.handToolHolders[slot]
-    assert(M.blocksHolderAction({handToolHolder = holder}), "native R goes through case selection")
-    assert(M.requestServer(case, player, slot) and player.held == holder:getSpawnedHandTool(), "selected tool goes in hand")
+for _, action in ipairs({1, 2, 3, M.ACTION.TAKE_TESTER}) do
+    local slot = action == M.ACTION.TAKE_TESTER and 4 or action
+    assert(M.requestServer(case, player, action) and player.held == proxies[slot], "selected item goes in hand")
     assert(not M.requestServer(case, player, slot % 3 + 1), "a second tool cannot replace a held tool")
-    assert(M.requestServer(case, player, slot) and player.held == nil and holder.tool ~= nil, "repeat choice returns tool")
+    assert(M.getReturnChoice(case, player) == M.ACTION.STORE_TOOL)
+    assert(M.requestServer(case, player, M.ACTION.STORE_TOOL) and player.held == nil and slots[slot] ~= nil,
+        "return puts the same item back in its place")
 end
+assert(menuOptions[7].action == M.ACTION.TAKE_TESTER, "the seventh menu sector takes the tester")
 local gun = {
     configFileName = "objects/greaseGun/greaseGunItem.xml", configurations = {baseColor = 8},
     getOwnerFarmId = function() return 1 end, getFillUnitFillLevel = function() return 125.75 end,
@@ -296,12 +317,12 @@ g_fillTypeManager = {
     getFillTypeIndexByName = function(_, name) assert(name == "ADS_GREASE_PREMIUM"); return 91 end
 }
 local consumed = 0
-ADS_Canisters = {consumeStoredGreaseGun = function(p, tool, v)
+ADS_Canisters.consumeStoredGreaseGun = function(p, tool, v)
     assert(p == player and p.held == tool and v == gun)
     p.held = nil
     consumed = consumed + 1
     return true
-end}
+end
 local function holdGun()
     player.held = {getCanisterVehicle = function() return gun end}
 end
@@ -404,10 +425,45 @@ lookAction:run()
 assert(not case[key].open and not M.getCanBePickedUp(case, nativePickup, player), "R closes the case and pickup waits for the animation")
 local beforeClose = #lidSounds
 M.onUpdate(case, cfg.CLOSE_MS)
-assert(pose[1] == 0 and pose[2] == 0, "lid and drawer return to the closed pose")
+assert(pose[1] == 0 and pose[2] == 0 and pose[6] == 0, "lid and drawers return to the closed pose")
 assert(#lidSounds == beforeClose + 1 and lidSounds[#lidSounds] == "tool.toolCase.close")
 assert(M.getCanBePickedUp(case, nativePickup, player), "pickup returns at the closed stop")
+case.i3dMappings.batteryTesterNode = 12
+local children = {[20] = 21, [21] = 22, [22] = 23}
+getChildAt = function(node, index) assert(index == 0); return assert(children[node]) end
+link = function(parent, child) assert(parent == 12 and child == 21) end
+delete = function(node) assert(node == 20) end
+g_i3DManager = {
+    loadSharedI3DFile = function(_, path)
+        assert(path == "mods/ADS_TEST/objects/batteryTester/batteryTester.i3d")
+        return 20, 24
+    end,
+    releaseSharedI3DFile = function(_, requestId) assert(requestId == 24) end
+}
+local painted
+ADS_Canisters.copyToolItemPaint = function(item, resolveTarget)
+    assert(item == slots[4] and resolveTarget("testerBody") == 23)
+    painted = true
+end
+M.updateToolVisuals(case)
+assert(painted, "the lower drawer shows the tester's own selected paint")
 M.onDelete(case)
 assert(lookAction == nil, "deleting the last case removes the native action")
+
+ConfigurationUtil = {getConfigItemByConfigId = function(_, name, index)
+    assert(name == "design2", "contents use a separate configuration category")
+    return {saveId = index == 2 and "WITH_TOOLS" or "EMPTY"}
+end}
+case.configurations = {design2 = 1}
+M.onLoad(case)
+assert(not case[key].spawnToolSet, "an empty purchase has no tools")
+case.configurations.design2 = 2
+M.onLoad(case)
+assert(case[key].spawnToolSet, "an equipped purchase gets the set")
+M.onLoad(case, {key = "vehicles.vehicle(0)", xmlFile = xml})
+assert(not case[key].spawnToolSet, "loading a saved case restores its slots without generating more tools")
+values["vehicles.vehicle(0).ADS_TEST.adsToolCase#contents"] = nil
+M.onLoad(case, {key = "vehicles.vehicle(0)", xmlFile = xml})
+assert(case[key].spawnToolSet, "the old built-in set migrates once")
 
 print("ADS_ToolCaseTest: passed")

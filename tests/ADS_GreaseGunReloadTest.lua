@@ -223,7 +223,7 @@ cartridge=looseCartridge
 
 -- The physical gun's shop color follows the split barrel without painting
 -- over the replacement cartridge or its unpainted inner sleeve.
-ADS_Canisters = { FLUIDS={}, getCanisterFluid=function() return nil,0,0 end }
+dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/items/ADS_CanisterHandTool.lua")
 local H = adsCanisterHandTool
 local body = {material="default",children={

@@ -255,11 +255,8 @@ local distance = ADS_Utils.getDistanceToVehicleBounds
 ADS_Utils.getDistanceToVehicleBounds = function() return 1 end
 ADS_Main = {vehicles = {vehicle}}
 vehicle.getOwnerFarmId = function() return 0 end
--- The wrench opens the self-service window at a foreign listed vehicle too:
--- it offers inspections only, so the usual tool box rule applies.
-local toolBoxText = "ads_self_repair_tool_box_needed"
+-- An independent wrench opens inspections at foreign listed vehicles too.
 equal(P.findWorkVehicle(player), vehicle, "wrench targets a foreign listed vehicle for an inspection")
-equal(P.getWorkBlockText(vehicle, nil), toolBoxText, "only the missing tool box blocks the window")
 equal(P.canPrepareAtVehicle(player, vehicle, nil), false, "preparation needs the wrench")
 ok, reason = P.startSession(vehicle, 1)
 equal(ok, false, "no session without a self-service order")
@@ -317,9 +314,10 @@ end
 Utils.appendedFunction = function(original, appended)
     return function(self, ...) original(self, ...); return appended(self, ...) end
 end
-local notification, hint, inspectionProgress
+local notification, actionHint, inspectionProgress
 ADS_Hud = {showNotification = function(text) notification = text end,
-    clearHandActionHint = function() end, setHandActionHint = function(text) hint = text end,
+    clearHandActionHint = function() end, setHandActionHint = function() end,
+    showHandActionContext = function(_, _, _, text) actionHint = text end,
     clearFieldInspectionActivity = function() inspectionProgress = nil end,
     setFieldInspectionActivity = function(value) inspectionProgress = value end}
 local wrench = {configFileName = "objects/toolBox/impactWrench.xml",
@@ -349,7 +347,7 @@ HandTool.registerActionEvents(wrench)
 g_time, g_currentDt = 1000, 250
 PlayerInputComponent.update(player.inputComponent, 250)
 equal(active.activate ~= true, true, "no self-service order: left click has nothing to start")
-equal(hint, toolBoxText, "wrench names the missing tool box, not the owner")
+equal(actionHint, "ads_self_repair_hold_to_open", "the wrench offers the workshop without a tool case")
 notification = nil
 callbacks.inspection(0)
 for _ = 1, 7 do
@@ -357,10 +355,11 @@ for _ = 1, 7 do
     PlayerInputComponent.update(player.inputComponent, 100)
     callbacks.inspection(1)
 end
-equal(notification, toolBoxText, "holding the key asks for the tool box")
-equal(ADS_WorkshopDialog.INSTANCE, nil, "no window without the tool box")
+equal(notification, nil, "holding the key does not request a tool case")
+equal(inspectionProgress ~= nil, true, "holding the key starts workshop preparation")
 -- Bare hands may inspect a sale vehicle even when normal farm access refuses.
 player.currentHandTool = nil
+PlayerInputComponent.update(player.inputComponent, 250) -- putting the wrench away cancels preparation
 player.targeter = {getClosestTargetedNodeFromType = function() return 7 end}
 g_currentMission.getNodeObject = function() return vehicle end
 g_currentMission.accessHandler.canPlayerAccess = function() return false end

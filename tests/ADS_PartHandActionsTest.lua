@@ -1,105 +1,118 @@
--- Client/server flow of the held part and item actions (ADS_Canisters):
--- timed install with the activity panel, replacement handing the removed
--- part over, cancellation rules and destroying the held item.
--- Run from the mod root: texlua tests/ADS_PartHandActionsTest.lua
-
-g_currentModName = "ADS"; g_currentModDirectory = "/"
-local shown, sent, synced = {}, {}, {}
-g_i18n = { getText = function(_, k) return k end }
-g_server = {}
-g_currentMission = { showBlinkingWarning = function(_, t) shown[#shown+1] = t end }
-AdvancedDamageSystem = { STATUS = { MAINTENANCE = "MAINT" } }
-ADS_Config = { HAND_TOOLS = { PART_INSTALL_DURATION_MS = 6000 } }
-local log = {}
-ADS_Maintenance = { PROCEDURE_TYPES = { REPLACE_CONSUMABLE = "RC" },
-  recordManualService = function(v, procedure, targetId, quality, price)
-    log[#log+1] = { isVisible = true, isManualService = true, price = price }
-  end }
-ADS_ConsumableActionEvent = { refreshDialogs = function() end }
-local hud = nil
-ADS_Hud = { setHandActivity = function(t, p, i) hud = { t, p, i } end, clearHandActivity = function() hud = nil end }
-local installedSlot, blockReason, installCalls = true, nil, 0
-ADS_Consumables = { PART_BLOCK_REASONS = { NOT_APPLICABLE = 1, ENGINE_RUNNING = 3 },
-  getPartBlockTextKey = function(r) return "block_" .. r end,
-  isConsumableInstalled = function() return installedSlot end,
-  extractPartState = function() return { grade = "S", quality = "LIZARD", health = 0.2, soc = 0.1 } end,
-  getPartInstallBlockReason = function() return blockReason end,
-  installPart = function(v, k, s, p) installCalls = installCalls + 1; return true end }
-local spawned
-ADS_ConsumablePack = { getPartState = function() return { targetId = "battery", grade = "S", quality = "PREMIUM", health = 1, soc = 0.9 } end,
-  spawnPartIntoHandsServer = function(p, v, k, s, c) spawned = { p, v, k, s } end }
-ADS_CanisterEvent = { sendFeedback = function(c, f) sent[#sent+1] = f end, broadcastParkState = function() end }
-local dialogCallback
-YesNoDialog = { show = function(cb, target, text, title) dialogCallback = function(yes) cb(target, yes) end end }
-dofile("scripts/items/ADS_Canisters.lua")
-local M = ADS_Canisters
-M.isCanisterHandTool = function(h) return h ~= nil and h[M.HAND_TOOL_SPEC_NAME] ~= nil end
-M.stopPourServer = function() end
-M.requestPourStop = function() end
-
-local player = { rootNode = 5 }
-g_localPlayer = player
-local vehicle = { spec_AdvancedDamageSystem = { maintenanceLog = log }, getDistanceToNode = function() return 1 end }
-local function newProxy()
-  local detail = { delete = function(self) self.isDeleted = true end, getName = function() return "Battery" end }
-  return { [M.HAND_TOOL_SPEC_NAME] = { canPour = false, vehicle = detail },
-    getCarryingPlayer = function() return player end, getIsHeld = function() return true end,
-    raiseActive = function() end, delete = function(self) self.isDeleted = true end }, detail
+-- Held parts install only at their projected, reachable service point.
+-- Run: python tests/run_tests.py ADS_PartHandActionsTest.lua
+ g_currentModName, g_currentModDirectory, g_time, g_screenAspectRatio = "ADS", "", 0, 16/9
+dofile("scripts/ADS_Config.lua")
+local shown, installed, spawned, held = {}, 0, nil, nil
+local partId, slot, reason, reachable, aimed, occluded = "battery", true, nil, true, true, false
+local px, markerKey = 0, nil
+local vehicle = {rootNode = 1, spec_AdvancedDamageSystem = {}, isServer = true,
+    getFullName = function() return "Tractor" end}
+local player = {rootNode = 2, isControlled = true,
+    getIsInVehicle = function() return false end, getAreHandsHoldingObject = function() return false end,
+    getHeldHandTool = function() return held end, getLookRay = function() return 0, 1, 3, 0, 0, -1 end}
+g_localPlayer, g_server = player, {}
+g_i18n = {getText = function(_, key) return key end}
+g_currentMission = {vehicleSystem = {vehicles = {vehicle}}, getNodeObject = function() return vehicle end,
+    showBlinkingWarning = function(_, text) shown[#shown + 1] = text end}
+ADS_Utils = {getDistanceToVehicleBounds = function() return 1 end}
+ADS_ServicePoints = {isDrainTool = function() return false end, canAccess = function(v) return v == vehicle end,
+    getInspectionPointOffset = function(_, key)
+        markerKey = key
+        local offset = {key == "battery" and 0.5 or -0.5, 1, 0}
+        return offset, offset
+    end,
+    getOffsetPosition = function(_, o) return unpack(o) end,
+    isDrainWithinReach = function(_, _, x) return reachable and x < 2 end}
+ADS_Consumables = {PART_BLOCK_REASONS = {NOT_APPLICABLE = 1},
+    getPartBlockTextKey = function(r) return "block_" .. r end,
+    getPartInstallBlockReason = function() return reason end,
+    isConsumableInstalled = function() return slot end,
+    extractPartState = function() return {health = 0.2, quality = "LIZARD"} end,
+    installPart = function() installed = installed + 1; return true end}
+ADS_ConsumablePack = {getPartTargetId = function() return partId end,
+    getPartState = function() return {targetId = partId, grade = "M", quality = "PREMIUM"} end,
+    spawnPartIntoHandsServer = function(_, _, _, state) spawned = state end}
+ADS_PlayerWorkshop = {hasActiveWork = function() return false end}
+ADS_ServiceMaterial = {consumeCost = function() return 0 end}
+ADS_Maintenance = {PROCEDURE_TYPES = {REPLACE_CONSUMABLE = "replace"}, recordManualService = function() end}
+ADS_CanisterEvent = {sendFeedback = function() end}
+ADS_FieldFilters = {getPointKeys = function() error("parts must not use screw-on filter points") end}
+ADS_ToolCase = {getMarker = function() return nil end}
+ADS_Hud = {setHandActivity = function() error("part progress belongs on its point") end,
+    showHandActionContext = function() error("no native bottom replacement hint") end}
+g_gui = {getIsGuiVisible = function() return false end}
+g_cameraManager = {getActiveCamera = function() return 3 end}
+CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TERRAIN = 4, TREE = 8, VEHICLE = 16}
+RaycastUtil = {raycastClosest = function() return 1 end}
+getWorldTranslation = function(node) if node == 2 then return px, 1, 1 end; return 0, 1, 3 end
+worldToLocal = function() return 0, 0, -1 end
+getNearClip = function() return 0.1 end
+project = function() return aimed and 0.5 or 0.8, 0.5 end
+raycastAll = function(_, _, _, _, _, _, callback, object)
+    if occluded then object[callback](object, 99) end
 end
-local target = vehicle
-M.findInstallTarget = function() return target end
-
--- occupied slot: no confirmation, 6 s of progress, then the install
-local proxy = newProxy()
-M.requestInstall(proxy)
-assert(dialogCallback == nil and M.isInstallInProgress(proxy), "a replacement starts without a confirmation")
-for i = 1, 29 do M.updateInstallClient(proxy, 200) end
-M.updateInstallClient(proxy, 200)
-assert(installCalls == 1 and hud == nil and not M.isInstallInProgress(), "install after 6 s")
-assert(spawned ~= nil and spawned[4].quality == "LIZARD" and spawned[4].health == 0.2, "replaced part goes to the hands")
-
--- empty slot: no dialog; looking away cancels
-installedSlot = false; spawned = nil; dialogCallback = nil
-local proxy2 = newProxy()
-M.requestInstall(proxy2)
-assert(dialogCallback == nil and M.isInstallInProgress(proxy2))
-M.updateInstallClient(proxy2, 1000)
-target = nil
-M.updateInstallClient(proxy2, 200)
-assert(not M.isInstallInProgress() and shown[#shown] == "ads_part_install_cancelled" and hud == nil)
-target = vehicle
--- rule change (engine started) cancels with the reason
-M.requestInstall(proxy2)
-blockReason = 3
-M.updateInstallClient(proxy2, 250)
-assert(not M.isInstallInProgress() and shown[#shown] == "block_3")
-blockReason = nil
--- pressing the action again cancels
-M.requestInstall(proxy2); M.requestInstall(proxy2)
-assert(not M.isInstallInProgress())
--- empty slot install: no spawn
-M.requestInstall(proxy2); M.updateInstallClient(proxy2, 6000)
-assert(installCalls == 2 and spawned == nil)
-
--- destroy: confirmation, then item and proxy gone
-local proxy3, item = newProxy()
-M.requestDestroy(proxy3)
-assert(not item.isDeleted)
-dialogCallback(false); assert(not item.isDeleted, "declined destroy keeps the item")
-M.requestDestroy(proxy3); dialogCallback(true)
-assert(item.isDeleted and proxy3[M.HAND_TOOL_SPEC_NAME].isReleased, "destroyed")
-assert(M.destroyServer(player, proxy3) == false, "second destroy ignored")
--- bottom hint line: install or replace while the install can start, nothing otherwise
-local proxy4 = newProxy()
-installedSlot, blockReason = true, nil
-assert(M.getInstallHint(proxy4, vehicle) == "ads_hint_replace_battery", "occupied slot: replace hint")
-installedSlot = false
-assert(M.getInstallHint(proxy4, vehicle) == "ads_hint_install_battery", "empty slot: install hint")
-local _, hintIcon = M.getInstallHint(proxy4, vehicle)
-assert(hintIcon == "images/icons/workshop/workshop_performance_battery_capacity.dds", "battery hint icon")
-blockReason = 3
-assert(M.getInstallHint(proxy4, vehicle) == nil, "blocked install: no hint")
-blockReason = nil
-assert(M.getInstallHint(proxy4, nil) == nil, "no target: no hint")
-
-print("ADS_PartHandActionsTest: PASS")
+local draws = {}
+Overlay = {new = function(path) return {setUVs = function() end, setDimension = function() end,
+    setPosition = function() end, setColor = function() end, setRotation = function() end,
+    render = function() draws[path] = true end, delete = function() end} end}
+GuiUtils = {getUVs = function(value) return value end}
+RenderText = {ALIGN_LEFT = 0, ALIGN_CENTER = 1}
+setTextAlignment, setTextColor, setTextBold = function() end, function() end, function() end
+getTextWidth, renderText = function() return 0.1 end, function() end
+dofile("scripts/items/ADS_Canisters.lua")
+dofile("gui/hud/ADS_ServicePointHud.lua")
+local M, H = ADS_Canisters, ADS_ServicePointHud
+local function proxy()
+    local item = {delete = function(self) self.isDeleted = true end}
+    held = {[M.HAND_TOOL_SPEC_NAME] = {vehicle = item, canPour = false},
+        getCarryingPlayer = function() return player end, getIsHeld = function() return true end,
+        raiseActive = function() end, delete = function(self) self.isDeleted = true end}
+    return held, item
+end
+local function look()
+    g_time = g_time + 250
+    H.update(player, held, true)
+end
+for _, key in ipairs({"battery", "airFilter"}) do
+    partId = key
+    local tool, item = proxy()
+    aimed, reachable, occluded, px, reason, slot = false, true, false, 0, nil, true
+    look()
+    assert(markerKey == key and M.findInstallTarget(tool) == nil, "body aim does not select replacement")
+    M.requestInstall(tool)
+    assert(not M.isInstallInProgress(), "clicking the body cannot start work")
+    aimed = true; look()
+    assert(M.findInstallTarget(tool) == vehicle, "held part selects its own point even with bare-hand markers hidden")
+    H.startAction(player)
+    assert(M.isInstallInProgress(tool))
+    M.updateInstallClient(tool, 3000)
+    assert(M.getInstallProgress(tool) == 0.5 and installed == (key == "battery" and 0 or 1))
+    draws = {}; H.draw()
+    assert(draws["images/textures/ui/servicePointProgress.dds"], "timed replacement renders progress on the point")
+    aimed = false
+    M.updateInstallClient(tool, 200)
+    assert(not M.isInstallInProgress(), "looking off the point cancels even when still beside the machine")
+    aimed = true; look(); H.startAction(player)
+    H.startAction(player)
+    assert(not M.isInstallInProgress(), "second click cancels work")
+    look(); H.startAction(player)
+    reason = 3; M.updateInstallClient(tool, 200)
+    assert(not M.isInstallInProgress() and shown[#shown] == "block_3", "changed safety rule cancels")
+    reason = nil; look(); H.startAction(player)
+    M.updateInstallClient(tool, 6000)
+    assert(item.isDeleted and spawned.health == 0.2, "completed replacement consumes new item and returns old condition")
+    H.clear()
+end
+partId = "battery"
+local tool = proxy()
+look()
+px = 3
+assert(not M.installServer(player, tool, vehicle), "server rejects a distant point regardless of body distance")
+px, reachable = 0, false
+assert(not M.installServer(player, tool, vehicle), "server requires point reach")
+reachable, reason = true, 2
+assert(not M.installServer(player, tool, vehicle), "server rejects incompatible part")
+reason, slot, spawned = nil, false, nil
+look(); H.startAction(player); M.updateInstallClient(tool, 6000)
+assert(installed == 3 and spawned == nil, "empty slot installs without spawning a removed part")
+print("ADS held-part points: body rejection, per-part anchors, progress, cancellation, swap and server reach passed")

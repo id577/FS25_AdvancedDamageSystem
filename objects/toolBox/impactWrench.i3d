@@ -6,7 +6,7 @@
   </Asset>
 
   <Files>
-    <File fileId="1" filename="../../images/textures/toolBox/impactWrench_diffuse.dds"/>
+    <File fileId="1" filename="../../images/textures/toolBox/impactWrench_case_diffuse.dds"/>
     <File fileId="2" filename="../../images/textures/toolBox/impactWrench_specular.dds"/>
     <File fileId="3" filename="../../images/textures/toolBox/impactWrench_normal.dds"/>
   </Files>

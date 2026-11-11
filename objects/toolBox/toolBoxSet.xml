@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsToolBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- Compatibility with saves made while the equipped case was a separate shop entry. -->
+    <storeData>
+        <name>$l10n_ads_tool_box_set_name</name>
+        <functions>
+            <function>$l10n_ads_tool_box_set_function</function>
+        </functions>
+        <image>images/pictures/store/toolBox.dds</image>
+        <price>390</price>
+        <showInStore>false</showInStore>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_tool_box_name</typeDesc>
+        <filename>objects/toolBox/fieldService620.i3d</filename>
+        <size width="0.62" length="0.37" height="0.52"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.16 0" solverIterationCount="10" mass="6"/>
+        </components>
+    </base>
+
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE" isDefault="true">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_GRAPHITE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_NAVY"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_OLIVE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_SLATE_BLUE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_OXBLOOD"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_WARM_SAND"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_BLACK"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_SILVER"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_PETROL"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_MOSS"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_COPPER"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_PLUM"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_OCHRE"/>
+            </material>
+        </baseColorConfiguration>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY">
+            <material materialSlotName="adsToolBox_mat">
+                <colorScale value="ADS_EQUIPMENT_IVORY"/>
+            </material>
+        </baseColorConfiguration>
+    </baseColorConfigurations>
+
+
+    <adsToolCase withTools="true"/>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBody"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="toolBox" node="0&gt;"/>
+        <i3dMapping id="wrenchNode" node="0&gt;0"/>
+        <i3dMapping id="ratchetNode" node="0&gt;1"/>
+        <i3dMapping id="filterPliersNode" node="0&gt;2"/>
+        <i3dMapping id="toolBox_vis" node="0&gt;4"/>
+        <i3dMapping id="latchPivotL" node="0&gt;4|10"/>
+        <i3dMapping id="latchPivotR" node="0&gt;4|11"/>
+        <i3dMapping id="lidPivot" node="0&gt;4|12"/>
+        <i3dMapping id="drawerPivot" node="0&gt;4|1"/>
+        <i3dMapping id="lowerDrawerPivot" node="0&gt;4|13"/>
+        <i3dMapping id="batteryTesterNode" node="0&gt;4|13|5"/>
+        <i3dMapping id="interactionPoint" node="0&gt;3"/>
+        <i3dMapping id="beltBody" node="0&gt;"/>
+    </i3dMappings>
+</vehicle>

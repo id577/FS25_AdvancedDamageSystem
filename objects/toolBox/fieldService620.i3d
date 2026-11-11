@@ -100,6 +100,7 @@
           <Shape name="lowerDrawerPivot_brushed_steel" translation="-0.282 -0.055 0.139" rotation="90 90 0" shapeId="32" nodeId="90" castsShadows="true" receiveShadows="true" materialIds="4"/>
           <Shape name="lowerDrawerPivot_graphite_hardware" translation="-0.268 0.0085 0.005" shapeId="33" nodeId="91" castsShadows="true" receiveShadows="true" materialIds="6"/>
           <Shape name="lowerDrawerPivot_graphite_interior" translation="0 -0.063 0.005" shapeId="34" nodeId="92" castsShadows="true" receiveShadows="true" materialIds="7"/>
+          <TransformGroup name="batteryTesterNode" translation="0 -0.041 0.105" rotation="0 -90 0" nodeId="200"/>
         </TransformGroup>
         <Shape name="topAccessories_black_oxide" shapeId="35" nodeId="93" castsShadows="true" receiveShadows="true" materialIds="3"/>
         <Shape name="topAccessories_brushed_steel" shapeId="36" nodeId="94" castsShadows="true" receiveShadows="true" materialIds="4"/>

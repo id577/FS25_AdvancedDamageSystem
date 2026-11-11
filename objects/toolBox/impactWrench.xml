@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <handTool type="adsImpactWrench" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
-    <!-- ADS: cordless 1/2" impact wrench of the tool case (model: 1_other_data/toolBox, about 6.8k triangles).
-         Spawned by the case's hand tool holder (lying in the foam pocket) and tethered to the case (required for
-         spawned holder tools); never sold or saved on its own. Opens and operates self-service work through
+    <!-- ADS: cordless 1/2" impact wrench (model: 1_other_data/toolBox, about 6.8k triangles).
+         Firm-grip proxy of the physical tool impactWrenchItem.xml (sold, saved and stored in the field service
+         case or a vehicle tool box): ADS_Canisters parks the item and hands out this proxy, which copies its
+         paint (mapping body); never sold or saved on its own. Opens and operates self-service work through
          ADS_PlayerWorkshop: workPivot moves the body around the grip, triggerNode slides the trigger in and
          socketNode turns the socket during impact accents. Grip/camera nodes copy the oil dispenser gun. -->
     <storeData>
@@ -19,7 +20,7 @@
         <canBeSold>false</canBeSold>
     </storeData>
 
-    <base canCrouch="true" mustBeHeld="true" canBeSaved="false">
+    <base canCrouch="true" mustBeHeld="true" canBeDropped="false" canBeSaved="false">
         <typeDesc>$l10n_ads_impact_wrench_name</typeDesc>
         <filename>objects/toolBox/impactWrench.i3d</filename>
         <graphics node="graphics" lockFirstPerson="true"/>
@@ -27,18 +28,13 @@
         <firstPersonNode node="firstPersonNode"/>
     </base>
 
-    <storable>
-        <holderType type="ADSIMPACTWRENCH" node="holderNode"/>
-    </storable>
-
-    <tethered warningText="$l10n_ads_impact_wrench_range_warning" actionRange="10" range="15"/>
-
     <i3dMappings>
         <i3dMapping id="impactWrench" node="0>"/>
         <i3dMapping id="firstPersonNode" node="0>0"/>
         <i3dMapping id="graphics" node="0>1"/>
         <i3dMapping id="workPivot" node="0>1|0"/>
         <i3dMapping id="wrench_vis" node="0>1|0|0|0"/>
+        <i3dMapping id="body" node="0>1|0|0|0"/>
         <i3dMapping id="triggerNode" node="0>1|0|0|0|0"/>
         <i3dMapping id="socketNode" node="0>1|0|0|0|1"/>
         <i3dMapping id="handNode" node="0>2"/>

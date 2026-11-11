@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="impactWrenchItem" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/toolBox/impactWrench_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/toolBox/impactWrench_specular.dds"/>
+    <File fileId="3" filename="../../images/textures/toolBox/impactWrench_normal.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="mat_impactWrench" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="2"/>
+    </Material>
+    <Material name="collision" materialId="900" diffuseColor="0.8 0.8 0.8 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="impactWrenchItem.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="impactWrenchItem" shapeId="4" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="900" staticFriction="1" dynamicFriction="1">
+      <TransformGroup name="visual" translation="0 0.1545 -0.005" nodeId="2">
+        <TransformGroup name="workPivot" translation="0.000184253 -0.0122568 -0.0495487" nodeId="1000">
+          <TransformGroup name="workVisuals" translation="-0.000184253 0.0122568 0.0495487" nodeId="1001">
+            <Shape name="wrench_vis" shapeId="1" collision="false" clipDistance="60" nodeId="1002" castsShadows="true" receiveShadows="true" materialIds="1">
+              <TransformGroup name="triggerNode" translation="0 -0.01 -0.019" nodeId="1003">
+                <Shape name="trigger" shapeId="2" collision="false" clipDistance="30" nodeId="1004" castsShadows="true" receiveShadows="true" materialIds="1" />
+              </TransformGroup>
+              <TransformGroup name="socketNode" translation="0 0.05 0.084" nodeId="1005">
+                <Shape name="socket" shapeId="3" collision="false" clipDistance="40" nodeId="1006" castsShadows="true" receiveShadows="true" materialIds="1" />
+              </TransformGroup>
+            </Shape>
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

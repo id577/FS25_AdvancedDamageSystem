@@ -41,7 +41,7 @@
 --  materials; shader dirt blends over them as clogging increases.
 --  Visual nodes are cached once; state changes update them without a timer
 --  or extra saved/networked state. Labels use a gentler dirt amount.
---  A part dismantled from a vehicle (pre-shift inspection) or replaced by a
+--  A part dismantled from an inspection dialog or a vehicle service point, or replaced by a
 --  part from the hands is spawned as a single part with the vehicle's grade,
 --  its quality and state and goes straight into the player's firm grip.
 --  New parts come boxed; a removed air filter is the bare element without
@@ -990,8 +990,8 @@ local function isWithinVehicleReach(player, vehicle)
 end
 
 --- Why the player cannot take the installed part out into the hands, as an
---- ADS_Canisters.FEEDBACK code, or nil. Client (dialog) and server share it.
-function ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey)
+--- ADS_Canisters.FEEDBACK code. Point requests use anchor reach instead of dialog/body reach.
+function ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey, atPoint)
     local feedback = ADS_Canisters.FEEDBACK
     if vehicle == nil or vehicle.isDeleted or PART_ITEM_FILENAMES[consumableKey] == nil then
         return feedback.INSTALL_BLOCK_BASE + ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE
@@ -1006,11 +1006,26 @@ function ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumabl
         return feedback.PART_HANDS_FULL
     end
 
-    if not isWithinVehicleReach(player, vehicle) then
+    if not atPoint and not isWithinVehicleReach(player, vehicle) then
         return feedback.PART_UNAVAILABLE
     end
 
     return nil
+end
+
+-- Point actions share the dialog's removal rules and add hands-on reach.
+function ADS_ConsumablePack.getDismantlePointBlockKey(player, vehicle, consumableKey)
+    if player == nil or player.rootNode == nil or player.rootNode == 0
+        or player:getIsInVehicle() or not ADS_ServicePoints.canAccess(vehicle, player) then
+        return "ads_service_point_unavailable"
+    end
+    local _, offset = ADS_ServicePoints.getInspectionPointOffset(vehicle, consumableKey)
+    if offset == nil or not ADS_ServicePoints.isDrainWithinReach(vehicle, offset, getWorldTranslation(player.rootNode)) then
+        return "ads_service_point_unavailable"
+    end
+    local reason = ADS_Consumables.getPartRemoveBlockReason(vehicle, consumableKey, player)
+    if reason ~= nil then return ADS_Consumables.getPartBlockTextKey(reason) end
+    if not ADS_Canisters.canTakeIntoHands(player) then return "ads_part_hands_full" end
 end
 
 local function onPartItemLoaded(_, vehicles, loadingState, arguments)
@@ -1046,7 +1061,11 @@ local function onPartItemLoaded(_, vehicles, loadingState, arguments)
     -- run again because the world may have changed while it loaded. A
     -- replaced part (partState given) already left the vehicle.
     if partState == nil then
-        local feedback = ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey)
+        local feedback = ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey, arguments.atPoint)
+        if feedback == nil and arguments.atPoint
+            and ADS_ConsumablePack.getDismantlePointBlockKey(player, vehicle, consumableKey) ~= nil then
+            feedback = ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
+        end
         if feedback == nil then
             local reason
             partState, reason = ADS_Consumables.removePartToState(vehicle, consumableKey, player)
@@ -1078,7 +1097,7 @@ end
 --- Server: loads the single part item matching snapshot (grade, quality)
 --- next to the player. partState nil = dismantle (taken out on load),
 --- otherwise the state of a part that already left the vehicle.
-local function loadPartItem(player, vehicle, consumableKey, snapshot, partState, connection, position)
+local function loadPartItem(player, vehicle, consumableKey, snapshot, partState, connection, position, atPoint)
     local feedbackCodes = ADS_Canisters.FEEDBACK
     local itemFilename = REMOVED_PART_ITEM_FILENAMES[consumableKey] or PART_ITEM_FILENAMES[consumableKey]
     local filename = itemFilename ~= nil and Utils.getFilename(itemFilename, MOD_DIRECTORY) or nil
@@ -1109,7 +1128,8 @@ local function loadPartItem(player, vehicle, consumableKey, snapshot, partState,
         vehicle = vehicle,
         consumableKey = consumableKey,
         partState = partState,
-        connection = connection
+        connection = connection,
+        atPoint = atPoint
     })
     return nil
 end
@@ -1124,12 +1144,16 @@ function ADS_ConsumablePack.spawnRemovedPartServer(vehicle, consumableKey, partS
 end
 
 --- Server: takes the installed part out into the player's hands.
-function ADS_ConsumablePack.dismantleToHandServer(player, vehicle, consumableKey, connection)
+function ADS_ConsumablePack.dismantleToHandServer(player, vehicle, consumableKey, connection, atPoint)
     if g_server == nil or player == nil then
         return false
     end
 
-    local feedback = ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey)
+    local feedback = ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey, atPoint)
+    if feedback == nil and atPoint
+        and ADS_ConsumablePack.getDismantlePointBlockKey(player, vehicle, consumableKey) ~= nil then
+        feedback = ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
+    end
     if feedback == nil and pendingDismantles[vehicle] ~= nil
         and pendingDismantles[vehicle][consumableKey] then
         feedback = ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
@@ -1137,7 +1161,7 @@ function ADS_ConsumablePack.dismantleToHandServer(player, vehicle, consumableKey
 
     if feedback == nil then
         feedback = loadPartItem(player, vehicle, consumableKey,
-            ADS_Consumables.extractPartState(vehicle, consumableKey), nil, connection)
+            ADS_Consumables.extractPartState(vehicle, consumableKey), nil, connection, nil, atPoint)
         if feedback == nil then
             setDismantlePending(vehicle, consumableKey, true)
             return true
@@ -1165,7 +1189,10 @@ function ADS_ConsumablePack.spawnPartIntoHandsServer(player, vehicle, consumable
 end
 
 --- Client: asks for the installed part to be taken out into the hands.
-function ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey)
+function ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey, atPoint)
+    if atPoint and ADS_ConsumablePack.getDismantlePointBlockKey(g_localPlayer, vehicle, consumableKey) ~= nil then
+        return false
+    end
     if ADS_Audio ~= nil then
         -- The removal sound belongs to the vehicle that loses the part (the
         -- drain sound of ADS_ConsumableActionEvent follows the same rule).
@@ -1173,10 +1200,10 @@ function ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey)
     end
 
     if g_server ~= nil then
-        return ADS_ConsumablePack.dismantleToHandServer(g_localPlayer, vehicle, consumableKey, nil)
+        return ADS_ConsumablePack.dismantleToHandServer(g_localPlayer, vehicle, consumableKey, nil, atPoint)
     end
 
-    ADS_CanisterEvent.sendDismantleRequest(vehicle, consumableKey)
+    ADS_CanisterEvent.sendDismantleRequest(vehicle, consumableKey, atPoint)
     return true
 end
 
@@ -1344,6 +1371,11 @@ end
 function ADS_ConsumablePack.getChargerCableEnd(vehicle, positive)
     local clamp = ADS_ConsumablePack.getBatteryTerminalNode(vehicle, positive)
     return findChildByName(clamp, "cableEnd") or clamp
+end
+
+function ADS_ConsumablePack.getPartTargetId(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    if spec ~= nil and spec.looseItemFilename == nil then return spec.targetId end
 end
 
 --- State of the part carried by this item. Grade and quality come from the

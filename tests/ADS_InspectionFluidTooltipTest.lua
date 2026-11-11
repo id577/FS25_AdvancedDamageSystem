@@ -1907,7 +1907,8 @@ do
         local text = readTypeHelp()
         check(workshop.fluidConditionTooltipTitle.text == localized.ads_ws_executor,
             "executor help uses the parameter name as its title")
-        check(text:find("toolbox and impact wrench", 1, true) and text:find("qualifications", 1, true),
+        check(text:find("impact wrench", 1, true) and not text:find("toolbox", 1, true)
+            and text:find("qualifications", 1, true),
             "executor help explains personal work and staff requirements")
         check(text:find("clears the current work list", 1, true) and text:find("once the order has started", 1, true),
             "executor help warns about clearing the cart and the running-order restriction")

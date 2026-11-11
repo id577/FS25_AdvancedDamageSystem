@@ -190,50 +190,6 @@ full = true
 action, notice = hint(tool)
 assert(action == nil and notice == "ads_grease_gun_full")
 
--- Size warnings reuse the installation rule, not a separate UI comparison.
-dofile("scripts/core/ADS_Consumables.lua")
-ADS_VehicleProfile = {getConsumableGrade = function(vehicle) return vehicle.grade end}
-ADS_Consumables.isConsumableApplicable = function(vehicle) return vehicle.applicable ~= false end
-ADS_Consumables.isConsumableInstalled = function() return false end
-ADS_ConsumablePack = {getPartState = function(part) return part end}
-dofile("scripts/items/ADS_Canisters.lua")
-local part = {targetId = "battery", grade = "S"}
-local proxySpec = {vehicle = part, canPour = false, actionTargetTimer = 0}
-local proxy = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = proxySpec, raiseActive = function() end}
-local vehicle = {grade = "M", getFullName = function() return "Tractor" end}
-local partIcon
-for _, partId in ipairs({"battery", "airFilter"}) do
-    part.targetId = partId
-    action, partIcon, notice = ADS_Canisters.getInstallHint(proxy, vehicle)
-    assert(action == nil and notice:find("ads_part_install_wrong_grade", 1, true))
-    local nameKey = partId == "battery" and "ads_ws_consumable_battery" or "ads_ws_consumable_air_filter"
-    assert(notice:find(nameKey, 1, true), "warning must identify the held part")
-    part.grade = "m"
-    action, partIcon, notice = ADS_Canisters.getInstallHint(proxy, vehicle)
-    assert(action ~= nil and notice == nil, "matching normalized grade must clear the warning")
-    part.grade = "S"
-end
-action, partIcon, notice = ADS_Canisters.getInstallHint(proxy, nil)
-assert(action == nil and notice == nil, "looking away must clear the warning")
-vehicle.applicable = false
-action, partIcon, notice = ADS_Canisters.getInstallHint(proxy, vehicle)
-assert(action == nil and notice == nil, "unrelated vehicles must not show a size warning")
-vehicle.applicable = true
-
--- The existing target timer carries and clears the cached warning.
-dofile("scripts/items/ADS_CanisterHandTool.lua")
-local refreshTarget = upvalue(adsCanisterHandTool.onUpdate, "updatePrimaryActionTarget")
-ADS_Canisters.findInstallTarget = function() return vehicle end
-refreshTarget(proxy, 200)
-assert(proxySpec.actionHintText == nil and proxySpec.actionNoticeText ~= nil)
-part.grade = "M"
-refreshTarget(proxy, 200)
-assert(proxySpec.actionHintText ~= nil and proxySpec.actionNoticeText == nil)
-part.grade = "S"
-refreshTarget(proxy, 200)
-ADS_Canisters.findInstallTarget = function() return nil end
-refreshTarget(proxy, 200)
-assert(proxySpec.actionNoticeText == nil)
 
 -- Warning text renders orange, and the next ordinary hint returns to white.
 local currentColor, renderedColor

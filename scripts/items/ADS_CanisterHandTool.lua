@@ -16,6 +16,7 @@ local M = adsCanisterHandTool
 -- The same proxy also carries single fixed-size parts (battery, air filter;
 -- objects/<part>/<part>Hand.xml): they have no fill level and cannot pour,
 -- their grade and label come from ADS_ConsumablePack.
+-- Their primary action and progress belong to ADS_ServicePointHud, never the vehicle-wide context.
 -- A tool item (grease gun; objects/greaseGun/greaseGunHand.xml) combines
 -- this proxy with adsHandTools: this specialization only keeps the parked
 -- item (put down, destroy), the tool's primary action, hint line and sounds
@@ -79,29 +80,10 @@ local function updateVisuals(handTool)
         return
     end
     if spec.isToolProxy then
-        local vehicle = spec.vehicle
-        if handTool.isClient and vehicle ~= nil and not vehicle.isDeleted
-            and vehicle.components ~= nil and vehicle.i3dMappings ~= nil
-            and vehicle.i3dMappings.body ~= nil then
-            local body = resolveMappedNode(handTool, "body")
-            local itemBody = I3DUtil.indexToObject(vehicle.components, "body", vehicle.i3dMappings)
-            if body ~= nil and itemBody ~= nil then
-                -- Share this item's configured material, never edit the shared
-                -- i3d default (other guns may have a different shop color).
-                local material = getMaterial(itemBody, 0)
-                local atlas = getMaterial(body, 0)
-                -- Recolor the shared atlas on moving parts, preserving the
-                -- reload cartridge labels and the barrel's unpainted inside.
-                local function apply(node)
-                    if getHasClassId(node, ClassIds.SHAPE) and getMaterial(node, 0) == atlas then
-                        setMaterial(node, material, 0)
-                    end
-                    for i = 0, getNumOfChildren(node) - 1 do
-                        apply(getChildAt(node, i))
-                    end
-                end
-                apply(body)
-            end
+        if handTool.isClient and spec.vehicle ~= nil then
+            ADS_Canisters.copyToolItemPaint(spec.vehicle, function(mapping)
+                return resolveMappedNode(handTool, mapping)
+            end)
         end
         return
     end
@@ -723,13 +705,15 @@ local function updatePourSound(handTool)
     end
 end
 
---- Refreshes what the primary action can do to the vehicle under the
---- crosshair: the install action stays enabled while the carried part applies
---- to it, and the bottom hint line names the pour or install that can start.
---- Throttled: each refresh costs a raycast.
+--- Pour hints retain the existing throttled vehicle raycast. Parts use the point HUD.
 local function updatePrimaryActionTarget(handTool, dt)
     local spec = getSpec(handTool)
     if spec.isReleased then
+        spec.actionHintText = nil
+        spec.actionNoticeText = nil
+        return
+    end
+    if not spec.canPour then
         spec.actionHintText = nil
         spec.actionNoticeText = nil
         return
@@ -739,15 +723,7 @@ local function updatePrimaryActionTarget(handTool, dt)
     if spec.actionTargetTimer <= 0 then
         spec.actionTargetTimer = ACTION_TARGET_REFRESH_MS
 
-        if spec.canPour then
-            spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText = ADS_Canisters.getPourHint(handTool)
-        else
-            local vehicle = ADS_Canisters.findInstallTarget(handTool)
-            if spec.installActionEventId ~= nil then
-                g_inputBinding:setActionEventActive(spec.installActionEventId, vehicle ~= nil)
-            end
-            spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText = ADS_Canisters.getInstallHint(handTool, vehicle)
-        end
+        spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText = ADS_Canisters.getPourHint(handTool)
     end
 
     -- The refresh must keep running while the item is held.
@@ -773,7 +749,6 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.deleteRequested = false
     spec.putDownActionEventId = nil
     spec.pourActionEventId = nil
-    spec.installActionEventId = nil
 
     -- Owner client: primary action target refresh and its bottom hint.
     spec.actionTargetTimer = 0
@@ -807,7 +782,9 @@ function M:onLoad(xmlFile, baseDirectory)
     end
 
     -- A tool proxy has its own function (adsHandTools on the same type).
-    spec.isToolProxy = hasToolFunction(self)
+    -- Case tools use their own actions, either through service points or
+    -- through a specialization on the hand tool.
+    spec.isToolProxy = hasToolFunction(self) or ADS_Canisters.isCaseToolHandTool(self)
     spec.filterGripNode = resolveMappedNode(self, "filterGrip")
 
     -- Only the canister proxy (it has the fluid bodies and labels) pours;
@@ -1064,33 +1041,11 @@ function M:onRegisterActionEvents()
         g_inputBinding:setActionEventActive(destroyEventId, true)
     end
 
-    -- Loose filters use the service-point primary action registered by ADS_PlayerInput.
-    if spec.isToolProxy or spec.filterGripNode ~= nil then
+    -- Parts and loose filters use the service-point action registered by ADS_PlayerInput.
+    if spec.isToolProxy or spec.filterGripNode ~= nil or not spec.canPour then
         return
     end
 
-    if not spec.canPour then
-        -- A carried part (battery, air filter) installs into the vehicle under
-        -- the crosshair with the primary action.
-        local _, installEventId = self:addActionEvent(
-            InputAction.ACTIVATE_HANDTOOL,
-            self,
-            M.onInstallAction,
-            false,
-            true,
-            false,
-            false,
-            nil
-        )
-
-        spec.installActionEventId = installEventId
-        if installEventId ~= nil then
-            g_inputBinding:setActionEventTextPriority(installEventId, GS_PRIO_VERY_HIGH)
-            g_inputBinding:setActionEventText(installEventId, g_i18n:getText("ads_part_install_action"))
-            g_inputBinding:setActionEventActive(installEventId, false)
-        end
-        return
-    end
 
     local _, pourEventId = self:addActionEvent(
         InputAction.ACTIVATE_HANDTOOL,
@@ -1124,11 +1079,6 @@ function M:onPourAction(actionName, inputValue)
     end
 end
 
-function M:onInstallAction(actionName, inputValue)
-    if inputValue > 0 then
-        ADS_Canisters.requestInstall(self)
-    end
-end
 
 function M:onDestroyAction(actionName, inputValue)
     ADS_Canisters.requestDestroy(self)
@@ -1219,9 +1169,9 @@ function M:onDraw()
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
         ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon, ADS_Hud.COLOR_HINT_WARNING)
     end
-    if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
+    if spec.canPour and ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
-            g_i18n:getText(spec.canPour and "ads_canister_pour" or "ads_part_install_action"))
+            g_i18n:getText("ads_canister_pour"))
     end
 
     if not spec.canPour then

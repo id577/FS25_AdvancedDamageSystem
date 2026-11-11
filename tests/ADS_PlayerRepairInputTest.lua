@@ -57,8 +57,7 @@ local vehicle = {spec_AdvancedDamageSystem = {},
     rootNode = {x = 0, y = 0, z = 0}, size = {width = 3, length = 6},
     getOwnerFarmId = function() return 1 end}
 ADS_Main.vehicles = {vehicle}
-local box = {configFileName = "objects/toolBox/toolBox.xml", rootNode = {x = 4, y = 0, z = 0}}
-local wrench = {configFileName = "objects/toolBox/impactWrench.xml", spec_tethered = {attachedHolder = {parent = box}}}
+local wrench = {configFileName = "objects/toolBox/impactWrench.xml"}
 local player = {isOwner = true, isControlled = true, currentHandTool = wrench,
     rootNode = {x = 3, y = 0, z = 0},
     getIsInVehicle = function() return false end,
@@ -112,11 +111,6 @@ player.currentHandTool = nil
 tick(10)
 equal(progress, nil, "putting wrench away cancels immediately")
 player.currentHandTool = wrench
-beginPreparation()
-box.rootNode.x = 15
-tick(250)
-equal(progress, nil, "distant tool box cancels")
-box.rootNode.x = 4
 beginPreparation()
 vehicle.spec_AdvancedDamageSystem.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING}
 tick(250)
@@ -200,9 +194,17 @@ ADS_PlayerWorkshop.localSession = nil
 local installedTargetId
 ADS_Canisters = {
     getPutDownText = function() return "put down" end,
-    requestInstall = function(tool) installedTargetId = tool.targetId end,
+    isPartHandTool = function(tool) return tool ~= nil and tool.targetId ~= nil end,
+    isInstallInProgress = function() return false end,
     isCanisterHandTool = function() return false end,
     getTargetCanister = function() return nil end
+}
+ADS_ServicePointHud = {
+    getFocus = function() return {}, nil, "install" end,
+    startAction = function(owner) installedTargetId = owner:getHeldHandTool().targetId end,
+    update = function() end, clear = function() end,
+    updateCase = function() end, clearCase = function() end,
+    getCaseChoice = function() end
 }
 dofile("scripts/items/ADS_CanisterHandTool.lua")
 for _, targetId in ipairs({"battery", "airFilter"}) do
@@ -210,13 +212,15 @@ for _, targetId in ipairs({"battery", "airFilter"}) do
     events[workEventId], actions[workEventId] = nil, nil
     local part = {targetId = targetId, addActionEvent = wrench.addActionEvent,
         getIsActiveForInput = function() return true end,
+        getIsHeld = function() return true end, getCarryingPlayer = function() return player end,
         ["spec_ADS_TEST.adsCanisterHandTool"] = {canPour = false}}
     player.currentHandTool = part
     HandTool.registerActionEvents(part)
     local primaryEventId = InputAction.ACTIVATE_HANDTOOL .. ":" .. tostring(part)
-    equal(events[primaryEventId], nil, "wrench hook skips " .. targetId)
+    local pointAction = events[primaryEventId]
+    equal(pointAction ~= nil, true, "the service point owns the primary action for " .. targetId)
     adsCanisterHandTool.onRegisterActionEvents(part)
-    g_inputBinding:setActionEventActive(primaryEventId, true)
+    equal(events[primaryEventId], pointAction, "the hand tool preserves the service-point action")
     tick(250)
     equal(actions[primaryEventId], true, "player update preserves " .. targetId .. " action")
     events[primaryEventId].callback(1)
@@ -238,6 +242,7 @@ Input = {KEY_lctrl = 1, KEY_rctrl = 2, isKeyPressed = function() return ctrlPres
 player.currentHandTool = nil
 player.getIsInVehicle = function() return inVehicle end
 ADS_Canisters = {
+    isPartHandTool = function() return false end,
     isCanisterHandTool = function() return false end,
     getTargetCanister = function() return gripTarget end,
     getTakeInHandText = function() return "take part from pallet" end,

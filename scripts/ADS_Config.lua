@@ -18,6 +18,7 @@ ADS_Config = {
         USE_DISTANCE = 2.5, -- m from individual service points
         INSPECTION_USE_DISTANCE = 1.5, -- horizontal meters from vehicle bounds
         AIM_RADIUS = 0.047, -- fraction of screen height, corrected for aspect ratio
+        OUTLINE_PULSE_PERIOD_MS = 1600,
         MENU_OPEN_MS = 115,
         MANUAL_INSPECTION_MS = 1000,
         MANUAL_INSPECTION_EXPAND_MS = 220,
@@ -3174,7 +3175,6 @@ ADS_Config = {
         PLAYER_WORKSHOP = {
             SECONDS_PER_NORM_HOUR = 60,
             WORK_ZONE = 3,
-            TOOL_BOX_DISTANCE = 6,
             OPEN_DURATION = 1000, -- ms after the hold starts the preparation
             PARTS_RADIUS_FIELD = 10,
             PARTS_RADIUS_WORKSHOP = 30,
@@ -4480,6 +4480,7 @@ ADS_Config = {
             LATCH_SHARE = 0.24,
             DRAWER_START = 0.68,
             DRAWER_TRAVEL = 0.195,
+            LOWER_DRAWER_TRAVEL = 0.32,
             USE_DISTANCE = 2.4,
             MENU_REFRESH_MS = 100,
             MENU_TRANSFER_TIMEOUT_MS = 2000,
@@ -5082,7 +5083,9 @@ ADS_Config.HUD = {
     SHOW_LIGHT_SYMBOLS = false,
     -- Legacy profile field retained for compatibility. The inline dashboard
     -- always keeps the icon beside its reading; this preference is unused.
-    READINGS_REPLACE_UNLIT_LAMPS = false
+    READINGS_REPLACE_UNLIT_LAMPS = false,
+    -- Service-point markers on vehicles (Shift+R): enabled initially; keep this player's last choice across sessions.
+    SHOW_SERVICE_POINTS = true
 }
 ADS_Config.HUD_DEFAULTS = {}
 for key, value in pairs(ADS_Config.HUD) do
@@ -5394,7 +5397,8 @@ local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "backgroundOpacityBoost", valueType = "float", key = "BACKGROUND_OPACITY_BOOST" },
     { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" },
     { xmlKey = "showLightSymbols", valueType = "bool", key = "SHOW_LIGHT_SYMBOLS" },
-    { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" }
+    { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" },
+    { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" }
 }
 
 function ADS_Config.getHudSettingsFilePath()

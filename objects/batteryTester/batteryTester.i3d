@@ -4,9 +4,19 @@
     <Export program="i3dConverter" version="1.0" />
   </Asset>
   <Files>
+    <File fileId="101" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="102" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="103" filename="$data/shared/default_normal.dds"/>
+    <File fileId="104" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
   </Files>
   <Materials>
-    <Material name="ADS blue impact trim" materialId="14" diffuseColor="0.0196078 0.105882 0.235294 1" specularColor="0.541176 1 0">
+    <Material name="ADS tester trim" materialId="14" customShaderId="101">
+      <Custommap name="detailSpecular" fileId="102"/>
+      <Custommap name="detailNormal" fileId="103"/>
+      <Custommap name="detailDiffuse" fileId="104"/>
+      <CustomParameter name="colorScale" value="0.0196078 0.105882 0.235294"/>
+      <CustomParameter name="smoothnessScale" value="0.42"/>
+      <CustomParameter name="metalnessScale" value="0"/>
     </Material>
     <Material name="ADS white lettering" materialId="19" diffuseColor="0.8 0.870588 0.909804 1" specularColor="0.501961 1 0">
     </Material>
@@ -79,14 +89,14 @@
           <Shape name="lcd_charge2d" shapeId="18" nodeId="21" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_charge2e" shapeId="19" nodeId="22" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_charge2f" shapeId="20" nodeId="23" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
-          <Shape name="lcd_charge2g" shapeId="21" nodeId="24" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="true" clipDistance="35" />
+          <Shape name="lcd_charge2g" shapeId="21" nodeId="24" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_charge3a" shapeId="22" nodeId="25" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_charge3b" shapeId="23" nodeId="26" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_charge3c" shapeId="24" nodeId="27" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_charge3d" shapeId="25" nodeId="28" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_charge3e" shapeId="26" nodeId="29" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_charge3f" shapeId="27" nodeId="30" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
-          <Shape name="lcd_charge3g" shapeId="28" nodeId="31" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="true" clipDistance="35" />
+          <Shape name="lcd_charge3g" shapeId="28" nodeId="31" castsShadows="false" receiveShadows="false" materialIds="9" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_decimal" shapeId="29" nodeId="32" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts1a" shapeId="30" nodeId="33" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts1b" shapeId="31" nodeId="34" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
@@ -101,14 +111,14 @@
           <Shape name="lcd_volts2d" shapeId="40" nodeId="43" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts2e" shapeId="41" nodeId="44" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts2f" shapeId="42" nodeId="45" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
-          <Shape name="lcd_volts2g" shapeId="43" nodeId="46" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="true" clipDistance="35" />
+          <Shape name="lcd_volts2g" shapeId="43" nodeId="46" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts3a" shapeId="44" nodeId="47" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts3b" shapeId="45" nodeId="48" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts3c" shapeId="46" nodeId="49" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts3d" shapeId="47" nodeId="50" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts3e" shapeId="48" nodeId="51" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts3f" shapeId="49" nodeId="52" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
-          <Shape name="lcd_volts3g" shapeId="50" nodeId="53" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="true" clipDistance="35" />
+          <Shape name="lcd_volts3g" shapeId="50" nodeId="53" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts4a" shapeId="51" nodeId="54" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts4b" shapeId="52" nodeId="55" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />
           <Shape name="lcd_volts4c" shapeId="53" nodeId="56" castsShadows="false" receiveShadows="false" materialIds="10" collision="false" visibility="false" clipDistance="35" />

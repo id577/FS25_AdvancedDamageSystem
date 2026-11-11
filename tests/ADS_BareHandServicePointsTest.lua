@@ -3,6 +3,11 @@
 g_currentModDirectory, g_currentModName, g_time, g_screenAspectRatio = "", "ADS_TEST", 0, 16/9
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
+-- Exercise enabling from an explicitly hidden preference, independent of the initial default.
+ADS_Config.HUD.SHOW_SERVICE_POINTS = false
+-- The ALT+R choice is written to this player's HUD preferences on every toggle.
+local hudSaves = 0
+ADS_Config.saveHudSettings = function() hudSaves = hudSaves + 1 end
 math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 Class = function(class) return {__index = class} end
 MessageDialog = {}
@@ -100,10 +105,12 @@ Overlay = {new = function(path)
     return {setUVs = function() end,
         setDimension = function(self, width, height) self.width, self.height = width, height end,
         setPosition = function(self, x, y) self.x, self.y = x, y end,
-        setRotation = function() end, setColor = function() end, render = function(self)
-            rendered[#rendered + 1] = {path = path, x = self.x, y = self.y, width = self.width, height = self.height}
+        setRotation = function() end, setColor = function(self, r, g, b, a) self.color = {r, g, b, a} end,
+        delete = function() end, render = function(self)
+            rendered[#rendered + 1] = {path = path, x = self.x, y = self.y, width = self.width, height = self.height,
+                color = self.color}
             if path:find("images/icons/vehicles/tractor_medium.dds", 1, true) then markerDraws = markerDraws + 1 end
-            if path:find("images/icons/workshop/workshop_log_inspection.dds", 1, true) then
+            if path:find("images/icons/service/radial/automaticInspection.dds", 1, true) then
                 automaticIconDraws = automaticIconDraws + 1
             end
             if path:find("images/icons/inspection/inspection_quick_visual.dds", 1, true) then
@@ -161,6 +168,7 @@ key(Input.KEY_r, true)
 ADS_ServicePointHud.draw()
 assert(markerDraws == 1 and ADS_ServicePointHud.getFocus() == vehicle,
     "Alt+R draws and targets the marker with native hands selected")
+assert(ADS_Config.HUD.SHOW_SERVICE_POINTS == true and hudSaves == 1, "Alt+R stores the marker mode in the HUD preferences")
 key(Input.KEY_r, true) -- OS key repeat must not toggle twice.
 tick()
 ADS_ServicePointHud.draw()
@@ -252,15 +260,21 @@ local opened = menuSounds["ui.radial.open"]
 tick()
 assert(menuSounds["ui.radial.open"] == opened, "an expanded inspection wheel does not replay open")
 assert(menuSounds["ui.radial.select"] == nil, "clicking the neutral hub has no selection sound")
+local wheelLabels = {"ads_inspection_automatic", "ads_inspection_manual", "ads_inspection_call_mobile_service",
+    "ads_service_interval_button", "ads_parts_button", "ads_spec_workshop_player", "ads_service_points_dismantle_parts"}
+local function aimAtChoice(index, count)
+    local angle = (index - 1) * 2 * math.pi / count
+    aimX, aimY = 0.5 + math.sin(angle) * 0.092 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.092
+end
 for degrees = 0, 359 do
     local angle = math.rad(degrees + 0.25)
     aimX, aimY = 0.5 + math.sin(angle) * 0.092 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.092
     tick()
     local _, _, choice = ADS_ServicePointHud.getFocus()
-    local expected = math.cos(angle) > 0 and "ads_inspection_automatic" or "ads_inspection_manual"
-    assert(choice == expected, "both half-circle sectors stay selectable throughout their full angular extent")
+    local expected = wheelLabels[math.floor((degrees + 0.25) / (360 / #wheelLabels) + 0.5) % #wheelLabels + 1]
+    assert(choice == expected, "all vehicle actions stay selectable throughout their full angular extent")
 end
--- Two choices cover the full circle: automatic above, manual below.
+-- Automatic stays above; manual follows clockwise in the expanded menu.
 aimX, aimY = 0.5, 0.5 - 0.092
 tick()
 local target, _, label = ADS_ServicePointHud.getFocus()
@@ -271,7 +285,7 @@ assert(menuSounds["ui.radial.hover"] == hovered, "a stationary inspection choice
 ADS_ServicePointHud.startAction(player)
 assert(inspections == 2, "automatic sector starts the existing inspection")
 assert(menuSounds["ui.radial.select"] == nil, "a refused automatic start has no success sound")
-aimY = 0.5 + 0.092
+aimAtChoice(2, #wheelLabels)
 tick()
 target, _, label = ADS_ServicePointHud.getFocus()
 assert(target == vehicle and label == "ads_inspection_manual", "manual sector exposes its action")
@@ -555,14 +569,14 @@ assert(ADS_PlayerInput.getInspectionProgress(vehicle) == 0, "automatic choice st
 assert(menuSounds["ui.radial.select"] == beforeAutomaticSelect + 1, "an accepted automatic start plays one selection sound")
 rendered = {}
 ADS_ServicePointHud.draw()
-local selectedIcon = assert(findRendered("workshop_log_inspection.dds"))
+local selectedIcon = assert(findRendered("automaticInspection.dds"))
 local startX, startY = selectedIcon.x + selectedIcon.width / 2, selectedIcon.y + selectedIcon.height / 2
 local function renderActiveAt(dt)
     g_time = g_time + dt
     ADS_ServicePointHud.update(player, nil, true)
     rendered = {}
     ADS_ServicePointHud.draw()
-    local icon = assert(findRendered("workshop_log_inspection.dds"))
+    local icon = assert(findRendered("automaticInspection.dds"))
     return icon.x + icon.width / 2, icon.y + icon.height / 2
 end
 local midX, midY = renderActiveAt(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2)
@@ -596,4 +610,86 @@ playerZ = 14
 tick()
 assert(ADS_PlayerInput.getInspectionProgress(vehicle) == nil,
     "walking beyond the body-relative inspection distance still cancels the process")
+-- The dismantle sector exposes only the two part anchors and a way back.
+ADS_ServicePointHud.clear()
+vehicle.size = {width = 2, height = 2, length = 4}
+playerX, playerZ, aimX, aimY = 0, 1, 0.5, 0.5
+local originalPointOffset = ADS_ServicePoints.getInspectionPointOffset
+ADS_ServicePoints.getInspectionPointOffset = function(_, key)
+    local offset = {key == "airFilter" and -0.5 or 0.5, 1, 0}
+    return offset, offset
+end
+local present = {airFilter = true, battery = true}
+ADS_Consumables.isConsumableInstalled = function(_, key) return present[key] end
+local removed, removalBlock = {}, nil
+ADS_ConsumablePack = {
+    getDismantlePointBlockKey = function(_, _, key)
+        return not present[key] and "ads_inspection_status_absent" or removalBlock
+    end,
+    requestDismantleToHand = function(target, key, atPoint)
+        assert(target == vehicle and atPoint, "the point uses server-validated removal")
+        removed[#removed + 1], present[key] = key, false
+        return true
+    end
+}
+project = projectWheel
+for _ = 1, 5 do tick() end
+aimAtChoice(#wheelLabels, #wheelLabels)
+tick()
+assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_service_points_dismantle_parts")
+ADS_ServicePointHud.startAction(player)
+local projectedParts = {}
+project = function(x, _, z)
+    projectedParts[x .. ":" .. z] = true
+    return x < 0 and 0.5 or 0.8, x < 0 and 0.5 or 0.8
+end
+for _ = 1, 5 do tick() end
+assert(projectedParts["-0.5:0"] and projectedParts["0.5:0"] and projectedParts["0:0"],
+    "dismantle mode projects both part points and the back marker")
+local partPointCount = 0
+for _ in pairs(projectedParts) do partPointCount = partPointCount + 1 end
+assert(partPointCount == 3, "no fluid, lubrication or finding points in dismantle mode")
+assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_action_remove", "the point offers removal, not inspection")
+removalBlock = "ads_part_install_engine_running"
+tick(); ADS_ServicePointHud.startAction(player)
+assert(#removed == 0, "unsafe removal is blocked")
+removalBlock = nil
+tick(); ADS_ServicePointHud.startAction(player)
+assert(removed[1] == "airFilter", "filter point removes only the air filter")
+projectedParts = {}
+for _ = 1, 3 do tick() end
+assert(projectedParts["-0.5:0"] and projectedParts["0.5:0"], "absent part keeps its point visible")
+rendered = {}
+ADS_ServicePointHud.draw()
+local missingIcon = assert(findRendered("consumables/airFilter.dds"))
+assert(missingIcon.color[1] > missingIcon.color[2] and missingIcon.color[2] > missingIcon.color[3],
+    "absent part keeps its cream icon")
+local missingOutline
+for _, item in ipairs(rendered) do
+    if item.path:find("servicePointMarker.dds", 1, true) and item.color[1] > 0.7
+        and item.color[2] < 0.1 and item.color[3] < 0.1 then missingOutline = item end
+end
+assert(missingOutline, "absent part has a red outline")
+ADS_ServicePointHud.startAction(player)
+assert(#removed == 1, "absent part cannot be removed twice")
+project = function(x) return x > 0 and 0.5 or 0.8, x > 0 and 0.5 or 0.8 end
+tick(); ADS_ServicePointHud.startAction(player)
+assert(removed[2] == "battery", "battery point removes only the battery")
+project = function(x) return x == 0 and 0.5 or 0.8, x == 0 and 0.5 or 0.8 end
+tick(); ADS_ServicePointHud.startAction(player)
+project = projectWheel
+aimX, aimY = 0.5, 0.5
+for _ = 1, 5 do tick() end
+aimAtChoice(#wheelLabels, #wheelLabels)
+tick()
+assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_service_points_dismantle_parts", "back restores the main wheel")
+ADS_ServicePoints.getInspectionPointOffset = originalPointOffset
+ADS_ServicePointHud.clear()
+-- A new mission takes the stored choice, whichever way it was left.
+ADS_Config.HUD.SHOW_SERVICE_POINTS = true
+ADS_ServicePointHud.delete()
+assert(ADS_ServicePointHud.getHandsEnabled() == true, "the next mission restores markers shown")
+ADS_Config.HUD.SHOW_SERVICE_POINTS = false
+ADS_ServicePointHud.delete()
+assert(ADS_ServicePointHud.getHandsEnabled() == false, "the next mission restores markers hidden")
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

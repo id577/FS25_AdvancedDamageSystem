@@ -1,0 +1,93 @@
+<?xml version='1.0' encoding='utf-8'?>
+<handTool type="adsBatteryTesterHand">
+    <storeData>
+        <name>$l10n_ads_battery_tester_name</name>
+        <functions>
+            <function>$l10n_ads_battery_tester_function</function>
+        </functions>
+        <image>images/pictures/store/batteryTester.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <species>HANDTOOL</species>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+    <base canCrouch="true" mustBeHeld="true" canBeDropped="false" canBeSaved="false">
+        <filename>objects/batteryTester/batteryTester.i3d</filename>
+        <typeDesc>$l10n_ads_battery_tester_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true" />
+        <handNode node="handNode" />
+        <firstPersonNode node="firstPersonNode" />
+    </base>
+    <i3dMappings>
+        <i3dMapping id="testerBody" node="0&gt;0|0"/>
+        <i3dMapping id="graphics" node="0&gt;0" />
+        <i3dMapping id="raycastNode" node="0&gt;0" />
+        <i3dMapping id="parkedProbes" node="0&gt;0|1" />
+        <i3dMapping id="lcd_bar1" node="0&gt;0|2|0" />
+        <i3dMapping id="lcd_bar2" node="0&gt;0|2|1" />
+        <i3dMapping id="lcd_bar3" node="0&gt;0|2|2" />
+        <i3dMapping id="lcd_bar4" node="0&gt;0|2|3" />
+        <i3dMapping id="lcd_bar5" node="0&gt;0|2|4" />
+        <i3dMapping id="lcd_charge1a" node="0&gt;0|2|5" />
+        <i3dMapping id="lcd_charge1b" node="0&gt;0|2|6" />
+        <i3dMapping id="lcd_charge1c" node="0&gt;0|2|7" />
+        <i3dMapping id="lcd_charge1d" node="0&gt;0|2|8" />
+        <i3dMapping id="lcd_charge1e" node="0&gt;0|2|9" />
+        <i3dMapping id="lcd_charge1f" node="0&gt;0|2|10" />
+        <i3dMapping id="lcd_charge1g" node="0&gt;0|2|11" />
+        <i3dMapping id="lcd_charge2a" node="0&gt;0|2|12" />
+        <i3dMapping id="lcd_charge2b" node="0&gt;0|2|13" />
+        <i3dMapping id="lcd_charge2c" node="0&gt;0|2|14" />
+        <i3dMapping id="lcd_charge2d" node="0&gt;0|2|15" />
+        <i3dMapping id="lcd_charge2e" node="0&gt;0|2|16" />
+        <i3dMapping id="lcd_charge2f" node="0&gt;0|2|17" />
+        <i3dMapping id="lcd_charge2g" node="0&gt;0|2|18" />
+        <i3dMapping id="lcd_charge3a" node="0&gt;0|2|19" />
+        <i3dMapping id="lcd_charge3b" node="0&gt;0|2|20" />
+        <i3dMapping id="lcd_charge3c" node="0&gt;0|2|21" />
+        <i3dMapping id="lcd_charge3d" node="0&gt;0|2|22" />
+        <i3dMapping id="lcd_charge3e" node="0&gt;0|2|23" />
+        <i3dMapping id="lcd_charge3f" node="0&gt;0|2|24" />
+        <i3dMapping id="lcd_charge3g" node="0&gt;0|2|25" />
+        <i3dMapping id="lcd_decimal" node="0&gt;0|2|26" />
+        <i3dMapping id="lcd_volts1a" node="0&gt;0|2|27" />
+        <i3dMapping id="lcd_volts1b" node="0&gt;0|2|28" />
+        <i3dMapping id="lcd_volts1c" node="0&gt;0|2|29" />
+        <i3dMapping id="lcd_volts1d" node="0&gt;0|2|30" />
+        <i3dMapping id="lcd_volts1e" node="0&gt;0|2|31" />
+        <i3dMapping id="lcd_volts1f" node="0&gt;0|2|32" />
+        <i3dMapping id="lcd_volts1g" node="0&gt;0|2|33" />
+        <i3dMapping id="lcd_volts2a" node="0&gt;0|2|34" />
+        <i3dMapping id="lcd_volts2b" node="0&gt;0|2|35" />
+        <i3dMapping id="lcd_volts2c" node="0&gt;0|2|36" />
+        <i3dMapping id="lcd_volts2d" node="0&gt;0|2|37" />
+        <i3dMapping id="lcd_volts2e" node="0&gt;0|2|38" />
+        <i3dMapping id="lcd_volts2f" node="0&gt;0|2|39" />
+        <i3dMapping id="lcd_volts2g" node="0&gt;0|2|40" />
+        <i3dMapping id="lcd_volts3a" node="0&gt;0|2|41" />
+        <i3dMapping id="lcd_volts3b" node="0&gt;0|2|42" />
+        <i3dMapping id="lcd_volts3c" node="0&gt;0|2|43" />
+        <i3dMapping id="lcd_volts3d" node="0&gt;0|2|44" />
+        <i3dMapping id="lcd_volts3e" node="0&gt;0|2|45" />
+        <i3dMapping id="lcd_volts3f" node="0&gt;0|2|46" />
+        <i3dMapping id="lcd_volts3g" node="0&gt;0|2|47" />
+        <i3dMapping id="lcd_volts4a" node="0&gt;0|2|48" />
+        <i3dMapping id="lcd_volts4b" node="0&gt;0|2|49" />
+        <i3dMapping id="lcd_volts4c" node="0&gt;0|2|50" />
+        <i3dMapping id="lcd_volts4d" node="0&gt;0|2|51" />
+        <i3dMapping id="lcd_volts4e" node="0&gt;0|2|52" />
+        <i3dMapping id="lcd_volts4f" node="0&gt;0|2|53" />
+        <i3dMapping id="lcd_volts4g" node="0&gt;0|2|54" />
+        <i3dMapping id="outletPositive" node="0&gt;0|3" />
+        <i3dMapping id="outletNegative" node="0&gt;0|4" />
+        <i3dMapping id="handNode" node="0&gt;1" />
+        <i3dMapping id="firstPersonNode" node="0&gt;2" />
+        <i3dMapping id="clipPositive" node="0&gt;3|0" />
+        <i3dMapping id="clipNegative" node="0&gt;3|1" />
+    </i3dMappings>
+</handTool>

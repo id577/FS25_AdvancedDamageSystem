@@ -65,11 +65,12 @@ function M.getPointOffset(vehicle, key, tool)
     end
 end
 
-local function getPliersHolder(tool)
-    local tethered = tool.spec_tethered
-    local holder = tethered ~= nil and tethered.attachedHolder or nil
-    if holder ~= nil and holder:getSpawnedHandTool() == tool and holder:getHandTool() == nil
-        and holder:getCanPickupHandTool(tool) then return holder end
+-- The pliers are a physical tool in a firm grip (ADS_Canisters proxy). After
+-- a removal they are put down at the player's feet and the old filter takes
+-- their place in the hands.
+local function isPliersInHand(tool)
+    local spec = tool ~= nil and not tool.isDeleted and tool[ADS_Canisters.HAND_TOOL_SPEC_NAME] or nil
+    return spec ~= nil and not spec.isReleased and not spec.releaseRequested
 end
 
 function M.getPointBlockKey(vehicle, player, key, tool)
@@ -86,7 +87,7 @@ function M.getPointBlockKey(vehicle, player, key, tool)
 
     local reason
     if isPliers(tool) then
-        if getPliersHolder(tool) == nil or not ADS_Canisters.canTakeIntoHands(player) then
+        if not isPliersInHand(tool) or not ADS_Canisters.canTakeIntoHands(player, tool) then
             return "ads_service_point_unavailable"
         end
         reason = ADS_Consumables.getPartRemoveBlockReason(vehicle, key, player)
@@ -122,8 +123,7 @@ local function removeFilter(work, player)
             removing[vehicle] = nil
             if filter == nil then return end
 
-            local holder = not tool.isDeleted and getPliersHolder(tool) or nil
-            if holder == nil or M.getPointBlockKey(vehicle, player, key, tool) ~= nil
+            if not isPliersInHand(tool) or M.getPointBlockKey(vehicle, player, key, tool) ~= nil
                 or ADS_Consumables.removePartToState(vehicle, key, player) == nil then
                 filter:delete()
                 return
@@ -131,8 +131,9 @@ local function removeFilter(work, player)
 
             ADS_ConsumableActionEvent.broadcastRemoval(vehicle, key)
             ADS_ConsumableActionEvent.refreshDialogs(vehicle)
-            tool:setHolder(holder)
+            -- The pliers go down at the player's feet, the old filter into the hands.
             -- If the hand proxy cannot load, the same filter stays on the ground.
+            ADS_Canisters.releaseServer(player, tool)
             ADS_Canisters.gripServer(player, filter, work.connection)
         end
     })

@@ -10,7 +10,7 @@ end
 function M:writeStream(streamId, connection)
     if connection:getIsServer() then
         NetworkUtil.writeNodeObject(streamId, self.case)
-        streamWriteUIntN(streamId, self.action, 3)
+        streamWriteUIntN(streamId, self.action, 4)
     else
         NetworkUtil.writeNodeObject(streamId, self.tool)
     end
@@ -26,7 +26,7 @@ function M:readStream(streamId, connection)
         end
     else
         local case = NetworkUtil.readNodeObject(streamId)
-        local action = streamReadUIntN(streamId, 3)
+        local action = streamReadUIntN(streamId, 4)
         if case ~= nil and case:getIsSynchronized() then
             ADS_ToolCase.requestServer(case, g_currentMission.connectionsToPlayer[connection], action, connection)
         end

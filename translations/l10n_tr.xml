@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="aracı taşımadan yerinde yardım sağlar. Çağrı ücreti ayrıdır ve ustanın gelmesi beklenir. İşçilik daha pahalıdır, gece ek ücret olabilir. Ekipman sınırlıdır: tüm işlemler yapılamaz ancak hızlı onarım sunulur."/>
         <text name="ads_ws_tip_workshop_type_own" text="hizmeti kendi uzmanlarınız verir. Olanaklar personele ve satın alınan ekipmana bağlıdır. Sipariş işçiliği ayrıca ücretlendirilmez; parça, malzeme ve atölye işletme giderleri sürer."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="kendi uzmanlarınız mobil atölyenin ekipmanını kullanır. Personel kendi sabit atölyenizle ortaktır. Ayrı işçilik veya çağrı ücreti yoktur ancak mobil ekipman sınırlamaları geçerlidir."/>
-        <text name="ads_ws_tip_workshop_type_player" text="alet çantası ve darbeli somun sıkma aletiyle kendiniz onarırsınız. Atölye dışında temel aletler, mobil atölyenin hizmet alanında onun ekipmanı, kendi atölyenizde kurulu tüm ekipman kullanılabilir. Sıvılar ve bazı sarf malzemeleri uygun eşyalarla elle servis edilir."/>
+        <text name="ads_ws_tip_workshop_type_player" text="darbeli somun sıkma aletiyle kendiniz onarırsınız; yakında alet çantası gerekmez. Atölye dışında temel aletler, mobil atölyenin hizmet alanında onun ekipmanı, kendi atölyenizde kurulu tüm ekipman kullanılabilir. Sıvılar ve bazı sarf malzemeleri uygun eşyalarla elle servis edilir."/>
         <text name="ads_ws_tip_workshop_type_change" text="Yerde devam eden sipariş yokken adın yanındaki kalem düğmesiyle atölye türünü değiştirebilirsiniz. Seçenekler hizmet noktasına bağlıdır: kendi mobil atölyeniz yalnızca mobil bir nokta için seçilebilir."/>
         <text name="ads_ws_equipment_overline" text="Mevcut aletler ve ekipman:"/>
         <text name="ads_ws_start_work" text="İşi başlat"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Vardiya Öncesi Görsel Muayene"/>
         <text name="ads_inspection_automatic" text="Otomatik vardiya öncesi muayene"/>
         <text name="ads_inspection_manual" text="Manuel vardiya öncesi muayene"/>
+        <text name="ads_service_points_dismantle_parts" text="Hava filtresini ve aküyü sök"/>
         <text name="ads_inspection_section_fluids" text="Teknik Sıvılar"/>
         <text name="ads_inspection_section_cooling_air" text="Soğutma ve Hava Emme Sistemi"/>
         <text name="ads_inspection_section_lubrication" text="Yağlama Noktaları"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Marş Yardımı"/>
         <text name="ads_mobile_charger_function" text="Tekerlekli akü şarj cihazı ve marş yardımı"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Üç el aleti ve gres tabancaları için bölmeli taşınabilir çanta"/>
+        <text name="ads_tool_box_function" text="Üç alet, bir akü test cihazı ve üç gres tabancası için yeri olan taşınabilir çanta"/>
+        <text name="ads_tool_case_contents" text="İçerik"/>
+        <text name="ads_tool_case_empty" text="Boş"/>
+        <text name="ads_tool_case_with_tools" text="Aletlerle birlikte"/>
+        <text name="ads_tool_box_set_name" text="ADS Field Service 620 Seti"/>
+        <text name="ads_tool_box_set_function" text="Darbeli somun sıkma, cırcır ve filtre pensesi ile çanta renginde Field Service 620 çantası"/>
+        <text name="ads_impact_wrench_function" text="Onarım ve bakım için akülü darbeli somun sıkma. Takım çantasında veya aracın takım kutusunda saklanabilir"/>
+        <text name="ads_ratchet_function" text="Bakım için 1/2&quot; cırcır. Takım çantasında veya aracın takım kutusunda saklanabilir"/>
+        <text name="ads_filter_pliers_function" text="Yağ ve yakıt filtrelerini sökmek için pense. Takım çantasında veya aracın takım kutusunda saklanabilir"/>
+        <text name="ads_tool_case_tool_missing" text="%s: yer boş"/>
         <text name="ads_tool_case_open" text="Alet çantasını aç"/>
         <text name="ads_tool_case_tools" text="Alet seçimi"/>
         <text name="ads_tool_case_close" text="Alet çantasını kapat"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="%s içinde şanzıman yağı tamamla"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="%s içinde hidrolik yağı tamamla"/>
         <text name="ads_hint_top_up_coolant" text="%s içinde soğutma sıvısı tamamla"/>
-        <text name="ads_hint_install_battery" text="%s içine akü tak"/>
-        <text name="ads_hint_replace_battery" text="%s içinde aküyü değiştir"/>
-        <text name="ads_hint_install_air_filter" text="%s içine hava filtresi tak"/>
-        <text name="ads_hint_replace_air_filter" text="%s içinde hava filtresini değiştir"/>
         <text name="ads_hint_blow_out" text="%s radyatörünü ve hava emişini üfle"/>
         <text name="ads_hint_jumper_connect" text="%s üzerine marş kablolarını bağla"/>
         <text name="ads_hint_jumper_disconnect" text="%s üzerinden marş kablolarını çıkar"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Ben"/>
         <text name="ads_ws_executor_staff" text="Personel"/>
         <text name="ads_ws_tip_executor_intro" text="Kendi sabit veya mobil atölyenizde iş emrini kimin yapacağını seçer."/>
-        <text name="ads_ws_tip_executor_me" text="alet çantası ve darbeli somun sıkma aletiyle, hazırlanmış parçaları ve mevcut ekipmanı kullanarak kendiniz onarırsınız."/>
+        <text name="ads_ws_tip_executor_me" text="darbeli somun sıkma aletiyle, hazırlanmış parçaları ve mevcut ekipmanı kullanarak kendiniz onarırsınız. Yakında alet çantası gerekmez."/>
         <text name="ads_ws_tip_executor_staff" text="işleri atölyenin uzmanlarına verirsiniz. Hizmet olanakları ve hızı, uzmanların niteliklerine, uygunluklarına ve ekipmana bağlıdır."/>
         <text name="ads_ws_tip_executor_change" text="Siparişi hazırlamadan önce işi yapacak kişiyi seçin: değişiklik mevcut iş listesini temizler; çünkü kullanılabilir işlemler, parça kaynakları ve maliyetler farklı olabilir. Sipariş başladıktan sonra işi yapacak kişi değiştirilemez."/>
         <text name="ads_ws_badge_own_staff" text="personel: %d · %s/ay"/>

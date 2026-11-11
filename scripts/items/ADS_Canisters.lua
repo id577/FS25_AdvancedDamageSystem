@@ -263,12 +263,47 @@ local SHOP_ITEMS = {
 -- out instead. The proxy carries the tool function itself (adsHandTools);
 -- here the item is only parked like a canister. Paths are relative to the
 -- mod directory.
+-- paintNodes: i3d mappings of the painted meshes on both models.
+-- materialIndex: painted subset (defaults to 0); caseSlot: place in the case.
 local TOOL_ITEMS = {
     ["objects/greaseGun/greaseGunItem.xml"] = {
         handTool = "objects/greaseGun/greaseGunHand.xml",
-        materialSlotName = "adsGreaseGun_mat"
+        materialSlotName = "adsGreaseGun_mat",
+        paintNodes = { "body" }
+    },
+    ["objects/toolBox/impactWrenchItem.xml"] = {
+        handTool = "objects/toolBox/impactWrench.xml",
+        materialSlotName = "adsImpactWrench_mat",
+        paintNodes = { "body" },
+        caseSlot = 1
+    },
+    ["objects/toolBox/ratchetItem.xml"] = {
+        handTool = "objects/toolBox/ratchet.xml",
+        materialSlotName = "adsToolAccent_mat",
+        paintNodes = { "accentUpper" },
+        caseSlot = 2
+    },
+    ["objects/toolBox/filterPliersItem.xml"] = {
+        handTool = "objects/toolBox/filterPliers.xml",
+        materialSlotName = "adsToolAccent_mat",
+        paintNodes = { "accentLower", "accentUpper" },
+        caseSlot = 3
+    },
+    ["objects/batteryTester/batteryTesterItem.xml"] = {
+        handTool = "objects/batteryTester/batteryTesterHand.xml",
+        materialSlotName = "adsBatteryTesterTrim",
+        materialIndex = 1,
+        paintNodes = { "testerBody" },
+        caseSlot = 4
     }
 }
+-- Field service case places: item XML of each case tool (ADS_ToolCase).
+M.CASE_TOOL_ITEMS = {
+    "objects/toolBox/impactWrenchItem.xml",
+    "objects/toolBox/ratchetItem.xml",
+    "objects/toolBox/filterPliersItem.xml"
+}
+local caseToolHands = nil
 
 local shopItemsByFilename = nil
 
@@ -429,9 +464,63 @@ local function getToolItemDefinition(vehicle)
     return toolItemsByFilename[string.lower(vehicle.configFileName)]
 end
 
---- Physical tool items used from a firm grip (grease gun).
+--- Physical tool items used from a firm grip (grease gun, case tools).
 function M.isToolItem(vehicle)
     return getToolItemDefinition(vehicle) ~= nil
+end
+
+--- Copy instance paint from a configured item to a hand or storage model.
+function M.copyToolItemPaint(item, resolveTarget)
+    if item == nil or item.isDeleted or item.components == nil or item.i3dMappings == nil then return end
+    local definition = getToolItemDefinition(item)
+    local index = definition and definition.materialIndex or 0
+    for _, mapping in ipairs(definition and definition.paintNodes or { "body" }) do
+        local source = item.i3dMappings[mapping] ~= nil
+            and I3DUtil.indexToObject(item.components, mapping, item.i3dMappings) or nil
+        local target = resolveTarget(mapping)
+        if source ~= nil and source ~= 0 and target ~= nil and target ~= 0 then
+            local material = getMaterial(source, index)
+            local defaultMaterial = getMaterial(target, index)
+            local r, g, b, a
+            if getHasShaderParameter ~= nil and getHasShaderParameter(source, "colorScale", index) then
+                r, g, b, a = getShaderParameter(source, "colorScale", index)
+            end
+            -- Some tools have moving parts under the body that share its atlas.
+            local function apply(node)
+                if getHasClassId(node, ClassIds.SHAPE) and getMaterial(node, index) == defaultMaterial then
+                    setMaterial(node, material, index)
+                    if r ~= nil and getHasShaderParameter(node, "colorScale", index) then
+                        setShaderParameter(node, "colorScale", r, g, b, a, false, index)
+                    end
+                end
+                for i = 0, getNumOfChildren(node) - 1 do
+                    apply(getChildAt(node, i))
+                end
+            end
+            apply(target)
+        end
+    end
+end
+
+--- Place of a case tool item in the field service case, or nil.
+function M.getCaseToolSlot(vehicle)
+    local definition = getToolItemDefinition(vehicle)
+    return definition ~= nil and definition.caseSlot or nil
+end
+
+--- Whether a hand tool is the firm-grip proxy of a case tool.
+function M.isCaseToolHandTool(handTool)
+    local filename = handTool ~= nil and handTool.configFileName or nil
+    if type(filename) ~= "string" then return false end
+    if caseToolHands == nil then
+        caseToolHands = {}
+        for _, definition in pairs(TOOL_ITEMS) do
+            if definition.caseSlot ~= nil then
+                caseToolHands[string.lower(MOD_DIRECTORY .. definition.handTool):gsub("\\", "/")] = true
+            end
+        end
+    end
+    return caseToolHands[string.lower(filename):gsub("\\", "/")] == true
 end
 
 --- Objects that can be taken into a firm grip: ADS canisters, single
@@ -502,18 +591,22 @@ end
 
 --- Whether the player's hands are free for a canister or part proxy: on
 --- foot, no proxy carried and (server) no grip in flight.
-function M.canTakeIntoHands(player)
+--- exceptHandTool: a proxy the caller releases first (the filter pliers
+--- put down before the removed filter is taken).
+function M.canTakeIntoHands(player, exceptHandTool)
     if player == nil or player.isDeleted == true then
         return false
     end
     if player.getIsInVehicle ~= nil and player:getIsInVehicle() then
         return false
     end
-    if getCarriedCanisterHandTool(player) ~= nil then
+    local carried = getCarriedCanisterHandTool(player)
+    if carried ~= nil and carried ~= exceptHandTool then
         return false
     end
     for parkedVehicle, entry in pairs(serverParked) do
-        if not parkedVehicle.isDeleted and entry.player == player then
+        if not parkedVehicle.isDeleted and entry.player == player
+            and (exceptHandTool == nil or entry.handTool ~= exceptHandTool) then
             return false
         end
     end
@@ -757,7 +850,7 @@ end
 local function prepareToolMaterialSlots(vehicle, configItem)
     local definition = getToolItemDefinition(vehicle)
     if definition == nil or definition.materialSlotName == nil or configItem.configName ~= "baseColor"
-        or vehicle.components == nil or vehicle.i3dMappings == nil or vehicle.i3dMappings.body == nil then
+        or vehicle.components == nil or vehicle.i3dMappings == nil then
         return
     end
 
@@ -768,15 +861,21 @@ local function prepareToolMaterialSlots(vehicle, configItem)
     -- follower) under the body; they share its texture atlas.
     local function assignSlot(node)
         if getHasClassId(node, ClassIds.SHAPE) then
-            setMaterialSlotName(node, 0, definition.materialSlotName)
+            setMaterialSlotName(node, definition.materialIndex or 0, definition.materialSlotName)
         end
         for i = 0, getNumOfChildren(node) - 1 do
             assignSlot(getChildAt(node, i))
         end
     end
-    local body = I3DUtil.indexToObject(vehicle.components, "body", vehicle.i3dMappings)
-    if body ~= nil then
-        assignSlot(body)
+    -- Case tools paint only their accent meshes (ratchet, pliers) or the
+    -- whole body (wrench); each listed mapping is assigned with its children.
+    for _, mapping in ipairs(definition.paintNodes or { "body" }) do
+        if vehicle.i3dMappings[mapping] ~= nil then
+            local node = I3DUtil.indexToObject(vehicle.components, mapping, vehicle.i3dMappings)
+            if node ~= nil and node ~= 0 then
+                assignSlot(node)
+            end
+        end
     end
 end
 
@@ -2091,10 +2190,6 @@ end
 -- ==========================================================
 
 -- A carried fixed-size part (battery, air filter) behind its hand proxy.
-local PART_NAME_KEYS = {
-    battery = "ads_ws_consumable_battery",
-    airFilter = "ads_ws_consumable_air_filter"
-}
 
 local function getCarriedPartState(handTool)
     local spec = handTool[M.HAND_TOOL_SPEC_NAME]
@@ -2104,8 +2199,40 @@ local function getCarriedPartState(handTool)
     return ADS_ConsumablePack.getPartState(spec.vehicle)
 end
 
-local ACTIVITY_PART_ICON = "workshop_part_replacement.dds"
--- How often the running install re-checks its target (each check is a raycast).
+local partPointKeys = {battery = {"battery"}, airFilter = {"airFilter"}}
+
+function M.getPartPointKeys(handTool)
+    local spec = handTool ~= nil and not handTool.isDeleted and handTool[M.HAND_TOOL_SPEC_NAME] or nil
+    if spec == nil or spec.isReleased or spec.releaseRequested or spec.canPour or spec.isToolProxy
+        or ADS_ConsumablePack == nil then return nil end
+    local targetId = ADS_ConsumablePack.getPartTargetId(spec.vehicle)
+    return partPointKeys[targetId]
+end
+
+function M.isPartHandTool(handTool)
+    return M.getPartPointKeys(handTool) ~= nil
+end
+
+function M.getInstallPointOffset(vehicle, key, handTool)
+    local keys = M.getPartPointKeys(handTool)
+    if keys ~= nil and keys[1] == key then return ADS_ServicePoints.getInspectionPointOffset(vehicle, key) end
+end
+
+function M.getInstallPointBlockKey(vehicle, player, key, handTool)
+    if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
+        or player:getIsInVehicle() or player:getHeldHandTool() ~= handTool
+        or handTool:getCarryingPlayer() ~= player or not ADS_ServicePoints.canAccess(vehicle, player) then
+        return "ads_service_point_unavailable"
+    end
+    local _, offset = M.getInstallPointOffset(vehicle, key, handTool)
+    if offset == nil or not ADS_ServicePoints.isDrainWithinReach(vehicle, offset, getWorldTranslation(player.rootNode)) then
+        return "ads_service_point_unavailable"
+    end
+    local reason = ADS_Consumables.getPartInstallBlockReason(vehicle, key, getCarriedPartState(handTool), player)
+    if reason ~= nil then return ADS_Consumables.getPartBlockTextKey(reason) end
+end
+
+-- Running work rechecks the projected point on the existing target interval.
 local INSTALL_TARGET_CHECK_MS = 200
 -- The sample is as long as PART_INSTALL_DURATION_MS, so one playback covers
 -- the whole process.
@@ -2119,25 +2246,13 @@ end
 --                      CLIENT: REQUEST
 -- ----------------------------------------------------------
 
---- Client: the vehicle under the crosshair the carried part applies to, or nil.
+--- Client: only the aimed, reachable service point can receive a carried part.
 function M.findInstallTarget(handTool)
-    local partState = getCarriedPartState(handTool)
-    if partState == nil then
-        return nil
-    end
-
-    local vehicle = M.findPourTarget(handTool:getCarryingPlayer())
-    if vehicle == nil or not ADS_Consumables.isConsumableApplicable(vehicle, partState.targetId) then
-        return nil
-    end
-    return vehicle
+    if not M.isPartHandTool(handTool) or ADS_ServicePointHud == nil then return nil end
+    return ADS_ServicePointHud.getPartInstallTarget(handTool)
 end
 
---- Client: install the carried part into the targeted vehicle. An occupied
---- slot asks for confirmation first (the old part is destroyed).
--- The install itself takes time: the local player keeps the target in
--- view while the bottom activity panel fills, then the request goes out.
--- Client only; the server validates the finished request as before.
+-- The point HUD owns selection and progress; the existing timed swap owns the item.
 local activeInstall = nil
 
 -- The install sound follows the client-side process of the acting player.
@@ -2160,14 +2275,8 @@ local function clearInstallActivity()
         setInstallSoundState(activeInstall.vehicle, false)
     end
     activeInstall = nil
-    if ADS_Hud ~= nil and ADS_Hud.clearHandActivity ~= nil then
-        ADS_Hud.clearHandActivity()
-    end
 end
 
-local function getPartName(targetId)
-    return g_i18n:getText(PART_NAME_KEYS[targetId] or "ads_part_hand_name")
-end
 
 local function sendInstall(handTool, vehicle)
     local spec = handTool[M.HAND_TOOL_SPEC_NAME]
@@ -2185,7 +2294,7 @@ local function startInstall(handTool, vehicle, targetId)
     activeInstall = {
         handTool = handTool,
         vehicle = vehicle,
-        title = string.format(g_i18n:getText("ads_part_install_in_progress"), getPartName(targetId)),
+        targetId = targetId,
         elapsed = 0,
         duration = math.max(getSetting("PART_INSTALL_DURATION_MS", 6000), 0),
         checkTimer = INSTALL_TARGET_CHECK_MS
@@ -2196,6 +2305,12 @@ end
 
 function M.isInstallInProgress(handTool)
     return activeInstall ~= nil and (handTool == nil or activeInstall.handTool == handTool)
+end
+
+function M.getInstallProgress(handTool)
+    if M.isInstallInProgress(handTool) then
+        return activeInstall.duration > 0 and math.min(activeInstall.elapsed / activeInstall.duration, 1) or 1
+    end
 end
 
 --- Client: stops a running install of this proxy (nil: any).
@@ -2231,23 +2346,17 @@ function M.updateInstallClient(handTool, dt)
             M.cancelInstall(handTool, true)
             return
         end
-        local partState = getCarriedPartState(handTool)
-        local reason = ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE
-        if partState ~= nil then
-            reason = ADS_Consumables.getPartInstallBlockReason(install.vehicle, partState.targetId, partState)
-        end
-        if reason ~= nil then
+        local blockKey = M.getInstallPointBlockKey(install.vehicle, handTool:getCarryingPlayer(), install.targetId, handTool)
+        if blockKey ~= nil then
             clearInstallActivity()
-            M.showFeedback(blockFeedback(reason))
+            if g_currentMission ~= nil then g_currentMission:showBlinkingWarning(g_i18n:getText(blockKey), 2000) end
             return
         end
     end
 
     install.elapsed = install.elapsed + dt
     local progress = install.duration > 0 and math.min(install.elapsed / install.duration, 1) or 1
-    if ADS_Hud ~= nil and ADS_Hud.setHandActivity ~= nil then
-        ADS_Hud.setHandActivity(install.title, progress, ACTIVITY_PART_ICON)
-    end
+    -- Progress is rendered on the selected service point, not the bottom context.
 
     if progress >= 1 then
         clearInstallActivity()
@@ -2275,9 +2384,9 @@ function M.requestInstall(handTool)
         return
     end
 
-    local reason = ADS_Consumables.getPartInstallBlockReason(vehicle, partState.targetId, partState)
-    if reason ~= nil then
-        M.showFeedback(blockFeedback(reason))
+    local blockKey = M.getInstallPointBlockKey(vehicle, handTool:getCarryingPlayer(), partState.targetId, handTool)
+    if blockKey ~= nil then
+        if g_currentMission ~= nil then g_currentMission:showBlinkingWarning(g_i18n:getText(blockKey), 2000) end
         return
     end
 
@@ -2360,9 +2469,7 @@ function M.installServer(player, handTool, vehicle, connection)
         return false
     end
 
-    local _, maxVehicleDistance = getPourSettings()
-    if player == nil or player.rootNode == nil
-        or vehicle:getDistanceToNode(player.rootNode) > maxVehicleDistance then
+    if M.getInstallPointBlockKey(vehicle, player, partState.targetId, handTool) ~= nil then
         sendFeedback(player, connection, M.FEEDBACK.INSTALL_FAILED)
         return false
     end
@@ -2409,10 +2516,6 @@ local POUR_HINTS = {
     coolant = { textKey = "ads_hint_top_up_coolant", icon = "images/icons/service/consumables/coolant.dds" }
 }
 
-local INSTALL_HINTS = {
-    battery = { install = "ads_hint_install_battery", replace = "ads_hint_replace_battery", icon = "images/icons/workshop/workshop_performance_battery_capacity.dds" },
-    airFilter = { install = "ads_hint_install_air_filter", replace = "ads_hint_replace_air_filter", icon = "images/icons/service/consumables/airFilter.dds" }
-}
 
 local function getVehicleName(vehicle)
     return vehicle.getFullName ~= nil and vehicle:getFullName() or ""
@@ -2468,34 +2571,6 @@ function M.getPourHint(handTool)
     return M.getPourHintText(info ~= nil and info.consumableKey or nil, vehicle)
 end
 
---- Client: hint text and icon of a held part for its install target
---- (findInstallTarget), or nil when the install cannot start. An occupied
---- slot is a replacement. A size mismatch returns an ADS warning as the
---- third result, using the same compatibility rule as server installation.
-function M.getInstallHint(handTool, vehicle)
-    local partState = vehicle ~= nil and getCarriedPartState(handTool) or nil
-    if partState == nil then
-        return nil
-    end
-
-    local hint = INSTALL_HINTS[partState.targetId]
-    if hint == nil then
-        return nil
-    end
-
-    local reason = ADS_Consumables.getPartInstallBlockReason(vehicle, partState.targetId, partState)
-    if reason == ADS_Consumables.PART_BLOCK_REASONS.WRONG_GRADE then
-        local warning = string.format("%s: %s", g_i18n:getText(PART_NAME_KEYS[partState.targetId]),
-            g_i18n:getText("ads_part_install_wrong_grade"))
-        return nil, hint.icon, warning
-    end
-    if reason ~= nil then
-        return nil
-    end
-
-    local textKey = ADS_Consumables.isConsumableInstalled(vehicle, partState.targetId) and hint.replace or hint.install
-    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle)), hint.icon
-end
 
 -- ==========================================================
 --                     DESTROY HELD ITEM

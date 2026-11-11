@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="assistência no local sem transportar o veículo. O deslocamento é pago à parte e é preciso esperar pelo mecânico. A mão de obra custa mais, com possível adicional noturno. O equipamento é limitado: nem todos os procedimentos estão disponíveis, mas há reparo rápido."/>
         <text name="ads_ws_tip_workshop_type_own" text="atendimento pelos seus próprios especialistas. As possibilidades dependem da equipe e dos equipamentos adquiridos. A mão de obra das ordens não é cobrada separadamente; permanecem os custos de peças, materiais e manutenção da oficina."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="seus especialistas usam os equipamentos da oficina móvel. A equipe é compartilhada com sua oficina fixa. Sem cobrança separada de mão de obra ou deslocamento, mas com as limitações do equipamento móvel."/>
-        <text name="ads_ws_tip_workshop_type_player" text="você repara pessoalmente com uma caixa de ferramentas e uma chave de impacto. Fora da oficina há ferramentas básicas; na área de serviço de uma oficina móvel, os equipamentos dela; na sua oficina, todos os equipamentos instalados. Fluidos e alguns consumíveis são tratados manualmente com os itens adequados."/>
+        <text name="ads_ws_tip_workshop_type_player" text="você repara pessoalmente com uma chave de impacto; não precisa de maleta por perto. Fora da oficina há ferramentas básicas; na área de serviço de uma oficina móvel, os equipamentos dela; na sua oficina, todos os equipamentos instalados. Fluidos e alguns consumíveis são tratados manualmente com os itens adequados."/>
         <text name="ads_ws_tip_workshop_type_change" text="Altere o tipo de oficina pelo lápis ao lado do nome quando não houver ordens em andamento no local. As opções dependem do ponto de serviço: a oficina móvel própria só pode ser escolhida para um ponto móvel."/>
         <text name="ads_ws_equipment_overline" text="Ferramentas e equipamentos disponíveis:"/>
         <text name="ads_ws_start_work" text="Iniciar trabalho"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Inspeção visual antes do início do turno"/>
         <text name="ads_inspection_automatic" text="Inspeção automática antes do turno"/>
         <text name="ads_inspection_manual" text="Inspeção manual antes do turno"/>
+        <text name="ads_service_points_dismantle_parts" text="Remover filtro de ar e bateria"/>
         <text name="ads_inspection_section_fluids" text="Fluidos técnicos"/>
         <text name="ads_inspection_section_cooling_air" text="Sistema de arrefecimento e admissão de ar"/>
         <text name="ads_inspection_section_lubrication" text="Pontos de lubrificação"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Auxiliar de partida portátil"/>
         <text name="ads_mobile_charger_function" text="Carregador de bateria rodoviário com partida assistida"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Maleta portátil com três ferramentas e espaço para engraxadeiras"/>
+        <text name="ads_tool_box_function" text="Maleta portátil com espaço para três ferramentas, um testador de bateria e três engraxadeiras"/>
+        <text name="ads_tool_case_contents" text="Conteúdo"/>
+        <text name="ads_tool_case_empty" text="Vazia"/>
+        <text name="ads_tool_case_with_tools" text="Com ferramentas"/>
+        <text name="ads_tool_box_set_name" text="Conjunto ADS Field Service 620"/>
+        <text name="ads_tool_box_set_function" text="Maleta Field Service 620 com chave de impacto, catraca e alicate de filtro na cor da maleta"/>
+        <text name="ads_impact_wrench_function" text="Chave de impacto a bateria para reparos e manutenção. Pode ser guardada na maleta ou na caixa de ferramentas do veículo"/>
+        <text name="ads_ratchet_function" text="Catraca de 1/2&quot; para manutenção. Pode ser guardada na maleta ou na caixa de ferramentas do veículo"/>
+        <text name="ads_filter_pliers_function" text="Alicate para remover filtros de óleo e combustível. Pode ser guardado na maleta ou na caixa de ferramentas do veículo"/>
+        <text name="ads_tool_case_tool_missing" text="%s: lugar vazio"/>
         <text name="ads_tool_case_open" text="Abrir maleta"/>
         <text name="ads_tool_case_tools" text="Seleção de ferramenta"/>
         <text name="ads_tool_case_close" text="Fechar maleta"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Completar óleo de transmissão em %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Completar óleo hidráulico em %s"/>
         <text name="ads_hint_top_up_coolant" text="Completar refrigerante em %s"/>
-        <text name="ads_hint_install_battery" text="Instalar bateria em %s"/>
-        <text name="ads_hint_replace_battery" text="Substituir bateria em %s"/>
-        <text name="ads_hint_install_air_filter" text="Instalar filtro de ar em %s"/>
-        <text name="ads_hint_replace_air_filter" text="Substituir filtro de ar em %s"/>
         <text name="ads_hint_blow_out" text="Soprar radiador e admissão de ar de %s"/>
         <text name="ads_hint_jumper_connect" text="Conectar cabos de arranque em %s"/>
         <text name="ads_hint_jumper_disconnect" text="Desconectar cabos de arranque de %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Eu"/>
         <text name="ads_ws_executor_staff" text="Equipe"/>
         <text name="ads_ws_tip_executor_intro" text="Escolhe quem executará a ordem de serviço na sua oficina fixa ou móvel."/>
-        <text name="ads_ws_tip_executor_me" text="você repara pessoalmente com uma caixa de ferramentas e uma chave de impacto, usando as peças preparadas e os equipamentos disponíveis."/>
+        <text name="ads_ws_tip_executor_me" text="você repara pessoalmente com uma chave de impacto, usando as peças preparadas e os equipamentos disponíveis. Não precisa de maleta por perto."/>
         <text name="ads_ws_tip_executor_staff" text="você entrega os trabalhos aos especialistas da oficina. As possibilidades e a rapidez do serviço dependem da qualificação, da disponibilidade e dos equipamentos."/>
         <text name="ads_ws_tip_executor_change" text="Escolha o executor antes de preparar a ordem: ao trocar, a lista de trabalhos é limpa, pois os procedimentos disponíveis, as fontes de peças e os custos podem ser diferentes. O executor não pode ser alterado depois que a ordem começar."/>
         <text name="ads_ws_badge_own_staff" text="equipe: %d · %s/mês"/>

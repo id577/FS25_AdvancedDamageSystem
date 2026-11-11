@@ -51,7 +51,7 @@ g_inputBinding = {
     end,
     setActionEventText = function(_, id, text) events[id].text = text end,
     setActionEventTextPriority = function() end,
-    setActionEventTextVisibility = function() end
+    setActionEventTextVisibility = function(_, id, visible) events[id].visible = visible end
 }
 g_i18n = {getText = function(_, key) return key end}
 HandTool = {
@@ -67,6 +67,7 @@ PlayerInputComponent = {INPUT_CONTEXT_NAME = "player", update = function() end,
 HandToolHands = {onUpdate = function() end}
 local pourStart, pourStop, gunStart, gunStop, connections = 0,0,0,0,0
 ADS_Canisters = {getPutDownText = function() return "put down" end,
+    isPartHandTool = function() return false end,
     isCanisterHandTool = function() return false end, getTargetCanister = function() return nil end,
     requestPourStart = function() pourStart = pourStart + 1 end,
     requestPourStop = function() pourStop = pourStop + 1 end}
@@ -236,6 +237,18 @@ for _, tool in ipairs({pliers, filter}) do
     click(tool)
 end
 assert(drainClicks == 3, "pliers and the filter each own a single point action")
+local part = newTool(adsCanisterHandTool.onRegisterActionEvents)
+part["spec_ADS_TEST.adsCanisterHandTool"] = {canPour = false}
+ADS_Canisters.isPartHandTool = function(tool) return tool == part end
+ADS_Canisters.isInstallInProgress = function() return false end
+ADS_ServicePointHud.getFocus = function()
+    if aimedRatchet == part then return vehicle, nil, "ads_part_install_action" end
+end
+equip(part); click(part)
+assert(drainClicks == 4, "the held part uses the point action instead of a second vehicle-wide binding")
+for _, event in pairs(events) do
+    if event.action == "primary" then assert(event.visible == false, "replacement has no native bottom action hint") end
+end
 -- A service-point press must consume its release even if the marker loses
 -- focus or opens a window before the native pickup callback runs.
 local pointFocused, pointClicks = true, 0

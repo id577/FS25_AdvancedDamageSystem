@@ -470,7 +470,7 @@
         <text name="ads_ws_tip_workshop_type_mobile" text="helyszíni segítség a jármű szállítása nélkül. A kiszállás külön fizetendő, és meg kell várni a szerelőt. A munka drágább, éjjel pótdíj is lehet. A felszerelés korlátozott: nem minden eljárás érhető el, de gyorsjavítás igen."/>
         <text name="ads_ws_tip_workshop_type_own" text="saját szakembereid végzik a szervizt. A lehetőségek a személyzettől és a megvásárolt felszereléstől függenek. A megrendelés munkadíját nem számítják fel külön; az alkatrészek, anyagok és a műhely fenntartása továbbra is pénzbe kerül."/>
         <text name="ads_ws_tip_workshop_type_own_mobile" text="saját szakembereid használják a mobil műhely felszerelését. A személyzet közös a saját állandó műhellyel. Nincs külön munka- vagy kiszállási díj, de a mobil felszerelés korlátai érvényesek."/>
-        <text name="ads_ws_tip_workshop_type_player" text="személyesen javítasz szerszámosládával és ütvecsavarozóval. Műhelyen kívül alapszerszámok, a mobil műhely szervizterületén annak felszerelése, saját műhelyben minden telepített eszköz elérhető. A folyadékokat és egyes fogyóanyagokat kézzel, megfelelő tárgyakkal kezeled."/>
+        <text name="ads_ws_tip_workshop_type_player" text="személyesen javítasz ütvecsavarozóval; nem kell szerszámosláda a közelben. Műhelyen kívül alapszerszámok, a mobil műhely szervizterületén annak felszerelése, saját műhelyben minden telepített eszköz elérhető. A folyadékokat és egyes fogyóanyagokat kézzel, megfelelő tárgyakkal kezeled."/>
         <text name="ads_ws_tip_workshop_type_change" text="A műhely típusát a név melletti ceruzával módosíthatod, amikor a helyszínen nincs folyamatban lévő megrendelés. A választék a szervizponttól függ: saját mobil műhely csak mobil helyszínhez választható."/>
         <text name="ads_ws_equipment_overline" text="Elérhető szerszámok és felszerelések:"/>
         <text name="ads_ws_start_work" text="Munka indítása"/>
@@ -1359,6 +1359,7 @@
         <text name="ads_inspection_dialog_title" text="Műszak előtti vizuális átvizsgálás"/>
         <text name="ads_inspection_automatic" text="Automatikus műszak előtti átvizsgálás"/>
         <text name="ads_inspection_manual" text="Kézi műszak előtti átvizsgálás"/>
+        <text name="ads_service_points_dismantle_parts" text="Légszűrő és akkumulátor kiszerelése"/>
         <text name="ads_inspection_section_fluids" text="Műszaki folyadékok"/>
         <text name="ads_inspection_section_cooling_air" text="Hűtés és levegőbeömlő rendszer"/>
         <text name="ads_inspection_section_lubrication" text="Kenési pontok"/>
@@ -1856,7 +1857,16 @@
         <text name="ads_mobile_charger_name" text="Indító-segédberendezés"/>
         <text name="ads_mobile_charger_function" text="Kerekes akkumulátortöltő és indító-segédberendezés"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
-        <text name="ads_tool_box_function" text="Hordozható láda három szerszámmal és tárolóval a zsírzópisztolyoknak"/>
+        <text name="ads_tool_box_function" text="Hordozható koffer három szerszámnak, egy akkumulátortesztelőnek és három zsírzópisztolynak"/>
+        <text name="ads_tool_case_contents" text="Felszereltség"/>
+        <text name="ads_tool_case_empty" text="Üres"/>
+        <text name="ads_tool_case_with_tools" text="Szerszámokkal"/>
+        <text name="ads_tool_box_set_name" text="ADS Field Service 620 készlet"/>
+        <text name="ads_tool_box_set_function" text="Field Service 620 koffer ütvecsavarozóval, racsnival és szűrőfogóval a koffer színében"/>
+        <text name="ads_impact_wrench_function" text="Akkus ütvecsavarozó javításhoz és karbantartáshoz. Kofferben vagy a jármű szerszámosládájában tárolható"/>
+        <text name="ads_ratchet_function" text="1/2&quot;-os racsni karbantartáshoz. Kofferben vagy a jármű szerszámosládájában tárolható"/>
+        <text name="ads_filter_pliers_function" text="Fogó olaj- és üzemanyagszűrők leszereléséhez. Kofferben vagy a jármű szerszámosládájában tárolható"/>
+        <text name="ads_tool_case_tool_missing" text="%s: a hely üres"/>
         <text name="ads_tool_case_open" text="Szerszámosláda kinyitása"/>
         <text name="ads_tool_case_tools" text="Szerszám kiválasztása"/>
         <text name="ads_tool_case_close" text="Szerszámosláda bezárása"/>
@@ -2068,10 +2078,6 @@
         <text name="ads_hint_top_up_transmission_oil" text="Váltóolaj utántöltése itt: %s"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Hidraulikaolaj utántöltése itt: %s"/>
         <text name="ads_hint_top_up_coolant" text="Hűtőfolyadék utántöltése itt: %s"/>
-        <text name="ads_hint_install_battery" text="Akkumulátor beépítése itt: %s"/>
-        <text name="ads_hint_replace_battery" text="Akkumulátor cseréje itt: %s"/>
-        <text name="ads_hint_install_air_filter" text="Légszűrő beépítése itt: %s"/>
-        <text name="ads_hint_replace_air_filter" text="Légszűrő cseréje itt: %s"/>
         <text name="ads_hint_blow_out" text="A hűtőradiátor és a levegőbeömlő kifújása itt: %s"/>
         <text name="ads_hint_jumper_connect" text="Indítókábelek csatlakoztatása ide: %s"/>
         <text name="ads_hint_jumper_disconnect" text="Indítókábelek lecsatlakoztatása innen: %s"/>
@@ -2330,7 +2336,7 @@
         <text name="ads_ws_executor_me" text="Én"/>
         <text name="ads_ws_executor_staff" text="Személyzet"/>
         <text name="ads_ws_tip_executor_intro" text="Kiválasztja, ki végzi el a munkalapot a saját állandó vagy mobil műhelyedben."/>
-        <text name="ads_ws_tip_executor_me" text="személyesen javítasz szerszámosládával és ütvecsavarozóval, az előkészített alkatrészeket és az elérhető felszerelést használva."/>
+        <text name="ads_ws_tip_executor_me" text="személyesen javítasz ütvecsavarozóval, az előkészített alkatrészeket és az elérhető felszerelést használva. Nem kell szerszámosláda a közelben."/>
         <text name="ads_ws_tip_executor_staff" text="a műhely szakembereire bízod a munkát. A lehetőségek és a szerviz sebessége a képzettségüktől, elérhetőségüktől és a felszereléstől függ."/>
         <text name="ads_ws_tip_executor_change" text="A megrendelés összeállítása előtt válaszd ki a végrehajtót: a váltás törli a jelenlegi munkalistát, mert az elérhető eljárások, alkatrészforrások és költségek eltérhetnek. A megrendelés elindítása után már nem válthatsz végrehajtót."/>
         <text name="ads_ws_badge_own_staff" text="személyzet: %d · %s/hó"/>

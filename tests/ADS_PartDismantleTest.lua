@@ -223,8 +223,35 @@ assertEqual(dropped.isDeleted, nil, "replaced part stays in the world")
 assertEqual(dropped[SPEC].state.health, 0.3, "replaced part keeps its state")
 assertEqual(#grips, gripCount, "no grip for a gone player")
 
+-- Point removal uses the part anchor, not the cab/body distance, and rechecks after loading.
+local pointReach = false
+player.getIsInVehicle = function() return false end
+getWorldTranslation = function() return 0, 0, 0 end
+ADS_ServicePoints = {canAccess = function() return true end,
+    getInspectionPointOffset = function() return {0, 1, 0}, {0, 1, 0} end,
+    isDrainWithinReach = function() return pointReach end}
+distance = math.huge
+installed.battery = true
+assert(not ADS_ConsumablePack.dismantleToHandServer(player, vehicle, "battery", nil, true),
+    "server rejects a point outside reach")
+pointReach = true
+assert(ADS_ConsumablePack.dismantleToHandServer(player, vehicle, "battery", nil, true),
+    "reachable battery works even when the cab distance is infinite")
+pointReach = false
+local abandoned = newPart("battery")
+finishLoad(abandoned)
+assert(abandoned.isDeleted and installed.battery, "walking away during item loading keeps the installed part")
+pointReach = true
+assert(ADS_ConsumablePack.dismantleToHandServer(player, vehicle, "battery", nil, true))
+local removedAtPoint = newPart("battery")
+finishLoad(removedAtPoint)
+assert(not installed.battery and grips[#grips] == removedAtPoint and removedAtPoint[SPEC].state.soc == 0.4,
+    "point removal hands over the battery with its original charge")
+distance = 2
+
 -- Staff returns an already replaced stock part without a player or grip.
 vehicle.isServer = true
+gripCount = #grips
 assertEqual(ADS_ConsumablePack.spawnRemovedPartServer(vehicle, "battery", replacedState, {7, 8, 9}), true,
     "workshop battery return accepted")
 assertEqual(loads[#loads].position[1], 7, "workshop part uses the stock position")

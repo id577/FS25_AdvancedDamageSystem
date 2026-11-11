@@ -40,11 +40,14 @@ assert(M.getFeedbackText(M.FEEDBACK.TOOL_UNAVAILABLE) == "ads_tool_unavailable")
 assert(M.getFeedbackText(M.FEEDBACK.TOOL_HANDS_FULL) == "ads_tool_hands_full")
 assert(M.FEEDBACK.TOOL_HANDS_FULL < M.FEEDBACK.INSTALL_BLOCK_BASE, "tool codes stay below the block reasons")
 
--- a held tool proxy carries no part: no install target, no install hint
-ADS_ConsumablePack = { getPartState = function() error("must not be asked for a tool proxy") end }
+-- A held tool proxy carries no part and cannot acquire an install point.
+ADS_ConsumablePack = {
+  isPack = function() return false end,
+  getPartState = function() error("must not be asked for a tool proxy") end
+}
 local proxy = { [M.HAND_TOOL_SPEC_NAME] = { canPour = false, isToolProxy = true, vehicle = gun },
   getCarryingPlayer = function() return player end }
-assert(M.findInstallTarget(proxy) == nil and M.getInstallHint(proxy, {}) == nil, "tool proxy has no part")
+assert(M.findInstallTarget(proxy) == nil and not M.isPartHandTool(proxy), "tool proxy has no part")
 
 -- proxy specialization: tool detection by specialization name
 ADS_Audio = { loadToolSamples = function() error("tool proxy samples belong to adsHandTools") end }
@@ -69,7 +72,7 @@ assert(#registered == 2 and registered[1] == "SECONDARY" and registered[2] == "D
 
 -- Each hand proxy takes its own item's shop material without changing other guns.
 I3DUtil.indexToObject = function(_, id, mappings) return mappings[id] end
-setMaterialSlotName = function(node, index, name) assert(index == 0); node.slot = name end
+setMaterialSlotName = function(node, index, name) node.slot, node.slotIndex = name, index end
 ClassIds = { SHAPE = 1 }
 getHasClassId = function(_, id) return id == ClassIds.SHAPE end
 getNumOfChildren = function() return 0 end
@@ -88,7 +91,15 @@ local nativeMaterialCalls = 0
 VehicleConfigurationDataMaterial = { onLoadFinished = function(vehicle, config)
   nativeMaterialCalls = nativeMaterialCalls + 1
   if M.isToolItem(vehicle) and config.configName == "baseColor" then
-    assert(vehicle.i3dMappings.body.slot == "adsGreaseGun_mat", "slot is prepared before native texture application")
+    local body = vehicle.i3dMappings.body
+    if body ~= nil then
+      assert(body.slot == "adsGreaseGun_mat" and body.slotIndex == 0,
+        "gun slot is prepared before native texture application")
+    else
+      local testerBody = vehicle.i3dMappings.testerBody
+      assert(testerBody.slot == "adsBatteryTesterTrim" and testerBody.slotIndex == 1,
+        "tester shop paint targets only the trim")
+    end
   end
 end }
 M.installShopHooks()
@@ -128,6 +139,29 @@ NetworkUtil = { getObject = function(id) assert(id == 42); return blueGun end }
 M.applyParkLocal = function() end
 H.onUpdate(blueTool, 16)
 assert(blueTool.i3dMappings.body.material == "blue", "color follows the late-resolved vehicle on clients")
+
+local tester = newItem("objects/batteryTester/batteryTesterItem.xml")
+tester.components = {}
+tester.i3dMappings = {testerBody = {[0] = "rubber", [1] = "trim", [2] = "housing", color = {0.17, 0.06, 0.06, 1}}}
+VehicleConfigurationDataMaterial.onLoadFinished(tester, {configName = "baseColor"})
+getMaterial = function(node, index) return node[index] end
+setMaterial = function(node, material, index) node[index] = material end
+getHasShaderParameter = function(_, name, index) return name == "colorScale" and index == 1 end
+getShaderParameter = function(node, _, index) assert(index == 1); return unpack(node.color) end
+setShaderParameter = function(node, _, r, g, b, a, shared, index)
+  assert(not shared and index == 1)
+  node.color = {r, g, b, a}
+end
+local testerHand = {
+  isClient = true, components = {}, configFileName = "/mod/objects/batteryTester/batteryTesterHand.xml",
+  i3dMappings = {testerBody = {[0] = "rubber", [1] = "trim", [2] = "housing"}},
+  getNextDirtyFlag = function() return 1 end
+}
+H.onLoad(testerHand)
+H.setCanisterVehicle(testerHand, tester)
+local heldTester = testerHand.i3dMappings.testerBody
+assert(heldTester.color[1] == 0.17 and heldTester[0] == "rubber" and heldTester[2] == "housing",
+  "the held tester uses its trim color and keeps the rest of the body intact")
 
 -- Retirement uses the real deferred deletion queue, outside load/inventory loops.
 local updateables = {}

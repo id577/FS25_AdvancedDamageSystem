@@ -3,6 +3,7 @@ math.clamp = function(value, minimum, maximum)
     return math.min(math.max(value, minimum), maximum)
 end
 g_currentModName = "FS25_AdvancedDamageSystem"
+g_currentModDirectory = ""
 AdvancedDamageSystem = {
     isFiniteNumber = function(value)
         return type(value) == "number" and value == value and math.abs(value) < math.huge
@@ -266,4 +267,38 @@ tester.onHeldEnd(view)
 drawn = nil
 tester.onDraw(view)
 assert(drawn == nil, "stowing the tester clears its action card")
+
+-- A tester from handTools.xml is replaced only after the world item loads.
+local pending, loadCount = nil, 0
+ADS_Canisters = {deleteProxyDeferred = function(tool) tool:delete() end}
+VehicleLoadingState = {OK = 1}
+VehiclePropertyState = {OWNED = 1}
+VehicleLoadingData = {new = function()
+    return {
+        setFilename = function(_, path) assert(path == "objects/batteryTester/batteryTesterItem.xml") end,
+        setPosition = function(_, x, y, z) assert(x == 0 and y > 0 and z > 0) end,
+        setOwnerFarmId = function(_, id) assert(id == 2) end,
+        setPropertyState = function(_, state) assert(state == VehiclePropertyState.OWNED) end,
+        load = function(_, callback, target)
+            loadCount = loadCount + 1
+            pending = function(item, state) callback(target, item, state) end
+        end
+    }
+end}
+local old = makeTool(true)
+old.typeName = g_currentModName .. ".adsBatteryTester"
+old.getOwnerFarmId = function() return 2 end
+old.delete = function(self) self.isDeleted = true end
+tester.onLoad(old)
+tester.onUpdate(old, 100)
+tester.onUpdate(old, 100)
+assert(loadCount == 1 and not old.isDeleted, "conversion waits without spawning duplicates")
+pending(nil, 0)
+tester.onUpdate(old, 100)
+assert(loadCount == 1 and not old.isDeleted, "keep the old tester on a load failure")
+tester.onHeldStart(old)
+tester.onUpdate(old, 100)
+assert(loadCount == 2, "retry when the tester is equipped again")
+pending({{}}, VehicleLoadingState.OK)
+assert(old.isDeleted, "successful conversion removes the old hand tool")
 print("ADS_BatteryTesterTest: PASS")
