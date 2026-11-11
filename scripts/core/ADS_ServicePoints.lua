@@ -78,6 +78,12 @@ end
 
 local inferredGeometry = setmetatable({}, {__mode = "k"})
 
+local function isTractor(vehicle, family)
+    return family == "tractor" or family == "heavyTractor"
+        or AdvancedDamageSystem.hasStoreCategory(AdvancedDamageSystem.getVehicleCapabilities(vehicle),
+            "tractorsS", "tractorsM", "tractorsL")
+end
+
 -- ==========================================================
 --          MANUAL INSPECTION POINT PLACEMENT HELPERS
 -- ==========================================================
@@ -330,9 +336,7 @@ end
 
 local function inferGeometry(vehicle, references)
     local family = ADS_VehicleProfile.getFluidCapacityFamily(vehicle)
-    if family ~= "tractor" and family ~= "heavyTractor"
-        and not AdvancedDamageSystem.hasStoreCategory(AdvancedDamageSystem.getVehicleCapabilities(vehicle),
-            "tractorsS", "tractorsM", "tractorsL") then return nil end
+    if not isTractor(vehicle, family) then return nil end
 
     local supports = getCrawlerSupports(vehicle, references)
     local wheels = vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or nil
@@ -1414,6 +1418,15 @@ local function getInferredGeometry(vehicle)
             geometry = inferTelehandlerGeometry(vehicle)
         elseif forestry then
             geometry = inferMachineGeometry(vehicle, kind, true)
+        elseif isTractor(vehicle, family) then
+            -- Custom tractor types can retain the agricultural capacity family;
+            -- their shop category must win over the generic powered-machine layout.
+            if joint ~= nil then
+                geometry = inferArticulatedGeometry(vehicle, joint, inferGeometry,
+                    vehicle.spec_crawlers ~= nil and next(vehicle.spec_crawlers.crawlers or {}) ~= nil) or false
+            else
+                geometry = inferGeometry(vehicle) or false
+            end
         elseif vehicle.spec_motorized ~= nil and (family == "agricultural"
             or kind:find("selfpropelled", 1, true) or kind:find("balerdrivable", 1, true)) then
             geometry = inferMachineGeometry(vehicle, kind, false)
@@ -1665,13 +1678,98 @@ end
 
 -- Forget the inferred geometry and the cached points of one vehicle (or all), so
 -- a changed config value or catalog entry applies without reloading the game.
+-- ==========================================================
+--                VISUAL FINDING POINTS
+-- ==========================================================
+
+-- External symptoms of component faults get a rough spot near a point of the vehicle
+-- family (ADS_Config.SERVICE_POINTS.FINDING_ANCHORS). Built on first request per vehicle
+-- and component, in the anchor's own frame, then moved apart from the visible points.
+local findingCache = setmetatable({}, {__mode = "k"})
+
+local function getAnchorMarker(vehicle, key)
+    if pointCatalogPaths[key] ~= nil then
+        local info = M.getPointInfo(vehicle, key)
+        return info ~= nil and info.marker or nil
+    end
+    local marker = M.getMarkerOffset(vehicle, key)
+    if marker ~= nil then return marker end
+    local fallback = ADS_Config.SERVICE_POINTS.INSPECTION_FLUID_OFFSETS[key]
+    if fallback == nil then return nil end
+    local size = vehicle.size or {}
+    return {(size.widthOffset or 0) + (size.width or 2) * fallback[1],
+        (size.heightOffset or 0) + (size.height or 2) * fallback[2],
+        (size.lengthOffset or 0) + (size.length or 3) * fallback[3]}
+end
+
+function M.getFindingOffset(vehicle, componentId)
+    if not isPointVehicleReady(vehicle) or componentId == nil then return nil end
+    local placed = findingCache[vehicle]
+    if placed == nil then
+        placed = {byId = {}, list = {}}
+        findingCache[vehicle] = placed
+    end
+    if placed.byId[componentId] ~= nil then return placed.byId[componentId] end
+
+    local config = ADS_Config.SERVICE_POINTS
+    local anchors = config.FINDING_ANCHORS
+    local anchor = anchors[componentId] or anchors.DEFAULT
+    local base = getAnchorMarker(vehicle, anchor[1])
+    local offset
+    if base ~= nil then
+        offset = {base[1], base[2], base[3], node = base.node}
+    else
+        local size = vehicle.size or {}
+        offset = {size.widthOffset or 0, (size.heightOffset or 0) + (size.height or 2) * 0.5, size.lengthOffset or 0}
+    end
+    local limits = getPointLimits(vehicle)
+    local lift = anchor[2] or 0
+    local _, rootY = getRootPosition(vehicle, offset)
+    if rootY + lift > limits.maxY then lift = -math.abs(lift) end
+    offset[2], offset[3] = offset[2] + lift, offset[3] + (anchor[3] or 0)
+
+    -- Apart from the visible points and the findings placed before, by moving up or down.
+    local occupied = {}
+    for _, key in ipairs(M.DRAIN_KEYS) do
+        local marker = M.getInspectionFluidOffset(vehicle, key)
+        if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
+    end
+    for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+        local marker = M.getInspectionPointOffset(vehicle, key)
+        if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
+    end
+    for _, other in ipairs(placed.list) do occupied[#occupied + 1] = {getRootPosition(vehicle, other)} end
+    local minSquared = config.POINT_MIN_SEPARATION * config.POINT_MIN_SEPARATION
+    local baseX, baseY, step = offset[1], offset[2], config.FINDING_SEPARATION_STEP
+    local side = config.FINDING_SIDE_STEP or 0
+    local found = false
+    for _, lateral in ipairs({0, side, -side}) do
+        for attempt = 0, 8 do
+            local direction = attempt % 2 == 1 and 1 or -1
+            offset[1], offset[2] = baseX + lateral, baseY + math.ceil(attempt / 2) * step * direction
+            local x, y, z = getRootPosition(vehicle, offset)
+            local limitsX = x >= limits.minX - 1e-6 and x <= limits.maxX + 1e-6
+            if limitsX and y <= limits.maxY + 1e-6 and isClearOfPoints(x, y, z, occupied, minSquared) then
+                found = true
+                break
+            end
+        end
+        if found then break end
+    end
+    if not found then offset[1], offset[2] = baseX, baseY end
+    placed.byId[componentId] = offset
+    placed.list[#placed.list + 1] = offset
+    return offset
+end
+
 function M.resetGeometryCache(vehicle)
     if vehicle ~= nil then
-        inferredGeometry[vehicle], pointCache[vehicle] = nil, nil
+        inferredGeometry[vehicle], pointCache[vehicle], findingCache[vehicle] = nil, nil, nil
         return
     end
     for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
     for key in pairs(pointCache) do pointCache[key] = nil end
+    for key in pairs(findingCache) do findingCache[key] = nil end
 end
 
 function M.setDebugDraw(vehicle, enabled)
@@ -1701,6 +1799,12 @@ function M.drawDebugPoints()
         if point ~= nil then
             drawPointGizmo(vehicle, point.marker, string.format("%s [%s]%s", key, point.source,
                 point.applicable and "" or " n/a"))
+        end
+    end
+    if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.getVisualFindings ~= nil then
+        for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(vehicle)) do
+            local marker = M.getFindingOffset(vehicle, finding.componentId)
+            if marker ~= nil then drawPointGizmo(vehicle, marker, "finding " .. finding.componentId) end
         end
     end
 end

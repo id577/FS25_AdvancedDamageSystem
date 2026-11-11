@@ -3355,6 +3355,13 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
     for _, key in ipairs(ADS_ServicePoints.INSPECTION_POINT_KEYS) do
         describe(key, ADS_ServicePoints.getPointInfo(vehicle, key))
     end
+    -- Visual findings of the active component faults (add one with ads_addBreakdown to see it).
+    for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(vehicle)) do
+        local marker = ADS_ServicePoints.getFindingOffset(vehicle, finding.componentId)
+        local anchor = ADS_Config.SERVICE_POINTS.FINDING_ANCHORS[finding.componentId]
+        describe("finding " .. finding.componentId, marker ~= nil and {applicable = true, marker = marker,
+            source = "anchor:" .. tostring(anchor ~= nil and anchor[1] or "DEFAULT")} or nil)
+    end
 end
 
 -- ==========================================================

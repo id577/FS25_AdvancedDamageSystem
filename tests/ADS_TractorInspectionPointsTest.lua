@@ -29,13 +29,19 @@ function link() end
 AttacherJoints = {JOINTTYPE_IMPLEMENT = 3, JOINTTYPE_TRAILER = 1}
 AdvancedDamageSystem = {
     getVehicleCapabilities = function(v) return v.capabilities end,
-    hasStoreCategory = function() return false end
+    hasStoreCategory = function(c, ...)
+        for _, actual in ipairs(c ~= nil and c.storeCategories or {}) do
+            for i = 1, select("#", ...) do if actual == select(i, ...) then return true end end
+        end
+        return false
+    end
 }
 local hints = {}
 ADS_VehicleProfile = {
-    getFluidCapacityFamily = function() return "tractor" end,
+    getFluidCapacityFamily = function(v) return v.family or "tractor" end,
     getFrontCoolingPosition = function() end,
     getCatalogValue = function() return nil end,
+    getLoaderServicePosition = function() end,
     -- Hints are given in the scanned frame, like the real scan.
     getTractorServicePosition = function(v, root, service, minZ, maxZ)
         local hint = hints[service]
@@ -114,6 +120,24 @@ assert(math.abs(p("hitchLubrication")[3] - -2.0) < 0.31, "hitch grease at the re
 assert(math.abs(p("hitchLubrication")[2] - (0.9 + 0.9 * 0.30)) < 1e-6, "hitch height follows the rear axle, not the joint pose")
 assert(p("loaderLubrication")[1] * p("battery")[1] < 0, "loader bracket away from the battery")
 checkApart(v, "wheeled")
+
+-- A powered custom type such as Modding Welt's Case1455xl is still a tractor
+-- by its shop category, even when fluid capacity classification is agricultural.
+local custom = rigidTractor(true)
+custom.family = "agricultural"
+custom.capabilities = {resolvedVehicleType = "Mod.Case1455xl", storeCategories = {"tractorsS"}}
+for _, fluid in ipairs(S.DRAIN_KEYS) do
+    local expected, actual = S.getDrainOutletOffset(v, fluid), S.getDrainOutletOffset(custom, fluid)
+    assert(distance(actual, expected) < 1e-6, "powered custom tractor preserves " .. fluid .. " outlet layout")
+end
+for _, key in ipairs({"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter", "hydraulicOilFilter"}) do
+    assert(distance(S.getFilterOffset(custom, key), S.getFilterOffset(v, key)) < 1e-6,
+        "powered custom tractor preserves " .. key .. " placement")
+end
+for _, key in ipairs(S.INSPECTION_POINT_KEYS) do
+    assert(distance(S.getPointInfo(custom, key).marker, S.getPointInfo(v, key).marker) < 1e-6,
+        "powered custom tractor preserves manual-inspection " .. key .. " placement")
+end
 
 -- Without a rear implement joint the hitch point sits behind the rear axle.
 v = rigidTractor(false)

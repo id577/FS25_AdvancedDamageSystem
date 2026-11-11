@@ -428,6 +428,53 @@ function ADS_InspectionDialog.getInspectionPointCondition(vehicle, key)
     return conditionKey, getStatusColor(conditionKey), nil, nil
 end
 
+-- External symptoms of component faults (the window's findings panel), one per component:
+-- {componentId, textKey}. Same rules as the panel: a component fault from the registry,
+-- past the finding's startProgress and applicable to this vehicle; the furthest stage wins.
+-- The manual inspection shows each as its own point.
+function ADS_InspectionDialog.getVisualFindings(vehicle)
+    local findings = {}
+    if vehicle == nil or vehicle.getActiveBreakdowns == nil or ADS_VehiclePerformance == nil then
+        return findings
+    end
+    local registry = ADS_VehiclePerformance.ConditionRegistry or {}
+    local byComponent = {}
+    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        local entry = registry[breakdownId]
+        if entry ~= nil and entry.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
+            local componentId = breakdown.componentId or entry.componentId or tostring(breakdownId)
+            local progress = math.clamp(tonumber(breakdown.breakdownProgress) or 0, 0, 1)
+            for _, finding in ipairs(entry.inspection or {}) do
+                local start = tonumber(finding.startProgress) or 0
+                if finding.additional ~= nil and progress >= start
+                    and ADS_VehiclePerformance.isEntryApplicable(vehicle, finding) then
+                    local current = byComponent[componentId]
+                    if current == nil or start >= current.startProgress then
+                        if current == nil then
+                            current = {componentId = componentId}
+                            byComponent[componentId] = current
+                            findings[#findings + 1] = current
+                        end
+                        current.textKey, current.startProgress = finding.additional, start
+                    end
+                end
+            end
+        end
+    end
+    -- Stable order, so point placement does not depend on table iteration.
+    table.sort(findings, function(a, b) return a.componentId < b.componentId end)
+    return findings
+end
+
+-- Condition of one finding point: its text and the panel's warning colour, or the
+-- panel's "no suspicious symptoms" when the fault is gone by the time it is looked at.
+function ADS_InspectionDialog.getFindingCondition(vehicle, componentId)
+    for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(vehicle)) do
+        if finding.componentId == componentId then return finding.textKey, BAR_COLOR_WARN end
+    end
+    return "ads_inspection_no_suspicious_symptoms", BAR_COLOR_OK
+end
+
 local function getRowByTarget(dialog, target)
     local targetAliases = {
         transmissionOil = "hydraulicFluid"

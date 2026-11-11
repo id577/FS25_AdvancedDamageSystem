@@ -55,6 +55,11 @@ local SECTOR_EDGE = {0.24, 0.23, 0.18}
 local UNSCANNED_ACCENT = {0.30, 0.30, 0.29}
 local UNSCANNED_ACCENT_AIMED = {0.55, 0.55, 0.53}
 local UNSCANNED_ICON = {0.62, 0.62, 0.60}
+-- Visual findings: a grey "?" until looked at, then the component's icon and the finding text.
+local FINDING_PREFIX = "finding:"
+local FINDING_REFRESH_MS = 500
+local FINDING_UNKNOWN_TITLE = "ads_inspection_tip_title_findings"
+local COMPONENT_ICON_DIRECTORY = "images/icons/service/components/"
 local CONDITION_FILL, CONDITION_FILL_AIMED = 0.22, 0.32 -- share of the condition colour in the marker fill
 -- "Back" marker that replaces the inspection wheel while manual inspection is open.
 local BACK_ACCENT = {0.13, 0.33, 0.52}
@@ -112,7 +117,7 @@ local function getWheelChoice(dx, dy, radius, diameter, count)
     return math.floor((angle / layout.step + 0.5) % count) + 1
 end
 local points = {
-    inspection = {label = "ads_inspection_dialog_title", icon = "images/icons/inspection/pre_shift_inspection.dds"},
+    inspection = {label = "ads_inspection_dialog_title", icon = "images/icons/vehicles/tractor_medium.dds"},
     motorOil = {label = "ads_service_point_drain_oil"},
     coolant = {label = "ads_service_point_drain_coolant", title = "ads_ws_consumable_coolant"},
     transmissionHydraulicOil = {label = "ads_service_point_drain_utto", title = "ads_ws_consumable_transmission_hydraulic_oil"},
@@ -141,15 +146,51 @@ local manualPointKeys = {"inspection", "motorOil", "coolant", "transmissionHydra
     "airFilter", "battery", "radiator", "airIntake",
     "chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication"}
 
+-- Manual mode adds one point per visual finding (ADS_InspectionDialog.getVisualFindings)
+-- to the fixed points; the list follows breakdowns as they appear or are repaired.
+local currentManualKeys, findingVehicle, nextFindingRefresh = manualPointKeys, nil, 0
+
+local function getManualPointKeys(target)
+    if target == findingVehicle and g_time < nextFindingRefresh then return currentManualKeys end
+    findingVehicle, nextFindingRefresh = target, g_time + FINDING_REFRESH_MS
+    local keys = {}
+    for _, key in ipairs(manualPointKeys) do keys[#keys + 1] = key end
+    for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(target)) do
+        local key = FINDING_PREFIX .. finding.componentId
+        if points[key] == nil then
+            local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
+                and ADS_Components.getComponentDefinition(finding.componentId) or nil
+            local icon = COMPONENT_ICON_DIRECTORY .. finding.componentId .. ".dds"
+            if fileExists ~= nil and not fileExists(modDirectory .. icon) then
+                icon = "images/icons/workshop/workshop_status_attention.dds"
+            end
+            points[key] = {key = key, finding = true, componentId = finding.componentId, icon = icon,
+                title = definition ~= nil and definition.name or FINDING_UNKNOWN_TITLE,
+                nextProbe = 0, nextBlockCheck = 0}
+        end
+        keys[#keys + 1] = key
+    end
+    currentManualKeys = keys
+    return keys
+end
+
+-- Every manual point that can hold a result: the fixed ones and every finding point made so far.
+local function forEachManualPoint(callback)
+    for _, key in ipairs(manualPointKeys) do
+        if key ~= "inspection" then callback(key, points[key]) end
+    end
+    for key, point in pairs(points) do
+        if point.finding then callback(key, point) end
+    end
+end
+
 local function clearFluidInspections()
     fluidInspection = nil
-    for _, key in ipairs(manualPointKeys) do
-        local point = points[key]
-        if key ~= "inspection" then
-            point.inspectedAt, point.conditionKey, point.conditionColor = nil, nil, nil
-            point.level, point.barMode = nil, nil
-        end
-    end
+    findingVehicle = nil
+    forEachManualPoint(function(_, point)
+        point.inspectedAt, point.conditionKey, point.conditionColor = nil, nil, nil
+        point.level, point.barMode = nil, nil
+    end)
 end
 
 -- Manual results follow the pre-shift inspection cache rules (ADS_Config.CONSUMABLES):
@@ -193,9 +234,8 @@ local function applyManualCache(target)
     -- Cache off: results live until manual mode is left, as before.
     if ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED == false then return end
     local entry = getManualCache(target, false)
-    for _, key in ipairs(manualPointKeys) do
-        local point = points[key]
-        if key ~= "inspection" and point ~= fluidInspection then
+    forEachManualPoint(function(key, point)
+        if point ~= fluidInspection then
             local result = entry ~= nil and entry.results[key] or nil
             if result ~= nil then
                 point.conditionKey, point.conditionColor = result.conditionKey, result.conditionColor
@@ -206,7 +246,7 @@ local function applyManualCache(target)
                 point.level, point.barMode = nil, nil
             end
         end
-    end
+    end)
 end
 
 local function getManualLookDuration(target, key)
@@ -220,8 +260,9 @@ local function getManualLookDuration(target, key)
     return duration
 end
 local inspectionOptions = {
-    {label = "ads_inspection_automatic", icon = "images/icons/inspection/pre_shift_inspection_automatic.dds"},
-    {label = "ads_inspection_manual", icon = "images/icons/inspection/pre_shift_inspection_manual.dds"}
+    -- Automatic: the full timed check with its report; manual: the player looks at each point.
+    {label = "ads_inspection_automatic", icon = "images/icons/workshop/workshop_log_inspection.dds"},
+    {label = "ads_inspection_manual", icon = "images/icons/inspection/inspection_quick_visual.dds"}
 }
 local TOOL_BOX_CHOICE = 3
 local inspectionOptionsWithBox = {inspectionOptions[1], inspectionOptions[2],
@@ -285,6 +326,14 @@ local function isOccluded(vehicle, cx, cy, cz, x, y, z)
     return probe.blocked
 end
 
+local function getDisplayDistance(target)
+    local config = ADS_Config.SERVICE_POINTS
+    if serviceTool == nil and target ~= nil and target == manualInspectionVehicle then
+        return config.MANUAL_DISPLAY_DISTANCE or config.DISPLAY_DISTANCE
+    end
+    return config.DISPLAY_DISTANCE
+end
+
 local function projectAnchor(target, offset, camera, px, py, pz, isInspection)
     local x, y, z = ADS_ServicePoints.getOffsetPosition(target, offset)
     -- Camera-relative presentation must follow slopes and crouching each frame.
@@ -294,7 +343,7 @@ local function projectAnchor(target, offset, camera, px, py, pz, isInspection)
     local horizontalDistance = isInspection and ADS_Utils.getDistanceToVehicleBounds(target, px, py, pz) or nil
     local distance = horizontalDistance
         or math.sqrt((x - px)^2 + (y - py)^2 + (z - pz)^2)
-    if distance > ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE then return end
+    if distance > getDisplayDistance(target) then return end
 
     local _, _, depth = worldToLocal(camera, x, y, z)
     if depth >= -getNearClip(camera) then return end
@@ -311,6 +360,7 @@ local function getPointOffset(target, key)
     if serviceTool == nil then
         if key == "inspection" then return ADS_ServicePoints.getInspectionOffset(target) end
         if points[key].inspectionPoint then return ADS_ServicePoints.getInspectionPointOffset(target, key) end
+        if points[key].finding then return ADS_ServicePoints.getFindingOffset(target, points[key].componentId) end
         return ADS_ServicePoints.getInspectionFluidOffset(target, key)
     end
     if usingRatchet then return ADS_ServicePoints.getMarkerOffset(target, key) end
@@ -362,6 +412,13 @@ end
 
 local function findTarget(player, camera, config, px, py, pz)
     local direct = getLookObject(player, config.DISPLAY_DISTANCE)
+    -- Manual inspection holds its vehicle while the player stays near the body, wherever
+    -- they look; only looking straight at another inspectable vehicle switches.
+    if serviceTool == nil and vehicle ~= nil and vehicle == manualInspectionVehicle and not vehicle.isDeleted
+        and canTarget(vehicle, player) and (direct == nil or direct == vehicle or not canTarget(direct, player)) then
+        local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz)
+        if distance ~= nil and distance <= (config.MANUAL_KEEP_DISTANCE or config.DISPLAY_DISTANCE) then return vehicle end
+    end
     if canTarget(direct, player) then
         for _, key in ipairs(pointKeys) do
             if getPointOffset(direct, key) ~= nil then return direct end
@@ -398,7 +455,8 @@ local function updateLook(player, held, camera, px, py, pz, config)
     end
     if nextLook ~= nil and g_time < nextLook then return end
     if held == nil then
-        pointKeys = manualInspectionVehicle ~= nil and manualPointKeys or ADS_ServicePoints.HAND_KEYS
+        pointKeys = manualInspectionVehicle ~= nil and getManualPointKeys(manualInspectionVehicle)
+            or ADS_ServicePoints.HAND_KEYS
     elseif usingRatchet then
         pointKeys = ADS_ServicePoints.DRAIN_KEYS
     else
@@ -871,7 +929,7 @@ local function projectPoint(point, camera, px, py, pz)
     end
     if point.occluded then return end
 
-    local fade = 1 - distance / config.DISPLAY_DISTANCE
+    local fade = math.max(0, 1 - distance / getDisplayDistance(vehicle))
     point.x, point.y, point.diameter, point.fade = sx, sy, 0.025 + 0.014 * fade, fade
     point.visible = true
     point.distance = distance
@@ -943,8 +1001,14 @@ function M.update(player, held, allowFocus)
             fluidInspection = nil
         elseif g_time - fluidInspection.startedAt >= (fluidInspection.lookDuration or config.MANUAL_INSPECTION_MS) then
             -- Same wording and colours as the inspection window; only fluids carry a dipstick.
-            fluidInspection.conditionKey, fluidInspection.conditionColor, fluidInspection.level,
-                fluidInspection.barMode = ADS_InspectionDialog.getInspectionPointCondition(vehicle, fluidInspection.key)
+            if fluidInspection.finding then
+                fluidInspection.conditionKey, fluidInspection.conditionColor =
+                    ADS_InspectionDialog.getFindingCondition(vehicle, fluidInspection.componentId)
+                fluidInspection.level, fluidInspection.barMode = nil, nil
+            else
+                fluidInspection.conditionKey, fluidInspection.conditionColor, fluidInspection.level,
+                    fluidInspection.barMode = ADS_InspectionDialog.getInspectionPointCondition(vehicle, fluidInspection.key)
+            end
             fluidInspection.inspectedAt = g_time
             if not fluidInspection.wasKnown then playMenuSound("result") end
             storeManualResult(vehicle, fluidInspection)
@@ -1022,6 +1086,8 @@ local function getPointLabel(point)
     if serviceTool == nil then
         -- Inspection points use the window's own titles, never the drain or filter name variants.
         if point.inspectionPoint then return point.title end
+        -- A finding names its component only once it has been looked at.
+        if point.finding then return point.conditionKey ~= nil and point.title or FINDING_UNKNOWN_TITLE end
         local defaultKey = point.key == "motorOil" and "ads_ws_consumable_motor_oil" or point.title
         return ADS_Consumables.getConsumableNameKey(vehicle, point.key, defaultKey)
     end
@@ -1084,7 +1150,7 @@ function M.startAction(player)
         if inspectionWheel.choice == 2 then
             playMenuSound("select")
             manualInspectionVehicle = target
-            pointKeys, nextLook = manualPointKeys, nil
+            pointKeys, nextLook = getManualPointKeys(target), nil
             applyManualCache(target)
             closeInspectionChoice()
             return
@@ -1203,6 +1269,21 @@ local function drawCaption(point, key, y, alpha, size)
     drawLabel(point.x, y, g_i18n:getText(key), alpha, size)
 end
 
+-- Greedy word wrap; words past the last line join it (then the fit rule shrinks it).
+local function wrapText(text, size, maxWidth, maxLines)
+    local lines, line = {}, ""
+    for word in string.gmatch(text, "%S+") do
+        local candidate = line == "" and word or line .. " " .. word
+        if line ~= "" and #lines < maxLines - 1 and getTextWidth(size, candidate) > maxWidth then
+            lines[#lines + 1], line = line, word
+        else
+            line = candidate
+        end
+    end
+    if line ~= "" then lines[#lines + 1] = line end
+    return lines
+end
+
 local function drawFluidInspection(point, label)
     local size, x = 0.017, point.x
     local title = g_i18n:getText(label)
@@ -1211,15 +1292,25 @@ local function drawFluidInspection(point, label)
         and math.min((g_time - point.inspectedAt) / ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS, 1) or 0
     local expanded = 1 - (1 - progress)^3
     local titleWidth = math.min(getTextWidth(size, title), 0.36)
-    local detailsWidth = condition ~= nil and math.max(titleWidth, getTextWidth(0.015, condition), 0.15) or titleWidth
-    local width = titleWidth + (math.min(detailsWidth, 0.36) - titleWidth) * expanded + 0.044 / g_screenAspectRatio
+    -- Long wording (visual findings) wraps onto up to four lines instead of shrinking.
+    local conditionSize = point.finding and 0.0135 or 0.015
+    local lines = condition ~= nil and wrapText(condition, conditionSize, 0.27, 4) or {}
+    local lineStep = conditionSize * 1.35
+    local linesWidth = 0
+    for _, line in ipairs(lines) do linesWidth = math.max(linesWidth, getTextWidth(conditionSize, line)) end
+    local detailsWidth = condition ~= nil and math.max(titleWidth, linesWidth, 0.15) or titleWidth
+    -- The open plaque keeps extra side room so the details clear the slanted ends.
+    local width = titleWidth + (math.min(detailsWidth, 0.36) - titleWidth) * expanded
+        + (0.044 + 0.050 * expanded) / g_screenAspectRatio
     local top = point.y - 0.036
     -- Only fluids show the dipstick scale; other points are the condition wording alone.
     -- Rows sit on one step: title, condition, then the scale (bar with MIN/MAX). With the
     -- scale the plaque is symmetric, so the condition row is its exact vertical centre.
     local hasBar = point.barMode == "dipstick"
     local rowStep, edge = 0.030, 0.026
-    local height = 0.034 + ((hasBar and 2 * (edge + rowStep) or 2 * edge + rowStep) - 0.034) * expanded
+    local extraLines = math.max(#lines - 1, 0)
+    local height = 0.034 + ((hasBar and 2 * (edge + rowStep) or 2 * edge + rowStep + extraLines * lineStep)
+        - 0.034) * expanded
     caption:setPosition(x - width * 0.5, top - height)
     caption:setDimension(width, height)
     caption:setColor(1, 1, 1, 1)
@@ -1233,9 +1324,11 @@ local function drawFluidInspection(point, label)
     if condition ~= nil and expanded > 0 then
         local color = point.conditionColor
         setTextColor(color[1], color[2], color[3], expanded)
-        local conditionSize = 0.015 * math.min(1, 0.36 / math.max(getTextWidth(0.015, condition), 0.001))
         local conditionCenter = titleCenter - rowStep * expanded
-        renderText(x, conditionCenter - conditionSize * 0.40, conditionSize, condition)
+        for i, line in ipairs(lines) do
+            local lineSize = conditionSize * math.min(1, 0.36 / math.max(getTextWidth(conditionSize, line), 0.001))
+            renderText(x, conditionCenter - (i - 1) * lineStep * expanded - lineSize * 0.40, lineSize, line)
+        end
         if hasBar then
             -- Scale row: the bar above its MIN/MAX marks, centred as one block; narrower than
             -- the plaque so it stays clear of the slanted ends.
@@ -1414,7 +1507,18 @@ local function drawMarker(point)
     end
     drawCentered(background, point.x, point.y, point.diameter, fill, 0.98)
     drawCentered(outline, point.x, point.y, point.diameter, accent, alpha)
-    drawCentered(icon, point.x, point.y, point.diameter * 0.59, iconColor, alpha)
+    if point.finding and point.conditionKey == nil then
+        local glyph = point.diameter * 0.62
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextBold(true)
+        setTextColor(iconColor[1], iconColor[2], iconColor[3], alpha)
+        renderText(point.x, point.y - glyph * 0.36, glyph, "?")
+        setTextBold(false)
+        setTextColor(1, 1, 1, 1)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+    else
+        drawCentered(icon, point.x, point.y, point.diameter * 0.59, iconColor, alpha)
+    end
     if selected then
         local label = getPointLabel(point)
         if point.filter then

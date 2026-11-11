@@ -14,7 +14,7 @@ The mod includes a temperature model for key systems, advanced battery and alter
 
 Changelog 0.11.3.1:
 - Added bare-hand interaction markers with a rebindable Alt+R shortcut and distinct radial icons for manual and automatic pre-shift inspection
-- Improved drain and filter placement for standard, modded and articulated tractors, harvesters, cars, pickups and trucks
+- Improved drain and filter placement for standard, modded and articulated tractors, harvesters, cars, pickups and trucks; fixed custom tractors incorrectly using generic machine layouts
 - Added rear service placement for single-front-wheel three-wheelers such as the Ape 50; truck service points remain chassis-local when the cab tilts
 - Added rear-engine drain/filter placement for wheel loaders and skid steers, including articulated frames and separate oscillating rear axles
 - Added chassis-local side engine/cooling and drive/hydraulic service points for telehandlers; boom geometry is excluded from placement hints
@@ -155,7 +155,7 @@ Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batt
 
 Changelog 0.11.3.1:
 - Interaktionsmarkierungen mit leeren Händen, frei belegbares Alt+R und eigene Symbole für die manuelle und automatische Vorschicht-Inspektion im Radialmenü hinzugefügt
-- Ablass- und Filterpositionen für Standard-, Mod- und Knicklenktraktoren, Erntemaschinen, Pkw, Pickups und Lkw verbessert
+- Ablass- und Filterpositionen für Standard-, Mod- und Knicklenktraktoren, Erntemaschinen, Pkw, Pickups und Lkw verbessert; falsche allgemeine Maschinenanordnung bei eigenen Traktortypen behoben
 - Lücken in Ablassstrahlen behoben; mehrere Stellen können gleichzeitig entleert werden, Kühlmittelablassen ist nicht mehr temperaturabhängig
 
 Changelog 0.11.3.0:
@@ -289,7 +289,7 @@ Le mod comprend un modèle thermique pour les systèmes clés, une simulation av
 
 Changelog 0.11.3.1:
 - Ajout de repères d'interaction à mains nues, d'un raccourci Alt+R réassignable et d'icônes distinctes pour les inspections manuelle et automatique avant prise de poste dans le menu radial
-- Amélioration des emplacements de vidange et des filtres pour tracteurs standards, moddés et articulés, machines de récolte, voitures, pickups et camions
+- Amélioration des emplacements de vidange et des filtres pour tracteurs standards, moddés et articulés, machines de récolte, voitures, pickups et camions ; correction des tracteurs personnalisés utilisant à tort la disposition générique
 - Correction des coupures des jets de vidange ; plusieurs points peuvent être vidangés simultanément et la vidange du liquide de refroidissement n'est plus limitée par sa température
 
 Changelog 0.11.3.0:

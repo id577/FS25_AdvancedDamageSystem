@@ -102,11 +102,11 @@ Overlay = {new = function(path)
         setPosition = function(self, x, y) self.x, self.y = x, y end,
         setRotation = function() end, setColor = function() end, render = function(self)
             rendered[#rendered + 1] = {path = path, x = self.x, y = self.y, width = self.width, height = self.height}
-            if path:find("images/icons/inspection/pre_shift_inspection.dds", 1, true) then markerDraws = markerDraws + 1 end
-            if path:find("images/icons/inspection/pre_shift_inspection_automatic.dds", 1, true) then
+            if path:find("images/icons/vehicles/tractor_medium.dds", 1, true) then markerDraws = markerDraws + 1 end
+            if path:find("images/icons/workshop/workshop_log_inspection.dds", 1, true) then
                 automaticIconDraws = automaticIconDraws + 1
             end
-            if path:find("images/icons/inspection/pre_shift_inspection_manual.dds", 1, true) then
+            if path:find("images/icons/inspection/inspection_quick_visual.dds", 1, true) then
                 manualIconDraws = manualIconDraws + 1
             end
         end}
@@ -295,6 +295,18 @@ assert(findRendered("servicePointWheel.dds") == nil, "manual wheel disappears on
 local fluidCount = 0
 for _ in pairs(projectedFluids) do fluidCount = fluidCount + 1 end
 assert(fluidCount == 3, "manual mode projects all applicable fluids and excludes the absent separate hydraulic circuit")
+-- Looking away keeps manual inspection while the player stays near the body.
+local keepProjection, keepAimed = project, aimed
+aimed = false
+project = function(x, y, z)
+    if x ~= 0 or z ~= 0 then projectedFluids[x .. ":" .. z] = true end
+    return 0.02, 0.02
+end
+for _ = 1, 5 do tick() end
+projectedFluids = {}
+for _ = 1, 3 do tick() end
+assert(next(projectedFluids) ~= nil, "looking away does not end manual inspection near the vehicle")
+project, aimed = keepProjection, keepAimed
 assert(inspections == 2, "manual mode does not run the automatic inspection")
 assert(menuSounds["ui.radial.select"] == 1, "entering manual inspection plays one selection sound")
 -- Standalone fluid markers use the same hover sound without a submenu.
@@ -403,6 +415,56 @@ texts, bars = {}, {}
 ADS_ServicePointHud.draw()
 assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "a new click can complete after an interrupted check")
 ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = true
+-- Visual findings: a grey "?" point until looked at, then the component, its name and the finding.
+setTextBold = setTextBold or function() end
+vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities = {}
+ADS_VehiclePerformance = {CONDITION_KINDS = {COMPONENT = "component"}, isEntryApplicable = function() return true end,
+    ConditionRegistry = {TURBO = {kind = "component", componentId = "turbocharger",
+        inspection = {{startProgress = 0.25, additional = "ads_inspection_finding_turbocharger"}}}}}
+ADS_Components = {getComponentDefinition = function(id) return {name = "ads_component_" .. id} end}
+local breakdowns = {TURBO = {breakdownProgress = 0.5}}
+vehicle.getActiveBreakdowns = function() return breakdowns end
+local findingOffset = assert(ADS_ServicePoints.getFindingOffset(vehicle, "turbocharger"), "a finding gets a spot")
+local findingProjected = false
+project = function(x, y, z)
+    if math.abs(x - findingOffset[1]) < 1e-6 and math.abs(z - findingOffset[3]) < 1e-6 then
+        findingProjected = true
+        return 0.5, 0.5
+    end
+    if x == 0 and z == 0 then return 0.8, 0.8 end
+    return 0.7, 0.7
+end
+for _ = 1, 3 do g_time = g_time + 600; ADS_ServicePointHud.update(player, nil, true) end
+texts, rendered = {}, {}
+ADS_ServicePointHud.draw()
+assert(findingProjected and texts["?"] and findRendered("turbocharger.dds") == nil,
+    "an unlooked finding is a question mark without its component")
+local _, _, findingLabel = ADS_ServicePointHud.getFocus()
+assert(findingLabel == "ads_inspection_tip_title_findings", "an unlooked finding does not name its component")
+local resultsBefore = menuSounds["ui.radial.result"]
+ADS_ServicePointHud.startAction(player)
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS
+ADS_ServicePointHud.update(player, nil, true)
+texts, rendered, bars = {}, {}, {}
+ADS_ServicePointHud.draw()
+assert(findRendered("turbocharger.dds") ~= nil and texts.ads_inspection_finding_turbocharger and #bars == 0,
+    "a looked-at finding shows its component icon and text, without a dipstick")
+_, _, findingLabel = ADS_ServicePointHud.getFocus()
+assert(findingLabel == "ads_component_turbocharger", "a looked-at finding names its component")
+assert(menuSounds["ui.radial.result"] == resultsBefore + 1, "revealing a finding plays the result sound")
+-- Repaired: the point goes away.
+breakdowns = {}
+findingProjected = false
+for _ = 1, 3 do g_time = g_time + 600; ADS_ServicePointHud.update(player, nil, true) end
+findingProjected = false
+ADS_ServicePointHud.update(player, nil, true)
+g_time = g_time + 100
+ADS_ServicePointHud.update(player, nil, true)
+assert(not findingProjected, "a repaired fault removes its finding point")
+vehicle.getActiveBreakdowns, vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities = nil, nil
+ADS_VehiclePerformance, ADS_Components = nil, nil
 -- In manual mode the centre marker is a back button, not the wheel; it returns to the wheel.
 project = function(x, _, z)
     if x == 0 and z == 0 then return 0.5, 0.5 end
@@ -493,14 +555,14 @@ assert(ADS_PlayerInput.getInspectionProgress(vehicle) == 0, "automatic choice st
 assert(menuSounds["ui.radial.select"] == beforeAutomaticSelect + 1, "an accepted automatic start plays one selection sound")
 rendered = {}
 ADS_ServicePointHud.draw()
-local selectedIcon = assert(findRendered("pre_shift_inspection_automatic.dds"))
+local selectedIcon = assert(findRendered("workshop_log_inspection.dds"))
 local startX, startY = selectedIcon.x + selectedIcon.width / 2, selectedIcon.y + selectedIcon.height / 2
 local function renderActiveAt(dt)
     g_time = g_time + dt
     ADS_ServicePointHud.update(player, nil, true)
     rendered = {}
     ADS_ServicePointHud.draw()
-    local icon = assert(findRendered("pre_shift_inspection_automatic.dds"))
+    local icon = assert(findRendered("workshop_log_inspection.dds"))
     return icon.x + icon.width / 2, icon.y + icon.height / 2
 end
 local midX, midY = renderActiveAt(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2)
@@ -509,7 +571,7 @@ assert(math.abs(midY - aimY) < math.abs(startY - aimY), "the selected process ic
 local endX, endY = renderActiveAt(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2)
 assert(math.abs(endX - aimX) < 1e-9 and math.abs(endY - aimY) < 1e-9,
     "the process uses its selected icon centered on the original world marker")
-assert(findRendered("servicePointWheel.dds") == nil and findRendered("pre_shift_inspection.dds") == nil,
+assert(findRendered("servicePointWheel.dds") == nil and findRendered("tractor_medium.dds") == nil,
     "the running process replaces the wheel and generic inspection icon")
 assert(findRendered("servicePointProgress.dds") ~= nil, "the process marker carries its progress ring")
 assert(ADS_ServicePointHud.isInspectionTarget(vehicle),

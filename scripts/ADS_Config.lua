@@ -11,6 +11,10 @@ ADS_Config = {
         OCCLUSION_INTERVAL_MS = 100,
         NEARBY_LOOK_INTERVAL_MS = 200,
         DISPLAY_DISTANCE = 3.5, -- m to point; inspection measures from vehicle bounds
+        -- Manual inspection: points stay visible farther away, and the mode holds its vehicle
+        -- while the player is within MANUAL_KEEP_DISTANCE of the body, wherever they look.
+        MANUAL_DISPLAY_DISTANCE = 6.0, -- m to point
+        MANUAL_KEEP_DISTANCE = 8.0, -- m from vehicle bounds
         USE_DISTANCE = 2.5, -- m from individual service points
         INSPECTION_USE_DISTANCE = 1.5, -- horizontal meters from vehicle bounds
         AIM_RADIUS = 0.047, -- fraction of screen height, corrected for aspect ratio
@@ -36,6 +40,42 @@ ADS_Config = {
         POINT_MIN_SEPARATION = 0.30, -- m between any two manual-inspection points, fluids included
         POINT_MAX_HEIGHT_ABOVE_GROUND = 2.2, -- m above the body bottom, so a combine point stays in hand reach
         POINT_BODY_INSET = 0.05, -- m kept inside the body width and length
+        -- Visual findings (external symptoms of component faults) in manual inspection: a rough
+        -- spot per component, {anchor point, lift (m), length shift (m)}. The anchor is one of the
+        -- vehicle family's own inspection points or fluid markers, so the layout follows the
+        -- vehicle type (tractor hitch, combine feeder house, loader boom, ...). Lifts that would
+        -- leave hand reach go down instead; overlapping findings move apart vertically.
+        FINDING_ANCHORS = {
+            DEFAULT = {"motorOil", 0.50, 0},
+            engineWiringHarness = {"motorOil", 0.45, -0.35},
+            turbocharger = {"airFilter", 0.30, -0.25},
+            coolantPump = {"coolant", 0.30, -0.40},
+            coolingFanDrive = {"radiator", 0.30, -0.25},
+            radiator = {"radiator", -0.30, 0.10},
+            differentialFinalDrive = {"transmissionHydraulicOil", 0.35, 0},
+            finalReductionSet = {"transmissionHydraulicOil", 0.35, -0.40},
+            brakeMechanisms = {"transmissionHydraulicOil", -0.10, 0.40},
+            ptoDriveShaft = {"hitchLubrication", -0.30, 0},
+            hitchLiftCylinders = {"hitchLubrication", 0.40, 0},
+            threePointHitch = {"hitchLubrication", 0, -0.35},
+            hydraulicHoses = {"hydraulicOil", 0.40, 0},
+            hydraulicValveBlock = {"hydraulicOil", 0.40, 0.40},
+            frontDriveAxle = {"chassisLubrication", -0.15, 0.35},
+            steeringMechanism = {"chassisLubrication", 0.35, 0},
+            trackTensioner = {"chassisLubrication", 0, 0.45},
+            workEquipmentHydraulicCylinders = {"loaderLubrication", 0.40, 0},
+            workEquipmentPinsBushings = {"loaderLubrication", 0, 0.40},
+            forageChoppingUnit = {"workUnitLubrication", 0.40, 0},
+            sugarcaneChoppingUnit = {"workUnitLubrication", 0.40, 0},
+            rootCropCleaningUnit = {"workUnitLubrication", 0.40, -0.50},
+            vineShakingUnit = {"workUnitLubrication", 0.40, 0},
+            cottonPickingUnit = {"workUnitLubrication", 0.40, 0},
+            unloadingAuger = {"airIntake", 0, -0.60},
+            forageDischargeUnit = {"airIntake", 0, 0.60},
+            unloadingConveyor = {"hitchLubrication", 0.40, 0}
+        },
+        FINDING_SEPARATION_STEP = 0.12, -- m, vertical search step when a finding overlaps a point
+        FINDING_SIDE_STEP = 0.30, -- m, then sideways (in the anchor's frame) if up/down is not enough
         RATCHET = {
             DURATION_MS = 3600,
             RAISE_MS = 160,
